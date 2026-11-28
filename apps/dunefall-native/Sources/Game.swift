@@ -114,6 +114,8 @@ final class Game {
     var raiders: [Raider] = []
     var herd: [Goat] = []
     var hares: [Hare] = []
+    /// The town cat: wanders near the well, sits a while, minds its own business.
+    var cat = (x: 1600.0, tx: 1600.0, dir: 1.0, t: 0.0, walk: 0.0, moving: false)
     var urns: [Urn] = []
     var camps: [Camp] = []
     var parts: [Part] = []
@@ -183,6 +185,7 @@ final class Game {
         camps = cf.camps.map { Camp(x: $0.0, cap: $0.1) }
         urns = cf.urns.map { Urn(x: $0.0, n: $0.1) }
         hares = (0..<5).map { newHare($0) }
+        cat = (x: WELL_X - 55, tx: WELL_X - 55, dir: 1.0, t: 2.0, walk: 0.0, moving: false)
         for i in 0..<camps.count { for _ in 0..<camps[i].cap { addNomad(i, fromEdge: false) } }
         player.ammo = maxAmmo
         player.x = startX()
@@ -1436,6 +1439,12 @@ final class Game {
             if c.t <= 0 { c.t = rnd(2, 6); c.tx = rnd(PAST.0, PAST.1) }
             stepTo(c, c.tx, 8, dt)
         }
+        // the cat picks a new spot now and then, strolls there, and sits
+        cat.t -= dt
+        if cat.t <= 0 { cat.t = rnd(3, 9); cat.tx = clampD(WELL_X + rnd(-130, 130), TOWN.0 + 30, TOWN.1 - 30) }
+        let catD = cat.tx - cat.x
+        cat.moving = abs(catD) > 1.5
+        if cat.moving { cat.dir = catD > 0 ? 1 : -1; cat.x += cat.dir * 24 * dt; cat.walk += dt }
         for h in hares {
             let lo = h.west ? 60.0 : TOWN.1 + 40
             let hi = h.west ? TOWN.0 - 40 : NILE - 110

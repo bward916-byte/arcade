@@ -171,6 +171,7 @@ final class Renderer {
         shopSigns()
         for cg in g.herd { goat(cg); goatExtra(cg) }
         for h in g.hares { hare(h) }
+        cat()
         for d in g.nomads {
             person(d.x, 0, PersonOpt(robe: Col(0x2c3f6e), turban: Col(0x1f2c50), skin: SKIN[d.id % 3], dir: d.dir, moving: d.moving, walk: d.walk, veil: Col(0x1f2c50)))
         }
@@ -3472,6 +3473,38 @@ final class Renderer {
         c.seg(hx - d * 0.9 * s, hy - 0.2 * s, hx - d * 1.9 * s, hy + 0.5 * s, 0.6 * s, sh)
         if !gt.kid { c.seg(hx + d * 1.6 * s, hy + 0.9 * s, hx + d * 1.4 * s, hy + 2 * s, 0.4 * s, sh) }
         c.roundCaps(false)
+    }
+    /// The town cat. Walks with its tail up, sits with it curled, and its eyes catch the light after dark.
+    func cat() {
+        let k = g.cat
+        let x = k.x - cam
+        if x < -12 || x > W + 12 { return }
+        let fur = Col(0x2a2420), d = k.dir
+        c.ell(x, GY + 0.3, 4, 0.8, rgba(40, 24, 10, 0.25))
+        if k.moving {
+            let wk = sin(k.walk * 14)
+            c.RR(x - 3, GY - 4.2, 6, 2.6, 1.2, fur)
+            c.R(x - 2.4 + wk * 0.7, GY - 1.8, 0.8, 1.8, fur); c.R(x - 1.2 - wk * 0.7, GY - 1.8, 0.8, 1.8, fur)
+            c.R(x + 1 - wk * 0.7, GY - 1.8, 0.8, 1.8, fur); c.R(x + 2 + wk * 0.7, GY - 1.8, 0.8, 1.8, fur)
+            c.curve(x - d * 2.8, GY - 3.6, x - d * 4.6, GY - 5, x - d * 4.2 + sin(NOW * 3) * 0.5, GY - 7.6, 0.7, fur)
+            let hx = x + d * 3.2
+            c.circ(hx, GY - 4.8, 1.5, fur)
+            c.poly(fur, [hx - 1.4, GY - 5.4, hx - 1.1, GY - 7.2, hx - 0.2, GY - 5.9]); c.poly(fur, [hx + 0.2, GY - 5.9, hx + 1.1, GY - 7.2, hx + 1.4, GY - 5.4])
+            c.R(hx + d * 0.5 - 0.25, GY - 5.1, 0.5, 0.5, lit ? Col(0xe8f070) : Col(0xb8c048))
+        } else {
+            // sitting: upright body, tail curled round the feet, the odd ear twitch
+            c.ell(x, GY - 2.2, 2.2, 2.4, fur); c.RR(x - 1.6, GY - 5.4, 3.2, 3.6, 1.2, fur)
+            c.curve(x - d * 1.8, GY - 0.6, x - d * 4, GY - 0.4, x - d * 3.2 + sin(NOW * 1.6) * 0.5, GY - 2.4, 0.7, fur)
+            let hx = x + d * 0.5, tw = sin(NOW * 0.9 + k.x) > 0.93 ? 0.5 : 0.0
+            c.circ(hx, GY - 6.4, 1.6, fur)
+            c.poly(fur, [hx - 1.5, GY - 7, hx - 1.2, GY - 8.9 + tw, hx - 0.2, GY - 7.5]); c.poly(fur, [hx + 0.2, GY - 7.5, hx + 1.2, GY - 8.9, hx + 1.5, GY - 7])
+            if sin(NOW * 0.7 + 2) <= 0.96 {
+                let eye = lit ? Col(0xe8f070) : Col(0xb8c048)
+                c.R(hx - 0.9, GY - 6.8, 0.6, 0.6, eye); c.R(hx + 0.3, GY - 6.8, 0.6, 0.6, eye)
+                if lit { c.glow(hx, GY - 6.5, 2.6, rgba(232, 240, 112, 0.35), rgba(232, 240, 112, 0)) }
+            }
+            c.R(x - 0.3, GY - 4.4, 0.6, 1.4, Col(0xf6efdc))
+        }
     }
     func hare(_ h: Hare) {
         let x = h.x - cam
