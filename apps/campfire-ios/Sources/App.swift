@@ -26,6 +26,7 @@ struct RootView: View {
     @State private var tab: String = {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
+        if args.contains("-demo-calendar") { return "shows" }
         for t in ["guide", "shows", "alerts", "map"] where args.contains("-demo-" + t) { return t }
         for t in ["list", "ad", "post"] where args.contains("-demo-" + t) { return "sale" }
         return "guide"
