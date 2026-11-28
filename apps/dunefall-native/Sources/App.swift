@@ -112,6 +112,7 @@ final class GameViewController: UIViewController {
     private var tStick = 0.0
     /// Tap-to-ride: a tap on the pad sets a direction that holds until the next tap.
     private var latch = 0.0
+    private var playT = 0.0
     /// Invisible named targets so an automated test can find the controls: move-left, move-stop, move-right.
     private let marks = [UIView(), UIView(), UIView()]
     private var stickAt = 0.0
@@ -220,6 +221,7 @@ final class GameViewController: UIViewController {
         style(dayLabel, 16, cream, .right)
         style(info, 14, cream, .center); plate(info)
         style(hint, 14, cream, .center); plate(hint)
+        hint.backgroundColor = ink.withAlphaComponent(0.94)
         hint.numberOfLines = 2
         purse.adjustsFontSizeToFitWidth = true
         purse.minimumScaleFactor = 0.7
@@ -836,7 +838,8 @@ final class GameViewController: UIViewController {
         readInput()
         if userPaused { return }
         // if the phone cannot keep up for a few seconds, step the sharpness down, then the small detail, and say so
-        if autoLow && game.state == .play && game.scene == nil {
+        if game.state != .play || game.scene != nil { playT = 0 } else { playT += raw }
+        if autoLow && game.state == .play && game.scene == nil && playT > 6 {
             let canSharp = sharp > 0 && !UserDefaults.standard.bool(forKey: "dunefall.sharpUser")
             let canLow = !game.low && UserDefaults.standard.object(forKey: "dunefall.low") == nil
             if canSharp || canLow {

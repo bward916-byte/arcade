@@ -985,9 +985,19 @@ final class Renderer {
     }
 
     func fire(_ sx: Double, _ y: Double, _ s: Double) {
-        let f = sin(NOW * 13 + sx) * 0.5 + sin(NOW * 21) * 0.3
-        c.poly(Col(0xe8602a), [sx - 2.5 * s, y, sx + f, y - 6 * s - f, sx + 2.5 * s, y])
-        c.poly(Col(0xffc24a), [sx - 1.5 * s, y, sx - f * 0.5, y - 3.6 * s, sx + 1.5 * s, y])
+        let f = sin(NOW * 13 + sx) * 0.6 + sin(NOW * 21) * 0.35, f2 = sin(NOW * 9 + sx * 2) * 0.5
+        // charred logs
+        c.seg(sx - 3.2 * s, y + 0.2, sx + 2.6 * s, y - 0.9 * s, 0.9 * s, Col(0x2e2018)); c.seg(sx - 2.6 * s, y - 0.9 * s, sx + 3.2 * s, y + 0.2, 0.9 * s, Col(0x3a281c))
+        c.poly(Col(0xd9481e), [sx - 2.6 * s, y, sx - 3 * s, y - 2.4 * s, sx - 1.6 * s + f2, y - 4.6 * s, sx + f, y - 7.2 * s - f,
+                               sx + 1.4 * s + f2, y - 4.2 * s, sx + 3 * s, y - 2.2 * s, sx + 2.6 * s, y])
+        c.poly(Col(0xf58a2a), [sx - 1.9 * s, y, sx - 2.1 * s, y - 2 * s, sx - 0.8 * s + f2, y - 3.6 * s, sx + f * 0.7, y - 5.4 * s - f * 0.5,
+                               sx + 0.9 * s, y - 3.2 * s, sx + 2.1 * s, y - 1.8 * s, sx + 1.9 * s, y])
+        c.poly(Col(0xffd45a), [sx - 1.1 * s, y, sx - 1.2 * s, y - 1.6 * s, sx + f * 0.4, y - 3.4 * s, sx + 1.2 * s, y - 1.5 * s, sx + 1.1 * s, y])
+        c.ell(sx, y - 0.9 * s, 0.8 * s, 0.9 * s, Col(0xfff3c0))
+        for i in 0..<3 {
+            let n = Double(i), u = (NOW * 0.7 + n * 0.37 + sx * 0.01).truncatingRemainder(dividingBy: 1)
+            c.R(sx + sin(NOW * 3 + n * 2 + sx) * 2.4 * s, y - 6 * s - u * 9 * s, 0.6, 0.6, rgba(255, 190, 90, 0.9 * (1 - u)))
+        }
         light(sx, y - 4, 34 * s * (1 + 0.08 * sin(NOW * 17 + sx)), 1)
     }
 
@@ -1034,19 +1044,45 @@ final class Renderer {
         var i = 0.0
         while i < w - 2 { c.R(x + i, y - 2.5, 3, 2.5, col); i += 5 }
     }
-    func ruin(_ x: Double, _ w: Double, _ h: Double, _ seed: Double) {
-        var i = 0.0
-        while i < w {
-            let broken = hashN(seed + i * 3) < 0.22 ? 0.2 : 1.0
-            let hh = h * (0.3 + 0.7 * hashN(seed + i)) * broken
-            let even = Int(i / 6) % 2 == 0
-            c.R(x + i, GY - hh, 6.05, hh, even ? MUDD : MUD2)
-            c.R(x + i, GY - hh, 6.05, 0.8, Col(0xd9b680))
-            var k = 4.0
-            while k < hh { c.R(x + i + 1.5, GY - k, 2.5, 0.5, Col(0x6e5232)); k += 4 }
-            i += 6
+    /// A wall that has come down: two standing fragments with ragged tops, brick courses, a window gap, fallen bricks and a burnt beam.
+    func brokenWall(_ x: Double, _ w: Double, _ h: Double, _ seed: Double, _ wall: Col, _ shade: Col, _ top: Col) {
+        let p1 = 0.14 + hashN(seed + 1) * 0.2, p2 = 0.62 + hashN(seed + 2) * 0.26
+        let s1 = 0.75 + hashN(seed + 3) * 0.25, s2 = 0.45 + hashN(seed + 4) * 0.4
+        func prof(_ u: Double) -> Double {
+            let a = max(0, 1 - abs(u - p1) / 0.2) * s1, b = max(0, 1 - abs(u - p2) / 0.24) * s2
+            return max(0.14, max(a, b))
         }
-        c.R(x + w * 0.44, GY - h * 0.42, 7, h * 0.42, DARKC)
+        var q = 0.0
+        var k = 0
+        while q < w {
+            let u = (q + 1) / w
+            let hh = h * prof(u) + (hashN(seed + q * 1.7) - 0.5) * min(2.4, h * 0.2)
+            let col = hashN(seed + floor(q / 6)) < 0.5 ? wall : Col.mix(wall, shade, 0.45)
+            c.R(x + q, GY - hh, 2.05, hh, col)
+            c.R(x + q, GY - hh, 2.05, 0.7, top)
+            var cy = 3.4
+            while cy < hh - 1 { if (k + Int(cy / 3.4)) % 3 != 0 { c.R(x + q, GY - cy, 2.05, 0.35, shade) }; cy += 3.4 }
+            q += 2; k += 1
+        }
+        // the shaded end of the taller fragment, and a window that kept its lintel
+        let tx = x + w * p1, th = h * s1
+        if th > 9 {
+            c.R(tx + w * 0.07, GY - th * 0.62, 1.6, th * 0.62, shade)
+            c.R(tx - 2.2, GY - th * 0.62, 3.6, min(5.5, th * 0.3), Col.mix(shade, Col(0x1c120a), 0.5)); c.R(tx - 3, GY - th * 0.62 - 1, 5.2, 1, top)
+        }
+        // a burnt roof beam leaning where the roof was
+        if w > 22 {
+            let bx = x + w * (p1 + 0.16)
+            c.seg(bx, GY - h * 0.1, bx + w * 0.24, GY - h * s2 * 0.8, 1.1, Col(0x2e2018)); c.seg(bx + 0.4, GY - h * 0.1 - 0.5, bx + w * 0.24, GY - h * s2 * 0.8 - 0.5, 0.35, Col(0x5a4634))
+        }
+        // fallen bricks at the foot
+        for j in 0..<max(3, Int(w / 9)) {
+            let n = Double(j), rx = x + hashN(seed + n * 5 + 9) * (w - 4), rs = 1.6 + hashN(seed + n + 12) * 1.8
+            c.RR(rx, GY - rs * 0.7, rs * 1.5, rs * 0.7, 0.5, j % 2 == 0 ? wall : shade); c.R(rx, GY - rs * 0.7, rs * 1.5, 0.35, top)
+        }
+    }
+    func ruin(_ x: Double, _ w: Double, _ h: Double, _ seed: Double) {
+        brokenWall(x, w, h * 1.6, seed, MUD2, MUDD, Col(0xd9b680))
         c.poly(SAND2, [x - 8, GY, x + w * 0.2, GY - 5, x + w * 0.5, GY - 2, x + w * 0.8, GY - 6, x + w + 8, GY])
         if g.introFires { fire(x + w * 0.28, GY - h * 0.55, 1.5); fire(x + w * 0.72, GY - h * 0.3, 1.2); fire(x + w * 0.5, GY - 3, 1) }
     }
@@ -2427,13 +2463,8 @@ final class Renderer {
                         }
                     }
                 } else {
-                    var q = 0.0
-                    while q < w {
-                        let hh = h * (0.2 + 0.5 * hashN(n * 9 + q))
-                        c.R(x + q, GY - hh, 5.05, hh, Int(q / 5) % 2 == 0 ? shade : Col.mix(MUD2, hz, 0.4))
-                        c.R(x + q, GY - hh, 5.05, 0.7, Col.mix(Col(0xd9b680), hz, 0.4))
-                        q += 5
-                    }
+                    brokenWall(x, w, h * 0.78, n * 9 + 3, wall, shade, Col.mix(Col(0xd9b680), hz, 0.4))
+                    c.poly(Col.mix(SAND2, hz, 0.3), [x - 3, GY, x + w * 0.3, GY - 3.4, x + w * 0.62, GY - 1.2, x + w + 3, GY])
                 }
             }
             wx += w + 6 + hashN(n + 9) * 12
@@ -3145,8 +3176,18 @@ final class Renderer {
             c.R(x + 21, GY - 10, 6, 10, rgba(255, 190, 90, 0.35))
             light(x + 24, GY - 7, 14, 0.5)
         } else {
-            c.R(x + 19, GY - 9, 10, 9, DARKC)
-            c.poly(SAND, [x + 8, GY, x + 20, GY - 8, x + 30, GY - 5, x + 40, GY])
+            // sealed and half under the sand: a lost capstone, a carved door slab, cracks, and two guardian stumps
+            c.poly(STONE2, [x + 21.6, GY - 32, x + 25, GY - 36, x + 28.6, GY - 32, x + 26.4, GY - 30.6, x + 24, GY - 31.4])
+            c.R(x + 18, GY - 13, 12, 13, Col(0x8a7450)); c.R(x + 18, GY - 13, 12, 0.8, Col(0xe8d2a0)); c.R(x + 28.6, GY - 13, 1.4, 13, Col(0x6a5638))
+            c.RR(x + 21.6, GY - 11, 4.8, 7, 2, Col(0x6a5638)); c.R(x + 23, GY - 9.6, 2, 0.5, Col(0xe8d2a0)); c.R(x + 23, GY - 8, 2, 0.5, Col(0xe8d2a0)); c.R(x + 23, GY - 6.4, 2, 0.5, Col(0xe8d2a0))
+            c.seg(x + 14, GY - 22, x + 16.4, GY - 16, 0.4, rgba(80, 56, 24, 0.6)); c.seg(x + 16.4, GY - 16, x + 15, GY - 11, 0.4, rgba(80, 56, 24, 0.6))
+            c.seg(x + 36, GY - 18, x + 38.4, GY - 12, 0.4, rgba(60, 40, 16, 0.6))
+            for sx0 in [x + 9.0, x + 36.0] {
+                c.R(sx0, GY - 7, 5, 7, STONE); c.R(sx0 + 3.6, GY - 7, 1.4, 7, STONE2); c.poly(STONE, [sx0, GY - 7, sx0 + 1.6, GY - 9.4, sx0 + 3.4, GY - 7.8, sx0 + 5, GY - 7])
+                c.R(sx0 - 1, GY - 1.6, 7, 1.6, STONE2)
+            }
+            c.poly(SAND, [x - 12, GY, x + 2, GY - 6, x + 16, GY - 3.4, x + 24, GY - 5.6, x + 34, GY - 2.6, x + 46, GY - 7, x + 62, GY])
+            c.poly(SAND2, [x + 34, GY - 2.6, x + 46, GY - 7, x + 62, GY, x + 44, GY])
         }
         rising(b, x)
     }
