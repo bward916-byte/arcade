@@ -169,6 +169,7 @@ struct CampMap: UIViewRepresentable {
     let locateCount: Int
     let onPick: (Pin) -> Void
     let onLocate: (CLLocationCoordinate2D?, Double) -> Void   // nil when the phone will not share its location
+    var onHold: (CLLocationCoordinate2D) -> Void = { _ in }  // a long press on the map: whose land is this spot?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -179,6 +180,7 @@ struct CampMap: UIViewRepresentable {
                                         span: MKCoordinateSpan(latitudeDelta: 0.28, longitudeDelta: 0.28))
         map.showsScale = true
         map.showsCompass = true
+        map.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:))))
         return map
     }
 
@@ -229,6 +231,11 @@ struct CampMap: UIViewRepresentable {
         let locator = CLLocationManager()
 
         init(_ parent: CampMap) { self.parent = parent }
+
+        @objc func held(_ press: UILongPressGestureRecognizer) {
+            guard press.state == .began, let map = press.view as? MKMapView else { return }
+            parent.onHold(map.convert(press.location(in: map), toCoordinateFrom: map))
+        }
 
         func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
             guard waiting, let here = userLocation.location else { return }
@@ -302,6 +309,7 @@ struct PlacesView: View {
     @State private var layering = false
     @State private var landAnswer: LandAnswer?
     @State private var finding = false
+    @State private var heldSpot = false      // the answer showing is for a spot the camper pressed, not for where they are
     @AppStorage("layHint") private var hintSeen = false
 
     private var landShown: [MKOverlay] {
@@ -328,6 +336,15 @@ struct PlacesView: View {
                         finding = false
                         if let here { landAnswer = landStore.answer(here, accuracy: accuracy) }
                         else { landAnswer = LandAnswer(onBLM: nil, words: "Your phone did not share its location. Allow location for Campfire in Settings, then tap again.") }
+                    },
+                    onHold: { spot in
+                        finding = false
+                        heldSpot = true
+                        landAnswer = LandAnswer(onBLM: nil, words: "Checking whose land this is…")
+                        Task {
+                            let found = await LandOwner.at(spot)
+                            landAnswer = found ?? landStore.answer(spot, accuracy: 0)
+                        }
                     })
             .task { await landStore.load() }
             .onAppear { askIfSent() }
@@ -338,6 +355,7 @@ struct PlacesView: View {
                     VStack(spacing: 8) {
                         Button {
                             finding = true
+                            heldSpot = false
                             landAnswer = nil
                             locateCount += 1
                         } label: {
@@ -373,7 +391,7 @@ struct PlacesView: View {
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(a.words).font(.subheadline.weight(.semibold))
-                                Text("You are the blue dot. Edges are approximate; signs and fences on the ground decide.").font(.caption).foregroundColor(.secondary)
+                                Text(heldSpot ? "The spot you pressed. Edges are approximate; signs and fences on the ground decide." : "You are the blue dot. Edges are approximate; signs and fences on the ground decide. Press and hold anywhere on the map to check another spot.").font(.caption).foregroundColor(.secondary)
                             }
                             Spacer(minLength: 0)
                             Button { landAnswer = nil } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.secondary) }
@@ -684,5 +702,34 @@ struct LandAskButton: View {
             .cornerRadius(16)
         }
         .buttonStyle(.plain)
+    }
+}
+
+// Who owns a spot on the map, from the BLM's national land-status map. Needs a signal; with none, the app falls back on its own boundaries.
+enum LandOwner {
+    private static let names = ["BLM": "BLM land (Bureau of Land Management).", "PVT": "Private land.", "ST": "State land.", "BIA": "Tribal land (Bureau of Indian Affairs).",
+                                "FWS": "National wildlife refuge (US Fish and Wildlife Service).", "DOD": "Military land (Department of Defense).", "USFS": "National forest (US Forest Service).",
+                                "NPS": "National Park Service land.", "BOR": "Bureau of Reclamation land.", "LG": "Local government land.", "DOE": "Department of Energy land.",
+                                "OTHFE": "Other federal land.", "UND": "Owner not recorded."]
+    private static let notes = ["BLM": "Camping is generally allowed for up to 14 days unless the area is posted closed.", "PVT": "No camping without the owner's permission.",
+                                "ST": "State trust land needs a state permit to camp or cross.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
+                                "DOD": "Closed to the public unless posted otherwise."]
+
+    static func at(_ spot: CLLocationCoordinate2D) async -> LandAnswer? {
+        var parts = URLComponents(string: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query")
+        parts?.queryItems = [URLQueryItem(name: "f", value: "json"), URLQueryItem(name: "geometry", value: "\(spot.longitude),\(spot.latitude)"),
+                             URLQueryItem(name: "geometryType", value: "esriGeometryPoint"), URLQueryItem(name: "inSR", value: "4326"),
+                             URLQueryItem(name: "spatialRel", value: "esriSpatialRelIntersects"), URLQueryItem(name: "outFields", value: "ADMIN_AGENCY_CODE,ADMIN_UNIT_NAME"),
+                             URLQueryItem(name: "returnGeometry", value: "false")]
+        guard let url = parts?.url else { return nil }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 12
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let first = (json["features"] as? [[String: Any]])?.first,
+              let attrs = first["attributes"] as? [String: Any] else { return nil }
+        let code = attrs["ADMIN_AGENCY_CODE"] as? String ?? "UND"
+        let name = names[code] ?? ((attrs["ADMIN_UNIT_NAME"] as? String).map { $0 + "." } ?? "Other public land.")
+        return LandAnswer(onBLM: code == "BLM", words: [name, notes[code] ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
     }
 }

@@ -27,7 +27,8 @@ struct RootView: View {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
         for t in ["guide", "shows", "alerts", "map"] where args.contains("-demo-" + t) { return t }
-        return "sale"
+        for t in ["list", "ad", "post"] where args.contains("-demo-" + t) { return "sale" }
+        return "guide"
     }()
 
     // A question nobody has answered yet, shown above every tab. A new one is picked each time the tab changes.
@@ -70,8 +71,8 @@ struct RootView: View {
                 .transition(.opacity)
             }
         TabView(selection: $tab) {
-            ForSaleView().tabItem { Label("For Sale", systemImage: "tag") }.tag("sale")
             GuideView().tabItem { Label("Guide", systemImage: "book") }.tag("guide")
+            ForSaleView().tabItem { Label("For Sale", systemImage: "tag") }.tag("sale")
             ShowsView().tabItem { Label("Shows", systemImage: "calendar") }.tag("shows")
             AlertsView().tabItem { Label("Alerts", systemImage: "bell") }.tag("alerts")
             PlacesView().tabItem { Label("Map", systemImage: "map") }.tag("map")

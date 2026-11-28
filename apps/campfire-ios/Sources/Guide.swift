@@ -68,6 +68,8 @@ struct Show: Codable, Hashable {
     let p: String   // place
     let s: String   // "ok" when the dates are confirmed
     let d: String   // details
+    var st: String? // first day, YYYY-MM-DD, when the dates are known
+    var en: String? // last day
 }
 
 struct Pin: Codable, Identifiable {
@@ -123,7 +125,7 @@ struct GuideView: View {
     private let sections: [Category] = [
         Category(id: "start", name: "Start here"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
         Category(id: "services", name: "Services"), Category(id: "rocks", name: "Rockhounding"),
-        Category(id: "mines", name: "Gold and ghost camps"), Category(id: "trips", name: "Trips and trails"), Category(id: "photos", name: "Photos"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Town")
+        Category(id: "mines", name: "Gold and ghost camps"), Category(id: "trips", name: "Trips and trails"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Town")
     ]
 
     // The lists to show: one section, or every card that matches the search.
@@ -262,11 +264,20 @@ struct GuideView: View {
 // The big gem, rock and RV shows.
 struct ShowsView: View {
     @EnvironmentObject private var guide: GuideStore
+    @State private var page = ProcessInfo.processInfo.arguments.contains("-demo-calendar") ? "calendar" : "shows"
 
     var body: some View {
         NavigationStack {
             List {
-                if let shows = guide.data?.shows {
+                Picker("View", selection: $page) {
+                    Text("Shows").tag("shows")
+                    Text("Calendar").tag("calendar")
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                if page == "calendar" {
+                    CalendarSection(shows: guide.data?.shows ?? [])
+                } else if let shows = guide.data?.shows {
                     Section {
                         DesertBanner(title: "Show season", subtitle: "Gem, rock and RV shows all winter", scene: "bigtop")
                     }
