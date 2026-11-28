@@ -88,6 +88,7 @@ final class GameViewController: UIViewController {
     private let stage = UIView()
     private let words = TextLayer(frame: .zero)
     private var stickTouch: UITouch?
+    private var gasTouches = Set<UITouch>()
     private var holdTouch: UITouch?
     private let tapLight = UIImpactFeedbackGenerator(style: .light)
     private let tapDone = UINotificationFeedbackGenerator()
@@ -160,7 +161,7 @@ final class GameViewController: UIViewController {
         #if DEBUG
         if !demoDone {
             demoDone = true
-            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
+            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "offroad", "offair", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
                 game.demo(key)
             }
         }
@@ -308,12 +309,15 @@ final class GameViewController: UIViewController {
     private func clearTouches() {
         stickTouch = nil; holdTouch = nil
         game.input.stick = 0; game.input.hold = false
+        gasTouches.removeAll(); game.input.gas = false
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
             let p = t.location(in: view)
             let gx = Double(p.x / k), gy = Double(p.y / k)
             if game.phase != .play || game.overlay {
+                // off-road: a finger anywhere on the glass is the gas pedal
+                if game.phase == .play && game.driving && game.offroad { gasTouches.insert(t); game.input.gas = true }
                 game.tap(gx, gy)
                 continue
             }
@@ -342,6 +346,7 @@ final class GameViewController: UIViewController {
         for t in touches {
             if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
+            if gasTouches.remove(t) != nil { game.input.gas = !gasTouches.isEmpty }
         }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { lift(touches) }

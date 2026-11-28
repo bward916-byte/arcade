@@ -508,6 +508,7 @@ struct SaveData: Codable {
 final class Input {
     var stick = 0.0
     var hold = false
+    var gas = false
 }
 
 final class Game {
@@ -702,6 +703,10 @@ final class Game {
     // the drive between places: a side-on run down the highway (or the trail)
     struct Car { var x: Double; var lane: Int; var kind: Int; var v: Double }
     var driving = false
+    // the off-road run: a side-by-side on the dirt, hold for gas, let go to brake
+    var offroad = false
+    var offX = 0.0, offLen = 2400.0, offV = 60.0, offY = 0.0, offVY = 0.0, offVG = 0.0, offRot = 0.0, offSeed = 0.0
+    var offAir = false, offAirT = 0.0, offHits = 0, offJumps = 0, offMsg = "", offMsgT = 0.0, offRockN = -1
     var driveTo: Area = .ltva
     var driveMiles = 0.0, driveLeft = 0.0, driveSecs = 10.0
     var driveLane = 1, driveLaneY = 1.0, driveSpeed = 0.0, driveScroll = 0.0
@@ -883,9 +888,9 @@ final class Game {
                 return
             }
             if driving {
-                if id == 65 { driveLeft = 0; driving = false; if inRig && rig != .tent { toggleRig() }; shown.insert("drive"); events.append(3); return }
+                if id == 65 { driveLeft = 0; driving = false; offroad = false; if inRig && rig != .tent { toggleRig() }; shown.insert("drive"); events.append(3); return }
                 if id == 66 && !stopDone { pullOver(); return }
-                if driveDirt { return }
+                if driveDirt || offroad { return }
                 let lane = y < GY ? 0 : 1
                 if lane != driveLane { driveLane = lane; events.append(3) }
                 return
@@ -1196,8 +1201,10 @@ final class Game {
         let veh = inRig ? 0 : (onToy ? 1 : (area == .skoolie ? 3 : 2))
         // a long haul from the trail reaches the pavement and is highway the rest of the way
         let dirt = (to == .trail || area == .trail) && mi <= 4
+        // a side-by-side takes the dirt roads wherever there are any: everywhere but the freeway run to Ehrenberg
+        let off = onToy && !inRig && toy >= 5 && to != .skoolie && area != .skoolie && !inPast
         travel(to)
-        if mi >= 1 && !hiking { startDrive(to, mi, veh, dirt) }
+        if mi >= 1 && !hiking { startDrive(to, mi, veh, dirt); if off { startOff(mi) } }
     }
 
     /// The trip itself: you are already there as far as the save knows; this is the ride.
@@ -1216,6 +1223,84 @@ final class Game {
         stopX = -999; stopDone = false; stopMsgT = 0
         stopKind = Double.random(in: 0..<1) < 0.5 ? 0 : 1
         if dirt || seen.contains(33) || Double.random(in: 0..<1) > 0.6 { stopDone = true }
+    }
+
+    func startOff(_ mi: Double) {
+        offroad = true; stopDone = true; driveCars = []
+        offLen = clampD(mi * 480, 2000, 5600)
+        offX = 0; offV = 60; offY = 0; offVY = 0; offVG = 0; offRot = 0
+        offAir = false; offAirT = 0; offHits = 0; offJumps = 0; offMsg = ""; offMsgT = 0; offRockN = -1
+        offSeed = Double(day) * 1.7 + mi * 3.1 + Double(area.rawValue)
+    }
+    /// How high the trail sits at a point along the run: rolling hills, a stretch of whoops, a wash to drop through.
+    func offTerr(_ x: Double) -> Double {
+        let e = clampD(x / 160, 0, 1) * clampD((offLen - x) / 160, 0, 1)
+        var h = 13 * sin(x / 170 + offSeed) + 7 * sin(x / 71 + offSeed * 2.3)
+        let w = sin(x / 520 + offSeed * 0.7)
+        if w > 0.55 { h += (w - 0.55) * 13 * sin(x / 11) }
+        let d = sin(x / 900 + 1 + offSeed)
+        if d > 0.9 { h -= (d - 0.9) * 150 }
+        return h * e
+    }
+    /// The boulder in stretch `n` of the trail, if there is one.
+    func offRock(_ n: Int) -> (x: Double, h: Double)? {
+        let d = Double(n)
+        if n < 1 || hashN(d * 3.3 + offSeed) > 0.62 { return nil }
+        let x = d * 400 + hashN(d * 5.1 + offSeed) * 220
+        if x > offLen - 300 { return nil }
+        return (x, 5 + hashN(d * 7.7 + offSeed) * 4)
+    }
+    private func offBump(_ msg: String) {
+        offV *= 0.4; offHits += 1; health = max(0, health - 2)
+        offMsg = msg; offMsgT = 1.3; driveBump = 1.0; events.append(6)
+    }
+    private func offStep(_ dt: Double) {
+        if driveBump > 0 { driveBump -= dt }
+        if offMsgT > 0 { offMsgT -= dt }
+        let G = 380.0
+        let vmax = TOYS[max(0, min(toy, TOYS.count - 1))].speed * 1.5
+        let sl = (offTerr(offX + 2) - offTerr(offX - 2)) / 4
+        if offAir {
+            offAirT += dt
+            offVY -= G * dt
+            offY += offVY * dt
+            offX += offV * dt
+            let gy = offTerr(offX)
+            if offY <= gy {
+                let hit = sl * offV - offVY
+                offY = gy; offAir = false; offVG = sl * offV
+                if hit > 175 { offBump("Hard landing!") }
+                else if offAirT > 0.45 { offJumps += 1; offMsg = "Big air!"; offMsgT = 1.1; events.append(3) }
+            }
+        } else {
+            if input.gas { offV += (170 - 260 * sl) * dt } else { offV -= (190 + 260 * sl) * dt }
+            offV = clampD(offV, 28, vmax)
+            let nx = offX + offV * dt / (1 + sl * sl).squareRoot()
+            let vg = (offTerr(nx) - offTerr(offX)) / max(0.001, dt)
+            if offV > 95 && (offVG - vg) / max(0.001, dt) > G {
+                offAir = true; offAirT = 0; offVY = offVG; offY = offTerr(offX); offX = nx
+            } else {
+                offX = nx; offY = offTerr(nx); offVG = vg
+            }
+        }
+        // boulders: crawl over them or fly over them, but don't hit one at speed
+        let rn = Int(offX / 400)
+        for n in [rn - 1, rn] where n != offRockN {
+            if let r = offRock(n), offX >= r.x - 6, offX <= r.x + 10 {
+                offRockN = n
+                if offY - offTerr(offX) > r.h * 0.6 { offMsg = "Cleared it!"; offMsgT = 1.1 }
+                else if offV > 125 { offBump("Rock!") }
+            }
+        }
+        let target = offAir ? atan2(offVY, max(40, offV)) * 0.6 : atan(sl)
+        offRot += (target - offRot) * min(1, dt * 9)
+        driveScroll = offX
+        driveLeft = driveMiles * clampD(1 - offX / offLen, 0, 1)
+        if offX >= offLen - 40 {
+            driveLeft = 0; driving = false; offroad = false
+            shown.insert("drive"); shown.insert("offroad")
+            if offHits == 0 { cred += 1; float("Clean run.  +1 cred", px, GOLD); events.append(11) }
+        }
     }
 
     /// Pull over for whatever is on the shoulder.
@@ -1241,6 +1326,7 @@ final class Game {
 
     private func driveStep(_ dt: Double) {
         if driveFreeze { return }
+        if offroad { offStep(dt); return }
         if driveBump > 0 { driveBump -= dt }
         driveSpeed += ((driveBump > 0 ? 0.3 : 1) - driveSpeed) * min(1, dt * 1.1)
         driveLaneY += (Double(driveLane) - driveLaneY) * min(1, dt * 7)
@@ -1428,6 +1514,16 @@ final class Game {
             travel(.dome); startDrive(.dome, 4, 0, false)
             driveLeft = 2; driveSpeed = 1; driveScroll = 300; driveCars = [Car(x: W * 0.8, lane: 0, kind: 1, v: 120)]
             stopDone = true; driveFreeze = true
+        }
+        if key == "offroad" {
+            toy = 5; onToy = true; dayT = 0.35; toyArea = area
+            travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)
+            offX = 700; offV = 200; offY = offTerr(700); driveFreeze = true
+        }
+        if key == "offair" {
+            toy = 6; onToy = true; dayT = 0.6; toyArea = area
+            travel(.crystal); startDrive(.crystal, 8, 1, false); startOff(8)
+            offX = 1500; offV = 300; offAir = true; offY = offTerr(1500) + 22; offRot = 0.2; offMsg = "Big air!"; offMsgT = 9; driveFreeze = true
         }
         if key == "drivetrail" {
             toy = 5; onToy = true; dayT = 0.35

@@ -47,7 +47,7 @@ final class Renderer {
             scene(0.3)
             pickOverlay()
         case .play:
-            if g.driving { driveScene(); return }
+            if g.driving { if g.offroad { offScene() } else { driveScene() }; return }
             cam = g.cam
             scene(g.dayT)
             hud()
@@ -1185,6 +1185,120 @@ final class Renderer {
         if g.stopMsgT > 0 { g.text(g.stopMsg, W / 2, 38, 5.6, GOLD, bold: true, plate: true) }
         if !g.shown.contains("drive") && !g.driveDirt {
             g.text("Tap high or low to change lanes. Pass the slow traffic.", W / 2, H - 10, 5, CREAM, bold: true, plate: true)
+        }
+    }
+
+    /// The off-road run, side on: the trail rolls under you, hold for gas, let go to brake.
+    private func offScene() {
+        dark = darkness(g.dayT)
+        let sk = skyAt(g.dayT)
+        c.vfill(0, 0, W, H, [(0, sk.0), (1, sk.1)])
+        if dark > 0.3 {
+            for i in 0..<60 { let n = Double(i); c.R(hashN(n) * W, hashN(n + 200) * H * 0.5, 0.8, 0.8, Col(0xffffff, (dark - 0.3) * (0.4 + 0.6 * hashN(n + 400)))) }
+        }
+        let base = H - 46
+        let camX = g.offX - W * 0.32
+        cam = camX
+        let sh = 1 - dark * 0.55
+        // far ranges, sliding slowly
+        var far: [Double] = [-4, H], mid: [Double] = [-4, H]
+        var x = -4.0
+        while x <= W + 8 {
+            let u = x + camX * 0.12, m = x + camX * 0.3
+            far.append(x); far.append(base - 74 - 18 * sin(u / 96 + g.offSeed) - 9 * sin(u / 37) - 4 * sin(u / 13))
+            mid.append(x); mid.append(base - 40 - 14 * sin(m / 120 + 2 + g.offSeed) - 7 * sin(m / 43))
+            x += 8
+        }
+        far.append(W + 8); far.append(H); mid.append(W + 8); mid.append(H)
+        c.poly(Col.mix(Col(0x8a6a78), sk.1, 0.45).shade(sh), far)
+        c.poly(Col.mix(Col(0xa8744e), sk.1, 0.2).shade(sh), mid)
+        // saguaros and brush standing back from the trail
+        var bn = floor((camX * 0.6 - 40) / 46)
+        while bn * 46 < camX * 0.6 + W + 40 {
+            let bx = bn * 46 + hashN(bn + 610) * 30 - camX * 0.6
+            let by = base - 22 - 8 * sin((bx + camX * 0.6) / 150 + g.offSeed)
+            if hashN(bn + 620) < 0.4 { saguaro(bx, by, 16 + hashN(bn + 630) * 10, bn, Col.mix(SAG, sk.1, 0.25), false) }
+            else if hashN(bn + 620) < 0.7 { c.dome(bx, by, 3 + hashN(bn + 640) * 2, Col.mix(Col(0x6a7a4a), sk.1, 0.25).shade(sh)) }
+            bn += 1
+        }
+        var bench: [Double] = [-4, H]
+        x = -4
+        while x <= W + 8 { bench.append(x); bench.append(base - 20 - 8 * sin((x + camX * 0.6) / 150 + g.offSeed)); x += 8 }
+        bench.append(W + 8); bench.append(H)
+        c.poly(Col(0xc08a5a).shade(sh), bench)
+        // the trail itself
+        var top: [Double] = [-6, H], rut: [Double] = []
+        x = -6
+        while x <= W + 6 { let ty = base - g.offTerr(x + camX); top.append(x); top.append(ty); rut.append(x); rut.append(ty); x += 4 }
+        top.append(W + 6); top.append(H)
+        // roadside plants sit on the ground line, behind the dirt's edge
+        var n = floor((camX - 60) / 64)
+        while n * 64 < camX + W + 60 {
+            let wx = n * 64 + hashN(n + 700) * 40
+            let sx = wx - camX, gy = base - g.offTerr(wx) + 1.5
+            let k = hashN(n + 710)
+            if wx > 120 {
+                if k < 0.16 { saguaro(sx, gy, 34 + hashN(n + 720) * 20, n, SAG, true) }
+                else if k < 0.4 { creosote(sx, gy, n) }
+                else if k < 0.5 { barrel(sx, gy, 1.1, n) }
+                else if k < 0.6 { cholla(sx, gy, 1.1, n) }
+            }
+            n += 1
+        }
+        c.poly(Col(0xcf9c66).shade(sh), top)
+        var i = 0
+        while i + 3 < rut.count { c.seg(rut[i], rut[i + 1] + 0.8, rut[i + 2], rut[i + 3] + 0.8, 1.8, Col(0x9a6e44).shade(sh)); i += 2 }
+        i = 0
+        while i + 3 < rut.count { c.seg(rut[i], rut[i + 1] + 9, rut[i + 2], rut[i + 3] + 9.6, 0.6, Col(0xb88654, 0.7).shade(sh)); i += 6 }
+        // stones in the dirt, and the boulders you have to deal with
+        var pn = floor(camX / 23)
+        while pn * 23 < camX + W + 10 {
+            let wx = pn * 23 + hashN(pn + 800) * 18
+            c.ell(wx - camX, base - g.offTerr(wx) + 4 + hashN(pn + 810) * 30, 1 + hashN(pn + 820) * 1.6, 0.8, Col(0x8a6040, 0.7).shade(sh))
+            pn += 1
+        }
+        let rn = Int(camX / 400)
+        for q in (rn - 1)...(rn + 3) {
+            if let r = g.offRock(q) {
+                let rx = r.x - camX + 4, ry = base - g.offTerr(r.x) + 1
+                c.poly(Col(0x6a5648).shade(sh), [rx - r.h * 1.1, ry, rx - r.h * 0.8, ry - r.h * 0.7, rx - r.h * 0.2, ry - r.h, rx + r.h * 0.6, ry - r.h * 0.8, rx + r.h * 1.1, ry])
+                c.poly(Col(0x8a7460).shade(sh), [rx - r.h * 0.7, ry - r.h * 0.66, rx - r.h * 0.2, ry - r.h, rx + r.h * 0.5, ry - r.h * 0.8, rx, ry - r.h * 0.5])
+            }
+        }
+        // the finish: a flag where the trail comes out
+        let fx = g.offLen - 40 - camX
+        if fx < W + 20 { let fy = base - g.offTerr(g.offLen - 40); c.R(fx, fy - 30, 1, 30, Col(0x5a4a3a)); c.poly(GOLD, [fx + 1, fy - 30, fx + 15, fy - 26, fx + 1, fy - 22]) }
+        // you
+        let me = W * 0.32, my = base - g.offY
+        let gy = base - g.offTerr(g.offX)
+        c.ell(me, gy + 1.4, 20 * clampD(1 - (gy - my) / 70, 0.4, 1), 1.8, Col(0x000000, 0.22))
+        if !g.offAir && g.offV > 60 {
+            for q in 0..<7 { let d = Double(q), ph = (NOW * 2.2 + d * 0.37).truncatingRemainder(dividingBy: 1)
+                c.circ(me - 18 - ph * (22 + g.offV * 0.12), gy - 2 - ph * 9 - hashN(d) * 3, 2 + ph * 5, Col(0xdcb88a, (1 - ph) * 0.45)) }
+        }
+        c.save()
+        c.translate(me, my + 0.5)
+        c.rotate(-g.offRot)
+        toy(g.toy, 0, 0, 1, g.look, g.offX * 0.25)
+        c.restore()
+        if dark > 0.3 { lights.append((me + 34, my - 8, 40)) }
+        // where you're headed, and a way to skip
+        let left = g.driveLeft
+        let mi = left == left.rounded() ? "\(Int(left))" : String(format: "%.1f", left)
+        c.RR(W / 2 - 78, 6, 156, 18, 9, Col(0x1c1410, 0.7))
+        g.text("Dirt road to " + AREAS[g.driveTo.rawValue].name + "  ·  " + mi + " mi", W / 2, 13, 5.2, CREAM, bold: true)
+        c.RR(W / 2 - 60, 19, 120, 2.4, 1.2, Col(0xffffff, 0.2))
+        c.RR(W / 2 - 60, 19, 120 * clampD(g.offX / g.offLen, 0, 1), 2.4, 1.2, GOLD)
+        let r = W - g.safeR - 8
+        c.RR(r - 44, 6, 44, 18, 9, Col(0x1c1410, 0.7))
+        g.text("SKIP", r - 22, 15, 5.4, CREAM, bold: true)
+        g.hits.append(Hit(id: 65, x: r - 50, y: 0, w: 56, h: 32))
+        let l = g.safeL + 8
+        c.RR(l, 6, 62, 18, 9, Col(0x1c1410, 0.7))
+        g.text("\(Int(g.offV * 0.16)) mph", l + 31, 15, 5.4, g.input.gas ? GOLD : CREAM, bold: true)
+        if g.offMsgT > 0 { g.text(g.offMsg, me, min(my, gy) - 38, 8, g.driveBump > 0 ? REDC : GOLD, bold: true) }
+        if !g.shown.contains("offroad") {
+            g.text("Hold anywhere for gas. Let go to brake. Slow down for boulders and hard landings.", W / 2, H - 10, 5, CREAM, bold: true, plate: true)
         }
     }
 
