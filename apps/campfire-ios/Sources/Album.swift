@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import AVKit
+import UniformTypeIdentifiers
 
 // One picture in the campers' album.
 struct AlbumPic: Identifiable {

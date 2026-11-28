@@ -11,16 +11,19 @@ struct CalendarItem: Identifiable, Hashable {
     let fromAlerts: Bool
 }
 
+struct ShowDates { let st: String; let en: String; let w: String }
+struct ShowFeed { var dates: [String: ShowDates] = [:]; var extra: [CalendarItem] = [] }
+
 extension Site {
     // Dates the service found: fresh dates for the shows in the guide, and other dated events it turned up.
-    static func showFeed() async -> (dates: [String: (st: String, en: String, w: String)], extra: [CalendarItem]) {
+    static func showFeed() async -> ShowFeed {
         let url = base.appendingPathComponent("api").appendingPathComponent("feed").appendingPathComponent("shows")
         guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([:], []) }
-        var dates: [String: (st: String, en: String, w: String)] = [:]
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ShowFeed() }
+        var dates: [String: ShowDates] = [:]
         for row in json["items"] as? [[String: Any]] ?? [] {
             guard let n = row["n"] as? String, let st = row["st"] as? String, st.count == 10 else { continue }
-            dates[n] = (st, (row["en"] as? String).flatMap { $0.count == 10 && $0 >= st ? $0 : nil } ?? st, row["w"] as? String ?? "")
+            dates[n] = ShowDates(st: st, en: (row["en"] as? String).flatMap { $0.count == 10 && $0 >= st ? $0 : nil } ?? st, w: row["w"] as? String ?? "")
         }
         var extra: [CalendarItem] = []
         for row in json["extra"] as? [[String: Any]] ?? [] {
@@ -28,7 +31,7 @@ extension Site {
             let en = (row["en"] as? String).flatMap { $0.count == 10 && $0 >= st ? $0 : nil } ?? st
             extra.append(CalendarItem(id: "x:" + n, title: n, when: row["w"] as? String ?? "", place: row["p"] as? String ?? "", start: st, end: en, fromAlerts: false))
         }
-        return (dates, extra)
+        return ShowFeed(dates: dates, extra: extra)
     }
 
     // Alerts that name a day. For Sale ads never come through here.
@@ -50,10 +53,17 @@ extension Site {
     }
 }
 
+struct CalendarDay: Identifiable {
+    var id: String { key }
+    let day: Date
+    let key: String
+    let items: [CalendarItem]
+}
+
 // The Calendar page of the Shows tab: the next 30 days, one heading per day that has something on.
 struct CalendarSection: View {
     let shows: [Show]
-    @State private var feed: (dates: [String: (st: String, en: String, w: String)], extra: [CalendarItem]) = ([:], [])
+    @State private var feed = ShowFeed()
     @State private var alerts: [CalendarItem] = []
     @State private var loaded = false
 
@@ -84,15 +94,15 @@ struct CalendarSection: View {
         return all
     }
 
-    private var days: [(day: Date, key: String, items: [CalendarItem])] {
+    private var days: [CalendarDay] {
         let cal = Calendar.current, today = cal.startOfDay(for: Date()), all = items
-        var out: [(day: Date, key: String, items: [CalendarItem])] = []
+        var out: [CalendarDay] = []
         for offset in 0..<30 {
             guard let day = cal.date(byAdding: .day, value: offset, to: today) else { continue }
             let k = Self.key.string(from: day)
             // Something that runs for weeks shows on its first day and on today, not on every day in between.
             let on = all.filter { $0.start <= k && k <= $0.end && ($0.start == k || offset == 0 || $0.end == $0.start) }
-            if !on.isEmpty { out.append((day, k, on.sorted { $0.title < $1.title })) }
+            if !on.isEmpty { out.append(CalendarDay(day: day, key: k, items: on.sorted { $0.title < $1.title })) }
         }
         return out
     }
@@ -103,7 +113,7 @@ struct CalendarSection: View {
             if list.isEmpty {
                 Section { Text(loaded ? "Nothing with a date in the next 30 days yet." : "Loading the calendar…").foregroundColor(.secondary) }
             }
-            ForEach(list, id: \.key) { entry in
+            ForEach(list) { entry in
                 Section {
                     ForEach(entry.items) { item in
                         VStack(alignment: .leading, spacing: 3) {
