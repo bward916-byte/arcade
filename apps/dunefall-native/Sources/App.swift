@@ -110,13 +110,9 @@ final class GameViewController: UIViewController {
     private var best: Int { return UserDefaults.standard.integer(forKey: "dunefall.best") }
     private var hardOpen: Bool { return UserDefaults.standard.bool(forKey: "dunefall.hardOpen") }
     private var tStick = 0.0
-    /// Tap-to-ride: a tap on the pad sets a direction that holds until the next tap.
-    private var latch = 0.0
     private var playT = 0.0
     /// Invisible named targets so an automated test can find the controls: move-left, move-stop, move-right.
     private let marks = [UIView(), UIView(), UIView()]
-    private var stickAt = 0.0
-    private var stickFrom = CGPoint.zero
     private var tToss = false
     private var tFire = false
     private var padMenuWas = false
@@ -946,19 +942,14 @@ final class GameViewController: UIViewController {
         fireBtn.alpha = game.input.fire ? 1 : (atDock ? 0.25 : (p.rl > 0 ? 0.4 : 0.8))
     }
 
-    // ---------- touch: left side is the stick (tap to ride and keep riding, or hold and drag), the two round buttons toss a coin and loose an arrow
+    // ---------- touch: left side is the stick (hold and drag), the two round buttons toss a coin and loose an arrow
     private func moveStick(_ p: CGPoint) {
         let dx = max(-34, min(34, p.x - padCenter.x))
         tStick = Double(dx) / 34
         knob.transform = CGAffineTransform(translationX: dx, y: 0)
     }
-    private func setLatch(_ d: Double) {
-        latch = d; tStick = d
-        knob.transform = CGAffineTransform(translationX: CGFloat(d * 34), y: 0)
-    }
     private func clearTouches() {
         stickTouch = nil; tossTouch = nil; fireTouch = nil
-        latch = 0
         tStick = 0; tToss = false; tFire = false
         game.input.stick = 0; game.input.toss = false; game.input.fire = false
         knob.transform = .identity
@@ -987,7 +978,7 @@ final class GameViewController: UIViewController {
             }
             if p.y < 30 && p.x < view.bounds.width * 0.6 { game.input.reload = true; continue }
             if p.x < view.bounds.width * 0.4 {
-                if stickTouch == nil { stickTouch = t; stickAt = t.timestamp; stickFrom = p; moveStick(p) }
+                if stickTouch == nil { stickTouch = t; moveStick(p) }
                 continue
             }
             let df = hypot(p.x - fireCenter.x, p.y - fireCenter.y)
@@ -1001,16 +992,7 @@ final class GameViewController: UIViewController {
     }
     private func lift(_ touches: Set<UITouch>) {
         for t in touches {
-            if t === stickTouch {
-                stickTouch = nil
-                let p = t.location(in: view)
-                let tap = t.timestamp - stickAt < 0.35 && hypot(p.x - stickFrom.x, p.y - stickFrom.y) < 12
-                if tap {
-                    // tap left of the pad's middle rides west, right rides east; the middle, or the same side again, stops
-                    let d: Double = p.x < padCenter.x - 12 ? -1 : (p.x > padCenter.x + 12 ? 1 : 0)
-                    setLatch(d == latch ? 0 : d)
-                } else { setLatch(0) }
-            }
+            if t === stickTouch { stickTouch = nil; tStick = 0; knob.transform = .identity }
             if t === tossTouch { tossTouch = nil; tToss = false }
             if t === fireTouch { fireTouch = nil; tFire = false }
         }
