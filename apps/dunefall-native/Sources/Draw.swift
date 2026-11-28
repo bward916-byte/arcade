@@ -1059,6 +1059,8 @@ final class Renderer {
             let hh = h * prof(u) + (hashN(seed + q * 1.7) - 0.5) * min(2.4, h * 0.2)
             let col = hashN(seed + floor(q / 6)) < 0.5 ? wall : Col.mix(wall, shade, 0.45)
             c.R(x + q, GY - hh, 2.05, hh, col)
+            // scorched toward the broken top
+            c.R(x + q, GY - hh, 2.05, hh * 0.45, rgba(30, 16, 6, 0.3)); c.R(x + q, GY - hh, 2.05, hh * 0.2, rgba(20, 10, 4, 0.28))
             c.R(x + q, GY - hh, 2.05, 0.7, top)
             var cy = 3.4
             while cy < hh - 1 { if (k + Int(cy / 3.4)) % 3 != 0 { c.R(x + q, GY - cy, 2.05, 0.35, shade) }; cy += 3.4 }
@@ -1082,7 +1084,8 @@ final class Renderer {
         }
     }
     func ruin(_ x: Double, _ w: Double, _ h: Double, _ seed: Double) {
-        brokenWall(x, w, h * 1.6, seed, MUD2, MUDD, Col(0xd9b680))
+        brokenWall(x, w, h * 1.6, seed, Col.mix(MUD2, Col(0x3a2a1c), 0.38), Col.mix(MUDD, Col(0x1c120a), 0.5), Col(0xc9a06a))
+        c.poly(rgba(40, 24, 10, 0.22), [x - 4, GY, x + w * 0.5, GY - 1.6, x + w + 4, GY, x + w * 0.5, GY + 2.4])
         c.poly(SAND2, [x - 8, GY, x + w * 0.2, GY - 5, x + w * 0.5, GY - 2, x + w * 0.8, GY - 6, x + w + 8, GY])
         if g.introFires { fire(x + w * 0.28, GY - h * 0.55, 1.5); fire(x + w * 0.72, GY - h * 0.3, 1.2); fire(x + w * 0.5, GY - 3, 1) }
     }
@@ -2463,7 +2466,7 @@ final class Renderer {
                         }
                     }
                 } else {
-                    brokenWall(x, w, h * 0.78, n * 9 + 3, wall, shade, Col.mix(Col(0xd9b680), hz, 0.4))
+                    brokenWall(x, w, h * 0.78, n * 9 + 3, Col.mix(wall, Col(0x3a2a1c), 0.3), Col.mix(shade, Col(0x1c120a), 0.4), Col.mix(Col(0xc9a06a), hz, 0.4))
                     c.poly(Col.mix(SAND2, hz, 0.3), [x - 3, GY, x + w * 0.3, GY - 3.4, x + w * 0.62, GY - 1.2, x + w + 3, GY])
                 }
             }
