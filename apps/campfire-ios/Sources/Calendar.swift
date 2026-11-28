@@ -90,7 +90,8 @@ struct CalendarSection: View {
         }
         let known = Set(all.map { $0.title.lowercased() })
         all += feed.extra.filter { !known.contains($0.title.lowercased()) }
-        all += alerts
+        let listed = Set(all.map { $0.title.lowercased() })
+        all += alerts.filter { !listed.contains($0.title.lowercased()) }   // an alert about a show already listed adds nothing
         return all
     }
 
