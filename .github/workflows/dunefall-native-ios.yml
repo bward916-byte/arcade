@@ -129,6 +129,12 @@ jobs:
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
           done
           cp "$RUNNER_TEMP/shots/econ.txt" "$OUT/econ.txt" 2>/dev/null || true
+          # Unsigned .ipa straight from the archive, for BrowserStack (it re-signs apps itself).
+          if [ -d "$RUNNER_TEMP/App.xcarchive/Products/Applications" ]; then
+            mkdir -p "$RUNNER_TEMP/ipa/Payload"
+            cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app "$RUNNER_TEMP/ipa/Payload/"
+            (cd "$RUNNER_TEMP/ipa" && zip -qry "$OUT/Dunefall-unsigned.ipa" Payload) || true
+          fi
           git init -q
           git checkout -q -b dunefall-native-buildlog
           git add -A
