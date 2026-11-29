@@ -2119,7 +2119,6 @@ final class Renderer {
             c.ell(ix + 1.4, GY - 15, 1.7, 1.1, on ? Col(0x8a5a32) : rgba(138, 90, 50, 0.22)); c.circ(ix + 1.4, GY - 16.2, 0.8, on ? Col(0x8a5a32) : rgba(138, 90, 50, 0.22))
         }
     }
-    }
 
     func temple(_ b: Building, _ x: Double, _ L: Int) {
         let w = b.w
