@@ -511,7 +511,8 @@ final class Game {
     }
     func arrivals() {
         for i in 0..<camps.count {
-            if folk.count + nomads.count < popCap && nomads.filter({ $0.camp == i }).count < camps[i].cap {
+            // a camp gains a drifter on about seven dawns in ten
+            if folk.count + nomads.count < popCap && nomads.filter({ $0.camp == i }).count < camps[i].cap && chance(0.7) {
                 addNomad(i, fromEdge: true)
             }
         }
