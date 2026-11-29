@@ -2339,7 +2339,8 @@ final class Game {
         let pack = bandits.filter { $0.side == scoutSide }
         if !pack.isEmpty { scoutX = pack.reduce(0) { $0 + $1.x } / Double(pack.count) }
         let home = home0 + W / 2 - wv / 2
-        let there = scoutSide > 0 ? scoutX + 90 - wv : scoutX - 90
+        // the pack sits a third of the way in from its own side, clear of the buttons
+        let there = scoutSide > 0 ? scoutX - wv * 0.62 : scoutX - wv * 0.38
         cam = home + (there - home) * e
         if scoutT >= 3.9 || pack.isEmpty { scoutT = -1; viewZ = 1; cam = home0 }
     }

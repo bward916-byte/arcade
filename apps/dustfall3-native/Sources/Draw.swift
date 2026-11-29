@@ -113,6 +113,7 @@ final class Renderer {
         night(dk)
         skyThings()
         weather(dk)
+        scoutMark()
         finish(dk, dusk)
         duelBars()
         slots()
@@ -125,6 +126,16 @@ final class Renderer {
         raidPicture()
         if g.flash > 0 { c.R(0, 0, W, H, Col(0xfff0c0, g.flash * 0.5)) }
         if g.fade > 0 { c.R(0, 0, W, H, Col(0x000000, g.fade)) }
+    }
+
+    /// While the picture is pulled back to look at a raid: light on the pack, and a marker over it.
+    private func scoutMark() {
+        if g.scoutT < 0 || vz == 1 { return }
+        let x = sx(g.scoutX), a = clampD((1 - vz) / 0.42, 0, 1)
+        c.blend(.plusLighter); c.glow(x, gy - 12, 80, Col(0xffc890, 0.32 * a), Col(0xffc890, 0)); c.blend(.normal)
+        let bob = sin(g.clock * 6) * 2
+        c.poly(Col(0xd8402c, a), [x - 7, gy - 56 + bob, x + 7, gy - 56 + bob, x, gy - 44 + bob])
+        c.text("RAIDERS", x, gy - 60 + bob, 10, Col(0xffe0c0, a))
     }
 
     /// A horse and rider in silhouette, feet at (px, py), facing f. ph walks the legs and bobs the body.
