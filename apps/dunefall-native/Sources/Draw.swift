@@ -440,7 +440,7 @@ final class Renderer {
         let plans = g.raid.filter { !$0.boat && $0.kind != .mummy }
         if plans.isEmpty { return }
         let n = min(8, plans.count + 2)
-        let know = g.B(.temple).level > 0
+        let know = g.B(.guard).level >= 2
         let side = plans[0].side
         let prog = clampD((g.t - 0.7) / 0.08, 0, 1)
         let ink = Col(0x0a0a18)
@@ -1352,6 +1352,7 @@ final class Renderer {
 
     // ---------- the town
     func front(_ b: Building) {
+        if b.gone { return }
         let x = b.x - cam, L = b.level, w = b.w, t = b.type
         if x > W + 140 || x + w < -140 { return }
         c.save()
@@ -2581,7 +2582,7 @@ final class Renderer {
 
     /// The streets behind the main street: ruins at first, and they come back as the town does.
     func backTown(_ hz: Col) {
-        let core: [BType] = [.market, .tea, .guard, .pen, .bank, .temple]
+        let core: [BType] = [.market, .tea, .guard, .pen, .bank, .well]
         let built = core.filter { g.B($0).level > 0 }.count
         if g.feat == .cliff { canyonBack(hz, built); return }
         if g.feat == .temple { holyBack(hz, built); return }

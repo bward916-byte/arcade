@@ -84,7 +84,7 @@ let TOWNRULE = ["The old ground: the river guards the east, so raids come only f
                 "The garden town: rain every third day doubles the dates, and the palms in town drop a coin now and then.",
                 "The canyon town: rock walls it in on the west, so every raid comes from the east, most of it mounted.",
                 "The harbour town: ships pay the bazaar extra each dawn. Every fourth dawn the river floods the pasture.",
-                "The holy city: pilgrims double the temple's pay, but there are no quiet nights and the High Priest comes often."]
+                "The holy city: pilgrims leave coins at the well each dawn, but there are no quiet nights and the High Priest comes often."]
 let BOSSTEXT = ["The warlord rides with them tonight.", "The Poisoner. He is making for the well: stop him before he reaches it.",
                 "The Stone Lord. He stands off and rolls boulders at your gate.", "River pirates. They are landing at the dock while the raid comes from the west.",
                 "The High Priest. He raises the dead, then comes for the gate himself."]
@@ -489,7 +489,7 @@ let HINTS: [String: String] = [
     "pen1": "The camel yard: your camel runs faster. A coin on the crook rack makes a herder, and goats pay each dawn.",
     "well1": "The well is rebuilt. Every building can now be raised to level 2, and 6 more people can live here.",
     "well2": "The obelisk is raised. The town can grow to its full height.",
-    "temple1": "The temple gong will tell you each dusk which side the raiders are coming from.",
+    "temple1": "Lookouts on the barracks will tell you each dusk which side the raiders are coming from.",
     "gate": "A gate. Raiders have to break it down before they can get in.",
     "digger": "A digger. They work the old quarry west of town by day. Ride out and collect the gold.",
     "guard": "A guard. Guards hold the gates after dark.",
