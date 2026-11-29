@@ -244,13 +244,16 @@ struct CampMap: UIViewRepresentable {
             map.addOverlays(land, level: .aboveRoads)      // land underneath, route lines on top
             map.addOverlays(overlays, level: .aboveRoads)
             c.trackLine = nil
+            c.trackHalo = nil
             c.trackKey = ""
         }
         let trackKey = "\(track.count)/\(track.first?.latitude ?? 0)/\(track.last?.longitude ?? 0)"
         if trackKey != c.trackKey {
             c.trackKey = trackKey
             if let old = c.trackLine { map.removeOverlay(old) }
+            if let old = c.trackHalo { map.removeOverlay(old) }
             c.trackLine = nil
+            c.trackHalo = nil
             map.removeAnnotations(map.annotations.filter { $0 is TrackEnd })
             if let first = track.first { map.addAnnotation(TrackEnd(first, start: true)) }
             if fitTrack, track.count > 1, let last = track.last { map.addAnnotation(TrackEnd(last, start: false)) }
@@ -258,6 +261,11 @@ struct CampMap: UIViewRepresentable {
                 let line = MKPolyline(coordinates: track, count: track.count)
                 line.title = "mytrack"
                 c.trackLine = line
+                // White dots underneath, a little bigger, so the black dots show on dark satellite ground too.
+                let halo = MKPolyline(coordinates: track, count: track.count)
+                halo.title = "mytrackhalo"
+                c.trackHalo = halo
+                map.addOverlay(halo, level: .aboveLabels)
                 map.addOverlay(line, level: .aboveLabels)
                 if fitTrack {
                     map.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: 40, bottom: 120, right: 40), animated: true)
@@ -292,6 +300,7 @@ struct CampMap: UIViewRepresentable {
         var focusCount = 0, locateCount = 0
         var waiting = false          // asked "where am I" and no position has come back yet
         var trackLine: MKPolyline?
+        var trackHalo: MKPolyline?
         var trackKey = "-"
         let locator = CLLocationManager()
 
@@ -349,11 +358,13 @@ struct CampMap: UIViewRepresentable {
                 if layer.dashed { r.lineDashPattern = [6, 5] }
                 return r
             }
-            if let line = overlay as? MKPolyline, line.title == "mytrack" {
+            if let line = overlay as? MKPolyline, line.title == "mytrack" || line.title == "mytrackhalo" {
+                // Black dots ringed in white: no route layer uses black, so your track cannot be mistaken for one.
+                let halo = line.title == "mytrackhalo"
                 let r = MKPolylineRenderer(polyline: line)
-                r.strokeColor = UIColor(red: 0.86, green: 0.15, blue: 0.15, alpha: 1)
-                r.lineWidth = 6
-                r.lineDashPattern = [0, 10]      // round dots, so your track never looks like a road
+                r.strokeColor = halo ? .white : .black
+                r.lineWidth = halo ? 9 : 6
+                r.lineDashPattern = [0, 12]      // round dots, so your track never looks like a road
                 r.lineCap = .round
                 r.lineJoin = .round
                 return r

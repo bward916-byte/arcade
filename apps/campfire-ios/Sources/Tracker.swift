@@ -461,7 +461,7 @@ struct TrackerView: View {
             }
             HStack(spacing: 10) {
                 ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
-                key(Color(red: 0.86, green: 0.15, blue: 0.15), "Your track")
+                key(.black, "Your track (dots)")
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
