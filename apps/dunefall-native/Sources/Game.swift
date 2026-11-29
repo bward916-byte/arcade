@@ -1057,7 +1057,7 @@ final class Game {
         let d: Double = abs(a) > 0.1 ? sgn(a) : 0
         if d != 0 { p.dir = d }
         // the camel starts a tenth slower; the yard's levels make up the difference and more
-        let speeds: [Double] = [94, 112, 130, 146]
+        let speeds: [Double] = [94, 102, 110, 117]
         let tack = 1 + (up.contains("saddle") ? 0.12 : 0) + (up.contains("racer") ? 0.14 : 0)
         let want = d * speeds[min(B(.pen).level, 3)] * tack
         let rate = ((d == 0 || want * p.vx < 0) ? 900.0 : 340.0) * dt

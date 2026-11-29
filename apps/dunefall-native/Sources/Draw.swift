@@ -4107,7 +4107,7 @@ final class Renderer {
         let p = g.player
         let sx = p.x - cam, sp = abs(p.vx), d = p.dir
         let amp = clampD(sp / 70, 0, 1.1)
-        let gal = (g.up.contains("racer") || g.B(.pen).level >= 2) && sp > 125
+        let gal = (g.up.contains("racer") || g.B(.pen).level >= 2) && sp > 104
         let trot = !gal && sp > 70
         var co = CamelOpt()
         co.trot = trot; co.gallop = gal; co.saddle = RED; co.kneel = p.kneelK; co.rear = p.rearK
