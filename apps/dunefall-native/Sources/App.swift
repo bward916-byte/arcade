@@ -934,7 +934,8 @@ final class GameViewController: UIViewController {
         if playing, let line = game.infoLine() {
             if let m = game.infoMeter() { infoCard.show(line.0, line.1, level: m.level, top: m.top, paid: m.paid, cost: m.cost) } else { infoCard.show(line.0, line.1) }
             infoCard.isHidden = false
-        } else if playing && !game.raiders.contains(where: { $0.state == .raid }) {
+        } else if playing && game.town == 0 && !game.raiders.contains(where: { $0.state == .raid }) {
+            // the guide is for the first town only; after that the player knows the way
             if let st = game.tourStep { infoCard.show("STEP \(st + 1) OF 6", game.nextGoal()) } else { infoCard.show("NEXT", game.nextGoal()) }
             infoCard.isHidden = false
         } else { infoCard.isHidden = true }
