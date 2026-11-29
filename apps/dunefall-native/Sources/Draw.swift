@@ -301,11 +301,12 @@ final class Renderer {
             if fx > -40 {
                 let edge = min(fx, W + 20)
                 let fade = clampD((st.dur - st.t) / 5, 0, 1)
-                let thick = 190.0, tail = 260.0
+                let thick = W * 0.9, tail = 220.0
+                let deep = (0.5 + 0.22 * k) * fade
                 // far behind the front the air is only hazy
-                c.R(-9, -9, max(0, fx - thick - tail + 9), H + 18, rgba(176, 122, 66, (0.42 + 0.14 * k) * fade))
+                c.R(-9, -9, max(0, fx - thick - tail + 9), H + 18, rgba(176, 122, 66, deep))
                 // then it thickens
-                c.linear(fx - thick - tail, -9, tail, H + 18, fx - thick - tail, 0, fx - thick, 0, [(0, rgba(176, 122, 66, (0.42 + 0.14 * k) * fade)), (1, rgba(168, 112, 58, 0.95 * fade))])
+                c.linear(fx - thick - tail, -9, tail, H + 18, fx - thick - tail, 0, fx - thick, 0, [(0, rgba(176, 122, 66, deep)), (1, rgba(168, 112, 58, 0.95 * fade))])
                 // and for a long way behind the face you can see almost nothing
                 c.R(fx - thick, -9, max(0, edge - (fx - thick)), H + 18, rgba(168, 112, 58, 0.95 * fade))
                 c.vfill(fx - thick, -9, max(0, edge - (fx - thick)), H + 18, [(0, rgba(90, 54, 24, 0.5 * fade)), (0.55, rgba(90, 54, 24, 0.12 * fade)), (1, rgba(120, 74, 34, 0.35 * fade))])
@@ -718,10 +719,30 @@ final class Renderer {
         c.save()
         c.alpha(a)
         let pw = 156.0, ph = 74.0
-        let x = ((W - pw) / 2).rounded(), y = 31.0
+        let x = ((W - pw) / 2).rounded(), y = 36.0
         let fy = y + ph - 14
         let ink = Col(0x1c130c)
-        c.R(x - 3, y - 3, pw + 6, ph + 6, ink); c.R(x - 2, y - 2, pw + 4, ph + 4, GOLD); c.R(x - 1, y - 1, pw + 2, ph + 2, ink)
+        // the window opens a little as it appears, and is a fifth larger than it was
+        let open = clampD(sc.t * 1.6, 0, 1)
+        let grow = 1.2 * (0.93 + 0.07 * (1 - (1 - open) * (1 - open)))
+        c.translate(x + pw / 2, y + ph / 2); c.scale(grow, grow); c.translate(-x - pw / 2, -y - ph / 2)
+        // frame: a shadow, dark wood, a gold band with a fine line, and worked corners
+        c.RR(x - 6, y - 4, pw + 12, ph + 11, 3, rgba(0, 0, 0, 0.35))
+        c.RR(x - 4.5, y - 4.5, pw + 9, ph + 9, 2, ink)
+        c.R(x - 3.4, y - 3.4, pw + 6.8, ph + 6.8, GOLD)
+        c.R(x - 3.4, y - 3.4, pw + 6.8, 0.6, Col(0xfff3b8)); c.R(x - 3.4, y + ph + 2.8, pw + 6.8, 0.6, Col(0x8a5a22))
+        c.R(x - 2.2, y - 2.2, pw + 4.4, ph + 4.4, Col(0x8a5a22)); c.R(x - 1.8, y - 1.8, pw + 3.6, ph + 3.6, GOLD)
+        c.R(x - 1, y - 1, pw + 2, ph + 2, ink)
+        for (qx, qy) in [(x - 4.5, y - 4.5), (x + pw - 1.5, y - 4.5), (x - 4.5, y + ph - 1.5), (x + pw - 1.5, y + ph - 1.5)] {
+            c.R(qx, qy, 6, 6, ink); c.R(qx + 0.8, qy + 0.8, 4.4, 4.4, GOLD); c.R(qx + 2, qy + 2, 2, 2, LAPIS)
+        }
+        c.poly(ink, [x + pw / 2 - 7, y - 4, x + pw / 2, y - 9.5, x + pw / 2 + 7, y - 4]); c.poly(GOLD, [x + pw / 2 - 5, y - 4.2, x + pw / 2, y - 8, x + pw / 2 + 5, y - 4.2])
+        c.circ(x + pw / 2, y - 5.4, 1, RED)
+        // everything inside stays inside, and drifts slowly closer while you look
+        c.save()
+        c.clip(x, y, pw, ph)
+        let push = 1 + 0.045 * clampD(sc.t / max(1, min(sc.dur, 8)), 0, 1)
+        c.translate(x + pw / 2, y + ph * 0.6); c.scale(push, push); c.translate(-x - pw / 2, -y - ph * 0.6)
         if kind == 0 {
             // the bazaar: arches open on the bright street, rugs, lamps and spice
             c.vfill(x, y, pw, ph, [(0, Col(0x7a5230)), (1, Col(0x3e2614))])
@@ -843,8 +864,25 @@ final class Renderer {
                 for i in 0..<5 { c.R(x + 24 + Double(i) * 27, fy - 30 + hashN(Double(i) + 830) * 8, 5, 5, rgba(90, 216, 192, 0.16)) }
             }
         }
-        c.vfill(x, y, pw, 9, [(0, rgba(0, 0, 0, 0.5)), (1, rgba(0, 0, 0, 0))])
-        c.vfill(x, y + ph - 7, pw, 7, [(0, rgba(0, 0, 0, 0)), (1, rgba(0, 0, 0, 0.45))])
+        c.restore()
+        c.save()
+        c.clip(x, y, pw, ph)
+        // light falling across the picture, and dust turning in it
+        c.poly(rgba(255, 236, 190, 0.07), [x + 18, y, x + 44, y, x + 92, y + ph, x + 52, y + ph])
+        c.poly(rgba(255, 236, 190, 0.045), [x + 70, y, x + 82, y, x + 124, y + ph, x + 104, y + ph])
+        for i in 0..<16 {
+            let n = Double(i)
+            let u = (NOW * (0.035 + hashN(n + 700) * 0.05) + hashN(n + 701)).truncatingRemainder(dividingBy: 1)
+            let mx = x + 14 + hashN(n + 702) * (pw - 40) + u * 26 + sin(NOW * 0.7 + n) * 2.4
+            let my = y + ph - 6 - u * (ph - 10)
+            c.R(mx, my, 0.7, 0.7, rgba(255, 244, 214, 0.55 * sin(PI * u)))
+        }
+        // darker toward the edges, so the eye stays in the middle
+        c.vfill(x, y, pw, 11, [(0, rgba(0, 0, 0, 0.55)), (1, rgba(0, 0, 0, 0))])
+        c.vfill(x, y + ph - 9, pw, 9, [(0, rgba(0, 0, 0, 0)), (1, rgba(0, 0, 0, 0.5))])
+        c.linear(x, y, 20, ph, x, 0, x + 20, 0, [(0, rgba(0, 0, 0, 0.42)), (1, rgba(0, 0, 0, 0))])
+        c.linear(x + pw - 20, y, 20, ph, x + pw - 20, 0, x + pw, 0, [(0, rgba(0, 0, 0, 0)), (1, rgba(0, 0, 0, 0.42))])
+        c.restore()
         c.alpha(1)
         c.restore()
     }
