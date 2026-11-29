@@ -286,7 +286,8 @@ function stepBall(L,b,ax,ay,dt){
 }
 
 const S={mode:'title',li:0,score:0,time:0,L:null,p:null,resp:[0,0],kind:'',parts:[],pops:[],intro:0,started:false,best:0,t:0,guard:0,bonus:0,deaths:0,noclock:false};
-function loadLevel(i,carry){
+const SHOW=7;function showcase(){loadLevel(SHOW,0);S.fly=0;S.demo=true;}
+function loadLevel(i,carry){S.demo=false;
   S.li=i;S.L=makeLevel(LEVELS[i]);S.time=S.L.time+(carry||0);S.resp=S.L.start.slice();
   S.p=newBall(S.L,S.resp[0],S.resp[1]);S.started=false;S.parts=[];S.kind='';S.pops=[];S.intro=2.4;S.slow=0;S.grip=0;S.shield=false;S.safeQ=[];S.safeT=0;S.el=0;S.rec=[];S.carryIn=carry||0;S.fly=2.6;S.build=0;S.out=0;S.waves=[];S.p.z+=2;S.p.on=false;
 }
@@ -398,9 +399,9 @@ function persist(){try{localStorage.setItem('marblefall_save3',JSON.stringify(SA
 function proceed(px,py){
   if(S.mode==='splash'){S.mode='title';S.guard=.25;return;}
   if(S.guard>0)return;
-  if(S.mode==='title'){if(py!==undefined&&SKROW&&py>SKROW[0]&&py<SKROW[1]){let k=SAVE.skin;do{k=(k+1)%SKINS.length;}while(SKINS[k].need>SAVE.gems);SAVE.skin=k;persist();return;}S.score=0;S.deaths=0;S.mode='play';}
+  if(S.mode==='title'){if(py!==undefined&&SKROW&&py>SKROW[0]&&py<SKROW[1]){let k=SAVE.skin;do{k=(k+1)%SKINS.length;}while(SKINS[k].need>SAVE.gems);SAVE.skin=k;persist();return;}loadLevel(0,0);S.score=0;S.deaths=0;S.mode='play';}
   else if(S.mode==='clear'){loadLevel(S.li+1,S.L.bonus?S.carryIn:Math.min(30,Math.floor(S.time)));S.mode='play';}
-  else if(S.mode==='over'||S.mode==='win'){loadLevel(0,0);S.mode='title';S.guard=.4;}
+  else if(S.mode==='over'||S.mode==='win'){showcase();S.mode='title';S.guard=.4;}
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -412,7 +413,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
    if(PAUSE){const k=PROWS.findIndex(r=>py>r[0]&&py<r[1]&&Math.abs(px-W/2)<150*dpr);
      if(k===0)setPause(false);else if(k===1){setPause(false);loadLevel(S.li,S.carryIn);S.mode='play';}
      else if(k===2){SAVE.mus=SAVE.mus===false;persist();}else if(k===3){SAVE.sfx=SAVE.sfx===false;persist();}else if(k===4){SAVE.hap=SAVE.hap===false;persist();hap('MEDIUM');}
-     else if(k===5){setPause(false);loadLevel(0,0);S.mode='title';S.guard=.4;}
+     else if(k===5){setPause(false);showcase();S.mode='title';S.guard=.4;}
      return;}
    if(px<64*dpr&&py>56*dpr&&py<110*dpr){setPause(true);joy.on=false;joy.x=joy.y=0;return;}}
   if(S.fly>0){S.fly=.01;S.build=99;return;}
@@ -695,7 +696,7 @@ function draw(){
     if(i0>=0&&f<gh.d.length/3+5){const q=P(d[i0*3]+(d[i1*3]-d[i0*3])*u,d[i0*3+1]+(d[i1*3+1]-d[i0*3+1])*u,d[i0*3+2]+(d[i1*3+2]-d[i0*3+2])*u);
       ctx.fillStyle='rgba(255,255,255,.16)';ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=.03;ctx.beginPath();ctx.arc(q[0],q[1]-.33,.34,0,7);ctx.fill();ctx.stroke();}}}
   const ents=[];for(const sl of L.slimes)ents.push([sl,0]);for(const ch of L.chomps)ents.push([ch,4]);for(const b of L.balls)if(b.dead<=0)ents.push([b,1]);
-  if(!(p.dead>0&&(S.kind==='shatter'||S.kind==='chomp'))&&!(S.fly>0))ents.push([p,2]);for(const g of L.gems)if(!g.got)ents.push([g,3]);for(const g of L.pows)if(!g.got)ents.push([g,5]);
+  if(!(p.dead>0&&(S.kind==='shatter'||S.kind==='chomp'))&&!(S.fly>0)&&!S.demo)ents.push([p,2]);for(const g of L.gems)if(!g.got)ents.push([g,3]);for(const g of L.pows)if(!g.got)ents.push([g,5]);
   ents.sort((a,b)=>(a[0].x+a[0].y)-(b[0].x+b[0].y));
   for(const [e,k] of ents){
     const ec=L.cells.get(K(Math.floor(e.x),Math.floor(e.y))),ef=ec&&(k!==2||e.on)?cellFx(ec):[0,1];if(ef[1]<=0&&k!==2)continue;ctx.save();ctx.translate(0,ef[0]);if(k!==2)ctx.globalAlpha=ef[1];if(k===0)drawSlime(e);else if(k===3)drawGem(e);else if(k===4)drawChomp(e);else if(k===5)drawPow(e);else drawBall(e,k===1);ctx.restore();
@@ -758,7 +759,7 @@ function draw(){
     const ta=Math.max(0,Math.min(1,(SPL-.7)/.5));ctx.globalAlpha=al*ta;txt('MARBLE',W/2,by+r*1.9+(1-ta)*14*dpr,46,'#ffffff');txt('DESCENT',W/2,by+r*1.9+50*dpr+(1-ta)*14*dpr,46,'#8fc4ff');
     ctx.globalAlpha=al*Math.max(0,Math.min(1,(SPL-1.3)/.4));txt('Nine worlds. One marble. Don\u2019t fall.',W/2,by+r*1.9+86*dpr,13,'#cfd8ff',null,false);ctx.globalAlpha=1;
   }else if(S.mode==='title'){
-    const ov=ctx.createLinearGradient(0,0,0,H);ov.addColorStop(0,'rgba(6,8,22,.86)');ov.addColorStop(.4,'rgba(6,8,22,.5)');ov.addColorStop(.68,'rgba(6,8,22,.66)');ov.addColorStop(1,'rgba(6,8,22,.92)');ctx.fillStyle=ov;ctx.fillRect(0,0,W,H);
+    const ov=ctx.createLinearGradient(0,0,0,H);ov.addColorStop(0,'rgba(6,8,22,.8)');ov.addColorStop(.4,'rgba(6,8,22,.3)');ov.addColorStop(.68,'rgba(6,8,22,.4)');ov.addColorStop(1,'rgba(6,8,22,.9)');ctx.fillStyle=ov;ctx.fillRect(0,0,W,H);
     const U=Math.min(W/dpr/390,H/dpr/640)*dpr,cx=W/2,sk=SKINS[SAVE.skin],F=(w,px)=>w+' '+Math.round(px*U)+'px system-ui,-apple-system,Segoe UI,sans-serif',
       rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();},
       ball=(bx,by,r,c)=>{const g=ctx.createRadialGradient(bx-r*.35,by-r*.4,r*.05,bx,by,r);g.addColorStop(0,c[0]);g.addColorStop(.22,c[1]);g.addColorStop(.65,c[2]);g.addColorStop(1,c[3]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(bx-r*.36,by-r*.45,r*.24,r*.13,-.6,0,7);ctx.fill();},
@@ -815,10 +816,11 @@ function frame(t){
   if(S.mode!==prevMode){if(S.mode==='clear'||S.mode==='win'){const g=SAVE.ghost[S.li];if(S.time>0&&(!g||S.el<g.t))SAVE.ghost[S.li]={t:+S.el.toFixed(2),d:S.rec.slice()};if(S.time>0)SAVE.gems=Math.max(SAVE.gems,S.L.no);persist();}prevMode=S.mode;}
   const p=S.p,q=P(p.x,p.y,Math.max(p.z,S.L.baseZ)),k=1-Math.exp(-dt*6);
   let zt=1-.2*Math.min(1,Math.hypot(p.vx,p.vy)/MAXV)-(p.on?0:.05);
-  if(S.fly>0){const L=S.L,u=Math.max(0,1-S.fly/2.6),e=u*u*(3-2*u),g=P(L.goal[0],L.goal[1],ground(L,L.goal[0],L.goal[1])),st=P(L.start[0],L.start[1],ground(L,L.start[0],L.start[1]));cam.x=g[0]+(st[0]-g[0])*e;cam.y=g[1]+(st[1]-g[1])*e;zt=.7+.3*e*e;ZM+=(zt-ZM)*.2;}
+  if(S.demo){const L=S.L,pts=[L.start].concat(L.pows.map(g=>[g.x,g.y]),[L.goal]),f=(.5-.5*Math.cos(S.t*.16))*(pts.length-1),i=Math.min(pts.length-2,Math.floor(f)),u=f-i,x=pts[i][0]+(pts[i+1][0]-pts[i][0])*u,y=pts[i][1]+(pts[i+1][1]-pts[i][1])*u,z0=ground(L,pts[i][0],pts[i][1]),z1=ground(L,pts[i+1][0],pts[i+1][1]),z=z0+(z1-z0)*u,q=P(x,y,z);cam.x+=(q[0]-cam.x)*k;cam.y+=(q[1]+3-cam.y)*k;CAMZ+=(z-CAMZ)*k;zt=.66;}
+  else if(S.fly>0){const L=S.L,u=Math.max(0,1-S.fly/2.6),e=u*u*(3-2*u),g=P(L.goal[0],L.goal[1],ground(L,L.goal[0],L.goal[1])),st=P(L.start[0],L.start[1],ground(L,L.start[0],L.start[1]));cam.x=g[0]+(st[0]-g[0])*e;cam.y=g[1]+(st[1]-g[1])*e;zt=.7+.3*e*e;ZM+=(zt-ZM)*.2;}
   else if(!(p.dead>0&&S.kind==='fell')&&!(S.out>0)){cam.x+=(q[0]-cam.x)*k;cam.y+=(q[1]-cam.y)*k;}
   ZM+=(zt-ZM)*(1-Math.exp(-dt*3));
-  {const L=S.L,cz=Math.max(p.z,L.baseZ);if(S.fly>0){const u=Math.max(0,1-S.fly/2.6),e=u*u*(3-2*u),gz=ground(L,L.goal[0],L.goal[1]),sz=ground(L,L.start[0],L.start[1]);CAMZ=gz+(sz-gz)*e;}else if(!(p.dead>0))CAMZ+=(cz-CAMZ)*k;}
+  {const L=S.L,cz=Math.max(p.z,L.baseZ);if(S.demo){}else if(S.fly>0){const u=Math.max(0,1-S.fly/2.6),e=u*u*(3-2*u),gz=ground(L,L.goal[0],L.goal[1]),sz=ground(L,L.start[0],L.start[1]);CAMZ=gz+(sz-gz)*e;}else if(!(p.dead>0))CAMZ+=(cz-CAMZ)*k;}
   if(p.sq>0)p.sq-=dt;
   if(S.mode==='play'&&p.dead<=0&&p.on&&Math.hypot(p.vx,p.vy)>4&&Math.random()<dt*24)S.parts.push({x:p.x+(Math.random()-.5)*.3,y:p.y+(Math.random()-.5)*.3,z:p.z+.08,vx:-p.vx*.15+(Math.random()-.5),vy:-p.vy*.15+(Math.random()-.5),vz:1+Math.random()*2,life:.45,g:.35,col:TRAILC[S.L.theme]||'#bcd8ff'});
   try{music();}catch(e){}
@@ -827,7 +829,7 @@ function frame(t){
   if(p.dead<=0&&Math.hypot(p.vx,p.vy)>3.5)TRAIL.push({x:p.x,y:p.y,z:p.z,life:1});
   draw();requestAnimationFrame(frame);
 }
-loadLevel(0,0);{const q=P(S.p.x,S.p.y,S.p.z);cam.x=q[0]+2;cam.y=q[1]+2;}S.mode='splash';
+showcase();{const q=P(S.p.x,S.p.y,S.p.z);cam.x=q[0]+2;cam.y=q[1]+2;}S.mode='splash';
 window.__S=S;window.__load=loadLevel;window.__cam=cam;
 requestAnimationFrame(frame);
 }
