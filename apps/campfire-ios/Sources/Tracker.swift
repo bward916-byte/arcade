@@ -1,6 +1,7 @@
 import SwiftUI
 import MapKit
 import CoreLocation
+import MessageUI
 
 // One recorded route, kept as a small file on this phone.
 struct SavedRoute: Codable, Identifiable, Equatable {
@@ -189,6 +190,11 @@ struct TrackerView: View {
     @State private var shown: SavedRoute?        // a saved route drawn on the map
     @State private var shareFile: URL?
     @State private var listing = false
+    @State private var addressing = false
+    @State private var mailing = false
+    @State private var typed = ""
+    @AppStorage("trackEmail") private var savedEmail = ""
+    @AppStorage("trackRemember") private var remember = true
 
     private let landOn = ["blm", "free", "ltva"]
     private var land: [MKOverlay] { landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] } }
@@ -218,6 +224,12 @@ struct TrackerView: View {
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
+                .sheet(isPresented: $addressing) { addressSheet }
+                .sheet(isPresented: $mailing) {
+                    if let file = shareFile, let route = shown {
+                        MailSheet(to: typed, subject: "My route, " + route.name + String(format: " (%.1f miles)", route.miles), file: file)
+                    }
+                }
                 .task {
                     shelf.load()
                     await landStore.load()
@@ -293,12 +305,15 @@ struct TrackerView: View {
                 HStack(spacing: 14) {
                     Text(route.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 4)
+                    if shareFile != nil, MFMailComposeViewController.canSendMail() {
+                        Button { typed = savedEmail; addressing = true } label: { Label("Email", systemImage: "envelope").font(.subheadline.weight(.semibold)) }
+                    }
                     if let file = shareFile {
-                        ShareLink(item: file) { Label("Send", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
+                        ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
                     }
                     Button("Close") { open(nil) }.font(.subheadline)
                 }
-                Text("Saved on this phone under My routes. Send mails it to you as a GPX file, which onX, Gaia GPS and Google Earth open.").font(.footnote).foregroundColor(.secondary)
+                Text("Saved on this phone under My routes. Email sends it to you as a GPX file, which onX, Gaia GPS and Google Earth open.").font(.footnote).foregroundColor(.secondary)
             } else {
                 Text("Tap Start before you head out. Your line is drawn over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
             }
@@ -318,6 +333,36 @@ struct TrackerView: View {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(name).font(.caption2).foregroundColor(.secondary)
         }
+    }
+
+    // Asks where to mail the route. The address is kept on this phone when Remember is on, so it is typed once.
+    private var addressSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("you@example.com", text: $typed)
+                        .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Toggle("Remember this address", isOn: $remember)
+                } footer: {
+                    Text("The address stays on this phone. The route is sent from your own Mail app, not through Campfire.")
+                }
+                Section {
+                    Button("Send route") {
+                        typed = typed.trimmingCharacters(in: .whitespaces)
+                        savedEmail = remember ? typed : ""
+                        addressing = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
+                    }
+                    .disabled(!typed.contains("@"))
+                }
+            }
+            .navigationTitle("Email this route")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { addressing = false } }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     private var routeList: some View {
@@ -349,6 +394,38 @@ struct TrackerView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { listing = false } }
             }
+        }
+    }
+}
+
+// Apple's own Mail composer, already addressed and with the route attached.
+struct MailSheet: UIViewControllerRepresentable {
+    let to: String
+    let subject: String
+    let file: URL
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> MFMailComposeViewController {
+        let mail = MFMailComposeViewController()
+        mail.mailComposeDelegate = context.coordinator
+        mail.setToRecipients([to])
+        mail.setSubject(subject)
+        mail.setMessageBody("Recorded with the Off-Road Tracker. Open the attached GPX file in onX, Gaia GPS or Google Earth.", isHTML: false)
+        if let data = try? Data(contentsOf: file) {
+            mail.addAttachmentData(data, mimeType: "application/gpx+xml", fileName: file.lastPathComponent)
+        }
+        return mail
+    }
+
+    func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
+
+    final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
+        let parent: MailSheet
+        init(_ parent: MailSheet) { self.parent = parent }
+        func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+            parent.dismiss()
         }
     }
 }
