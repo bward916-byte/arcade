@@ -2,6 +2,52 @@ import SwiftUI
 import MapLibre
 import CoreLocation
 
+// Extra map layers drawn straight from public government map servers.
+// Each one is a picture layer: the server draws it for the part of the map on screen.
+struct Overlay: Identifiable {
+    let id: String
+    let title: String
+    let group: String
+    let tiles: String
+    var opacity = 1.0
+}
+
+enum Overlays {
+    private static let blm = "https://gis.blm.gov/arcgis/rest/services/"
+    private static let fs = "https://apps.fs.usda.gov/arcx/rest/services/EDW/"
+    private static let usgs = "https://carto.nationalmap.gov/arcgis/rest/services/"
+    private static let base = "https://basemap.nationalmap.gov/arcgis/rest/services/"
+
+    private static func draw(_ service: String, _ layers: String? = nil) -> String {
+        var url = service + "/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=192&format=png32&transparent=true&f=image"
+        if let layers { url += "&layers=show:" + layers }
+        return url
+    }
+
+    static let all: [Overlay] = [
+        Overlay(id: "blm_routes", title: "BLM motorized roads and trails", group: "Where you can drive", tiles: draw(blm + "transportation/BLM_Natl_GTLF_Public_Display", "0,1,2,3")),
+        Overlay(id: "fs_routes", title: "Forest Service motor vehicle routes", group: "Where you can drive", tiles: draw(fs + "EDW_MVUM_01", "1,2")),
+        Overlay(id: "blm_wild", title: "BLM wilderness and study areas", group: "Closed or special land", tiles: draw(blm + "lands/BLM_Natl_NLCS_WLD_WSA", "0,1"), opacity: 0.6),
+        Overlay(id: "fs_wild", title: "Wilderness areas", group: "Closed or special land", tiles: draw(fs + "EDW_Wilderness_01", "0"), opacity: 0.6),
+        Overlay(id: "monuments", title: "National monuments and conservation areas", group: "Closed or special land", tiles: draw(blm + "lands/BLM_Natl_NLCS_NM_NCA_poly", "0"), opacity: 0.6),
+        Overlay(id: "tribal", title: "Tribal lands", group: "Closed or special land", tiles: draw("https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR", "0"), opacity: 0.6),
+        Overlay(id: "blm_rec", title: "BLM camping, OHV areas and trailheads", group: "Places", tiles: draw(blm + "recreation/BLM_Natl_Recreation_Sites_Facilities", "1,2,6,7")),
+        Overlay(id: "fs_rec", title: "Forest Service recreation sites", group: "Places", tiles: draw(fs + "EDW_RecreationOpportunities_01", "0")),
+        Overlay(id: "names", title: "Place names", group: "Places", tiles: draw(usgs + "geonames")),
+        Overlay(id: "plss", title: "Township and section grid", group: "Reference", tiles: draw(blm + "Cadastral/BLM_Natl_PLSS_CadNSDI", "1,2")),
+        Overlay(id: "contours", title: "Contour lines", group: "Terrain", tiles: draw(usgs + "contours")),
+        Overlay(id: "hillshade", title: "Hillshade", group: "Terrain", tiles: base + "USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}", opacity: 0.5),
+        Overlay(id: "water", title: "Washes, streams and springs", group: "Terrain", tiles: base + "USGSHydroCached/MapServer/tile/{z}/{y}/{x}"),
+        Overlay(id: "oldtopo", title: "Historical topo maps", group: "Terrain", tiles: "https://utility.arcgis.com/usrsvcs/servers/88d12190e2494ce89374311800af4c4a/rest/services/USGS_Historical_Topographic_Maps/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image"),
+    ]
+
+    static var groups: [String] {
+        var seen: [String] = []
+        for o in all where !seen.contains(o.group) { seen.append(o.group) }
+        return seen
+    }
+}
+
 // What a tap on a parcel shows.
 struct ParcelInfo: Equatable {
     let id: String
@@ -18,6 +64,7 @@ final class MapModel: ObservableObject {
     @Published var showParcels = true { didSet { apply() } }
     @Published var parcelAreas: [String] = []
     @Published var picked: ParcelInfo?
+    @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
     @Published var pendingPin: CLLocationCoordinate2D?
     private var pins: [MLNPointAnnotation] = []
 
@@ -34,6 +81,22 @@ final class MapModel: ObservableObject {
             style.layer(withIdentifier: "parcels-\(area)-line")?.isVisible = showParcels
         }
         if !showParcels { picked = nil }
+    }
+
+    // Adds a layer the first time it is switched on; after that it is only shown or hidden.
+    func applyOverlays() {
+        guard let style = view?.style else { return }
+        for o in Overlays.all {
+            let id = "ov-" + o.id
+            if overlaysOn.contains(o.id), style.layer(withIdentifier: id) == nil {
+                let source = MLNRasterTileSource(identifier: id, tileURLTemplates: [o.tiles], options: [.tileSize: 256])
+                style.addSource(source)
+                let layer = MLNRasterStyleLayer(identifier: id, source: source)
+                layer.rasterOpacity = NSExpression(forConstantValue: o.opacity)
+                if let land = style.layer(withIdentifier: "land") { style.insertLayer(layer, above: land) } else { style.addLayer(layer) }
+            }
+            style.layer(withIdentifier: id)?.isVisible = overlaysOn.contains(o.id)
+        }
     }
 
     // Parcel files (.pmtiles, made by build.js) that were copied into this app's folder in the Files app.
@@ -157,6 +220,11 @@ struct MapBox: UIViewRepresentable {
             addLine(to: style, id: "saved", color: UIColor(red: 0.16, green: 0.36, blue: 0.85, alpha: 1), width: 4)
             addLine(to: style, id: "live", color: UIColor(red: 0.85, green: 0.16, blue: 0.12, alpha: 1), width: 5)
             model.apply()
+            // The build machine starts the app with "-overlays a,b" to photograph layers; nobody else sets this.
+            if let list = UserDefaults.standard.string(forKey: "overlays"), !list.isEmpty {
+                model.overlaysOn = Set(list.split(separator: ",").map(String.init))
+            }
+            model.applyOverlays()
             model.showWaypoints(store.waypoints)
         }
 
@@ -175,7 +243,8 @@ struct MapBox: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
             guard !centered, let place = userLocation?.location else { return }
             centered = true
-            mapView.setCenter(place.coordinate, zoomLevel: 13, animated: true)
+            let asked = UserDefaults.standard.double(forKey: "startzoom")
+            mapView.setCenter(place.coordinate, zoomLevel: asked > 0 ? asked : 13, animated: true)
         }
 
         func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }

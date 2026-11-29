@@ -46,7 +46,7 @@ struct MainView: View {
         .onChange(of: store.waypoints) { _ in map.showWaypoints(store.waypoints) }
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
-        .sheet(isPresented: $showLayers) { LayersSheet(map: map).presentationDetents([.medium]) }
+        .sheet(isPresented: $showLayers) { LayersSheet(map: map).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showSaved) {
             SavedSheet(store: store) { track in
                 showSaved = false
@@ -164,6 +164,15 @@ struct LayersSheet: View {
                     Text("Land layers")
                 } footer: {
                     Text("Colors show which agency manages the land (BLM, Forest Service, Park Service, state and others). Boundaries are approximate and are not a legal boundary.")
+                }
+                ForEach(Overlays.groups, id: \.self) { group in
+                    Section(group) {
+                        ForEach(Overlays.all.filter { $0.group == group }) { layer in
+                            Toggle(layer.title, isOn: Binding(
+                                get: { map.overlaysOn.contains(layer.id) },
+                                set: { on in if on { map.overlaysOn.insert(layer.id) } else { map.overlaysOn.remove(layer.id) } }))
+                        }
+                    }
                 }
                 Section {
                     Toggle("Parcel boundaries", isOn: $map.showParcels)
