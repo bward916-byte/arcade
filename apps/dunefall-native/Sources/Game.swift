@@ -350,11 +350,11 @@ final class Game {
         let w = B(.well).level
         return b.def.tier && b.level >= (w == 0 ? 1 : (w == 1 ? 2 : 4))
     }
-    func rackX(_ b: Building) -> Double { return b.type == .market ? b.x - 9 : b.x + b.w + 8 }
+    func rackX(_ b: Building) -> Double { return b.type == .market ? b.x - 24 : b.x + b.w + 24 }
     var popCap: Int { return 10 + 6 * B(.well).level + 4 * B(.tea).level }
     var reloadTime: Double { return max(1.5, 4 - Double(B(.guard).level)) }
     var maxAmmo: Int { return up.contains("quiver") ? 9 : 6 }
-    func shopX(_ k: BType) -> Double { return B(k).x - 9 }
+    func shopX(_ k: BType) -> Double { return B(k).x - 24 }
     func shopItem(_ k: BType) -> ShopItem? {
         if B(k).level == 0 { return nil }
         return (SHOP[k] ?? []).first(where: { !up.contains($0.key) })
@@ -542,11 +542,27 @@ final class Game {
         if p.kind == .boss {
             let msg = BOSSTEXT[feat.rawValue]
             hint("boss\(day)", again: true, msg)
-            showScene("boss\(town)", msg, 3.8, 1.2, look)
-        } else if abs(x - player.x) > W * 0.45 {
-            let msg = p.kind == .mummy ? "The dead are walking." : (p.boat ? "They are landing at the dock." : "Raiders, from the \(p.side < 0 ? "west" : "east").")
-            hint("spot\(day)\(p.side)\(p.kind.rawValue)", again: false, msg)
-            showScene("spot\(day)", msg, 1.5, 1.08, look)
+            showScene("boss\(town)", msg, 4.6, 1.2, look)
+        } else {
+            let live = raiders.filter { $0.kind != .mummy }
+            let west = live.filter { $0.side < 0 }, east = live.filter { $0.side > 0 }
+            let wPlan = raid.filter { $0.side < 0 && $0.kind != .mummy }.count, ePlan = raid.filter { $0.side > 0 && $0.kind != .mummy }.count
+            let bothComing = (west.count + wPlan > 0) && (east.count + ePlan > 0) && p.kind != .mummy
+            if bothComing {
+                // wait until both parties are in the field, then show them side by side, once
+                if !west.isEmpty && !east.isEmpty && !seen.contains("c_spot\(day)") {
+                    let msg = "Raiders, from both sides."
+                    hint("spot\(day)both", again: false, msg)
+                    let wx = clampD(west.map { $0.x }.max() ?? 60, 60, NILE - 60), ex = clampD(east.map { $0.x }.min() ?? NILE - 60, 60, NILE - 60)
+                    showScene("spot\(day)", msg, 3.4, 1.0, wx)
+                    if let sc = scene, sc.k == "spot\(day)" { sc.fx2 = ex; sc.count = (west.count + wPlan, east.count + ePlan) }
+                }
+            } else if abs(x - player.x) > W * 0.45 {
+                let msg = p.kind == .mummy ? "The dead are walking." : (p.boat ? "They are landing at the dock." : "Raiders, from the \(p.side < 0 ? "west" : "east").")
+                hint("spot\(day)\(p.side)\(p.kind.rawValue)", again: false, msg)
+                showScene("spot\(day)", msg, 2.2, 1.08, look)
+                if let sc = scene, sc.k == "spot\(day)" { sc.count = p.side < 0 ? (west.count + wPlan, 0) : (0, east.count + ePlan) }
+            }
         }
     }
 
@@ -714,12 +730,22 @@ final class Game {
         let h = b.tall + 12 + Double(rows - 1 - row) * 6
         return (x, h)
     }
+    /// The building in reach: anywhere under it or a little to either side, the nearer one if two are close.
     func zoneOf(_ x: Double) -> Building? {
-        return bs.first(where: { !$0.gone && x > $0.x - 6 && x < $0.x + $0.w + 6 })
+        return bs.filter { !$0.gone && x > $0.x - 14 && x < $0.x + $0.w + 14 }.min(by: { abs($0.mid - x) < abs($1.mid - x) })
+    }
+    /// What a coin tossed here would go to, for showing exactly one set of slots.
+    enum Reach { case shop(Shop), merc, rack(Building), build(Building), none }
+    func reach(_ x: Double) -> Reach {
+        for sh in shops where shopItem(sh.k) != nil && abs(x - shopX(sh.k)) < 10 { return .shop(sh) }
+        if let cv = caravan, cv.stopped, !cv.sold, B(.market).level > 0, abs(x - cv.x - 22) < 12 { return .merc }
+        for b in bs where b.def.tool != nil && b.level > 0 && abs(x - rackX(b)) < 10 { return .rack(b) }
+        if let b = zoneOf(x) { return .build(b) }
+        return .none
     }
     func target(_ x: Double) -> Target? {
         for sh in shops {
-            if let it = shopItem(sh.k), abs(x - shopX(sh.k)) < 7 {
+            if let it = shopItem(sh.k), abs(x - shopX(sh.k)) < 10 {
                 return sh.paid + sh.inc < it.cost ? Target(k: .shop, b: nil, shop: sh) : nil
             }
         }
@@ -793,8 +819,13 @@ final class Game {
         stats[0] += 1
         rings.append(Ring(x: b.mid, t: 0)); rings.append(Ring(x: b.mid, t: -0.15))
         flash = max(flash, 0.25)
-        for f in folk where abs(f.x - b.mid) < 130 { f.cheer = 1.8 }
-        confetti(b.mid, b.tall, 16); dust(b.mid, 2, 14)
+        for f in folk where abs(f.x - b.mid) < 320 {
+            f.cheer = 3.2 + rnd(0, 0.8)
+            f.dir = b.mid > f.x ? 1 : -1
+            confetti(f.x, 16, 3)
+        }
+        snd?.recruit()
+        confetti(b.mid, b.tall, 26); dust(b.mid, 2, 14)
         snd?.fanfare()
         buzz(3)
         for i in 0..<34 {
@@ -903,12 +934,14 @@ final class Game {
                 pan = 0.05
                 if sc.t > 3.4 && chance(dt * 26) { puff(cam + rnd(0, W), rnd(0, 40), rnd(120, 200), rnd(-4, 10), rnd(0.5, 1), Col(0xf0d6a0), 2.4, 0.3) }
             }
-            cam = lerp(cam, clampD(sc.fx - W / 2, 0, WORLD - W), 1 - pow(pan, dt))
-            zoom = lerp(zoom, sc.zoom, 1 - pow(0.03, dt))
+            // raider notices move the camera a little slower, so the eye can follow
+            let ease = sc.k.hasPrefix("spot") || sc.k.hasPrefix("boss") ? 0.7 : 1.0
+            cam = lerp(cam, clampD(sc.fx - W / 2, 0, WORLD - W), 1 - pow(pan, dt * ease))
+            zoom = lerp(zoom, sc.zoom, 1 - pow(0.03, dt * ease))
             if sc.t > sc.dur { endScene() }
             return
         }
-        zoom = lerp(zoom, 1, 1 - pow(0.03, dt))
+        zoom = lerp(zoom, 1, 1 - pow(0.03, dt * 0.7))
         let t0 = t
         t += dt / DAY_LEN
         if t0 < 0.66 && t >= 0.66 { dusk() }
@@ -1222,7 +1255,7 @@ final class Game {
         }
         for sh in shops {
             if sh.paid == 0 && sh.inc == 0 { sh.paidBank = 0 }
-            let away = abs(p.x - shopX(sh.k)) > 9
+            let away = abs(p.x - shopX(sh.k)) > 12
             sh.idle = (sh.paid > 0 && sh.inc == 0 && (broke || away)) ? sh.idle + dt : 0
             if sh.idle > 0.45 {
                 for q in 0..<sh.paid {
@@ -1430,13 +1463,13 @@ final class Game {
         }
         for d in nomads {
             if d.target == nil {
-                if let c = coins.first(where: { $0.st == .ground && !$0.free && $0.claimed == 0 && abs($0.x - d.x) < 70 }) {
+                if let c = coins.first(where: { $0.st == .ground && !$0.free && $0.claimed == 0 && abs($0.x - d.x) < W * 0.5 }) {
                     c.claimed = d.id
                     d.target = c
                 }
             }
             if let c = d.target {
-                if c.st != .ground || !coins.contains(where: { $0 === c }) { d.target = nil } else if stepTo(d, c.x, 34, dt) {
+                if c.st != .ground || !coins.contains(where: { $0 === c }) { d.target = nil } else if stepTo(d, c.x, abs(c.x - d.x) > 40 ? 62 : 38, dt) {
                     coins.removeAll { $0 === c }
                     recruit(d)
                 }
@@ -1983,24 +2016,23 @@ final class Game {
             if let n = nomads.min(by: { abs($0.x - p.x) < abs($1.x - p.x) }) { return ("Toss a coin to a nomad at the tents \(way(n.x))", n.x, 16) }
         }
         let m = B(.market), pn = B(.pen), gd = B(.guard), gw = B(.gw), ge = B(.ge), te = B(.tea), w = B(.well), bk = B(.bank), tp = B(.temple)
-        if open(.market) { return ("Rebuild the bazaar \(way(m.mid)): it pays every morning", m.mid, top(m)) }
-        if m.level > 0 && head(.digger) == 0 && m.badges == 0 { return ("A coin on the tool rack left of the bazaar makes a digger", rackX(m), 14) }
-        if head(.digger) > 0 && coins.contains(where: { $0.st == .ground && abs($0.x - QUARRY) < 60 }) { return ("Your diggers have gold waiting at the quarry \(way(QUARRY))", QUARRY, 14) }
-        if open(.gw) && ln >= 1 { return ("Raise the west gate before the raiders come at night", gw.mid, top(gw)) }
-        if open(.pen) { return ("Rebuild the camel yard \(way(pn.mid)): goats pay each dawn", pn.mid, top(pn)) }
-        if pn.level > 0 && head(.herder) == 0 && pn.badges == 0 { return ("A coin on the crook rack right of the camel yard makes a herder", rackX(pn), 14) }
-        if open(.tea) { return ("Rebuild the teahouse: it pays, and hides your people at night", te.mid, top(te)) }
+        if open(.market) { return ("Rebuild the bazaar \(way(m.mid)): it pays each dawn", m.mid, top(m)) }
+        if m.level > 0 && head(.digger) == 0 && m.badges == 0 { return ("Coin on the tool rack by the bazaar: a digger", rackX(m), 14) }
+        if open(.gw) && ln >= 1 { return ("Raise the west gate before the night raid", gw.mid, top(gw)) }
+        if open(.pen) { return ("Rebuild the camel yard \(way(pn.mid)): goats pay", pn.mid, top(pn)) }
+        if pn.level > 0 && head(.herder) == 0 && pn.badges == 0 { return ("Coin on the crook rack by the yard: a herder", rackX(pn), 14) }
+        if open(.tea) { return ("Rebuild the teahouse: pays, and shelters people", te.mid, top(te)) }
         if open(.ge) { return ("Raise the east gate", ge.mid, top(ge)) }
-        if open(.guard) { return ("Rebuild the barracks, then put a coin on its spear rack", gd.mid, top(gd)) }
-        if gd.level > 0 && head(.guard) == 0 && gd.badges == 0 { return ("A coin on the spear rack right of the barracks makes a guard", rackX(gd), 14) }
-        if open(.well) { return ("Rebuild the well: then every building can rise a level", w.mid, top(w)) }
-        if open(.bank) { return ("Rebuild the treasury: coins kept there are safe from raiders", bk.mid, top(bk)) }
-        if open(.temple) { return ("Rebuild the temple: it pays well, and its gong warns of raids", tp.mid, top(tp)) }
-        if w.level == 1 && !w.building { return ("Raise the obelisk at the well: it unlocks the top levels and the dock", w.mid, top(w)) }
+        if open(.guard) { return ("Rebuild the barracks, then pay its spear rack", gd.mid, top(gd)) }
+        if gd.level > 0 && head(.guard) == 0 && gd.badges == 0 { return ("Coin on the spear rack by the barracks: a guard", rackX(gd), 14) }
+        if open(.well) { return ("Rebuild the well: buildings can rise a level", w.mid, top(w)) }
+        if open(.bank) { return ("Rebuild the treasury: coins there are safe", bk.mid, top(bk)) }
+        if open(.temple) { return ("Rebuild the temple: pays well, warns of raids", tp.mid, top(tp)) }
+        if w.level == 1 && !w.building { return ("Raise the obelisk at the well: unlocks top levels", w.mid, top(w)) }
         let dk = B(.dock)
         if dk.level == 0 && !dk.building && todo().isEmpty { return ("Build the dock at the Nile, far to the east", dk.mid, top(dk)) }
-        if dk.level > 0 { return ("Pay the felucca at the dock to sail on, or keep raising the town", dk.mid, top(dk)) }
-        return ("Raise any building another level: higher levels pay more", nil, 0)
+        if dk.level > 0 { return ("Pay the felucca at the dock to sail on", dk.mid, top(dk)) }
+        return ("Raise any building: higher levels pay more", nil, 0)
     }
 
     // ---------- jumping straight to a town, or to a cutscene, from the title
@@ -2295,6 +2327,22 @@ final class Game {
             cam = clampD(player.x - W / 2, 0, WORLD - W)
             scene = Cine(k: "intro4", text: "", dur: 600, fx: startX() + 30, zoom: 1.3)
             sceneHold = k == "logo" ? 2.2 : 4.6
+            return
+        }
+        if k == "both" {
+            reset(0)
+            state = .play
+            t = 0.8
+            for bt in [BType.market, .gw, .ge, .guard] { B(bt).level = 1 }
+            for i in 0..<4 {
+                raiders.append(Raider(id: 900 + i, kind: i == 0 ? .rider : .bandit, x: B(.gw).x - 300 - Double(i) * 22, side: -1, hp: 3))
+                raiders.append(Raider(id: 910 + i, kind: i == 1 ? .rider : .bandit, x: B(.ge).x + 300 + Double(i) * 22, side: 1, hp: 3))
+            }
+            scene = Cine(k: "spot0", text: "Raiders, from both sides.", dur: 600, fx: B(.gw).x - 300, zoom: 1)
+            scene?.fx2 = B(.ge).x + 300
+            scene?.count = (4, 4)
+            cam = clampD(B(.gw).x - 300 - W / 2, 0, WORLD - W)
+            sceneHold = 2
             return
         }
         if k == "burn" {
