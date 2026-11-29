@@ -124,6 +124,9 @@ SWAPS = {
     "Sources/PostAd.swift": [("https://qcampfire.com/terms", "https://havasucampfire.com/terms")],
     "Sources/Questions.swift": [('"about", "quartzsite", "good"', '"about", "quartzsite", "havasu", "good"')],
     "Sources/Scenery.swift": [(SAGUARO, PALM), (RV, BOAT)],
+    "Sources/OfflineMap.swift": [
+        ("static let centre = (lat: 33.66, lon: -114.23)", "static let centre = (lat: 34.48, lon: -114.32)"),
+    ],
     "Sources/Site.swift": [
         ("static let fullTracking = false", "static let fullTracking = true"),
         ('static let base = URL(string: "https://qcampfire.com")!', 'static let base = URL(string: "https://havasucampfire.com")!'),

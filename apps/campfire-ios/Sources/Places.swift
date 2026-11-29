@@ -220,6 +220,7 @@ struct CampMap: UIViewRepresentable {
     var gauge = false                                        // keep the distance scale on the map all the time
     var marks: [TrackMark] = []                              // spots marked along the track
     var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
+    var topo = false                                         // draw the USGS topo map (saved on the phone) instead of Apple's
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -263,6 +264,17 @@ struct CampMap: UIViewRepresentable {
             c.trackLine = nil
             c.trackHalo = nil
             c.trackKey = ""
+            c.tiles = nil
+        }
+        if topo, c.tiles == nil {
+            let tiles = OfflineTiles(urlTemplate: nil)
+            tiles.canReplaceMapContent = true
+            tiles.maximumZ = 16
+            c.tiles = tiles
+            map.insertOverlay(tiles, at: 0, level: .aboveRoads)      // underneath the land and the route lines
+        } else if !topo, let tiles = c.tiles {
+            map.removeOverlay(tiles)
+            c.tiles = nil
         }
         let markKey = marks.map { $0.id.uuidString }.joined()
         if markKey != c.markKey {
@@ -325,6 +337,7 @@ struct CampMap: UIViewRepresentable {
         var trackLine: MKPolyline?
         var trackHalo: MKPolyline?
         var markKey = ""
+        var tiles: MKTileOverlay?
         var trackKey = "-"
         let locator = CLLocationManager()
 
@@ -385,6 +398,7 @@ struct CampMap: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
             if let shape = overlay as? MKPolygon, let layer = landLayers.first(where: { $0.id == shape.title }) {
                 let r = MKPolygonRenderer(polygon: shape)
                 r.fillColor = layer.color.withAlphaComponent(layer.fill)

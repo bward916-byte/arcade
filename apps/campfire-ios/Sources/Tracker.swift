@@ -406,6 +406,8 @@ struct TrackerView: View {
     @StateObject private var recorder = TrackRecorder()
     @StateObject private var shelf = RouteShelf()
     @StateObject private var account = TrackAccount()
+    @StateObject private var offline = OfflineMap()
+    @AppStorage("trackTopo") private var topo = false
     @StateObject private var trails = TrailStore()
     @StateObject private var landStore = LandStore()
     @State private var satellite = false
@@ -448,6 +450,7 @@ struct TrackerView: View {
                 CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
                         onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
                         marks: recorder.recording ? recorder.marks : (shown?.marks ?? []),
+                        topo: topo,
                         onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } })
                     .ignoresSafeArea(edges: .bottom)
                 if !recorder.recording && !shelf.routes.isEmpty { strip }
@@ -462,8 +465,20 @@ struct TrackerView: View {
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
                             .accessibilityLabel("Centre the map on me")
-                        Button { satellite.toggle() } label: { Image(systemName: satellite ? "map" : "globe.americas") }
-                            .accessibilityLabel(satellite ? "Show the street map" : "Show satellite pictures")
+                        Menu {
+                            Button { topo = false; satellite = false } label: { Label("Street map", systemImage: "map") }
+                            Button { topo = false; satellite = true } label: { Label("Satellite", systemImage: "globe.americas") }
+                            Button { topo = true; satellite = false } label: { Label("Topo map (works offline once saved)", systemImage: "mountain.2") }
+                            Divider()
+                            if offline.running {
+                                Button { offline.cancel() } label: { Label("Stop saving the offline map", systemImage: "xmark.circle") }
+                            } else if offline.saved {
+                                Button(role: .destructive) { offline.delete() } label: { Label("Remove the offline map from this phone", systemImage: "trash") }
+                            } else {
+                                Button { topo = true; satellite = false; Task { await offline.download() } } label: { Label("Save the offline map (about 60 MB)", systemImage: "arrow.down.circle") }
+                            }
+                        } label: { Image(systemName: "square.3.layers.3d") }
+                        .accessibilityLabel("Map type and offline map")
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
@@ -501,6 +516,7 @@ struct TrackerView: View {
 
     // What the map is still fetching, shown in the panel. You can tap Start without waiting for it.
     private var loadingNote: String {
+        if offline.running { return "Saving the offline map: \(offline.done) of \(offline.total) pieces. Stay on Wi-Fi and keep the app open." }
         if landStore.overlays.isEmpty { return "Loading BLM land…" }
         if trails.failed { return "" }
         return trails.status
