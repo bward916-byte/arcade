@@ -22,7 +22,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: Shows where you are on the map, and draws your route when you tap Start in the Off-Road Tracker. Your location stays on your phone.
+        NSLocationWhenInUseUsageDescription: Shows where you are on the map, and plots your track when you tap Start in the Off-Road Tracker. Your location stays on your phone.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.quartzsitecampfire

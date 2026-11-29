@@ -176,6 +176,17 @@ final class PlaceMark: NSObject, MKAnnotation {
     }
 }
 
+// Where a recorded track starts and ends.
+final class TrackEnd: NSObject, MKAnnotation {
+    let coordinate: CLLocationCoordinate2D
+    let start: Bool
+    var title: String? { start ? "Start" : "End" }
+    init(_ spot: CLLocationCoordinate2D, start: Bool) {
+        self.coordinate = spot
+        self.start = start
+    }
+}
+
 // Apple's map, wrapped so it can draw thousands of route lines and icon pins.
 struct CampMap: UIViewRepresentable {
     let pins: [Pin]
@@ -191,6 +202,7 @@ struct CampMap: UIViewRepresentable {
     var onHold: (CLLocationCoordinate2D) -> Void = { _ in }  // a long press on the map: whose land is this spot?
     var track: [CLLocationCoordinate2D] = []                 // the line being recorded or shown on the Off-Road Tracker tab
     var fitTrack = false                                     // zoom the map to show the whole line
+    var gauge = false                                        // keep the distance scale on the map all the time
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -199,8 +211,18 @@ struct CampMap: UIViewRepresentable {
         map.delegate = context.coordinator
         map.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 33.655, longitude: -114.215),
                                         span: MKCoordinateSpan(latitudeDelta: 0.28, longitudeDelta: 0.28))
-        map.showsScale = true
+        map.showsScale = !gauge
         map.showsCompass = true
+        if gauge {
+            let scale = MKScaleView(mapView: map)
+            scale.scaleVisibility = .visible
+            scale.legendAlignment = .leading
+            scale.translatesAutoresizingMaskIntoConstraints = false
+            map.addSubview(scale)
+            NSLayoutConstraint.activate([
+                scale.leadingAnchor.constraint(equalTo: map.safeAreaLayoutGuide.leadingAnchor, constant: 14),
+                scale.topAnchor.constraint(equalTo: map.safeAreaLayoutGuide.topAnchor, constant: 10)])
+        }
         map.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:))))
         return map
     }
@@ -229,6 +251,9 @@ struct CampMap: UIViewRepresentable {
             c.trackKey = trackKey
             if let old = c.trackLine { map.removeOverlay(old) }
             c.trackLine = nil
+            map.removeAnnotations(map.annotations.filter { $0 is TrackEnd })
+            if let first = track.first { map.addAnnotation(TrackEnd(first, start: true)) }
+            if fitTrack, track.count > 1, let last = track.last { map.addAnnotation(TrackEnd(last, start: false)) }
             if track.count > 1 {
                 let line = MKPolyline(coordinates: track, count: track.count)
                 line.title = "mytrack"
@@ -290,6 +315,15 @@ struct CampMap: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let end = annotation as? TrackEnd {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "trackend") as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: end, reuseIdentifier: "trackend")
+                view.annotation = end
+                view.markerTintColor = end.start ? UIColor.systemGreen : UIColor(red: 0.86, green: 0.15, blue: 0.15, alpha: 1)
+                view.glyphImage = UIImage(systemName: end.start ? "flag.fill" : "flag.checkered")
+                view.displayPriority = .required
+                return view
+            }
             guard let mark = annotation as? PlaceMark else { return nil }
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: "place") as? MKMarkerAnnotationView
                 ?? MKMarkerAnnotationView(annotation: mark, reuseIdentifier: "place")
@@ -318,7 +352,8 @@ struct CampMap: UIViewRepresentable {
             if let line = overlay as? MKPolyline, line.title == "mytrack" {
                 let r = MKPolylineRenderer(polyline: line)
                 r.strokeColor = UIColor(red: 0.86, green: 0.15, blue: 0.15, alpha: 1)
-                r.lineWidth = 5
+                r.lineWidth = 6
+                r.lineDashPattern = [0, 10]      // round dots, so your track never looks like a road
                 r.lineCap = .round
                 r.lineJoin = .round
                 return r

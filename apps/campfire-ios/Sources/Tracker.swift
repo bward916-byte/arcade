@@ -79,8 +79,8 @@ final class RouteShelf: ObservableObject {
     static func gpx(_ route: SavedRoute) -> URL? {
         let stamp = ISO8601DateFormatter()
         let day = DateFormatter()
-        day.dateFormat = "yyyy-MM-dd HHmm"
-        let name = "Campfire route " + day.string(from: route.date)
+        day.dateFormat = "yyyy-MM-dd HHmmss"
+        let name = "Campfire track " + day.string(from: route.date)
         var text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Campfire\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>" + name + "</name><trkseg>\n"
         for p in route.pts where p.count > 3 {
             text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
@@ -208,6 +208,13 @@ struct TrackerView: View {
     @State private var typed = ""
     @AppStorage("trackEmail") private var savedEmail = ""
     @AppStorage("trackRemember") private var remember = true
+    @AppStorage("trackAutoBackup") private var autoBackup = true      // open a backup email each time a track is stopped
+    @AppStorage("trackAskedEmail") private var askedEmail = false
+    @State private var purpose = AddressPurpose.send
+    @State private var mailFiles: [URL] = []
+    @State private var mailSubject = ""
+
+    private enum AddressPurpose { case send, setup }
 
     private let landOn = ["blm", "free", "ltva"]
     private var land: [MKOverlay] { landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] } }
@@ -220,14 +227,14 @@ struct TrackerView: View {
     var body: some View {
         NavigationStack {
             CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
-                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording)
+                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true)
                 .ignoresSafeArea(edges: .bottom)
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
                 .navigationTitle("Off-Road Tracker")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
-                        Button { listing = true } label: { Label("My routes", systemImage: "list.bullet") }
+                        Button { listing = true } label: { Label("My tracks", systemImage: "list.bullet") }
                     }
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
@@ -239,9 +246,7 @@ struct TrackerView: View {
                 .sheet(isPresented: $listing) { routeList }
                 .sheet(isPresented: $addressing) { addressSheet }
                 .sheet(isPresented: $mailing) {
-                    if let file = shareFile, let route = shown {
-                        MailSheet(to: typed, subject: "My route, " + route.name + String(format: " (%.1f miles)", route.miles), file: file)
-                    }
+                    MailSheet(to: typed, subject: mailSubject, files: mailFiles)
                 }
                 .task {
                     shelf.load()
@@ -282,46 +287,64 @@ struct TrackerView: View {
 
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1)
+            Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.caption).foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func toggleRecording() {
+        if recorder.recording {
+            guard let route = recorder.stop() else { return }
+            shelf.save(route)
+            open(route)
+            // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
+            if autoBackup, !savedEmail.isEmpty, shareFile != nil, MFMailComposeViewController.canSendMail() {
+                typed = savedEmail
+                mailFiles = shareFile.map { [$0] } ?? []
+                mailSubject = "Track backup, " + route.name
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { mailing = true }
+            }
+        } else if savedEmail.isEmpty && !askedEmail && MFMailComposeViewController.canSendMail() {
+            askedEmail = true            // ask once where backups should go, then start
+            typed = ""
+            purpose = .setup
+            addressing = true
+        } else {
+            let earlier = shown
+            open(nil)
+            recorder.start(from: earlier)
+            locateCount += 1
         }
     }
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
                 if recorder.recording {
                     stat(String(format: "%.2f", recorder.miles), "miles")
                     TimelineView(.periodic(from: .now, by: 1)) { moment in
                         stat(trackClock(Int(moment.date.timeIntervalSince(recorder.started ?? moment.date))), "time")
                     }
                     stat(String(format: "%.0f", recorder.mph), "mph")
+                    stat(String(format: "%.0f", (recorder.points.last?.altitude ?? 0) * 3.28084), "feet up")
                 } else {
                     stat(String(format: "%.2f", shown?.miles ?? 0), "miles")
                     stat(shown?.clock ?? "0:00", "time")
+                    stat(shown.map { $0.seconds > 0 ? String(format: "%.1f", $0.miles / ($0.seconds / 3600)) : "0" } ?? "0", "avg mph")
                 }
-                Spacer(minLength: 4)
-                Button {
-                    if recorder.recording {
-                        if let route = recorder.stop() { shelf.save(route); open(route) }
-                    } else {
-                        let earlier = shown
-                        open(nil)
-                        recorder.start(from: earlier)
-                        locateCount += 1
-                    }
-                } label: {
-                    Label(recorder.recording ? "Stop" : (shown == nil ? "Start" : "Continue"), systemImage: recorder.recording ? "stop.fill" : "record.circle")
-                        .font(.headline)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(recorder.recording ? Color.red : Theme.primary)
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
             }
+            Button { toggleRecording() } label: {
+                Label(recorder.recording ? "Stop and save" : (shown == nil ? "Start tracking" : "Continue this track"),
+                      systemImage: recorder.recording ? "stop.fill" : "record.circle")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(recorder.recording ? Color.red : Theme.primary)
+                    .foregroundColor(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
             if !loadingNote.isEmpty {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -331,26 +354,32 @@ struct TrackerView: View {
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             } else if recorder.recording {
-                Text("Recording. Keep this app open: the screen stays on, and recording pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
+                Text("Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
             } else if let route = shown {
                 HStack(spacing: 14) {
                     Text(route.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 4)
                     if shareFile != nil, MFMailComposeViewController.canSendMail() {
-                        Button { typed = savedEmail; addressing = true } label: { Label("Email", systemImage: "envelope").font(.subheadline.weight(.semibold)) }
+                        Button {
+                            typed = savedEmail
+                            purpose = .send
+                            mailFiles = shareFile.map { [$0] } ?? []
+                            mailSubject = "My track, " + route.name + String(format: " (%.1f miles)", route.miles)
+                            addressing = true
+                        } label: { Label("Email", systemImage: "envelope").font(.subheadline.weight(.semibold)) }
                     }
                     if let file = shareFile {
                         ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
                     }
                     Button("Close") { open(nil) }.font(.subheadline)
                 }
-                Text("Saved under My routes. Continue adds to this route; tap Close first to start a new one. Email sends it as a GPX file.").font(.footnote).foregroundColor(.secondary)
+                Text("Saved under My tracks. Close it to start a new one.").font(.footnote).foregroundColor(.secondary)
             } else {
-                Text("Tap Start before you head out. Your line is drawn over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
+                Text("Tap Start before you head out. Your track is plotted over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
             }
             HStack(spacing: 10) {
                 ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
-                key(Color(red: 0.86, green: 0.15, blue: 0.15), "You")
+                key(Color(red: 0.86, green: 0.15, blue: 0.15), "Your track")
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -366,28 +395,43 @@ struct TrackerView: View {
         }
     }
 
-    // Asks where to mail the route. The address is kept on this phone when Remember is on, so it is typed once.
+    // Asks where tracks should be mailed. The address is kept on this phone when Remember is on, so it is typed once.
     private var addressSheet: some View {
         NavigationStack {
             Form {
                 Section {
                     TextField("you@example.com", text: $typed)
                         .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Toggle("Remember this address", isOn: $remember)
+                    if purpose == .send { Toggle("Remember this address", isOn: $remember) }
+                } header: {
+                    if purpose == .setup { Text("Where should your track backups go?") }
                 } footer: {
-                    Text("The address stays on this phone. The route is sent from your own Mail app, not through Campfire.")
+                    Text(purpose == .setup
+                         ? "Each time you stop a track, Mail opens with it attached and this address filled in, so a backup is one tap. The address stays on this phone, and tracks are sent from your own Mail app, not through Campfire."
+                         : "The address stays on this phone. The track is sent from your own Mail app, not through Campfire.")
                 }
                 Section {
-                    Button("Send route") {
+                    Button(purpose == .setup ? "Save and start tracking" : "Send track") {
                         typed = typed.trimmingCharacters(in: .whitespaces)
-                        savedEmail = remember ? typed : ""
                         addressing = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
+                        if purpose == .setup {
+                            savedEmail = typed
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { toggleRecording() }
+                        } else {
+                            savedEmail = remember ? typed : ""
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
+                        }
                     }
                     .disabled(!typed.contains("@"))
+                    if purpose == .setup {
+                        Button("Not now") {
+                            addressing = false
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { toggleRecording() }
+                        }
+                    }
                 }
             }
-            .navigationTitle("Email this route")
+            .navigationTitle(purpose == .setup ? "Back up your tracks" : "Email this track")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { addressing = false } }
@@ -400,7 +444,7 @@ struct TrackerView: View {
         NavigationStack {
             List {
                 if shelf.routes.isEmpty {
-                    Text("No routes yet. Tap Start on the tracker, drive or walk, then tap Stop. Each route is saved here.").foregroundColor(.secondary)
+                    Text("No tracks yet. Tap Start on the tracker, drive or walk, then tap Stop. Each track is saved here.").foregroundColor(.secondary)
                 }
                 ForEach(shelf.routes) { route in
                     Button {
@@ -419,8 +463,29 @@ struct TrackerView: View {
                         shelf.delete(route)
                     }
                 }
+                if MFMailComposeViewController.canSendMail() {
+                    Section {
+                        TextField("Backup email", text: $savedEmail)
+                            .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Toggle("Open a backup email when I stop a track", isOn: $autoBackup)
+                        if !shelf.routes.isEmpty {
+                            Button("Email all my tracks now") {
+                                typed = savedEmail
+                                mailFiles = shelf.routes.compactMap { RouteShelf.gpx($0) }
+                                mailSubject = "Backup of \(shelf.routes.count) tracks"
+                                listing = false
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
+                            }
+                            .disabled(!savedEmail.contains("@"))
+                        }
+                    } header: {
+                        Text("Backup")
+                    } footer: {
+                        Text("Tracks live on this phone only. A backup is an email you send to yourself from your own Mail app.")
+                    }
+                }
             }
-            .navigationTitle("My routes")
+            .navigationTitle("My tracks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { listing = false } }
@@ -433,7 +498,7 @@ struct TrackerView: View {
 struct MailSheet: UIViewControllerRepresentable {
     let to: String
     let subject: String
-    let file: URL
+    let files: [URL]
     @Environment(\.dismiss) private var dismiss
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -444,8 +509,10 @@ struct MailSheet: UIViewControllerRepresentable {
         mail.setToRecipients([to])
         mail.setSubject(subject)
         mail.setMessageBody("Recorded with the Off-Road Tracker. Open the attached GPX file in onX, Gaia GPS or Google Earth.", isHTML: false)
-        if let data = try? Data(contentsOf: file) {
-            mail.addAttachmentData(data, mimeType: "application/gpx+xml", fileName: file.lastPathComponent)
+        for file in files {
+            if let data = try? Data(contentsOf: file) {
+                mail.addAttachmentData(data, mimeType: "application/gpx+xml", fileName: file.lastPathComponent)
+            }
         }
         return mail
     }
