@@ -82,7 +82,7 @@ jobs:
             else
               xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire "-demo-$shot"
             fi
-            sleep 12
+            if [ "$shot" = tracker ]; then sleep 40; else sleep 12; fi
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
           done
 

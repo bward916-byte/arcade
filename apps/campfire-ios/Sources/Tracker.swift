@@ -247,6 +247,7 @@ struct TrackerView: View {
                     shelf.load()
                     await landStore.load()
                     await trails.load()
+                    demoRoute()
                 }
         }
     }
@@ -256,6 +257,22 @@ struct TrackerView: View {
         if landStore.overlays.isEmpty { return "Loading BLM land…" }
         if trails.failed { return "" }
         return trails.status
+    }
+
+    // For the App Store pictures only: shows the longest known off-road track as if it had just been recorded.
+    private func demoRoute() {
+        guard ProcessInfo.processInfo.arguments.contains("-demo-tracker"),
+              let line = (trails.overlays["off"] ?? []).flatMap({ $0.polylines }).max(by: { $0.pointCount < $1.pointCount }),
+              line.pointCount > 1 else { return }
+        var coords = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: line.pointCount)
+        line.getCoordinates(&coords, range: NSRange(location: 0, length: line.pointCount))
+        var meters = 0.0
+        for i in 1..<coords.count {
+            meters += CLLocation(latitude: coords[i - 1].latitude, longitude: coords[i - 1].longitude)
+                .distance(from: CLLocation(latitude: coords[i].latitude, longitude: coords[i].longitude))
+        }
+        let now = Date().timeIntervalSince1970
+        open(SavedRoute(date: Date(), meters: meters, seconds: meters / 6, pts: coords.map { [$0.latitude, $0.longitude, 0, now] }))
     }
 
     private func open(_ route: SavedRoute?) {
