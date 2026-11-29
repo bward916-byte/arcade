@@ -1786,7 +1786,7 @@ final class Renderer {
                 c.R(x + 6, top - 4, 1, 4, Col(0x4a3a2a)); c.R(x + 4.8, top - 5, 3.4, 1.2, Col(0x6a5238))
                 if lit { fire(x + 6.5, top - 5, 0.5) }
             }
-        case .pen:
+        case .pen where L >= 99:
             c.RR(x + w - 22, GY - 5, 8, 5, 1, Col(0xd9b85a)); c.RR(x + w - 18, GY - 9.4, 8, 4.6, 1, Col(0xe0c26a))
             c.R(x + w - 22, GY - 3, 8, 0.4, Col(0x8a6a2a)); c.R(x + w - 18, GY - 7.4, 8, 0.4, Col(0x8a6a2a))
             c.RR(x + 26, GY - 3.4, 12, 3.4, 0.8, Col(0x6a4a2a)); c.R(x + 27, GY - 3, 10, 1.2, Col(0x6fb6c8)); c.R(x + 29 + sin(NOW * 2) * 2, GY - 2.8, 3, 0.3, rgba(255, 255, 255, 0.6))
@@ -2057,20 +2057,68 @@ final class Renderer {
         }
     }
 
+    /// The camel yard. Level 1 is a fenced paddock with one camel; level 2 adds a second shade, hay and a saddled camel;
+    /// level 3 adds a brick stable and a third, in gold harness. The number of camels is the level.
     func pen(_ b: Building, _ x: Double, _ L: Int) {
         let w = b.w
-        c.R(x, GY - 9, w, 9, MUD); c.R(x, GY - 9, w, 1, Col(0xe0c08a)); c.R(x + 31, GY - 8, 9, 8, WOOD)
-        for i in 0..<3 { c.R(x + 31 + Double(i) * 3.4, GY - 8, 0.6, 8, Col(0x5a3e22)) }
-        c.poly(Col(0xb89a54), [x + 2, GY - 20, x + 28, GY - 24, x + 30, GY - 19, x, GY - 16])
-        c.seg(x + 3, GY - 17, x + 3, GY - 9, 1, WOOD); c.seg(x + 27, GY - 20, x + 27, GY - 9, 1, WOOD)
-        let cc = Col(0x8a5a32)
-        c.ell(x + 15, GY - 12, 6.5, 3, cc); c.circ(x + 12.5, GY - 15, 2.3, cc); c.circ(x + 17.5, GY - 15, 2.3, cc)
-        c.seg(x + 21, GY - 12, x + 23.5, GY - 17, 1.8, cc); c.R(x + 22.5, GY - 18.5, 4, 2, cc)
-        c.R(x + 46, GY - 12, 20, 3, WOOD); c.R(x + 47, GY - 11.5, 18, 1.5, Col(0x4a8fa6))
-        if L > 1 {
-            c.poly(Col(0xb89a54), [x + 44, GY - 24, x + 70, GY - 20, x + 72, GY - 16, x + 42, GY - 19])
-            c.seg(x + 45, GY - 20, x + 45, GY - 9, 1, WOOD); c.seg(x + 69, GY - 17, x + 69, GY - 9, 1, WOOD)
+        let post = Col(0x6a4a2a), rail = Col(0x8f6a3e), thatch = Col(0xb89a54), thatchD = Col(0x8a7038)
+        c.R(x, GY - 1.2, w, 1.2, Col(0xcfa66a))
+        // back rail
+        var q = 0.0
+        while q <= w { c.R(x + q - 0.6, GY - 9, 1.2, 9, post); q += 12.5 }
+        c.R(x, GY - 8, w, 0.9, rail)
+        if L >= 3 {
+            // the stable: brick, three arched stalls, a gilded roof line
+            let sx = x + 34, sw = 34.0
+            c.R(sx, GY - 26, sw, 26, MUD); c.R(sx + sw - 4, GY - 26, 4, 26, MUD2); c.R(sx - 1.5, GY - 28, sw + 3, 2.6, Col(0x8a5a32)); c.R(sx - 1.5, GY - 28, sw + 3, 0.7, GOLD)
+            var by = 4.0
+            while by < 25 { c.R(sx, GY - by, sw, 0.35, MUDD.alpha(0.5)); by += 4 }
+            for k in 0..<3 { c.arch(sx + 3 + Double(k) * 10.4, GY - 15, 7.6, 15, Col(0x2a1a10)); c.R(sx + 3 + Double(k) * 10.4, GY - 6, 7.6, 0.8, rail) }
+            pennant(sx + 3, GY - 28, TEAL, 8); pennant(sx + sw - 3, GY - 28, RED, 8)
         }
+        // shade on the left, a second on the right from level 2
+        func shade(_ sx: Double) {
+            c.seg(sx + 2, GY, sx + 2, GY - 21, 1.1, post); c.seg(sx + 26, GY, sx + 26, GY - 18, 1.1, post)
+            c.poly(thatch, [sx - 2, GY - 23, sx + 30, GY - 20, sx + 32, GY - 16, sx - 4, GY - 19])
+            c.poly(thatchD, [sx - 4, GY - 19, sx + 32, GY - 16, sx + 32, GY - 15, sx - 4, GY - 18])
+            for k in 0..<7 { c.seg(sx - 2 + Double(k) * 5, GY - 22.4 + Double(k) * 0.45, sx - 3 + Double(k) * 5, GY - 18.6 + Double(k) * 0.45, 0.3, thatchD) }
+        }
+        shade(x + 3)
+        if L >= 2 { shade(x + w - 33) }
+        // the camels: one for each level, standing in the paddock
+        let spots: [(Double, Double, Col?)] = [(18, 1, nil), (w - 20, -1, TEAL), (w / 2 + 4, 1, GOLD)]
+        for k in 0..<min(L, 3) {
+            var o = CamelOpt()
+            o.saddle = spots[k].2
+            if k == 1 { o.col = Col(0xa07244); o.dk = Col(0x6a4a2a); o.lt = Col(0xc09460) }
+            if k == 2 { o.col = Col(0xd8c8a8); o.dk = Col(0xa89878); o.lt = Col(0xf0e6d0) }
+            o.graze = k == 0 ? 0.5 + 0.5 * sin(NOW * 0.5 + b.x) : 0
+            camel(b.x + spots[k].0 + sin(NOW * 0.25 + Double(k) * 2) * 2.5, spots[k].1, NOW * 0.5 + Double(k), 0.1, o)
+        }
+        // trough, then hay from level 2
+        c.RR(x + 36, GY - 4, 14, 4, 1, post); c.R(x + 37, GY - 3.4, 12, 1.4, Col(0x4a8fa6)); c.R(x + 39 + sin(NOW * 2) * 2, GY - 3.2, 3, 0.3, rgba(255, 255, 255, 0.6))
+        if L >= 2 {
+            c.RR(x + 54, GY - 5, 8, 5, 1, Col(0xd9b85a)); c.RR(x + 58, GY - 9.4, 8, 4.6, 1, Col(0xe0c26a))
+            c.R(x + 54, GY - 3, 8, 0.4, Col(0x8a6a2a)); c.R(x + 58, GY - 7.4, 8, 0.4, Col(0x8a6a2a))
+        }
+        // front rail, with the gate standing open in the middle
+        q = 0
+        while q <= w {
+            if abs(q - w / 2) > 7 { c.R(x + q - 0.7, GY - 7, 1.4, 7, post); c.R(x + q - 0.7, GY - 7.6, 1.4, 0.8, L >= 2 ? GOLD : rail) }
+            q += 12.5
+        }
+        c.R(x, GY - 5.6, w / 2 - 8, 1, rail); c.R(x + w / 2 + 8, GY - 5.6, w / 2 - 8, 1, rail)
+        c.R(x, GY - 2.8, w / 2 - 8, 0.8, rail); c.R(x + w / 2 + 8, GY - 2.8, w / 2 - 8, 0.8, rail)
+        c.seg(x + w / 2 + 8, GY - 6, x + w / 2 + 14, GY - 3, 0.8, rail); c.seg(x + w / 2 + 8, GY - 3, x + w / 2 + 14, GY - 0.6, 0.8, rail)
+        // a board by the gate: one camel painted on it for each level
+        c.seg(x + w / 2 - 9, GY, x + w / 2 - 9, GY - 13, 0.8, post)
+        c.RR(x + w / 2 - 17, GY - 19, 16, 7, 1.2, Col(0x3a2a1a)); c.RR(x + w / 2 - 16.4, GY - 18.4, 14.8, 5.8, 1, Col(0xe8d2a0))
+        for k in 0..<3 {
+            let ix = x + w / 2 - 14.6 + Double(k) * 4.6
+            let on = k < L
+            c.ell(ix + 1.4, GY - 15, 1.7, 1.1, on ? Col(0x8a5a32) : rgba(138, 90, 50, 0.22)); c.circ(ix + 1.4, GY - 16.2, 0.8, on ? Col(0x8a5a32) : rgba(138, 90, 50, 0.22))
+        }
+    }
     }
 
     func temple(_ b: Building, _ x: Double, _ L: Int) {
@@ -2274,7 +2322,7 @@ final class Renderer {
             box(x + 2, GY - 44, 14, 16, MUD2, MUDD, b.x + 11); crenels(x + 2, GY - 44, 14, MUD2)
             c.R(x + 7, GY - 40, 4, 6, DARKC); pennant(x + 9, GY - 46, GOLD, 9)
             c.R(x, GY - 29, w, 1.2, GOLD)
-        case .pen where L >= 3:
+        case .pen where L >= 99:
             c.poly(Col(0xc9a45a), [x - 2, GY - 30, x + 74, GY - 27, x + 76, GY - 23, x - 4, GY - 25])
             c.seg(x + 1, GY - 26, x + 1, GY - 9, 1.2, WOOD); c.seg(x + 71, GY - 24, x + 71, GY - 9, 1.2, WOOD)
             pennant(x + 36, GY - 28, TEAL, 8)
@@ -2313,8 +2361,13 @@ final class Renderer {
         }
         c.alpha(1)
         // in reach: one slot above the rack shows that the next coin goes here
-        if case .rack(let rb) = g.reach(g.player.x), rb === b, b.badges + b.rin < 3, g.scene == nil {
-            c.circ(x, GY - 19, 2.3, rgba(28, 19, 12, 0.75)); c.circ(x, GY - 19, 1.7, rgba(242, 193, 78, 0.22 + 0.2 * (0.5 + 0.5 * sin(NOW * 5))))
+        if case .rack(let rb) = g.reach(g.player.x), rb === b, g.scene == nil {
+            for i in 0..<3 {
+                let sx = x - 6 + Double(i) * 6, full = i < b.badges + b.rin
+                c.circ(sx, GY - 20, 2.3, rgba(28, 19, 12, 0.75))
+                c.circ(sx, GY - 20, 1.7, full ? GOLD : rgba(242, 193, 78, 0.22))
+                if full { c.circ(sx - 0.5, GY - 20.5, 0.45, Col(0xfff3b8)) }
+            }
         }
     }
 
@@ -2887,7 +2940,7 @@ final class Renderer {
             if lit { fire(x + 5, GY - 20, 0.45); fire(x + 23, GY - 20, 0.45) }
             c.R(x + 4.4, GY - 20, 1.2, 4, Col(0x4a3a2a)); c.R(x + 22.4, GY - 20, 1.2, 4, Col(0x4a3a2a))
             glyphs(x + 26, GY - 27, 28, 1, b.x)
-        case .pen:
+        case .pen where L >= 99:
             c.R(x + 3, GY - 4, 7, 4, Col(0xd9b85a)); c.R(x + 3, GY - 4, 7, 0.6, Col(0xf0d88a)); c.R(x + 5.2, GY - 4, 0.5, 4, Col(0x8a6a2a))
             for q in 0..<5 { c.R(x + 47 + Double(q) * 3.6 + sin(NOW * 2 + Double(q)) * 0.6, GY - 11.5, 2, 0.4, rgba(255, 255, 255, 0.6)) }
             for k in 0..<2 {

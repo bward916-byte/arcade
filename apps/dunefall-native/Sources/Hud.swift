@@ -15,6 +15,10 @@ final class HudBar: UIView {
     var cap = 0
     var free = 0
     var ankh = false
+    /// Relics carried, in the order found: scarab, lamp, charm, star.
+    var relics: [String] = []
+    /// Where each relic icon was drawn, for taps.
+    private(set) var relicRects: [(String, CGRect)] = []
     var night = false
     var dayText = ""
     /// How far through the day and night cycle, 0 to 1.
@@ -40,7 +44,7 @@ final class HudBar: UIView {
 
     /// Redraws only when something shown has changed.
     func refresh() {
-        let s = "\(coins)|\(vault)|\(arrows)|\(arrowMax)|\(restring)|\(Int(reloadFrac * 12))|\(people)|\(cap)|\(free)|\(ankh)|\(night)|\(dayText)|\(Int(frac * 90))|\(Int(leftInset))|\(Int(rightInset))"
+        let s = "\(coins)|\(vault)|\(arrows)|\(arrowMax)|\(restring)|\(Int(reloadFrac * 12))|\(people)|\(cap)|\(free)|\(ankh)|\(relics.joined())|\(night)|\(dayText)|\(Int(frac * 90))|\(Int(leftInset))|\(Int(rightInset))"
         if s != sig { sig = s; setNeedsDisplay() }
     }
 
@@ -96,6 +100,52 @@ final class HudBar: UIView {
         p.lineWidth = 2
         p.lineCapStyle = .round
         p.stroke()
+    }
+    private func relicIcon(_ r: String, _ cx: CGFloat, _ cy: CGFloat) {
+        switch r {
+        case "scarab":
+            UIColor(red: 0.2, green: 0.55, blue: 0.6, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: cx - 5, y: cy - 4.5, width: 10, height: 11)).fill()
+            gold.setFill()
+            UIBezierPath(ovalIn: CGRect(x: cx - 3, y: cy - 8, width: 6, height: 5)).fill()
+            gold.setStroke()
+            let p = UIBezierPath()
+            p.move(to: CGPoint(x: cx, y: cy - 3.5)); p.addLine(to: CGPoint(x: cx, y: cy + 6))
+            p.move(to: CGPoint(x: cx - 5, y: cy)); p.addLine(to: CGPoint(x: cx - 8, y: cy - 2))
+            p.move(to: CGPoint(x: cx + 5, y: cy)); p.addLine(to: CGPoint(x: cx + 8, y: cy - 2))
+            p.lineWidth = 1.2
+            p.stroke()
+        case "lamp":
+            gold.setFill()
+            let p = UIBezierPath()
+            p.move(to: CGPoint(x: cx - 7, y: cy + 1)); p.addQuadCurve(to: CGPoint(x: cx + 4, y: cy + 1), controlPoint: CGPoint(x: cx - 1, y: cy - 6))
+            p.addLine(to: CGPoint(x: cx + 9, y: cy - 3)); p.addLine(to: CGPoint(x: cx + 5, y: cy + 4))
+            p.addQuadCurve(to: CGPoint(x: cx - 6, y: cy + 5), controlPoint: CGPoint(x: cx - 1, y: cy + 8))
+            p.close()
+            p.fill()
+            UIColor(red: 1, green: 0.6, blue: 0.2, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: cx + 7, y: cy - 8.5, width: 4, height: 5.5)).fill()
+        case "charm":
+            UIColor(red: 0.3, green: 0.6, blue: 0.95, alpha: 1).setFill()
+            let p = UIBezierPath()
+            p.move(to: CGPoint(x: cx, y: cy - 8)); p.addLine(to: CGPoint(x: cx + 6, y: cy)); p.addLine(to: CGPoint(x: cx, y: cy + 8)); p.addLine(to: CGPoint(x: cx - 6, y: cy))
+            p.close()
+            p.fill()
+            cream.setFill()
+            UIBezierPath(ovalIn: CGRect(x: cx - 1.8, y: cy - 1.8, width: 3.6, height: 3.6)).fill()
+        case "star":
+            cream.setFill()
+            let p = UIBezierPath()
+            for k in 0..<8 {
+                let ang = CGFloat(k) * .pi / 4 - .pi / 2, rr: CGFloat = k % 2 == 0 ? 8 : 3
+                let pt = CGPoint(x: cx + cos(ang) * rr, y: cy + sin(ang) * rr)
+                if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+            p.close()
+            p.fill()
+        default:
+            ankhIcon(cx, cy)
+        }
     }
     private func arrowIcon(_ x: CGFloat, _ cy: CGFloat) {
         cream.setStroke()
@@ -164,10 +214,17 @@ final class HudBar: UIView {
         text(ft, x + 27 + width(pt, 16) + 8, cy + 0.5, 12, free > 0 ? gold : cream.withAlphaComponent(0.6))
         x += w + 6
 
-        if ankh {
-            pill(x, 28)
-            ankhIcon(x + 14, cy)
-            x += 34
+        relicRects = []
+        let carried = (ankh ? ["ankh"] : []) + relics
+        if !carried.isEmpty {
+            let rw = CGFloat(carried.count) * 24 + 4
+            pill(x, rw)
+            for (i, r) in carried.enumerated() {
+                let ix = x + 14 + CGFloat(i) * 24
+                relicIcon(r, ix, cy)
+                relicRects.append((r, CGRect(x: ix - 12, y: 0, width: 24, height: 40)))
+            }
+            x += rw + 6
         }
 
         // the day dial: an arc that fills as the day and night go round

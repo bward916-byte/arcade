@@ -62,7 +62,7 @@ let DEF: [BType: Def] = [
     .market: Def(name: "BAZAAR", w: 78, cost: [6, 10, 16, 24], pay: 3, tier: true, tool: .digger, gate: false, h: [14, 30, 46, 52, 58]),
     .tea: Def(name: "TEAHOUSE", w: 66, cost: [6, 10, 16], pay: 2, tier: true, tool: nil, gate: false, h: [12, 34, 44, 50]),
     .guard: Def(name: "BARRACKS", w: 60, cost: [8, 12, 18, 26], pay: 0, tier: true, tool: .guard, gate: false, h: [14, 32, 52, 62, 66]),
-    .pen: Def(name: "CAMEL YARD", w: 72, cost: [6, 12, 18], pay: 0, tier: true, tool: .herder, gate: false, h: [10, 24, 28, 34]),
+    .pen: Def(name: "CAMEL YARD", w: 100, cost: [6, 12, 18], pay: 0, tier: true, tool: .herder, gate: false, h: [10, 24, 28, 34]),
     .well: Def(name: "WELL", w: 30, cost: [10, 22, 34], pay: 0, tier: false, tool: nil, gate: false, h: [10, 22, 78, 78]),
     .temple: Def(name: "TEMPLE", w: 72, cost: [12, 18, 26], pay: 4, tier: true, tool: nil, gate: false, h: [16, 46, 58, 66]),
     .gw: Def(name: "WEST GATE", w: 14, cost: [4, 8, 14, 22], pay: 0, tier: true, tool: nil, gate: true, h: [4, 16, 26, 36, 46]),
@@ -100,19 +100,19 @@ struct TownCfg {
     let urns: [(Double, Int)]
 }
 let TCFG: [TownCfg] = [
-    TownCfg(feat: .pyramid, ox: 0, bx: [.bank: 1338, .market: 1408, .tea: 1500, .guard: 1700, .temple: 1778, .pen: 1866],
+    TownCfg(feat: .pyramid, ox: 0, bx: [.pen: 1340, .market: 1512, .guard: 1716, .tea: 1826, .bank: 1906, .temple: 1778],
             sites: [.sphinx: 600, .tomb: 78, .grove: 2450], oasis: 2485, past: (2080, 2200), quarry: 985,
             camps: [(430, 3), (1130, 2), (2320, 2), (2860, 3)], urns: [(250, 6), (860, 4), (2230, 4), (2650, 6)]),
-    TownCfg(feat: .oasis, ox: 0, bx: [.tea: 1326, .market: 1412, .guard: 1512, .temple: 1694, .pen: 1786, .bank: 1888],
+    TownCfg(feat: .oasis, ox: 0, bx: [.bank: 1312, .tea: 1380, .market: 1500, .guard: 1706, .pen: 1826, .temple: 1694],
             sites: [.grove: 2050, .hermit: 150], oasis: 2085, past: (2240, 2380), quarry: 900,
             camps: [(520, 3), (1120, 2), (2500, 3), (2820, 2)], urns: [(330, 6), (760, 5), (2640, 6)]),
-    TownCfg(feat: .cliff, ox: 0, bx: [.guard: 1330, .bank: 1416, .temple: 1490, .pen: 1700, .market: 1806, .tea: 1896],
+    TownCfg(feat: .cliff, ox: 0, bx: [.guard: 1336, .market: 1470, .bank: 1570, .pen: 1716, .tea: 1866, .temple: 1490],
             sites: [.tomb: 78, .grove: 2450], oasis: 2485, past: (2080, 2200), quarry: 985,
             camps: [(470, 2), (1130, 3), (2320, 2), (2860, 3)], urns: [(640, 5), (860, 4), (2230, 5), (2700, 6)]),
-    TownCfg(feat: .port, ox: 640, bx: [.market: 1326, .bank: 1424, .pen: 1500, .tea: 1694, .guard: 1782, .temple: 1866],
+    TownCfg(feat: .port, ox: 640, bx: [.market: 1346, .pen: 1470, .guard: 1716, .bank: 1826, .tea: 1896, .temple: 1866],
             sites: [.btemple: 880], oasis: -9999, past: (2700, 2820), quarry: 1500,
             camps: [(420, 3), (1080, 3), (1680, 2), (2900, 2)], urns: [(250, 6), (640, 5), (1300, 5), (1760, 4)]),
-    TownCfg(feat: .temple, ox: 0, bx: [.temple: 1330, .tea: 1420, .market: 1510, .bank: 1694, .guard: 1772, .pen: 1862],
+    TownCfg(feat: .temple, ox: 0, bx: [.tea: 1312, .market: 1428, .bank: 1530, .guard: 1706, .pen: 1826, .temple: 1330],
             sites: [.sphinx: 600, .tomb: 78, .grove: 2450], oasis: 2485, past: (2080, 2200), quarry: 985,
             camps: [(430, 3), (1130, 3), (2320, 3), (2860, 3)], urns: [(250, 7), (860, 5), (2230, 5), (2650, 7)])
 ]
