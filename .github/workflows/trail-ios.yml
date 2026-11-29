@@ -28,6 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The read-only key for the private parcel store goes into the app as a file. It is never printed or committed.
+      - name: Add the parcel store key
+        working-directory: apps/trail-ios
+        env:
+          TRAIL_DATA_KEY: ${{ secrets.TRAIL_DATA_KEY }}
+        run: printf '%s' "$TRAIL_DATA_KEY" > Resources/parcelkey.txt
+
       - name: Make the Xcode project
         run: |
           brew install xcodegen

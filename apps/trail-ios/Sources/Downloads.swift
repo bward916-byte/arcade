@@ -41,6 +41,10 @@ final class ParcelDownloads: ObservableObject {
     @Published var key: String = KeyStore.read() {
         didSet { KeyStore.save(key.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
+    static let builtInKey: String = {
+        guard let file = Bundle.main.url(forResource: "parcelkey", withExtension: "txt"), let text = try? String(contentsOf: file, encoding: .utf8) else { return "" }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }()
     @Published var offered: [OfferedFile] = []
     @Published var busy: String?            // the file being downloaded
     @Published var note = ""
@@ -57,7 +61,9 @@ final class ParcelDownloads: ObservableObject {
     private func request(_ name: String) -> URLRequest? {
         guard let base else { return nil }
         var r = URLRequest(url: base.appendingPathComponent(name))
-        let secret = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A key typed into the screen wins; otherwise the one the app was built with is used.
+        var secret = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if secret.isEmpty { secret = ParcelDownloads.builtInKey }
         if !secret.isEmpty {
             r.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
             r.setValue("application/vnd.github.raw+json", forHTTPHeaderField: "Accept")
@@ -80,7 +86,7 @@ final class ParcelDownloads: ObservableObject {
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             if code == 401 || code == 403 || code == 404 {
                 offered = []
-                note = key.isEmpty ? "This store is private. Paste the access key above." : "The key was not accepted (answer \(code))."
+                note = key.isEmpty && ParcelDownloads.builtInKey.isEmpty ? "This store is private. Paste the access key above." : "The key was not accepted (answer \(code))."
                 return
             }
             offered = try JSONDecoder().decode([OfferedFile].self, from: data).filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
@@ -120,7 +126,7 @@ struct DownloadSection: View {
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            SecureField("Access key (private store only)", text: $downloads.key)
+            SecureField("Access key (only if asked for)", text: $downloads.key)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Check for parcel files") { Task { await downloads.check() } }
