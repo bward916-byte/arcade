@@ -55,7 +55,6 @@ let routeColors: [String: UIColor] = [
 
 // Loads the route lines from the site the first time a route button is turned on, and keeps a copy on the phone.
 @MainActor
-@MainActor
 final class TrailStore: ObservableObject {
     @Published var overlays: [String: [MKMultiPolyline]] = [:]   // by layer id
     @Published var counts: [String: Int] = [:]
