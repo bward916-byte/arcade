@@ -167,7 +167,7 @@ final class Game {
         func site(_ k: BType) -> Building {
             let x = cf.sites[k]
             let b = Building(k, x ?? -9999)
-            if x == nil || k == .btemple { b.gone = true }
+            if x == nil || k == .btemple || k == .temple { b.gone = true }
             return b
         }
         bs = [Building(.market, at(.market)), Building(.tea, at(.tea)), Building(.guard, at(.guard)), Building(.pen, at(.pen)),
@@ -298,7 +298,7 @@ final class Game {
     // ---------- sailing on
     func todo() -> [String] {
         var out: [String] = []
-        for k in [BType.market, .tea, .guard, .pen, .bank, .temple] where B(k).level == 0 { out.append(B(k).def.name.lowercased()) }
+        for k in [BType.market, .tea, .guard, .pen, .bank] where B(k).level == 0 { out.append(B(k).def.name.lowercased()) }
         if B(.well).level < 2 { out.append("obelisk") }
         return out
     }
@@ -445,7 +445,7 @@ final class Game {
         switch b.type {
         case .market: return L == 0 ? "Pays 3 each dawn and opens the digger rack" : "Pays \(pay) each dawn, and caravans pay more"
         case .tea: return (L == 0 ? "Hides your people at night. " : "") + "Pays \(pay) each dawn, room for 4 more people"
-        case .guard: return L == 0 ? "Opens the spear rack. You restring faster" : (L < 3 ? "You restring faster and guards shoot farther" : "Guards shoot farther")
+        case .guard: return L == 0 ? "Opens the spear rack. You restring faster" : (L == 1 ? "Lookouts tell you which side a raid comes from" : (L < 3 ? "You restring faster and guards shoot farther" : "Guards shoot farther"))
         case .pen: return L == 0 ? "A faster camel, and the crook rack for herders" : (L == 1 ? "A faster camel" : "A faster camel, and room for 12 goats")
         case .temple: return (L == 0 ? "The gong tells you where raiders come from. " : "") + "Pays \(pay) each dawn"
         case .bank: return L == 0 ? "A vault raiders cannot reach, with interest each dawn" : "More interest on the vault each dawn"
@@ -607,9 +607,9 @@ final class Game {
             for _ in 0..<sn { coin(B(.market).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
             income.append("ships \(sn)")
         }
-        if feat == .temple && B(.temple).level > 0 {
-            let pn = B(.temple).def.pay * B(.temple).level
-            for _ in 0..<pn { coin(B(.temple).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
+        if feat == .temple {
+            let pn = 3 * max(1, B(.well).level)
+            for _ in 0..<pn { coin(B(.well).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
             income.append("pilgrims \(pn)")
         }
         let sphN = 2 * B(.sphinx).level
@@ -688,7 +688,7 @@ final class Game {
         let dead = B(.tomb).level == 1 && ln % 3 == 0 && (feat != .cliff || looted)
         if dead { for i in 0..<min(2 + (ln >> 2), 5) { raid.append(RaidPlan(t: 0.75 + Double(i) * 0.02, side: -1, kind: .mummy, hp: d >> 3)) } }
         hadNight = true; nightN = raid.count; nightDown = 0; nightGates = 0; nightLost = 0
-        let know = B(.temple).level > 0
+        let know = B(.guard).level >= 2
         var gi = 0
         for f in folk where f.role == .guard {
             f.side = know ? (gi % 3 == 2 ? -s0 : s0) : (gi % 2 == 1 ? 1 : -1)
@@ -712,7 +712,7 @@ final class Game {
             hint("mummy", again: true)
         } else {
             let side = s0 < 0 ? "west" : "east"
-            hint("raid", again: true, know ? "The gong sounds: raiders from the \(side) tonight." : (boss ? BOSSTEXT[feat.rawValue] : nil))
+            hint("raid", again: true, know ? "The lookouts call: raiders from the \(side) tonight." : (boss ? BOSSTEXT[feat.rawValue] : nil))
         }
     }
 
@@ -818,6 +818,7 @@ final class Game {
         stats[0] += 1
         rings.append(Ring(x: b.mid, t: 0)); rings.append(Ring(x: b.mid, t: -0.15))
         flash = max(flash, 0.25)
+        if b.type == .guard && b.level == 2 { hint("temple1") }
         for f in folk where abs(f.x - b.mid) < 320 {
             f.cheer = 3.2 + rnd(0, 0.8)
             f.dir = b.mid > f.x ? 1 : -1
@@ -2127,8 +2128,8 @@ final class Game {
             }
             if free > 0 || folk.isEmpty {
                 slot(.market, 1); rack(.market, .digger, 2); slot(.gw, 1); slot(.pen, 1); rack(.pen, .herder, 2); slot(.tea, 1); slot(.ge, 1)
-                slot(.guard, 1); rack(.guard, .guard, 2); slot(.well, 1); slot(.market, 2); slot(.bank, 1); slot(.temple, 1); slot(.gw, 2); slot(.ge, 2)
-                slot(.well, 2); slot(.dock, 1); slot(.market, 4); slot(.temple, 3); slot(.tea, 3); slot(.pen, 3); slot(.guard, 4); slot(.bank, 3); slot(.dock, 2)
+                slot(.guard, 1); rack(.guard, .guard, 2); slot(.well, 1); slot(.market, 2); slot(.bank, 1); slot(.gw, 2); slot(.ge, 2)
+                slot(.well, 2); slot(.dock, 1); slot(.market, 4); slot(.tea, 3); slot(.pen, 3); slot(.guard, 4); slot(.bank, 3); slot(.dock, 2)
             }
             if let c = loose, !(dark > 0.5 && (c.x < TOWN.0 - 40 || c.x > TOWN.1 + 40)) {
                 goal = c.x
@@ -2193,6 +2194,7 @@ final class Game {
             b.level = min(d.levels[i], b.def.cost.count)
             if b.def.gate { b.hp = GHP[b.level] }
             if b.level > 0 { b.gone = false }
+            if b.type == .temple { b.level = 0; b.gone = true }
         }
         for i in 0..<min(urns.count, d.urns.count) { urns[i].open = d.urns[i] }
         let all: [Role] = [.folk, .digger, .guard, .herder]
@@ -2379,7 +2381,6 @@ final class Game {
             folk.append(f)
         }
         player.coins = 14
-        let tp = B(.temple); tp.paid = 5
         if k == "night" {
             t = 0.8; day = 3; dark = 1
             player.x = B(.gw).x + 60; player.dir = -1
@@ -2387,7 +2388,7 @@ final class Game {
             raiders.append(Raider(id: 901, kind: .boss, x: B(.gw).x - 90, side: -1, hp: 12))
         } else {
             t = 0.3
-            player.x = tp.mid - 30
+            player.x = B(.guard).x + B(.guard).w + 40
             let pen = B(.pen); pen.building = true; pen.paid = 6; pen.need = 5.7; pen.progress = 2.5
             let cv = Caravan(x: B(.market).mid + 20); cv.stopped = true; cv.paid = 2
             caravan = cv
