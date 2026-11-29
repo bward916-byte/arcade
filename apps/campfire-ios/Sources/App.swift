@@ -82,6 +82,10 @@ struct RootView: View {
         .environmentObject(guide)
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
+        .onOpenURL { url in
+            // A GPX file opened from Mail or Files goes to the tracker.
+            if url.pathExtension.lowercased() == "gpx" { TrackInbox.shared.url = url; tab = "track" }
+        }
         .onReceive(NotificationCenter.default.publisher(for: CampWords.note)) { _ in comparing = true }
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "campfire" { comparing = true; return .handled }

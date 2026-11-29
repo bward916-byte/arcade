@@ -2,6 +2,7 @@ import SwiftUI
 import MapKit
 import CoreLocation
 import MessageUI
+import UniformTypeIdentifiers
 
 // One recorded route, kept as a small file on this phone.
 struct SavedRoute: Codable, Identifiable, Equatable {
@@ -88,6 +89,65 @@ final class RouteShelf: ObservableObject {
         text += "</trkseg></trk>\n</gpx>\n"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".gpx")
         do { try text.write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+    }
+}
+
+// A GPX file handed to the app from Mail or Files waits here until the tracker picks it up.
+final class TrackInbox: ObservableObject {
+    static let shared = TrackInbox()
+    @Published var url: URL?
+}
+
+// Reads a GPX file (a backup from this app, or a track from onX, Gaia GPS and the like) back into a track.
+final class GPXReader: NSObject, XMLParserDelegate {
+    private var pts: [[Double]] = []
+    private var cur: [Double]?
+    private var text = ""
+    private static let stamp = ISO8601DateFormatter()
+    private static let fraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    static func read(_ url: URL) -> SavedRoute? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let reader = GPXReader()
+        let parser = XMLParser(data: data)
+        parser.delegate = reader
+        parser.parse()
+        let pts = reader.pts
+        guard pts.count > 1 else { return nil }
+        var meters = 0.0
+        for i in 1..<pts.count {
+            meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
+        }
+        let first = pts[0][3], last = pts[pts.count - 1][3]
+        return SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts)
+    }
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        text = ""
+        if elementName == "trkpt" || elementName == "rtept", let lat = Double(attributeDict["lat"] ?? ""), let lon = Double(attributeDict["lon"] ?? "") {
+            cur = [lat, lon, 0, 0]
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) { text += string }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        guard cur != nil else { return }
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if elementName == "ele" {
+            cur?[2] = Double(value) ?? 0
+        } else if elementName == "time" {
+            cur?[3] = (GPXReader.stamp.date(from: value) ?? GPXReader.fraction.date(from: value))?.timeIntervalSince1970 ?? 0
+        } else if elementName == "trkpt" || elementName == "rtept" {
+            if let done = cur { pts.append(done) }
+            cur = nil
+        }
     }
 }
 
@@ -213,6 +273,8 @@ struct TrackerView: View {
     @State private var purpose = AddressPurpose.send
     @State private var mailFiles: [URL] = []
     @State private var mailSubject = ""
+    @State private var importing = false
+    @State private var unreadable = false
 
     private enum AddressPurpose { case send, setup }
 
@@ -244,6 +306,10 @@ struct TrackerView: View {
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
+                .onReceive(TrackInbox.shared.$url) { url in
+                    if let url { TrackInbox.shared.url = nil; take(url) }
+                }
+                .alert("That file could not be read as a GPX track.", isPresented: $unreadable) { Button("OK", role: .cancel) {} }
                 .sheet(isPresented: $addressing) { addressSheet }
                 .sheet(isPresented: $mailing) {
                     MailSheet(to: typed, subject: mailSubject, files: mailFiles)
@@ -291,6 +357,22 @@ struct TrackerView: View {
             Text(label).font(.caption).foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // Brings a GPX file in as a saved track: a backup coming home, or a track from another app.
+    private func take(_ url: URL) {
+        shelf.load()
+        listing = false
+        guard !recorder.recording, let route = GPXReader.read(url) else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { unreadable = true }
+            return
+        }
+        if let same = shelf.routes.first(where: { abs($0.date.timeIntervalSince(route.date)) < 1 && $0.pts.count == route.pts.count }) {
+            open(same)       // already here: just show it
+        } else {
+            shelf.save(route)
+            open(route)
+        }
     }
 
     private func toggleRecording() {
@@ -463,6 +545,11 @@ struct TrackerView: View {
                         shelf.delete(route)
                     }
                 }
+                Section {
+                    Button("Load a track from a file") { importing = true }
+                } footer: {
+                    Text("To bring a backup back, open the GPX file from your email and choose this app, or pick the file here. Tracks from onX, Gaia GPS and other apps load the same way.")
+                }
                 if MFMailComposeViewController.canSendMail() {
                     Section {
                         TextField("Backup email", text: $savedEmail)
@@ -484,6 +571,9 @@ struct TrackerView: View {
                         Text("Tracks live on this phone only. A backup is an email you send to yourself from your own Mail app.")
                     }
                 }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml]) { result in
+                if case .success(let url) = result { take(url) }
             }
             .navigationTitle("My tracks")
             .navigationBarTitleDisplayMode(.inline)
