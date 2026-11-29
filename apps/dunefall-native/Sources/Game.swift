@@ -530,8 +530,8 @@ final class Game {
         x = clampD(x, 10, NILE - 10)
         let base: Int
         switch p.kind {
-        case .bandit: base = 2
-        case .rider: base = 3
+        case .bandit: base = 3
+        case .rider: base = 4
         case .boss: base = 12
         case .mummy: base = 8
         }
@@ -2019,7 +2019,7 @@ final class Game {
             if p.coins < 3, let u = urns.filter({ !$0.open }).min(by: { abs($0.x - p.x) < abs($1.x - p.x) }) { return ("Ride over the old urn \(way(u.x)) for coins", u.x, 10) }
             if let n = nomads.min(by: { abs($0.x - p.x) < abs($1.x - p.x) }) { return ("Toss a coin to a nomad at the tents \(way(n.x))", n.x, 16) }
         }
-        let m = B(.market), pn = B(.pen), gd = B(.guard), gw = B(.gw), ge = B(.ge), te = B(.tea), w = B(.well), bk = B(.bank), tp = B(.temple)
+        let m = B(.market), pn = B(.pen), gd = B(.guard), gw = B(.gw), ge = B(.ge), te = B(.tea), w = B(.well), bk = B(.bank)
         if open(.market) { return ("Rebuild the bazaar \(way(m.mid)): it pays each dawn", m.mid, top(m)) }
         if m.level > 0 && head(.digger) == 0 && m.badges == 0 { return ("Coin on the tool rack by the bazaar: a digger", rackX(m), 14) }
         if open(.gw) && ln >= 1 && feat != .cliff { return ("Raise the west gate before the night raid", gw.mid, top(gw)) }
@@ -2031,7 +2031,6 @@ final class Game {
         if gd.level > 0 && head(.guard) == 0 && gd.badges == 0 { return ("Coin on the spear rack by the barracks: a guard", rackX(gd), 14) }
         if open(.well) { return ("Rebuild the well: buildings can rise a level", w.mid, top(w)) }
         if open(.bank) { return ("Rebuild the treasury: coins there are safe", bk.mid, top(bk)) }
-        if open(.temple) { return ("Rebuild the temple: pays well, warns of raids", tp.mid, top(tp)) }
         if w.level == 1 && !w.building { return ("Raise the obelisk at the well: unlocks top levels", w.mid, top(w)) }
         let dk = B(.dock)
         if dk.level == 0 && !dk.building && todo().isEmpty { return ("Build the dock at the Nile, far to the east", dk.mid, top(dk)) }
