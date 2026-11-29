@@ -185,6 +185,7 @@ final class Building {
     let w: Double
     var level = 0
     var paid = 0
+    var paidBank = 0
     var incoming = 0
     var badges = 0
     var rin = 0
@@ -218,6 +219,8 @@ final class Coin {
     var age = 0.0
     var claimed = 0
     var free = false
+    /// Paid out of the vault, so a refund goes back to the vault.
+    var fromBank = false
     var b: Building?
     var shop: Shop?
     var tx = 0.0
@@ -340,6 +343,7 @@ final class Raider: Walker {
 final class Shop {
     let k: BType
     var paid = 0
+    var paidBank = 0
     var inc = 0
     var idle = 0.0
     init(_ k: BType) { self.k = k }
@@ -361,6 +365,7 @@ final class Caravan {
     var t = 0.0
     var ph = 0.0
     var paid = 0
+    var paidBank = 0
     var inc = 0
     var sold = false
     var idle = 0.0
