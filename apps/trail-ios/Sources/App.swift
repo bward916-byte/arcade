@@ -145,6 +145,7 @@ struct RecordBar: View {
 
 struct LayersSheet: View {
     @ObservedObject var map: MapModel
+    @StateObject private var downloads = ParcelDownloads()
     var body: some View {
         NavigationStack {
             Form {
@@ -177,6 +178,7 @@ struct LayersSheet: View {
                         }
                     }
                 }
+                DownloadSection(downloads: downloads) { map.loadParcels() }
                 Section {
                     Toggle("Parcel boundaries", isOn: $map.showParcels)
                 } header: {
