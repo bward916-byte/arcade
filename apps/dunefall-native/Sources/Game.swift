@@ -345,7 +345,7 @@ final class Game {
             if b.level == 0 && !todo().isEmpty { return 0 }
             if b.level > 0 { return c }
         }
-        return Int(ceil(Double(c) * (1 + 0.35 * Double(town)) * (hard ? 1.25 : 1)))
+        return Int(ceil(Double(c) * 1.1 * (1 + 0.35 * Double(town)) * (hard ? 1.25 : 1)))
     }
     /// The well sets how high the town can rise: one level, then two, then (with the obelisk) all the way.
     func capped(_ b: Building) -> Bool {
@@ -676,7 +676,7 @@ final class Game {
         let boss = last ? (ln >= 4 && ln % 2 == 0) : (ln >= 5 && ln % 3 == 1)
         let port = boss && feat == .port
         let s0: Double = port ? -1 : (chance(0.5) ? 1 : -1)
-        let n = min(1 + Int(floor(Double(d) * (hard ? 1.1 : 0.92))), (hard ? 17 : 14) + min(town, 4))
+        let n = min(1 + Int(floor(Double(d) * (hard ? 1.3 : 1.1))), (hard ? 20 : 17) + min(town, 4))
         let sph = B(.sphinx).level > 0
         for i in 0..<n {
             let odd = town > 0 ? (i % 3 != 0) : (i % 2 != 0)
@@ -1055,7 +1055,8 @@ final class Game {
         let a = input.stick
         let d: Double = abs(a) > 0.1 ? sgn(a) : 0
         if d != 0 { p.dir = d }
-        let speeds: [Double] = [104, 120, 136, 146]
+        // the camel starts a tenth slower; the yard's levels make up the difference and more
+        let speeds: [Double] = [94, 112, 130, 146]
         let tack = 1 + (up.contains("saddle") ? 0.12 : 0) + (up.contains("racer") ? 0.14 : 0)
         let want = d * speeds[min(B(.pen).level, 3)] * tack
         let rate = ((d == 0 || want * p.vx < 0) ? 900.0 : 340.0) * dt
@@ -1454,7 +1455,7 @@ final class Game {
                     snd?.arrow(near(f.x) * 0.6)
                 }
             case .herder:
-                if night { tx = B(.pen).x + 36 + Double((f.id % 3) - 1) * 8 } else {
+                if night { tx = B(.pen).mid + Double((f.id % 3) - 1) * 12 } else {
                     f.wait -= dt
                     if f.wait <= 0 { f.wait = rnd(3, 7); f.wx = rnd(PAST.0, PAST.1) }
                     tx = f.wx; sp = 22
@@ -2350,6 +2351,18 @@ final class Game {
             scene?.count = (4, 4)
             cam = clampD(B(.gw).x - 300 - W / 2, 0, WORLD - W)
             sceneHold = 2
+            return
+        }
+        if k == "yard" || k == "yard1" {
+            reset(0)
+            state = .play
+            t = 0.3
+            for bt in [BType.market, .guard, .tea, .bank, .gw, .well] { B(bt).level = 1 }
+            B(.pen).level = k == "yard" ? 3 : 1
+            B(.pen).badges = 1
+            relics = ["scarab", "lamp", "charm", "star"]; ankh = true
+            player.x = rackX(B(.pen)); player.coins = 9
+            cam = clampD(B(.pen).mid - W / 2, 0, WORLD - W)
             return
         }
         if k == "burn" {

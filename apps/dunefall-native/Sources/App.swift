@@ -619,7 +619,7 @@ final class GameViewController: UIViewController {
             if args.contains("-demo-port") { game.demo("port") }
             if args.contains("-demo-oasis") { game.demo("oasis") }
             if args.contains("-demo-creek") { game.demo("creek") }
-            for k in ["logo", "logo2", "burn", "both"] where args.contains("-demo-" + k) { game.demo(k) }
+            for k in ["logo", "logo2", "burn", "both", "yard", "yard1"] where args.contains("-demo-" + k) { game.demo(k) }
             if args.contains("-demo-desert") { game.demo("desert") }
             if args.contains("-demo-scene") { game.demo("scene") }
             if args.contains("-demo-cliff") { game.demo("cliff") }
@@ -926,6 +926,7 @@ final class GameViewController: UIViewController {
         hud.cap = game.popCap
         hud.free = game.head(.folk)
         hud.ankh = game.ankh
+        hud.relics = ["scarab", "lamp", "charm", "star"].filter { game.relics.contains($0) }
         hud.night = game.dark > 0.5
         hud.dayText = (game.dark > 0.5 ? "Night " : "Day ") + "\(game.ln)"
         hud.frac = game.t
@@ -983,6 +984,18 @@ final class GameViewController: UIViewController {
             let p = t.location(in: view)
             if !hud.isHidden && game.state == .play && game.scene == nil && hud.peopleRect.contains(p) {
                 openJobs(fromPause: false)
+                return
+            }
+            // a tap on a relic says what it is
+            if !hud.isHidden && game.state == .play && game.scene == nil, let hit = hud.relicRects.first(where: { $0.1.contains(p) }) {
+                let words: [String: String] = [
+                    "ankh": "The ankh. When the town would fall, it shatters and the raiders scatter. It works once.",
+                    "scarab": "The scarab. Three coins find you every dawn, in every town.",
+                    "lamp": "The old lamp. Hidden urns glow and show on the map, and every mirage you ride into is real.",
+                    "charm": "The storm charm. The haboob cannot push you or pick your purse.",
+                    "star": "The star of cold metal. The visitor will come back for it, and pay."
+                ]
+                game.hint("relic_tap_" + hit.0, again: true, words[hit.0])
                 return
             }
             if !dawnCard.isHidden && dawnCard.frame.contains(p) {
