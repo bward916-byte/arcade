@@ -68,6 +68,9 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
+          # A small made-up parcel file, so the screenshot shows whether parcel outlines draw.
+          DATA=$(xcrun simctl get_app_container "$UDID" com.brianward.trailapp data)
+          mkdir -p "$DATA/Documents" && cp ci/sample.pmtiles "$DATA/Documents/sample.pmtiles"
           xcrun simctl privacy "$UDID" grant location com.brianward.trailapp || true
           xcrun simctl location "$UDID" set 33.664,-114.230 || true
           xcrun simctl launch "$UDID" com.brianward.trailapp

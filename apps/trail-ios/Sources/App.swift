@@ -14,6 +14,7 @@ struct MainView: View {
     @State private var showLayers = false
     @State private var showSaved = false
     @State private var pinName = ""
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
@@ -30,6 +31,9 @@ struct MainView: View {
                     .padding(.trailing, 12)
                 }
                 Spacer()
+                if let parcel = map.picked {
+                    ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                }
                 RecordBar(tracker: tracker) { finished in
                     if let finished { store.add(track: finished) }
                 }
@@ -40,6 +44,8 @@ struct MainView: View {
         }
         .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
         .onChange(of: store.waypoints) { _ in map.showWaypoints(store.waypoints) }
+        // Coming back to the app picks up parcel files that were copied in while it was in the background.
+        .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map).presentationDetents([.medium]) }
         .sheet(isPresented: $showSaved) {
             SavedSheet(store: store) { track in
@@ -63,6 +69,24 @@ struct MainView: View {
         } message: {
             Text("Press and hold anywhere on the map to drop one.")
         }
+    }
+}
+
+// Shown above the record bar after a tap on a parcel.
+struct ParcelCard: View {
+    let info: ParcelInfo
+    let close: () -> Void
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(info.owner.isEmpty ? "Owner not listed" : info.owner).font(.headline)
+                Text(info.id.isEmpty ? "No parcel number" : "Parcel " + info.id).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            Spacer()
+            Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
+        }
+        .padding(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -140,6 +164,17 @@ struct LayersSheet: View {
                     Text("Land layers")
                 } footer: {
                     Text("Colors show which agency manages the land (BLM, Forest Service, Park Service, state and others). Boundaries are approximate and are not a legal boundary.")
+                }
+                Section {
+                    Toggle("Parcel boundaries", isOn: $map.showParcels)
+                } header: {
+                    Text("Parcels")
+                } footer: {
+                    if map.parcelAreas.isEmpty {
+                        Text("No parcel files yet. In the Files app, copy .pmtiles files into On My iPhone > Trail, then come back here.")
+                    } else {
+                        Text("Loaded: " + map.parcelAreas.joined(separator: ", ") + ". Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary.")
+                    }
                 }
             }
             .navigationTitle("Layers")

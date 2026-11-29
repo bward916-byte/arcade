@@ -8,4 +8,6 @@ data, track recording and waypoints.
 - The map engine is MapLibre (Swift package). The map style is `Resources/style.json`.
 - Tracks and waypoints are stored on the phone only.
 
-Not in yet: downloading an area for offline use, parcel boundaries, email sign-in and sync.
+Parcels: `build.js` (kept with the data, not in this repo) turns pulled parcel files into `.pmtiles`; copy those into the app's folder in the Files app and they show as outlines when zoomed in.
+
+Not in yet: downloading an area for offline use, email sign-in and sync.
