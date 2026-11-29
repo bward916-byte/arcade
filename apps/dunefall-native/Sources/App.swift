@@ -63,6 +63,7 @@ final class GameViewController: UIViewController {
     private let pad = UIView()
     private let knob = UIView()
     private let fireBtn = UILabel()
+    private let coinBtn = UILabel()
     private let titleBox = UIView()
     private let titleName = UILabel()
     private let titleTag = UILabel()
@@ -127,6 +128,7 @@ final class GameViewController: UIViewController {
     private var fireTouch: UITouch?
     private var padCenter = CGPoint.zero
     private var fireCenter = CGPoint.zero
+    private var coinCenter = CGPoint.zero
 
     private let cream = UIColor(red: 0.96, green: 0.92, blue: 0.82, alpha: 1)
     private let gold = UIColor(red: 0.95, green: 0.76, blue: 0.31, alpha: 1)
@@ -246,7 +248,7 @@ final class GameViewController: UIViewController {
             view.addSubview(m)
         }
         round(fireBtn, "")
-        // a drawn bow and arrow on the one button; a coin is tossed by tapping anywhere else
+        // two round buttons, like a gamepad: a bow and arrow, and a coin
         let bow = UIBezierPath()
         bow.addArc(withCenter: CGPoint(x: 24, y: 32), radius: 20, startAngle: -1.25, endAngle: 1.25, clockwise: true)
         let tipX = 24 + 20 * cos(1.25), tipY = 20 * sin(1.25)
@@ -262,6 +264,17 @@ final class GameViewController: UIViewController {
         bowLayer.lineJoin = .round
         fireBtn.layer.addSublayer(bowLayer)
         view.addSubview(fireBtn)
+        round(coinBtn, "")
+        let coinPath = UIBezierPath(ovalIn: CGRect(x: 14, y: 14, width: 28, height: 28))
+        coinPath.append(UIBezierPath(ovalIn: CGRect(x: 20, y: 20, width: 16, height: 16)))
+        let coinLayer = CAShapeLayer()
+        coinLayer.path = coinPath.cgPath
+        coinLayer.strokeColor = ink.cgColor
+        coinLayer.fillColor = UIColor.clear.cgColor
+        coinLayer.lineWidth = 3
+        coinBtn.layer.addSublayer(coinLayer)
+        view.addSubview(coinBtn)
+        coinBtn.isAccessibilityElement = true; coinBtn.accessibilityIdentifier = "toss"; coinBtn.accessibilityLabel = "Toss a coin"
         fireBtn.isAccessibilityElement = true; fireBtn.accessibilityIdentifier = "fire"; fireBtn.accessibilityLabel = "Loose an arrow"
 
         style(titleName, 64, gold, .center)
@@ -492,6 +505,10 @@ final class GameViewController: UIViewController {
         fireBtn.frame = CGRect(x: b.width - right - 84, y: b.height - bottom - 84, width: 64, height: 64)
         fireBtn.layer.cornerRadius = 32
         fireCenter = CGPoint(x: fireBtn.frame.midX, y: fireBtn.frame.midY)
+        // the coin button sits up and to the left of the bow, clear of the message card
+        coinBtn.frame = CGRect(x: fireBtn.frame.minX - 62, y: fireBtn.frame.minY - 34, width: 56, height: 56)
+        coinBtn.layer.cornerRadius = 28
+        coinCenter = CGPoint(x: coinBtn.frame.midX, y: coinBtn.frame.midY)
 
         titleBox.frame = b
         titleName.frame = CGRect(x: 20, y: b.height * 0.06, width: b.width - 40, height: 76)
@@ -895,7 +912,7 @@ final class GameViewController: UIViewController {
         if game.state == .title { set(titleNote, best > 0 ? "Best run: \(best)" : "") }
         titleBox.isHidden = game.state != .title
         present(overBox, game.state == .over)
-        for v in [hud, pad, fireBtn, pauseBtn] as [UIView] { v.isHidden = !playing }
+        for v in [hud, pad, fireBtn, coinBtn, pauseBtn] as [UIView] { v.isHidden = !playing }
         if game.state == .over && dawnBtn.isHidden == (loadSave() != nil) { view.setNeedsLayout() }
         let p = game.player
         hud.coins = p.coins
@@ -940,6 +957,7 @@ final class GameViewController: UIViewController {
         } else { card.isHidden = true }
         let atDock = abs(p.x - game.B(.dock).x - 60) < 90 && !game.raiders.contains(where: { abs($0.x - p.x) < 260 })
         fireBtn.alpha = game.input.fire ? 1 : (atDock ? 0.25 : (p.rl > 0 ? 0.4 : 0.8))
+        coinBtn.alpha = tToss ? 1 : (p.coins > 0 ? 0.8 : 0.35)
     }
 
     // ---------- touch: left side is the stick (hold and drag), the two round buttons toss a coin and loose an arrow
@@ -981,10 +999,11 @@ final class GameViewController: UIViewController {
                 if stickTouch == nil { stickTouch = t; moveStick(p) }
                 continue
             }
-            let df = hypot(p.x - fireCenter.x, p.y - fireCenter.y)
-            if df < 52 {
-                if fireTouch == nil { fireTouch = t; tFire = true }
-            } else if tossTouch == nil { tossTouch = t; tToss = true }
+            // whichever button is nearer takes the touch; a touch away from both does nothing
+            let df = hypot(p.x - fireCenter.x, p.y - fireCenter.y), dc = hypot(p.x - coinCenter.x, p.y - coinCenter.y)
+            if df <= dc {
+                if df < 50, fireTouch == nil { fireTouch = t; tFire = true }
+            } else if dc < 46, tossTouch == nil { tossTouch = t; tToss = true }
         }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
