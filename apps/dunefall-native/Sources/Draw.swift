@@ -719,12 +719,12 @@ final class Renderer {
         c.save()
         c.alpha(a)
         let pw = 156.0, ph = 74.0
-        let x = ((W - pw) / 2).rounded(), y = 36.0
+        let x = ((W - pw) / 2).rounded(), y = 47.0
         let fy = y + ph - 14
         let ink = Col(0x1c130c)
         // the window opens a little as it appears, and is a fifth larger than it was
         let open = clampD(sc.t * 1.6, 0, 1)
-        let grow = 1.2 * (0.93 + 0.07 * (1 - (1 - open) * (1 - open)))
+        let grow = 1.12 * (0.93 + 0.07 * (1 - (1 - open) * (1 - open)))
         c.translate(x + pw / 2, y + ph / 2); c.scale(grow, grow); c.translate(-x - pw / 2, -y - ph / 2)
         // frame: a shadow, dark wood, a gold band with a fine line, and worked corners
         c.RR(x - 6, y - 4, pw + 12, ph + 11, 3, rgba(0, 0, 0, 0.35))
