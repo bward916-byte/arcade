@@ -1,4 +1,24 @@
 import SwiftUI
+import Security
+
+// Keeps the access key in the phone's keychain rather than in plain settings.
+enum KeyStore {
+    private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: "parcelKey"]
+    static func read() -> String {
+        var query = base
+        query[kSecReturnData as String] = true
+        var out: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return "" }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+    static func save(_ key: String) {
+        SecItemDelete(base as CFDictionary)
+        guard !key.isEmpty else { return }
+        var item = base
+        item[kSecValueData as String] = Data(key.utf8)
+        SecItemAdd(item as CFDictionary, nil)
+    }
+}
 
 // One parcel file offered by the server.
 struct OfferedFile: Codable, Identifiable {
@@ -16,7 +36,11 @@ final class ParcelDownloads: ObservableObject {
         didSet { UserDefaults.standard.set(address, forKey: "parcelServer") }
     }
     // Where the parcel files are kept unless another address is typed in.
-    static let home = "https://raw.githubusercontent.com/bward916-byte/arcade/trail-data"
+    static let home = "https://api.github.com/repos/bward916-byte/trail-data/contents"
+    // The access key for a private store. Empty for a public address.
+    @Published var key: String = KeyStore.read() {
+        didSet { KeyStore.save(key.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
     @Published var offered: [OfferedFile] = []
     @Published var busy: String?            // the file being downloaded
     @Published var note = ""
@@ -29,6 +53,18 @@ final class ParcelDownloads: ObservableObject {
         return URL(string: text)
     }
 
+    // A request for one file. With a key it asks GitHub for the file itself rather than a description of it.
+    private func request(_ name: String) -> URLRequest? {
+        guard let base else { return nil }
+        var r = URLRequest(url: base.appendingPathComponent(name))
+        let secret = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !secret.isEmpty {
+            r.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
+            r.setValue("application/vnd.github.raw+json", forHTTPHeaderField: "Accept")
+        }
+        return r
+    }
+
     private var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
 
     func have(_ item: OfferedFile) -> Bool {
@@ -37,10 +73,16 @@ final class ParcelDownloads: ObservableObject {
     }
 
     func check() async {
-        guard let base else { note = "Type the address first."; return }
+        guard let ask = request("index.json") else { note = "Type the address first."; return }
         note = "Checking..."
         do {
-            let (data, _) = try await URLSession.shared.data(from: base.appendingPathComponent("index.json"))
+            let (data, response) = try await URLSession.shared.data(for: ask)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 401 || code == 403 || code == 404 {
+                offered = []
+                note = key.isEmpty ? "This store is private. Paste the access key above." : "The key was not accepted (answer \(code))."
+                return
+            }
             offered = try JSONDecoder().decode([OfferedFile].self, from: data).filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
             note = offered.isEmpty ? "The server has no parcel files." : ""
         } catch {
@@ -50,11 +92,11 @@ final class ParcelDownloads: ObservableObject {
     }
 
     func download(_ item: OfferedFile, then done: () -> Void) async {
-        guard let base, busy == nil else { return }
+        guard let ask = request(item.file), busy == nil else { return }
         busy = item.file
         note = ""
         do {
-            let (temp, response) = try await URLSession.shared.download(from: base.appendingPathComponent(item.file))
+            let (temp, response) = try await URLSession.shared.download(for: ask)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let target = docs.appendingPathComponent(item.file)
             try? FileManager.default.removeItem(at: target)
@@ -76,6 +118,9 @@ struct DownloadSection: View {
         Section {
             TextField("Address, e.g. 192.168.1.20:8080", text: $downloads.address)
                 .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            SecureField("Access key (private store only)", text: $downloads.key)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Check for parcel files") { Task { await downloads.check() } }
