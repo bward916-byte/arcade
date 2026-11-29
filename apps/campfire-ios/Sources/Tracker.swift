@@ -65,7 +65,9 @@ final class RouteShelf: ObservableObject {
 
     func save(_ route: SavedRoute) {
         RouteShelf.write(route)
+        routes.removeAll { $0.id == route.id }      // a continued route replaces its earlier self
         routes.insert(route, at: 0)
+        routes.sort { $0.date > $1.date }
     }
 
     func delete(_ route: SavedRoute) {
@@ -99,6 +101,9 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var started: Date?
     private let manager = CLLocationManager()
     private var unsaved = 0
+    private var routeID = UUID()
+    private var firstDate: Date?         // when a continued route was first begun
+    private var joining = false          // the next point joins an earlier route, so the gap is not counted as distance
 
     override init() {
         super.init()
@@ -111,13 +116,20 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         }
     }
 
-    func start() {
-        points = []
-        meters = 0
+    // Starts a new route, or carries on a saved one when it is passed in.
+    func start(from route: SavedRoute? = nil) {
+        points = (route?.pts ?? []).filter { $0.count > 3 }.map {
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]), altitude: $0[2],
+                       horizontalAccuracy: 10, verticalAccuracy: 10, timestamp: Date(timeIntervalSince1970: $0[3]))
+        }
+        meters = route?.meters ?? 0
+        routeID = route?.id ?? UUID()
+        firstDate = route?.date
+        joining = route != nil
         mph = 0
         unsaved = 0
         denied = false
-        started = Date()
+        started = Date().addingTimeInterval(-(route?.seconds ?? 0))     // the clock carries on from where it stopped
         recording = true
         manager.requestWhenInUseAuthorization()
         manager.startUpdatingLocation()
@@ -140,7 +152,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
 
     private func snapshot() -> SavedRoute {
         let begin = started ?? Date()
-        return SavedRoute(date: begin, meters: meters, seconds: Date().timeIntervalSince(begin),
+        return SavedRoute(id: routeID, date: firstDate ?? begin, meters: meters, seconds: Date().timeIntervalSince(begin),
                           pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] })
     }
 
@@ -157,8 +169,9 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
             if spot.speed >= 0 { mph = spot.speed * 2.23694 }
             if let last = points.last {
                 let step = spot.distance(from: last)
-                if step < 5 { continue }
-                meters += step
+                if step < 5 && !joining { continue }
+                if !joining { meters += step }
+                joining = false
             }
             points.append(spot)
             unsaved += 1
@@ -275,12 +288,13 @@ struct TrackerView: View {
                     if recorder.recording {
                         if let route = recorder.stop() { shelf.save(route); open(route) }
                     } else {
+                        let earlier = shown
                         open(nil)
-                        recorder.start()
+                        recorder.start(from: earlier)
                         locateCount += 1
                     }
                 } label: {
-                    Label(recorder.recording ? "Stop" : "Start", systemImage: recorder.recording ? "stop.fill" : "record.circle")
+                    Label(recorder.recording ? "Stop" : (shown == nil ? "Start" : "Continue"), systemImage: recorder.recording ? "stop.fill" : "record.circle")
                         .font(.headline)
                         .lineLimit(1)
                         .fixedSize()
@@ -313,7 +327,7 @@ struct TrackerView: View {
                     }
                     Button("Close") { open(nil) }.font(.subheadline)
                 }
-                Text("Saved on this phone under My routes. Email sends it to you as a GPX file, which onX, Gaia GPS and Google Earth open.").font(.footnote).foregroundColor(.secondary)
+                Text("Saved under My routes. Continue adds to this route; tap Close first to start a new one. Email sends it as a GPX file.").font(.footnote).foregroundColor(.secondary)
             } else {
                 Text("Tap Start before you head out. Your line is drawn over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
             }
