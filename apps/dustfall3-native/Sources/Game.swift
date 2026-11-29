@@ -870,6 +870,8 @@ final class Game {
     var front = 0                // the farthest town reached: every town up to it can be ridden back to
     var kept: [Int: SaveData] = [:]   // each town left behind, as it stood when you rode out
     private var visiting = false
+    var raidPic = 0.0            // seconds left of the framed picture of riders on the hill, shown as the first raid of a town gathers
+    var holdPic = false          // test stills only: keep that picture up
     var holdHint = false        // the town's name is burning over the street: messages wait their turn
     private(set) var seen: Set<String> = []
     var info = ""
@@ -1401,6 +1403,7 @@ final class Game {
             // high noon: the day stands still until it is settled
             updDuel(dt)
             if hintT > 0 && !holdHint { hintT -= dt }
+            if raidPic > 0 && !holdPic { raidPic -= dt }
             shake = max(0, shake - dt * 3); flash = max(0, flash - dt * 3)
             if fade > 0 { fade = max(0, fade - dt * 0.9) }
             updCoins(dt); updShots(dt); updParts(dt)
@@ -1415,6 +1418,7 @@ final class Game {
         if was < 0.72 && t >= 0.72 && !duskDone { dusk() }
         if t >= 1 { t -= 1; day += 1; dawn() }
         if hintT > 0 && !holdHint { hintT -= dt }
+            if raidPic > 0 && !holdPic { raidPic -= dt }
         shake = max(0, shake - dt * 3)
         flash = max(0, flash - dt * 3)
         if tripT < 0 && fade > 0 { fade = max(0, fade - dt * 0.7) }
@@ -1982,6 +1986,8 @@ final class Game {
         let base = Int((Double(raidSize(d)) * 1.2).rounded())
         let n = base + (place == "irongulch" && sigOn && base > 0 ? 1 : 0)      // smoke from the smelter draws them
         if n == 0 { hint("dusk1", "Night is coming. The first night is quiet; raiders come from the second."); return }
+        // the first raid on each town: a picture of them gathering on the hill
+        if !seen.contains("pic\(town)") { seen.insert("pic\(town)"); raidPic = 4.6 }
         for i in 0..<n {
             let main = (town > 0 ? i % 3 : i % 2) != 0        // down the line, two in three come from the same side
             raid.append(RaidSpawn(t: 0.74 + rnd(0, 0.09), side: bio == .canyon ? 1 : (main ? side : -side), rider: d >= 4 && i % 3 == 2, hp: d / 4))

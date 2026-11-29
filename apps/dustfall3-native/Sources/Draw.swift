@@ -119,8 +119,79 @@ final class Renderer {
         let fr = Double(Int(g.clock * 24))
         for i in 0..<90 { c.R(hashN(Double(i) * 3.3 + fr) * W, hashN(Double(i) * 7.7 + fr * 1.3) * H, 1, 1, Col(i % 2 == 0 ? 0xffffff : 0x000000, 0.045)) }
         c.restore()
+        raidPicture()
         if g.flash > 0 { c.R(0, 0, W, H, Col(0xfff0c0, g.flash * 0.5)) }
         if g.fade > 0 { c.R(0, 0, W, H, Col(0x000000, g.fade)) }
+    }
+
+    /// A horse and rider in silhouette, feet at (px, py), facing f. ph walks the legs and bobs the body.
+    private func raiderMark(_ px: Double, _ py: Double, _ s: Double, _ col: Col, _ f: Double, _ ph: Double) {
+        let bob = sin(ph * 2) * 0.3 * s
+        let legs: [Double] = [-4, -2.2, 2.4, 4.2]
+        for (i, lx) in legs.enumerated() {
+            let sw = sin(ph + Double(i) * 1.6) * 1.2 * s
+            c.seg(px + lx * s, py - 4.4 * s + bob, px + lx * s + sw, py, 0.8 * s, col)
+        }
+        c.ell(px, py - 5.6 * s + bob, 5.6 * s, 2.3 * s, col)
+        c.seg(px + f * 4.2 * s, py - 6.4 * s + bob, px + f * 6.8 * s, py - 10.4 * s + bob, 2 * s, col)
+        c.ell(px + f * 7.8 * s, py - 10.8 * s + bob, 2.2 * s, 1.2 * s, col)
+        c.seg(px + f * 6.6 * s, py - 11.4 * s + bob, px + f * 6.3 * s, py - 12.9 * s + bob, 0.5 * s, col)
+        c.seg(px - f * 5.2 * s, py - 6 * s + bob, px - f * 7 * s, py - 2.4 * s + bob + sin(ph * 1.4) * 0.5 * s, 0.9 * s, col)
+        c.RR(px - 1.5 * s, py - 13 * s + bob, 3 * s, 6.6 * s, s, col); c.circ(px, py - 14.4 * s + bob, 1.5 * s, col)
+        c.R(px - 3.1 * s, py - 15.7 * s + bob, 6.2 * s, 0.8 * s, col); c.R(px - 1.6 * s, py - 17.5 * s + bob, 3.2 * s, 2 * s, col)
+        c.seg(px, py - 11.5 * s + bob, px - f * 3 * s, py - 15.6 * s + bob, 0.7 * s, col)
+    }
+
+    /// As the first raid on a town gathers: a framed picture, up for a few seconds, of riders with torches on the hill under the moon.
+    private func raidPicture() {
+        let rt = g.raidPic
+        if rt <= 0 { return }
+        let a = clampD((4.6 - rt) * 2.5, 0, 1) * clampD(rt * 2, 0, 1)
+        if a <= 0.01 { return }
+        c.save()
+        c.alpha(a)
+        let pw = 150.0, ph = 58.0
+        let x = ((W - pw) / 2).rounded(), y = 48.0
+        let fy = y + ph - 10
+        let ink = Col(0x1c130c)
+        c.R(x - 3, y - 3, pw + 6, ph + 17, ink); c.R(x - 2, y - 2, pw + 4, ph + 4, Col(0xc9a14a)); c.R(x - 1, y - 1, pw + 2, ph + 2, ink)
+        c.save()
+        c.cg.clip(to: CGRect(x: x, y: y, width: pw, height: ph))
+        c.vfill(x, y, pw, ph, [(0, Col(0x0c1030)), (1, Col(0x30294e))])
+        for i in 0..<44 {
+            let n = Double(i)
+            let tw = 0.45 + 0.4 * sin(g.clock * 2 + n * 1.7)
+            c.R(x + hashN(n * 3.1 + 1) * pw, y + hashN(n * 5.3 + 2) * (ph - 22), 0.6, 0.6, Col(0xffffff, tw))
+        }
+        // the moon, a sliver gone from it
+        c.glow(x + pw - 30, y + 15, 24, Col(0xdce6ff, 0.5), Col(0xdce6ff, 0)); c.circ(x + pw - 30, y + 15, 7, Col(0xeef0ff)); c.circ(x + pw - 27, y + 13.4, 6.2, Col(0x141838))
+        // mesas far off, then the hill they have gathered on
+        let far = Col(0x1c1a3a)
+        c.poly(far, [x - 2, fy + 2, x + 6, fy - 22, x + 34, fy - 22, x + 42, fy + 2]); c.poly(far, [x + 86, fy + 2, x + 92, fy - 16, x + 118, fy - 16, x + 126, fy + 2])
+        func ridge(_ q: Double) -> Double { return fy - 1 - 15 * (0.5 + 0.5 * sin((q - x) * 0.036 + 0.9)) }
+        var hill: [Double] = [x, y + ph]
+        var q = x
+        while q <= x + pw { hill.append(q); hill.append(ridge(q)); q += 5 }
+        hill.append(x + pw); hill.append(y + ph)
+        c.poly(Col(0x12122c), hill)
+        for i in 0..<5 {
+            let k = Double(i)
+            let px = x + 22 + k * 26, py = ridge(px) + 0.6
+            let sc = 0.74 + 0.08 * Double(i % 2)
+            raiderMark(px, py, sc, Col(0x070712), 1, g.clock * 4 + k * 1.2)
+            // a torch held up, its flame leaning in the wind, and the light it throws
+            let tx = px - 3 * sc, ty = py - 16.4 * sc
+            let lean = sin(g.clock * 9 + k * 2.1) * 0.7
+            c.glow(tx, ty - 1, 9, Col(0xffa040, 0.45), Col(0xffa040, 0))
+            c.poly(Col(0xff8a26), [tx - 1.3, ty, tx + lean, ty - 4.4, tx + 1.3, ty]); c.poly(Col(0xffe08a), [tx - 0.6, ty, tx + lean * 0.6, ty - 2.4, tx + 0.6, ty])
+            c.ell(px, py + 0.4, 8, 1.3, Col(0xffa040, 0.14))
+        }
+        // the near slope, darker, with scrub on it
+        c.poly(Col(0x0a0a1c), [x, y + ph, x, fy + 4, x + 40, fy + 7, x + 96, fy + 3, x + pw, fy + 6, x + pw, y + ph])
+        for i in 0..<9 { let n = Double(i); let bx = x + 8 + n * 17 + hashN(n * 9.1) * 6; c.seg(bx, fy + 6, bx - 1.2, fy + 3, 0.5, Col(0x1c1c34)); c.seg(bx, fy + 6, bx + 1.4, fy + 2.6, 0.5, Col(0x1c1c34)) }
+        c.restore()
+        c.text("They always come after dark.", W / 2, y + ph + 9.4, 5.6, Col(0xf4e6c0))
+        c.restore()
     }
 
     /// The picture for a story scene, as in the web game: a 200 by 112 closeup, redrawn every frame so it moves.
