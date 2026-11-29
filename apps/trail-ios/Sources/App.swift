@@ -48,7 +48,10 @@ struct MainView: View {
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showSaved) {
-            SavedSheet(store: store) { track in
+            SavedSheet(store: store, carryOn: { track in
+                showSaved = false
+                tracker.start(from: track)
+            }) { track in
                 showSaved = false
                 map.showSaved(track.points.map { $0.coordinate })
             } goTo: { pin in
@@ -194,6 +197,7 @@ struct LayersSheet: View {
 
 struct SavedSheet: View {
     @ObservedObject var store: Store
+    let carryOn: (Track) -> Void
     let show: (Track) -> Void
     let goTo: (Waypoint) -> Void
 
@@ -212,6 +216,9 @@ struct SavedSheet: View {
                                 }
                             }
                             Spacer()
+                            Button { carryOn(track) } label: { Image(systemName: "record.circle") }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Continue this track")
                             if let file = store.gpxFile(for: track) {
                                 ShareLink(item: file) { Image(systemName: "square.and.arrow.up") }
                                     .buttonStyle(.borderless)

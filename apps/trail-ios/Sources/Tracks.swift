@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import UIKit
 
 struct TrackPoint: Codable {
     let lat: Double
@@ -38,6 +39,11 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var started = Date()
     private var last: CLLocation?
     private var timer: Timer?
+    private var trackID = UUID()
+    private var keptName: String?        // the name of a saved track being continued
+    private var unsaved = 0
+    // A copy of the recording in progress. If the app is closed before Stop, the next launch saves it as a track.
+    static let draftFile = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("draft.json")
 
     override init() {
         super.init()
@@ -46,19 +52,29 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.distanceFilter = 5
         manager.activityType = .otherNavigation
         manager.pausesLocationUpdatesAutomatically = false
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.writeDraft()
+        }
     }
 
-    func start() {
+    // Starts a new track, or carries on a saved one when it is passed in.
+    func start(from track: Track? = nil) {
         let status = manager.authorizationStatus
         if status == .denied || status == .restricted {
             note = "Location is off for this app. Turn it on in Settings to record."
             return
         }
         if status == .notDetermined { manager.requestWhenInUseAuthorization() }
-        points = []
-        miles = 0
+        points = track?.points ?? []
+        miles = track?.miles ?? 0
         last = nil
-        started = Date()
+        trackID = track?.id ?? UUID()
+        keptName = track?.name
+        unsaved = 0
+        // The clock carries on from the time already recorded.
+        var earlier = 0.0
+        if let a = track?.points.first?.t, let b = track?.points.last?.t { earlier = b.timeIntervalSince(a) }
+        started = Date().addingTimeInterval(-earlier)
         clock = "0:00"
         elevationText = ""
         note = ""
@@ -78,13 +94,26 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         recording = false
         let kept = points
         points = []
+        try? FileManager.default.removeItem(at: Tracker.draftFile)
         guard kept.count > 1 else {
             note = "Nothing recorded: the phone had no GPS fix yet."
             return nil
         }
-        let name = "Track " + started.formatted(date: .abbreviated, time: .shortened)
         note = String(format: "Saved %.2f mi", miles)
-        return Track(name: name, started: started, miles: miles, points: kept)
+        return snapshot(kept)
+    }
+
+    private func snapshot(_ kept: [TrackPoint]) -> Track {
+        let begun = kept.first?.t ?? started
+        return Track(id: trackID, name: keptName ?? "Track " + begun.formatted(date: .abbreviated, time: .shortened), started: begun, miles: miles, points: kept)
+    }
+
+    private func writeDraft() {
+        guard recording, points.count > 1 else { return }
+        unsaved = 0
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(snapshot(points)) { try? data.write(to: Tracker.draftFile, options: .atomic) }
     }
 
     private func tick() {
@@ -97,9 +126,11 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         for place in locations where place.horizontalAccuracy >= 0 && place.horizontalAccuracy <= 50 {
             if let last { miles += place.distance(from: last) / 1609.344 }
             last = place
+            unsaved += 1
             points.append(TrackPoint(lat: place.coordinate.latitude, lon: place.coordinate.longitude, ele: place.altitude, t: place.timestamp))
             elevationText = String(format: "%.0f ft", place.altitude * 3.28084)
         }
+        if unsaved >= 25 { writeDraft() }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
@@ -126,6 +157,11 @@ final class Store: ObservableObject {
         decoder.dateDecodingStrategy = .iso8601
         if let data = try? Data(contentsOf: tracksFile), let saved = try? decoder.decode([Track].self, from: data) { tracks = saved }
         if let data = try? Data(contentsOf: waypointsFile), let saved = try? decoder.decode([Waypoint].self, from: data) { waypoints = saved }
+        // A recording that was cut short (the app was closed before Stop) is kept as a track.
+        if let data = try? Data(contentsOf: Tracker.draftFile), let cut = try? decoder.decode(Track.self, from: data) {
+            try? FileManager.default.removeItem(at: Tracker.draftFile)
+            if cut.points.count > 1 { add(track: cut) }
+        }
     }
 
     private func save() {
@@ -135,7 +171,8 @@ final class Store: ObservableObject {
         if let data = try? encoder.encode(waypoints) { try? data.write(to: waypointsFile, options: .atomic) }
     }
 
-    func add(track: Track) { tracks.insert(track, at: 0); save() }
+    // A continued track replaces its earlier self.
+    func add(track: Track) { tracks.removeAll { $0.id == track.id }; tracks.insert(track, at: 0); save() }
     func add(waypoint: Waypoint) { waypoints.append(waypoint); save() }
     func removeTracks(at offsets: IndexSet) { for i in offsets.sorted(by: >) { tracks.remove(at: i) }; save() }
     func removeWaypoints(at offsets: IndexSet) { for i in offsets.sorted(by: >) { waypoints.remove(at: i) }; save() }
