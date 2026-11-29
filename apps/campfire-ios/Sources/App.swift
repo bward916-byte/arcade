@@ -28,7 +28,7 @@ struct RootView: View {
         if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
         if args.contains("-demo-calendar") { return "shows" }
         for t in ["guide", "shows", "alerts", "map"] where args.contains("-demo-" + t) { return t }
-        for t in ["list", "ad", "post"] where args.contains("-demo-" + t) { return "sale" }
+        if args.contains("-demo-tracker") { return "track" }
         return "guide"
     }()
 
@@ -73,10 +73,10 @@ struct RootView: View {
             }
         TabView(selection: $tab) {
             GuideView().tabItem { Label("Guide", systemImage: "book") }.tag("guide")
-            ForSaleView().tabItem { Label("For Sale", systemImage: "tag") }.tag("sale")
             ShowsView().tabItem { Label("Shows", systemImage: "calendar") }.tag("shows")
             AlertsView().tabItem { Label("Alerts", systemImage: "bell") }.tag("alerts")
             PlacesView().tabItem { Label("Map", systemImage: "map") }.tag("map")
+            TrackerView().tabItem { Label("Tracker", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }.tag("track")
         }
         }
         .environmentObject(guide)

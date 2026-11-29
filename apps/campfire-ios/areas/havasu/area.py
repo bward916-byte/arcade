@@ -68,8 +68,8 @@ SWAPS = {
         ('MARKETING_VERSION: "1.1"', 'MARKETING_VERSION: "1.0"'),
     ],
     "Sources/About.swift": [
-        ("Quartzsite Campfire is a free guide, map, question board and classifieds for campers around Quartzsite, Arizona.",
-         "Havasu Campfire is a free guide, map, question board and classifieds for winter visitors around Lake Havasu City, Arizona."),
+        ("Quartzsite Campfire is a free guide, map, off-road tracker and question board for campers around Quartzsite, Arizona.",
+         "Havasu Campfire is a free guide, map, off-road tracker and question board for winter visitors around Lake Havasu City, Arizona."),
     ],
     "Sources/Album.swift": [
         ('Text("Quartzsite Now")', 'Text("Havasu Now")'),

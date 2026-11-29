@@ -50,7 +50,7 @@ struct AboutView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Quartzsite Campfire is a free guide, map, question board and classifieds for campers around Quartzsite, Arizona. It is run by one person. There are no accounts and no passwords.")
+                    Text("Quartzsite Campfire is a free guide, map, off-road tracker and question board for campers around Quartzsite, Arizona. It is run by one person. There are no accounts and no passwords.")
                 }
                 Section("Rules for posting") {
                     Text("Be kind. No harassment, hate, sexual content, scams or illegal items.")
@@ -58,7 +58,7 @@ struct AboutView: View {
                     Text("See something that should not be here? Tap Report on it. It is hidden on your phone at once, reviewed, and removed within 24 hours if it breaks the rules. People who post it can be blocked.")
                 }
                 Section("Your privacy") {
-                    Text("Your email is never shown, sold or shared. Where am I uses your location on this phone only. No advertising and no tracking.")
+                    Text("Your email is never shown, sold or shared. Where am I and the Off-Road Tracker use your location on this phone only. A route you record leaves the phone only if you send it yourself. No advertising and no tracking.")
                     Link("Privacy policy", destination: Site.privacyPage)
                     Link("Terms of use", destination: Site.termsPage)
                 }

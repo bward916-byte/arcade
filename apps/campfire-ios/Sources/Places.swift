@@ -170,6 +170,7 @@ struct CampMap: UIViewRepresentable {
     let onPick: (Pin) -> Void
     let onLocate: (CLLocationCoordinate2D?, Double) -> Void   // nil when the phone will not share its location
     var onHold: (CLLocationCoordinate2D) -> Void = { _ in }  // a long press on the map: whose land is this spot?
+    var track: [CLLocationCoordinate2D] = []                 // the line being recorded on the Off-Road Tracker tab
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -200,6 +201,19 @@ struct CampMap: UIViewRepresentable {
             map.removeOverlays(map.overlays)
             map.addOverlays(land, level: .aboveRoads)      // land underneath, route lines on top
             map.addOverlays(overlays, level: .aboveRoads)
+            c.trackLine = nil
+            c.trackCount = -1
+        }
+        if track.count != c.trackCount {
+            c.trackCount = track.count
+            if let old = c.trackLine { map.removeOverlay(old) }
+            c.trackLine = nil
+            if track.count > 1 {
+                let line = MKPolyline(coordinates: track, count: track.count)
+                line.title = "mytrack"
+                c.trackLine = line
+                map.addOverlay(line, level: .aboveLabels)
+            }
         }
         if focusCount != c.focusCount, let pin = focus {
             c.focusCount = focusCount
@@ -228,6 +242,8 @@ struct CampMap: UIViewRepresentable {
         var pinKey = "", lineKey = ""
         var focusCount = 0, locateCount = 0
         var waiting = false          // asked "where am I" and no position has come back yet
+        var trackLine: MKPolyline?
+        var trackCount = 0
         let locator = CLLocationManager()
 
         init(_ parent: CampMap) { self.parent = parent }
@@ -273,6 +289,14 @@ struct CampMap: UIViewRepresentable {
                 r.strokeColor = layer.color
                 r.lineWidth = layer.id == "blm" ? 1 : 2
                 if layer.dashed { r.lineDashPattern = [6, 5] }
+                return r
+            }
+            if let line = overlay as? MKPolyline, line.title == "mytrack" {
+                let r = MKPolylineRenderer(polyline: line)
+                r.strokeColor = UIColor(red: 0.86, green: 0.15, blue: 0.15, alpha: 1)
+                r.lineWidth = 5
+                r.lineCap = .round
+                r.lineJoin = .round
                 return r
             }
             if let line = overlay as? MKPolyline, let layer = landLayers.first(where: { $0.id == line.title }) {

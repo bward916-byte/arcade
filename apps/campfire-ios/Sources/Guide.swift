@@ -118,6 +118,7 @@ final class GuideStore: ObservableObject {
 struct GuideView: View {
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
+    @State private var about = false
     @State private var section = ProcessInfo.processInfo.arguments.contains("-demo-areamap") ? "areamap" : ProcessInfo.processInfo.arguments.contains("-demo-photos") ? "photos" : ProcessInfo.processInfo.arguments.contains("-demo-camping") ? "camping" : "start"
     private let icons = ["start": "flag", "areamap": "map", "camping": "tent", "wash": "water.waves", "services": "wrench.and.screwdriver", "rocks": "diamond", "mines": "hammer", "photos": "photo.on.rectangle", "trips": "car", "nature": "leaf", "nomad": "bus", "town": "building.2"]
     @State private var search = ""
@@ -255,6 +256,12 @@ struct GuideView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Guide")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { about = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("About this app")
+                }
+            }
+            .sheet(isPresented: $about) { AboutView() }
             .sheet(isPresented: $suggesting) { SuggestSheet() }
             .searchable(text: $search, prompt: "Search the guide")
             .refreshable { await guide.load() }
