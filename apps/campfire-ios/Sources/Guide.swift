@@ -152,28 +152,29 @@ struct GuideView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     Section {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(sections) { s in
-                                    Button {
-                                        section = s.id
-                                    } label: {
-                                        Label(s.name, systemImage: icons[s.id] ?? "circle")
-                                            .font(.subheadline.weight(.semibold))
-                                            .padding(.horizontal, 14)
-                                            .padding(.vertical, 8)
-                                            .background(section == s.id ? Theme.primary : Theme.card)
-                                            .foregroundColor(section == s.id ? .white : .primary)
-                                            .clipShape(Capsule())
-                                            .overlay(Capsule().stroke(Color.black.opacity(section == s.id ? 0 : 0.12)))
+                        // Every section shows at once as a tile; a row that scrolled sideways hid most of them.
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                            ForEach(sections) { s in
+                                Button {
+                                    section = s.id
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: icons[s.id] ?? "circle").frame(width: 22)
+                                        Text(s.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
+                                        Spacer(minLength: 0)
                                     }
-                                    .buttonStyle(.plain)
+                                    .padding(.horizontal, 12)
+                                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                                    .background(section == s.id ? Theme.primary : Theme.card)
+                                    .foregroundColor(section == s.id ? .white : .primary)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(section == s.id ? 0 : 0.12)))
                                 }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(section == s.id ? .isSelected : [])
                             }
-                            .padding(.leading)
-                            .padding(.trailing, 48)
                         }
-                        .swipeHint()
+                        .padding(.horizontal)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
