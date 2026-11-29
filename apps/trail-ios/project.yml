@@ -36,6 +36,20 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Downloads parcel map files from a computer on your Wi-Fi when you ask it to.
+        # Makes "Trail" appear when a .pmtiles parcel file is opened or shared from Mail or Files.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.brianward.trailapp.pmtiles
+            UTTypeDescription: Parcel map file
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - pmtiles
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Parcel map file
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.brianward.trailapp.pmtiles
         UIBackgroundModes:
           - location
         NSLocationWhenInUseUsageDescription: Shows where you are on the map and records your track while you are recording. Your location stays on your phone.

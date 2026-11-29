@@ -43,6 +43,27 @@ struct MainView: View {
             .padding(.top, 8)
         }
         .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
+        // A parcel file opened from Mail or Files ("Open in Trail") is copied into the app and shown.
+        .onOpenURL { url in
+            guard url.pathExtension.lowercased() == "pmtiles" else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let target = docs.appendingPathComponent(url.lastPathComponent)
+            if url.standardizedFileURL != target.standardizedFileURL {
+                try? FileManager.default.removeItem(at: target)
+                try? FileManager.default.copyItem(at: url, to: target)
+            }
+            map.showParcels = true
+            map.loadParcels()
+        }
+        // The Files app only lists an app's folder once it holds a file, so one is always there.
+        .onAppear {
+            let note = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Put parcel files here.txt")
+            if !FileManager.default.fileExists(atPath: note.path) {
+                try? "Copy .pmtiles parcel files into this folder, then open Trail > Layers.\n".write(to: note, atomically: true, encoding: .utf8)
+            }
+        }
         .onChange(of: store.waypoints) { _ in map.showWaypoints(store.waypoints) }
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
