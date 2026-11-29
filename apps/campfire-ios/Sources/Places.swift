@@ -219,8 +219,8 @@ struct CampMap: UIViewRepresentable {
     var fitTrack = false                                     // zoom the map to show the whole line
     var gauge = false                                        // keep the distance scale on the map all the time
     var marks: [TrackMark] = []                              // spots marked along the track
-    var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
     var topo = false                                         // draw the USGS topo map (saved on the phone) instead of Apple's
+    var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
