@@ -524,9 +524,8 @@ final class Game {
         hint("recruit")
     }
     func spawnRaider(_ p: RaidPlan) {
-        let g = p.side < 0 ? B(.gw) : B(.ge)
-        var x = p.kind == .mummy ? B(.tomb).x + 62 : g.x + p.side * 360
-        if p.kind != .mummy && abs(player.x - x) < W * 0.7 { x += p.side * W * 0.8 }
+        // raiders only ever come in from the very edge of the map, never out of open desert beside you
+        var x = p.kind == .mummy ? B(.tomb).x + 62 : (p.side < 0 ? 12 + rnd(0, 26) : NILE - 12 - rnd(0, 26))
         if p.boat { x = NILE - 24 - rnd(0, 20) }
         x = clampD(x, 10, NILE - 10)
         let base: Int
@@ -679,12 +678,12 @@ final class Game {
         let sph = B(.sphinx).level > 0
         for i in 0..<n {
             let odd = town > 0 ? (i % 3 != 0) : (i % 2 != 0)
-            // the canyon town is walled in by rock on the west
-            let side: Double = feat == .cliff ? 1 : (odd ? s0 : -s0)
+            // the canyon town is walled in by rock on the west; the first town has the river at its back on the east
+            let side: Double = feat == .cliff ? 1 : (feat == .pyramid ? -1 : (odd ? s0 : -s0))
             if side < 0 && sph && (B(.sphinx).level > 1 ? (i % 3 != 0) : (i % 2 == 1)) { continue }
             raid.append(RaidPlan(t: 0.74 + rnd(0, 0.09), side: side, kind: (d >= 4 && (feat == .cliff ? i % 3 != 0 : i % 3 == 2)) ? .rider : .bandit, hp: d / 6))
         }
-        if boss { raid.append(RaidPlan(t: 0.79, side: (port || feat == .cliff) ? 1 : s0, kind: .boss, hp: d >> 2, boat: port)) }
+        if boss { raid.append(RaidPlan(t: 0.79, side: (port || feat == .cliff) ? 1 : (feat == .pyramid ? -1 : s0), kind: .boss, hp: d >> 2, boat: port)) }
         if port { for i in 0..<3 { raid.append(RaidPlan(t: 0.795 + Double(i) * 0.006, side: 1, kind: .bandit, hp: d >> 3, boat: true)) } }
         let dead = B(.tomb).level == 1 && ln % 3 == 0 && (feat != .cliff || looted)
         if dead { for i in 0..<min(2 + (ln >> 2), 5) { raid.append(RaidPlan(t: 0.75 + Double(i) * 0.02, side: -1, kind: .mummy, hp: d >> 3)) } }
@@ -1641,6 +1640,11 @@ final class Game {
                 }
                 continue
             }
+            // far out, they ride hard for the town; they slow to a walk once it is in sight
+            if r.kind != .mummy && (r.x < TOWN.0 - 380 || r.x > TOWN.1 + 380) {
+                stepTo(r, WELL_X, r.kind == .rider ? 185 : (r.kind == .boss ? 120 : 160), dt)
+                continue
+            }
             if r.kind == .boss && bossAI(r, dt) { continue }
             var tx = WELL_X
             var act = Act.none
@@ -2018,11 +2022,11 @@ final class Game {
         let m = B(.market), pn = B(.pen), gd = B(.guard), gw = B(.gw), ge = B(.ge), te = B(.tea), w = B(.well), bk = B(.bank), tp = B(.temple)
         if open(.market) { return ("Rebuild the bazaar \(way(m.mid)): it pays each dawn", m.mid, top(m)) }
         if m.level > 0 && head(.digger) == 0 && m.badges == 0 { return ("Coin on the tool rack by the bazaar: a digger", rackX(m), 14) }
-        if open(.gw) && ln >= 1 { return ("Raise the west gate before the night raid", gw.mid, top(gw)) }
+        if open(.gw) && ln >= 1 && feat != .cliff { return ("Raise the west gate before the night raid", gw.mid, top(gw)) }
         if open(.pen) { return ("Rebuild the camel yard \(way(pn.mid)): goats pay", pn.mid, top(pn)) }
         if pn.level > 0 && head(.herder) == 0 && pn.badges == 0 { return ("Coin on the crook rack by the yard: a herder", rackX(pn), 14) }
         if open(.tea) { return ("Rebuild the teahouse: pays, and shelters people", te.mid, top(te)) }
-        if open(.ge) { return ("Raise the east gate", ge.mid, top(ge)) }
+        if open(.ge) && feat != .pyramid { return ("Raise the east gate", ge.mid, top(ge)) }
         if open(.guard) { return ("Rebuild the barracks, then pay its spear rack", gd.mid, top(gd)) }
         if gd.level > 0 && head(.guard) == 0 && gd.badges == 0 { return ("Coin on the spear rack by the barracks: a guard", rackX(gd), 14) }
         if open(.well) { return ("Rebuild the well: buildings can rise a level", w.mid, top(w)) }
