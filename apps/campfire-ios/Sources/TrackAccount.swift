@@ -1,0 +1,206 @@
+import SwiftUI
+
+// The optional account for the Off-Road Tracker: sign in with an emailed code, and tracks and their photos are also kept
+// on the site, private to you, so they show on your other devices and on the website. Used only where Site.fullTracking is on.
+@MainActor
+final class TrackAccount: ObservableObject {
+    @Published var email = UserDefaults.standard.string(forKey: "trackAcctEmail") ?? ""
+    @Published var key = UserDefaults.standard.string(forKey: "trackAcctKey") ?? ""
+    @Published var busy = false
+    @Published var note = ""
+
+    var signedIn: Bool { !key.isEmpty }
+    private var gone: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "trackAcctGone") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "trackAcctGone") }
+    }
+    private var photosUp: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "trackAcctPhotos") ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: "trackAcctPhotos") }
+    }
+
+    private struct Listed: Decodable {
+        var id: String
+        var points: Int
+        var title: String?
+        var marks: [TrackMark]?
+    }
+
+    private func call(_ method: String, _ path: String, body: Data? = nil, type: String = "application/json") async -> (Data, Int)? {
+        var request = URLRequest(url: Site.base.appendingPathComponent(path))
+        request.httpMethod = method
+        request.timeoutInterval = 60
+        if !key.isEmpty { request.setValue(key, forHTTPHeaderField: "X-Track-Key") }
+        if let body { request.httpBody = body; request.setValue(type, forHTTPHeaderField: "Content-Type") }
+        guard let (data, response) = try? await URLSession.shared.data(for: request), let http = response as? HTTPURLResponse else { return nil }
+        if http.statusCode == 401, !key.isEmpty { store(email: email, key: "") }      // the key was removed: sign in again
+        return (data, http.statusCode)
+    }
+
+    private func problem(_ result: (Data, Int)?) -> String? {
+        guard let result else { return "No connection. Try again when you have signal." }
+        if result.1 == 200 { return nil }
+        let said = (try? JSONSerialization.jsonObject(with: result.0)) as? [String: Any]
+        return (said?["error"] as? String) ?? "That did not work. Please try again."
+    }
+
+    private func store(email: String, key: String) {
+        self.email = email
+        self.key = key
+        UserDefaults.standard.set(email, forKey: "trackAcctEmail")
+        UserDefaults.standard.set(key, forKey: "trackAcctKey")
+    }
+
+    // Step one: the site emails a six-digit code. Returns what went wrong, or nil.
+    func sendCode(to address: String) async -> String? {
+        busy = true
+        defer { busy = false }
+        let body = try? JSONSerialization.data(withJSONObject: ["email": address])
+        return problem(await call("POST", "api/tracks/signin", body: body))
+    }
+
+    // Step two: the code turns into a key kept on this phone, so there is no signing in again.
+    func confirm(_ address: String, code: String) async -> String? {
+        busy = true
+        defer { busy = false }
+        let body = try? JSONSerialization.data(withJSONObject: ["email": address, "code": code])
+        let result = await call("POST", "api/tracks/signin/confirm", body: body)
+        if let wrong = problem(result) { return wrong }
+        guard let data = result?.0, let said = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let key = said["key"] as? String else { return "That did not work. Please try again." }
+        store(email: address.lowercased(), key: key)
+        return nil
+    }
+
+    func signOut() async {
+        _ = await call("POST", "api/tracks/signout")
+        store(email: email, key: "")
+        note = ""
+    }
+
+    // Removes the account and everything in it from the site. Tracks already on this phone stay on this phone.
+    func deleteAccount() async -> String? {
+        busy = true
+        defer { busy = false }
+        if let wrong = problem(await call("DELETE", "api/tracks/account")) { return wrong }
+        store(email: "", key: "")
+        gone = []
+        photosUp = []
+        note = ""
+        return nil
+    }
+
+    // Called when a track is deleted on this phone, so it is deleted from the account too.
+    func removed(_ id: UUID) {
+        guard signedIn else { return }
+        gone = gone + [id.uuidString.lowercased()]
+    }
+
+    // Makes the phone and the account match: deletions first, then tracks the phone has that the account lacks or has
+    // an older copy of, then tracks the account has that the phone lacks. Photos travel with their tracks.
+    func sync(_ shelf: RouteShelf) async {
+        guard signedIn, !busy else { return }
+        busy = true
+        defer { busy = false }
+        note = "Syncing…"
+        for id in gone {
+            if await call("DELETE", "api/tracks/" + id)?.1 == 200 { gone = gone.filter { $0 != id } }
+        }
+        guard let listing = await call("GET", "api/tracks"), listing.1 == 200, let listed = try? JSONDecoder().decode([Listed].self, from: listing.0) else {
+            note = signedIn ? "Could not reach the site. Your tracks are safe on this phone." : "Please sign in again."
+            return
+        }
+        let there = Dictionary(listed.map { ($0.id.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        var sent = 0, fetched = 0
+        for route in shelf.routes {
+            let id = route.id.uuidString.lowercased()
+            for mark in route.marks ?? [] { await sendPhoto(mark) }
+            if let copy = there[id], copy.points == route.pts.count, copy.title == route.title, (copy.marks ?? []) == (route.marks ?? []) { continue }
+            if let body = try? JSONEncoder().encode(route), await call("PUT", "api/tracks/" + id, body: body)?.1 == 200 { sent += 1 }
+        }
+        let here = Set(shelf.routes.map { $0.id.uuidString.lowercased() })
+        for item in listed where !here.contains(item.id.lowercased()) && !gone.contains(item.id.lowercased()) {
+            guard let got = await call("GET", "api/tracks/" + item.id), got.1 == 200, let route = try? JSONDecoder().decode(SavedRoute.self, from: got.0) else { continue }
+            for mark in route.marks ?? [] { await fetchPhoto(mark) }
+            shelf.save(route)
+            fetched += 1
+        }
+        let when = DateFormatter()
+        when.timeStyle = .short
+        note = "Synced at " + when.string(from: Date()) + (sent + fetched > 0 ? " (\(sent) sent, \(fetched) received)" : "")
+    }
+
+    private func sendPhoto(_ mark: TrackMark) async {
+        guard let file = mark.photo, !photosUp.contains(file) else { return }
+        let id = file.replacingOccurrences(of: ".jpg", with: "").lowercased()
+        guard let data = try? Data(contentsOf: RouteShelf.photos.appendingPathComponent(file)) else { return }
+        if await call("PUT", "api/tracks/photo/" + id, body: data, type: "image/jpeg")?.1 == 200 { photosUp = photosUp.union([file]) }
+    }
+
+    private func fetchPhoto(_ mark: TrackMark) async {
+        guard let file = mark.photo else { return }
+        let local = RouteShelf.photos.appendingPathComponent(file)
+        if FileManager.default.fileExists(atPath: local.path) { return }
+        let id = file.replacingOccurrences(of: ".jpg", with: "").lowercased()
+        if let got = await call("GET", "api/tracks/photo/" + id), got.1 == 200 {
+            try? got.0.write(to: local)
+            photosUp = photosUp.union([file])
+        }
+    }
+}
+
+// The account rows at the top of My tracks.
+struct TrackAccountSection: View {
+    @ObservedObject var account: TrackAccount
+    let shelf: RouteShelf
+    @State private var address = ""
+    @State private var code = ""
+    @State private var waiting = false       // a code has been emailed
+    @State private var wrong = ""
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            if account.signedIn {
+                Label(account.email, systemImage: "person.crop.circle.badge.checkmark")
+                Button { Task { await account.sync(shelf) } } label: {
+                    HStack { Text("Sync now"); Spacer(); if account.busy { ProgressView() } else { Text(account.note).font(.footnote).foregroundColor(.secondary) } }
+                }
+                Link("See your tracks on the website", destination: Site.base.appendingPathComponent("tracks"))
+                Button("Sign out on this phone") { Task { await account.signOut() } }
+                Button("Delete my account", role: .destructive) { confirming = true }
+            } else if waiting {
+                TextField("6-digit code from the email", text: $code).keyboardType(.numberPad)
+                Button("Sign in") {
+                    Task {
+                        wrong = await account.confirm(address, code: code.trimmingCharacters(in: .whitespaces)) ?? ""
+                        if account.signedIn { waiting = false; code = ""; await account.sync(shelf) }
+                    }
+                }
+                .disabled(code.count < 6 || account.busy)
+                Button("Use a different email") { waiting = false; wrong = "" }
+            } else {
+                TextField("you@example.com", text: $address)
+                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button("Email me a sign-in code") {
+                    Task {
+                        address = address.trimmingCharacters(in: .whitespaces)
+                        wrong = await account.sendCode(to: address) ?? ""
+                        if wrong.isEmpty { waiting = true }
+                    }
+                }
+                .disabled(!address.contains("@") || account.busy)
+            }
+            if !wrong.isEmpty { Text(wrong).font(.footnote).foregroundColor(.red) }
+        } header: {
+            Text("Account")
+        } footer: {
+            Text(account.signedIn
+                 ? "Your tracks, marked spots and photos are saved to your account and are private to you."
+                 : "Optional. Sign in once with a code we email you, and your tracks, marked spots and photos are also saved to your private account, so they show on your other devices and on the website. Without an account they stay on this phone only.")
+        }
+        .confirmationDialog("Delete your account and every track and photo saved in it? Tracks on this phone stay on this phone.", isPresented: $confirming, titleVisibility: .visible) {
+            Button("Delete my account", role: .destructive) { Task { wrong = await account.deleteAccount() ?? "" } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}

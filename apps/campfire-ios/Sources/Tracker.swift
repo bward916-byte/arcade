@@ -405,6 +405,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
 struct TrackerView: View {
     @StateObject private var recorder = TrackRecorder()
     @StateObject private var shelf = RouteShelf()
+    @StateObject private var account = TrackAccount()
     @StateObject private var trails = TrailStore()
     @StateObject private var landStore = LandStore()
     @State private var satellite = false
@@ -483,12 +484,14 @@ struct TrackerView: View {
                             route.title = name.isEmpty ? nil : name
                             shelf.save(route)
                             open(route)
+                            push()
                         }
                     }
                     Button("Cancel", role: .cancel) {}
                 }
                 .task {
                     shelf.load()
+                    if Site.fullTracking { Task { await account.sync(shelf) } }
                     await landStore.load()
                     await trails.load()
                     demoRoute()
@@ -572,11 +575,17 @@ struct TrackerView: View {
         }
     }
 
+    // Sends changes to the account, where there is one.
+    private func push() {
+        if Site.fullTracking && account.signedIn { Task { await account.sync(shelf) } }
+    }
+
     private func toggleRecording() {
         if recorder.recording {
             guard let route = recorder.stop() else { return }
             shelf.save(route)
             open(route)
+            push()
             // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
             if autoBackup, !savedEmail.isEmpty, shareFile != nil, MFMailComposeViewController.canSendMail() {
                 typed = savedEmail
@@ -786,6 +795,7 @@ struct TrackerView: View {
     private var routeList: some View {
         NavigationStack {
             List {
+                if Site.fullTracking { TrackAccountSection(account: account, shelf: shelf) }
                 if shelf.routes.isEmpty {
                     Text("No tracks yet. Tap Start on the tracker, drive or walk, then tap Stop. Each track is saved here.").foregroundColor(.secondary)
                 }
@@ -804,7 +814,9 @@ struct TrackerView: View {
                     for route in rows.map({ shelf.routes[$0] }) {
                         if shown == route { open(nil) }
                         shelf.delete(route)
+                        account.removed(route.id)
                     }
+                    push()
                 }
                 Section {
                     if !shelf.routes.isEmpty {
