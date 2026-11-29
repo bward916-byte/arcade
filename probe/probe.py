@@ -1,0 +1,42 @@
+# Asks each map service what it holds, so the layer list is built from what the servers say.
+import json, sys, urllib.request, urllib.parse, concurrent.futures as cf
+
+def get(url, timeout=45):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read(600000).decode("utf-8", "replace")
+
+def probe(name, url):
+    out = [f"## {name}  {url}"]
+    try:
+        u = url if "?" in url else url + "?f=json"
+        status, text = get(u)
+        try: d = json.loads(text)
+        except Exception:
+            out.append(f"  http {status}, not json: {text[:160].strip()!r}"); return "\n".join(out)
+        if "error" in d: out.append(f"  ERROR {json.dumps(d['error'])[:200]}"); return "\n".join(out)
+        if "services" in d or "folders" in d:
+            out.append("  folders: " + ", ".join(d.get("folders", [])[:60]))
+            out.append("  services: " + ", ".join(f"{s['name']}({s['type'][:3]})" for s in d.get("services", [])[:120]))
+        if d.get("tileInfo"): out.append(f"  cached tiles, {len(d['tileInfo'].get('lods', []))} zoom levels, fused={d.get('singleFusedMapCache')}")
+        if "layers" in d and "fields" not in d:
+            out.append(f"  formats={d.get('supportedQueryFormats')} max={d.get('maxRecordCount')} caps={d.get('capabilities')}")
+            for l in d["layers"][:40]: out.append(f"  layer {l.get('id')}: {l.get('name')} [{(l.get('geometryType') or l.get('type') or '')[:22]}] scale {l.get('minScale')}")
+        if "fields" in d and d.get("fields") is not None:
+            oid = next((f["name"] for f in d["fields"] if f.get("type") == "esriFieldTypeOID"), d.get("objectIdField"))
+            out.append(f"  LAYER {d.get('name')} [{d.get('geometryType')}] max={d.get('maxRecordCount')} formats={d.get('supportedQueryFormats')} oid={oid} minScale={d.get('minScale')}")
+            out.append("  fields: " + ", ".join(f["name"] for f in d["fields"][:45]))
+            try:
+                s2, t2 = get(url + "/query?" + urllib.parse.urlencode({"where": "1=1", "returnCountOnly": "true", "f": "json"}), 90)
+                out.append("  count: " + t2[:80].strip())
+            except Exception as e: out.append(f"  count failed: {e}")
+        if "pixelType" in d: out.append(f"  IMAGE {d.get('name')} pixel={d.get('pixelType')} bands={d.get('bandCount')} caps={d.get('capabilities')}")
+        lic = (d.get("copyrightText") or "")[:140]
+        if lic: out.append("  credit: " + lic.replace("\n", " "))
+    except Exception as e:
+        out.append(f"  FAILED {type(e).__name__}: {str(e)[:160]}")
+    return "\n".join(out)
+
+items = [l.split(None, 1) for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
+with cf.ThreadPoolExecutor(12) as ex:
+    for res in ex.map(lambda it: probe(it[0], it[1].strip()), items): print(res, flush=True)

@@ -1,0 +1,29 @@
+name: Probe map services
+
+# Asks the public map servers listed in probe/urls.txt what they hold. Results land on the trail-probe-log branch.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'probe/**'
+      - '.github/workflows/probe.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask the servers
+        run: python3 probe/probe.py probe/urls.txt > "$RUNNER_TEMP/log.txt" 2>&1 || true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && cp ../log.txt .
+          git init -q && git checkout -q -b trail-probe-log && git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "probe $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/trail-probe-log
