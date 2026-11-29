@@ -90,20 +90,35 @@ final class RouteShelf: ObservableObject {
 
     // GPX is the common format for tracks: onX, Gaia GPS, Google Earth and most GPS units open it.
     static func gpx(_ route: SavedRoute) -> URL? {
-        let stamp = ISO8601DateFormatter()
         let day = DateFormatter()
         day.dateFormat = "yyyy-MM-dd HHmmss"
-        let name = "Campfire track " + day.string(from: route.date)
+        return export([route], named: "Campfire track " + day.string(from: route.date))
+    }
+
+    // Every track in one file: the backup.
+    static func backup(_ routes: [SavedRoute]) -> URL? {
+        let day = DateFormatter()
+        day.dateFormat = "yyyy-MM-dd"
+        return export(routes, named: "Campfire tracks backup " + day.string(from: Date()))
+    }
+
+    private static func export(_ routes: [SavedRoute], named name: String) -> URL? {
+        let stamp = ISO8601DateFormatter()
         var text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Campfire\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n"
-        for m in route.marks ?? [] {
-            let safe = m.name.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-            text += String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\"><name>", m.lat, m.lon) + safe + "</name><time>" + stamp.string(from: Date(timeIntervalSince1970: m.t)) + "</time></wpt>\n"
+        for route in routes {
+            for m in route.marks ?? [] {
+                let safe = m.name.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+                text += String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\"><name>", m.lat, m.lon) + safe + "</name><time>" + stamp.string(from: Date(timeIntervalSince1970: m.t)) + "</time></wpt>\n"
+            }
         }
-        text += "<trk><name>" + name + "</name><trkseg>\n"
-        for p in route.pts where p.count > 3 {
-            text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
+        for route in routes {
+            text += "<trk><name>Track " + route.name + "</name><trkseg>\n"
+            for p in route.pts where p.count > 3 {
+                text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
+            }
+            text += "</trkseg></trk>\n"
         }
-        text += "</trkseg></trk>\n</gpx>\n"
+        text += "</gpx>\n"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".gpx")
         do { try text.write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
     }
@@ -118,6 +133,7 @@ final class TrackInbox: ObservableObject {
 // Reads a GPX file (a backup from this app, or a track from onX, Gaia GPS and the like) back into a track.
 final class GPXReader: NSObject, XMLParserDelegate {
     private var pts: [[Double]] = []
+    private var tracks: [[[Double]]] = []
     private var cur: [Double]?
     private var text = ""
     private var marks: [TrackMark] = []
@@ -129,23 +145,31 @@ final class GPXReader: NSObject, XMLParserDelegate {
         return f
     }()
 
-    static func read(_ url: URL) -> SavedRoute? {
+    // A file can hold one track or a whole backup of them.
+    static func readAll(_ url: URL) -> [SavedRoute] {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let data = try? Data(contentsOf: url) else { return [] }
         let reader = GPXReader()
         let parser = XMLParser(data: data)
         parser.delegate = reader
         parser.parse()
-        let pts = reader.pts
-        guard pts.count > 1 else { return nil }
-        var meters = 0.0
-        for i in 1..<pts.count {
-            meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
+        if reader.pts.count > 1 { reader.tracks.append(reader.pts) }
+        var routes: [SavedRoute] = []
+        for pts in reader.tracks {
+            var meters = 0.0
+            for i in 1..<pts.count {
+                meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
+            }
+            let first = pts[0][3], last = pts[pts.count - 1][3]
+            routes.append(SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts))
         }
-        let first = pts[0][3], last = pts[pts.count - 1][3]
-        return SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts,
-                          marks: reader.marks.isEmpty ? nil : reader.marks)
+        // Each mark goes back to the track that was being recorded at its time; otherwise to the first.
+        for mark in reader.marks where !routes.isEmpty {
+            let home = routes.firstIndex { ($0.pts.first?[3] ?? 0) <= mark.t && mark.t <= ($0.pts.last?[3] ?? 0) } ?? 0
+            routes[home].marks = (routes[home].marks ?? []) + [mark]
+        }
+        return routes
     }
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
@@ -162,6 +186,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if elementName == "trk" || elementName == "rte" { parserDidEndTrack(); return }
         if mark != nil {
             if elementName == "name", !value.isEmpty { mark?.name = value }
             if elementName == "time" { mark?.t = (GPXReader.stamp.date(from: value) ?? GPXReader.fraction.date(from: value))?.timeIntervalSince1970 ?? 0 }
@@ -177,6 +202,11 @@ final class GPXReader: NSObject, XMLParserDelegate {
             if let done = cur { pts.append(done) }
             cur = nil
         }
+    }
+
+    func parserDidEndTrack() {
+        if pts.count > 1 { tracks.append(pts) }
+        pts = []
     }
 }
 
@@ -348,8 +378,8 @@ struct TrackerView: View {
     @State private var typed = ""
     @AppStorage("trackEmail") private var savedEmail = ""
     @AppStorage("trackRemember") private var remember = true
-    @AppStorage("trackAutoBackup") private var autoBackup = true      // open a backup email each time a track is stopped
-    @AppStorage("trackAskedEmail") private var askedEmail = false
+    @AppStorage("trackBackupAtStop") private var autoBackup = false   // open a backup email each time a track is stopped
+    @State private var sharing = false
     @State private var purpose = AddressPurpose.send
     @State private var mailFiles: [URL] = []
     @State private var mailSubject = ""
@@ -389,6 +419,7 @@ struct TrackerView: View {
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
+                .sheet(isPresented: $sharing) { ActivitySheet(items: mailFiles) }
                 .onReceive(TrackInbox.shared.$url) { url in
                     if let url { TrackInbox.shared.url = nil; take(url) }
                 }
@@ -453,15 +484,39 @@ struct TrackerView: View {
     private func take(_ url: URL) {
         shelf.load()
         listing = false
-        guard !recorder.recording, let route = GPXReader.read(url) else {
+        let found = recorder.recording ? [] : GPXReader.readAll(url)
+        guard !found.isEmpty else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { unreadable = true }
             return
         }
-        if let same = shelf.routes.first(where: { abs($0.date.timeIntervalSince(route.date)) < 1 && $0.pts.count == route.pts.count }) {
-            open(same)       // already here: just show it
+        var last: SavedRoute?
+        for route in found {
+            if let same = shelf.routes.first(where: { abs($0.date.timeIntervalSince(route.date)) < 1 && $0.pts.count == route.pts.count }) {
+                last = same          // already here
+            } else {
+                shelf.save(route)
+                last = route
+            }
+        }
+        if found.count == 1 {
+            open(last)
         } else {
-            shelf.save(route)
-            open(route)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { listing = true }     // a whole backup: show the list
+        }
+    }
+
+    // One button: every track goes into one file, and Mail opens with it attached. Without Apple Mail, the share sheet opens instead.
+    private func backUp() {
+        guard let file = RouteShelf.backup(shelf.routes) else { return }
+        listing = false
+        mailFiles = [file]
+        mailSubject = "Campfire tracks backup (" + (shelf.routes.count == 1 ? "1 track" : "\(shelf.routes.count) tracks") + ")"
+        typed = savedEmail
+        purpose = .send
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if !MFMailComposeViewController.canSendMail() { sharing = true }
+            else if savedEmail.isEmpty { addressing = true }
+            else { mailing = true }
         }
     }
 
@@ -477,11 +532,6 @@ struct TrackerView: View {
                 mailSubject = "Track backup, " + route.name
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { mailing = true }
             }
-        } else if savedEmail.isEmpty && !askedEmail && MFMailComposeViewController.canSendMail() {
-            askedEmail = true            // ask once where backups should go, then start
-            typed = ""
-            purpose = .setup
-            addressing = true
         } else {
             let earlier = shown
             open(nil)
@@ -618,7 +668,7 @@ struct TrackerView: View {
                          : "The address stays on this phone. The track is sent from your own Mail app, not through Campfire.")
                 }
                 Section {
-                    Button(purpose == .setup ? "Save and start tracking" : "Send track") {
+                    Button(purpose == .setup ? "Save and start tracking" : "Send") {
                         typed = typed.trimmingCharacters(in: .whitespaces)
                         addressing = false
                         if purpose == .setup {
@@ -638,7 +688,7 @@ struct TrackerView: View {
                     }
                 }
             }
-            .navigationTitle(purpose == .setup ? "Back up your tracks" : "Email this track")
+            .navigationTitle(purpose == .setup ? "Back up your tracks" : "Where to send it")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { addressing = false } }
@@ -671,30 +721,19 @@ struct TrackerView: View {
                     }
                 }
                 Section {
-                    Button("Load a track from a file") { importing = true }
-                } footer: {
-                    Text("To bring a backup back, open the GPX file from your email and choose this app, or pick the file here. Tracks from onX, Gaia GPS and other apps load the same way.")
-                }
-                if MFMailComposeViewController.canSendMail() {
-                    Section {
+                    if !shelf.routes.isEmpty {
+                        Button { backUp() } label: { Label("Back up my tracks by email", systemImage: "envelope.badge").font(.headline) }
+                    }
+                    if MFMailComposeViewController.canSendMail() {
                         TextField("Backup email", text: $savedEmail)
                             .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Toggle("Open a backup email when I stop a track", isOn: $autoBackup)
-                        if !shelf.routes.isEmpty {
-                            Button("Email all my tracks now") {
-                                typed = savedEmail
-                                mailFiles = shelf.routes.compactMap { RouteShelf.gpx($0) }
-                                mailSubject = "Backup of \(shelf.routes.count) tracks"
-                                listing = false
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
-                            }
-                            .disabled(!savedEmail.contains("@"))
-                        }
-                    } header: {
-                        Text("Backup")
-                    } footer: {
-                        Text("Tracks live on this phone only. A backup is an email you send to yourself from your own Mail app.")
+                        Toggle("Also offer a backup each time I stop a track", isOn: $autoBackup)
                     }
+                    Button("Load tracks from a backup file") { importing = true }
+                } header: {
+                    Text("Backup")
+                } footer: {
+                    Text("Tracks live on this phone only. Back up puts all of them in one file and emails it from your own mail, not through Campfire. To bring them back, open that file from the email and choose this app, or load it here. Tracks from onX, Gaia GPS and other apps load the same way.")
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml]) { result in
@@ -723,7 +762,7 @@ struct MailSheet: UIViewControllerRepresentable {
         mail.mailComposeDelegate = context.coordinator
         mail.setToRecipients([to])
         mail.setSubject(subject)
-        mail.setMessageBody("Recorded with the Off-Road Tracker. Open the attached GPX file in onX, Gaia GPS or Google Earth.", isHTML: false)
+        mail.setMessageBody("Recorded with the Off-Road Tracker. To put these tracks back on a phone, open the attached file there and choose the Campfire app. The file also opens in onX, Gaia GPS and Google Earth.", isHTML: false)
         for file in files {
             if let data = try? Data(contentsOf: file) {
                 mail.addAttachmentData(data, mimeType: "application/gpx+xml", fileName: file.lastPathComponent)
@@ -741,4 +780,11 @@ struct MailSheet: UIViewControllerRepresentable {
             parent.dismiss()
         }
     }
+}
+
+// The iPhone share sheet, for phones where Apple Mail is not set up (Gmail and the like appear in it).
+struct ActivitySheet: UIViewControllerRepresentable {
+    let items: [URL]
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
