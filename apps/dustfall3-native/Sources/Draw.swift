@@ -11,7 +11,7 @@ final class Renderer {
     private var vz: Double { return g.state == .play && g.cut.isEmpty && g.tripT < 0 && g.gallery == nil ? g.viewZ : 1 }
     private var W: Double { return g.W / vz }
     private var H: Double { return g.H / vz }
-    private var gy: Double { return g.GY + (g.H / vz - g.H) }
+    private var gy: Double { return g.GY + (g.H / vz - g.H) * 0.5 }
 
     func draw() {
         if let gl = g.gallery { galleryBooth(gl); return }
