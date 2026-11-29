@@ -773,7 +773,7 @@ final class GameViewController: UIViewController {
         freeBtn.setTitle("People and jobs" + crew(), for: .normal)
         detailBtn.setTitle(game.low ? "Detail: low" : "Detail: full", for: .normal)
         sharpBtn.setTitle(sharpName(), for: .normal)
-        ruleLabel.text = game.townName + (game.hard ? " (hard)" : "") + "\n" + TOWNRULE[game.town % 5]
+        ruleLabel.text = "THIS TOWN: " + game.townName + (game.hard ? " (hard)" : "") + "\n" + TOWNRULE[game.town % 5]
         present(pauseBox, true)
         clearTouches()
     }

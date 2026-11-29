@@ -80,7 +80,7 @@ let DEF: [BType: Def] = [
 enum Feat: Int { case pyramid, oasis, cliff, port, temple }
 let TOWNS = ["DUNEFALL", "KHEPRI WELLS", "SETHAT", "AMBER GATE", "THE LAST CATARACT"]
 let TOWNSUB = ["Under the pyramids", "The oasis town", "Under the red cliffs", "The river port", "The city of old temples"]
-let TOWNRULE = ["The old ground: the Sphinx and a tomb lie under the sand west of town.",
+let TOWNRULE = ["The old ground: the river guards the east, so raids come only from the west. A Sphinx and a tomb lie under the sand out there.",
                 "The garden town: rain every third day doubles the dates, and the palms in town drop a coin now and then.",
                 "The canyon town: rock walls it in on the west, so every raid comes from the east, most of it mounted.",
                 "The harbour town: ships pay the bazaar extra each dawn. Every fourth dawn the river floods the pasture.",
