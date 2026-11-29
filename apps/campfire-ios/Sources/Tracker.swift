@@ -400,10 +400,13 @@ struct TrackerView: View {
 
     var body: some View {
         NavigationStack {
-            CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
-                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
-                    marks: recorder.recording ? recorder.marks : (shown?.marks ?? []))
-                .ignoresSafeArea(edges: .bottom)
+            ZStack(alignment: .bottom) {
+                CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
+                        onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
+                        marks: recorder.recording ? recorder.marks : (shown?.marks ?? []))
+                    .ignoresSafeArea(edges: .bottom)
+                if !recorder.recording && !shelf.routes.isEmpty { strip }
+            }
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
                 .navigationTitle("Off-Road Tracker")
                 .navigationBarTitleDisplayMode(.inline)
@@ -643,6 +646,37 @@ struct TrackerView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.15)))
         }
         .buttonStyle(.plain)
+    }
+
+    // Swipe through your saved tracks along the bottom of the map; each one plots as it comes up.
+    private var strip: some View {
+        TabView(selection: Binding<UUID?>(get: { shown?.id }, set: { id in open(shelf.routes.first { $0.id == id }) })) {
+            card("Your tracks", shelf.routes.count == 1 ? "1 saved. Swipe to see it on the map." : "\(shelf.routes.count) saved. Swipe to look through them.")
+                .tag(UUID?.none)
+            ForEach(shelf.routes) { route in
+                card(route.name, String(format: "%.2f miles", route.miles) + " · " + route.clock + ((route.marks?.isEmpty ?? true) ? "" : " · \(route.marks?.count ?? 0) marked"))
+                    .tag(Optional(route.id))
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .frame(height: 70)
+        .padding(.bottom, 8)
+    }
+
+    private func card(_ title: String, _ line: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "chevron.left").foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.bold)).lineLimit(1)
+                Text(line).font(.footnote).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right").foregroundColor(.secondary)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 14)
     }
 
     private func key(_ color: Color, _ name: String) -> some View {
