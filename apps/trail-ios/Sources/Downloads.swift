@@ -12,9 +12,11 @@ struct OfferedFile: Codable, Identifiable {
 // The address is whatever serves the tiles folder: the PC on home Wi-Fi today, a web host later.
 @MainActor
 final class ParcelDownloads: ObservableObject {
-    @Published var address: String = UserDefaults.standard.string(forKey: "parcelServer") ?? "" {
+    @Published var address: String = UserDefaults.standard.string(forKey: "parcelServer") ?? ParcelDownloads.home {
         didSet { UserDefaults.standard.set(address, forKey: "parcelServer") }
     }
+    // Where the parcel files are kept unless another address is typed in.
+    static let home = "https://raw.githubusercontent.com/bward916-byte/arcade/trail-data"
     @Published var offered: [OfferedFile] = []
     @Published var busy: String?            // the file being downloaded
     @Published var note = ""
