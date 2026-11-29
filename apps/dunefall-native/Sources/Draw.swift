@@ -326,6 +326,7 @@ final class Renderer {
         if g.fade > 0 { c.R(-20, -20, W + 40, H + 40, rgba(0, 0, 0, g.fade)) }
         c.restore()
         scenePanel()
+        logoScene()
     }
 
     // ---------- a painted look inside, for the cutscenes that go indoors
@@ -551,6 +552,78 @@ final class Renderer {
                 if i % 3 == 1 { c.dome(bx + 8.5, fy + 8 - bh, 5, Col(0x1c1a3a)) }
             }
             for i in 0..<5 { figure(x + 30 + Double(i) * 22, fy + 12 - abs(sin(NOW * 5 + Double(i))) * 1.4, Col(0x2a2444), Col(0x2a2444)) }
+        }
+    }
+    /// The last shot of the opening: the name stands over the town, then the wind takes it, letter by letter, as sand.
+    func logoScene() {
+        guard let sc = g.scene, sc.k == "intro4" else { return }
+        let u = sc.t
+        let fadeIn = clampD(u / 0.9, 0, 1)
+        let wp = clampD((u - 3.4) / 2.4, 0, 1)
+        let w = wp * wp * (3 - 2 * wp)
+        let cx = W / 2, cy = H * 0.4, size = min(46.0, W * 0.115)
+        let lw = size * 6.6
+        let x0 = cx - lw / 2 - 10
+        let front = x0 - 24 + (lw + 80) * w
+        c.R(-9, -9, W + 18, H + 18, rgba(18, 10, 4, 0.42 * fadeIn * (1 - w * 0.7)))
+        c.glow(cx, cy, lw * 0.62, rgba(255, 214, 120, 0.2 * fadeIn * (1 - w)), rgba(255, 214, 120, 0))
+        func lettering(_ dx: Double, _ a: Double) {
+            c.text("DUNEFALL", cx + dx + 0.9, cy + 1.3, size, Col(0x3a2408).alpha(0.75 * a), kern: size * 0.06)
+            c.text("DUNEFALL", cx + dx, cy, size, Col(0xf2c14e).alpha(a), kern: size * 0.06)
+            c.save(); c.clip(-9, cy - size, W + 18, size * 0.98)
+            c.text("DUNEFALL", cx + dx, cy, size, Col(0xffe9a8).alpha(0.55 * a), kern: size * 0.06)
+            c.restore()
+            c.R(cx + dx - lw * 0.36, cy + size * 0.56, lw * 0.25, 0.7, Col(0xf2c14e).alpha(0.8 * a)); c.R(cx + dx + lw * 0.11, cy + size * 0.56, lw * 0.25, 0.7, Col(0xf2c14e).alpha(0.8 * a))
+            c.poly(Col(0xf2c14e).alpha(a), [cx + dx - 5, cy + size * 0.6, cx + dx, cy + size * 0.6 - 5, cx + dx + 5, cy + size * 0.6])
+            c.text("Bring the town back", cx + dx, cy + size * 0.86, size * 0.3, Col(0xfff0c8).alpha(a), kern: size * 0.02)
+        }
+        // what the wind has not reached yet
+        c.save(); c.clip(front, -9, W + 18, H + 18); lettering(0, fadeIn); c.restore()
+        // the edge being eaten: smeared downwind and thinning
+        if w > 0 && w < 1 {
+            c.save(); c.clip(front - 9, -9, 9, H + 18); lettering(2.5, 0.5); c.restore()
+            c.save(); c.clip(front - 20, -9, 11, H + 18); lettering(6, 0.22); c.restore()
+        }
+        // a glint crossing the letters while they stand
+        if u > 1.2 && u < 3.2 {
+            let gx = x0 + (u - 1.2) / 2.0 * (lw + 30)
+            c.save(); c.clip(gx, cy - size, 7, size * 2)
+            c.text("DUNEFALL", cx, cy, size, rgba(255, 255, 255, 0.55), kern: size * 0.06)
+            c.restore()
+        }
+        if w > 0 && w < 1 {
+            // grains torn off at the front, streaming downwind and settling
+            for i in 0..<110 {
+                let n = Double(i)
+                let ph = (u * (0.9 + hashN(n + 300) * 0.8) + hashN(n + 301)).truncatingRemainder(dividingBy: 1)
+                let gy0 = cy - size * 0.55 + hashN(n + 302) * size * 1.35
+                let gx = front - 6 + ph * (70 + hashN(n + 303) * 80)
+                let gy = gy0 + ph * ph * (10 + hashN(n + 304) * 26) + sin(u * 6 + n) * 1.4
+                let a = (1 - ph) * 0.9
+                let gold = i % 3 == 0
+                c.R(gx, gy, gold ? 1.1 : 2 + hashN(n + 305) * 5, gold ? 1.1 : 0.55, gold ? Col(0xf2c14e).alpha(a) : rgba(236, 208, 150, a * 0.8))
+            }
+            // the gust itself: long pale streaks through the letters
+            for i in 0..<14 {
+                let n = Double(i)
+                let ph = (u * 1.5 + hashN(n + 320)).truncatingRemainder(dividingBy: 1)
+                let sy = cy - size * 0.7 + hashN(n + 321) * size * 1.7
+                c.R(front - 90 + ph * 190, sy + sin(u * 3 + n) * 1.6, 26 + hashN(n + 322) * 30, 0.5, rgba(255, 240, 205, 0.3 * sin(Double.pi * ph)))
+            }
+            for i in 0..<5 {
+                let n = Double(i)
+                c.ell(front - 4 + sin(u * 4 + n) * 4, cy - size * 0.4 + n * size * 0.26, 9 + n, 6, rgba(226, 196, 140, 0.16))
+            }
+        }
+        // where the letters stood, a low drift of sand
+        if w > 0.05 {
+            let end = min(front, x0 + lw + 20)
+            let by = cy + size * 1.08
+            var pts: [Double] = [x0, by]
+            var q = x0
+            while q <= end { pts.append(q); pts.append(by - 1.2 - hashN(floor(q / 9) + 340) * 2.6 * clampD((end - q) / 30 + 0.3, 0, 1)); q += 9 }
+            pts.append(end); pts.append(by)
+            if pts.count >= 6 { c.poly(rgba(226, 190, 128, 0.85 * (1 - clampD((u - 5.9) / 0.6, 0, 1))), pts) }
         }
     }
     func scenePanel() {

@@ -53,6 +53,8 @@ final class Game {
     var carry = 0
     var cardSub = ""
     var introFires = false
+    /// Testing only: holds a scene at one moment so a still can be taken.
+    var sceneHold: Double?
     var picked = 0
     var hidePlayer = false
     var rain: Double?
@@ -214,10 +216,11 @@ final class Game {
         state = .play
         t = 0.08
         if intro {
-            // The fall of the town, told in three shots: the storm and the riders, the fires, and the one who comes back.
-            sceneQueue = [Cine(k: "intro2", text: "They burned what the sand did not bury. The bazaar went dark, and stayed dark.", dur: 5, fx: WELL_X + 70, zoom: 1.18),
-                          Cine(k: "intro3", text: "Years later, one rider comes back: eight coins, and a long memory.", dur: 5.2, fx: startX() - 250, zoom: 1.3)]
-            scene = Cine(k: "intro1", text: "First the river left. Then the storm came, and the riders came with it.", dur: 5, fx: 520, zoom: 1.12)
+            // The fall of the town, told in four shots: the storm and the riders, the fires, the one who comes back, and the name, which the wind takes.
+            sceneQueue = [Cine(k: "intro2", text: "They burned what the sand did not bury. The bazaar went dark, and stayed dark.", dur: 7.5, fx: WELL_X + 70, zoom: 1.18),
+                          Cine(k: "intro3", text: "Years later, one rider comes back: eight coins, and a long memory.", dur: 7.5, fx: startX() - 250, zoom: 1.3),
+                          Cine(k: "intro4", text: "", dur: 6.6, fx: startX() + 30, zoom: 1.3)]
+            scene = Cine(k: "intro1", text: "First the river left. Then the storm came, and the riders came with it.", dur: 7.5, fx: 520, zoom: 1.12)
             t = 0.645
             cam = 40
             hidePlayer = true
@@ -285,7 +288,6 @@ final class Game {
         cam = clampD(player.x - W / 2, 0, WORLD - W)
         snd?.fanfare()
         buzz(3)
-        card("DUNEFALL", "Bring the town back")
         hint("start")
     }
     func skipScene() {
@@ -748,6 +750,7 @@ final class Game {
             return
         }
         let c = Coin(x: p.x, h: 17, st: .slot)
+        c.fromBank = fromBank
         c.b = tg.b
         c.shop = tg.shop
         switch tg.k {
@@ -867,6 +870,7 @@ final class Game {
         if slow > 0 { slow -= dt; dt *= 0.28 }
         if let sc = scene {
             sc.t += dt
+            if let hold = sceneHold { sc.t = hold }
             dark = darkness(t)
             updWorld(dt); updFolk(dt * 0.5)
             var pan = 0.02
@@ -895,6 +899,9 @@ final class Game {
                 } else { p.vx = 0 }
                 sc.fx = p.x + 30
                 pan = 0.05
+            } else if sc.k == "intro4" {
+                pan = 0.05
+                if sc.t > 3.4 && chance(dt * 26) { puff(cam + rnd(0, W), rnd(0, 40), rnd(120, 200), rnd(-4, 10), rnd(0.5, 1), Col(0xf0d6a0), 2.4, 0.3) }
             }
             cam = lerp(cam, clampD(sc.fx - W / 2, 0, WORLD - W), 1 - pow(pan, dt))
             zoom = lerp(zoom, sc.zoom, 1 - pow(0.03, dt))
@@ -1191,7 +1198,14 @@ final class Game {
         }
         // Dustfall's rule: a half-paid job hands every coin back the moment you cannot or will not finish it
         let broke = p.coins + bank == 0
+        let vault = B(.bank)
+        func refund(_ x: Double, _ h: Double, _ k: Int, _ toVault: Bool) {
+            let c = Coin(x: x, h: h, st: toVault ? .bank : .back)
+            if toVault { c.b = vault; c.tx = vault.mid; c.th = 12 } else { c.age = -Double(k) * 0.07 }
+            coins.append(c)
+        }
         for b in bs {
+            if b.paid == 0 && b.incoming == 0 { b.paidBank = 0 }
             let away = zoneOf(p.x) !== b
             b.idle = (!b.building && b.paid > 0 && b.incoming == 0 && (broke || away)) ? b.idle + dt : 0
             if b.idle > 0.45 {
@@ -1199,25 +1213,22 @@ final class Game {
                 let cost = c0 > 0 ? c0 : b.paid
                 for k in 0..<b.paid {
                     let sp = slotPos(b, k, cost)
-                    let c = Coin(x: sp.x, h: sp.h, st: .back)
-                    c.age = -Double(k) * 0.07
-                    coins.append(c)
+                    refund(sp.x, sp.h, k, k < b.paidBank && vault.level > 0)
                 }
-                b.paid = 0; b.idle = 0; p.lock = true
+                b.paid = 0; b.paidBank = 0; b.idle = 0; p.lock = true
                 let nm = b.def.name.lowercased()
                 hint("refund", again: true, broke ? "Not enough coins, so they came back. The \(nm) needs \(cost)." : "Coins returned. The \(nm) needs all \(cost) at once.")
             }
         }
         for sh in shops {
+            if sh.paid == 0 && sh.inc == 0 { sh.paidBank = 0 }
             let away = abs(p.x - shopX(sh.k)) > 9
             sh.idle = (sh.paid > 0 && sh.inc == 0 && (broke || away)) ? sh.idle + dt : 0
             if sh.idle > 0.45 {
                 for q in 0..<sh.paid {
-                    let c = Coin(x: shopX(sh.k) - 6 + Double(q) * 3, h: 22, st: .back)
-                    c.age = -Double(q) * 0.07
-                    coins.append(c)
+                    refund(shopX(sh.k) - 6 + Double(q) * 3, 22, q, q < sh.paidBank && vault.level > 0)
                 }
-                sh.paid = 0; sh.idle = 0; p.lock = true
+                sh.paid = 0; sh.paidBank = 0; sh.idle = 0; p.lock = true
                 hint("refund", again: true, "Coins returned. That costs all of them at once.")
             }
         }
@@ -1226,11 +1237,9 @@ final class Game {
             cv.idle = away ? cv.idle + dt : 0
             if cv.idle > 0.45 {
                 for k in 0..<cv.paid {
-                    let c = Coin(x: cv.x + 13 + Double(k) * 6, h: 21, st: .back)
-                    c.age = -Double(k) * 0.07
-                    coins.append(c)
+                    refund(cv.x + 13 + Double(k) * 6, 21, k, k < cv.paidBank && vault.level > 0)
                 }
-                cv.paid = 0; cv.idle = 0; p.lock = true
+                cv.paid = 0; cv.paidBank = 0; cv.idle = 0; p.lock = true
                 hint("refund", again: true, "Coins returned. The caravan guard costs all 4 at once.")
             }
         }
@@ -1244,6 +1253,7 @@ final class Game {
             guard let sh = c.shop else { return }
             sh.inc -= 1
             sh.paid += 1
+            if c.fromBank { sh.paidBank += 1 }
             if let it = shopItem(sh.k), sh.paid >= it.cost {
                 sh.paid = 0
                 up.insert(it.key)
@@ -1260,6 +1270,7 @@ final class Game {
             guard let cv = caravan else { return }
             cv.inc -= 1
             cv.paid += 1
+            if c.fromBank { cv.paidBank += 1 }
             if cv.paid >= 4 && !cv.sold {
                 cv.sold = true
                 let f = Folk(id: nextId, x: cv.x + 22, dir: 1, role: .guard)
@@ -1283,6 +1294,7 @@ final class Game {
             guard let b = c.b else { return }
             b.incoming -= 1
             b.paid += 1
+            if c.fromBank { b.paidBank += 1 }
             if b.paid < costOf(b) { return }
             if b.type == .dock && b.level > 0 {
                 b.paid = 0
@@ -2273,6 +2285,27 @@ final class Game {
             cam = clampD(player.x - W / 2, 0, WORLD - W)
             scene = Cine(k: String(k.dropFirst(4)), text: "A look at this scene's picture.", dur: 600, fx: player.x, zoom: 1.2)
             scene?.t = 2
+            return
+        }
+        if k == "logo" || k == "logo2" {
+            reset(0)
+            state = .play
+            t = 0.03
+            player.x = startX()
+            cam = clampD(player.x - W / 2, 0, WORLD - W)
+            scene = Cine(k: "intro4", text: "", dur: 600, fx: startX() + 30, zoom: 1.3)
+            sceneHold = k == "logo" ? 2.2 : 4.6
+            return
+        }
+        if k == "burn" {
+            reset(0)
+            state = .play
+            t = 0.8
+            introFires = true
+            hidePlayer = true
+            cam = clampD(WELL_X - W / 2 - 130, 0, WORLD - W)
+            scene = Cine(k: "intro2", text: "They burned what the sand did not bury. The bazaar went dark, and stayed dark.", dur: 600, fx: WELL_X + 70, zoom: 1.18)
+            sceneHold = 2
             return
         }
         if k == "scene" {

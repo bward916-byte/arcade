@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 
 /// A thin drawing layer over CoreGraphics with the same shape as the web version's 2D canvas calls,
@@ -139,6 +140,30 @@ final class Canvas {
         cg.clip(to: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
         cg.drawRadialGradient(g, startCenter: CGPoint(x: x, y: y), startRadius: 0, endCenter: CGPoint(x: x, y: y), endRadius: CGFloat(r), options: [])
         cg.restoreGState()
+    }
+    /// Limits drawing to a rectangle until the matching restore().
+    func clip(_ x: Double, _ y: Double, _ w: Double, _ h: Double) { cg.clip(to: CGRect(x: x, y: y, width: w, height: h)) }
+    /// One line of lettering centred on (cx, cy). Returns its width in game pixels.
+    @discardableResult
+    func text(_ s: String, _ cx: Double, _ cy: Double, _ size: Double, _ col: Col, kern: Double = 0, font: String = "Georgia-Bold") -> Double {
+        let f = CTFontCreateWithName(font as CFString, CGFloat(size), nil)
+        let color = CGColor(red: CGFloat(col.r), green: CGFloat(col.g), blue: CGFloat(col.b), alpha: CGFloat(col.a))
+        let attrs: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): f,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+            NSAttributedString.Key(kCTKernAttributeName as String): kern
+        ]
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: attrs))
+        var asc: CGFloat = 0, desc: CGFloat = 0, lead: CGFloat = 0
+        let w = CTLineGetTypographicBounds(line, &asc, &desc, &lead) - kern
+        cg.saveGState()
+        cg.translateBy(x: CGFloat(cx) - CGFloat(w) / 2, y: CGFloat(cy) + (asc - desc) / 2)
+        cg.scaleBy(x: 1, y: -1)
+        cg.textMatrix = .identity
+        cg.textPosition = .zero
+        CTLineDraw(line, cg)
+        cg.restoreGState()
+        return w
     }
     /// Paints another canvas over this one, stretched to w x h game pixels.
     func stamp(_ other: Canvas, _ w: Double, _ h: Double) {
