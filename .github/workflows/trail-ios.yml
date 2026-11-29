@@ -33,7 +33,10 @@ jobs:
         working-directory: apps/trail-ios
         env:
           TRAIL_DATA_KEY: ${{ secrets.TRAIL_DATA_KEY }}
-        run: printf '%s' "$TRAIL_DATA_KEY" > Resources/parcelkey.txt
+        run: |
+          printf '%s' "$TRAIL_DATA_KEY" > Resources/parcelkey.txt
+          # Only the answer code is kept: 200 means the key can read the parcel store.
+          curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $TRAIL_DATA_KEY" https://api.github.com/repos/bward916-byte/trail-data/contents/index.json > "$RUNNER_TEMP/storecheck.txt" || true
 
       - name: Make the Xcode project
         run: |
@@ -132,6 +135,7 @@ jobs:
           {
             echo "run $GITHUB_RUN_NUMBER  commit $GITHUB_SHA"
             echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
+            echo "parcel store key check: $(cat "$RUNNER_TEMP/storecheck.txt" 2>/dev/null)"
             echo "---- compile errors"
             grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 120 || true
             echo "---- export"
