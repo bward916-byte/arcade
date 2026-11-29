@@ -577,7 +577,7 @@ final class GameViewController: UIViewController {
             }
             for nm in ["depart", "depart2"] where args.contains("-demo-" + nm) { demoMode = true; game.demo(nm) }
             if args.contains("-demo-raidpic") { demoMode = true; game.demo("lv1"); game.demoT = 0.86; game.holdPic = true; game.raidPic = 2.5 }
-            if args.contains("-demo-scout") { demoMode = true; game.demo("night"); game.px = 1300; game.cam = 1300 - game.W / 2; game.holdScout = true; game.scoutDay = game.day; game.scoutSide = 1; game.scoutX = 2070; game.scoutT = 0 }
+            if args.contains("-demo-scout") { demoMode = true; game.demo("night"); game.demoT = 0.8; for bn in game.bandits { bn.hp = 60 }; game.px = 1300; game.cam = 1300 - game.W / 2; game.holdScout = true; game.scoutDay = game.day; game.scoutSide = 1; game.scoutX = 2070; game.scoutT = 0 }
             if args.contains("-demo-pay") { demoMode = true; game.demo("day"); showPay() }
             if args.contains("-demo-plain") { demoMode = true; game.demo("day"); plainInfo = true }
             if args.contains("-demo-burn") { demoMode = true; game.demo("day"); logoOn = true; burnLogo.frozen = 0.52; burnLogo.reset(); burnLogo.ignite(after: 0) }
