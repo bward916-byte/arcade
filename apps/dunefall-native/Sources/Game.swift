@@ -167,12 +167,14 @@ final class Game {
         func site(_ k: BType) -> Building {
             let x = cf.sites[k]
             let b = Building(k, x ?? -9999)
-            if x == nil || k == .btemple || k == .temple { b.gone = true }
+            if x == nil || k == .btemple { b.gone = true }
             return b
         }
         bs = [Building(.market, at(.market)), Building(.tea, at(.tea)), Building(.guard, at(.guard)), Building(.pen, at(.pen)),
               Building(.well, 1640 + ox), Building(.temple, at(.temple)), Building(.gw, 1290 + ox), Building(.ge, 1978 + ox),
               Building(.bank, at(.bank)), Building(.dock, 3040), site(.sphinx), site(.tomb), site(.grove), site(.hermit), site(.btemple)]
+        // the temple is no longer part of any town; it stays in the list only so old saves still line up
+        B(.temple).gone = true
         coins = []; folk = []; nomads = []; raiders = []; herd = []; parts = []; arrows = []
         rings = []; stuck = []; fallen = []; prints = []; raid = []
         hadNight = false
@@ -2265,7 +2267,7 @@ final class Game {
             reset(k == "cliff" ? 2 : 4)
             state = .play
             t = 0.3
-            for bt in [BType.market, .tea, .guard, .pen, .temple, .bank, .gw, .ge, .well] {
+            for bt in [BType.market, .tea, .guard, .pen, .bank, .gw, .ge, .well] {
                 let b = B(bt); b.level = 2
                 if b.def.gate { b.hp = GHP[2] * (bt == .gw ? 0.3 : 1) }
             }
@@ -2285,7 +2287,7 @@ final class Game {
             reset(3)
             state = .play
             t = 0.3
-            for bt in [BType.market, .tea, .guard, .pen, .bank, .temple, .gw, .ge, .dock] { B(bt).level = 1 }
+            for bt in [BType.market, .tea, .guard, .pen, .bank, .gw, .ge, .dock] { B(bt).level = 1 }
             B(.well).level = 2
             B(.btemple).gone = false
             storm = nil
@@ -2318,7 +2320,7 @@ final class Game {
         }
         if k.hasPrefix("pan-") {
             t = 0.3
-            player.x = B(.temple).mid
+            player.x = B(.guard).mid
             cam = clampD(player.x - W / 2, 0, WORLD - W)
             scene = Cine(k: String(k.dropFirst(4)), text: "A look at this scene's picture.", dur: 600, fx: player.x, zoom: 1.2)
             scene?.t = 2
@@ -2363,7 +2365,7 @@ final class Game {
         }
         if k == "scene" {
             t = 0.3
-            player.x = B(.temple).mid
+            player.x = B(.guard).mid
             cam = clampD(player.x - W / 2, 0, WORLD - W)
             scene = Cine(k: "tomb", text: "Gold, an ankh, and something that should have stayed asleep.", dur: 600, fx: player.x, zoom: 1.2)
             scene?.t = 2
