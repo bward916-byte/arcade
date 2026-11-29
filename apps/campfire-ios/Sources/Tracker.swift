@@ -4,6 +4,15 @@ import CoreLocation
 import MessageUI
 import UniformTypeIdentifiers
 
+// A spot marked along a track: a gate, a camp, a turn worth remembering.
+struct TrackMark: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var lat: Double
+    var lon: Double
+    var name: String
+    var t: Double
+}
+
 // One recorded route, kept as a small file on this phone.
 struct SavedRoute: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -11,6 +20,9 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var meters: Double
     var seconds: Double
     var pts: [[Double]]          // latitude, longitude, elevation in metres, seconds since 1970
+    var marks: [TrackMark]? = nil   // spots the driver marked along the way
+    var maxMph: Double? = nil
+    var climb: Double? = nil        // metres climbed
 
     static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id }
 
@@ -82,7 +94,12 @@ final class RouteShelf: ObservableObject {
         let day = DateFormatter()
         day.dateFormat = "yyyy-MM-dd HHmmss"
         let name = "Campfire track " + day.string(from: route.date)
-        var text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Campfire\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>" + name + "</name><trkseg>\n"
+        var text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Campfire\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n"
+        for m in route.marks ?? [] {
+            let safe = m.name.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+            text += String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\"><name>", m.lat, m.lon) + safe + "</name><time>" + stamp.string(from: Date(timeIntervalSince1970: m.t)) + "</time></wpt>\n"
+        }
+        text += "<trk><name>" + name + "</name><trkseg>\n"
         for p in route.pts where p.count > 3 {
             text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
         }
@@ -103,6 +120,8 @@ final class GPXReader: NSObject, XMLParserDelegate {
     private var pts: [[Double]] = []
     private var cur: [Double]?
     private var text = ""
+    private var marks: [TrackMark] = []
+    private var mark: TrackMark?
     private static let stamp = ISO8601DateFormatter()
     private static let fraction: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -125,7 +144,8 @@ final class GPXReader: NSObject, XMLParserDelegate {
             meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
         }
         let first = pts[0][3], last = pts[pts.count - 1][3]
-        return SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts)
+        return SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts,
+                          marks: reader.marks.isEmpty ? nil : reader.marks)
     }
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
@@ -133,13 +153,22 @@ final class GPXReader: NSObject, XMLParserDelegate {
         if elementName == "trkpt" || elementName == "rtept", let lat = Double(attributeDict["lat"] ?? ""), let lon = Double(attributeDict["lon"] ?? "") {
             cur = [lat, lon, 0, 0]
         }
+        if elementName == "wpt", let lat = Double(attributeDict["lat"] ?? ""), let lon = Double(attributeDict["lon"] ?? "") {
+            mark = TrackMark(lat: lat, lon: lon, name: "Mark", t: 0)
+        }
     }
 
     func parser(_ parser: XMLParser, foundCharacters string: String) { text += string }
 
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
-        guard cur != nil else { return }
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if mark != nil {
+            if elementName == "name", !value.isEmpty { mark?.name = value }
+            if elementName == "time" { mark?.t = (GPXReader.stamp.date(from: value) ?? GPXReader.fraction.date(from: value))?.timeIntervalSince1970 ?? 0 }
+            if elementName == "wpt" { if let done = mark { marks.append(done) }; mark = nil }
+            return
+        }
+        guard cur != nil else { return }
         if elementName == "ele" {
             cur?[2] = Double(value) ?? 0
         } else if elementName == "time" {
@@ -159,6 +188,12 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var meters: Double = 0
     @Published var mph: Double = 0
     @Published var started: Date?
+    @Published var paused = false
+    @Published var pausedAt: Date?
+    @Published var marks: [TrackMark] = []
+    @Published var maxMph: Double = 0
+    @Published var climb: Double = 0             // metres
+    private var lastHigh: Double?
     private let manager = CLLocationManager()
     private var unsaved = 0
     private var routeID = UUID()
@@ -183,6 +218,12 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
                        horizontalAccuracy: 10, verticalAccuracy: 10, timestamp: Date(timeIntervalSince1970: $0[3]))
         }
         meters = route?.meters ?? 0
+        marks = route?.marks ?? []
+        maxMph = route?.maxMph ?? 0
+        climb = route?.climb ?? 0
+        lastHigh = nil
+        paused = false
+        pausedAt = nil
         routeID = route?.id ?? UUID()
         firstDate = route?.date
         joining = route != nil
@@ -200,20 +241,52 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     func stop() -> SavedRoute? {
         manager.stopUpdatingLocation()
         UIApplication.shared.isIdleTimerDisabled = false
+        if paused, let since = pausedAt, let begin = started { started = begin.addingTimeInterval(Date().timeIntervalSince(since)) }
         recording = false
+        paused = false
+        pausedAt = nil
         mph = 0
         let route = points.count > 1 ? snapshot() : nil
         try? FileManager.default.removeItem(at: RouteShelf.draft)
         points = []
         meters = 0
+        marks = []
         started = nil
         return route
+    }
+
+    // Lunch stop: the clock and the miles wait until Resume.
+    func pause() {
+        guard recording, !paused else { return }
+        manager.stopUpdatingLocation()
+        paused = true
+        pausedAt = Date()
+        mph = 0
+        writeDraft()
+    }
+
+    func resume() {
+        guard recording, paused else { return }
+        if let since = pausedAt, let begin = started { started = begin.addingTimeInterval(Date().timeIntervalSince(since)) }
+        paused = false
+        pausedAt = nil
+        joining = true
+        manager.startUpdatingLocation()
+    }
+
+    // Marks where you are now: a gate, a camp, a turn worth remembering.
+    func mark(_ name: String) {
+        guard let here = points.last ?? manager.location else { return }
+        let label = name.trimmingCharacters(in: .whitespaces)
+        marks.append(TrackMark(lat: here.coordinate.latitude, lon: here.coordinate.longitude, name: label.isEmpty ? "Mark \(marks.count + 1)" : label, t: Date().timeIntervalSince1970))
+        writeDraft()
     }
 
     private func snapshot() -> SavedRoute {
         let begin = started ?? Date()
         return SavedRoute(id: routeID, date: firstDate ?? begin, meters: meters, seconds: Date().timeIntervalSince(begin),
-                          pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] })
+                          pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] },
+                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb)
     }
 
     // Kept up to date while recording, so a route is not lost if the app is closed before Stop.
@@ -224,9 +297,16 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard recording else { return }
+        guard recording, !paused else { return }
         for spot in locations where spot.horizontalAccuracy >= 0 && spot.horizontalAccuracy <= 50 {
-            if spot.speed >= 0 { mph = spot.speed * 2.23694 }
+            if spot.speed >= 0 { mph = spot.speed * 2.23694; maxMph = max(maxMph, mph) }
+            if spot.verticalAccuracy > 0 {
+                // Count a climb only once it passes 3 metres, so GPS jitter on flat ground adds nothing.
+                if let high = lastHigh {
+                    if spot.altitude - high > 3 { climb += spot.altitude - high; lastHigh = spot.altitude }
+                    else if high - spot.altitude > 3 { lastHigh = spot.altitude }
+                } else { lastHigh = spot.altitude }
+            }
             if let last = points.last {
                 let step = spot.distance(from: last)
                 if step < 5 && !joining { continue }
@@ -274,6 +354,8 @@ struct TrackerView: View {
     @State private var mailFiles: [URL] = []
     @State private var mailSubject = ""
     @State private var importing = false
+    @State private var marking = false
+    @State private var markName = ""
     @State private var unreadable = false
 
     private enum AddressPurpose { case send, setup }
@@ -289,7 +371,8 @@ struct TrackerView: View {
     var body: some View {
         NavigationStack {
             CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
-                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true)
+                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
+                    marks: recorder.recording ? recorder.marks : (shown?.marks ?? []))
                 .ignoresSafeArea(edges: .bottom)
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
                 .navigationTitle("Off-Road Tracker")
@@ -310,6 +393,13 @@ struct TrackerView: View {
                     if let url { TrackInbox.shared.url = nil; take(url) }
                 }
                 .alert("That file could not be read as a GPX track.", isPresented: $unreadable) { Button("OK", role: .cancel) {} }
+                .alert("Mark this spot", isPresented: $marking) {
+                    TextField("Name, like Gate or Camp", text: $markName)
+                    Button("Save") { recorder.mark(markName) }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("It is saved with your track and shows on the map.")
+                }
                 .sheet(isPresented: $addressing) { addressSheet }
                 .sheet(isPresented: $mailing) {
                     MailSheet(to: typed, subject: mailSubject, files: mailFiles)
@@ -406,7 +496,7 @@ struct TrackerView: View {
                 if recorder.recording {
                     stat(String(format: "%.2f", recorder.miles), "miles")
                     TimelineView(.periodic(from: .now, by: 1)) { moment in
-                        stat(trackClock(Int(moment.date.timeIntervalSince(recorder.started ?? moment.date))), "time")
+                        stat(trackClock(Int((recorder.pausedAt ?? moment.date).timeIntervalSince(recorder.started ?? moment.date))), "time")
                     }
                     stat(String(format: "%.0f", recorder.mph), "mph")
                     stat(String(format: "%.0f", (recorder.points.last?.altitude ?? 0) * 3.28084), "feet up")
@@ -416,17 +506,33 @@ struct TrackerView: View {
                     stat(shown.map { $0.seconds > 0 ? String(format: "%.1f", $0.miles / ($0.seconds / 3600)) : "0" } ?? "0", "avg mph")
                 }
             }
-            Button { toggleRecording() } label: {
-                Label(recorder.recording ? "Stop and save" : (shown == nil ? "Start tracking" : "Continue this track"),
-                      systemImage: recorder.recording ? "stop.fill" : "record.circle")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(recorder.recording ? Color.red : Theme.primary)
-                    .foregroundColor(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            Text(extras).font(.footnote.weight(.medium)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            if recorder.recording {
+                HStack(spacing: 8) {
+                    side(recorder.paused ? "Resume" : "Pause", recorder.paused ? "play.fill" : "pause.fill") {
+                        if recorder.paused { recorder.resume() } else { recorder.pause() }
+                    }
+                    side("Mark spot", "mappin.and.ellipse") { markName = ""; marking = true }
+                    Button { toggleRecording() } label: {
+                        Label("Stop", systemImage: "stop.fill").font(.headline).lineLimit(1)
+                            .frame(maxWidth: .infinity).padding(.vertical, 11)
+                            .background(Color.red).foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Button { toggleRecording() } label: {
+                    Label(shown == nil ? "Start tracking" : "Continue this track", systemImage: "record.circle")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Theme.primary)
+                        .foregroundColor(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             if !loadingNote.isEmpty {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -436,7 +542,7 @@ struct TrackerView: View {
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             } else if recorder.recording {
-                Text("Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
+                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
             } else if let route = shown {
                 HStack(spacing: 14) {
                     Text(route.name).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -468,6 +574,25 @@ struct TrackerView: View {
         }
         .padding(.horizontal).padding(.vertical, 10)
         .background(.regularMaterial)
+    }
+
+    // The second line of numbers: top speed, climb and marks.
+    private var extras: String {
+        let top = recorder.recording ? recorder.maxMph : (shown?.maxMph ?? 0)
+        let up = (recorder.recording ? recorder.climb : (shown?.climb ?? 0)) * 3.28084
+        let n = recorder.recording ? recorder.marks.count : (shown?.marks?.count ?? 0)
+        return String(format: "Top speed %.0f mph  ·  Climbed %.0f ft  ·  ", top, up) + (n == 1 ? "1 mark" : "\(n) marks")
+    }
+
+    private func side(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                .background(Theme.card).foregroundColor(.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.15)))
+        }
+        .buttonStyle(.plain)
     }
 
     private func key(_ color: Color, _ name: String) -> some View {

@@ -176,6 +176,17 @@ final class PlaceMark: NSObject, MKAnnotation {
     }
 }
 
+// A spot the driver marked along a track.
+final class TrackSpot: NSObject, MKAnnotation {
+    let coordinate: CLLocationCoordinate2D
+    let name: String
+    var title: String? { name }
+    init(_ mark: TrackMark) {
+        self.coordinate = CLLocationCoordinate2D(latitude: mark.lat, longitude: mark.lon)
+        self.name = mark.name
+    }
+}
+
 // Where a recorded track starts and ends.
 final class TrackEnd: NSObject, MKAnnotation {
     let coordinate: CLLocationCoordinate2D
@@ -203,6 +214,7 @@ struct CampMap: UIViewRepresentable {
     var track: [CLLocationCoordinate2D] = []                 // the line being recorded or shown on the Off-Road Tracker tab
     var fitTrack = false                                     // zoom the map to show the whole line
     var gauge = false                                        // keep the distance scale on the map all the time
+    var marks: [TrackMark] = []                              // spots marked along the track
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -246,6 +258,12 @@ struct CampMap: UIViewRepresentable {
             c.trackLine = nil
             c.trackHalo = nil
             c.trackKey = ""
+        }
+        let markKey = marks.map { $0.id.uuidString }.joined()
+        if markKey != c.markKey {
+            c.markKey = markKey
+            map.removeAnnotations(map.annotations.filter { $0 is TrackSpot })
+            map.addAnnotations(marks.map { TrackSpot($0) })
         }
         let trackKey = "\(track.count)/\(track.first?.latitude ?? 0)/\(track.last?.longitude ?? 0)"
         if trackKey != c.trackKey {
@@ -301,6 +319,7 @@ struct CampMap: UIViewRepresentable {
         var waiting = false          // asked "where am I" and no position has come back yet
         var trackLine: MKPolyline?
         var trackHalo: MKPolyline?
+        var markKey = ""
         var trackKey = "-"
         let locator = CLLocationManager()
 
@@ -324,6 +343,16 @@ struct CampMap: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let spot = annotation as? TrackSpot {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "trackspot") as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: spot, reuseIdentifier: "trackspot")
+                view.annotation = spot
+                view.markerTintColor = .systemPurple
+                view.glyphImage = UIImage(systemName: "mappin")
+                view.displayPriority = .required
+                view.titleVisibility = .visible
+                return view
+            }
             if let end = annotation as? TrackEnd {
                 let view = mapView.dequeueReusableAnnotationView(withIdentifier: "trackend") as? MKMarkerAnnotationView
                     ?? MKMarkerAnnotationView(annotation: end, reuseIdentifier: "trackend")
@@ -363,8 +392,8 @@ struct CampMap: UIViewRepresentable {
                 let halo = line.title == "mytrackhalo"
                 let r = MKPolylineRenderer(polyline: line)
                 r.strokeColor = halo ? .white : .black
-                r.lineWidth = halo ? 9 : 6
-                r.lineDashPattern = [0, 12]      // round dots, so your track never looks like a road
+                r.lineWidth = halo ? 7 : 4
+                r.lineDashPattern = [0, 9]      // round dots, so your track never looks like a road
                 r.lineCap = .round
                 r.lineJoin = .round
                 return r
