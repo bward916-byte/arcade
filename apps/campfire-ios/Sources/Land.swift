@@ -36,21 +36,34 @@ final class LandStore: ObservableObject {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("bounds.json")
     }
 
+    typealias Shape = (id: String, name: String, rings: [[CLLocationCoordinate2D]])
+    private var current: Data?
+
     // The copy inside the app first, so the map has BLM land at once; then a fresher one from the site if there is signal.
+    // Unpacking happens off the main thread, so the screen never freezes.
     func load() async {
         if overlays.isEmpty {
-            let saved = (try? Data(contentsOf: cacheFile)) ?? Bundle.main.url(forResource: "bounds", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
-            if let saved { build(saved) }
+            let file = cacheFile
+            let packed = Bundle.main.url(forResource: "bounds", withExtension: "json")
+            let saved = await Task.detached { (try? Data(contentsOf: file)) ?? packed.flatMap { try? Data(contentsOf: $0) } }.value
+            if let saved, let built = await Task.detached(priority: .userInitiated, operation: { LandStore.parse(saved) }).value {
+                overlays = built.0
+                shapes = built.1
+                current = saved
+            }
         }
         if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("bounds.json")),
-           (response as? HTTPURLResponse)?.statusCode == 200, build(fresh) {
+           (response as? HTTPURLResponse)?.statusCode == 200, fresh != current,
+           let built = await Task.detached(priority: .utility, operation: { LandStore.parse(fresh) }).value {
+            overlays = built.0
+            shapes = built.1
+            current = fresh
             try? fresh.write(to: cacheFile)
         }
     }
 
-    @discardableResult
-    private func build(_ data: Data) -> Bool {
-        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let layers = json["layers"] as? [[String: Any]] else { return false }
+    nonisolated static func parse(_ data: Data) -> ([String: [MKOverlay]], [Shape])? {
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let layers = json["layers"] as? [[String: Any]] else { return nil }
         var made: [String: [MKOverlay]] = [:]
         var found: [(id: String, name: String, rings: [[CLLocationCoordinate2D]])] = []
         for layer in layers {
@@ -76,13 +89,11 @@ final class LandStore: ObservableObject {
             }
             made[id] = list
         }
-        guard made["blm"]?.isEmpty == false else { return false }
-        overlays = made
-        shapes = found
-        return true
+        guard made["blm"]?.isEmpty == false else { return nil }
+        return (made, found)
     }
 
-    static func decode(_ text: String) -> [CLLocationCoordinate2D] {
+    nonisolated static func decode(_ text: String) -> [CLLocationCoordinate2D] {
         var points: [CLLocationCoordinate2D] = []
         let bytes = Array(text.utf8)
         var i = 0, lat = 0, lon = 0

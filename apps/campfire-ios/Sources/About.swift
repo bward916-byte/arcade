@@ -58,7 +58,7 @@ struct AboutView: View {
                     Text("See something that should not be here? Tap Report on it. It is hidden on your phone at once, reviewed, and removed within 24 hours if it breaks the rules. People who post it can be blocked.")
                 }
                 Section("Your privacy") {
-                    Text("Your email is never shown, sold or shared. Where am I and the Off-Road Tracker use your location on this phone only. A route you record leaves the phone only if you send it yourself. No advertising and no tracking.")
+                    Text("Your email is never shown, sold or shared. Where am I and the Off-Road Tracker use your location on this phone only. Routes you record are saved on this phone and leave it only if you send them yourself. No advertising and no tracking.")
                     Link("Privacy policy", destination: Site.privacyPage)
                     Link("Terms of use", destination: Site.termsPage)
                 }

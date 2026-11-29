@@ -2,87 +2,85 @@ import SwiftUI
 import MapKit
 import CoreLocation
 
-// Records where the phone goes while the app is open, for the Off-Road Tracker tab. The points stay on this phone.
-final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published var points: [CLLocation] = []
-    @Published var recording = false
-    @Published var denied = false
-    @Published var meters: Double = 0
-    @Published var started: Date?
-    @Published var ended: Date?
-    @Published var file: URL?            // the finished route as a GPX file, ready to share
-    private let manager = CLLocationManager()
+// One recorded route, kept as a small file on this phone.
+struct SavedRoute: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var meters: Double
+    var seconds: Double
+    var pts: [[Double]]          // latitude, longitude, elevation in metres, seconds since 1970
 
-    override init() {
-        super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyBest
-        manager.distanceFilter = 8
-        manager.activityType = .otherNavigation
-    }
-
-    func start() {
-        points = []
-        meters = 0
-        file = nil
-        ended = nil
-        denied = false
-        started = Date()
-        recording = true
-        manager.requestWhenInUseAuthorization()
-        manager.startUpdatingLocation()
-        UIApplication.shared.isIdleTimerDisabled = true     // keep the screen on: recording stops when the app is not showing
-    }
-
-    func stop() {
-        manager.stopUpdatingLocation()
-        UIApplication.shared.isIdleTimerDisabled = false
-        recording = false
-        ended = Date()
-        file = points.count > 1 ? writeGPX() : nil
-    }
-
-    func clear() {
-        points = []
-        meters = 0
-        file = nil
-        started = nil
-        ended = nil
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard recording else { return }
-        for spot in locations where spot.horizontalAccuracy >= 0 && spot.horizontalAccuracy <= 50 {
-            if let last = points.last {
-                let step = spot.distance(from: last)
-                if step < 5 { continue }
-                meters += step
-            }
-            points.append(spot)
-        }
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
-        if status == .denied || status == .restricted {
-            denied = true
-            if recording { stop() }
-        }
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+    static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id }
 
     var miles: Double { meters / 1609.344 }
+    var coords: [CLLocationCoordinate2D] {
+        pts.compactMap { $0.count > 1 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
+    }
+    var name: String {
+        let f = DateFormatter()
+        f.dateFormat = "MMM d, h:mm a"
+        return f.string(from: date)
+    }
+    var clock: String { trackClock(Int(seconds)) }
+}
+
+func trackClock(_ total: Int) -> String {
+    total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
+}
+
+// The routes saved on this phone. Nothing here is sent anywhere.
+final class RouteShelf: ObservableObject {
+    @Published var routes: [SavedRoute] = []
+    private var loaded = false
+
+    static let folder: URL = {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("routes")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+    static let draft = folder.appendingPathComponent("draft.json")
+
+    private static func file(_ route: SavedRoute) -> URL { folder.appendingPathComponent(route.id.uuidString + ".json") }
+
+    private static func write(_ route: SavedRoute) {
+        if let data = try? JSONEncoder().encode(route) { try? data.write(to: file(route)) }
+    }
+
+    func load() {
+        if loaded { return }
+        loaded = true
+        // A recording that was cut short (the app was closed before Stop) is kept as a route.
+        if let data = try? Data(contentsOf: RouteShelf.draft), let route = try? JSONDecoder().decode(SavedRoute.self, from: data) {
+            if route.pts.count > 1 { RouteShelf.write(route) }
+            try? FileManager.default.removeItem(at: RouteShelf.draft)
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(at: RouteShelf.folder, includingPropertiesForKeys: nil)) ?? []
+        var found: [SavedRoute] = []
+        for url in files where url.pathExtension == "json" {
+            if let data = try? Data(contentsOf: url), let route = try? JSONDecoder().decode(SavedRoute.self, from: data) { found.append(route) }
+        }
+        routes = found.sorted { $0.date > $1.date }
+    }
+
+    func save(_ route: SavedRoute) {
+        RouteShelf.write(route)
+        routes.insert(route, at: 0)
+    }
+
+    func delete(_ route: SavedRoute) {
+        try? FileManager.default.removeItem(at: RouteShelf.file(route))
+        routes.removeAll { $0.id == route.id }
+    }
 
     // GPX is the common format for tracks: onX, Gaia GPS, Google Earth and most GPS units open it.
-    private func writeGPX() -> URL? {
+    static func gpx(_ route: SavedRoute) -> URL? {
         let stamp = ISO8601DateFormatter()
         let day = DateFormatter()
         day.dateFormat = "yyyy-MM-dd HHmm"
-        let name = "Campfire route " + day.string(from: started ?? Date())
+        let name = "Campfire route " + day.string(from: route.date)
         var text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Campfire\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>" + name + "</name><trkseg>\n"
-        for p in points {
-            text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p.coordinate.latitude, p.coordinate.longitude, p.altitude) + stamp.string(from: p.timestamp) + "</time></trkpt>\n"
+        for p in route.pts where p.count > 3 {
+            text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
         }
         text += "</trkseg></trk>\n</gpx>\n"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".gpx")
@@ -90,89 +88,267 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 }
 
-// The Off-Road Tracker tab: the map with BLM land and the known routes, your own line drawn as you go, and a file to keep.
+// Records where the phone goes while the app is open, for the Off-Road Tracker tab. The points stay on this phone.
+final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published var points: [CLLocation] = []
+    @Published var recording = false
+    @Published var denied = false
+    @Published var meters: Double = 0
+    @Published var mph: Double = 0
+    @Published var started: Date?
+    private let manager = CLLocationManager()
+    private var unsaved = 0
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 8
+        manager.activityType = .otherNavigation
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.writeDraft()
+        }
+    }
+
+    func start() {
+        points = []
+        meters = 0
+        mph = 0
+        unsaved = 0
+        denied = false
+        started = Date()
+        recording = true
+        manager.requestWhenInUseAuthorization()
+        manager.startUpdatingLocation()
+        UIApplication.shared.isIdleTimerDisabled = true     // keep the screen on: recording pauses when the app is not showing
+    }
+
+    // Ends the recording and hands back the route, or nil when it never moved.
+    func stop() -> SavedRoute? {
+        manager.stopUpdatingLocation()
+        UIApplication.shared.isIdleTimerDisabled = false
+        recording = false
+        mph = 0
+        let route = points.count > 1 ? snapshot() : nil
+        try? FileManager.default.removeItem(at: RouteShelf.draft)
+        points = []
+        meters = 0
+        started = nil
+        return route
+    }
+
+    private func snapshot() -> SavedRoute {
+        let begin = started ?? Date()
+        return SavedRoute(date: begin, meters: meters, seconds: Date().timeIntervalSince(begin),
+                          pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] })
+    }
+
+    // Kept up to date while recording, so a route is not lost if the app is closed before Stop.
+    private func writeDraft() {
+        guard recording, points.count > 1 else { return }
+        unsaved = 0
+        if let data = try? JSONEncoder().encode(snapshot()) { try? data.write(to: RouteShelf.draft) }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard recording else { return }
+        for spot in locations where spot.horizontalAccuracy >= 0 && spot.horizontalAccuracy <= 50 {
+            if spot.speed >= 0 { mph = spot.speed * 2.23694 }
+            if let last = points.last {
+                let step = spot.distance(from: last)
+                if step < 5 { continue }
+                meters += step
+            }
+            points.append(spot)
+            unsaved += 1
+        }
+        if unsaved >= 25 { writeDraft() }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        if status == .denied || status == .restricted {
+            denied = true
+            if recording { _ = stop() }
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+
+    var miles: Double { meters / 1609.344 }
+}
+
+// The Off-Road Tracker tab: the map with BLM land and the known routes, your own line drawn as you go, and your saved routes.
 struct TrackerView: View {
     @StateObject private var recorder = TrackRecorder()
+    @StateObject private var shelf = RouteShelf()
     @StateObject private var trails = TrailStore()
     @StateObject private var landStore = LandStore()
     @State private var satellite = false
     @State private var locateCount = 0
+    @State private var shown: SavedRoute?        // a saved route drawn on the map
+    @State private var shareFile: URL?
+    @State private var listing = false
 
     private let landOn = ["blm", "free", "ltva"]
     private var land: [MKOverlay] { landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] } }
     private var landKey: String { landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",") }
     private var lines: [MKMultiPolyline] { routeLayers.flatMap { trails.overlays[$0.id] ?? [] } }
+    private var track: [CLLocationCoordinate2D] {
+        recorder.recording ? recorder.points.map { $0.coordinate } : (shown?.coords ?? [])
+    }
 
     var body: some View {
         NavigationStack {
             CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
-                    onPick: { _ in }, onLocate: { _, _ in }, track: recorder.points.map { $0.coordinate })
+                    onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording)
                 .ignoresSafeArea(edges: .bottom)
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
                 .navigationTitle("Off-Road Tracker")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button { listing = true } label: { Label("My routes", systemImage: "list.bullet") }
+                    }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
+                            .accessibilityLabel("Centre the map on me")
                         Button { satellite.toggle() } label: { Image(systemName: satellite ? "map" : "globe.americas") }
                             .accessibilityLabel(satellite ? "Show the street map" : "Show satellite pictures")
                     }
                 }
+                .sheet(isPresented: $listing) { routeList }
                 .task {
+                    shelf.load()
                     await landStore.load()
                     await trails.load()
                 }
-                .onAppear { if ProcessInfo.processInfo.arguments.contains("-demo-tracker") { locateCount += 1 } }
+        }
+    }
+
+    // What the map is still fetching, shown in the panel. You can tap Start without waiting for it.
+    private var loadingNote: String {
+        if landStore.overlays.isEmpty { return "Loading BLM land…" }
+        if trails.failed { return "" }
+        return trails.status
+    }
+
+    private func open(_ route: SavedRoute?) {
+        shown = route
+        shareFile = route.flatMap { RouteShelf.gpx($0) }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1)
+            Text(label).font(.caption).foregroundColor(.secondary)
         }
     }
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 18) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(String(format: "%.2f", recorder.miles)).font(.title2.weight(.bold)).monospacedDigit()
-                    Text("miles").font(.caption).foregroundColor(.secondary)
-                }
-                VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                if recorder.recording {
+                    stat(String(format: "%.2f", recorder.miles), "miles")
                     TimelineView(.periodic(from: .now, by: 1)) { moment in
-                        Text(clock(at: moment.date)).font(.title2.weight(.bold)).monospacedDigit()
+                        stat(trackClock(Int(moment.date.timeIntervalSince(recorder.started ?? moment.date))), "time")
                     }
-                    Text("time").font(.caption).foregroundColor(.secondary)
+                    stat(String(format: "%.0f", recorder.mph), "mph")
+                } else {
+                    stat(String(format: "%.2f", shown?.miles ?? 0), "miles")
+                    stat(shown?.clock ?? "0:00", "time")
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 Button {
-                    if recorder.recording { recorder.stop() } else { recorder.start(); locateCount += 1 }
+                    if recorder.recording {
+                        if let route = recorder.stop() { shelf.save(route); open(route) }
+                    } else {
+                        open(nil)
+                        recorder.start()
+                        locateCount += 1
+                    }
                 } label: {
                     Label(recorder.recording ? "Stop" : "Start", systemImage: recorder.recording ? "stop.fill" : "record.circle")
                         .font(.headline)
-                        .padding(.horizontal, 18).padding(.vertical, 10)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 16).padding(.vertical, 10)
                         .background(recorder.recording ? Color.red : Theme.primary)
                         .foregroundColor(.white)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
+            if !loadingNote.isEmpty {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(loadingNote).font(.footnote).foregroundColor(.secondary)
+                }
+            }
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             } else if recorder.recording {
                 Text("Recording. Keep this app open: the screen stays on, and recording pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
-            } else if let file = recorder.file {
-                HStack(spacing: 12) {
-                    ShareLink(item: file) { Label("Email or save this route", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
-                    Spacer()
-                    Button("Clear", role: .destructive) { recorder.clear() }.font(.subheadline)
+            } else if let route = shown {
+                HStack(spacing: 14) {
+                    Text(route.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let file = shareFile {
+                        ShareLink(item: file) { Label("Send", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
+                    }
+                    Button("Close") { open(nil) }.font(.subheadline)
                 }
-                Text("The route is a GPX file. Mail it to yourself, save it to Files, or open it in onX, Gaia GPS or Google Earth.").font(.footnote).foregroundColor(.secondary)
+                Text("Saved on this phone under My routes. Send mails it to you as a GPX file, which onX, Gaia GPS and Google Earth open.").font(.footnote).foregroundColor(.secondary)
             } else {
-                Text("Tap Start before you head out. Your line is drawn over BLM land and the known routes, and stays on this phone until you send it.").font(.footnote).foregroundColor(.secondary)
+                Text("Tap Start before you head out. Your line is drawn over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
             }
+            HStack(spacing: 10) {
+                ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
+                key(Color(red: 0.86, green: 0.15, blue: 0.15), "You")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .padding(.horizontal).padding(.vertical, 10)
         .background(.regularMaterial)
     }
 
-    private func clock(at now: Date) -> String {
-        guard let start = recorder.started else { return "0:00" }
-        let total = Int((recorder.ended ?? now).timeIntervalSince(start))
-        return total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
+    private func key(_ color: Color, _ name: String) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(name).font(.caption2).foregroundColor(.secondary)
+        }
+    }
+
+    private var routeList: some View {
+        NavigationStack {
+            List {
+                if shelf.routes.isEmpty {
+                    Text("No routes yet. Tap Start on the tracker, drive or walk, then tap Stop. Each route is saved here.").foregroundColor(.secondary)
+                }
+                ForEach(shelf.routes) { route in
+                    Button {
+                        open(route)
+                        listing = false
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(route.name).font(.headline).foregroundColor(.primary)
+                            Text(String(format: "%.2f miles", route.miles) + " · " + route.clock).font(.subheadline).foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .onDelete { rows in
+                    for route in rows.map({ shelf.routes[$0] }) {
+                        if shown == route { open(nil) }
+                        shelf.delete(route)
+                    }
+                }
+            }
+            .navigationTitle("My routes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { listing = false } }
+            }
+        }
     }
 }

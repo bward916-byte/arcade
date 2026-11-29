@@ -55,37 +55,58 @@ let routeColors: [String: UIColor] = [
 
 // Loads the route lines from the site the first time a route button is turned on, and keeps a copy on the phone.
 @MainActor
+@MainActor
 final class TrailStore: ObservableObject {
     @Published var overlays: [String: [MKMultiPolyline]] = [:]   // by layer id
     @Published var counts: [String: Int] = [:]
     @Published var loading = false
     @Published var failed = false
+    @Published var status = ""          // what is happening now, for the panel on the tracker
 
     private var cacheFile: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("trails.json")
     }
 
+    // The copy saved on the phone is used for a week before a fresh one is fetched. Reading and unpacking happen off the main thread, so the screen never freezes.
     func load() async {
         if !overlays.isEmpty || loading { return }
         loading = true
         failed = false
+        let file = cacheFile
         var data: Data?
-        if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("trails.json")),
-           (response as? HTTPURLResponse)?.statusCode == 200 {
-            data = fresh
-            try? fresh.write(to: cacheFile)
-        } else {
-            data = try? Data(contentsOf: cacheFile)
+        let attrs = try? FileManager.default.attributesOfItem(atPath: file.path)
+        if let saved = attrs?[.modificationDate] as? Date, Date().timeIntervalSince(saved) < 7 * 86400 {
+            status = "Opening saved routes…"
+            data = await Task.detached { try? Data(contentsOf: file) }.value
         }
-        if let data, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-            build(json)
+        if data == nil {
+            status = "Downloading routes…"
+            if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("trails.json")),
+               (response as? HTTPURLResponse)?.statusCode == 200 {
+                data = fresh
+                try? fresh.write(to: file)
+            } else {
+                data = await Task.detached { try? Data(contentsOf: file) }.value
+            }
+        }
+        if let data {
+            status = "Drawing routes…"
+            let built = await Task.detached(priority: .userInitiated) { TrailStore.build(data) }.value
+            if let built {
+                overlays = built.0
+                counts = built.1
+            } else {
+                failed = true
+            }
         } else {
             failed = true
         }
+        status = ""
         loading = false
     }
 
-    private func build(_ json: [String: Any]) {
+    nonisolated static func build(_ data: Data) -> ([String: [MKMultiPolyline]], [String: Int])? {
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         var made: [String: [MKMultiPolyline]] = [:]
         var n: [String: Int] = [:]
         for key in ["off", "hike"] {
@@ -118,12 +139,11 @@ final class TrailStore: ObservableObject {
         }
         made["blm"] = blm
         n["blm"] = road.count + trail.count + limited.count
-        overlays = made
-        counts = n
+        return (made, n)
     }
 
     // The lines arrive packed in Google's encoded-polyline form; this unpacks one.
-    static func line(_ text: String) -> MKPolyline {
+    nonisolated static func line(_ text: String) -> MKPolyline {
         var points: [CLLocationCoordinate2D] = []
         let bytes = Array(text.utf8)
         var i = 0, lat = 0, lon = 0
@@ -170,7 +190,8 @@ struct CampMap: UIViewRepresentable {
     let onPick: (Pin) -> Void
     let onLocate: (CLLocationCoordinate2D?, Double) -> Void   // nil when the phone will not share its location
     var onHold: (CLLocationCoordinate2D) -> Void = { _ in }  // a long press on the map: whose land is this spot?
-    var track: [CLLocationCoordinate2D] = []                 // the line being recorded on the Off-Road Tracker tab
+    var track: [CLLocationCoordinate2D] = []                 // the line being recorded or shown on the Off-Road Tracker tab
+    var fitTrack = false                                     // zoom the map to show the whole line
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -202,10 +223,11 @@ struct CampMap: UIViewRepresentable {
             map.addOverlays(land, level: .aboveRoads)      // land underneath, route lines on top
             map.addOverlays(overlays, level: .aboveRoads)
             c.trackLine = nil
-            c.trackCount = -1
+            c.trackKey = ""
         }
-        if track.count != c.trackCount {
-            c.trackCount = track.count
+        let trackKey = "\(track.count)/\(track.first?.latitude ?? 0)/\(track.last?.longitude ?? 0)"
+        if trackKey != c.trackKey {
+            c.trackKey = trackKey
             if let old = c.trackLine { map.removeOverlay(old) }
             c.trackLine = nil
             if track.count > 1 {
@@ -213,6 +235,9 @@ struct CampMap: UIViewRepresentable {
                 line.title = "mytrack"
                 c.trackLine = line
                 map.addOverlay(line, level: .aboveLabels)
+                if fitTrack {
+                    map.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: 40, bottom: 120, right: 40), animated: true)
+                }
             }
         }
         if focusCount != c.focusCount, let pin = focus {
@@ -243,7 +268,7 @@ struct CampMap: UIViewRepresentable {
         var focusCount = 0, locateCount = 0
         var waiting = false          // asked "where am I" and no position has come back yet
         var trackLine: MKPolyline?
-        var trackCount = 0
+        var trackKey = "-"
         let locator = CLLocationManager()
 
         init(_ parent: CampMap) { self.parent = parent }
