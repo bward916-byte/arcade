@@ -145,6 +145,7 @@ struct GuideView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 if search.isEmpty {
                     Section {
@@ -158,6 +159,10 @@ struct GuideView: View {
                             ForEach(sections) { s in
                                 Button {
                                     section = s.id
+                                    // Bring the chosen section's content up, so the tap visibly does something.
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                                        withAnimation { proxy.scrollTo("content", anchor: .top) }
+                                    }
                                 } label: {
                                     HStack(spacing: 8) {
                                         Image(systemName: icons[s.id] ?? "circle").frame(width: 22)
@@ -176,6 +181,7 @@ struct GuideView: View {
                             }
                         }
                         .padding(.horizontal)
+                        Color.clear.frame(height: 1).listRowSeparator(.hidden).id("content")
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -251,6 +257,7 @@ struct GuideView: View {
                 } footer: {
                     Text("No account needed. Each suggestion is checked before the guide changes.")
                 }
+            }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
