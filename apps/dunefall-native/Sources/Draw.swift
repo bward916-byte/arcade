@@ -97,8 +97,47 @@ final class Renderer {
     }
 
     // ---------- the frame
+    /// Set while one half of a split view is being drawn.
+    var camOver: Double?
     func draw() {
-        W = g.W; H = g.H; GY = g.GY; cam = g.cam; NOW = g.NOW
+        W = g.W; H = g.H
+        if g.state == .play, let sc = g.scene, let fx2 = sc.fx2 {
+            // two places at once: west on the left, east on the right
+            c.save(); c.clip(0, 0, W / 2 - 0.6, H); c.translate(-W / 4, 0); camOver = g.cam; pass(); c.restore()
+            c.save(); c.clip(W / 2 + 0.6, 0, W / 2, H); c.translate(W / 4, 0); camOver = clampD(fx2 - W / 2, 0, g.WORLD - W); pass(); c.restore()
+            camOver = nil
+            c.R(W / 2 - 1.2, 0, 2.4, H, Col(0x1c130c)); c.R(W / 2 - 0.4, 0, 0.8, H, GOLD)
+        } else {
+            camOver = nil
+            pass()
+        }
+        raidAlert()
+    }
+    /// The raider notice: a red pulse on the side they come from, and how many.
+    func raidAlert() {
+        guard g.state == .play, let sc = g.scene, sc.k.hasPrefix("spot") || sc.k.hasPrefix("boss") else { return }
+        let a = clampD(sc.t * 2, 0, 1) * clampD((sc.dur - sc.t) * 2, 0, 1)
+        let pulse = 0.55 + 0.45 * sin(NOW * 7)
+        let none = sc.count.0 == 0 && sc.count.1 == 0
+        let west = sc.count.0 > 0 || (none && sc.fx < g.WELL_X), east = sc.count.1 > 0 || (none && sc.fx >= g.WELL_X)
+        if west { c.linear(-9, -9, W * 0.2, H + 18, -9, 0, W * 0.2, 0, [(0, rgba(200, 40, 24, 0.5 * a * pulse)), (1, rgba(200, 40, 24, 0))]) }
+        if east { c.linear(W * 0.8, -9, W * 0.2 + 9, H + 18, W * 0.8, 0, W + 9, 0, [(0, rgba(200, 40, 24, 0)), (1, rgba(200, 40, 24, 0.5 * a * pulse))]) }
+        func tag(_ x: Double, _ name: String, _ n: Int) {
+            let y = H * 0.24, w = n > 0 ? 62.0 : 40.0
+            c.RR(x - w / 2, y - 7, w, 14, 7, Col(0x1c130c).alpha(0.86 * a))
+            c.RR(x - w / 2, y - 7, w, 14, 7, rgba(200, 40, 24, 0.25 * a * pulse))
+            c.text(name, x - (n > 0 ? 9 : 0), y + 0.2, 7.5, Col(0xf2c14e).alpha(a), kern: 0.8)
+            if n > 0 {
+                let ix = x + 13
+                c.poly(Col(0xff8068).alpha(a), [ix - 2, y + 3, ix, y - 4, ix + 2, y + 3])
+                c.text("\(n)", ix + 10, y + 0.2, 8.5, Col(0xfff0c8).alpha(a))
+            }
+        }
+        if sc.fx2 != nil { tag(W * 0.25, "WEST", sc.count.0); tag(W * 0.75, "EAST", sc.count.1) }
+        else if west { tag(W * 0.16, "WEST", sc.count.0) } else if east { tag(W * 0.84, "EAST", sc.count.1) }
+    }
+    func pass() {
+        GY = g.GY; cam = camOver ?? g.cam; NOW = g.NOW
         lights = []
         c.save()
         c.alpha(1)
@@ -114,7 +153,7 @@ final class Renderer {
         if !g.low { skyLife() }
         if g.shake > 0 { c.translate(rnd(-1, 1) * g.shake * 4, rnd(-1, 1) * g.shake * 3) }
         if g.zoom > 1.001 {
-            let zx = clampD((g.scene?.fx ?? g.player.x) - cam, W * 0.25, W * 0.75)
+            let zx = camOver != nil ? W / 2 : clampD((g.scene?.fx ?? g.player.x) - cam, W * 0.25, W * 0.75)
             c.translate(zx, GY + 8); c.scale(g.zoom, g.zoom); c.translate(-zx, -GY - 8)
         }
         if g.feat == .cliff { cliffs(hz) } else {
@@ -261,7 +300,35 @@ final class Renderer {
             let k = g.stormK(g.player.x)
             if fx > -40 {
                 let edge = min(fx, W + 20)
-                c.R(-9, -9, edge + 9, H + 18, rgba(176, 122, 66, 0.5 + 0.22 * k))
+                let fade = clampD((st.dur - st.t) / 5, 0, 1)
+                let thick = 190.0, tail = 260.0
+                // far behind the front the air is only hazy
+                c.R(-9, -9, max(0, fx - thick - tail + 9), H + 18, rgba(176, 122, 66, (0.42 + 0.14 * k) * fade))
+                // then it thickens
+                c.linear(fx - thick - tail, -9, tail, H + 18, fx - thick - tail, 0, fx - thick, 0, [(0, rgba(176, 122, 66, (0.42 + 0.14 * k) * fade)), (1, rgba(168, 112, 58, 0.95 * fade))])
+                // and for a long way behind the face you can see almost nothing
+                c.R(fx - thick, -9, max(0, edge - (fx - thick)), H + 18, rgba(168, 112, 58, 0.95 * fade))
+                c.vfill(fx - thick, -9, max(0, edge - (fx - thick)), H + 18, [(0, rgba(90, 54, 24, 0.5 * fade)), (0.55, rgba(90, 54, 24, 0.12 * fade)), (1, rgba(120, 74, 34, 0.35 * fade))])
+                // sand tearing through it: long streaks, hard grains, slow dark rolls
+                for q in 0..<70 {
+                    let nq = Double(q)
+                    let u = (NOW * (0.5 + hashN(nq + 960) * 0.9) + hashN(nq + 961)).truncatingRemainder(dividingBy: 1)
+                    let sx0 = fx - thick - tail * 0.6 + u * (thick + tail * 0.6 + 30)
+                    if sx0 > edge + 20 || sx0 < -40 { continue }
+                    c.R(sx0, hashN(nq + 962) * (GY + 30) - 6 + sin(NOW * 2 + nq) * 3, 14 + hashN(nq + 963) * 34, 0.5 + hashN(nq + 964) * 0.5, rgba(240, 206, 150, 0.4 * sin(PI * u) * fade))
+                }
+                for q in 0..<90 {
+                    let nq = Double(q)
+                    let u = (NOW * (0.9 + hashN(nq + 970) * 1.2) + hashN(nq + 971)).truncatingRemainder(dividingBy: 1)
+                    let gx = fx - thick + u * (thick + 40)
+                    if gx > edge + 30 || gx < -10 { continue }
+                    c.R(gx, hashN(nq + 972) * (GY + 34) - 6 + u * 12, 1.1, 1.1, q % 4 == 0 ? rgba(70, 40, 16, 0.6 * fade) : rgba(250, 224, 170, 0.7 * fade))
+                }
+                for q in 0..<9 {
+                    let nq = Double(q)
+                    let rx = fx - thick * (0.15 + hashN(nq + 980) * 0.8) + sin(NOW * 0.5 + nq) * 10
+                    c.ell(rx, hashN(nq + 981) * GY, 34 + hashN(nq + 982) * 26, 16 + hashN(nq + 983) * 12, rgba(96, 58, 26, 0.16 * fade))
+                }
                 var y = -6.0
                 var n = 0.0
                 while y < GY + 12 {
@@ -641,7 +708,6 @@ final class Renderer {
         case "raid": kind = 8
         case "eclipse": kind = 9
         case "ufo": kind = 10
-        case "haboob": kind = 11
         case "btemple0": kind = 12
         case "fest": kind = 13
         default: break
@@ -1875,6 +1941,9 @@ final class Renderer {
         let y = GY - gl.2 - 24 + bob
         c.R(x - 2.6, y - 14, 5.2, 7, ink); c.poly(ink, [x - 6.4, y - 8, x + 6.4, y - 8, x, y + 1.4])
         c.R(x - 1.6, y - 13, 3.2, 6, GOLD); c.poly(GOLD, [x - 4.6, y - 7.2, x + 4.6, y - 7.2, x, y - 0.4])
+        // tied to the step card below: this is where that step happens
+        let tag = "STEP \((g.tourStep ?? 0) + 1)"
+        c.RR(x - 13, y - 24, 26, 9, 4.5, ink.alpha(0.88)); c.text(tag, x, y - 19.4, 5.2, GOLD, kern: 0.5)
     }
 
     func market(_ b: Building, _ x: Double, _ L: Int) {
@@ -2094,7 +2163,9 @@ final class Renderer {
             c.R(x - 4.5, GY - 17, 9, 0.7, Col(0xffffff)); c.R(x - 4.5, GY - 10.6, 9, 0.6, Col(0x7a5a2e))
             guard let item = it else { continue }
             upIcon(item.key, x, GY - 13.4)
-            if abs(g.player.x - g.shopX(sh.k)) < 46 || sh.paid + sh.inc > 0 {
+            var mine = false
+            if case .shop(let rs) = g.reach(g.player.x), rs === sh { mine = true }
+            if mine || sh.paid + sh.inc > 0 {
                 let cols = min(item.cost, 7)
                 for q in 0..<item.cost {
                     let row = q / cols
@@ -2202,12 +2273,18 @@ final class Renderer {
             }
         }
         c.alpha(1)
+        // in reach: one slot above the rack shows that the next coin goes here
+        if case .rack(let rb) = g.reach(g.player.x), rb === b, b.badges + b.rin < 3, g.scene == nil {
+            c.circ(x, GY - 19, 2.3, rgba(28, 19, 12, 0.75)); c.circ(x, GY - 19, 1.7, rgba(242, 193, 78, 0.22 + 0.2 * (0.5 + 0.5 * sin(NOW * 5))))
+        }
     }
 
     func slots(_ b: Building) {
         let cost = g.costOf(b)
         if cost == 0 || b.building { return }
-        if abs(g.player.x - b.mid) > b.w / 2 + 14 && b.paid + b.incoming == 0 { return }
+        var mine = false
+        if case .build(let rb) = g.reach(g.player.x), rb === b { mine = true }
+        if !mine && b.paid + b.incoming == 0 { return }
         if g.scene != nil { return }
         // above 24 coins each slot stands for a share of the price, so the grid never climbs into the sky
         let shown = min(cost, 24)
@@ -3976,6 +4053,16 @@ final class Renderer {
             if self.lit { self.fire(sx + d * 6, by - 12, 0.5) }
         }
         if lit { light(sx, GY - 12, 46, 0.9) }
+        if p.rl > 0 && g.scene == nil {
+            // a quiver filling above the head while the bow is restrung
+            let k = clampD(1 - p.rl / max(0.1, g.reloadTime), 0, 1), n = g.maxAmmo
+            let w = Double(n) * 2.6 + 3, bx = sx - w / 2, byy = GY - 34
+            c.RR(bx - 1, byy - 1, w + 2, 7, 2.4, rgba(28, 19, 12, 0.8))
+            for i in 0..<n {
+                let on = Double(i) < k * Double(n)
+                c.R(bx + 2 + Double(i) * 2.6, byy + 0.6, 1.4, 3.8, on ? Col(0xfff0c8) : rgba(255, 240, 200, 0.22))
+            }
+        }
     }
 
     // ---------- the title: dawn over the river, a caravan on the dune

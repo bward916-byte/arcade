@@ -132,6 +132,9 @@ final class Cine {
     let text: String
     let dur: Double
     var fx: Double
+    /// A second place to show beside the first: the screen splits in two.
+    var fx2: Double?
+    var count = (0, 0)
     let zoom: Double
     var t = 0.0
     init(k: String, text: String, dur: Double, fx: Double, zoom: Double) { self.k = k; self.text = text; self.dur = dur; self.fx = fx; self.zoom = zoom }

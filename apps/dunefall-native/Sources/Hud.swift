@@ -9,6 +9,8 @@ final class HudBar: UIView {
     var arrows = 0
     var arrowMax = 6
     var restring = false
+    /// How far the restringing has got, 0 to 1.
+    var reloadFrac: CGFloat = 0
     var people = 0
     var cap = 0
     var free = 0
@@ -38,7 +40,7 @@ final class HudBar: UIView {
 
     /// Redraws only when something shown has changed.
     func refresh() {
-        let s = "\(coins)|\(vault)|\(arrows)|\(arrowMax)|\(restring)|\(people)|\(cap)|\(free)|\(ankh)|\(night)|\(dayText)|\(Int(frac * 90))|\(Int(leftInset))|\(Int(rightInset))"
+        let s = "\(coins)|\(vault)|\(arrows)|\(arrowMax)|\(restring)|\(Int(reloadFrac * 12))|\(people)|\(cap)|\(free)|\(ankh)|\(night)|\(dayText)|\(Int(frac * 90))|\(Int(leftInset))|\(Int(rightInset))"
         if s != sig { sig = s; setNeedsDisplay() }
     }
 
@@ -138,13 +140,15 @@ final class HudBar: UIView {
             x += w + 6
         }
 
-        // arrows: one bar each, dim while the bow is being restrung
+        // arrows: one bar each; while the bow is being restrung they refill
         w = 30 + CGFloat(arrowMax) * 6 + 8
         pill(x, w)
         arrowIcon(x + 10, cy)
         for i in 0..<max(0, arrowMax) {
+            // while restringing the bars fill back up one by one, in gold
+            let filling = restring && CGFloat(i) < reloadFrac * CGFloat(arrowMax)
             let on = !restring && i < arrows
-            (on ? cream : cream.withAlphaComponent(0.22)).setFill()
+            (on ? cream : (filling ? gold.withAlphaComponent(0.85) : cream.withAlphaComponent(0.22))).setFill()
             UIBezierPath(roundedRect: CGRect(x: x + 28 + CGFloat(i) * 6, y: cy - 6.5, width: 3.4, height: 13), cornerRadius: 1.7).fill()
         }
         x += w + 6
@@ -296,10 +300,10 @@ final class DawnCard: UIView {
     }
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// Three sources to a row.
+    /// Two sources to a row, each with its coins laid out.
     var wantHeight: CGFloat {
-        let rows = CGFloat((income.count + 2) / 3)
-        return 38 + rows * 24 + (night != nil ? 34 : 0) + 8
+        let rows = CGFloat((income.count + 1) / 2)
+        return 38 + rows * 22 + (night != nil ? 40 : 0) + 8
     }
     func show(day: Int, income: [(String, Int)], night: (n: Int, down: Int, gates: Int, lost: Int)?) {
         var s = "\(day)"
@@ -360,30 +364,70 @@ final class DawnCard: UIView {
         cream.withAlphaComponent(0.2).setFill()
         UIRectFill(CGRect(x: 12, y: 34, width: bounds.width - 24, height: 1))
 
-        // the sources, three to a row: amount in gold, then the name
-        let colW = (bounds.width - 28) / 3
+        // the sources, two to a row: the name, then one coin for every coin it paid
+        let colW = (bounds.width - 28) / 2
         for (i, it) in income.enumerated() {
-            let cx = 14 + CGFloat(i % 3) * colW, cy = 50 + CGFloat(i / 3) * 24
-            let w = put("\(it.1)", cx, cy, 15, gold)
-            _ = put(it.0.prefix(1).uppercased() + it.0.dropFirst(), cx + w + 6, cy, 12.5, cream)
+            let cx = 14 + CGFloat(i % 2) * colW, cy = 50 + CGFloat(i / 2) * 22
+            _ = put(it.0.prefix(1).uppercased() + it.0.dropFirst(), cx, cy, 12, cream)
+            let x0 = cx + 84
+            let room = Int((colW - 84 - 30) / 8.5)
+            let shown = min(it.1, max(1, room))
+            for k in 0..<shown { coin(x0 + CGFloat(k) * 8.5 + 4, cy, 3.8) }
+            if it.1 > shown { _ = put("+\(it.1 - shown)", x0 + CGFloat(shown) * 8.5 + 4, cy, 11.5, gold) }
         }
 
-        // last night, as four short facts
+        // last night in pictures: every raider, the ones brought down struck out; the gates; the coins taken
         if let n = night {
-            let top = 38 + CGFloat((income.count + 2) / 3) * 24
+            let top = 38 + CGFloat((income.count + 1) / 2) * 22
             cream.withAlphaComponent(0.2).setFill()
             UIRectFill(CGRect(x: 12, y: top + 2, width: bounds.width - 24, height: 1))
-            let ny = top + 19
+            let ny = top + 22
             var x: CGFloat = 14
             x += put("LAST NIGHT", x, ny, 11, gold) + 12
-            let facts: [(String, String, Bool)] = [("\(n.n)", "raiders", false), ("\(n.down)", "brought down", false),
-                                                   (n.gates > 0 ? "\(n.gates)" : "", n.gates > 0 ? "gate\(n.gates > 1 ? "s" : "") broken" : "gates held", n.gates > 0),
-                                                   ("\(n.lost)", "robbed", n.lost > 0)]
             let bad = UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1)
-            for f in facts {
-                if !f.0.isEmpty { x += put(f.0, x, ny, 14, f.2 ? bad : cream) + 4 }
-                x += put(f.1, x, ny + 0.5, 11.5, cream.withAlphaComponent(0.75)) + 12
+            let shownR = min(n.n, 14)
+            for k in 0..<shownR {
+                let down = k < n.down
+                let hx = x + CGFloat(k) * 11 + 5
+                // a raider: head and shoulders
+                (down ? cream.withAlphaComponent(0.3) : bad).setFill()
+                UIBezierPath(ovalIn: CGRect(x: hx - 3, y: ny - 8, width: 6, height: 6)).fill()
+                UIBezierPath(roundedRect: CGRect(x: hx - 4.5, y: ny - 1.5, width: 9, height: 8), cornerRadius: 3).fill()
+                if down {
+                    cream.withAlphaComponent(0.8).setStroke()
+                    let cut = UIBezierPath()
+                    cut.move(to: CGPoint(x: hx - 5, y: ny + 6)); cut.addLine(to: CGPoint(x: hx + 5, y: ny - 8))
+                    cut.lineWidth = 1.4
+                    cut.stroke()
+                }
             }
+            x += CGFloat(shownR) * 11 + 4
+            if n.n > shownR { x += put("+\(n.n - shownR)", x, ny, 11.5, bad) + 4 }
+            x += put("\(n.down)/\(n.n) down", x + 2, ny + 0.5, 11, cream.withAlphaComponent(0.75)) + 16
+            // the gates: two posts and a bar, broken in red or whole in cream
+            let gcol = n.gates > 0 ? bad : cream
+            gcol.setFill()
+            UIRectFill(CGRect(x: x, y: ny - 7, width: 2.4, height: 14)); UIRectFill(CGRect(x: x + 11, y: ny - 7, width: 2.4, height: 14))
+            if n.gates > 0 {
+                UIRectFill(CGRect(x: x + 2.4, y: ny - 4, width: 3, height: 2)); UIRectFill(CGRect(x: x + 8, y: ny + 1, width: 3, height: 2))
+            } else { UIRectFill(CGRect(x: x + 2.4, y: ny - 4, width: 8.6, height: 2)); UIRectFill(CGRect(x: x + 2.4, y: ny + 2, width: 8.6, height: 2)) }
+            x += 18
+            x += put(n.gates > 0 ? "\(n.gates) broken" : "held", x, ny + 0.5, 11, n.gates > 0 ? bad : cream.withAlphaComponent(0.75)) + 16
+            // coins taken: each one a coin with a red stroke through it
+            if n.lost > 0 {
+                let shownL = min(n.lost, 6)
+                for k in 0..<shownL {
+                    let lx = x + CGFloat(k) * 9 + 4
+                    coin(lx, ny, 3.8)
+                    bad.setStroke()
+                    let cut = UIBezierPath()
+                    cut.move(to: CGPoint(x: lx - 4.5, y: ny + 4.5)); cut.addLine(to: CGPoint(x: lx + 4.5, y: ny - 4.5))
+                    cut.lineWidth = 1.5
+                    cut.stroke()
+                }
+                x += CGFloat(shownL) * 9 + 4
+                _ = put(n.lost > shownL ? "+\(n.lost - shownL) robbed" : "robbed", x, ny + 0.5, 11, bad)
+            } else { _ = put("nothing robbed", x, ny + 0.5, 11, cream.withAlphaComponent(0.75)) }
         }
     }
 }
