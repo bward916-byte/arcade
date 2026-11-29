@@ -180,8 +180,12 @@ final class PlaceMark: NSObject, MKAnnotation {
 final class TrackSpot: NSObject, MKAnnotation {
     let coordinate: CLLocationCoordinate2D
     let name: String
+    let id: UUID
+    let hasPhoto: Bool
     var title: String? { name }
     init(_ mark: TrackMark) {
+        self.id = mark.id
+        self.hasPhoto = mark.photo != nil
         self.coordinate = CLLocationCoordinate2D(latitude: mark.lat, longitude: mark.lon)
         self.name = mark.name
     }
@@ -215,6 +219,7 @@ struct CampMap: UIViewRepresentable {
     var fitTrack = false                                     // zoom the map to show the whole line
     var gauge = false                                        // keep the distance scale on the map all the time
     var marks: [TrackMark] = []                              // spots marked along the track
+    var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -348,7 +353,7 @@ struct CampMap: UIViewRepresentable {
                     ?? MKMarkerAnnotationView(annotation: spot, reuseIdentifier: "trackspot")
                 view.annotation = spot
                 view.markerTintColor = .systemPurple
-                view.glyphImage = UIImage(systemName: "mappin")
+                view.glyphImage = UIImage(systemName: spot.hasPhoto ? "camera.fill" : "mappin")
                 view.displayPriority = .required
                 view.titleVisibility = .visible
                 return view
@@ -376,6 +381,7 @@ struct CampMap: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let mark = view.annotation as? PlaceMark { parent.onPick(mark.pin) }
+            if let spot = view.annotation as? TrackSpot { parent.onMark(spot.id); mapView.deselectAnnotation(spot, animated: false) }
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {

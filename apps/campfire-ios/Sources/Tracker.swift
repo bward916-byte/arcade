@@ -11,6 +11,7 @@ struct TrackMark: Codable, Identifiable, Equatable {
     var lon: Double
     var name: String
     var t: Double
+    var photo: String? = nil     // file name of its picture, kept on this phone
 }
 
 // One recorded route, kept as a small file on this phone.
@@ -23,6 +24,7 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var marks: [TrackMark]? = nil   // spots the driver marked along the way
     var maxMph: Double? = nil
     var climb: Double? = nil        // metres climbed
+    var title: String? = nil        // the name the driver gave it
 
     static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id }
 
@@ -31,6 +33,7 @@ struct SavedRoute: Codable, Identifiable, Equatable {
         pts.compactMap { $0.count > 1 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
     }
     var name: String {
+        if let title, !title.isEmpty { return title }
         let f = DateFormatter()
         f.dateFormat = "MMM d, h:mm a"
         return f.string(from: date)
@@ -53,6 +56,11 @@ final class RouteShelf: ObservableObject {
         return url
     }()
     static let draft = folder.appendingPathComponent("draft.json")
+    static let photos: URL = {
+        let url = folder.appendingPathComponent("photos")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
 
     private static func file(_ route: SavedRoute) -> URL { folder.appendingPathComponent(route.id.uuidString + ".json") }
 
@@ -112,7 +120,7 @@ final class RouteShelf: ObservableObject {
             }
         }
         for route in routes {
-            text += "<trk><name>Track " + route.name + "</name><trkseg>\n"
+            text += "<trk><name>" + route.name.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;") + "</name><trkseg>\n"
             for p in route.pts where p.count > 3 {
                 text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
             }
@@ -134,6 +142,9 @@ final class TrackInbox: ObservableObject {
 final class GPXReader: NSObject, XMLParserDelegate {
     private var pts: [[Double]] = []
     private var tracks: [[[Double]]] = []
+    private var names: [String] = []
+    private var trackName = ""
+    private var inTrack = false
     private var cur: [Double]?
     private var text = ""
     private var marks: [TrackMark] = []
@@ -154,15 +165,19 @@ final class GPXReader: NSObject, XMLParserDelegate {
         let parser = XMLParser(data: data)
         parser.delegate = reader
         parser.parse()
-        if reader.pts.count > 1 { reader.tracks.append(reader.pts) }
+        if reader.pts.count > 1 { reader.tracks.append(reader.pts); reader.names.append("") }
+        let dated = DateFormatter()
+        dated.dateFormat = "MMM d, h:mm a"
         var routes: [SavedRoute] = []
-        for pts in reader.tracks {
+        for (n, pts) in reader.tracks.enumerated() {
             var meters = 0.0
             for i in 1..<pts.count {
                 meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
             }
             let first = pts[0][3], last = pts[pts.count - 1][3]
-            routes.append(SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts))
+            let given = n < reader.names.count ? reader.names[n] : ""
+            let title = given.isEmpty || given.hasPrefix("Track ") || dated.date(from: given) != nil ? nil : given
+            routes.append(SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts, title: title))
         }
         // Each mark goes back to the track that was being recorded at its time; otherwise to the first.
         for mark in reader.marks where !routes.isEmpty {
@@ -174,6 +189,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
         text = ""
+        if elementName == "trk" || elementName == "rte" { inTrack = true; trackName = "" }
         if elementName == "trkpt" || elementName == "rtept", let lat = Double(attributeDict["lat"] ?? ""), let lon = Double(attributeDict["lon"] ?? "") {
             cur = [lat, lon, 0, 0]
         }
@@ -193,6 +209,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
             if elementName == "wpt" { if let done = mark { marks.append(done) }; mark = nil }
             return
         }
+        if cur == nil, inTrack, elementName == "name" { trackName = value }
         guard cur != nil else { return }
         if elementName == "ele" {
             cur?[2] = Double(value) ?? 0
@@ -205,8 +222,9 @@ final class GPXReader: NSObject, XMLParserDelegate {
     }
 
     func parserDidEndTrack() {
-        if pts.count > 1 { tracks.append(pts) }
+        if pts.count > 1 { tracks.append(pts); names.append(trackName) }
         pts = []
+        inTrack = false
     }
 }
 
@@ -227,6 +245,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     private let manager = CLLocationManager()
     private var unsaved = 0
     private var routeID = UUID()
+    private var title: String?
     private var firstDate: Date?         // when a continued route was first begun
     private var joining = false          // the next point joins an earlier route, so the gap is not counted as distance
 
@@ -255,6 +274,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         paused = false
         pausedAt = nil
         routeID = route?.id ?? UUID()
+        title = route?.title
         firstDate = route?.date
         joining = route != nil
         mph = 0
@@ -264,13 +284,21 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         recording = true
         manager.requestWhenInUseAuthorization()
         manager.startUpdatingLocation()
-        UIApplication.shared.isIdleTimerDisabled = true     // keep the screen on: recording pauses when the app is not showing
+        if Site.fullTracking {
+            // Recording carries on with the phone locked or another app in front; iOS shows its blue location marker.
+            manager.allowsBackgroundLocationUpdates = true
+            manager.pausesLocationUpdatesAutomatically = false
+            manager.showsBackgroundLocationIndicator = true
+        } else {
+            UIApplication.shared.isIdleTimerDisabled = true     // keep the screen on: recording pauses when the app is not showing
+        }
     }
 
     // Ends the recording and hands back the route, or nil when it never moved.
     func stop() -> SavedRoute? {
         manager.stopUpdatingLocation()
         UIApplication.shared.isIdleTimerDisabled = false
+        if Site.fullTracking { manager.allowsBackgroundLocationUpdates = false }
         if paused, let since = pausedAt, let begin = started { started = begin.addingTimeInterval(Date().timeIntervalSince(since)) }
         recording = false
         paused = false
@@ -305,10 +333,21 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 
     // Marks where you are now: a gate, a camp, a turn worth remembering.
-    func mark(_ name: String) {
+    func mark(_ name: String, photo: UIImage? = nil) {
         guard let here = points.last ?? manager.location else { return }
         let label = name.trimmingCharacters(in: .whitespaces)
-        marks.append(TrackMark(lat: here.coordinate.latitude, lon: here.coordinate.longitude, name: label.isEmpty ? "Mark \(marks.count + 1)" : label, t: Date().timeIntervalSince1970))
+        var file: String?
+        if let photo {
+            // Shrunk to 1600 points on the long side: sharp enough to look at, small enough to keep hundreds.
+            let scale = min(1, 1600 / max(photo.size.width, photo.size.height))
+            let size = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in photo.draw(in: CGRect(origin: .zero, size: size)) }
+            let name = UUID().uuidString + ".jpg"
+            if let data = small.jpegData(compressionQuality: 0.75), (try? data.write(to: RouteShelf.photos.appendingPathComponent(name))) != nil { file = name }
+        }
+        marks.append(TrackMark(lat: here.coordinate.latitude, lon: here.coordinate.longitude, name: label.isEmpty ? (file == nil ? "Mark \(marks.count + 1)" : "Photo \(marks.count + 1)") : label, t: Date().timeIntervalSince1970, photo: file))
         writeDraft()
     }
 
@@ -316,7 +355,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         let begin = started ?? Date()
         return SavedRoute(id: routeID, date: firstDate ?? begin, meters: meters, seconds: Date().timeIntervalSince(begin),
                           pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] },
-                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb)
+                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb, title: title)
     }
 
     // Kept up to date while recording, so a route is not lost if the app is closed before Stop.
@@ -386,6 +425,10 @@ struct TrackerView: View {
     @State private var importing = false
     @State private var marking = false
     @State private var markName = ""
+    @State private var markWithCamera = false
+    @State private var viewing: TrackMark?
+    @State private var renaming = false
+    @State private var newName = ""
     @State private var unreadable = false
 
     private enum AddressPurpose { case send, setup }
@@ -403,7 +446,8 @@ struct TrackerView: View {
             ZStack(alignment: .bottom) {
                 CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
                         onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
-                        marks: recorder.recording ? recorder.marks : (shown?.marks ?? []))
+                        marks: recorder.recording ? recorder.marks : (shown?.marks ?? []),
+                        onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } })
                     .ignoresSafeArea(edges: .bottom)
                 if !recorder.recording && !shelf.routes.isEmpty { strip }
             }
@@ -427,16 +471,21 @@ struct TrackerView: View {
                     if let url { TrackInbox.shared.url = nil; take(url) }
                 }
                 .alert("That file could not be read as a GPX track.", isPresented: $unreadable) { Button("OK", role: .cancel) {} }
-                .alert("Mark this spot", isPresented: $marking) {
-                    TextField("Name, like Gate or Camp", text: $markName)
-                    Button("Save") { recorder.mark(markName) }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("It is saved with your track and shows on the map.")
+                .sheet(isPresented: $marking) {
+                    MarkSheet(startWithCamera: markWithCamera) { name, photo in recorder.mark(name, photo: photo) }
                 }
-                .sheet(isPresented: $addressing) { addressSheet }
-                .sheet(isPresented: $mailing) {
-                    MailSheet(to: typed, subject: mailSubject, files: mailFiles)
+                .sheet(item: $viewing) { mark in MarkView(mark: mark) }
+                .alert("Name this track", isPresented: $renaming) {
+                    TextField("Like Crossman Peak loop", text: $newName)
+                    Button("Save") {
+                        if var route = shown {
+                            let name = newName.trimmingCharacters(in: .whitespaces)
+                            route.title = name.isEmpty ? nil : name
+                            shelf.save(route)
+                            open(route)
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
                 }
                 .task {
                     shelf.load()
@@ -565,15 +614,16 @@ struct TrackerView: View {
                     side(recorder.paused ? "Resume" : "Pause", recorder.paused ? "play.fill" : "pause.fill") {
                         if recorder.paused { recorder.resume() } else { recorder.pause() }
                     }
-                    side("Mark spot", "mappin.and.ellipse") { markName = ""; marking = true }
-                    Button { toggleRecording() } label: {
-                        Label("Stop", systemImage: "stop.fill").font(.headline).lineLimit(1)
-                            .frame(maxWidth: .infinity).padding(.vertical, 11)
-                            .background(Color.red).foregroundColor(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
+                    side("Mark spot", "mappin.and.ellipse") { markWithCamera = false; marking = true }
+                    side("Photo", "camera.fill") { markWithCamera = true; marking = true }
                 }
+                Button { toggleRecording() } label: {
+                    Label("Stop and save", systemImage: "stop.fill").font(.headline).lineLimit(1)
+                        .frame(maxWidth: .infinity).padding(.vertical, 11)
+                        .background(Color.red).foregroundColor(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
             } else {
                 Button { toggleRecording() } label: {
                     Label(shown == nil ? "Start tracking" : "Continue this track", systemImage: "record.circle")
@@ -595,10 +645,12 @@ struct TrackerView: View {
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             } else if recorder.recording {
-                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.").font(.footnote).foregroundColor(.secondary)
+                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : (Site.fullTracking ? "Tracking. You can lock the phone or use other apps; it keeps recording until you tap Stop." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.")).font(.footnote).foregroundColor(.secondary)
             } else if let route = shown {
                 HStack(spacing: 14) {
-                    Text(route.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Button { newName = route.title ?? ""; renaming = true } label: {
+                        Label(route.name, systemImage: "pencil").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
                     Spacer(minLength: 4)
                     if shareFile != nil, MFMailComposeViewController.canSendMail() {
                         Button {
@@ -821,4 +873,87 @@ struct ActivitySheet: UIViewControllerRepresentable {
     let items: [URL]
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+// Names a spot on the track, with a photo if you want one.
+struct MarkSheet: View {
+    var startWithCamera: Bool
+    var onSave: (String, UIImage?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var image: UIImage?
+    @State private var shooting = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section { TextField("Name, like Gate or Camp", text: $name) }
+                Section {
+                    if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220) }
+                    Button(image == nil ? "Take a photo" : "Take it again") { shooting = true }
+                } footer: {
+                    Text("Saved with your track at the place you are standing now.")
+                }
+            }
+            .navigationTitle("Mark this spot")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Save") { onSave(name, image); dismiss() }.bold() }
+            }
+        }
+        .fullScreenCover(isPresented: $shooting) { CameraPicker(image: $image).ignoresSafeArea() }
+        .onAppear { if startWithCamera { shooting = true } }
+    }
+}
+
+// The camera (or the photo library where there is no camera).
+struct CameraPicker: UIViewControllerRepresentable {
+    @Binding var image: UIImage?
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = UIImagePickerController.isSourceTypeAvailable(.camera) ? .camera : .photoLibrary
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            parent.image = info[.originalImage] as? UIImage
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+// A marked spot opened from the map: its name, its photo and where it is.
+struct MarkView: View {
+    let mark: TrackMark
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let file = mark.photo, let image = UIImage(contentsOfFile: RouteShelf.photos.appendingPathComponent(file).path) {
+                        Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    Text(String(format: "%.5f, %.5f", mark.lat, mark.lon)).font(.footnote.monospacedDigit()).foregroundColor(.secondary).textSelection(.enabled)
+                }
+                .padding()
+            }
+            .navigationTitle(mark.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
 }

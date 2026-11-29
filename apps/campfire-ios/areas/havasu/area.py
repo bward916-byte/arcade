@@ -66,6 +66,8 @@ SWAPS = {
         ("CFBundleDisplayName: Campfire", "CFBundleDisplayName: Havasu"),
         ("PRODUCT_BUNDLE_IDENTIFIER: com.brianward.quartzsitecampfire", "PRODUCT_BUNDLE_IDENTIFIER: com.brianward.havasucampfire"),
         ('MARKETING_VERSION: "1.1"', 'MARKETING_VERSION: "1.0"'),
+        ("        ITSAppUsesNonExemptEncryption: false\n", "        ITSAppUsesNonExemptEncryption: false\n        UIBackgroundModes:\n          - location\n"),
+        ("when you tap Start in the Off-Road Tracker.", "when you tap Start in the Off-Road Tracker, including while the phone is locked."),
     ],
     "Sources/About.swift": [
         ("Quartzsite Campfire is a free guide, map, off-road tracker and question board for campers around Quartzsite, Arizona.",
@@ -123,6 +125,7 @@ SWAPS = {
     "Sources/Questions.swift": [('"about", "quartzsite", "good"', '"about", "quartzsite", "havasu", "good"')],
     "Sources/Scenery.swift": [(SAGUARO, PALM), (RV, BOAT)],
     "Sources/Site.swift": [
+        ("static let fullTracking = false", "static let fullTracking = true"),
         ('static let base = URL(string: "https://qcampfire.com")!', 'static let base = URL(string: "https://havasucampfire.com")!'),
         ('Category(id: "rocks", name: "Rocks and gems")', 'Category(id: "boat", name: "Boats and water toys")'),
         ('''        "plomosa": "Plomosa Road", "hijolly": "Hi Jolly", "domerock": "Dome Rock", "scaddan": "Scaddan Wash",
