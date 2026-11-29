@@ -1118,7 +1118,19 @@ final class Game {
             if let k = tg?.k, k != .bank { paying = true }
             var drawing = false
             if let k = tg?.k, k == .bank { drawing = true }
-            if blocked {
+            // a full rack, a paid-up sign or a paid caravan takes no more: keep the coin, do not drop it
+            var full = false
+            if tg == nil {
+                switch reach(p.x) {
+                case .rack, .shop, .merc: full = true
+                default: break
+                }
+            }
+            if full {
+                p.lock = true
+                snd?.empty()
+                if case .rack = reach(p.x) { hint("rackfull", again: true, "The rack is full. A free villager will take a tool from it.") }
+            } else if blocked {
                 p.lock = true
                 snd?.empty()
                 if dockWait { hint("dock0", again: true, "No boat will stop at half a town. Still to do: " + todo().joined(separator: ", ") + ".") } else { hint("cap", again: true) }

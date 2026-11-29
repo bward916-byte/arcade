@@ -2375,6 +2375,19 @@ final class Renderer {
         if cost == 0 || b.building { return }
         var mine = false
         if case .build(let rb) = g.reach(g.player.x), rb === b { mine = true }
+        // a gate that can be mended, and the treasury, take coins too: show the one place the coin goes
+        if mine, g.scene == nil, let tg = g.target(g.player.x), tg.k == .mend || tg.k == .bank {
+            let sx = b.mid - cam, sy = GY - b.tall - 9
+            c.circ(sx, sy, 2.3, rgba(28, 19, 12, 0.75)); c.circ(sx, sy, 1.7, rgba(242, 193, 78, 0.22 + 0.16 * (0.5 + 0.5 * sin(NOW * 5))))
+            if tg.k == .mend {
+                // a small hammer beside it
+                c.seg(sx + 4.4, sy + 2.4, sx + 7.4, sy - 1.6, 0.6, Col(0x6a4a2a)); c.R(sx + 5.8, sy - 3.2, 3.4, 1.6, Col(0xc8c8c8))
+            } else {
+                // a small chest beside it
+                c.RR(sx + 4.2, sy - 2, 5, 4, 0.8, Col(0x8a5a32)); c.R(sx + 4.2, sy - 0.4, 5, 0.5, GOLD); c.R(sx + 6.3, sy - 0.8, 0.8, 1.2, GOLD)
+            }
+            return
+        }
         if !mine && b.paid + b.incoming == 0 { return }
         if g.scene != nil { return }
         // above 24 coins each slot stands for a share of the price, so the grid never climbs into the sky
