@@ -870,6 +870,11 @@ final class Game {
     var front = 0                // the farthest town reached: every town up to it can be ridden back to
     var kept: [Int: SaveData] = [:]   // each town left behind, as it stood when you rode out
     private var visiting = false
+    var viewZ = 1.0              // below 1 the picture is drawn smaller and more country comes into view: the look out at a raid
+    var scoutT = -1.0            // seconds into that look, or -1
+    var scoutWait = -1.0         // seconds until it starts, once the first raider of the night is out
+    var scoutSide = 1.0, scoutX = 0.0, scoutDay = -1
+    var holdScout = false        // test stills only: hold the look at its widest
     var raidPic = 0.0            // seconds left of the framed picture of riders on the hill, shown as the first raid of a town gathers
     var holdPic = false          // test stills only: keep that picture up
     var holdHint = false        // the town's name is burning over the street: messages wait their turn
@@ -883,6 +888,7 @@ final class Game {
     func reset() {
         state = .title
         front = 0; kept = [:]      // a new game starts the line over: nothing reached, nothing kept
+        viewZ = 1; scoutT = -1; scoutWait = -1; scoutDay = -1
         town = 0; day = 1; day0 = 0; t = 0.6; clock = 0
         over = false
         carN = 0
@@ -1451,6 +1457,7 @@ final class Game {
         updInfo()
         let want = clampD(px + pdir * 26 - W / 2, WEST, WORLD - W)
         cam += (want - cam) * min(1, dt * 4)
+        updScout(dt, want)
         let mode = !bandits.isEmpty ? 3 : (dark() > 0.6 ? 2 : (t > 0.6 ? 1 : 0))
         sfx?.town = town
         let playing = saloon.level > 0 && !saloon.building
@@ -2311,6 +2318,32 @@ final class Game {
         onSave?()
     }
 
+    /// The look out at a raid: the picture pulls back and slides out toward the raiders, holds on them, then comes home to the rider.
+    private func updScout(_ dt: Double, _ home0: Double) {
+        if scoutWait >= 0 {
+            scoutWait -= dt
+            if scoutWait < 0 {
+                if bandits.contains(where: { $0.side == scoutSide }) && duel == nil && !rallyOn {
+                    scoutT = 0
+                    hint("scout", "Raiders, from the \(scoutSide < 0 ? "west" : "east").", again: true)
+                }
+            }
+        }
+        if scoutT < 0 { viewZ = 1; return }
+        scoutT += dt
+        if holdScout { scoutT = min(scoutT, 1.6) }
+        let e = smooth(0, 0.9, scoutT) * (1 - smooth(3.0, 3.9, scoutT))
+        viewZ = 1 - 0.42 * e
+        let wv = W / viewZ
+        // where they are now: the middle of the pack on that side
+        let pack = bandits.filter { $0.side == scoutSide }
+        if !pack.isEmpty { scoutX = pack.reduce(0) { $0 + $1.x } / Double(pack.count) }
+        let home = home0 + W / 2 - wv / 2
+        let there = scoutSide > 0 ? scoutX + 90 - wv : scoutX - 90
+        cam = home + (there - home) * e
+        if scoutT >= 3.9 || pack.isEmpty { scoutT = -1; viewZ = 1; cam = home0 }
+    }
+
     private func updRaid(_ dt: Double) {
         var i = 0
         while i < raid.count {
@@ -2318,12 +2351,15 @@ final class Game {
                 let r = raid[i]
                 var x = r.side < 0 ? 600 - rnd(0, 120) : EX(2300) + rnd(0, 120)
                 // never out of thin air: if you are out there watching, they come in from past the edge of the view
-                if x > cam - 30 && x < cam + W + 30 { x = r.side < 0 ? cam - 30 - rnd(0, 60) : cam + W + 30 + rnd(0, 60) }
+                let vw = W / viewZ
+                if x > cam - 30 && x < cam + vw + 30 { x = r.side < 0 ? cam - 30 - rnd(0, 60) : cam + vw + 30 + rnd(0, 60) }
                 let bn = Bandit(x: x, rider: r.rider, side: r.side, hp: (r.boss ? 12 : (r.rider ? 3 : 2)) + r.hp)
                 bn.boss = r.boss
                 bn.torch = !r.boss && chance(0.4)
                 bn.rustle = !r.boss && chance(0.4)
                 bandits.append(bn)
+                // the first of the night out of the dark: in a moment, a look out at where they are coming from
+                if scoutDay != day && !r.boss { scoutDay = day; scoutWait = 2.2; scoutSide = r.side; scoutX = x }
                 raid.remove(at: i)
             } else { i += 1 }
         }

@@ -7,15 +7,18 @@ final class Renderer {
     let c: Canvas
     init(game: Game, canvas: Canvas) { g = game; c = canvas }
 
-    private var W: Double { return g.W }
-    private var H: Double { return g.H }
-    private var gy: Double { return g.GY }
+    /// Below 1, the whole scene is laid out for a wider, taller picture and drawn smaller: the look out at a raid.
+    private var vz: Double { return g.state == .play && g.cut.isEmpty && g.tripT < 0 && g.gallery == nil ? g.viewZ : 1 }
+    private var W: Double { return g.W / vz }
+    private var H: Double { return g.H / vz }
+    private var gy: Double { return g.GY + (g.H / vz - g.H) }
 
     func draw() {
         if let gl = g.gallery { galleryBooth(gl); return }
         let dk = g.dark()
         let dusk = smooth(0.56, 0.70, g.t) * (1 - smooth(0.74, 0.84, g.t)) + (g.t < 0.08 ? 1 - g.t / 0.08 : 0) * 0.6
         c.save()
+        if vz != 1 { c.scale(vz, vz) }
         if g.shake > 0 { c.translate(rnd(-1, 1) * g.shake * 2, rnd(-1, 1) * g.shake * 1.5) }
         if g.zoom != 1 { c.translate(W * 0.45, gy * 0.88); c.scale(g.zoom, g.zoom); c.translate(-W * 0.45, -gy * 0.88) }
         sky(dk, dusk)
@@ -151,7 +154,7 @@ final class Renderer {
         c.save()
         c.alpha(a)
         let pw = 150.0, ph = 58.0
-        let x = ((W - pw) / 2).rounded(), y = 48.0
+        let x = ((g.W - pw) / 2).rounded(), y = 48.0
         let fy = y + ph - 10
         let ink = Col(0x1c130c)
         c.R(x - 3, y - 3, pw + 6, ph + 17, ink); c.R(x - 2, y - 2, pw + 4, ph + 4, Col(0xc9a14a)); c.R(x - 1, y - 1, pw + 2, ph + 2, ink)
@@ -190,7 +193,7 @@ final class Renderer {
         c.poly(Col(0x0a0a1c), [x, y + ph, x, fy + 4, x + 40, fy + 7, x + 96, fy + 3, x + pw, fy + 6, x + pw, y + ph])
         for i in 0..<9 { let n = Double(i); let bx = x + 8 + n * 17 + hashN(n * 9.1) * 6; c.seg(bx, fy + 6, bx - 1.2, fy + 3, 0.5, Col(0x1c1c34)); c.seg(bx, fy + 6, bx + 1.4, fy + 2.6, 0.5, Col(0x1c1c34)) }
         c.restore()
-        c.text("They always come after dark.", W / 2, y + ph + 9.4, 5.6, Col(0xf4e6c0))
+        c.text("They always come after dark.", g.W / 2, y + ph + 9.4, 5.6, Col(0xf4e6c0))
         c.restore()
     }
 
