@@ -1,0 +1,20 @@
+run 107  commit 1104204f90ade8fec56aafabc499d614f414f1b5
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-11-29 07:22:17.156  INFO: [ContentDelivery.Uploader.9FEC28340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: aed33745-3544-4a3a-b062-c9fb42f2a5d7
+Transferred 1982990 bytes in 0.018 seconds (111.5MB/s, 891.985Mbps)
+==========================================
+2026-11-29 07:22:17.158  WARN: [altool.9FEC28340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/DustfallIII.ipa'.
