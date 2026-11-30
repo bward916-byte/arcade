@@ -93,7 +93,7 @@ final class GuideStore: ObservableObject {
     @Published var failed = false
 
     private var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("guide.json")
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Region.current.file("guide") + ".json")
     }
 
     func load() async {
@@ -101,7 +101,7 @@ final class GuideStore: ObservableObject {
             data = old
         }
         // First launch with no signal: use the copy of the guide that ships inside the app.
-        if data == nil, let url = Bundle.main.url(forResource: "guide", withExtension: "json"),
+        if data == nil, let url = Bundle.main.url(forResource: Region.current.file("guide"), withExtension: "json"),
            let packed = try? Data(contentsOf: url), let old = try? JSONDecoder().decode(GuideData.self, from: packed) {
             data = old
         }
@@ -124,11 +124,7 @@ struct GuideView: View {
     private let icons = ["start": "flag", "areamap": "map", "camping": "tent", "wash": "water.waves", "services": "wrench.and.screwdriver", "rocks": "diamond", "mines": "hammer", "photos": "photo.on.rectangle", "trips": "car", "nature": "leaf", "nomad": "bus", "town": "building.2"]
     @State private var search = ""
 
-    private let sections: [Category] = [
-        Category(id: "start", name: "Start here"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
-        Category(id: "services", name: "Services"), Category(id: "rocks", name: "Rockhounding"),
-        Category(id: "mines", name: "Gold and ghost camps"), Category(id: "trips", name: "Trips and trails"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Town")
-    ]
+    private var sections: [Category] { Region.current.sections }
 
     // The lists to show: one section, or every card that matches the search.
     private var lists: [GuideList] {
@@ -150,7 +146,12 @@ struct GuideView: View {
             List {
                 if search.isEmpty {
                     Section {
-                        DesertBanner(title: "Quartzsite Guide", subtitle: "Camping, services, rocks and day trips")
+                        RegionPicker()
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    Section {
+                        DesertBanner(title: Region.current.guideTitle, subtitle: Region.current.guideSubtitle)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -295,7 +296,7 @@ struct ShowsView: View {
                     CalendarSection(shows: (guide.data?.shows ?? []) + (guide.data?.calendar ?? []))
                 } else if let shows = guide.data?.shows {
                     Section {
-                        DesertBanner(title: "Show season", subtitle: "Gem, rock and RV shows all winter", scene: "bigtop")
+                        DesertBanner(title: "Show season", subtitle: Region.current.showsSubtitle, scene: "bigtop")
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

@@ -68,7 +68,7 @@ struct GPSCard: View {
 
     private func message(_ p: CLLocation) -> String {
         let where_ = near(p)
-        return "My location: " + numbers(p) + " (GPS, within about \(feet(p)) feet)." + (where_.isEmpty ? "" : " " + where_ + ", near Quartzsite, Arizona.")
+        return "My location: " + numbers(p) + " (GPS, within about \(feet(p)) feet)." + (where_.isEmpty ? "" : " " + where_ + ", near \(Region.current.city).")
             + " Map: https://maps.apple.com/?ll=" + String(format: "%.5f,%.5f", p.coordinate.latitude, p.coordinate.longitude)
     }
 

@@ -50,7 +50,7 @@ struct AboutView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Quartzsite Campfire is a free guide, map, off-road tracker and question board for campers around Quartzsite, Arizona. It is run by one person. There are no accounts and no passwords.")
+                    Text("\(Region.current.about)")
                 }
                 Section("Rules for posting") {
                     Text("Be kind. No harassment, hate, sexual content, scams or illegal items.")

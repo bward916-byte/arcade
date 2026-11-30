@@ -4,14 +4,14 @@ import MapKit
 // A base map kept on the phone for when there is no signal: USGS topographic tiles (public domain) for the area around town.
 @MainActor
 final class OfflineMap: ObservableObject {
-    static let centre = (lat: 33.66, lon: -114.23)
+    static var centre: (lat: Double, lon: Double) { (Region.current.centre.latitude, Region.current.centre.longitude) }
     static let reach = 0.45              // degrees each way: about a 60-mile square
     static let zooms = 8...14            // out to trail level
 
     @Published var done = 0
     @Published var total = 0
     @Published var running = false
-    @Published var saved = UserDefaults.standard.bool(forKey: "offlineMapSaved")
+    @Published var saved = UserDefaults.standard.bool(forKey: "offlineMapSaved-" + Region.current.id)
     private var stop = false
 
     nonisolated static let folder: URL = {
@@ -69,7 +69,7 @@ final class OfflineMap: ObservableObject {
         }
         let left = all.filter { !FileManager.default.fileExists(atPath: OfflineMap.file($0.0, $0.1, $0.2).path) }.count
         saved = left * 50 < all.count          // a few tiles can fail on a weak connection; 98 percent counts as saved
-        UserDefaults.standard.set(saved, forKey: "offlineMapSaved")
+        UserDefaults.standard.set(saved, forKey: "offlineMapSaved-" + Region.current.id)
         running = false
     }
 
@@ -81,7 +81,7 @@ final class OfflineMap: ObservableObject {
         try? FileManager.default.createDirectory(at: OfflineMap.folder, withIntermediateDirectories: true)
         saved = false
         done = 0
-        UserDefaults.standard.set(false, forKey: "offlineMapSaved")
+        for region in Region.all { UserDefaults.standard.set(false, forKey: "offlineMapSaved-" + region.id) }
     }
 }
 

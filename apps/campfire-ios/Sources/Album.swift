@@ -142,7 +142,7 @@ struct AlbumSection: View {
             }
             if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
         } header: {
-            Text("Quartzsite Now")
+            Text(Region.current.photosName)
         } footer: {
             Text("What it looks like out here right now: the crowds, the lines, the weather, the sunsets. Every picture shows the day it was posted. No account needed.")
         }
@@ -266,10 +266,10 @@ struct AddPhotoView: View {
                     }
                 }
                 Section {
-                    TextField("Caption: Sunset from Dome Rock", text: $caption)
+                    TextField(Region.current.captionHint, text: $caption)
                     TextField("Your name (optional)", text: $name)
                 } footer: {
-                    Text("Photos and videos taken around Quartzsite, please. Videos can be up to 30 seconds. Each one is checked before others see it.")
+                    Text("Photos and videos taken around \(Region.current.around), please. Videos can be up to 30 seconds. Each one is checked before others see it.")
                 }
                 if !problem.isEmpty { Section { Text(problem).foregroundColor(.red) } }
                 Section {

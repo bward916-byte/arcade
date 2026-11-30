@@ -23,28 +23,20 @@ enum CampWords {
 
 struct CompareView: View {
     @Environment(\.dismiss) private var dismiss
-    private let rows: [(String, String, String)] = [
-        ("Cost", "Free", "$40 for 14 days, or $180 for the season"),
-        ("How long", "14 days in any 28", "All season, Sept 15 to April 15"),
-        ("Dump station", "No", "Yes, at La Posa South"),
-        ("Water fill", "No", "Yes"),
-        ("Trash", "No, carry it out", "Yes, dumpsters"),
-        ("Restrooms", "No", "Yes"),
-        ("Checking in", "A free date card from the camp host", "Buy the permit at the entrance. After hours, find a spot and register in the morning"),
-        ("Where", "Plomosa Road, Hi Jolly, Dome Rock, Scaddan Wash, Road Runner", "La Posa North, South, West and Tyson Wash")]
+    private var rows: [(String, String, String)] { Region.current.compareRows }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("Both are on BLM land, the public land run by the Bureau of Land Management. The difference is what you get.")
+                    Text(Region.current.compareIntro)
                 }
                 ForEach(rows, id: \.0) { row in
                     Section(row.0) {
                         HStack(alignment: .top, spacing: 12) {
                             side("Free 14-day areas", row.1, Theme.accent)
                             Divider()
-                            side("La Posa permit area", row.2, Theme.primary)
+                            side(Region.current.compareSide, row.2, Theme.primary)
                         }
                     }
                 }
@@ -56,10 +48,10 @@ struct CompareView: View {
                         Label("Am I on BLM land?", systemImage: "location.fill").font(.headline)
                     }
                 } footer: {
-                    Text("Prices and rules are the BLM's and can change. Away from these areas, most BLM land also allows free camping for 14 days unless it is posted closed.")
+                    Text(Region.current.compareNote)
                 }
             }
-            .navigationTitle("Free camping or the permit area?")
+            .navigationTitle(Region.current.compareTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
         }
@@ -78,7 +70,7 @@ struct CompareView: View {
 struct TermsLine: View {
     var verb = "posting"
     var body: some View {
-        Text("By \(verb) you agree to the [terms of use](https://qcampfire.com/terms): be kind, nothing objectionable. Posts are checked, and anyone can report one.")
+        Text(.init("By \(verb) you agree to the [terms of use](\(Region.current.base.absoluteString)/terms): be kind, nothing objectionable. Posts are checked, and anyone can report one."))
             .font(.footnote).foregroundColor(.secondary)
     }
 }

@@ -74,6 +74,17 @@ struct DesertBanner: View {
         saguaro(ctx, CGPoint(x: w * 0.30, y: h * 0.82), 26, dark)
         saguaro(ctx, CGPoint(x: w * 0.92, y: h * 0.86), 46, dark)
 
+        if Region.current.lake {
+        // The lake, with a sailboat on it.
+        ctx.fill(Path(CGRect(x: 0, y: h * 0.72, width: w, height: h * 0.09)), with: .color(Color(red: 0.23, green: 0.45, blue: 0.66)))
+        let boat = CGPoint(x: w * 0.62, y: h * 0.755)
+        var hull = Path()
+        hull.move(to: CGPoint(x: boat.x - 16, y: boat.y)); hull.addLine(to: CGPoint(x: boat.x + 16, y: boat.y))
+        hull.addLine(to: CGPoint(x: boat.x + 11, y: boat.y + 6)); hull.addLine(to: CGPoint(x: boat.x - 11, y: boat.y + 6)); hull.closeSubpath()
+        ctx.fill(hull, with: .color(Color(red: 0.96, green: 0.95, blue: 0.92)))
+        ctx.fill(triangle(CGPoint(x: boat.x + 1, y: boat.y - 26), CGPoint(x: boat.x + 14, y: boat.y - 2), CGPoint(x: boat.x + 1, y: boat.y - 2)), with: .color(.white))
+        ctx.fill(triangle(CGPoint(x: boat.x - 1, y: boat.y - 20), CGPoint(x: boat.x - 11, y: boat.y - 2), CGPoint(x: boat.x - 1, y: boat.y - 2)), with: .color(Color(red: 0.95, green: 0.79, blue: 0.30)))
+        } else {
         // The RV.
         let rv = CGRect(x: w * 0.52, y: h * 0.66, width: 62, height: 24)
         ctx.fill(Path(roundedRect: rv, cornerRadius: 5), with: .color(dark))
@@ -81,6 +92,7 @@ struct DesertBanner: View {
         ctx.fill(Path(roundedRect: CGRect(x: rv.minX + 28, y: rv.minY + 5, width: 14, height: 8), cornerRadius: 2), with: .color(Color(red: 1, green: 0.85, blue: 0.5).opacity(0.7)))
         for dx in [14.0, 48.0] {
             ctx.fill(Path(ellipseIn: CGRect(x: rv.minX + dx - 5, y: rv.maxY - 4, width: 10, height: 10)), with: .color(dark))
+        }
         }
 
         // The campfire: a glow, two logs and three flames that move.
@@ -313,6 +325,10 @@ struct DesertBanner: View {
     }
 
     static func saguaro(_ ctx: GraphicsContext, _ base: CGPoint, _ tall: Double, _ color: Color) {
+        if Region.current.palms { palm(ctx, base, tall, color) } else { cactus(ctx, base, tall, color) }
+    }
+
+    static func cactus(_ ctx: GraphicsContext, _ base: CGPoint, _ tall: Double, _ color: Color) {
         var p = Path()
         p.move(to: base); p.addLine(to: CGPoint(x: base.x, y: base.y - tall))
         p.move(to: CGPoint(x: base.x, y: base.y - tall * 0.45)); p.addLine(to: CGPoint(x: base.x - tall * 0.22, y: base.y - tall * 0.45))
@@ -320,6 +336,21 @@ struct DesertBanner: View {
         p.move(to: CGPoint(x: base.x, y: base.y - tall * 0.60)); p.addLine(to: CGPoint(x: base.x + tall * 0.22, y: base.y - tall * 0.60))
         p.addLine(to: CGPoint(x: base.x + tall * 0.22, y: base.y - tall * 0.85))
         ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: max(4, tall * 0.16), lineCap: .round, lineJoin: .round))
+    }
+
+    static func palm(_ ctx: GraphicsContext, _ base: CGPoint, _ tall: Double, _ color: Color) {
+        // Havasu has palms along the channel, not saguaros.
+        let top = CGPoint(x: base.x + tall * 0.06, y: base.y - tall)
+        var trunk = Path()
+        trunk.move(to: base); trunk.addQuadCurve(to: top, control: CGPoint(x: base.x - tall * 0.05, y: base.y - tall * 0.5))
+        ctx.stroke(trunk, with: .color(color), style: StrokeStyle(lineWidth: max(3, tall * 0.09), lineCap: .round))
+        var fronds = Path()
+        for j in 0..<7 {
+            let an = Double.pi * (1.05 + Double(j) * 0.15), l = tall * 0.42
+            fronds.move(to: top)
+            fronds.addQuadCurve(to: CGPoint(x: top.x + cos(an) * l, y: top.y + sin(an) * l * 0.25 + l * 0.3), control: CGPoint(x: top.x + cos(an) * l * 0.6, y: top.y + sin(an) * l * 0.9))
+        }
+        ctx.stroke(fronds, with: .color(color), style: StrokeStyle(lineWidth: max(2, tall * 0.06), lineCap: .round))
     }
 }
 

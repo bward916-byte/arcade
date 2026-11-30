@@ -28,7 +28,7 @@ final class TrackAccount: ObservableObject {
     }
 
     private func call(_ method: String, _ path: String, body: Data? = nil, type: String = "application/json") async -> (Data, Int)? {
-        var request = URLRequest(url: Site.base.appendingPathComponent(path))
+        var request = URLRequest(url: Site.accountBase.appendingPathComponent(path))
         request.httpMethod = method
         request.timeoutInterval = 60
         if !key.isEmpty { request.setValue(key, forHTTPHeaderField: "X-Track-Key") }
@@ -180,7 +180,7 @@ struct TrackAccountSection: View {
                 Button { Task { await account.sync(shelf) } } label: {
                     HStack { Text("Sync now"); Spacer(); if account.busy { ProgressView() } else { Text(account.note).font(.footnote).foregroundColor(.secondary) } }
                 }
-                Link("See your tracks on the website", destination: Site.base.appendingPathComponent("tracks"))
+                Link("See your tracks on the website", destination: Site.accountBase.appendingPathComponent("tracks"))
                 Button("Sign out on this phone") { Task { await account.signOut() } }
                 Button("Delete my account", role: .destructive) { confirming = true }
             } else if waiting {

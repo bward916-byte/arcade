@@ -63,7 +63,7 @@ final class TrailStore: ObservableObject {
     @Published var status = ""          // what is happening now, for the panel on the tracker
 
     private var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("trails.json")
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Region.current.file("trails") + ".json")
     }
 
     // The copy saved on the phone is used for a week before a fresh one is fetched. Reading and unpacking happen off the main thread, so the screen never freezes.
@@ -236,8 +236,8 @@ struct CampMap: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
-        map.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 33.655, longitude: -114.215),
-                                        span: MKCoordinateSpan(latitudeDelta: 0.28, longitudeDelta: 0.28))
+        map.region = MKCoordinateRegion(center: Region.current.centre,
+                                        span: MKCoordinateSpan(latitudeDelta: Region.current.span, longitudeDelta: Region.current.span))
         map.showsScale = !gauge
         map.showsCompass = true
         if gauge {

@@ -34,8 +34,9 @@ struct SiteError: LocalizedError {
 
 // Everything the app asks the website for.
 enum Site {
-    static let base = URL(string: "https://qcampfire.com")!
-    static let fullTracking = false      // true where the tracker keeps recording with the phone locked
+    static var base: URL { Region.current.base }
+    static let accountBase = URL(string: "https://qcampfire.com")!     // track accounts live in one place for every town
+    static let fullTracking = true      // true where the tracker keeps recording with the phone locked
 
     static let cats: [Category] = [
         Category(id: "rv", name: "RV parts and solar"), Category(id: "camp", name: "Camping gear"),
@@ -43,11 +44,7 @@ enum Site {
         Category(id: "tools", name: "Tools"), Category(id: "home", name: "Household"),
         Category(id: "free", name: "Free"), Category(id: "wanted", name: "Wanted"), Category(id: "services", name: "Services")
     ]
-    static let areas: [String: String] = [
-        "plomosa": "Plomosa Road", "hijolly": "Hi Jolly", "domerock": "Dome Rock", "scaddan": "Scaddan Wash",
-        "lpnorth": "La Posa North", "lpwest": "La Posa West", "lptyson": "La Posa Tyson Wash", "lpsouth": "La Posa South",
-        "roadrunner": "Road Runner", "town": "In town", "other": "Somewhere else"
-    ]
+    static var areas: [String: String] { Region.current.areas }
 
     static func catName(_ id: String) -> String {
         cats.first(where: { $0.id == id })?.name ?? "Other"

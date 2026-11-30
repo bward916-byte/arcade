@@ -12,14 +12,15 @@ struct LandLayer: Identifiable {
     let dashed: Bool
 }
 
-let landLayers: [LandLayer] = [
+var landLayers: [LandLayer] { [
     LandLayer(id: "blm", name: "BLM land", color: UIColor(red: 181 / 255, green: 137 / 255, blue: 0, alpha: 1), fill: 0.26, dashed: false),
     LandLayer(id: "free", name: "Free 14-day camping areas", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), fill: 0.18, dashed: false),
-    LandLayer(id: "ltva", name: "La Posa long-term area (permit)", color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), fill: 0.2, dashed: false),
+    LandLayer(id: "ltva", name: Region.current.ltvaLayer, color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), fill: 0.2, dashed: false),
     LandLayer(id: "crit", name: "CRIT reservation", color: UIColor(red: 156 / 255, green: 54 / 255, blue: 181 / 255, alpha: 1), fill: 0.14, dashed: true),
-    LandLayer(id: "town", name: "Quartzsite town limits", color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true),
-    LandLayer(id: "refuge", name: "Wildlife refuges (Kofa)", color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false),
-    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true)]
+    LandLayer(id: "town", name: Region.current.townLayer, color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true),
+    LandLayer(id: "refuge", name: Region.current.refugeLayer, color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false),
+    LandLayer(id: "mil", name: "Military land, no entry", color: UIColor(red: 185 / 255, green: 28 / 255, blue: 28 / 255, alpha: 1), fill: 0.14, dashed: true),
+    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true)].filter { $0.id != "mil" || Region.current.id == "yuma" } }
 
 // The answer to "Am I on BLM land?"
 struct LandAnswer: Equatable {
@@ -33,7 +34,7 @@ final class LandStore: ObservableObject {
     private var shapes: [(id: String, name: String, rings: [[CLLocationCoordinate2D]])] = []
 
     private var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("bounds.json")
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Region.current.file("bounds") + ".json")
     }
 
     typealias Shape = (id: String, name: String, rings: [[CLLocationCoordinate2D]])
@@ -44,7 +45,7 @@ final class LandStore: ObservableObject {
     func load() async {
         if overlays.isEmpty {
             let file = cacheFile
-            let packed = Bundle.main.url(forResource: "bounds", withExtension: "json")
+            let packed = Bundle.main.url(forResource: Region.current.file("bounds"), withExtension: "json")
             let saved = await Task.detached { (try? Data(contentsOf: file)) ?? packed.flatMap { try? Data(contentsOf: $0) } }.value
             if let saved, let built = await Task.detached(priority: .userInitiated, operation: { LandStore.parse(saved) }).value {
                 overlays = built.0
@@ -142,13 +143,13 @@ final class LandStore: ObservableObject {
         let y = at.latitude, x = at.longitude, a = areas(y, x)
         let near = accuracy > 60 ? " Your phone is only sure of your position to about \(Int((accuracy * 3.28 / 10).rounded()) * 10) feet." : ""
         func named(_ key: String, _ fallback: String) -> String { let n = a[key] ?? ""; return n.isEmpty ? fallback : n }
-        if a["ltva"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are in the \(named("ltva", "La Posa")) long-term area, on BLM land. A permit is needed to camp here." + near) }
+        if a["ltva"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are in the \(named("ltva", "permit")) " + Region.current.ltvaAnswer + near) }
         if a["free"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land, in the \(named("free", "free")) 14-day camping area. Camping is free for up to 14 days in any 28." + near) }
         if a["blm"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land. Camping is generally allowed for up to 14 days unless the area is posted closed." + near) }
         if a["crit"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is the Colorado River Indian Tribes reservation; tribal rules and permits apply." + near) }
         if a["refuge"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is a national wildlife refuge, with its own rules." + near) }
-        if a["town"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. You are inside Quartzsite town limits." + near) }
-        if y < 33.2 || y > 34.25 || x < -114.75 || x > -113.85 { return LandAnswer(onBLM: nil, words: "You are outside the area this map covers, so it cannot say whose land you are on.") }
+        if a["town"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. \(Region.current.townAnswer)" + near) }
+        if y < Region.current.box.south || y > Region.current.box.north || x < Region.current.box.west || x > Region.current.box.east { return LandAnswer(onBLM: nil, words: "You are outside the area this map covers, so it cannot say whose land you are on.") }
         return LandAnswer(onBLM: false, words: "No. You are not on BLM land, as far as this map knows. It is likely private or state land. The map covers the Arizona side only." + near)
     }
 }

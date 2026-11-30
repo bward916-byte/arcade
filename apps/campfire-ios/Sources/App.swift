@@ -1,22 +1,40 @@
 import SwiftUI
 
-// Quartzsite Campfire for iPhone: ads, guide, shows, alerts and map, all read from the live site.
+// Campfire for iPhone, for Quartzsite, Yuma and Lake Havasu: ads, guide, shows, alerts and map, all read from the live site.
 @main
 struct CampfireApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .tint(Theme.primary)
+            Rooted()
         }
     }
 }
 
-// The site's colors.
+// Every screen is rebuilt when the town changes, so each one loads that town's guide, map and colours.
+struct Rooted: View {
+    @AppStorage("region") private var region = "quartzsite"
+    var body: some View {
+        RootView().id(region).tint(Theme.primary)
+    }
+}
+
+// Quartzsite, Yuma or Lake Havasu: sits at the top of the Guide.
+struct RegionPicker: View {
+    @AppStorage("region") private var region = "quartzsite"
+    var body: some View {
+        Picker("Town", selection: $region) {
+            ForEach(Region.all) { Text($0.name).tag($0.id) }
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+// The current town's colors.
 enum Theme {
-    static let primary = Color(red: 10 / 255, green: 111 / 255, blue: 105 / 255)
-    static let accent = Color(red: 194 / 255, green: 67 / 255, blue: 26 / 255)
-    static let soft = Color(red: 222 / 255, green: 238 / 255, blue: 234 / 255)
-    static let page = Color(red: 236 / 255, green: 232 / 255, blue: 225 / 255)
+    static var primary: Color { Region.current.primary }
+    static var accent: Color { Region.current.accent }
+    static var soft: Color { Region.current.soft }
+    static var page: Color { Region.current.page }
     static let card = Color(red: 254 / 255, green: 252 / 255, blue: 247 / 255)
 }
 

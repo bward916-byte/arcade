@@ -82,7 +82,7 @@ struct QuestionsView: View {
 
     // Guide entries that share words with what is being typed.
     private var matches: [GuideCard] {
-        let skip: Set<String> = ["where", "what", "when", "does", "anyone", "know", "there", "have", "with", "that", "this", "from", "about", "quartzsite", "good", "best", "need", "find", "near", "area", "town", "place", "can", "the", "and", "for", "are", "any", "you", "get", "buy", "how", "who"]
+        let skip: Set<String> = ["where", "what", "when", "does", "anyone", "know", "there", "have", "with", "that", "this", "from", "about", "quartzsite", "havasu", "yuma", "good", "best", "need", "find", "near", "area", "town", "place", "can", "the", "and", "for", "are", "any", "you", "get", "buy", "how", "who"]
         let words = asking.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count >= 3 && !skip.contains($0) }
         guard !words.isEmpty, let data = guide.data else { return [] }
         var scored: [(Int, GuideCard)] = []

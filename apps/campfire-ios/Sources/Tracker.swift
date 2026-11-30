@@ -231,6 +231,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
 
 // Records where the phone goes while the app is open, for the Off-Road Tracker tab. The points stay on this phone.
 final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate {
+    static let shared = TrackRecorder()      // one recorder for the whole app, so switching towns never drops a track
     @Published var points: [CLLocation] = []
     @Published var recording = false
     @Published var denied = false
@@ -404,7 +405,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
 
 // The Off-Road Tracker tab: the map with BLM land and the known routes, your own line drawn as you go, and your saved routes.
 struct TrackerView: View {
-    @StateObject private var recorder = TrackRecorder()
+    @ObservedObject private var recorder = TrackRecorder.shared
     @StateObject private var shelf = RouteShelf()
     @StateObject private var account = TrackAccount()
     @StateObject private var offline = OfflineMap()

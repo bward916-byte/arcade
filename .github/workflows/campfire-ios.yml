@@ -32,8 +32,11 @@ jobs:
       # if the site does not answer, the copy already in the repo is used.
       - name: Refresh the guide packed inside the app
         run: |
-          if curl -fsS --max-time 30 https://qcampfire.com/api/guide -o /tmp/guide.json && grep -q '"lists"' /tmp/guide.json; then cp /tmp/guide.json Resources/guide.json; fi
-          ls -l Resources/guide.json
+          for pair in "qcampfire.com guide" "foothillscampfire.com guide-yuma" "havasucampfire.com guide-havasu"; do
+            set -- $pair
+            if curl -fsS --max-time 30 "https://$1/api/guide" -o /tmp/guide.json && grep -q '"lists"' /tmp/guide.json; then cp /tmp/guide.json "Resources/$2.json"; fi
+          done
+          ls -l Resources
 
       - name: Make the Xcode project
         run: |
@@ -75,14 +78,19 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in guide camping photos areamap shows calendar alerts map tracker; do
+          for shot in guide camping photos areamap shows calendar alerts map tracker yuma havasu havasutracker; do
             xcrun simctl terminate "$UDID" com.brianward.quartzsitecampfire 2>/dev/null || true
             if [ "$shot" = list ]; then
               xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire
             else
-              xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire "-demo-$shot"
+              case "$shot" in
+                yuma) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire -demo-guide -region yuma ;;
+                havasu) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire -demo-guide -region havasu ;;
+                havasutracker) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire -demo-tracker -region havasu ;;
+                *) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire "-demo-$shot" ;;
+              esac
             fi
-            if [ "$shot" = tracker ]; then sleep 40; else sleep 12; fi
+            if [ "$shot" = tracker ] || [ "$shot" = havasutracker ]; then sleep 40; else sleep 12; fi
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
           done
 
