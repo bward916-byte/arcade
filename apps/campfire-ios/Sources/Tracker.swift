@@ -470,7 +470,7 @@ struct TrackerView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
-                        Button { listing = true } label: { Text("My tracks").font(.subheadline.weight(.semibold)) }
+                        Button { listing = true } label: { Label(shelf.routes.isEmpty ? "My tracks" : "My tracks (\(shelf.routes.count))", systemImage: "list.bullet").labelStyle(.titleAndIcon).font(.subheadline.weight(.semibold)) }
                     }
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         if Site.fullTracking {
@@ -797,8 +797,9 @@ struct TrackerView: View {
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             } else {
-                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : (Site.fullTracking ? "Tracking. You can lock the phone or use other apps; it keeps recording until you tap Stop." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app."))
-                    .font(.footnote).foregroundColor(.secondary)
+                if recorder.paused {
+                    Text("Paused. The clock and the miles wait until you tap Resume.").font(.footnote).foregroundColor(.secondary)
+                }
             }
         }
     }
@@ -809,10 +810,7 @@ struct TrackerView: View {
             Text("Ready to track").font(.title3.weight(.bold))
             Text("Your track is plotted over BLM land and the known routes as you go.").font(.footnote).foregroundColor(.secondary)
             big("Start tracking", "record.circle", Theme.primary) { toggleRecording() }
-            HStack(spacing: 8) {
-                chip(shelf.routes.isEmpty ? "My tracks" : "My tracks (\(shelf.routes.count))", "list.bullet") { listing = true }
-                if shelf.routes.count > 1 { chip("All on the map", "map") { open(nil); showAll = true } }
-            }
+            if shelf.routes.count > 1 { chip("All on the map", "map") { open(nil); showAll = true } }
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             }
@@ -855,7 +853,6 @@ struct TrackerView: View {
                     }
                 }
                 if let file = shareFile { ShareLink(item: file) { chipLabel("Share", "square.and.arrow.up", Theme.primary) }.buttonStyle(.plain) }
-                chip("My tracks", "list.bullet") { listing = true }
                 chip("Info", "info.circle") { detailing = true }
                 chip("Delete", "trash", tint: .red) { deleting = true }
             }
@@ -871,7 +868,6 @@ struct TrackerView: View {
                    (trackClock(Int(shelf.routes.reduce(0) { $0 + $1.seconds })), "time in all")])
             HStack(spacing: 8) {
                 big("New track", "record.circle", Theme.primary) { showAll = false; toggleRecording(fresh: true) }
-                chip("My tracks", "list.bullet") { listing = true }.frame(width: 84)
                 chip("Done", "xmark") { showAll = false }.frame(width: 64)
             }
         }
