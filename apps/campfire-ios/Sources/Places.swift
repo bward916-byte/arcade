@@ -647,7 +647,7 @@ struct PlacesView: View {
             .sheet(isPresented: $listing) { placeList }
             .sheet(isPresented: $layering) { layerList }
             .navigationTitle("Places")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 

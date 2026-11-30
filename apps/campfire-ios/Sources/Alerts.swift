@@ -46,6 +46,7 @@ struct AlertsView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Alerts")
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { await load() }
             .task { await load() }
         }

@@ -14,11 +14,16 @@ struct CampfireApp: App {
 struct Rooted: View {
     @AppStorage("region") private var region = "quartzsite"
     var body: some View {
-        RootView().id(region).tint(Theme.primary)
+        VStack(spacing: 0) {
+            RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
+                .background(Theme.page.ignoresSafeArea(edges: .top))
+            RootView().id(region)
+        }
+        .tint(Theme.primary)
     }
 }
 
-// Quartzsite, Yuma or Lake Havasu: sits at the top of the Guide.
+// Quartzsite, Yuma or Lake Havasu: sits at the very top of every tab.
 struct RegionPicker: View {
     @AppStorage("region") private var region = "quartzsite"
     var body: some View {
@@ -41,7 +46,9 @@ enum Theme {
 // The five tabs. The build's own screenshots pick a tab with a launch argument such as -demo-guide.
 struct RootView: View {
     @StateObject private var guide = GuideStore()
+    static var lastTab: String?      // so changing town keeps you on the tab you were on
     @State private var tab: String = {
+        if let last = RootView.lastTab { return last }
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
         if args.contains("-demo-calendar") { return "shows" }
@@ -98,6 +105,7 @@ struct RootView: View {
         }
         }
         .environmentObject(guide)
+        .onChange(of: tab) { RootView.lastTab = $0 }
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
         .onOpenURL { url in

@@ -144,12 +144,25 @@ struct GuideView: View {
         NavigationStack {
             ScrollViewReader { proxy in
             List {
-                if search.isEmpty {
-                    Section {
-                        RegionPicker()
+                Section {
+                    HStack(spacing: 10) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "magnifyingglass").foregroundColor(.secondary)
+                            TextField("Search the guide", text: $search).autocorrectionDisabled().submitLabel(.search)
+                            if !search.isEmpty {
+                                Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.secondary) }
+                                    .buttonStyle(.plain).accessibilityLabel("Clear the search")
+                            }
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 8)
+                        .background(Color.black.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                        Button { about = true } label: { Image(systemName: "info.circle").font(.title3) }
+                            .buttonStyle(.plain).foregroundColor(Theme.primary).accessibilityLabel("About this app")
                     }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
-                    .listRowBackground(Color.clear)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                if search.isEmpty {
                     Section {
                         DesertBanner(title: Region.current.guideTitle, subtitle: Region.current.guideSubtitle)
                     }
@@ -265,14 +278,9 @@ struct GuideView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Guide")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { about = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("About this app")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $about) { AboutView() }
             .sheet(isPresented: $suggesting) { SuggestSheet() }
-            .searchable(text: $search, prompt: "Search the guide")
             .refreshable { await guide.load() }
         }
     }
@@ -333,6 +341,7 @@ struct ShowsView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Shows")
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { await guide.load() }
         }
     }
