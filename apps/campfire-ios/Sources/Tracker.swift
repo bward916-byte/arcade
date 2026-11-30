@@ -641,7 +641,7 @@ struct TrackerView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { signingIn = true }
             }
             // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
-            if autoBackup, !savedEmail.isEmpty, shareFile != nil, MFMailComposeViewController.canSendMail() {
+            if !Site.fullTracking, autoBackup, !savedEmail.isEmpty, shareFile != nil, MFMailComposeViewController.canSendMail() {
                 typed = savedEmail
                 mailFiles = shareFile.map { [$0] } ?? []
                 mailSubject = "Track backup, " + route.name
@@ -816,7 +816,7 @@ struct TrackerView: View {
                 .buttonStyle(.plain)
             }
             HStack(spacing: 8) {
-                if shareFile != nil, MFMailComposeViewController.canSendMail() {
+                if !Site.fullTracking, shareFile != nil, MFMailComposeViewController.canSendMail() {
                     chip("Email", "envelope") {
                         typed = savedEmail
                         purpose = .send
@@ -979,19 +979,19 @@ struct TrackerView: View {
                     push()
                 }
                 Section {
-                    if !shelf.routes.isEmpty {
+                    if !Site.fullTracking, !shelf.routes.isEmpty {
                         Button { backUp() } label: { Label("Back up my tracks by email", systemImage: "envelope.badge").font(.headline) }
                     }
-                    if MFMailComposeViewController.canSendMail() {
+                    if !Site.fullTracking, MFMailComposeViewController.canSendMail() {
                         TextField("Backup email", text: $savedEmail)
                             .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Toggle("Also offer a backup each time I stop a track", isOn: $autoBackup)
                     }
-                    Button("Load tracks from a backup file") { importing = true }
+                    Button(Site.fullTracking ? "Load a track from a GPX file" : "Load tracks from a backup file") { importing = true }
                 } header: {
-                    Text("Backup")
+                    Text(Site.fullTracking ? "Bring in a track" : "Backup")
                 } footer: {
-                    Text("Tracks live on this phone only. Back up puts all of them in one file and emails it from your own mail, not through Campfire. To bring them back, open that file from the email and choose this app, or load it here. Tracks from onX, Gaia GPS and other apps load the same way.")
+                    Text(Site.fullTracking ? "Tracks from onX, Gaia GPS and other apps load here, and then save to your account like your own." : "Tracks live on this phone only. Back up puts all of them in one file and emails it from your own mail, not through Campfire. To bring them back, open that file from the email and choose this app, or load it here. Tracks from onX, Gaia GPS and other apps load the same way.")
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml]) { result in
