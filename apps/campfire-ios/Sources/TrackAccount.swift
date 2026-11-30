@@ -196,7 +196,7 @@ struct TrackAccountSection: View {
         } footer: {
             Text(account.signedIn
                  ? "Your tracks, marked spots and photos are saved to your account and are private to you."
-                 : "Optional. Sign in once with a code we email you, and your tracks, marked spots and photos are also saved to your private account, so they show on your other devices and on the website. Without an account they stay on this phone only.")
+                 : "No password. Enter your email and we send a 6-digit code. New here? That creates your account. Every track already on this phone is then saved to it, with its marked spots and photos, and shows on your other devices and on the website. Without an account, tracks stay on this phone only.")
         }
         .confirmationDialog("Delete your account and every track and photo saved in it? Tracks on this phone stay on this phone.", isPresented: $confirming, titleVisibility: .visible) {
             Button("Delete my account", role: .destructive) { Task { wrong = await account.deleteAccount() ?? "" } }

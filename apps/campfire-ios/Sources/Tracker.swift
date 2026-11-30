@@ -433,6 +433,8 @@ struct TrackerView: View {
     @State private var renaming = false
     @State private var deleting = false
     @State private var showAll = false
+    @State private var signingIn = false
+    @AppStorage("trackSignInAsked") private var askedSignIn = false
     @State private var newName = ""
     @State private var unreadable = false
 
@@ -468,6 +470,10 @@ struct TrackerView: View {
                         Button { listing = true } label: { Text("My tracks").font(.subheadline.weight(.semibold)) }
                     }
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        if Site.fullTracking {
+                            Button { signingIn = true } label: { Image(systemName: account.signedIn ? "person.crop.circle.badge.checkmark" : "person.crop.circle.badge.plus") }
+                                .accessibilityLabel(account.signedIn ? "Your account" : "Sign in to save your tracks")
+                        }
                         Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
                             .accessibilityLabel("Centre the map on me")
                         Menu {
@@ -487,6 +493,15 @@ struct TrackerView: View {
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
+                .sheet(isPresented: $signingIn) {
+                    NavigationStack {
+                        Form { TrackAccountSection(account: account, shelf: shelf) }
+                            .navigationTitle(account.signedIn ? "Your account" : "Save your tracks")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(account.signedIn ? "Done" : "Not now") { signingIn = false } } }
+                    }
+                    .presentationDetents([.medium, .large])
+                }
                 .sheet(isPresented: $sharing) { ActivitySheet(items: mailFiles) }
                 .onReceive(TrackInbox.shared.$url) { url in
                     if let url { TrackInbox.shared.url = nil; take(url) }
@@ -620,6 +635,11 @@ struct TrackerView: View {
             shelf.save(route)
             open(route)
             push()
+            // The first time a track is saved without an account, offer one: this is the moment it matters.
+            if Site.fullTracking && !account.signedIn && !askedSignIn {
+                askedSignIn = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { signingIn = true }
+            }
             // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
             if autoBackup, !savedEmail.isEmpty, shareFile != nil, MFMailComposeViewController.canSendMail() {
                 typed = savedEmail
@@ -698,11 +718,34 @@ struct TrackerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
+    // Shown until you sign in: one tap to the sign-in sheet.
+    @ViewBuilder private var signInBanner: some View {
+        if Site.fullTracking && !account.signedIn {
+            Button { signingIn = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "person.crop.circle.badge.plus").font(.title2)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Sign in to save your tracks").font(.subheadline.weight(.bold))
+                        Text(shelf.routes.isEmpty ? "Free. Keeps them safe and shows them on the website." : "Right now they are on this phone only. Free, takes a minute.")
+                            .font(.caption).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(Color.orange)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     // Where the tracks are kept, in one line.
     private var keptNote: String {
         if !Site.fullTracking { return "Tracks are kept on this phone. Back them up by email from My tracks." }
         if account.signedIn { return "Signed in as " + account.email + ". " + (account.note.isEmpty ? "Tracks save to your account." : account.note) }
-        return "Not signed in: tracks are on this phone only. Sign in under My tracks and they all save to your account."
+        return ""
     }
 
     private var recordingPanel: some View {
@@ -733,6 +776,7 @@ struct TrackerView: View {
 
     private var idlePanel: some View {
         VStack(alignment: .leading, spacing: 10) {
+            signInBanner
             Text("Ready to track").font(.title3.weight(.bold))
             Text("Your track is plotted over BLM land and the known routes as you go.").font(.footnote).foregroundColor(.secondary)
             big("Start tracking", "record.circle", Theme.primary) { toggleRecording() }
@@ -743,12 +787,13 @@ struct TrackerView: View {
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             }
-            Text(keptNote).font(.footnote).foregroundColor(.secondary)
+            if !keptNote.isEmpty { Text(keptNote).font(.footnote).foregroundColor(.secondary) }
         }
     }
 
     private func trackPanel(_ route: SavedRoute) -> some View {
         VStack(alignment: .leading, spacing: 10) {
+            signInBanner
             Button { newName = route.title ?? ""; renaming = true } label: {
                 HStack(spacing: 6) {
                     Text(route.name).font(.title3.weight(.bold)).foregroundColor(.primary).lineLimit(1)
