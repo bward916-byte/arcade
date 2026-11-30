@@ -25,6 +25,7 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var maxMph: Double? = nil
     var climb: Double? = nil        // metres climbed
     var title: String? = nil        // the name the driver gave it
+    var edited: Double? = nil       // when it was last changed, so the newer copy wins between phone and website
 
     static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id }
 
@@ -355,7 +356,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         let begin = started ?? Date()
         return SavedRoute(id: routeID, date: firstDate ?? begin, meters: meters, seconds: Date().timeIntervalSince(begin),
                           pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] },
-                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb, title: title)
+                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb, title: title, edited: Date().timeIntervalSinceReferenceDate)
     }
 
     // Kept up to date while recording, so a route is not lost if the app is closed before Stop.
@@ -555,6 +556,7 @@ struct TrackerView: View {
                         if var route = shown {
                             let name = newName.trimmingCharacters(in: .whitespaces)
                             route.title = name.isEmpty ? nil : name
+                            route.edited = Date().timeIntervalSinceReferenceDate
                             shelf.save(route)
                             open(route)
                             push()

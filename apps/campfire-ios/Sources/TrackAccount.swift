@@ -24,6 +24,7 @@ final class TrackAccount: ObservableObject {
         var points: Int
         var title: String?
         var marks: [TrackMark]?
+        var edited: Double?
     }
 
     private func call(_ method: String, _ path: String, body: Data? = nil, type: String = "application/json") async -> (Data, Int)? {
@@ -111,10 +112,24 @@ final class TrackAccount: ObservableObject {
         }
         let there = Dictionary(listed.map { ($0.id.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
         var sent = 0, fetched = 0
+        // Tracks deleted on the website or another phone are removed here too.
+        if let got = await call("GET", "api/tracks/gone"), got.1 == 200, let ids = try? JSONDecoder().decode([String].self, from: got.0) {
+            let dead = Set(ids.map { $0.lowercased() })
+            for route in shelf.routes where dead.contains(route.id.uuidString.lowercased()) { shelf.delete(route) }
+        }
         for route in shelf.routes {
             let id = route.id.uuidString.lowercased()
             for mark in route.marks ?? [] { await sendPhoto(mark) }
-            if let copy = there[id], copy.points == route.pts.count, copy.title == route.title, (copy.marks ?? []) == (route.marks ?? []) { continue }
+            if let copy = there[id] {
+                // Changed on the website since this phone last changed it: take that copy.
+                if (copy.edited ?? 0) > (route.edited ?? 0) + 1,
+                   let got = await call("GET", "api/tracks/" + id), got.1 == 200, let newer = try? JSONDecoder().decode(SavedRoute.self, from: got.0) {
+                    shelf.save(newer)
+                    fetched += 1
+                    continue
+                }
+                if copy.points == route.pts.count, copy.title == route.title, (copy.marks ?? []) == (route.marks ?? []) { continue }
+            }
             if let body = try? JSONEncoder().encode(route), await call("PUT", "api/tracks/" + id, body: body)?.1 == 200 { sent += 1 }
         }
         let here = Set(shelf.routes.map { $0.id.uuidString.lowercased() })
