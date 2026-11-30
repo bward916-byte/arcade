@@ -868,10 +868,9 @@ struct TrackerView: View {
                    (trackClock(Int(shelf.routes.reduce(0) { $0 + $1.seconds })), "time in all")])
             HStack(spacing: 8) {
                 big("New track", "record.circle", Theme.primary) { showAll = false; toggleRecording(fresh: true) }
-                chip("My tracks", "list.bullet") { listing = true }
-                chip("Done", "xmark") { showAll = false }
+                chip("My tracks", "list.bullet") { listing = true }.frame(width: 84)
+                chip("Done", "xmark") { showAll = false }.frame(width: 64)
             }
-            Text("Swipe the card at the bottom to look at one track.").font(.footnote).foregroundColor(.secondary)
         }
     }
 
