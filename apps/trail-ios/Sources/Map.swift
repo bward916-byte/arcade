@@ -85,6 +85,28 @@ enum Offline {
     static func look(_ name: String) -> OfflineLook? { looks.first { $0.0 == name }?.1 }
 }
 
+// The quick switches along the top of the map. Each one turns a family of layers on or off together:
+// the downloaded copies when they are on the phone, otherwise the live versions that need a signal.
+struct QuickGroup: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let color: UIColor
+    let offline: [String]
+    let live: [String]
+}
+
+enum Quick {
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
+    static let groups: [QuickGroup] = [
+        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited"], live: ["blm_routes"]),
+        QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited"], live: ["fs_routes"]),
+        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites"], live: ["blm_rec"]),
+        QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
+        QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
+    ]
+}
+
 // What the buttons and sheets ask of the map. The map view itself is made in MapBox below.
 @MainActor
 final class MapModel: ObservableObject {
@@ -135,6 +157,27 @@ final class MapModel: ObservableObject {
                 if let land = style.layer(withIdentifier: "land") { style.insertLayer(layer, above: land) } else { style.addLayer(layer) }
             }
             style.layer(withIdentifier: id)?.isVisible = overlaysOn.contains(o.id)
+        }
+    }
+
+    // Whether a quick switch is on, and flipping it.
+    func isOn(_ group: QuickGroup) -> Bool {
+        let have = group.offline.filter { offlineLayers.contains($0) }
+        if !have.isEmpty { return have.contains { !offlineHidden.contains($0) } }
+        return !group.live.isEmpty && group.live.allSatisfy { overlaysOn.contains($0) }
+    }
+
+    func canUse(_ group: QuickGroup) -> Bool {
+        group.offline.contains { offlineLayers.contains($0) } || !group.live.isEmpty
+    }
+
+    func flip(_ group: QuickGroup) {
+        let on = !isOn(group)
+        let have = group.offline.filter { offlineLayers.contains($0) }
+        if !have.isEmpty {
+            if on { offlineHidden.subtract(have) } else { offlineHidden.formUnion(have) }
+        } else {
+            if on { overlaysOn.formUnion(group.live) } else { overlaysOn.subtract(group.live) }
         }
     }
 

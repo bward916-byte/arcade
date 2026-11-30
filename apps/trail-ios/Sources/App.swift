@@ -13,6 +13,7 @@ struct MainView: View {
     @StateObject private var store = Store()
     @State private var showLayers = false
     @State private var showSaved = false
+    @State private var fullScreen = false
     @State private var pinName = ""
     @Environment(\.scenePhase) private var phase
 
@@ -20,28 +21,56 @@ struct MainView: View {
         ZStack {
             MapBox(model: map, store: store).ignoresSafeArea()
 
-            VStack {
-                HStack {
-                    Spacer()
-                    VStack(spacing: 10) {
-                        RoundButton(symbol: "square.3.layers.3d") { showLayers = true }
-                        RoundButton(symbol: "location.fill") { map.followMe() }
-                        RoundButton(symbol: "list.bullet") { showSaved = true }
+            if fullScreen {
+                // Nothing but the map: one button to come back, and the distance if a track is recording.
+                VStack {
+                    HStack(alignment: .top) {
+                        if tracker.recording {
+                            Label(String(format: "%.2f mi  ·  %@", tracker.miles, tracker.clock), systemImage: "record.circle")
+                                .font(.footnote.weight(.semibold)).monospacedDigit()
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                        Spacer()
+                        RoundButton(symbol: "arrow.down.right.and.arrow.up.left") { withAnimation(.spring(response: 0.35)) { fullScreen = false } }
+                            .opacity(0.85)
                     }
-                    .padding(.trailing, 12)
+                    .padding(.horizontal, 12)
+                    Spacer()
+                    if let parcel = map.picked {
+                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12).padding(.bottom, 8)
+                    }
                 }
-                Spacer()
-                if let parcel = map.picked {
-                    ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                .padding(.top, 8)
+                .transition(.opacity)
+            } else {
+                VStack(spacing: 10) {
+                    QuickBar(map: map) { showLayers = true }
+                    HStack {
+                        Spacer()
+                        VStack(spacing: 10) {
+                            RoundButton(symbol: "arrow.up.left.and.arrow.down.right") { withAnimation(.spring(response: 0.35)) { fullScreen = true } }
+                            RoundButton(symbol: "location.fill") { map.followMe() }
+                            RoundButton(symbol: "list.bullet") { showSaved = true }
+                        }
+                        .padding(.trailing, 12)
+                    }
+                    Spacer()
+                    if let parcel = map.picked {
+                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                    }
+                    RecordBar(tracker: tracker) { finished in
+                        if let finished { store.add(track: finished) }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
                 }
-                RecordBar(tracker: tracker) { finished in
-                    if let finished { store.add(track: finished) }
-                }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.top, 8)
+                .transition(.opacity)
             }
-            .padding(.top, 8)
         }
+        .statusBarHidden(fullScreen)
         .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
         // A parcel file opened from Mail or Files ("Open in Trail") is copied into the app and shown.
         .onOpenURL { url in
@@ -93,6 +122,67 @@ struct MainView: View {
         } message: {
             Text("Press and hold anywhere on the map to drop one.")
         }
+    }
+}
+
+// The row of quick switches across the top of the map. It scrolls sideways; "More" opens the full list.
+struct QuickBar: View {
+    @ObservedObject var map: MapModel
+    let more: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Chip(title: "Satellite", symbol: "globe.americas.fill", color: Color(red: 0.15, green: 0.35, blue: 0.75), on: map.basemap == "imagery") {
+                    map.basemap = map.basemap == "imagery" ? "topo" : "imagery"
+                }
+                Chip(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10), on: map.showLand) { map.showLand.toggle() }
+                if !map.parcelAreas.isEmpty {
+                    Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Color(red: 0.93, green: 0.42, blue: 0.0), on: map.showParcels) { map.showParcels.toggle() }
+                }
+                ForEach(Quick.groups.filter { map.canUse($0) }) { group in
+                    Chip(title: group.title, symbol: group.symbol, color: Color(group.color), on: map.isOn(group)) { map.flip(group) }
+                }
+                Chip(title: "More", symbol: "slider.horizontal.3", color: .gray, on: false, action: more)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+// One quick switch: filled with its layer's color when on, frosted glass when off.
+struct Chip: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { action() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+                Text(title).font(.system(size: 14, weight: .semibold))
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 9)
+            .foregroundStyle(on ? Color.white : Color.primary)
+            .background {
+                if on {
+                    Capsule().fill(LinearGradient(colors: [color.opacity(0.92), color], startPoint: .top, endPoint: .bottom))
+                } else {
+                    Capsule().fill(.regularMaterial)
+                }
+            }
+            .overlay(Capsule().strokeBorder(on ? Color.white.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(on ? 0.25 : 0.12), radius: on ? 5 : 2, y: on ? 2 : 1)
+            .scaleEffect(on ? 1.0 : 0.97)
+        }
+        .buttonStyle(.plain)
     }
 }
 
