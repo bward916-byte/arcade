@@ -5,6 +5,7 @@ struct GuideData: Codable {
     var lists: [GuideList]
     var areas: [GuideArea]
     var shows: [Show]
+    var calendar: [Show]?     // small dated happenings for the Calendar only: club meetings, classes, bingo
     var pins: [Pin]
 }
 
@@ -291,7 +292,7 @@ struct ShowsView: View {
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
                 if page == "calendar" {
-                    CalendarSection(shows: guide.data?.shows ?? [])
+                    CalendarSection(shows: (guide.data?.shows ?? []) + (guide.data?.calendar ?? []))
                 } else if let shows = guide.data?.shows {
                     Section {
                         DesertBanner(title: "Show season", subtitle: "Gem, rock and RV shows all winter", scene: "bigtop")
