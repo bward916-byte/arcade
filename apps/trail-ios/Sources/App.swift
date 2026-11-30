@@ -103,8 +103,14 @@ struct ParcelCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(info.owner.isEmpty ? "Owner not listed" : info.owner).font(.headline)
-                Text(info.id.isEmpty ? "No parcel number" : "Parcel " + info.id).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                if info.layer.isEmpty {
+                    Text(info.owner.isEmpty ? "Owner not listed" : info.owner).font(.headline)
+                    Text(info.id.isEmpty ? "No parcel number" : "Parcel " + info.id).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                } else {
+                    Text(info.id.isEmpty ? info.layer : info.id).font(.headline)
+                    if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
+                    if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
+                }
             }
             Spacer()
             Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
@@ -200,6 +206,24 @@ struct LayersSheet: View {
                     }
                 }
                 DownloadSection(downloads: downloads) { map.loadParcels() }
+                if !map.offlineLayers.isEmpty {
+                    Section {
+                        ForEach(Offline.looks.filter { map.offlineLayers.contains($0.0) }, id: \.0) { name, look in
+                            Toggle(isOn: Binding(
+                                get: { !map.offlineHidden.contains(name) },
+                                set: { on in if on { map.offlineHidden.remove(name) } else { map.offlineHidden.insert(name) } })) {
+                                HStack(spacing: 8) {
+                                    Circle().fill(Color(look.color)).frame(width: 12, height: 12)
+                                    Text(look.title)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Downloaded layers (work with no signal)")
+                    } footer: {
+                        Text("These show once you zoom in to about a county. Tap a road, a dot or an area for its name. Dashed lines have limits on use.")
+                    }
+                }
                 Section {
                     Toggle("Parcel boundaries", isOn: $map.showParcels)
                 } header: {

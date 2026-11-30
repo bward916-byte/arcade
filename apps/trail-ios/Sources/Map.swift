@@ -48,10 +48,41 @@ enum Overlays {
     }
 }
 
-// What a tap on a parcel shows.
+// What a tap on the map shows. For a parcel: its number and owner. For a downloaded layer: the name, a detail line and the layer's title.
 struct ParcelInfo: Equatable {
     let id: String
     let owner: String
+    var layer = ""
+}
+
+// How each downloaded layer file is drawn. A downloaded file not listed here is treated as parcels.
+struct OfflineLook {
+    let title: String
+    let shape: String       // "area", "line" or "point"
+    let color: UIColor
+    var dashed = false
+}
+
+enum Offline {
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
+    // Listed in drawing order: areas at the bottom, then routes, then places on top.
+    static let looks: [(String, OfflineLook)] = [
+        ("tribal_lands", OfflineLook(title: "Tribal lands", shape: "area", color: rgb(0.10, 0.50, 0.55))),
+        ("military", OfflineLook(title: "Military land", shape: "area", color: rgb(0.30, 0.30, 0.33))),
+        ("blm_monuments", OfflineLook(title: "Monuments and conservation areas", shape: "area", color: rgb(0.45, 0.30, 0.70))),
+        ("blm_wilderness_study", OfflineLook(title: "Wilderness study areas", shape: "area", color: rgb(0.85, 0.45, 0.10))),
+        ("wilderness", OfflineLook(title: "Wilderness (no vehicles)", shape: "area", color: rgb(0.75, 0.20, 0.20))),
+        ("wildfires", OfflineLook(title: "Wildfires", shape: "area", color: rgb(0.95, 0.10, 0.10))),
+        ("blm_roads_public", OfflineLook(title: "BLM roads, open", shape: "line", color: rgb(0.62, 0.30, 0.05))),
+        ("blm_roads_limited", OfflineLook(title: "BLM roads, limited", shape: "line", color: rgb(0.62, 0.30, 0.05), dashed: true)),
+        ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
+        ("blm_trails_limited", OfflineLook(title: "BLM motor trails, limited", shape: "line", color: rgb(0.05, 0.50, 0.20), dashed: true)),
+        ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
+        ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
+        ("blm_ohv_areas", OfflineLook(title: "BLM OHV areas", shape: "point", color: rgb(0.90, 0.45, 0.00))),
+        ("blm_camping", OfflineLook(title: "BLM camping", shape: "point", color: rgb(0.10, 0.55, 0.25))),
+    ]
+    static func look(_ name: String) -> OfflineLook? { looks.first { $0.0 == name }?.1 }
 }
 
 // What the buttons and sheets ask of the map. The map view itself is made in MapBox below.
@@ -64,6 +95,9 @@ final class MapModel: ObservableObject {
     @Published var showParcels = true { didSet { apply() } }
     @Published var parcelAreas: [String] = []
     @Published var picked: ParcelInfo?
+    // Downloaded layers found on the phone, and the ones switched off.
+    @Published var offlineLayers: [String] = []
+    @Published var offlineHidden: Set<String> = [] { didSet { apply() } }
     @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
     @Published var pendingPin: CLLocationCoordinate2D?
     private var pins: [MLNPointAnnotation] = []
@@ -79,6 +113,11 @@ final class MapModel: ObservableObject {
         for area in parcelAreas {
             style.layer(withIdentifier: "parcels-\(area)-fill")?.isVisible = showParcels
             style.layer(withIdentifier: "parcels-\(area)-line")?.isVisible = showParcels
+        }
+        for name in offlineLayers {
+            for part in ["fill", "line", "dot"] {
+                style.layer(withIdentifier: "off-\(name)-\(part)")?.isVisible = !offlineHidden.contains(name)
+            }
         }
         if !showParcels { picked = nil }
     }
@@ -108,8 +147,50 @@ final class MapModel: ObservableObject {
             .filter { $0.pathExtension.lowercased() == "pmtiles" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         var areas: [String] = []
+        var layers: [String] = []
+        let named = Dictionary(uniqueKeysWithValues: files.map { ($0.deletingPathExtension().lastPathComponent, $0) })
+        // Downloaded layers, in drawing order.
+        for (name, look) in Offline.looks {
+            guard let file = named[name] else { continue }
+            layers.append(name)
+            let id = "off-" + name
+            if style.source(withIdentifier: id) != nil { continue }
+            guard let url = URL(string: "pmtiles://" + file.absoluteString) else { continue }
+            let source = MLNVectorTileSource(identifier: id, configurationURL: url)
+            style.addSource(source)
+            var made: [MLNStyleLayer] = []
+            if look.shape == "area" {
+                let fill = MLNFillStyleLayer(identifier: id + "-fill", source: source)
+                fill.sourceLayerIdentifier = "data"
+                fill.fillColor = NSExpression(forConstantValue: look.color)
+                fill.fillOpacity = NSExpression(forConstantValue: 0.2)
+                made.append(fill)
+            }
+            if look.shape == "area" || look.shape == "line" {
+                let line = MLNLineStyleLayer(identifier: id + "-line", source: source)
+                line.sourceLayerIdentifier = "data"
+                line.lineColor = NSExpression(forConstantValue: look.color)
+                line.lineWidth = NSExpression(forConstantValue: look.shape == "line" ? 2.4 : 1.5)
+                if look.dashed { line.lineDashPattern = NSExpression(forConstantValue: [2, 1.5]) }
+                made.append(line)
+            }
+            if look.shape == "point" {
+                let dot = MLNCircleStyleLayer(identifier: id + "-dot", source: source)
+                dot.sourceLayerIdentifier = "data"
+                dot.circleColor = NSExpression(forConstantValue: look.color)
+                dot.circleRadius = NSExpression(forConstantValue: 6.5)
+                dot.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
+                dot.circleStrokeWidth = NSExpression(forConstantValue: 1.8)
+                made.append(dot)
+            }
+            for layer in made {
+                if let tracks = style.layer(withIdentifier: "saved-line") { style.insertLayer(layer, below: tracks) } else { style.addLayer(layer) }
+            }
+        }
+        offlineLayers = layers
         for file in files {
             let area = file.deletingPathExtension().lastPathComponent
+            if Offline.look(area) != nil { continue }
             let id = "parcels-" + area
             areas.append(area)
             if style.source(withIdentifier: id) != nil { continue }
@@ -252,14 +333,29 @@ struct MapBox: UIViewRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
         @objc func tapped(_ tap: UITapGestureRecognizer) {
-            guard tap.state == .ended, let view = tap.view as? MLNMapView, model.showParcels else { return }
-            let layers = Set(model.parcelAreas.map { "parcels-\($0)-fill" })
-            guard !layers.isEmpty else { return }
-            if let hit = view.visibleFeatures(at: tap.location(in: view), styleLayerIdentifiers: layers).first {
-                model.picked = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "")
-            } else {
-                model.picked = nil
+            guard tap.state == .ended, let view = tap.view as? MLNMapView else { return }
+            let point = tap.location(in: view)
+            // A finger is wider than a line or a dot, so those are looked for in a small box around the tap.
+            let box = CGRect(x: point.x - 14, y: point.y - 14, width: 28, height: 28)
+            let shown = Offline.looks.filter { model.offlineLayers.contains($0.0) && !model.offlineHidden.contains($0.0) }
+            func layerHit(_ shape: String) -> ParcelInfo? {
+                for (name, look) in shown.reversed() where look.shape == shape {
+                    let ids: Set<String> = ["off-\(name)-" + (shape == "point" ? "dot" : shape == "line" ? "line" : "fill")]
+                    let found = shape == "area" ? view.visibleFeatures(at: point, styleLayerIdentifiers: ids) : view.visibleFeatures(in: box, styleLayerIdentifiers: ids)
+                    if let hit = found.first {
+                        return ParcelInfo(id: hit.attribute(forKey: "name") as? String ?? "", owner: hit.attribute(forKey: "info") as? String ?? "", layer: look.title)
+                    }
+                }
+                return nil
             }
+            // Places win over routes, routes over parcels, parcels over the big areas underneath.
+            if let hit = layerHit("point") ?? layerHit("line") { model.picked = hit; return }
+            let parcels = Set(model.parcelAreas.map { "parcels-\($0)-fill" })
+            if model.showParcels, !parcels.isEmpty, let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: parcels).first {
+                model.picked = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "")
+                return
+            }
+            model.picked = layerHit("area")
         }
 
         @objc func pressed(_ press: UILongPressGestureRecognizer) {

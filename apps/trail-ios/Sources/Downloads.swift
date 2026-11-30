@@ -90,10 +90,18 @@ final class ParcelDownloads: ObservableObject {
                 return
             }
             offered = try JSONDecoder().decode([OfferedFile].self, from: data).filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
-            note = offered.isEmpty ? "The server has no parcel files." : ""
+            note = offered.isEmpty ? "The server has no files." : ""
         } catch {
             offered = []
             note = "Could not reach that address: " + error.localizedDescription
+        }
+    }
+
+    // Fetches every file not already on the phone, one after another.
+    func downloadAll(then done: () -> Void) async {
+        for item in offered where !have(item) {
+            await download(item, then: done)
+            if !note.isEmpty { return }
         }
     }
 
@@ -129,11 +137,14 @@ struct DownloadSection: View {
             SecureField("Access key (only if asked for)", text: $downloads.key)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Button("Check for parcel files") { Task { await downloads.check() } }
+            Button("Check for files") { Task { await downloads.check() } }
+            if downloads.offered.contains(where: { !downloads.have($0) }) {
+                Button("Download all") { Task { await downloads.downloadAll(then: loaded) } }.disabled(downloads.busy != nil)
+            }
             ForEach(downloads.offered) { item in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.area)
+                        Text(Offline.look(item.area)?.title ?? item.area)
                         Text(String(format: "%.1f MB", Double(item.bytes) / 1_048_576)).font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -149,7 +160,7 @@ struct DownloadSection: View {
                 }
             }
         } header: {
-            Text("Download parcels")
+            Text("Download parcels and layers")
         } footer: {
             Text(downloads.note.isEmpty ? "Files are kept on this phone and work with no signal." : downloads.note)
         }
