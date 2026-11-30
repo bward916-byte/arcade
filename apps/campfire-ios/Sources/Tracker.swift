@@ -466,7 +466,7 @@ struct TrackerView: View {
             .onChange(of: recorder.recording) { on in if on { showAll = false }
             }
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
-                .navigationTitle("Off-Road Tracker")
+                .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
