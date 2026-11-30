@@ -176,6 +176,13 @@ final class PlaceMark: NSObject, MKAnnotation {
     }
 }
 
+// Remembers when a finger last moved the map.
+final class TouchWatcher: NSObject, UIGestureRecognizerDelegate {
+    var last = Date.distantPast
+    @objc func moved() { last = Date() }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
 // A spot the driver marked along a track.
 final class TrackSpot: NSObject, MKAnnotation {
     let coordinate: CLLocationCoordinate2D
@@ -220,6 +227,8 @@ struct CampMap: UIViewRepresentable {
     var gauge = false                                        // keep the distance scale on the map all the time
     var marks: [TrackMark] = []                              // spots marked along the track
     var topo = false                                         // draw the USGS topo map (saved on the phone) instead of Apple's
+    var follow = false                                       // keep the map centred on you (while recording)
+    var others: [[CLLocationCoordinate2D]] = []              // every saved track, for the all-tracks view
     var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -242,6 +251,13 @@ struct CampMap: UIViewRepresentable {
                 scale.topAnchor.constraint(equalTo: map.safeAreaLayoutGuide.topAnchor, constant: 10)])
         }
         map.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:))))
+        // Notices a finger moving the map, so following you can wait a moment and then pick up again.
+        for watcher in [UIPanGestureRecognizer(target: context.coordinator.touch, action: #selector(TouchWatcher.moved)),
+                        UIPinchGestureRecognizer(target: context.coordinator.touch, action: #selector(TouchWatcher.moved))] as [UIGestureRecognizer] {
+            watcher.delegate = context.coordinator.touch
+            watcher.cancelsTouchesInView = false
+            map.addGestureRecognizer(watcher)
+        }
         return map
     }
 
@@ -265,6 +281,8 @@ struct CampMap: UIViewRepresentable {
             c.trackHalo = nil
             c.trackKey = ""
             c.tiles = nil
+            c.otherLines = []
+            c.othersKey = ""
         }
         if topo, c.tiles == nil {
             let tiles = OfflineTiles(urlTemplate: nil)
@@ -307,6 +325,27 @@ struct CampMap: UIViewRepresentable {
                 }
             }
         }
+        let othersKey = "\(others.count)/\(others.reduce(0) { $0 + $1.count })"
+        if othersKey != c.othersKey {
+            c.othersKey = othersKey
+            map.removeOverlays(c.otherLines)
+            c.otherLines = []
+            var box = MKMapRect.null
+            for coords in others where coords.count > 1 {
+                let halo = MKPolyline(coordinates: coords, count: coords.count)
+                halo.title = "mytrackhalo"
+                let line = MKPolyline(coordinates: coords, count: coords.count)
+                line.title = "mytrack"
+                c.otherLines += [halo, line]
+                box = box.union(line.boundingMapRect)
+            }
+            map.addOverlays(c.otherLines, level: .aboveLabels)
+            if !box.isNull { map.setVisibleMapRect(box, edgePadding: UIEdgeInsets(top: 60, left: 40, bottom: 120, right: 40), animated: true) }
+        }
+        // While recording, the map keeps you in the middle. Moving it by hand is respected for 12 seconds, then it follows again.
+        if follow, map.userTrackingMode == .none, Date().timeIntervalSince(c.touch.last) > 12 {
+            map.setUserTrackingMode(.follow, animated: true)
+        }
         if focusCount != c.focusCount, let pin = focus {
             c.focusCount = focusCount
             map.setRegion(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: pin.lat, longitude: pin.lon),
@@ -338,6 +377,9 @@ struct CampMap: UIViewRepresentable {
         var trackHalo: MKPolyline?
         var markKey = ""
         var tiles: MKTileOverlay?
+        var otherLines: [MKPolyline] = []
+        var othersKey = "0/0"
+        let touch = TouchWatcher()
         var trackKey = "-"
         let locator = CLLocationManager()
 

@@ -431,6 +431,8 @@ struct TrackerView: View {
     @State private var markWithCamera = false
     @State private var viewing: TrackMark?
     @State private var renaming = false
+    @State private var deleting = false
+    @State private var showAll = false
     @State private var newName = ""
     @State private var unreadable = false
 
@@ -450,17 +452,20 @@ struct TrackerView: View {
                 CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
                         onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
                         marks: recorder.recording ? recorder.marks : (shown?.marks ?? []),
-                        topo: topo,
+                        topo: topo, follow: recorder.recording && !recorder.paused,
+                        others: showAll ? shelf.routes.map { $0.coords } : [],
                         onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } })
                     .ignoresSafeArea(edges: .bottom)
                 if !recorder.recording && !shelf.routes.isEmpty { strip }
+            }
+            .onChange(of: recorder.recording) { on in if on { showAll = false }
             }
                 .safeAreaInset(edge: .top, spacing: 0) { panel }
                 .navigationTitle("Off-Road Tracker")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
-                        Button { listing = true } label: { Label("My tracks", systemImage: "list.bullet") }
+                        Button { listing = true } label: { Text("My tracks").font(.subheadline.weight(.semibold)) }
                     }
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
@@ -491,6 +496,18 @@ struct TrackerView: View {
                     MarkSheet(startWithCamera: markWithCamera) { name, photo in recorder.mark(name, photo: photo) }
                 }
                 .sheet(item: $viewing) { mark in MarkView(mark: mark) }
+                .confirmationDialog(Site.fullTracking && account.signedIn ? "Delete this track from this phone and from your account? This cannot be undone." : "Delete this track from this phone? This cannot be undone.",
+                                    isPresented: $deleting, titleVisibility: .visible) {
+                    Button("Delete this track", role: .destructive) {
+                        if let route = shown {
+                            open(nil)
+                            shelf.delete(route)
+                            account.removed(route.id)
+                            push()
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
                 .alert("Name this track", isPresented: $renaming) {
                     TextField("Like Crossman Peak loop", text: $newName)
                     Button("Save") {
@@ -539,6 +556,7 @@ struct TrackerView: View {
     }
 
     private func open(_ route: SavedRoute?) {
+        if route != nil { showAll = false }
         shown = route
         shareFile = route.flatMap { RouteShelf.gpx($0) }
     }
@@ -596,7 +614,7 @@ struct TrackerView: View {
         if Site.fullTracking && account.signedIn { Task { await account.sync(shelf) } }
     }
 
-    private func toggleRecording() {
+    private func toggleRecording(fresh: Bool = false) {
         if recorder.recording {
             guard let route = recorder.stop() else { return }
             shelf.save(route)
@@ -610,7 +628,7 @@ struct TrackerView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { mailing = true }
             }
         } else {
-            let earlier = shown
+            let earlier = fresh ? nil : shown
             open(nil)
             recorder.start(from: earlier)
             locateCount += 1
@@ -618,82 +636,16 @@ struct TrackerView: View {
     }
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if recorder.recording {
-                    stat(String(format: "%.2f", recorder.miles), "miles")
-                    TimelineView(.periodic(from: .now, by: 1)) { moment in
-                        stat(trackClock(Int((recorder.pausedAt ?? moment.date).timeIntervalSince(recorder.started ?? moment.date))), "time")
-                    }
-                    stat(String(format: "%.0f", recorder.mph), "mph")
-                    stat(String(format: "%.0f", (recorder.points.last?.altitude ?? 0) * 3.28084), "feet up")
-                } else {
-                    stat(String(format: "%.2f", shown?.miles ?? 0), "miles")
-                    stat(shown?.clock ?? "0:00", "time")
-                    stat(shown.map { $0.seconds > 0 ? String(format: "%.1f", $0.miles / ($0.seconds / 3600)) : "0" } ?? "0", "avg mph")
-                }
-            }
-            Text(extras).font(.footnote.weight(.medium)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            if recorder.recording {
-                HStack(spacing: 8) {
-                    side(recorder.paused ? "Resume" : "Pause", recorder.paused ? "play.fill" : "pause.fill") {
-                        if recorder.paused { recorder.resume() } else { recorder.pause() }
-                    }
-                    side("Mark spot", "mappin.and.ellipse") { markWithCamera = false; marking = true }
-                    side("Photo", "camera.fill") { markWithCamera = true; marking = true }
-                }
-                Button { toggleRecording() } label: {
-                    Label("Stop and save", systemImage: "stop.fill").font(.headline).lineLimit(1)
-                        .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(Color.red).foregroundColor(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button { toggleRecording() } label: {
-                    Label(shown == nil ? "Start tracking" : "Continue this track", systemImage: "record.circle")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(Theme.primary)
-                        .foregroundColor(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                .buttonStyle(.plain)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            if recorder.recording { recordingPanel }
+            else if showAll { allPanel }
+            else if let route = shown { trackPanel(route) }
+            else { idlePanel }
             if !loadingNote.isEmpty {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text(loadingNote).font(.footnote).foregroundColor(.secondary)
                 }
-            }
-            if recorder.denied {
-                Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
-            } else if recorder.recording {
-                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : (Site.fullTracking ? "Tracking. You can lock the phone or use other apps; it keeps recording until you tap Stop." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app.")).font(.footnote).foregroundColor(.secondary)
-            } else if let route = shown {
-                HStack(spacing: 14) {
-                    Button { newName = route.title ?? ""; renaming = true } label: {
-                        Label(route.name, systemImage: "pencil").font(.subheadline.weight(.semibold)).lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    if shareFile != nil, MFMailComposeViewController.canSendMail() {
-                        Button {
-                            typed = savedEmail
-                            purpose = .send
-                            mailFiles = shareFile.map { [$0] } ?? []
-                            mailSubject = "My track, " + route.name + String(format: " (%.1f miles)", route.miles)
-                            addressing = true
-                        } label: { Label("Email", systemImage: "envelope").font(.subheadline.weight(.semibold)) }
-                    }
-                    if let file = shareFile {
-                        ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold)) }
-                    }
-                    Button("Close") { open(nil) }.font(.subheadline)
-                }
-                Text("Saved under My tracks. Close it to start a new one.").font(.footnote).foregroundColor(.secondary)
-            } else {
-                Text("Tap Start before you head out. Your track is plotted over BLM land and the known routes, and is saved on this phone.").font(.footnote).foregroundColor(.secondary)
             }
             HStack(spacing: 10) {
                 ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
@@ -702,8 +654,155 @@ struct TrackerView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         }
-        .padding(.horizontal).padding(.vertical, 10)
+        .padding(.horizontal).padding(.top, 10).padding(.bottom, 8)
         .background(.regularMaterial)
+    }
+
+    // The numbers, each in its own rounded tile.
+    private func tiles(_ items: [(String, String)]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                VStack(spacing: 1) {
+                    Text(item.0).font(.title3.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                    Text(item.1).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 8)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private func big(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                .background(color).foregroundColor(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func chip(_ title: String, _ symbol: String, tint: Color = Theme.primary, action: @escaping () -> Void) -> some View {
+        Button(action: action) { chipLabel(title, symbol, tint) }.buttonStyle(.plain)
+    }
+
+    private func chipLabel(_ title: String, _ symbol: String, _ tint: Color) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: symbol).font(.body.weight(.semibold))
+            Text(title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .foregroundColor(tint)
+        .frame(maxWidth: .infinity).padding(.vertical, 7)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    // Where the tracks are kept, in one line.
+    private var keptNote: String {
+        if !Site.fullTracking { return "Tracks are kept on this phone. Back them up by email from My tracks." }
+        if account.signedIn { return "Signed in as " + account.email + ". " + (account.note.isEmpty ? "Tracks save to your account." : account.note) }
+        return "Not signed in: tracks are on this phone only. Sign in under My tracks and they all save to your account."
+    }
+
+    private var recordingPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TimelineView(.periodic(from: .now, by: 1)) { moment in
+                tiles([(String(format: "%.2f", recorder.miles), "miles"),
+                       (trackClock(Int((recorder.pausedAt ?? moment.date).timeIntervalSince(recorder.started ?? moment.date))), "time"),
+                       (String(format: "%.0f", recorder.mph), "mph"),
+                       (String(format: "%.0f", (recorder.points.last?.altitude ?? 0) * 3.28084), "feet up")])
+            }
+            Text(extras).font(.footnote.weight(.medium)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 8) {
+                chip(recorder.paused ? "Resume" : "Pause", recorder.paused ? "play.fill" : "pause.fill") {
+                    if recorder.paused { recorder.resume() } else { recorder.pause() }
+                }
+                chip("Mark spot", "mappin.and.ellipse") { markWithCamera = false; marking = true }
+                chip("Photo", "camera.fill") { markWithCamera = true; marking = true }
+            }
+            big("Stop and save", "stop.fill", .red) { toggleRecording() }
+            if recorder.denied {
+                Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
+            } else {
+                Text(recorder.paused ? "Paused. The clock and the miles wait until you tap Resume." : (Site.fullTracking ? "Tracking. You can lock the phone or use other apps; it keeps recording until you tap Stop." : "Tracking. Keep this app open: the screen stays on, and tracking pauses if you leave the app."))
+                    .font(.footnote).foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private var idlePanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Ready to track").font(.title3.weight(.bold))
+            Text("Your track is plotted over BLM land and the known routes as you go.").font(.footnote).foregroundColor(.secondary)
+            big("Start tracking", "record.circle", Theme.primary) { toggleRecording() }
+            HStack(spacing: 8) {
+                chip(shelf.routes.isEmpty ? "My tracks" : "My tracks (\(shelf.routes.count))", "list.bullet") { listing = true }
+                if shelf.routes.count > 1 { chip("All on the map", "map") { open(nil); showAll = true } }
+            }
+            if recorder.denied {
+                Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
+            }
+            Text(keptNote).font(.footnote).foregroundColor(.secondary)
+        }
+    }
+
+    private func trackPanel(_ route: SavedRoute) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { newName = route.title ?? ""; renaming = true } label: {
+                HStack(spacing: 6) {
+                    Text(route.name).font(.title3.weight(.bold)).foregroundColor(.primary).lineLimit(1)
+                    Image(systemName: "pencil").font(.footnote.weight(.semibold))
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+            tiles([(String(format: "%.2f", route.miles), "miles"), (route.clock, "time"),
+                   (route.seconds > 0 ? String(format: "%.1f", route.miles / (route.seconds / 3600)) : "0", "avg mph"),
+                   (String(format: "%.0f", route.maxMph ?? 0), "top mph")])
+            HStack(spacing: 8) {
+                big("New track", "record.circle", Theme.primary) { toggleRecording(fresh: true) }
+                Button { toggleRecording() } label: {
+                    Label("Continue", systemImage: "arrow.forward.circle").font(.headline).lineLimit(1)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(Theme.card).foregroundColor(Theme.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 8) {
+                if shareFile != nil, MFMailComposeViewController.canSendMail() {
+                    chip("Email", "envelope") {
+                        typed = savedEmail
+                        purpose = .send
+                        mailFiles = shareFile.map { [$0] } ?? []
+                        mailSubject = "My track, " + route.name + String(format: " (%.1f miles)", route.miles)
+                        addressing = true
+                    }
+                }
+                if let file = shareFile { ShareLink(item: file) { chipLabel("Share", "square.and.arrow.up", Theme.primary) }.buttonStyle(.plain) }
+                chip("My tracks", "list.bullet") { listing = true }
+                chip("Delete", "trash", tint: .red) { deleting = true }
+            }
+            Text(String(format: "Climbed %.0f ft", (route.climb ?? 0) * 3.28084) + " · " + ((route.marks?.count ?? 0) == 1 ? "1 marked spot" : "\(route.marks?.count ?? 0) marked spots") + ". " + keptNote)
+                .font(.footnote).foregroundColor(.secondary)
+        }
+    }
+
+    // Every saved track on the map at once.
+    private var allPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("All your tracks").font(.title3.weight(.bold))
+            tiles([("\(shelf.routes.count)", "tracks"),
+                   (String(format: "%.1f", shelf.routes.reduce(0) { $0 + $1.miles }), "miles in all"),
+                   (trackClock(Int(shelf.routes.reduce(0) { $0 + $1.seconds })), "time in all")])
+            HStack(spacing: 8) {
+                big("New track", "record.circle", Theme.primary) { showAll = false; toggleRecording(fresh: true) }
+                chip("My tracks", "list.bullet") { listing = true }
+                chip("Done", "xmark") { showAll = false }
+            }
+            Text("Swipe the card at the bottom to look at one track.").font(.footnote).foregroundColor(.secondary)
+        }
     }
 
     // The second line of numbers: top speed, climb and marks.
