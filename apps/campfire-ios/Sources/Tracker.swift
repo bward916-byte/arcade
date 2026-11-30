@@ -432,6 +432,7 @@ struct TrackerView: View {
     @State private var viewing: TrackMark?
     @State private var renaming = false
     @State private var deleting = false
+    @State private var detailing = false
     @State private var showAll = false
     @State private var signingIn = false
     @AppStorage("trackSignInAsked") private var askedSignIn = false
@@ -522,6 +523,31 @@ struct TrackerView: View {
                         }
                     }
                     Button("Cancel", role: .cancel) {}
+                }
+                .sheet(isPresented: $detailing) {
+                    NavigationStack {
+                        List {
+                            if let route = shown {
+                                Section("This track") {
+                                    LabeledContent("Started", value: route.date.formatted(date: .abbreviated, time: .shortened))
+                                    LabeledContent("Distance", value: String(format: "%.2f miles", route.miles))
+                                    LabeledContent("Time", value: route.clock)
+                                    LabeledContent("Top speed", value: String(format: "%.0f mph", route.maxMph ?? 0))
+                                    LabeledContent("Climbed", value: String(format: "%.0f ft", (route.climb ?? 0) * 3.28084))
+                                    LabeledContent("Marked spots", value: "\(route.marks?.count ?? 0)")
+                                }
+                            }
+                            if !keptNote.isEmpty { Section("Where it is kept") { Text(keptNote) } }
+                            Section("Lines on the map") {
+                                ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
+                                key(.black, "Your track (dots)")
+                            }
+                        }
+                        .navigationTitle("Track info")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { detailing = false } } }
+                    }
+                    .presentationDetents([.medium, .large])
                 }
                 .alert("Name this track", isPresented: $renaming) {
                     TextField("Like Crossman Peak loop", text: $newName)
@@ -827,10 +853,9 @@ struct TrackerView: View {
                 }
                 if let file = shareFile { ShareLink(item: file) { chipLabel("Share", "square.and.arrow.up", Theme.primary) }.buttonStyle(.plain) }
                 chip("My tracks", "list.bullet") { listing = true }
+                chip("Info", "info.circle") { detailing = true }
                 chip("Delete", "trash", tint: .red) { deleting = true }
             }
-            Text(String(format: "Climbed %.0f ft", (route.climb ?? 0) * 3.28084) + " · " + ((route.marks?.count ?? 0) == 1 ? "1 marked spot" : "\(route.marks?.count ?? 0) marked spots") + ". " + keptNote)
-                .font(.footnote).foregroundColor(.secondary)
         }
     }
 
