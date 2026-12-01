@@ -2553,15 +2553,15 @@ final class Renderer {
         }
         if !mine && b.paid + b.incoming == 0 { return }
         if g.scene != nil { return }
-        // above 24 coins each slot stands for a share of the price, so the grid never climbs into the sky
-        let shown = min(cost, 24)
-        for i in 0..<shown {
+        // one slot for every coin of the price; big prices use a tighter grid with smaller slots
+        let k = g.slotGrid(cost).step / 6
+        for i in 0..<cost {
             let s = g.slotPos(b, i, cost)
             let x = s.x - cam, y = GY - s.h
-            let full = cost <= 24 ? i < b.paid : Double(b.paid) >= Double(i + 1) * Double(cost) / 24
-            c.circ(x, y, 2.3, rgba(28, 19, 12, 0.75))
-            c.circ(x, y, 1.7, full ? GOLD : rgba(242, 193, 78, 0.22))
-            if full { c.circ(x - 0.5, y - 0.5, 0.45, Col(0xfff3b8)) }
+            let full = i < b.paid
+            c.circ(x, y, 2.3 * k, rgba(28, 19, 12, 0.75))
+            c.circ(x, y, 1.7 * k, full ? GOLD : rgba(242, 193, 78, 0.22))
+            if full { c.circ(x - 0.5 * k, y - 0.5 * k, 0.45 * k, Col(0xfff3b8)) }
         }
     }
 
