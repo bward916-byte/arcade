@@ -33,6 +33,8 @@ struct CamelOpt {
     var trot = false
     var gallop = false
     var saddle: Col? = nil
+    /// Working tack: a plain blanket and leather, none of the gold and red.
+    var plain = false
     var kneel = 0.0
     var graze = 0.0
     var rear = 0.0
@@ -1938,34 +1940,35 @@ final class Renderer {
     }
     /// An unbuilt plot: low footings and a timber frame the size of what will stand there,
     /// so it reads as a place to build and not as one more house in the background.
+    /// A building not yet rebuilt: what is left of the old one. A footing the width of the building,
+    /// broken walls, fallen blocks and drifted sand show where it stood and how big it was.
     func plot(_ b: Building, _ x: Double) {
-        let w = b.w, h = b.def.h[1]
-        ruin(x, w, 6, b.x)
-        let post = Col(0x9a7040), dark = Col(0x5a3e22)
-        c.R(x + 2, GY - h, w - 4, h, rgba(255, 240, 200, 0.08 + 0.03 * sin(NOW * 2 + b.x)))
-        let n = max(2, Int(w / 26) + 1)
-        for i in 0..<n {
-            let px = x + 2 + Double(i) * (w - 5.6) / Double(n - 1)
-            c.R(px, GY - h, 1.6, h, post); c.R(px + 1.1, GY - h, 0.5, h, dark)
+        let w = b.w
+        // the old footing, still square in the ground
+        c.R(x, GY - 2.2, w, 2.2, Col(0x8a7450)); c.R(x, GY - 2.2, w, 0.6, Col(0xcfb888)); c.R(x + w - 2, GY - 2.2, 2, 2.2, Col(0x6a5638))
+        var q = 6.0
+        while q < w - 2 { c.R(x + q, GY - 2.2, 0.4, 2.2, rgba(60, 40, 16, 0.4)); q += 7 }
+        // two runs of broken wall, taller at the corners
+        ruin(x + 1, w * 0.46, 8 + hashN(b.x) * 3, b.x)
+        ruin(x + w * 0.54, w * 0.45, 7 + hashN(b.x + 5) * 4, b.x + 9)
+        // fallen blocks and a split column drum in the gap
+        for i in 0..<max(4, Int(w / 10)) {
+            let n = Double(i)
+            let rx = x + 3 + hashN(b.x + n * 3.1) * (w - 10), rs = 2 + hashN(b.x + n + 20) * 2.6
+            let col = i % 3 == 0 ? Col(0xbfa878) : (i % 3 == 1 ? Col(0x9a8258) : Col(0x7a6440))
+            c.RR(rx, GY - rs * 0.75, rs * 1.6, rs * 0.75, 0.6, col); c.R(rx, GY - rs * 0.75, rs * 1.6, 0.4, Col(0xe0cc9c))
         }
-        c.R(x + 1, GY - h - 0.4, w - 2, 1.8, post); c.R(x + 1, GY - h + 1, w - 2, 0.4, dark)
-        c.R(x + 2, GY - h * 0.52, w - 4, 1, post); c.R(x + 2, GY - h * 0.52 + 0.8, w - 4, 0.3, dark)
-        let br = min(h * 0.4, 10)
-        c.seg(x + 3.6, GY - h + br, x + 3.6 + br, GY - h + 0.8, 0.6, dark); c.seg(x + w - 3.6, GY - h + br, x + w - 3.6 - br, GY - h + 0.8, 0.6, dark)
-        // the doorway to come, marked out in chalk
-        let dx = x + w * 0.5
-        for q in 0..<4 { c.R(dx - 4.4, GY - 3 - Double(q) * 3, 0.5, 2, rgba(255, 250, 230, 0.7)); c.R(dx + 3.9, GY - 3 - Double(q) * 3, 0.5, 2, rgba(255, 250, 230, 0.7)) }
-        for q in 0..<3 { c.R(dx - 3.4 + Double(q) * 2.6, GY - 13.4, 1.6, 0.5, rgba(255, 250, 230, 0.7)) }
-        // a line of builders' flags along the top beam
-        var fx = x + 5.0
-        var k = 0
-        while fx < w + x - 5 {
-            let sw = sin(NOW * 3 + fx) * 0.6
-            c.poly(k % 2 == 0 ? RED : TEAL, [fx, GY - h + 1.4, fx + 3, GY - h + 1.4, fx + 1.5 + sw, GY - h + 4.6])
-            fx += 6.5; k += 1
+        c.RR(x + w * 0.47, GY - 4.4, 6, 4.4, 1.6, Col(0xc8b080)); c.R(x + w * 0.47, GY - 3, 6, 0.4, Col(0x8a7450)); c.R(x + w * 0.47 + 4.4, GY - 4.4, 1.6, 4.4, Col(0x9a8258))
+        // sand has drifted against it
+        c.poly(SAND2, [x - 5, GY, x + w * 0.14, GY - 3.6, x + w * 0.3, GY - 1.2, x + w * 0.36, GY])
+        c.poly(SAND, [x + w * 0.66, GY, x + w * 0.82, GY - 3, x + w + 6, GY])
+        // a few dry weeds
+        for i in 0..<3 {
+            let wx = x + w * (0.2 + 0.3 * Double(i)) + hashN(b.x + Double(i) * 7) * 6
+            c.seg(wx, GY - 2, wx - 1.2, GY - 5.6, 0.35, Col(0x8a8a4a)); c.seg(wx, GY - 2, wx + 1, GY - 6.2, 0.35, Col(0x9a9a56))
         }
     }
-    /// The tour's bouncing arrow over whatever the next step is, or at the screen edge pointing the way.
+
     func tourArrow() {
         if g.tourStep == nil { return }
         let gl = g.goal()
@@ -4249,7 +4252,19 @@ final class Renderer {
             c.R(sx - d - 3.4, by - 10.5, 6.8, 5.6, ld); c.R(sx - d - 3.4, by - 8.6, 6.8, 0.8, GOLD)
             c.R(sx - 7.6, by - 5.5, 3.2, 5.4, Col(0xb5673a)); c.R(sx + 4.4, by - 5.5, 3.2, 5.4, Col(0x7a5a34))
         }
-        if let s = o.saddle {
+        if let s = o.saddle, o.plain {
+            let leather = Col(0x5e3a1e), trim = Col(0xc9a878)
+            c.curve(hx + d * 2, hy + 1, sx + d * 9, by - 5, sx + d, by - 6, 0.35, Col(0x8a6a44))
+            let bx = sx - d - 3.6
+            c.R(bx, by - 7.6, 7.2, 6.4, s); c.R(bx, by - 7.6, 7.2, 0.7, trim); c.R(bx, by - 2, 7.2, 0.7, trim)
+            c.R(bx, by - 4.8, 7.2, 0.5, Col.mix(s, Col(0x2a160a), 0.35))
+            c.R(sx - d - 0.5, by - 1.2, 1, 5.6, leather)
+            let bagX = sx - d * 6.8
+            c.R(bagX - 2.2, by - 3.8, 4.4, 4.8, Col(0x8a5a34)); c.R(bagX - 2.2, by - 3.8, 4.4, 1.6, Col(0x6a4426))
+            c.ell(sx - d * 4.6, by + 2.6, 1.5, 2.2, Col(0x6a4a2a)); c.R(sx - d * 4.6 - 0.3, by, 0.6, 1.2, Col(0x3a2610))
+            c.seg(hx - d * 1.8, hy - 1.7, hx + d * 1.4, hy - 1.4, 0.45, leather)
+            c.seg(hx - d * 1.6, hy + 0.6, hx + d * 1.6, hy + 1.2, 0.4, leather)
+        } else if let s = o.saddle {
             c.curve(hx + d * 2, hy + 1, sx + d * 9, by - 5, sx + d, by - 6, 0.35, Col(0xd8b060))
             let bx = sx - d - 3.6
             c.R(bx, by - 7.6, 7.2, 6.4, s); c.R(bx, by - 7.6, 7.2, 0.8, GOLD); c.R(bx, by - 4.6, 7.2, 0.7, TEAL); c.R(bx, by - 2, 7.2, 0.9, GOLD)
@@ -4307,7 +4322,7 @@ final class Renderer {
         let gal = (g.up.contains("racer") || g.B(.pen).level >= 2) && sp > 104
         let trot = !gal && sp > 70
         var co = CamelOpt()
-        co.trot = trot; co.gallop = gal; co.saddle = RED; co.kneel = p.kneelK; co.rear = p.rearK
+        co.trot = trot; co.gallop = gal; co.saddle = Col(0x9c6650); co.plain = true; co.kneel = p.kneelK; co.rear = p.rearK
         if p.kneelK <= 0.1 { co.graze = clampD((p.idle - 2.5) / 1.2, 0, 1) * (0.5 + 0.5 * sin(NOW * 0.7)) }
         camel(p.x, d, p.phase, gal ? 1.15 : amp, co) { by in
             self.rider(sx - d, by, d, RiderOpt(robe: Col(0xf6efdc), skin: Col(0xb8804e), turban: GOLD, sash: TEAL, veil: nil, fl: clampD(sp / 110, 0, 1), jewel: true))
