@@ -741,15 +741,25 @@ final class Game {
 
     // ---------- tossing coins
     /// Where coin slot i of n sits over a building. Big prices show at most 24 slots, in two rows of twelve.
+    /// Where coin i of n sits above a building. Every coin of the price has its own place, whatever the price:
+    /// dearer buildings get wider, tighter grids instead of sharing slots.
+    func slotGrid(_ n: Int) -> (cols: Int, step: Double) {
+        if n <= 8 { return (max(1, n), 6) }
+        if n <= 16 { return (8, 6) }
+        if n <= 36 { return (12, 6) }
+        if n <= 60 { return (15, 4.8) }
+        return (18, 4.2)
+    }
     func slotPos(_ b: Building, _ i0: Int, _ n0: Int) -> (x: Double, h: Double) {
-        let n = max(1, min(n0, 24))
-        let i = i0 % n
-        let cols = n > 16 ? 12 : max(1, min(n, 8))
+        let n = max(1, n0)
+        let i = max(0, min(i0, n - 1))
+        let gr = slotGrid(n)
+        let cols = gr.cols
         let row = i / cols
         let inRow = min(cols, n - row * cols)
         let rows = Int(ceil(Double(n) / Double(cols)))
-        let x = b.mid - Double(inRow - 1) * 3 + Double(i % cols) * 6
-        let h = b.tall + 12 + Double(rows - 1 - row) * 6
+        let x = b.mid - Double(inRow - 1) * gr.step / 2 + Double(i % cols) * gr.step
+        let h = b.tall + 12 + Double(rows - 1 - row) * gr.step
         return (x, h)
     }
     /// The building in reach: anywhere under it or a little to either side, the nearer one if two are close.
