@@ -157,6 +157,13 @@ final class Game {
         town = townIn
         feat = cf.feat
         usePalette(cf.feat.rawValue)
+        switch cf.feat {
+        case .oasis: TEA_NAME = "DATE PRESS"; TEA_H = [12, 30, 40, 50]
+        case .cliff: TEA_NAME = "WATCHTOWER"; TEA_H = [12, 42, 58, 72]
+        case .port: TEA_NAME = "LIGHTHOUSE"; TEA_H = [12, 46, 64, 80]
+        case .temple: TEA_NAME = "SHRINE"; TEA_H = [12, 34, 46, 58]
+        default: TEA_NAME = "TEAHOUSE"; TEA_H = [12, 34, 44, 50]
+        }
         WELL_X = 1655 + ox; TOWN = (1296 + ox, 1992 + ox); QUARRY = cf.quarry; PAST = cf.past; OASIS = cf.oasis
         if !keep { stats = [0, 0, 0, 0]; relics = []; up = []; ended = false; seen = []; day = 1; day0 = 0; ufoDone = false; ufoSeen = false }
         state = .title
@@ -300,7 +307,7 @@ final class Game {
     // ---------- sailing on
     func todo() -> [String] {
         var out: [String] = []
-        for k in [BType.market, .tea, .guard, .pen, .bank] where B(k).level == 0 { out.append(B(k).def.name.lowercased()) }
+        for k in [BType.market, .tea, .guard, .pen, .bank] where B(k).level == 0 { out.append(B(k).title.lowercased()) }
         if B(.well).level < 2 { out.append("obelisk") }
         return out
     }
@@ -408,10 +415,10 @@ final class Game {
             case .slot:
                 if let b = tg.b {
                     if b.type == .dock && b.level > 0 { return ("FELUCCA", "You sail on with \(fare) coins") }
-                    return (b.def.name, perk(b))
+                    return (b.title, perk(b))
                 }
             case .mend:
-                if let b = tg.b { return (b.def.name, "A coin patches the gate") }
+                if let b = tg.b { return (b.title, "A coin patches the gate") }
             case .bank:
                 return ("TREASURY", bank > 0 ? "Toss to deposit. With an empty purse, toss to draw five" : "Toss to deposit")
             }
@@ -420,8 +427,8 @@ final class Game {
             return ("TOOL RACK", "Full" + (idle.isEmpty ? ": the tools wait for free hands" : idle))
         }
         if let z = zoneOf(x) {
-            if z.building { return (z.def.name, head(.folk) > 0 ? "Being built" : "Nobody free to build") }
-            if capped(z) && z.level < z.def.cost.count { return (z.def.name, "Raise the well to build higher") }
+            if z.building { return (z.title, head(.folk) > 0 ? "Being built" : "Nobody free to build") }
+            if capped(z) && z.level < z.def.cost.count { return (z.title, "Raise the well to build higher") }
             if z.type == .dock && z.level == 0 && !todo().isEmpty { return ("DOCK", "Still to do: " + todo().joined(separator: ", ")) }
         }
         return nil
@@ -446,7 +453,15 @@ final class Game {
         let L = b.level, pay = b.def.pay * (L + 1)
         switch b.type {
         case .market: return L == 0 ? "Pays 3 each dawn and opens the digger rack" : "Pays \(pay) each dawn, and caravans pay more"
-        case .tea: return (L == 0 ? "Hides your people at night. " : "") + "Pays \(pay) each dawn, room for 4 more people"
+        case .tea:
+            let base = (L == 0 ? "Hides your people at night. " : "") + "Pays \(pay) each dawn, room for 4 more"
+            switch feat {
+            case .oasis: return base + ". Pays 1 more per level after rain"
+            case .cliff: return base + ". Raiders come on a tenth slower per level"
+            case .port: return base + ". Ships pay half again per level"
+            case .temple: return base + ". Pilgrims give half again per level"
+            default: return base + " people"
+            }
         case .guard: return L == 0 ? "Opens the spear rack. You restring faster" : (L == 1 ? "Lookouts tell you which side a raid comes from" : (L < 3 ? "You restring faster and guards shoot farther" : "Guards shoot farther"))
         case .pen: return L == 0 ? "A faster camel, and the crook rack for herders" : (L == 1 ? "A faster camel" : "A faster camel, and room for 12 goats")
         case .temple: return (L == 0 ? "The gong tells you where raiders come from. " : "") + "Pays \(pay) each dawn"
@@ -538,7 +553,7 @@ final class Game {
         case .boss: base = 12
         case .mummy: base = 8
         }
-        raiders.append(Raider(id: nextId, kind: p.kind, x: x, side: p.side, hp: base + p.hp))
+        raiders.append(Raider(id: nextId, kind: p.kind, x: x, side: p.side, hp: Int((Double(base + p.hp) * 1.2).rounded(.up))))
         nextId += 1
         let look = clampD(x, 60, NILE - 60)
         if p.kind == .boss {
@@ -599,19 +614,24 @@ final class Game {
         for b in bs {
             if b.level > 0 && b.def.pay > 0 && !b.robbed {
                 for _ in 0..<(b.def.pay * b.level) { coin(b.mid, 5, rnd(-40, 40), rnd(55, 90), true) }
-                income.append("\(b.def.name.lowercased()) \(b.def.pay * b.level)")
+                income.append("\(b.title.lowercased()) \(b.def.pay * b.level)")
             }
             b.robbed = false
             if b.def.gate { b.hp = GHP[b.level] }
         }
         // what each town is known for
+        if feat == .oasis && B(.tea).level > 0 && lush {
+            let dn = B(.tea).level
+            for _ in 0..<dn { coin(B(.tea).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
+            income.append("press \(dn)")
+        }
         if feat == .port && B(.market).level > 0 && !poison {
-            let sn = 2 * B(.market).level
+            let sn = Int((Double(2 * B(.market).level) * (1 + 0.5 * Double(B(.tea).level))).rounded())
             for _ in 0..<sn { coin(B(.market).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
             income.append("ships \(sn)")
         }
         if feat == .temple {
-            let pn = 3 * max(1, B(.well).level)
+            let pn = Int((Double(3 * max(1, B(.well).level)) * (1 + 0.5 * Double(B(.tea).level))).rounded())
             for _ in 0..<pn { coin(B(.well).mid, 5, rnd(-40, 40), rnd(55, 90), true) }
             income.append("pilgrims \(pn)")
         }
@@ -836,7 +856,7 @@ final class Game {
                               col: i % 3 != 0 ? Col(0xffe08a) : Col(0xfff8dc), grav: -120))
         }
         let L = b.level
-        if L >= 3 && !b.def.gate && !b.def.far { hint("lv", again: true, "The \(b.def.name.lowercased()) is at level \(L)" + (L == b.def.cost.count ? ", as high as it goes." : ".")) }
+        if L >= 3 && !b.def.gate && !b.def.far { hint("lv", again: true, "The \(b.title.lowercased()) is at level \(L)" + (L == b.def.cost.count ? ", as high as it goes." : ".")) }
         if !festDone && !b.def.far && todo().isEmpty {
             festDone = true
             fest = 14
@@ -851,7 +871,14 @@ final class Game {
         case .market:
             hint("market\(L)")
             if L == 1 { showScene("bazaar", "The bazaar is open again.", 3.6, 1.25, b.mid) }
-        case .tea: hint("tea\(L)")
+        case .tea:
+            switch feat {
+            case .oasis: hint("sp1", again: false, "The date press is working. It pays more on the mornings after rain.")
+            case .cliff: hint("sp2", again: false, "The watchtower is manned. Raiders seen early come on more slowly.")
+            case .port: hint("sp3", again: false, "The lighthouse is lit. More ships will find the harbour, and pay the bazaar.")
+            case .temple: hint("sp4", again: false, "The shrine is open. Pilgrims will leave more at the well.")
+            default: hint("tea\(L)")
+            }
         case .guard: hint("guard\(L)")
         case .pen: hint("pen\(L)")
         case .bank: hint("bank\(L)")
@@ -1265,7 +1292,7 @@ final class Game {
                     refund(sp.x, sp.h, k, k < b.paidBank && vault.level > 0)
                 }
                 b.paid = 0; b.paidBank = 0; b.idle = 0; p.lock = true
-                let nm = b.def.name.lowercased()
+                let nm = b.title.lowercased()
                 hint("refund", again: true, broke ? "Not enough coins, so they came back. The \(nm) needs \(cost)." : "Coins returned. The \(nm) needs all \(cost) at once.")
             }
         }
@@ -1671,7 +1698,7 @@ final class Game {
                 let b = bs.filter { $0.level > 0 && $0.def.pay > 0 && !$0.robbed }.min { abs($0.x - r.x) < abs($1.x - r.x) }
                 if let b = b { tx = b.mid; act = .building(b) }
             }
-            let slowed = 1 - 0.3 * stormK(r.x)
+            let slowed = (1 - 0.3 * stormK(r.x)) * (feat == .cliff ? 1 - 0.1 * Double(B(.tea).level) : 1)
             if stepTo(r, tx, r.speed * slowed, dt) || abs(r.x - tx) < 7 {
                 switch act {
                 case .rob:
@@ -2376,6 +2403,17 @@ final class Game {
             relics = ["scarab", "lamp", "charm", "star"]; ankh = true
             player.x = rackX(B(.pen)); player.coins = 9
             cam = clampD(B(.pen).mid - W / 2, 0, WORLD - W)
+            return
+        }
+        if k.hasPrefix("sp") && k.count == 3, let n = Int(k.suffix(1)) {
+            reset(n)
+            state = .play
+            t = k == "sp3" ? 0.85 : 0.3
+            for bt in [BType.market, .guard, .bank, .gw, .ge, .well, .pen] { B(bt).level = 1 }
+            B(.tea).level = 3
+            for i in 0..<10 { folk.append(Folk(id: 40 + i, x: B(.tea).x - 60 + Double(i) * 19, dir: i % 2 == 0 ? 1 : -1, role: .folk)) }
+            player.x = B(.tea).mid + 50
+            cam = clampD(B(.tea).mid - W / 2, 0, WORLD - W)
             return
         }
         if k == "burn" {
