@@ -216,7 +216,18 @@ final class Renderer {
         for h in g.hares { hare(h) }
         cat()
         for d in g.nomads {
-            person(d.x, 0, PersonOpt(robe: Col(0x2c3f6e), turban: Col(0x1f2c50), skin: SKIN[d.id % 3], dir: d.dir, moving: d.moving, walk: d.walk, veil: Col(0x1f2c50)))
+            // drifters all go veiled, but no two wear quite the same: desert blues, rusts, greys and browns, some carrying a pack
+            let robes: [Col] = [Col(0x2c3f6e), Col(0x7a3a2a), Col(0x3f5a4a), Col(0x5a4a6a), Col(0x6a5a44), Col(0x34343c), Col(0x8a6a3a)]
+            let wraps: [Col] = [Col(0x1f2c50), Col(0x4a2018), Col(0x263a30), Col(0x2a2a30), Col(0xd8cdb4), Col(0x3a2a4a)]
+            let k = d.id * 5 + 2
+            var o = PersonOpt(robe: robes[k % robes.count], turban: wraps[(k / 2 + d.id) % wraps.count], skin: SKIN[(d.id * 3) % SKIN.count], dir: d.dir, moving: d.moving, walk: d.walk)
+            o.veil = d.id % 5 == 4 ? nil : wraps[(k / 2 + d.id) % wraps.count]
+            if o.veil == nil { o.beard = d.id % 2 == 0 ? Col(0x3a2a1c) : Col(0xcfc8bc) }
+            o.size = d.id % 6 == 1 ? 0.84 : 0.92 + hashN(Double(d.id) * 2.3 + 1) * 0.18
+            o.pack = d.id % 3 == 0
+            o.hat = d.id % 4 == 2 ? 3 : 0
+            if d.id % 4 == 1 { o.sash = robes[(k + 3) % robes.count] }
+            person(d.x, 0, o)
         }
         for f in g.folk where !f.hidden { folk(f) }
         let shopper: [Col] = [Col(0x7a4a8a), Col(0x3a7a6a), Col(0xc2643a), Col(0x4a5a9a), Col(0xd9c9a0), Col(0x8a3a3a)]
