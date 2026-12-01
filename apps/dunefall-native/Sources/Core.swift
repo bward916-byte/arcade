@@ -39,9 +39,13 @@ let SAND = Col(0xe6c588), SAND2 = Col(0xd4ad6c), WOOD = Col(0x7a5632), DARKC = C
 let GOLD = Col(0xf2c14e), TEAL = Col(0x2fa7a0), RED = Col(0xb5412e), LAPIS = Col(0x2c4f9e)
 var MUD = Col(0xc9a26c), MUD2 = Col(0xb08854), MUDD = Col(0x86663f)
 var PLA = Col(0xeedfbc), PLA2 = Col(0xcdb88c), STONE = Col(0xd2b47e), STONE2 = Col(0xa98652)
-let ROBE: [Col] = [Col(0xe8dcc0), Col(0xc9d6c2), Col(0xd9b99a), Col(0xb9c4d9), Col(0xe2c9a0)]
-let TURB: [Col] = [Col(0xf3ead2), RED, LAPIS, Col(0xe0a030), TEAL]
-let SKIN: [Col] = [Col(0xb8804e), Col(0x9a6a40), Col(0xc9925e)]
+let ROBE: [Col] = [Col(0xe8dcc0), Col(0xc9d6c2), Col(0xd9b99a), Col(0xb9c4d9), Col(0xe2c9a0),
+                   Col(0xd8b4b0), Col(0xa8c0b8), Col(0xcdb7e0), Col(0xe6d08a), Col(0x9fb38a), Col(0xf2efe6), Col(0xc7a27a)]
+let TURB: [Col] = [Col(0xf3ead2), RED, LAPIS, Col(0xe0a030), TEAL, Col(0x7a4aa8), Col(0x3f8a3a), Col(0xd96a4a), Col(0x2a2a3a)]
+let SKIN: [Col] = [Col(0xb8804e), Col(0x9a6a40), Col(0xc9925e), Col(0x7a5030), Col(0xd9a878)]
+/// The one building that differs from town to town: its name and its heights, set when a town is laid out.
+var TEA_NAME = "TEAHOUSE"
+var TEA_H: [Double] = [12, 34, 44, 50]
 
 enum BType: Int { case market, tea, `guard`, pen, well, temple, gw, ge, bank, dock, sphinx, tomb, grove, hermit, btemple }
 enum Role { case folk, digger, `guard`, herder }
@@ -208,7 +212,8 @@ final class Building {
         self.x = x
         w = def.w
     }
-    var tall: Double { return def.h[min(level, def.h.count - 1)] }
+    var tall: Double { return type == .tea ? TEA_H[min(level, 3)] : def.h[min(level, def.h.count - 1)] }
+    var title: String { return type == .tea ? TEA_NAME : def.name }
     var mid: Double { return x + w / 2 }
 }
 

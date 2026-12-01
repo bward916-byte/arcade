@@ -21,8 +21,10 @@ struct PersonOpt {
     var ham = 0.0
     var torch = false
     var lean = 0.0
-    /// 0 turban, 1 bronze helmet, 2 wide straw hat
+    /// 0 turban, 1 bronze helmet, 2 wide straw hat, 3 headscarf, 4 small cap, 5 bare head
     var hat = 0
+    /// Height and build: 1 is the usual size.
+    var size = 1.0
     var pack = false
     var lantern = false
 }
@@ -1758,7 +1760,7 @@ final class Renderer {
                     c.RR(px + 3, top - 1.6, 6, 1.6, 0.5, Col(0x7a4a8a)); c.RR(px + 3.4, top - 3, 5.2, 1.5, 0.5, GOLD); c.RR(px + 3.8, top - 4.3, 4.4, 1.4, 0.5, TEAL)
                 }
             }
-        case .tea:
+        case .tea where g.feat == .pyramid:
             if !maxed {
                 c.R(x + 6, top - 1.2, w - 12, 1.2, Col(0x8f2a1c))
                 let cush: [Col] = [TEAL, GOLD, RED, LAPIS]
@@ -2024,7 +2026,168 @@ final class Renderer {
         }
     }
 
+    /// The garden town's date press: an open shed with a screw press, then a store room, then drying racks on the roof.
+    func datePress(_ b: Building, _ x: Double, _ L: Int) {
+        let w = b.w, wood = Col(0x6a4a2a), wood2 = Col(0x8f6a3e), thatch = Col(0xb89a54), date = Col(0xd98a2a)
+        c.R(x, GY - 1.4, w, 1.4, Col(0xb89868))
+        // the press itself: two posts, a beam, a great wooden screw over a stone bed
+        c.R(x + 8, GY - 22, 2.4, 22, wood); c.R(x + 28, GY - 22, 2.4, 22, wood); c.R(x + 6, GY - 24, 26.4, 3, wood2); c.R(x + 6, GY - 24, 26.4, 0.7, Col(0xc49a62))
+        let turn = sin(NOW * 0.8 + b.x) * 1.5
+        c.R(x + 18.2, GY - 21, 2.4, 11 + turn, Col(0x9a7a4a))
+        var q = 0.0
+        while q < 10 + turn { c.R(x + 17.6, GY - 20 + q, 3.6, 0.5, wood); q += 2 }
+        c.R(x + 12, GY - 10 + turn, 15, 2.2, wood2); c.RR(x + 10, GY - 7, 19, 7, 1.2, STONE2); c.R(x + 10, GY - 7, 19, 0.8, STONE)
+        c.R(x + 28.6, GY - 3, 5, 0.8, date); c.RR(x + 32, GY - 4.4, 5, 4.4, 1.2, Col(0xb5673a))
+        // thatch over it
+        c.poly(thatch, [x + 2, GY - 26, x + 20, GY - 31, x + 38, GY - 26, x + 38, GY - 24.6, x + 2, GY - 24.6])
+        for k in 0..<9 { c.seg(x + 4 + Double(k) * 4, GY - 26.4 - (4 - abs(Double(k) - 4)) * 1.1, x + 3.4 + Double(k) * 4, GY - 24.8, 0.3, Col(0x8a7038)) }
+        // baskets of dates
+        for k in 0..<(1 + L) {
+            let bx = x + 41 + Double(k) * 7
+            if bx > x + w - 6 { break }
+            c.RR(bx, GY - 5, 6, 5, 1.4, Col(0xc49a5a)); c.R(bx, GY - 3.4, 6, 0.4, Col(0x8a6a3a)); c.ell(bx + 3, GY - 5.2, 2.8, 1.3, date); c.circ(bx + 2, GY - 5.8, 0.7, Col(0xe8a84a))
+        }
+        if L >= 2 {
+            // a plastered store room with jars
+            box(x + 40, GY - 26, w - 40, 26, PLA, PLA2, b.x)
+            c.arch(x + 46, GY - 15, 9, 15, Col(0x4a3020)); c.R(x + 40, GY - 27.4, w - 40, 1.6, Col(0x2f6f9a))
+            c.RR(x + 58, GY - 21, 4.4, 5, 1, Col(0x5a3a22)); c.R(x + 58, GY - 21.6, 4.4, 0.6, PLA2)
+            for k in 0..<2 { c.ell(x + 58.5 + Double(k) * 4.4, GY - 3, 1.9, 3, Col(0xb5673a)); c.R(x + 57.4 + Double(k) * 4.4, GY - 6.4, 2.2, 1, Col(0x8f4e2a)) }
+        }
+        if L >= 3 {
+            // drying racks on the roof, strung with dates, and a flag
+            c.seg(x + 42, GY - 27, x + 42, GY - 40, 0.7, wood); c.seg(x + w - 3, GY - 27, x + w - 3, GY - 40, 0.7, wood)
+            for r in 0..<3 {
+                let ry = GY - 30 - Double(r) * 4
+                c.curve(x + 42, ry, x + (42 + w - 3) / 2, ry + 2.4, x + w - 3, ry, 0.3, wood)
+                for k in 0..<5 { c.circ(x + 45 + Double(k) * 4.2, ry + 1.6 - abs(Double(k) - 2) * 0.5, 0.9, k % 2 == 0 ? date : Col(0xb86a1e)) }
+            }
+            pennant(x + w - 3, GY - 40, GOLD, 8)
+        }
+    }
+    /// The canyon town's watchtower: a stone keep that grows a fighting platform, then a roofed crown with a beacon.
+    func watchtower(_ b: Building, _ x: Double, _ L: Int) {
+        let w = b.w, h = b.tall - 6
+        let rock = Col(0xb0623a), rockD = Col(0x8a4628), rockL = Col(0xd08a5c), wood = Col(0x5a3a22)
+        let tx = x + w / 2 - 15, tw = 30.0
+        // footing of piled stone
+        c.poly(rockD, [x + 4, GY, x + 10, GY - 7, x + w - 10, GY - 7, x + w - 4, GY]); c.poly(rock, [x + 10, GY - 7, x + 16, GY - 10, x + w - 16, GY - 10, x + w - 10, GY - 7])
+        // the shaft, tapering a little
+        c.poly(rock, [tx, GY - 8, tx + 2, GY - h, tx + tw - 2, GY - h, tx + tw, GY - 8]); c.poly(rockD, [tx + tw - 7, GY - 8, tx + tw - 8, GY - h, tx + tw - 2, GY - h, tx + tw, GY - 8])
+        c.R(tx + 2, GY - h, 0.9, h - 8, rockL)
+        var q = 12.0
+        var k = 0
+        while q < h - 2 { c.R(tx + 2, GY - q, tw - 4, 0.4, rgba(70, 28, 12, 0.35)); c.R(tx + 5 + Double(k % 3) * 8, GY - q, 0.4, 5, rgba(70, 28, 12, 0.25)); q += 5; k += 1 }
+        c.arch(tx + 10, GY - 20, 9, 12, Col(0x2a120a)); c.R(tx + 9.4, GY - 21, 10.2, 1.2, rockL)
+        c.R(tx + 13.4, GY - 34, 2.2, 6, Col(0x2a120a))
+        if h > 46 { c.R(tx + 13.4, GY - 48, 2.2, 6, Col(0x2a120a)) }
+        // a ladder up the side
+        c.seg(tx - 4, GY, tx + 1, GY - h + 2, 0.6, wood); c.seg(tx - 1, GY, tx + 4, GY - h + 2, 0.6, wood)
+        q = 4
+        while q < h - 2 { c.R(tx - 4 + q / h * 5, GY - q, 3.4, 0.4, wood); q += 4 }
+        if L == 1 {
+            c.R(tx, GY - h - 2, tw, 2.4, rockD)
+            for m in 0..<4 { c.R(tx + Double(m) * 8.6, GY - h - 5, 4.4, 3.2, rock) }
+        }
+        if L >= 2 {
+            // a timber platform standing proud of the wall, with a rail
+            c.R(tx - 6, GY - h - 2, tw + 12, 2.6, wood); c.R(tx - 6, GY - h - 2, tw + 12, 0.6, Col(0x8f6a3e))
+            c.seg(tx - 5, GY - h, tx + 1, GY - h + 8, 0.7, wood); c.seg(tx + tw + 5, GY - h, tx + tw - 1, GY - h + 8, 0.7, wood)
+            for m in 0..<6 { c.R(tx - 5 + Double(m) * 8, GY - h - 8, 0.9, 6, wood) }
+            c.R(tx - 6, GY - h - 8.6, tw + 12, 0.9, Col(0x8f6a3e))
+        }
+        if L >= 3 {
+            // a roof on four posts, and a banner
+            c.poly(Col(0x8f2a1c), [tx - 8, GY - h - 14, tx + tw / 2, GY - h - 22, tx + tw + 8, GY - h - 14]); c.poly(Col(0x6a1e14), [tx + tw / 2, GY - h - 22, tx + tw + 8, GY - h - 14, tx + tw / 2 + 4, GY - h - 14])
+            c.R(tx - 3, GY - h - 14, 1, 6, wood); c.R(tx + tw + 2, GY - h - 14, 1, 6, wood)
+            pennant(tx + tw / 2, GY - h - 22, RED, 9)
+        }
+        if L >= 2 {
+            // the beacon: a brazier that burns through the night
+            c.R(tx + tw / 2 - 2.4, GY - h - 5.4, 4.8, 3.4, Col(0x3a2a1a)); c.R(tx + tw / 2 - 3, GY - h - 5.8, 6, 0.8, Col(0x6a5a4a))
+            if lit { fire(tx + tw / 2, GY - h - 5.6, 0.7) } else { c.R(tx + tw / 2 - 1.6, GY - h - 6.2, 3.2, 0.6, Col(0x1c120a)) }
+        }
+    }
+    /// The harbour town's lighthouse: a white tower with a blue band, a gallery, and a lamp that sweeps the night.
+    func lighthouse(_ b: Building, _ x: Double, _ L: Int) {
+        let w = b.w, h = b.tall - 8
+        let white = Col(0xf6efdc), shade = Col(0xd2c8b0), blue = Col(0x2f6f9a), stone = STONE2
+        let cx = x + w / 2 - 6
+        // the keeper's hut, and the rock it all stands on
+        c.poly(stone, [x + 2, GY, x + 8, GY - 6, x + w - 8, GY - 6, x + w - 2, GY]); c.R(x + 8, GY - 6, w - 16, 0.8, STONE)
+        box(x + w - 26, GY - 20, 22, 14, PLA, PLA2, b.x)
+        c.poly(Col(0x8f2a1c), [x + w - 28, GY - 20, x + w - 15, GY - 27, x + w - 2, GY - 20]); c.arch(x + w - 19, GY - 15, 6, 9, Col(0x4a3020))
+        c.R(x + w - 10, GY - 17, 3.4, 3.4, lit ? Col(0xffd27a) : Col(0x4a6a80))
+        // the tower
+        c.poly(white, [cx - 10, GY - 6, cx - 7, GY - h, cx + 7, GY - h, cx + 10, GY - 6]); c.poly(shade, [cx + 4, GY - 6, cx + 3, GY - h, cx + 7, GY - h, cx + 10, GY - 6])
+        let bands = L >= 2 ? 3 : 1
+        for k in 0..<bands {
+            let by = 14 + Double(k) * (h - 20) / Double(max(1, bands))
+            let half = 10 - 3 * by / h
+            c.R(cx - half, GY - by - 5, half * 2, 5, blue); c.R(cx + half * 0.4, GY - by - 5, half * 0.6, 5, Col(0x245878))
+        }
+        c.arch(cx - 3, GY - 15, 6, 9, Col(0x3a2a1a)); c.R(cx - 1, GY - h * 0.55, 2, 3.4, Col(0x3a4a5a))
+        // the gallery and the lamp room
+        c.R(cx - 10, GY - h - 1.6, 20, 1.8, Col(0x3a2a1a)); c.R(cx - 10, GY - h - 5, 20, 0.6, Col(0x3a2a1a))
+        for k in 0..<6 { c.R(cx - 9.6 + Double(k) * 3.8, GY - h - 5, 0.5, 3.6, Col(0x3a2a1a)) }
+        c.R(cx - 5, GY - h - 9, 10, 7.4, lit ? Col(0xffe9a8) : Col(0xbfd6de)); c.R(cx - 5, GY - h - 9, 1, 7.4, Col(0x3a2a1a)); c.R(cx + 4, GY - h - 9, 1, 7.4, Col(0x3a2a1a)); c.R(cx - 0.4, GY - h - 9, 0.8, 7.4, Col(0x3a2a1a))
+        c.poly(L >= 3 ? GOLD : Col(0x8f2a1c), [cx - 6.4, GY - h - 9, cx, GY - h - 15, cx + 6.4, GY - h - 9]); c.circ(cx, GY - h - 15.4, 1, GOLD)
+        if lit {
+            light(cx, GY - h - 5, 30 + Double(L) * 10, 0.9)
+            if L >= 2 {
+                // the beam, swinging slowly across the harbour
+                let sw = sin(NOW * 0.5 + b.x), len = 70.0 + Double(L) * 30
+                c.poly(rgba(255, 236, 170, 0.16), [cx, GY - h - 6.5, cx + sw * len, GY - h - 14 + abs(sw) * 4, cx + sw * len, GY - h + 4 + abs(sw) * 4, cx, GY - h - 4])
+            }
+        }
+        if L >= 3 { pennant(x + w - 15, GY - 27, TEAL, 8) }
+    }
+    /// The holy city's shrine: a small sanctuary on a platform, then a pillared hall, then a gilded front with flag masts.
+    func shrine(_ b: Building, _ x: Double, _ L: Int) {
+        let w = b.w
+        let stone = STONE, shade = STONE2, hi = Col(0xfff0c8)
+        // steps
+        c.R(x + 2, GY - 3, w - 4, 3, shade); c.R(x + 5, GY - 6, w - 10, 3, stone); c.R(x + 5, GY - 6, w - 10, 0.7, hi)
+        let top = L >= 3 ? 42.0 : (L == 2 ? 34.0 : 24.0)
+        // the sanctuary at the back
+        c.R(x + 18, GY - top, w - 36, top - 6, Col(0xd6c090)); c.R(x + w - 24, GY - top, 6, top - 6, Col(0xb8a070))
+        c.R(x + w / 2 - 5, GY - 22, 10, 16, Col(0x2a1a10)); c.R(x + w / 2 - 6, GY - 23.2, 12, 1.4, GOLD)
+        // the god in the doorway: a seated figure in gold
+        c.RR(x + w / 2 - 2.4, GY - 17, 4.8, 8, 1, GOLD); c.circ(x + w / 2, GY - 18.6, 2, GOLD); c.R(x + w / 2 - 2.6, GY - 21.4, 5.2, 1.4, LAPIS)
+        if lit { light(x + w / 2, GY - 15, 16, 0.6) }
+        // columns: two at first, four from level 2, with painted bands
+        let cols: [Double] = L >= 2 ? [10, 22, w - 26, w - 14] : [14, w - 18]
+        for cxo in cols {
+            c.R(x + cxo, GY - top, 4, top - 6, stone); c.R(x + cxo + 2.8, GY - top, 1.2, top - 6, shade); c.R(x + cxo, GY - top, 0.7, top - 6, hi)
+            c.R(x + cxo - 1, GY - top - 1.6, 6, 2.2, stone)
+            c.R(x + cxo, GY - top + 4, 4, 1.2, LAPIS); c.R(x + cxo, GY - top + 6, 4, 0.8, GOLD); c.R(x + cxo, GY - top + 7.6, 4, 1.2, RED)
+        }
+        // the roof slab with its curved cornice
+        c.R(x + 6, GY - top - 5, w - 12, 3.6, stone); c.R(x + 4, GY - top - 6.4, w - 8, 1.8, hi); c.R(x + 6, GY - top - 1.6, w - 12, 0.6, shade)
+        var q = 8.0
+        var k = 0
+        while q < w - 10 { c.R(x + q, GY - top - 4.4, 2.4, 2.2, k % 2 == 0 ? LAPIS : RED); q += 4.4; k += 1 }
+        // incense on either side
+        for sx0 in [x + 6.0, x + w - 8.0] {
+            c.R(sx0, GY - 12, 1.2, 6, shade); c.RR(sx0 - 1.2, GY - 14, 3.6, 2.2, 0.8, Col(0xc98a3a))
+            if g.dark < 0.95 { plume(sx0 + 0.6, GY - 14, b.x + sx0, 0.45) }
+        }
+        if L >= 3 {
+            // a winged sun over the door in gold, and two tall flag masts
+            c.circ(x + w / 2, GY - top - 9, 3, GOLD); c.poly(GOLD, [x + w / 2 - 3, GY - top - 9, x + w / 2 - 14, GY - top - 11, x + w / 2 - 12, GY - top - 7.6])
+            c.poly(GOLD, [x + w / 2 + 3, GY - top - 9, x + w / 2 + 14, GY - top - 11, x + w / 2 + 12, GY - top - 7.6])
+            for sx0 in [x + 3.0, x + w - 3.0] { c.seg(sx0, GY - 3, sx0, GY - top - 12, 0.8, Col(0x6a4a2a)); pennant(sx0, GY - top - 2, sx0 < x + w / 2 ? RED : LAPIS, 8) }
+            c.R(x + w / 2 - 8, GY - 9.4, 16, 1, GOLD)
+        }
+    }
     func tea(_ b: Building, _ x: Double, _ L: Int) {
+        switch g.feat {
+        case .oasis: datePress(b, x, L); return
+        case .cliff: watchtower(b, x, L); return
+        case .port: lighthouse(b, x, L); return
+        case .temple: shrine(b, x, L); return
+        default: break
+        }
         let w = b.w
         box(x, GY - 24, w, 24, PLA, PLA2, b.x)
         c.dome(x + 24, GY - 24, 11, Col(0xf6ecd2)); c.circ(x + 24, GY - 36, 1.2, GOLD)
@@ -2313,7 +2476,7 @@ final class Renderer {
             c.dome(x + 16, GY - 46, 5, GOLD); c.dome(x + w - 16, GY - 46, 5, GOLD)
             c.R(x + 8, GY - 47, w - 16, 1.2, GOLD)
             for q in 0..<6 { pennant(x + 14 + Double(q) * 10, GY - 47, q % 2 == 0 ? RED : TEAL, 5) }
-        case .tea where L >= 3:
+        case .tea where L >= 3 && g.feat == .pyramid:
             c.R(x + 2, GY - 25.5, w - 4, 1.5, WOOD)
             awning(x + 4, GY - 36, 22, 4, RED, PLA, b.x + 9)
             c.R(x + 30, GY - 30, 5, 5, Col(0x4d8a3c)); c.R(x + 37, GY - 31, 4, 6, Col(0x3f7d3a)); c.R(x + 29, GY - 26, 14, 1.4, Col(0xb5673a))
@@ -2939,7 +3102,7 @@ final class Renderer {
             c.ell(x + 2, GY - 2.4, 2.2, 2.6, Col(0xb5673a)); c.R(x + 0.8, GY - 5.6, 2.4, 1, Col(0x8f4e2a)); c.ell(x + w - 3, GY - 1.8, 1.8, 2, Col(0xc98a4a))
             c.R(x + w - 12, GY - 3, 6, 3, Col(0x4a3a2a)); if g.dark < 0.95 { plume(x + w - 9, GY - 3, b.x, 0.8, Col(0xe8e2d8)) }
             for q in 0..<4 { c.circ(x + 34 + Double(q) * 2.4, GY - 8 + Double(q % 2), 1.1, q % 2 == 0 ? Col(0xd9822a) : Col(0xc7402a)) }
-        case .tea:
+        case .tea where g.feat == .pyramid:
             plume(x + 52, GY - 5, b.x + 1, 0.5)
             c.R(x + 51, GY - 6.4, 2.4, 2.2, Col(0xc9a45a)); c.seg(x + 53.4, GY - 5.8, x + 54.6, GY - 6.6, 0.5, Col(0xc9a45a))
             let sw = sin(NOW * 1.5 + b.x) * 1.2
@@ -3776,9 +3939,17 @@ final class Renderer {
 
     // ---------- people
     func folk(_ f: Folk) {
-        var o = PersonOpt(robe: ROBE[f.id % 5], turban: TURB[f.id % 5], skin: SKIN[f.id % 3])
+        // nobody in town is quite like anybody else: build, colours, headwear and beard all come from who they are
+        let who = Double(f.id)
+        var o = PersonOpt(robe: ROBE[(f.id * 7 + 3) % ROBE.count], turban: TURB[(f.id * 5 + 1) % TURB.count], skin: SKIN[(f.id * 3) % SKIN.count])
         o.dir = f.dir; o.moving = f.moving; o.walk = f.walk; o.ham = f.ham; o.cheer = f.cheer > 0
-        if f.id % 4 == 0 { o.beard = Col(0x3a2a1c) }
+        o.size = f.id % 7 == 3 ? 0.8 : 0.92 + hashN(who * 1.7 + 4) * 0.18
+        if f.id % 4 == 0 { o.beard = f.id % 12 == 0 ? Col(0xcfc8bc) : Col(0x3a2a1c) }
+        if f.role == .folk || f.role == .digger {
+            let hats = [0, 3, 0, 4, 5, 3, 0, 4]
+            o.hat = hats[(f.id * 3 + 1) % hats.count]
+            if o.hat == 3 { o.beard = nil }
+        }
         switch f.role {
         case .folk:
             o.lantern = lit && f.id % 2 == 0
@@ -3862,7 +4033,7 @@ final class Renderer {
         c.save()
         c.translate(sx, y)
         if o.lean != 0 { c.rotate(o.lean) }
-        c.scale(PS, PS)
+        c.scale(PS * o.size, PS * o.size)
         c.roundCaps(true)
         let br: Double = o.moving ? abs(cos(ph)) * 0.5 : sin(NOW * 2 + x) * 0.12
         let tr: Double = o.moving ? 1 : 0
@@ -3941,6 +4112,19 @@ final class Renderer {
             c.ell(0, -14.9 - br, 4.2, 0.9, Col(0xb89448)); c.ell(0, -15.2 - br, 4, 0.8, st)
             c.RR(-1.7, -17.2 - br, 3.4, 2.4, 1.3, st); c.R(-1.7, -15.7 - br, 3.4, 0.5, RED)
             c.seg(-1, -16.8 - br, -0.4, -15.9 - br, 0.2, Col(0xb89448)); c.seg(0.6, -17 - br, 1, -15.9 - br, 0.2, Col(0xb89448))
+        } else if o.hat == 3 {
+            // a headscarf, falling over the shoulders
+            c.RR(-2.2, -16 - br, 4.4, 3, 1.5, o.turban)
+            c.poly(o.turban, [-d * 0.6, -15.6 - br, -d * 2.6, -14.6 - br, -d * 3.2, -9.4 - br + sin(NOW * 5 + x) * 0.3 * (tr + 0.3), -d * 1.6, -9.6 - br])
+            c.R(-2, -14 - br, 4, 0.5, rgba(0, 0, 0, 0.14)); c.R(d * 0.6, -15.4 - br, 1.2, 0.5, rgba(255, 255, 255, 0.3))
+        } else if o.hat == 4 {
+            // a small round cap over cropped hair
+            c.RR(-1.8, -14.9 - br, 3.6, 1.2, 0.5, Col(0x2a1a10))
+            c.RR(-1.7, -16.2 - br, 3.4, 1.9, 0.9, o.turban); c.R(-1.7, -15 - br, 3.4, 0.4, rgba(0, 0, 0, 0.2))
+        } else if o.hat == 5 {
+            // bare-headed: dark hair, tied back
+            c.RR(-1.9, -15.6 - br, 3.8, 2.2, 1.1, Col(0x2a1a10)); c.circ(-d * 2, -14.2 - br, 0.9, Col(0x2a1a10))
+            c.R(-d * 2.4, -14.4 - br, 0.8, 0.5, o.turban)
         } else {
             c.RR(-2.3, -16.4 - br, 4.6, 2.9, 1.3, o.turban); c.ell(0, -16.4 - br, 1.8, 0.9, o.turban)
             c.RR(-2.3, -14.8 - br, 4.6, 0.6, 0.3, rgba(0, 0, 0, 0.16)); c.circ(-d * 0.5, -16 - br, 0.5, rgba(255, 255, 255, 0.3))
