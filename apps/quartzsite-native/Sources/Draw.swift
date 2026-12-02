@@ -2553,7 +2553,8 @@ final class Renderer {
             // and the warehouse is drawn smaller and higher at the back of it so it reads as farther away
             let S = 0.78, back = GY - 16.0
             let X = { (v: Double) -> Double in x + (v - x) * S }
-            let Y = { (v: Double) -> Double in back + (v - GY) * S }
+            let gy = GY
+            let Y = { (v: Double) -> Double in back + (v - gy) * S }
             let lotL = x - 166.0, lotR = x + 150.0
             c.R(lotL, back - 0.6, lotR - lotL, GY - back + 1.6, Col(0x86847e).shade(1 - dark * 0.5))
             c.R(lotL, back - 0.6, lotR - lotL, 1, Col(0x5e5c58).shade(1 - dark * 0.5))
