@@ -6580,7 +6580,7 @@ final class Renderer {
     /// The Hi Jolly Parade: camels, floats, classic cars and side-by-sides rolling down Main Street.
     /// Townsfolk wandering a stretch of the world: some strolling, some stopped to talk.
     private func crowd(_ x0: Double, _ x1: Double, _ n: Int, _ seed: Double) {
-        var folks: [(x: Double, b: Double, look: Int, face: Double, ph: Double, mv: Bool)] = []
+        var folks: [(x: Double, b: Double, look: Int, face: Double, ph: Double, mv: Bool, d: Double)] = []
         for i in 0..<n {
             let d = seed * 31 + Double(i) * 7.3
             let home = x0 + hashN(d) * (x1 - x0)
@@ -6590,10 +6590,31 @@ final class Renderer {
             let sx = home + sin(t) * amp - cam
             if sx < -20 || sx > W + 20 { continue }
             let face = still ? (hashN(d + 5) < 0.5 ? 1.0 : -1.0) : (cos(t) >= 0 ? 1.0 : -1.0)
-            folks.append((sx, GY + 2 + hashN(d + 6) * 7, 4 + Int(hashN(d + 7) * 997), face, NOW * 7 + d, !still && abs(cos(t)) > 0.15))
+            folks.append((sx, GY + 2 + hashN(d + 6) * 7, 4 + Int(hashN(d + 7) * 997), face, NOW * 7 + d, !still && abs(cos(t)) > 0.15, d))
         }
         folks.sort { $0.b < $1.b }
-        for f in folks { person(f.x, f.b, f.look, f.face, f.ph, f.mv) }
+        let sh = 1 - dark * 0.45
+        for f in folks {
+            // what people carry or bring along: a dog on a leash, a cane, a rolling walker, a shopping bag
+            let k = hashN(f.d + 8), hx = f.x + f.face * 3.2, hy = f.b - 10.5
+            if k < 0.12 {
+                let dx = f.x + f.face * 13
+                dog(dx, f.b, f.face, f.ph, false)
+                c.curve(hx, hy, (hx + dx) / 2, f.b - 4, dx - f.face * 2.4, f.b - 6.4, 0.3, Col(0xc8281e).shade(sh))
+            }
+            person(f.x, f.b, f.look, f.face, f.ph, f.mv)
+            if k >= 0.12 && k < 0.2 {
+                c.seg(hx, hy, f.x + f.face * 5.4, f.b, 0.55, Col(0x5a3a22).shade(sh)); c.seg(hx - f.face * 0.8, hy, hx + f.face * 0.8, hy, 0.6, Col(0x5a3a22).shade(sh))
+            } else if k >= 0.2 && k < 0.25 {
+                let wx = f.x + f.face * 6
+                c.seg(wx, hy, wx + f.face * 1, f.b - 1, 0.5, Col(0xb8bcc0)); c.seg(wx + f.face * 5, hy, wx + f.face * 6, f.b - 1, 0.5, Col(0xb8bcc0))
+                c.seg(wx, hy, wx + f.face * 5, hy, 0.5, Col(0xb8bcc0)); c.circ(wx + f.face * 1, f.b - 0.6, 0.7, Col(0x3a3a3e)); c.circ(wx + f.face * 6, f.b - 0.6, 0.7, Col(0x3a3a3e))
+                c.circ(wx, f.b - 1.5, 0.6, Col(0x88b8d8)); c.circ(wx + f.face * 5, f.b - 1.5, 0.6, Col(0x88b8d8))
+            } else if k >= 0.25 && k < 0.36 {
+                let bc = [Col(0xf4f1ea), Col(0xb5651d), Col(0x3a6ea5), Col(0x7a9a5a)][Int(hashN(f.d + 9) * 4) % 4].shade(sh)
+                c.RR(hx - 1.6, hy + 1, 3.4, 4, 0.5, bc); c.arcStroke(hx + 0.1, hy + 1, 1, PI, PI * 2, 0.3, bc.shade(0.7))
+            }
+        }
     }
 
     /// A feather flag: the tall curved banners you see along every Quartzsite show aisle.
