@@ -229,9 +229,9 @@ wind 6 0.4 -1
 check
 pow slow 0
 run 2 0.1
-spikes 4 2.4 0
+run 4 0.15
 run 2 0.1
-spikes 4 2.4 0.5
+run 4 0.15
 run 2 0.1
 check
 w 4
@@ -251,7 +251,7 @@ check
 bend -60 7 0.8
 pow shield 0
 run 2 0.1
-spikes 5 2.6 0
+run 5 0.15
 run 2 0.1
 check
 wind 8 0.6 1
@@ -441,9 +441,9 @@ spd 0
 w 5
 run 8 0.3
 check
-spikes 4 2.4 0
+run 4 0.15
 run 1 0.1
-spikes 4 2.4 0.5
+run 4 0.15
 run 2 0.1
 check
 w 3
