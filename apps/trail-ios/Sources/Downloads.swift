@@ -98,8 +98,8 @@ final class ParcelDownloads: ObservableObject {
     }
 
     // Fetches every file not already on the phone, one after another.
-    func downloadAll(then done: () -> Void) async {
-        for item in offered where !have(item) {
+    func downloadAll(_ list: [OfferedFile], then done: () -> Void) async {
+        for item in list where !have(item) {
             await download(item, then: done)
             if !note.isEmpty { return }
         }
@@ -124,9 +124,63 @@ final class ParcelDownloads: ObservableObject {
 }
 
 // The part of the Layers screen that downloads parcel files.
+// Parcel files are named by state and county ("nc_wake"); everything else is a map layer.
+enum Areas {
+    static let states: [String: String] = [
+        "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California", "co": "Colorado", "ct": "Connecticut",
+        "de": "Delaware", "dc": "District of Columbia", "fl": "Florida", "ga": "Georgia", "hi": "Hawaii", "id": "Idaho", "il": "Illinois",
+        "in": "Indiana", "ia": "Iowa", "ks": "Kansas", "ky": "Kentucky", "la": "Louisiana", "me": "Maine", "md": "Maryland",
+        "ma": "Massachusetts", "mi": "Michigan", "mn": "Minnesota", "ms": "Mississippi", "mo": "Missouri", "mt": "Montana",
+        "ne": "Nebraska", "nv": "Nevada", "nh": "New Hampshire", "nj": "New Jersey", "nm": "New Mexico", "ny": "New York",
+        "nc": "North Carolina", "nd": "North Dakota", "oh": "Ohio", "ok": "Oklahoma", "or": "Oregon", "pa": "Pennsylvania",
+        "ri": "Rhode Island", "sc": "South Carolina", "sd": "South Dakota", "tn": "Tennessee", "tx": "Texas", "ut": "Utah",
+        "vt": "Vermont", "va": "Virginia", "wa": "Washington", "wv": "West Virginia", "wi": "Wisconsin", "wy": "Wyoming",
+    ]
+    static func state(_ area: String) -> String? {
+        guard Offline.look(area) == nil, area.count > 3, area.dropFirst(2).first == "_" else { return nil }
+        return states[String(area.prefix(2))]
+    }
+    static func county(_ area: String) -> String {
+        String(area.dropFirst(3)).split(separator: "_").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+    }
+}
+
+// One file in the list: its name, size and a button.
+struct FileRow: View {
+    @ObservedObject var downloads: ParcelDownloads
+    let item: OfferedFile
+    let title: String
+    let loaded: () -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(String(format: "%.1f MB", Double(item.bytes) / 1_048_576)).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if downloads.busy == item.file {
+                ProgressView()
+            } else if downloads.have(item) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            } else {
+                Button("Download") { Task { await downloads.download(item, then: loaded) } }
+                    .buttonStyle(.borderless)
+                    .disabled(downloads.busy != nil)
+            }
+        }
+    }
+}
+
 struct DownloadSection: View {
     @ObservedObject var downloads: ParcelDownloads
     let loaded: () -> Void
+
+    private var layers: [OfferedFile] { downloads.offered.filter { Areas.state($0.area) == nil } }
+    private var byState: [(String, [OfferedFile])] {
+        let groups = Dictionary(grouping: downloads.offered.compactMap { f in Areas.state(f.area).map { ($0, f) } }, by: { $0.0 })
+        return groups.map { ($0.key, $0.value.map { $0.1 }.sorted { $0.area < $1.area }) }.sorted { $0.0 < $1.0 }
+    }
 
     var body: some View {
         Section {
@@ -138,31 +192,38 @@ struct DownloadSection: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Check for files") { Task { await downloads.check() } }
-            if downloads.offered.contains(where: { !downloads.have($0) }) {
-                Button("Download all") { Task { await downloads.downloadAll(then: loaded) } }.disabled(downloads.busy != nil)
-            }
-            ForEach(downloads.offered) { item in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Offline.look(item.area)?.title ?? item.area)
-                        Text(String(format: "%.1f MB", Double(item.bytes) / 1_048_576)).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if downloads.busy == item.file {
-                        ProgressView()
-                    } else if downloads.have(item) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Button("Download") { Task { await downloads.download(item, then: loaded) } }
-                            .buttonStyle(.borderless)
-                            .disabled(downloads.busy != nil)
-                    }
-                }
-            }
         } header: {
             Text("Download parcels and layers")
         } footer: {
             Text(downloads.note.isEmpty ? "Files are kept on this phone and work with no signal." : downloads.note)
+        }
+        if !layers.isEmpty {
+            Section("Map layers") {
+                if layers.contains(where: { !downloads.have($0) }) {
+                    Button("Download all layers") { Task { await downloads.downloadAll(layers, then: loaded) } }.disabled(downloads.busy != nil)
+                }
+                ForEach(layers) { item in FileRow(downloads: downloads, item: item, title: Offline.look(item.area)?.title ?? item.area, loaded: loaded) }
+            }
+        }
+        if !byState.isEmpty {
+            Section("Parcels by county") {
+                ForEach(byState, id: \.0) { state, files in
+                    DisclosureGroup {
+                        if files.contains(where: { !downloads.have($0) }) {
+                            let mb = Double(files.filter { !downloads.have($0) }.reduce(0) { $0 + $1.bytes }) / 1_048_576
+                            Button(String(format: "Download all of %@ (%.0f MB)", state, mb)) { Task { await downloads.downloadAll(files, then: loaded) } }
+                                .disabled(downloads.busy != nil)
+                        }
+                        ForEach(files) { item in FileRow(downloads: downloads, item: item, title: Areas.county(item.area), loaded: loaded) }
+                    } label: {
+                        HStack {
+                            Text(state)
+                            Spacer()
+                            Text("\(files.filter { downloads.have($0) }.count) of \(files.count)").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
         }
     }
 }
