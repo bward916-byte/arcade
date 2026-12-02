@@ -254,7 +254,7 @@ final class Renderer {
         washes()
         clutter()
         if g.area == .dome && !g.inPast { goldRoad() }
-        if g.deep && [Area.skoolie, .intaglios, .plomosa].contains(g.area) {
+        if g.deep && [Area.skoolie, .intaglios, .plomosa, .ltva, .roadrunner].contains(g.area) {
             // five million years back the lower valley holds water: a long arm of the Bouse sea lies between you and the hills
             let sea = Col(0x3f93b4).shade(1 - dark * 0.5)
             c.R(0, GY - 8, W, 9, sea)
@@ -5349,7 +5349,7 @@ final class Renderer {
             case 5:
                 for q in 0..<2 { direWolf(sx + Double(q) * 22 + sin(NOW * 0.2 + wx) * 36, GY + 2, 1.2, NOW + Double(q)) }
             default:
-                if ![Area.skoolie, .intaglios, .plomosa].contains(g.area) {
+                if ![Area.skoolie, .intaglios, .plomosa, .ltva, .roadrunner].contains(g.area) {
                     // up on the dry ground: a tortoise the size of a footstool
                     let tx = sx + sin(NOW * 0.03 + wx) * 8
                     c.dome(tx, GY + 1, 11, Col(0x6a6040).shade(sh)); c.dome(tx, GY + 1, 8, Col(0x7a7048).shade(sh)); c.circ(tx + 13, GY - 4, 2.2, Col(0x8a7a58).shade(sh))
