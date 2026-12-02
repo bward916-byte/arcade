@@ -34,6 +34,17 @@ final class Canvas {
     func clear(_ w: Double, _ h: Double) { cg.clear(CGRect(x: 0, y: 0, width: w, height: h)) }
     func save() { cg.saveGState() }
     func clipRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) { cg.clip(to: CGRect(x: x, y: y, width: w, height: h)) }
+    /// Paints a top-to-bottom gradient over the union of some ellipses only: light along the back, shadow
+    /// under the belly, so a body built from ellipses reads as one rounded form.
+    func formShade(_ es: [(Double, Double, Double, Double)], _ top: Double, _ bot: Double, _ stops: [(Double, Col)]) {
+        guard let g = gradient(stops) else { return }
+        cg.saveGState()
+        cg.beginPath()
+        for e in es { cg.addEllipse(in: CGRect(x: e.0 - e.2, y: e.1 - e.3, width: e.2 * 2, height: e.3 * 2)) }
+        cg.clip()
+        cg.drawLinearGradient(g, start: CGPoint(x: 0, y: top), end: CGPoint(x: 0, y: bot), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        cg.restoreGState()
+    }
     func restore() { cg.restoreGState() }
     func translate(_ x: Double, _ y: Double) { cg.translateBy(x: CGFloat(x), y: CGFloat(y)) }
     func scale(_ x: Double, _ y: Double) { cg.scaleBy(x: CGFloat(x), y: CGFloat(y)) }

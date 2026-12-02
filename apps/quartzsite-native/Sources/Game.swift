@@ -175,13 +175,14 @@ let AREAS: [AreaDef] = [
         Spot(kind: .beerbelly, x: 545, name: "BEER BELLY'S ADULT DAY CARE")
     ]),
     AreaDef(name: "Dome Rock", sub: "Free BLM camping west of town · 14-day limit", w: 4240, arrive: 2350, lat: 33.648, lon: -114.33, spots: [
-        Spot(kind: .rockhound, x: 430, name: "ROCKHOUNDING"),
+        Spot(kind: .hike, x: 430, name: "DOME ROCK TRAIL", arg: 10),
         Spot(kind: .mine, x: 820, name: "GOLD EYE MINE"),
         Spot(kind: .detect, x: 1220, name: "OLD PLACER DIGGINGS"),
         Spot(kind: .camp, x: 1620, name: "YOUR CAMP"),
         Spot(kind: .bench, x: 1760, name: "JEWELRY BENCH"),
         Spot(kind: .wash, x: 2080, name: "DRY WASH"),
         Spot(kind: .cleanup, x: 2380, name: "DESERT CLEANUP"),
+        Spot(kind: .hike, x: 2670, name: "RIDGELINE JEEP TRAIL", arg: 11),
         Spot(kind: .mine, x: 2960, name: "NUGGET MINE", arg: 1),
         Spot(kind: .cabin, x: 3300, name: "STONE CABIN"),
         Spot(kind: .detect, x: 3600, name: "NUGGET WASH"),
@@ -197,7 +198,7 @@ let AREAS: [AreaDef] = [
     ]),
     AreaDef(name: "Pipeline Trail", sub: "Rough desert two-track east of La Posa", w: 2800, arrive: 160, lat: 33.636, lon: -114.183, spots: [
         Spot(kind: .cabin, x: 1050, name: "MINER'S CABIN"),
-        Spot(kind: .rockhound, x: 1920, name: "QUARTZ WASH")
+        Spot(kind: .rockhound, x: 1920, name: "GRAVEL WASH")
     ]),
     AreaDef(name: "Scaddan Wash", sub: "Free 14-day BLM camping east of town", w: 2200, arrive: 300, lat: 33.6493, lon: -114.1512, spots: [
         Spot(kind: .camp, x: 640, name: "DISPERSED CAMP"),
@@ -717,6 +718,9 @@ final class Game {
     var offroad = false
     var offX = 0.0, offLen = 2400.0, offV = 60.0, offY = 0.0, offVY = 0.0, offVG = 0.0, offRot = 0.0, offSeed = 0.0
     var offOnX = 900.0, offOnBrand = 0
+    // mountain trails at Dome Rock: 1 the Dome Rock Trail (on foot), 2 the Ridgeline Jeep Trail (on foot or riding)
+    var trailMode = 0, trailHike = false, trailQuartz: [Double] = [], trailGot: Set<Int> = [], trailWalkPh = 0.0
+    var canRideTrail: Bool { return toy == 2 || toy == 3 || toy >= 5 ? (onToy || (toyHere && !inRig)) : false }
     // on the trail: a stretch of deep sand in a wash, and a desert tortoise out on the road once a run
     var offSandX = 0.0, offTortX = 0.0, offTortState = 0, offTortWait = 0.0, offTortGone = 0.0
     var offAir = false, offAirT = 0.0, offHits = 0, offJumps = 0, offMsg = "", offMsgT = 0.0, offRockN = -1
@@ -906,7 +910,7 @@ final class Game {
                 return
             }
             if driving {
-                if id == 65 { driveLeft = 0; driving = false; offroad = false; if inRig && rig != .tent { toggleRig() }; shown.insert("drive"); events.append(3); return }
+                if id == 65 { driveLeft = 0; driving = false; offroad = false; trailMode = 0; trailHike = false; if inRig && rig != .tent { toggleRig() }; shown.insert("drive"); events.append(3); return }
                 if id == 66 && !stopDone { pullOver(); return }
                 if driveDirt || offroad { return }
                 let lane = y < GY ? 0 : 1
@@ -1362,6 +1366,32 @@ final class Game {
         if dirt || seen.contains(33) || Double.random(in: 0..<1) > 0.6 { stopDone = true }
     }
 
+    /// Up into the Dome Rock Mountains on a trail: rocky, steep, and the only place around here quartz turns up,
+    /// in white seams in the rock. Hiking is slow and hard on you; a ride is faster but you have to stop to look.
+    func startTrail(_ arg: Int, _ ride: Bool) {
+        if ride && !onToy { onToy = true; px = toyX; vx = 0 }
+        let mi = arg == 10 ? 1.4 : 3.0
+        driving = true; driveTo = area; driveMiles = mi; driveLeft = mi; driveVeh = 1; driveDirt = true
+        driveFreeze = false; driveBump = 0; driveScroll = 0
+        startOff(mi)
+        trailMode = arg == 10 ? 1 : 2; trailHike = !ride
+        offLen = arg == 10 ? 2300 : 3600
+        offSandX = -99999; offTortX = -99999; offTortState = 9
+        offOnX = ride ? 1200 : -99999
+        offV = trailHike ? 14 : 50
+        trailGot = []; trailWalkPh = 0
+        // four or five outcrops along the way; only some of them carry a quartz seam
+        trailQuartz = []
+        for q in 0..<5 {
+            let qx = offLen * (0.16 + Double(q) * 0.17) + Double.random(in: -60..<60)
+            if Double.random(in: 0..<1) < 0.4 { trailQuartz.append(qx) }
+        }
+        health = max(0, health - (trailHike ? 8 : 3))
+        offMsg = trailHike ? "Hold anywhere to walk, let go to rest. Look for white quartz in the rock." : "Rocky going. Stop by the outcrops to look for white quartz."
+        offMsgT = 4
+    }
+    /// Rock outcrops along a trail, quartz or not: every 17 percent of the way, the same places the seams can be.
+    func trailOutcrops() -> [Double] { return (0..<5).map { offLen * (0.16 + Double($0) * 0.17) } }
     func startOff(_ mi: Double) {
         offroad = true; stopDone = true; driveCars = []
         offLen = clampD(mi * 480, 2000, 5600)
@@ -1374,6 +1404,13 @@ final class Game {
     /// How high the trail sits at a point along the run: rolling hills, a stretch of whoops, a wash to drop through.
     func offTerr(_ x: Double) -> Double {
         let e = clampD(x / 160, 0, 1) * clampD((offLen - x) / 160, 0, 1)
+        if trailMode > 0 {
+            var h = 22 * sin(x / 150 + offSeed) + 11 * sin(x / 53 + offSeed * 2) + 4 * sin(x / 17 + offSeed)
+            // rock steps: short sharp ledges every so often
+            let st = sin(x / 240 + offSeed * 1.3)
+            if st > 0.7 { h += floor((st - 0.7) * 20) * 3 }
+            return h * e
+        }
         var h = 13 * sin(x / 170 + offSeed) + 7 * sin(x / 71 + offSeed * 2.3)
         let w = sin(x / 520 + offSeed * 0.7)
         if w > 0.55 { h += (w - 0.55) * 13 * sin(x / 11) }
@@ -1381,8 +1418,27 @@ final class Game {
         if d > 0.9 { h -= (d - 0.9) * 150 }
         return h * e
     }
+    private func trailQuartzCheck() {
+        for (k, qx) in trailQuartz.enumerated() where !trailGot.contains(k) && abs(offX - qx) < 16 {
+            if !trailHike && offV > 34 { if offMsgT <= 0 { offMsg = "White in that outcrop. Slow down to look."; offMsgT = 1.4 }; continue }
+            trailGot.insert(k)
+            if rocks < packCap { let v = Int(rnd(35, 90)); rockVals.append(v); offMsg = "A seam of white quartz in the rock. You chip out a piece worth about \(v)."; events.append(5) }
+            else { offMsg = "A quartz seam, but your pack is full." }
+            offMsgT = 2.6
+        }
+    }
+    private func trailDone() {
+        driveLeft = 0; driving = false; offroad = false
+        let found = trailGot.count
+        cred += 1; events.append(11)
+        float(found > 0 ? "Back down with \(found) quartz. +1 cred" : "Great views, no quartz this time. +1 cred", px, GOLD)
+        if trailMode == 1 { post("the Dome Rock Trail", 18) } else { post("the Ridgeline Jeep Trail", 18) }
+        trailMode = 0; trailHike = false
+    }
     /// The name on the sign where the dirt starts: the real roads out of town where there is one.
     var offRoadName: String {
+        if trailMode == 1 { return "Dome Rock Trail" }
+        if trailMode == 2 { return "Ridgeline Jeep Trail" }
         switch driveTo {
         case .dome: return "Dome Rock Road"
         case .crystal: return "Crystal Hill Road"
@@ -1397,7 +1453,7 @@ final class Game {
     /// The boulder in stretch `n` of the trail, if there is one.
     func offRock(_ n: Int) -> (x: Double, h: Double)? {
         let d = Double(n)
-        if n < 1 || hashN(d * 3.3 + offSeed) > 0.62 { return nil }
+        if n < 1 || hashN(d * 3.3 + offSeed) > (trailMode > 0 ? 0.85 : 0.62) { return nil }
         let x = d * 400 + hashN(d * 5.1 + offSeed) * 220
         if x > offLen - 300 { return nil }
         return (x, 5 + hashN(d * 7.7 + offSeed) * 4)
@@ -1409,6 +1465,20 @@ final class Game {
     private func offStep(_ dt: Double) {
         if driveBump > 0 { driveBump -= dt }
         if offMsgT > 0 { offMsgT -= dt }
+        if trailMode > 0 { trailQuartzCheck() }
+        if trailMode > 0 && trailHike {
+            let sl = (offTerr(offX + 2) - offTerr(offX - 2)) / 4
+            let target = input.gas ? max(7, 26 - 34 * sl) : 0
+            offV += (target - offV) * min(1, dt * 4)
+            offX += offV * dt / (1 + sl * sl).squareRoot()
+            offY = offTerr(offX); offAir = false
+            offRot += (atan(sl) * 0.3 - offRot) * min(1, dt * 6)
+            if offV > 1 { trailWalkPh += dt * (4 + offV * 0.25); health = max(0, health - dt * (0.05 + max(0, sl) * 0.2)) }
+            driveScroll = offX
+            driveLeft = driveMiles * clampD(1 - offX / offLen, 0, 1)
+            if offX >= offLen - 40 { trailDone() }
+            return
+        }
         let G = 380.0
         let vmax = TOYS[max(0, min(toy, TOYS.count - 1))].speed * 1.5
         let sl = (offTerr(offX + 2) - offTerr(offX - 2)) / 4
@@ -1464,6 +1534,7 @@ final class Game {
         offRot += (target - offRot) * min(1, dt * 9)
         driveScroll = offX
         driveLeft = driveMiles * clampD(1 - offX / offLen, 0, 1)
+        if offX >= offLen - 40 && trailMode > 0 { trailDone(); return }
         if offX >= offLen - 40 {
             driveLeft = 0; driving = false; offroad = false
             shown.insert("drive"); shown.insert("offroad")
@@ -1710,6 +1781,14 @@ final class Game {
         }
         if key == "hpalms" { place(.main, 1700); dayT = 0.4; clockFreeze = true }
         if key == "stars" { place(.ltva, 1950); dayT = 0.86; weather = 0; clockFreeze = true }
+        if key == "trailhike" {
+            place(.dome, 430); dayT = 0.35; clockFreeze = true; startTrail(10, false)
+            trailQuartz = [offLen * 0.33]; offX = offLen * 0.33 - 130; offY = offTerr(offX); offV = 18; offMsgT = 0; driveFreeze = true
+        }
+        if key == "trailride" {
+            place(.dome, 2670); dayT = 0.55; clockFreeze = true; toy = 5; toyArea = .dome; toyX = 2670; onToy = true; startTrail(11, true)
+            trailQuartz = [offLen * 0.5]; trailGot = [0]; offX = offLen * 0.5 + 60; offY = offTerr(offX); offV = 60; offMsg = "A seam of white quartz in the rock. You chip out a piece worth about 52."; offMsgT = 9; driveFreeze = true
+        }
         if key == "offtort" {
             toy = 5; onToy = true; dayT = 0.4; toyArea = area
             travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)
@@ -2032,6 +2111,10 @@ final class Game {
             return seen.contains(40) ? nil : Offer(label: "Walk the labyrinth to the middle", cost: 0, earn: 0, dur: 6)
         case .magic:
             return seen.contains(41) ? nil : Offer(label: "Say hello at the Magic Circle", cost: 0, earn: 0, dur: 1.6)
+        case .hike where sp.arg >= 10:
+            if seen.contains(sp.arg == 10 ? 51 : 52) || health < 20 { return nil }
+            if sp.arg == 11 && canRideTrail { return Offer(label: "Ride the Ridgeline Jeep Trail", cost: 0, earn: 0, dur: 1.2) }
+            return Offer(label: sp.arg == 10 ? "Hike the Dome Rock Trail" : "Hike the Ridgeline Jeep Trail", cost: 0, earn: 0, dur: 1.2)
         case .hike:
             if sp.arg == 2 { return !seen.contains(36) ? Offer(label: "Duck under the cable for a closer look", cost: 0, earn: 0, dur: 1.4) : nil }
             if sp.arg == 1 { return !seen.contains(30) ? Offer(label: "Walk the fence line to the figures", cost: 0, earn: 0, dur: 1.8) : nil }
@@ -2136,6 +2219,8 @@ final class Game {
         case .village: return seen.contains(39) ? "They wave as you pass. Come back tomorrow" : "Bring a stone to trade for a pot"
         case .labyrinth: return "You've walked it today. Getting to the middle is the point"
         case .magic: return "Good people. No photos here"
+        case .hike where sp.arg >= 10:
+            return health < 20 ? "Too worn out for the mountain. Rest first" : "One climb a day on each trail is plenty"
         case .hike:
             if sp.arg == 2 { return "Stay outside the fence. One footprint lasts for centuries here" }
             if sp.arg == 1 { return "You've seen them today. Stay outside the fences" }
@@ -2451,11 +2536,16 @@ final class Game {
         case .rockhound:
             health = max(0, health - 4)
             if area == .crystal {
-                if Double.random(in: 0..<1) < 0.7 { rockVals.append(Int(rnd(30, 80))); float("+1 quartz crystal, clear as glass", x, GOLD) } else { float("Just broken shards", x, CREAM) }
+                if Double.random(in: 0..<1) < 0.3 { rockVals.append(Int(rnd(30, 80))); float("+1 quartz crystal, after a lot of digging", x, GOLD) } else { float("Hours of digging. Just broken shards", x, CREAM) }
                 hint("kofa", "Crystal Hill is in the Kofa refuge: hand collecting only, and only a small amount each year. Leave the hill for the next person.")
             }
-            else if afterRain > 0 { rockVals.append(Int(rnd(30, 60))); float("Washed out of the bank after the rain", x, GOLD) }
-            else if Double.random(in: 0..<1) < 0.55 { rockVals.append(Int(rnd(16, 40))); float("+1 quartz", x, CREAM) } else { float("Pretty gravel", x, CREAM) }
+            else if area == .dome {
+                // mine tailings: broken vein rock dumped out of the workings
+                if Double.random(in: 0..<1) < 0.35 { rockVals.append(Int(rnd(16, 40))); float("A chunk of vein quartz from the old dump", x, CREAM) } else { float("Just country rock", x, CREAM) }
+            }
+            else if afterRain > 0 && Double.random(in: 0..<1) < 0.5 { rockVals.append(Int(rnd(20, 45))); float("A jasper pebble, washed out by the rain", x, GOLD) }
+            else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float("+1 chip of agate", x, CREAM) }
+            else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
             seen.insert(sp.arg)
             cred += 1
@@ -2498,6 +2588,9 @@ final class Game {
             float("They share tepary beans and river fish, served in buff pottery", x, GOLD)
             hintT = 0
             hint("village", "The river people farm the floodplain after the summer floods and trade along desert trails as far as the coast. Their descendants, River Yuman peoples like the Mojave and Quechan, still live along the Colorado today.")
+        case .hike where sp.arg >= 10:
+            seen.insert(sp.arg == 10 ? 51 : 52)
+            startTrail(sp.arg, sp.arg == 11 && canRideTrail)
         case .hike:
             if sp.arg == 2 {
                 seen.insert(36)

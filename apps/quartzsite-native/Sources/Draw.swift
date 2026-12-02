@@ -1213,14 +1213,31 @@ final class Renderer {
             x += 8
         }
         far.append(W + 8); far.append(H); mid.append(W + 8); mid.append(H)
-        c.poly(Col.mix(Col(0x8a6a78), sk.1, 0.45).shade(sh), far)
-        c.poly(Col.mix(Col(0xa8744e), sk.1, 0.2).shade(sh), mid)
+        let mtn = g.trailMode > 0
+        c.poly(Col.mix(mtn ? Col(0x6a5a58) : Col(0x8a6a78), sk.1, mtn ? 0.3 : 0.45).shade(sh), far)
+        c.poly(Col.mix(mtn ? Col(0x5a4a40) : Col(0xa8744e), sk.1, mtn ? 0.12 : 0.2).shade(sh), mid)
+        if mtn {
+            // the mountain right above you: dark rock in ledges and talus, a cairn on the skyline
+            var cliff: [Double] = [-4, H]
+            x = -4
+            while x <= W + 8 { let m = x + camX * 0.45; cliff.append(x); cliff.append(base - 58 - 26 * sin(m / 90 + g.offSeed) - 12 * sin(m / 31) - 5 * abs(sin(m / 9))); x += 6 }
+            cliff.append(W + 8); cliff.append(H)
+            c.poly(Col(0x4a3c34).shade(sh), cliff)
+            var ln = floor((camX * 0.45 - 20) / 26)
+            while ln * 26 < camX * 0.45 + W + 20 {
+                let lx = ln * 26 - camX * 0.45 + hashN(ln + 4400) * 12
+                let ly = base - 30 - hashN(ln + 4410) * 40
+                c.poly(Col(0x5e4c40).shade(sh), [lx - 9, ly, lx - 4, ly - 4 - hashN(ln + 4420) * 4, lx + 7, ly - 3, lx + 10, ly + 1])
+                c.seg(lx - 8, ly + 1, lx + 9, ly + 1.4, 0.5, Col(0x2e2620, 0.6))
+                ln += 1
+            }
+        }
         // saguaros and brush standing back from the trail
         var bn = floor((camX * 0.6 - 40) / 46)
         while bn * 46 < camX * 0.6 + W + 40 {
             let bx = bn * 46 + hashN(bn + 610) * 30 - camX * 0.6
             let by = base - 22 - 8 * sin((bx + camX * 0.6) / 150 + g.offSeed)
-            if hashN(bn + 620) < 0.4 { saguaro(bx, by, 16 + hashN(bn + 630) * 10, bn, Col.mix(SAG, sk.1, 0.25), false) }
+            if hashN(bn + 620) < (mtn ? 0.55 : 0.4) { saguaro(bx, by, 16 + hashN(bn + 630) * 10, bn, Col.mix(SAG, sk.1, 0.25), false) }
             else if hashN(bn + 620) < 0.7 { c.dome(bx, by, 3 + hashN(bn + 640) * 2, Col.mix(Col(0x6a7a4a), sk.1, 0.25).shade(sh)) }
             bn += 1
         }
@@ -1228,7 +1245,7 @@ final class Renderer {
         x = -4
         while x <= W + 8 { bench.append(x); bench.append(base - 20 - 8 * sin((x + camX * 0.6) / 150 + g.offSeed)); x += 8 }
         bench.append(W + 8); bench.append(H)
-        c.poly(Col(0xc08a5a).shade(sh), bench)
+        c.poly((mtn ? Col(0x8a6e58) : Col(0xc08a5a)).shade(sh), bench)
         // the trail itself
         var top: [Double] = [-6, H], rut: [Double] = []
         x = -6
@@ -1242,13 +1259,43 @@ final class Renderer {
             let k = hashN(n + 710)
             if wx > 120 {
                 if k < 0.16 { saguaro(sx, gy, 34 + hashN(n + 720) * 20, n, SAG, true) }
+                else if mtn && k < 0.3 { ocotillo(sx, gy, n) }
                 else if k < 0.4 { creosote(sx, gy, n) }
                 else if k < 0.5 { barrel(sx, gy, 1.1, n) }
                 else if k < 0.6 { cholla(sx, gy, 1.1, n) }
             }
             n += 1
         }
-        c.poly(Col(0xcf9c66).shade(sh), top)
+        c.poly((mtn ? Col(0xa88a6a) : Col(0xcf9c66)).shade(sh), top)
+        // outcrops beside the trail: dark country rock, some with a white quartz seam through it
+        if mtn {
+            for (k, ox) in g.trailOutcrops().enumerated() {
+                let sx = ox - camX
+                if sx < -40 || sx > W + 40 { continue }
+                let oy = base - g.offTerr(ox) - 1
+                let d = Double(k) + g.offSeed
+                c.poly(Col(0x4e4038).shade(sh), [sx - 20, oy + 2, sx - 16, oy - 14, sx - 6, oy - 22 - hashN(d) * 6, sx + 8, oy - 19, sx + 18, oy - 8, sx + 22, oy + 2])
+                c.poly(Col(0x66564a).shade(sh), [sx - 14, oy - 12, sx - 6, oy - 21 - hashN(d) * 6, sx + 6, oy - 18, sx, oy - 9])
+                c.seg(sx - 16, oy - 6, sx + 18, oy - 3, 0.5, Col(0x2e2620, 0.6))
+                if let qi = g.trailQuartz.firstIndex(where: { abs($0 - ox) < 70 }) {
+                    let got = g.trailGot.contains(qi)
+                    let qc = Col(0xf0ece4).shade(sh)
+                    c.seg(sx - 13, oy - 15, sx + 1, oy - 7, got ? 0.8 : 2.2, qc); c.seg(sx + 1, oy - 7, sx + 15, oy - 9, got ? 0.6 : 1.6, qc)
+                    if !got && sin(NOW * 5 + d) > 0.7 { c.circ(sx - 5, oy - 11.4, 0.8, Col(0xffffff)) }
+                    if got { for q in 0..<4 { c.circ(sx - 4 + Double(q) * 2.4, oy + 1, 0.7, qc) } }
+                }
+            }
+            // rock cairns marking the way
+            var cn2 = floor(camX / 260)
+            while cn2 * 260 < camX + W + 20 {
+                let wx = cn2 * 260 + 90
+                if wx > 100 && wx < g.offLen - 60 {
+                    let cx = wx - camX, cy = base - g.offTerr(wx)
+                    c.ell(cx, cy - 1.4, 3.6, 1.8, Col(0x6a5a4e).shade(sh)); c.ell(cx, cy - 4, 2.8, 1.5, Col(0x7a6a5c).shade(sh)); c.ell(cx, cy - 6.2, 2, 1.1, Col(0x5e4e44).shade(sh)); c.ell(cx, cy - 7.8, 1.3, 0.8, Col(0x7a6a5c).shade(sh))
+                }
+                cn2 += 1
+            }
+        }
         var i = 0
         while i + 3 < rut.count { c.seg(rut[i], rut[i + 1] + 0.8, rut[i + 2], rut[i + 3] + 0.8, 1.8, Col(0x9a6e44).shade(sh)); i += 2 }
         i = 0
@@ -1336,14 +1383,14 @@ final class Renderer {
         c.save()
         c.translate(me, my + 0.5)
         c.rotate(-g.offRot)
-        toy(g.toy, 0, 0, 1, g.look, g.offX * 0.25)
+        if g.trailHike { person(0, 0, g.look, 1, g.trailWalkPh, g.offV > 1) } else { toy(g.toy, 0, 0, 1, g.look, g.offX * 0.25) }
         c.restore()
         if dark > 0.3 { lights.append((me + 34, my - 8, 40)) }
         // where you're headed, and a way to skip
         let left = g.driveLeft
         let mi = left == left.rounded() ? "\(Int(left))" : String(format: "%.1f", left)
         c.RR(W / 2 - 78, 6, 156, 18, 9, Col(0x1c1410, 0.7))
-        g.text("Dirt road to " + AREAS[g.driveTo.rawValue].name + "  ·  " + mi + " mi", W / 2, 13, 5.2, CREAM, bold: true)
+        g.text((g.trailMode == 1 ? "Dome Rock Trail" : g.trailMode == 2 ? "Ridgeline Jeep Trail" : "Dirt road to " + AREAS[g.driveTo.rawValue].name) + "  ·  " + mi + " mi", W / 2, 13, 5.2, CREAM, bold: true)
         c.RR(W / 2 - 60, 19, 120, 2.4, 1.2, Col(0xffffff, 0.2))
         c.RR(W / 2 - 60, 19, 120 * clampD(g.offX / g.offLen, 0, 1), 2.4, 1.2, GOLD)
         let r = W - g.safeR - 8
@@ -1352,9 +1399,9 @@ final class Renderer {
         g.hits.append(Hit(id: 65, x: r - 50, y: 0, w: 56, h: 32))
         let l = g.safeL + 8
         c.RR(l, 6, 62, 18, 9, Col(0x1c1410, 0.7))
-        g.text("\(Int(g.offV * 0.16)) mph", l + 31, 15, 5.4, g.input.gas ? GOLD : CREAM, bold: true)
+        g.text(g.trailHike ? (g.offV > 1 ? "hiking" : "resting") : "\(Int(g.offV * 0.16)) mph", l + 31, 15, 5.4, g.input.gas ? GOLD : CREAM, bold: true)
         if g.offMsgT > 0 { g.text(g.offMsg, me, min(my, gy) - 38, 8, g.driveBump > 0 ? REDC : GOLD, bold: true) }
-        if !g.shown.contains("offroad") {
+        if !g.shown.contains("offroad") && g.trailMode == 0 {
             g.text("Hold anywhere for gas. Let go to brake. Slow down for boulders and hard landings.", W / 2, H - 10, 5, CREAM, bold: true, plate: true)
         }
     }
@@ -3028,6 +3075,18 @@ final class Renderer {
             g.text("THE DESERT BAR", x + 10, GY - 40, 5, GOLD, bold: true)
             label = false
             top = 66
+        case .hike where sp.arg >= 10:
+            // a brown BLM trailhead sign, a register box, and the trail heading up the slope
+            let post = Col(0x5a4030).shade(1 - dark * 0.4)
+            c.poly(Col(0xa88a6a).shade(1 - dark * 0.4), [x + 8, GY, x + 40, GY - 14, x + 70, GY - 22, x + 76, GY - 20, x + 46, GY - 10, x + 16, GY + 1])
+            c.R(x - 18, GY - 26, 2, 26, post); c.R(x + 16, GY - 26, 2, 26, post)
+            c.RR(x - 24, GY - 40, 48, 15, 1.5, Col(0x5a3a22).shade(1 - dark * 0.4))
+            g.text(sp.arg == 10 ? "DOME ROCK TRAIL" : "RIDGELINE TRAIL", x, GY - 35, 3.4, Col(0xf2e8c8), bold: true)
+            g.text(sp.arg == 10 ? "FOOT TRAFFIC ONLY · 1.4 MI" : "JEEPS · ATVs · HIKERS · 3 MI", x, GY - 29.6, 2.4, Col(0xf2e8c8, 0.85))
+            c.R(x + 26, GY - 12, 1.4, 12, post); c.RR(x + 22, GY - 18, 10, 7, 1, Col(0x8a8a88))
+            for q in 0..<3 { let d = Double(q); c.ell(x - 30 + d * 3, GY - 1.4 - d * 2.6, 3 - d * 0.6, 1.4, Col(0x6a5a4e).shade(1 - dark * 0.4)) }
+            label = false
+            top = 48
         case .hike:
             // a brown refuge trailhead sign and a sign-in box
             let post = Col(0x5a4030).shade(1 - dark * 0.4)
@@ -4470,6 +4529,20 @@ final class Renderer {
     }
 
     /// A Columbian mammoth.
+    /// Light and shadow over an animal's body: sun on the back, a soft core shadow, dark under the belly.
+    private func form(_ es: [(Double, Double, Double, Double)], _ top: Double, _ bot: Double, _ k: Double = 1) {
+        let lit = 1 - dark * 0.8
+        c.formShade(es, top, bot, [(0, Col(0xfff0d4, 0.36 * lit * k)), (0.28, Col(0xfff0d4, 0.06 * lit * k)), (0.5, Col(0x000000, 0)), (0.78, Col(0x1a1008, 0.28 * k)), (1, Col(0x120a04, 0.55 * k))])
+    }
+    /// Short strokes of hair laid over a body in its own darker colour, following the slope of the back.
+    private func hair(_ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double, _ n: Int, _ col: Col, _ seed: Double, _ len: Double = 2.2) {
+        for q in 0..<n {
+            let d = Double(q) + seed
+            let a = hashN(d) * PI * 2, r = hashN(d + 1).squareRoot()
+            let px = cx + cos(a) * rx * r, py = cy + sin(a) * ry * r
+            c.seg(px, py, px - len * 0.4, py + len, 0.3, col)
+        }
+    }
     private func mammoth(_ x: Double, _ base: Double, _ s: Double, _ ph: Double) {
         if x < -60 * s || x > W + 60 * s { return }
         // A Columbian mammoth, thirteen feet at the shoulder: a high domed head, a back that slopes away from the
@@ -4488,6 +4561,9 @@ final class Renderer {
             let kx = lx + a * 1.6, ky = -9.5
             c.seg(lx, -21, kx, ky, 6.4, col)
             c.seg(kx, ky, lx + a * 2.6, -2.2, 5.4, col)
+            c.seg(lx - 1.8, -20, kx - 1.6, ky, 2, col.shade(0.72)); c.seg(kx - 1.4, ky, lx + a * 2.6 - 1.4, -2.6, 1.8, col.shade(0.72))
+            c.seg(lx + 2, -20, kx + 1.8, ky, 0.9, col.shade(1.18))
+            for q in 0..<4 { let yy = -18 + Double(q) * 4.2; c.seg(lx - 2.2 + a * (yy + 21) * 0.12, yy, lx + 1.6 + a * (yy + 21) * 0.12, yy + 0.5, 0.25, col.shade(0.6)) }
             c.ell(lx + a * 2.6 + 0.4, -1.4, 3.4, 1.8, col)
             for q in 0..<3 { c.arcStroke(lx + a * 2.6 + 1.2 + Double(q) * 1.1, -0.4, 0.6, PI, PI * 2, 0.35, Col(0xd8ccb4).shade(sh)) }
             c.arcStroke(kx, ky + 0.6, 2.6, PI * 0.15, PI * 0.85, 0.3, deep)
@@ -4504,6 +4580,10 @@ final class Renderer {
         c.ell(5, -36, 7.4, 5.4, hide)
         c.poly(hide, [-18, -31, -6, -33.2, 3, -40, 11, -37, 12, -20, -16, -18])
         c.ell(-4, -17.6, 14, 3.4, deep.shade(1.12))
+        form([(-11, -24, 12, 9.4), (3, -26.5, 12, 12), (5, -36, 7.4, 5.4)], -42, -14)
+        hair(-4, -27, 18, 9, 46, deep.shade(0.9), ph * 13 + 100)
+        // the skin folds behind the shoulder and over the haunch
+        c.curve(-5, -34, -7, -26, -4, -18, 0.45, deep.shade(0.8)); c.curve(-18, -30, -21, -24, -17, -17, 0.4, deep.shade(0.8))
         // thin hair: a fringe along the belly and flank
         for q in 0..<16 {
             let d = Double(q)
@@ -4516,6 +4596,7 @@ final class Renderer {
         c.ell(17, -37, 6.6, 8.2, hide)
         c.ell(16, -43.6, 4.6, 3.6, hide)
         c.poly(hide, [20, -43, 23.4, -36, 23.6, -30, 18, -29])
+        form([(17, -37, 6.6, 8.2), (16, -43.6, 4.6, 3.6)], -48, -28, 0.9)
         for q in 0..<6 { c.seg(13 + Double(q) * 1.1, -46.4, 12.7 + Double(q) * 1.1, -47.3, 0.4, lite) }
         // the small ear of a cold-country elephant
         c.ell(11.6, -36, 3.2, 4.8, deep.shade(1.1)); c.arcStroke(11.6, -36, 2.2, PI * 0.6, PI * 1.5, 0.3, deep)
@@ -4525,6 +4606,7 @@ final class Renderer {
         let curl = sin(NOW * 0.8 + ph) * 2.6
         c.curve(22.4, -33, 27, -22, 25, -12, 5, hide)
         c.curve(25, -12, 24, -6, 21 + curl, -4.4 - abs(curl) * 0.5, 3.2, hide)
+        c.curve(24.6, -31, 29, -21, 26.8, -12, 1.4, deep.shade(0.85)); c.curve(21.4, -32, 25.4, -22, 23.4, -12, 0.7, lite)
         c.circ(21 + curl, -4.4 - abs(curl) * 0.5, 1.5, hide)
         for q in 0..<8 { let t = Double(q) / 8; c.seg(22.6 + t * 1.6 - 1.8, -31 + t * 22, 22.6 + t * 1.6 + 2.2, -30.4 + t * 22, 0.25, deep) }
         // near tusk: out of the socket, down and forward, then sweeping up and in
@@ -4565,6 +4647,8 @@ final class Renderer {
         c.ell(-bl * 0.55, by - 0.2, bl * 0.5, 4.4, coat)
         if camel { c.ell(-0.5, by - 4.6, 4.6, 3, coat.shade(0.94)) }
         c.ell(0, by + 2.6, bl * 0.8, 1.5, coat.shade(camel ? 0.86 : 1.14))
+        form([(0, by, bl, camel ? 4.6 : 4.2), (bl * 0.55, by - 0.4, bl * 0.5, camel ? 5 : 4.6), (-bl * 0.55, by - 0.2, bl * 0.5, 4.4)], by - 6, by + 4.6, 0.85)
+        c.curve(bl * 0.3, by - 3.6, bl * 0.42, by, bl * 0.3, by + 3.4, 0.35, coat.shade(0.78))
         if !camel { c.R(-bl * 0.7, by - 4.1, bl * 1.3, 0.35, dk.alpha(0.35)) }
         legAt(-bl * 0.5, sw, 1); legAt(bl * 0.68, -sw, 1)
         let graze = sin(NOW * 0.5 + ph) > 0.4
@@ -4597,6 +4681,8 @@ final class Renderer {
         c.ell(-1, -8.6, 6.8, 3, fur); c.ell(4.2, -8.8, 4, 4.2, fur)
         c.poly(fur, [-7, -10.6, 4, -12.6, 7, -11, 6, -6, -6, -6.4])
         c.ell(0, -6.4, 5.6, 1.2, under)
+        form([(-1, -8.6, 6.8, 3), (4.2, -8.8, 4, 4.2)], -13.4, -5.4, 0.8)
+        hair(0, -9, 7, 2.4, 16, dk.alpha(0.6), ph * 7, 1.4)
         c.poly(dk.alpha(0.5), [-6, -11.2, 5, -12.8, 5, -11.6, -6, -10.2])
         for (lx, a) in [(-4.0, sw), (6.0, -sw)] { c.seg(lx, -7, lx + a * 1.6, -3.4, 1.6, fur); c.seg(lx + a * 1.6, -3.4, lx + a * 2.6, -0.3, 1.1, fur.shade(0.9)); c.ell(lx + a * 2.6 + 0.5, -0.3, 1, 0.5, dk) }
         c.seg(6.4, -10.6, 9.6, -12.4, 3.2, fur)
@@ -4621,6 +4707,7 @@ final class Renderer {
         c.roundCaps(true)
         for lx in [-5.0, -3.0, 4.0, 6.0] { c.seg(x + lx * s, base - 5 * s, x + lx * s, base, 1.5 * s, cc.shade(0.85)) }
         c.ell(x, base - 7 * s, 8 * s, 3.2 * s, cc)
+        form([(x, base - 7 * s, 8 * s, 3.2 * s)], base - 10.2 * s, base - 3.8 * s, 0.8)
         let hx = x + 9 * s, hy = drink ? base - 3 * s : base - 10 * s
         c.seg(x + 6 * s, base - 8 * s, hx, hy, 2.6 * s, cc)
         c.circ(hx + 1 * s, hy, 2.4 * s, cc)
@@ -4733,6 +4820,7 @@ final class Renderer {
             c.seg(x - 5, base - 5, x - 1, base, 4.4, dk); c.ell(x + 1.4, base - 0.4, 3.4, 1.4, dk)
             for q in 0..<3 { c.seg(x + 3.6, base - 0.6 + Double(q) * 0.3, x + 6 , base - 0.2 + Double(q) * 0.5, 0.4, Col(0x2a2018)) }
             c.ell(x - 4, base - 12, 7.4, 9.4, fur); c.ell(x - 1.6, base - 21, 5.4, 6, fur)
+            c.formShade([(x - 4, base - 12, 7.4, 9.4), (x - 1.6, base - 21, 5.4, 6)], base - 27, base - 2, [(0, Col(0xfff0d4, 0.3 * (1 - dark * 0.8))), (0.4, Col(0xfff0d4, 0)), (0.6, Col(0x000000, 0)), (1, Col(0x120a04, 0.45))])
             for q in 0..<22 { let d = Double(q); c.seg(x - 10 + hashN(d + 9210) * 12, base - 4 - hashN(d + 9211) * 20, x - 10.6 + hashN(d + 9210) * 12, base - 1.6 - hashN(d + 9211) * 20, 0.35, dk) }
             c.seg(x + 0.6, base - 25, x + 3.4, base - 28.6, 3.2, fur)
             c.ell(x + 5, base - 30, 3, 2.4, fur); c.ell(x + 7.6, base - 29.4, 1.8, 1.4, fur.shade(0.86)); c.circ(x + 8.8, base - 29.6, 0.45, Col(0x2a2018))
@@ -5477,10 +5565,14 @@ final class Renderer {
         c.ell(-8, -19, 11, 7.6, hide); c.ell(4, -20, 10, 8.6, hide)
         c.poly(hide, [-16, -25, -4, -27, 6, -29, 12, -26, 12, -14, -14, -13])
         c.ell(-2, -13, 12, 2.6, deep.shade(1.12))
+        form([(-8, -19, 11, 7.6), (4, -20, 10, 8.6)], -29, -11)
+        c.curve(-1, -27, -3, -20, -1, -13, 0.4, deep.shade(0.8)); c.curve(-14, -24, -17, -19, -14, -13, 0.35, deep.shade(0.8))
+        for q in 0..<10 { let d = Double(q); c.curve(-16 + d * 3, -21 + hashN(d + ph) * 4, -15 + d * 3, -19 + hashN(d + ph) * 4, -16.4 + d * 3, -17 + hashN(d + ph) * 4, 0.25, deep.shade(0.85)) }
         for q in 0..<8 { let d = Double(q); c.arcStroke(-12 + d * 3.2, -19 + hashN(d) * 3, 2.4, PI * 0.2, PI * 0.8, 0.3, deep) }
         leg(-13, sw, hide); leg(5, -sw, hide)
         // the long low head
         c.ell(15, -24, 6, 6, hide); c.poly(hide, [12, -29, 20, -28.6, 25, -21, 23, -15, 14, -16])
+        form([(15, -24, 6, 6), (19, -22, 5.4, 5.6)], -30, -16, 0.85)
         c.ell(10.4, -23.4, 2.8, 4, deep.shade(1.1))
         c.circ(18.4, -25, 0.75, Col(0x1c1410)); c.circ(18.6, -25.2, 0.22, Col(0xf4f0e4))
         // lower jaw, with its own pair of short tusks
@@ -5616,6 +5708,8 @@ final class Renderer {
                 c.ell(rx - 3, base - 9.4, 11, 6.6, hide); c.ell(rx + 6, base - 10, 8, 7, hide)
                 c.poly(hide, [rx - 12, base - 13, rx, base - 16, rx + 10, base - 16.4, rx + 13, base - 9, rx - 12, base - 4])
                 c.ell(rx - 1, base - 4.6, 11, 2, dk2.shade(1.14))
+                form([(rx - 3, base - 9.4, 11, 6.6), (rx + 6, base - 10, 8, 7)], base - 17, base - 3)
+                c.curve(rx + 2, base - 16, rx, base - 10, rx + 2, base - 4, 0.4, dk2.shade(0.8))
                 for (lx, a2) in [(-10.0, sw2), (5.0, -sw2)] { c.seg(rx + lx, base - 5, rx + lx + a2, base, 3.8, hide); c.ell(rx + lx + a2 + 0.4, base - 0.4, 2.4, 1, dk2) }
                 for k in 0..<5 { c.arcStroke(rx - 8 + Double(k) * 4, base - 10, 3, PI * 0.2, PI * 0.8, 0.3, dk2) }
                 c.seg(rx + 11, base - 11.4, rx + 15, base - 10.4, 5.6, hide)
@@ -5663,6 +5757,8 @@ final class Renderer {
         c.ell(-6, -12.6, 8.4, 5.4, hind)
         c.ell(4, -14.6, 8, 7.6, fur)
         c.ell(4.6, -20.6, 6, 4.4, fur)
+        form([(-6, -12.6, 8.4, 5.4), (4, -14.6, 8, 7.6), (4.6, -20.6, 6, 4.4)], -25, -7)
+        hair(4, -16, 8, 8, 30, fur.shade(0.7), ph * 5 + 30, 1.8)
         c.poly(fur, [-12, -16.6, -2, -19, 3, -24.6, 9, -22, 10, -12, -10, -9])
         leg(-11, sw, hind, 2.4); leg(4, -sw, fur, 2.9)
         for q in 0..<12 { let d = Double(q); c.seg(-1 + d * 0.9, -8.6 + sin(d) * 0.6, -1.3 + d * 0.9, -6.4 - hashN(d + 4) * 1.4, 0.4, wool) }
@@ -5699,6 +5795,9 @@ final class Renderer {
             }
         }
         c.arcStroke(0, -2.4, 12, PI, PI * 2, 0.4, plate)
+        c.save(); c.clipRect(-13, -15, 26, 13)
+        form([(0, -2.4, 12, 12)], -14.4, -2.4, 0.9)
+        c.restore()
         for (lx, a) in [(-4.0, sw), (8.0, -sw)] { c.seg(lx, -4, lx + a, -0.8, 3.2, skin); c.ell(lx + a + 0.6, -0.6, 2.1, 1, Col(0x3a3026)) }
         c.ell(13.4, -5, 3.2, 2.8, skin); c.dome(13, -5.6, 2.9, plate); c.ell(15.8, -4.2, 1.5, 1.3, skin.shade(0.85))
         c.circ(14.6, -5.4, 0.35, INK); c.circ(11.4, -7.2, 0.8, skin.shade(0.85))
@@ -5719,6 +5818,8 @@ final class Renderer {
         }
         leg(-8, -sw, dk); leg(7, sw, dk)
         c.ell(-5, -17, 9, 6.4, fur); c.ell(5, -18.6, 7.6, 7.4, fur); c.ell(4, -24, 5, 3, fur)
+        form([(-5, -17, 9, 6.4), (5, -18.6, 7.6, 7.4), (4, -24, 5, 3)], -27, -10)
+        hair(0, -18, 12, 6, 34, fur.shade(0.66), ph * 3 + 60, 1.8)
         c.poly(fur, [-12, -21, 0, -23, 6, -26.6, 11, -22, 10, -13, -12, -12])
         c.ell(-1, -12.4, 9, 1.8, dk.shade(1.15))
         leg(-10, sw, fur); leg(5, -sw, fur)
@@ -5742,6 +5843,7 @@ final class Renderer {
         c.ell(-4.4, -7.4, 6, 3.4, fur); c.ell(3.4, -8.6, 5.4, 4.6, fur)
         c.poly(fur, [-9, -9.6, 0, -11, 5, -13.4, 8, -11, 7, -6, -9, -5])
         c.ell(0, -5.4, 6.4, 1.3, under)
+        form([(-4.4, -7.4, 6, 3.4), (3.4, -8.6, 5.4, 4.6)], -13.2, -4, 0.85)
         c.seg(-5, -5, -5.6, 0, 2.3, fur); c.seg(7, -6, 7.4, 0, 3, fur); c.ell(8.4, -0.4, 2, 0.9, fur); c.ell(-4.8, -0.4, 1.8, 0.8, fur)
         c.seg(7, -11, 9.6, -12.6, 4, fur)
         c.ell(10.6, -13, 3.2, 2.9, fur); c.ell(13, -12, 1.9, 1.7, under); c.poly(Col(0x3a2a20), [14.2, -12.6, 15, -12, 14.2, -11.6])
