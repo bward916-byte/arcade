@@ -1267,6 +1267,30 @@ final class Renderer {
                 c.poly(Col(0x8a7460).shade(sh), [rx - r.h * 0.7, ry - r.h * 0.66, rx - r.h * 0.2, ry - r.h, rx + r.h * 0.5, ry - r.h * 0.8, rx, ry - r.h * 0.5])
             }
         }
+        // the sand wash: pale, soft, churned with tracks
+        let sx0 = g.offSandX - camX
+        if sx0 < W + 10 && sx0 + 260 > -10 {
+            var sp: [Double] = []
+            var u = max(sx0, -6)
+            while u <= min(sx0 + 260, W + 6) { sp.append(u); sp.append(base - g.offTerr(u + camX) + 0.6); u += 4 }
+            u = min(sx0 + 260, W + 6)
+            while u >= max(sx0, -6) { sp.append(u); sp.append(base - g.offTerr(u + camX) + 9); u -= 4 }
+            if sp.count > 6 { c.poly(Col(0xe8cfa0).shade(sh), sp) }
+            for q in 0..<18 { let d = Double(q); let tx = sx0 + 8 + d * 14; if tx > -6 && tx < W + 6 { let ty = base - g.offTerr(tx + camX); c.curve(tx, ty + 2 + hashN(d) * 3, tx + 4, ty + 1.4 + hashN(d) * 3, tx + 8, ty + 2.4 + hashN(d) * 3, 0.5, Col(0xb89870, 0.8).shade(sh)) } }
+            if sx0 > -40 && sx0 < W - 30 { let ty = base - g.offTerr(g.offSandX - 20); c.R(sx0 - 20, ty - 14, 1, 14, Col(0x5a4a3a)); c.RR(sx0 - 30, ty - 21, 20, 7, 1, Col(0xf2c14e).shade(sh)); c.R(sx0 - 26, ty - 18, 12, 0.9, Col(0x1c1a1a)) }
+        }
+        // the tortoise, out on the road
+        let tx = g.offTortX - camX
+        if tx > -30 && tx < W + 30 && g.offTortGone < 1 {
+            let ty = base - g.offTerr(g.offTortX) + 1 + g.offTortGone * 10
+            let ta = 1 - g.offTortGone
+            let shell = Col(0x6a5a3a, ta), lite = Col(0x8a7448, ta), skin = Col(0x7a6a50, ta)
+            let step = g.offTortState >= 2 ? sin(NOW * 3) * 0.8 : 0
+            c.R(tx - 5 + step, ty - 2.6, 2, 2.6, skin); c.R(tx + 3 - step, ty - 2.6, 2, 2.6, skin)
+            c.dome(tx, ty - 1.6, 7, shell); c.dome(tx, ty - 1.6, 5, lite)
+            for q in 0..<3 { c.arcStroke(tx - 3 + Double(q) * 3, ty - 3.4, 1.6, PI, PI * 2, 0.35, Col(0x3a2e1e, ta * 0.7)) }
+            c.ell(tx + 8.6, ty - 3, 2.2, 1.6, skin); c.circ(tx + 9.6, ty - 3.4, 0.4, Col(0x1c1a1a, ta))
+        }
         // brown carsonite route posts every few hundred yards
         var cn = floor(camX / 320)
         while cn * 320 < camX + W + 20 {

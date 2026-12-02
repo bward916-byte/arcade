@@ -717,6 +717,8 @@ final class Game {
     var offroad = false
     var offX = 0.0, offLen = 2400.0, offV = 60.0, offY = 0.0, offVY = 0.0, offVG = 0.0, offRot = 0.0, offSeed = 0.0
     var offOnX = 900.0, offOnBrand = 0
+    // on the trail: a stretch of deep sand in a wash, and a desert tortoise out on the road once a run
+    var offSandX = 0.0, offTortX = 0.0, offTortState = 0, offTortWait = 0.0, offTortGone = 0.0
     var offAir = false, offAirT = 0.0, offHits = 0, offJumps = 0, offMsg = "", offMsgT = 0.0, offRockN = -1
     var driveTo: Area = .ltva
     var driveMiles = 0.0, driveLeft = 0.0, driveSecs = 10.0
@@ -1367,6 +1369,7 @@ final class Game {
         offAir = false; offAirT = 0; offHits = 0; offJumps = 0; offMsg = ""; offMsgT = 0; offRockN = -1
         offSeed = Double(day) * 1.7 + mi * 3.1 + Double(area.rawValue)
         offOnX = 900; offOnBrand = Int.random(in: 0..<7)
+        offSandX = offLen * 0.3; offTortX = offLen * 0.62; offTortState = 0; offTortWait = 0; offTortGone = 0
     }
     /// How high the trail sits at a point along the run: rolling hills, a stretch of whoops, a wash to drop through.
     func offTerr(_ x: Double) -> Double {
@@ -1422,8 +1425,10 @@ final class Game {
                 else if offAirT > 0.45 { offJumps += 1; offMsg = "Big air!"; offMsgT = 1.1; events.append(3) }
             }
         } else {
-            if input.gas { offV += (170 - 260 * sl) * dt } else { offV -= (190 + 260 * sl) * dt }
-            offV = clampD(offV, 28, vmax)
+            let sand = offX > offSandX && offX < offSandX + 260
+            if input.gas { offV += ((sand ? 70 : 170) - 260 * sl) * dt } else { offV -= (190 + 260 * sl) * dt }
+            if sand { offV -= max(0, offV - 70) * 0.9 * dt }
+            offV = clampD(offV, offTortState == 1 && offTortX - offX < 70 && !input.gas ? 0 : 28, vmax)
             let nx = offX + offV * dt / (1 + sl * sl).squareRoot()
             let vg = (offTerr(nx) - offTerr(offX)) / max(0.001, dt)
             if offV > 95 && (offVG - vg) / max(0.001, dt) > G {
@@ -1441,6 +1446,17 @@ final class Game {
                 else if offV > 125 { offBump("Rock!") }
             }
         }
+        // the tortoise: stop short of it and wait, and it ambles off the road
+        if offTortState == 0 && offTortX - offX < 260 { offTortState = 1; offMsg = "Desert tortoise on the road. Stop and let it cross."; offMsgT = 2.4; events.append(3) }
+        if offTortState == 1 {
+            let gap = offTortX - offX
+            if gap < 70 && gap > 10 && offV < 34 && !input.gas {
+                offTortWait += dt
+                if offTortWait > 1.4 { offTortState = 2; cred += 2; offMsg = "It took its time. You waited.  +2 cred"; offMsgT = 2; events.append(11) }
+            } else { offTortWait = 0 }
+            if gap <= 10 { offTortState = 3; health = max(0, health - 2); offV *= 0.5; offMsg = "You swerved around it. Slow down out here."; offMsgT = 2; driveBump = 1; events.append(6) }
+        }
+        if offTortState >= 2 { offTortGone = min(1, offTortGone + dt * 0.5) }
         // someone coming the other way now and then, kicking up their own dust
         offOnX -= 75 * dt
         if offOnX < offX - 320 { offOnX = offX + 650 + Double.random(in: 0..<700); offOnBrand = Int.random(in: 0..<7) }
@@ -1691,6 +1707,16 @@ final class Game {
             toy = 5; onToy = true; dayT = 0.3; toyArea = area
             travel(.crystal); startDrive(.crystal, 6, 1, false); startOff(6)
             offX = 120; offV = 120; offY = offTerr(120); offOnX = 480; driveFreeze = true
+        }
+        if key == "offtort" {
+            toy = 5; onToy = true; dayT = 0.4; toyArea = area
+            travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)
+            offX = offTortX - 90; offV = 30; offY = offTerr(offX); offTortState = 1; offMsg = "Desert tortoise on the road. Stop and let it cross."; offMsgT = 9; offOnX = -900; driveFreeze = true
+        }
+        if key == "offsand" {
+            toy = 2; onToy = true; dayT = 0.7; toyArea = area
+            travel(.crystal); startDrive(.crystal, 6, 1, false); startOff(6)
+            offX = offSandX + 90; offV = 80; offY = offTerr(offX); offOnX = -900; driveFreeze = true
         }
         if key == "offair" {
             toy = 6; onToy = true; dayT = 0.6; toyArea = area
@@ -2052,7 +2078,7 @@ final class Game {
         case .bench:
             if rigArea != area { return "Your tools are with your rig" }
             return jewelry >= 4 ? "Plenty made. Sell them from a booth at a show" : "Bring rough rock to work. Gem World on Main Street sells it, or dig your own at a wash"
-        case .fire: return neighbor(sp.x > 1400 ? 2 : 4).0 + " needs firewood. Big Market on Main Street sells it, and so does the camp host by the entrance"
+        case .fire: return neighbor(sp.x > 1400 ? 2 : 4).0 + " needs firewood. Big Market on Main Street sells it" + (area == .ltva ? ", and so does the camp host by the entrance" : "")
         case .host: return "Camp host Gloria: permit good for \(permitDays) more days"
         case .station: return rig == .tent ? "Tents don't need it" : (seen.contains(11) ? "Done for today" : "Drive your rig over to dump and fill")
         case .outhouse: return "You're good for now"
