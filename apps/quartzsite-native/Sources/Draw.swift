@@ -1400,7 +1400,10 @@ final class Renderer {
         let l = g.safeL + 8
         c.RR(l, 6, 62, 18, 9, Col(0x1c1410, 0.7))
         g.text(g.trailHike ? (g.offV > 1 ? "hiking" : "resting") : "\(Int(g.offV * 0.16)) mph", l + 31, 15, 5.4, g.input.gas ? GOLD : CREAM, bold: true)
-        if g.offMsgT > 0 { g.text(g.offMsg, me, min(my, gy) - 38, 8, g.driveBump > 0 ? REDC : GOLD, bold: true) }
+        if g.offMsgT > 0 {
+            let mw = Double(g.offMsg.count) * 8 * 0.5
+            g.text(g.offMsg, clampD(me, g.safeL + mw / 2 + 8, W - g.safeR - mw / 2 - 8), min(my, gy) - 38, mw > W * 0.8 ? 6 : 8, g.driveBump > 0 ? REDC : GOLD, bold: true, plate: true)
+        }
         if !g.shown.contains("offroad") && g.trailMode == 0 {
             g.text("Hold anywhere for gas. Let go to brake. Slow down for boulders and hard landings.", W / 2, H - 10, 5, CREAM, bold: true, plate: true)
         }
@@ -2865,10 +2868,27 @@ final class Renderer {
             c.R(x - 4, GY - 3, 8, 1.2, Col(0x7a6a5a))
             top = 34
         case .rockhound:
-            let rock = Col(0x9a6a4e).shade(1 - dark * 0.4)
-            c.poly(rock, [x - 50, GY + 1, x - 20, GY - 22, x + 14, GY - 18, x + 48, GY + 1])
-            let stones: [Col] = [Col(0xd8d4cc), Col(0xc85a3a), Col(0x7a5aa0), Col(0xe2c070), Col(0x5a8a6a), Col(0xf0f0f0)]
-            for j in 0..<14 { let d = Double(j); gem(x - 40 + d * 6, GY - 2 - hashN(d + 80) * 12, 1 + hashN(d + 81) * 1.2, stones[j % 6]) }
+            // what rockhounding really looks like: drab rock everywhere, the good stuff rare and dug for
+            let sh = 1 - dark * 0.4
+            if g.area == .crystal {
+                // a rough hillside, dug over: pits, spoil piles, a sifting screen, and only a rare glint
+                c.poly(Col(0x7a6250).shade(sh), [x - 56, GY + 1, x - 34, GY - 16, x - 8, GY - 24, x + 22, GY - 19, x + 54, GY + 1])
+                c.poly(Col(0x8a7260).shade(sh), [x - 30, GY - 14, x - 8, GY - 24, x + 20, GY - 19, x + 6, GY - 12])
+                for j in 0..<4 { let d = Double(j); c.ell(x - 30 + d * 18, GY - 6 - hashN(d + 70) * 8, 4, 1.6, Col(0x3a2c22).shade(sh)); c.ell(x - 25 + d * 18, GY - 7 - hashN(d + 70) * 8, 3, 1.4, Col(0x9a8470).shade(sh)) }
+                for j in 0..<30 { let d = Double(j); c.ell(x - 48 + hashN(d + 80) * 96, GY - 1 - hashN(d + 81) * 15, 0.8 + hashN(d + 82) * 1.4, 0.6 + hashN(d + 83) * 0.8, Col(hashN(d + 84) < 0.15 ? 0xc8c4bc : 0x6a5a4c).shade(sh)) }
+                if sin(NOW * 3) > 0.92 { c.circ(x + 8, GY - 12, 0.7, Col(0xffffff)) }
+                c.R(x + 30, GY - 9, 14, 1, Col(0x8a6a44)); c.R(x + 30, GY - 9, 1, 9, Col(0x8a6a44)); c.R(x + 43, GY - 9, 1, 9, Col(0x8a6a44))
+                for q in 0..<6 { c.seg(x + 31 + Double(q) * 2.2, GY - 8.4, x + 31 + Double(q) * 2.2, GY - 7.4, 0.3, Col(0x8a8f96)) }
+            } else if g.area == .dome {
+                // an old mine dump: flat-topped, grey and rust, a few white chunks of vein quartz in it
+                c.poly(Col(0x8a8078).shade(sh), [x - 46, GY + 1, x - 30, GY - 14, x + 20, GY - 15, x + 44, GY + 1])
+                c.poly(Col(0x9a6a4e, 0.5).shade(sh), [x - 20, GY - 14, x + 12, GY - 15, x + 30, GY - 4, x - 6, GY - 3])
+                for j in 0..<26 { let d = Double(j); c.ell(x - 38 + hashN(d + 90) * 76, GY - 1 - hashN(d + 91) * 12, 0.9 + hashN(d + 92) * 1.6, 0.7 + hashN(d + 93), Col(hashN(d + 94) < 0.12 ? 0xece8e0 : (hashN(d + 95) < 0.5 ? 0x6a625a : 0x7a5a44)).shade(sh)) }
+            } else {
+                // a gravel bar in the wash: sand and pebbles, mostly drab, the odd red jasper or banded agate
+                c.poly(Col(0xc8a880).shade(sh), [x - 54, GY + 1, x - 40, GY - 5, x + 38, GY - 6, x + 54, GY + 1])
+                for j in 0..<44 { let d = Double(j); c.ell(x - 48 + hashN(d + 96) * 96, GY - 0.6 - hashN(d + 97) * 5, 0.7 + hashN(d + 98), 0.5 + hashN(d + 99) * 0.6, Col(hashN(d + 100) < 0.06 ? 0xa84a32 : (hashN(d + 101) < 0.5 ? 0x8a7a6a : 0xa89a88)).shade(sh)) }
+            }
             c.seg(x + 30, GY - 4, x + 36, GY - 14, 0.9, Col(0x6a4a2a)); c.R(x + 34, GY - 15.6, 5, 1.6, Col(0x5a5a5a))
             top = 36
         case .landmark:
