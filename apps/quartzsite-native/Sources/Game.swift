@@ -549,6 +549,16 @@ final class Game {
     var mapQuad = -1
     var moneySeen = -1.0, coinPopT = 0.0, coinPopN = 0
     var alsOpen = false
+    // the pool table at Silly Al's: sink the six, then the eight, in twelve shots
+    struct Ball { var x: Double; var y: Double; var vx = 0.0; var vy = 0.0; var k: Int; var inn = false }
+    var poolOpen = false, balls: [Ball] = [], poolShots = 12, poolMoving = false, poolDone = 0
+    var poolAim: (Double, Double)? = nil, poolMsg = "", poolMsgT = 0.0, poolSunk: [Int] = []
+    let BALL_R = 4.2
+    var poolRect: (x: Double, y: Double, w: Double, h: Double) { let w = min(W - safeL - safeR - 40, 300.0); return (W / 2 - w / 2, 40, w, min(H - 64, w * 0.5)) }
+    var pockets: [(Double, Double)] {
+        let t = poolRect
+        return [(t.x, t.y), (t.x + t.w / 2, t.y - 1.5), (t.x + t.w, t.y), (t.x, t.y + t.h), (t.x + t.w / 2, t.y + t.h + 1.5), (t.x + t.w, t.y + t.h)]
+    }
     // a thousand years back: same land, no roads, no rigs
     var era = 0
     var inPast: Bool { return era >= 1 }
@@ -745,7 +755,7 @@ final class Game {
     }
     func areaName(_ a: Area) -> String { return AREAS[a.rawValue].name }
     /// A full-screen card is up and the day stands still.
-    var overlay: Bool { return mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen }
+    var overlay: Bool { return mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
     var tourOpen = false, tourBus = 0
     var boardOpen = false
     var petT = -99.0                      // when you last petted the dog
@@ -910,6 +920,7 @@ final class Game {
                 events.append(3)
                 return
             }
+            if poolOpen { return }
             if alsOpen {
                 if id == 58 { playPool() } else if id >= 340 && id < 343 { orderAl(id - 340) } else if id != 62 { alsOpen = false }
                 events.append(3)
@@ -1152,14 +1163,105 @@ final class Game {
         if money < 5 { mapMsg = "A game is 5 coins"; mapMsgT = 2.5; return }
         seen.insert(42)
         money -= 5
-        if Double.random(in: 0..<1) < 0.5 {
-            money += 17; cred += 1
-            mapMsg = "You ran the table. 12 coins up, and the regulars noticed"
-            events.append(5)
-        } else {
-            mapMsg = "Scratched on the eight. Good game anyway"
+        rackPool()
+        poolOpen = true
+    }
+    func rackPool() {
+        let t = poolRect, cy = t.y + t.h / 2, d = BALL_R * 2 + 0.3
+        balls = [Ball(x: t.x + t.w * 0.25, y: cy, k: 0)]
+        // a little triangle: one, two, then four with the eight in it
+        let order = [1, 2, 3, 4, 7, 5, 6]
+        var i = 0
+        for (row, n) in [1, 2, 4].enumerated() {
+            for j in 0..<n {
+                let bx = t.x + t.w * 0.7 + Double(row) * d * 0.87
+                let by = cy + (Double(j) - Double(n - 1) / 2) * d
+                balls.append(Ball(x: bx, y: by, k: order[i])); i += 1
+            }
         }
-        mapMsgT = 3.5
+        poolShots = 12; poolMoving = false; poolDone = 0; poolAim = nil; poolSunk = []
+        poolMsg = "Pull back from the white ball and let go. Sink the six, then the eight."; poolMsgT = 5
+    }
+    /// A finger on the table: press, drag back to aim and set power, lift to shoot.
+    func poolTouch(_ x: Double, _ y: Double, _ ph: Int) {
+        if ph == 0 {
+            for h in hits where h.id == 350 && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h {
+                poolOpen = false; events.append(3); return
+            }
+            if poolDone != 0 { poolOpen = false; events.append(3); return }
+        }
+        if poolMoving || poolDone != 0 { poolAim = nil; return }
+        if ph < 2 { poolAim = (x, y); return }
+        guard let a = poolAim, !balls.isEmpty else { return }
+        poolAim = nil
+        let dx = balls[0].x - a.0, dy = balls[0].y - a.1, d = (dx * dx + dy * dy).squareRoot()
+        if d < 8 { return }
+        let p = min(d, 70) / 70 * 520
+        balls[0].vx = dx / d * p; balls[0].vy = dy / d * p
+        poolShots -= 1; poolMoving = true; poolSunk = []
+        events.append(3)
+    }
+    private func poolStep(_ dt: Double) {
+        if poolMsgT > 0 { poolMsgT -= dt }
+        if !poolMoving { return }
+        let t = poolRect, R = BALL_R
+        let sub = 6, h = min(dt, 0.05) / Double(sub)
+        for _ in 0..<sub {
+            for i in balls.indices where !balls[i].inn {
+                balls[i].x += balls[i].vx * h; balls[i].y += balls[i].vy * h
+                let sp = (balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy).squareRoot()
+                if sp > 0 { let ns = max(0, sp - 70 * h) * (1 - 0.5 * h); balls[i].vx *= ns / sp; balls[i].vy *= ns / sp }
+                if pockets.contains(where: { ($0.0 - balls[i].x) * ($0.0 - balls[i].x) + ($0.1 - balls[i].y) * ($0.1 - balls[i].y) < 7.6 * 7.6 }) {
+                    balls[i].inn = true; balls[i].vx = 0; balls[i].vy = 0; poolSunk.append(balls[i].k); events.append(5); continue
+                }
+                if balls[i].x < t.x + R { balls[i].x = t.x + R; balls[i].vx = abs(balls[i].vx) * 0.8 }
+                if balls[i].x > t.x + t.w - R { balls[i].x = t.x + t.w - R; balls[i].vx = -abs(balls[i].vx) * 0.8 }
+                if balls[i].y < t.y + R { balls[i].y = t.y + R; balls[i].vy = abs(balls[i].vy) * 0.8 }
+                if balls[i].y > t.y + t.h - R { balls[i].y = t.y + t.h - R; balls[i].vy = -abs(balls[i].vy) * 0.8 }
+            }
+            for i in balls.indices where !balls[i].inn {
+                for j in (i + 1)..<balls.count where !balls[j].inn {
+                    let dx = balls[j].x - balls[i].x, dy = balls[j].y - balls[i].y
+                    let d2 = dx * dx + dy * dy
+                    if d2 >= 4 * R * R || d2 < 0.0001 { continue }
+                    let d = d2.squareRoot(), nx = dx / d, ny = dy / d
+                    let rel = (balls[i].vx - balls[j].vx) * nx + (balls[i].vy - balls[j].vy) * ny
+                    if rel > 0 {
+                        let im = rel * 0.96
+                        balls[i].vx -= im * nx; balls[i].vy -= im * ny
+                        balls[j].vx += im * nx; balls[j].vy += im * ny
+                        if rel > 60 { events.append(3) }
+                    }
+                    let push = (2 * R - d) / 2
+                    balls[i].x -= nx * push; balls[i].y -= ny * push; balls[j].x += nx * push; balls[j].y += ny * push
+                }
+            }
+        }
+        let still = balls.allSatisfy { $0.inn || ($0.vx * $0.vx + $0.vy * $0.vy) < 9 }
+        if !still { return }
+        for i in balls.indices { balls[i].vx = 0; balls[i].vy = 0 }
+        poolMoving = false
+        let colours = balls.filter { $0.k >= 1 && $0.k <= 6 && !$0.inn }.count
+        let scratch = poolSunk.contains(0)
+        if poolSunk.contains(7) {
+            if colours == 0 && !scratch {
+                poolDone = 1; money += 17; cred += 1; events.append(11)
+                poolMsg = "You ran the table! 12 coins up, and the regulars noticed.  +1 cred"
+            } else {
+                poolDone = 2; poolMsg = colours > 0 ? "The eight went down early. Good game anyway." : "Scratched on the eight. Good game anyway."
+            }
+            poolMsgT = 99; return
+        }
+        if scratch {
+            balls[0].inn = false
+            let t2 = poolRect
+            balls[0].x = t2.x + t2.w * 0.25; balls[0].y = t2.y + t2.h / 2
+            while balls.dropFirst().contains(where: { !$0.inn && abs($0.x - balls[0].x) < 2 * R && abs($0.y - balls[0].y) < 2 * R }) { balls[0].y -= 2 * R }
+            poolMsg = "Scratch. White ball back behind the line."; poolMsgT = 2
+        } else if !poolSunk.isEmpty {
+            poolMsg = colours == 0 ? "All six down. Now the eight." : "Nice. \(colours) to go."; poolMsgT = 2
+        }
+        if poolShots <= 0 { poolDone = 2; poolMsg = "Out of shots. The regulars buy you a root beer anyway."; poolMsgT = 99 }
     }
 
     /// Straight home: to the place your rig is parked, and to its door.
@@ -1514,6 +1616,16 @@ final class Game {
             travel(.dome); startDrive(.dome, 4, 0, false)
             driveLeft = 2; driveSpeed = 1; driveScroll = 300; driveCars = [Car(x: W * 0.8, lane: 0, kind: 1, v: 120)]
             stopDone = true; driveFreeze = true
+        }
+        if key == "billiards" {
+            place(.main, 1520); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
+            poolAim = (balls[0].x - 50, balls[0].y + 8); poolMsgT = 0
+        }
+        if key == "billiards2" {
+            place(.main, 1520); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
+            let t = poolRect
+            for i in 1..<balls.count { balls[i].x = t.x + 20 + hashN(Double(i) * 3.1) * (t.w - 40); balls[i].y = t.y + 12 + hashN(Double(i) * 5.7) * (t.h - 24) }
+            balls[2].inn = true; balls[5].inn = true; poolShots = 7; poolMsg = "Nice. 4 to go."; poolMsgT = 9
         }
         if key == "shuttle" {
             dayT = 0.3; travel(.tyson); startDrive(.tyson, 3, 2, false)
@@ -2430,6 +2542,7 @@ final class Game {
             credSeen = cred
         }
         if phase == .play && driving { driveStep(dt) }
+        if poolOpen { poolStep(dt) }
         if phase == .play && !overlay { play(dt) }
     }
 

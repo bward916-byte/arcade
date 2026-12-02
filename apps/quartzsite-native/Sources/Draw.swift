@@ -56,6 +56,7 @@ final class Renderer {
             if g.phoneOpen { phoneOverlay() }
             if g.tourOpen { tourOverlay() }
             if g.alsOpen { alsOverlay() }
+            if g.poolOpen { poolOverlay() }
             if g.customOpen { customOverlay() }
             if g.mineOpen { mineOverlay() }
             if g.boardOpen { boardOverlay() }
@@ -4702,6 +4703,60 @@ final class Renderer {
     }
 
     /// Inside Silly Al's: the bar down one side, the pool table in the back room.
+    /// The pool table, from above: felt, rails, six pockets, the balls, and your cue when you pull back.
+    private func poolOverlay() {
+        g.hits.removeAll(keepingCapacity: true)
+        g.texts.removeAll(keepingCapacity: true)
+        c.R(0, 0, W, H, Col(0x0c0a08, 0.86))
+        let t = g.poolRect, R = g.BALL_R
+        // rails, felt, diamonds
+        c.RR(t.x - 13, t.y - 13, t.w + 26, t.h + 26, 6, Col(0x5a3420))
+        c.RR(t.x - 11, t.y - 11, t.w + 22, t.h + 22, 5, Col(0x7a4a2c))
+        c.RR(t.x - 5, t.y - 5, t.w + 10, t.h + 10, 3, Col(0x1f6a44))
+        c.vfill(t.x, t.y, t.w, t.h, [(0, Col(0x2a8a58)), (0.5, Col(0x2f9660)), (1, Col(0x27824f))])
+        for q in 1..<8 where q != 4 { let dx = t.x + t.w * Double(q) / 8; c.circ(dx, t.y - 8, 0.9, Col(0xf4f1ea)); c.circ(dx, t.y + t.h + 8, 0.9, Col(0xf4f1ea)) }
+        for q in 1..<4 { let dy = t.y + t.h * Double(q) / 4; c.circ(t.x - 8, dy, 0.9, Col(0xf4f1ea)); c.circ(t.x + t.w + 8, dy, 0.9, Col(0xf4f1ea)) }
+        c.R(t.x + t.w * 0.25, t.y, 0.5, t.h, Col(0xffffff, 0.14)); c.circ(t.x + t.w * 0.7, t.y + t.h / 2, 0.9, Col(0xffffff, 0.3))
+        for p in g.pockets { c.circ(p.0, p.1, 7.4, Col(0x2a1a10)); c.circ(p.0, p.1, 6, Col(0x0a0806)) }
+        let cols: [Col] = [Col(0xf6f2e6), Col(0xf2c14e), Col(0x2e5aa8), Col(0xc8281e), Col(0x6a3a8a), Col(0xe8782e), Col(0x2f8a4a), Col(0x141414)]
+        for b in g.balls where !b.inn {
+            c.circ(b.x + 1, b.y + 1.4, R, Col(0x000000, 0.3))
+            c.circ(b.x, b.y, R, cols[b.k])
+            if b.k == 7 { c.circ(b.x, b.y, 1.7, Col(0xf6f2e6)); g.text("8", b.x, b.y + 0.3, 2.2, INK, bold: true) }
+            else if b.k > 0 { c.circ(b.x, b.y, 1.5, Col(0xf6f2e6, 0.9)) }
+            c.circ(b.x - 1.4, b.y - 1.5, 1.1, Col(0xffffff, 0.65))
+        }
+        // aiming: a guide line out from the white ball, and the cue drawn back behind it
+        if let a = g.poolAim, let cue = g.balls.first, !cue.inn {
+            let dx = cue.x - a.0, dy = cue.y - a.1, d = (dx * dx + dy * dy).squareRoot()
+            if d > 8 {
+                let ux = dx / d, uy = dy / d, pw = min(d, 70) / 70
+                var s = R + 2
+                while s < 40 + pw * 120 { c.circ(cue.x + ux * s, cue.y + uy * s, 0.7, Col(0xffffff, 0.6)); s += 5 }
+                let back = R + 3 + pw * 18
+                c.seg(cue.x - ux * back, cue.y - uy * back, cue.x - ux * (back + 120), cue.y - uy * (back + 120), 2.2, Col(0xd8b07a))
+                c.seg(cue.x - ux * (back + 70), cue.y - uy * (back + 70), cue.x - ux * (back + 120), cue.y - uy * (back + 120), 2.8, Col(0x3a2414))
+                c.seg(cue.x - ux * back, cue.y - uy * back, cue.x - ux * (back + 2), cue.y - uy * (back + 2), 2.2, Col(0x5a8ac8))
+                c.RR(W / 2 - 40, H - 14, 80, 4, 2, Col(0xffffff, 0.2)); c.RR(W / 2 - 40, H - 14, 80 * pw, 4, 2, pw > 0.8 ? REDC : GOLD)
+            }
+        }
+        // the score line, the balls still up, and a way out
+        g.text("POOL AT SILLY AL'S", t.x - 10, 14, 5.6, GOLD, align: 1, bold: true)
+        g.text("Shots left: \(g.poolShots)", t.x - 10, 24, 4.6, CREAM, align: 1)
+        var lx = t.x + t.w / 2 - 30
+        for k in 1...7 {
+            let up = g.balls.contains { $0.k == k && !$0.inn }
+            c.circ(lx, 18, 3.4, cols[k].alpha(up ? 1 : 0.22)); if k == 7 { g.text("8", lx, 18.3, 2, up ? CREAM : CREAM.alpha(0.3), bold: true) }
+            lx += 10
+        }
+        let r = W - g.safeR - 10
+        c.RR(r - 50, 8, 50, 18, 9, Col(0x3a2a20))
+        g.text(g.poolDone == 0 ? "LEAVE" : "DONE", r - 25, 17, 5.2, CREAM, bold: true)
+        g.hits.append(Hit(id: 350, x: r - 56, y: 2, w: 62, h: 30))
+        if g.poolMsgT > 0 { g.text(g.poolMsg, W / 2, t.y + t.h + 20, 5, g.poolDone == 1 ? GOLD : CREAM, bold: true, plate: true) }
+        if g.poolDone != 0 { g.text("Tap anywhere to go back to the bar", W / 2, t.y + t.h / 2, 6, CREAM, bold: true, plate: true) }
+    }
+
     private func alsOverlay() {
         g.hits.removeAll(keepingCapacity: true)
         g.texts.removeAll(keepingCapacity: true)

@@ -161,7 +161,7 @@ final class GameViewController: UIViewController {
         #if DEBUG
         if !demoDone {
             demoDone = true
-            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "offroad", "shuttle", "postoff", "offair", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
+            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "offroad", "shuttle", "billiards", "billiards2", "postoff", "offair", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
                 game.demo(key)
             }
         }
@@ -315,6 +315,7 @@ final class GameViewController: UIViewController {
         for t in touches {
             let p = t.location(in: view)
             let gx = Double(p.x / k), gy = Double(p.y / k)
+            if game.poolOpen { game.poolTouch(gx, gy, 0); continue }
             if game.phase != .play || game.overlay {
                 // off-road: a finger anywhere on the glass is the gas pedal
                 if game.phase == .play && game.driving && game.offroad { gasTouches.insert(t); game.input.gas = true }
@@ -340,9 +341,11 @@ final class GameViewController: UIViewController {
         }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 1); return }
         for t in touches where t === stickTouch { game.pointTo(Double(t.location(in: view).x / k)) }
     }
     private func lift(_ touches: Set<UITouch>) {
+        if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 2) }
         for t in touches {
             if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
