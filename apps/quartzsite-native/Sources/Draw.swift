@@ -6180,87 +6180,110 @@ final class Renderer {
     private func mineOverlay() {
         g.hits.removeAll(keepingCapacity: true)
         g.texts.removeAll(keepingCapacity: true)
-        c.R(0, 0, W, H, Col(0x050403, 0.8))
         g.hits.append(Hit(id: -1, x: 0, y: 0, w: W, h: H))
-        let w = min(330.0, W - g.safeL - g.safeR - 20), h = 160.0
-        let x0 = (W - w) / 2, y0 = (H - h) / 2
-        let roof = y0 + 60, floor = y0 + 114
+        let S = g.MINE_S, fy = H - 30, cam0 = g.mineCam, L = g.MINE_LEN
+        c.R(0, 0, W, H, Col(0x2e241c))
         c.save()
-        c.RR(x0, y0, w, h, 10, Col(0x3a2e26))
-        // look close: the drift fills the frame, you and your lantern in the middle of it
-        c.clipRect(x0 + 2, y0 + 2, w - 4, h - 4)
-        let mz = 1.7
-        c.translate(x0 + w * 0.4, y0 + h - 30)
-        c.scale(mz, mz)
-        c.translate(-(x0 + w * 0.4), -floor)
-        // the hill in cross-section: layered rock above and below the drift
-        let strata = [Col(0x5a4636), Col(0x4e3c2e), Col(0x645040), Col(0x4a3a2c)]
-        for k in 0..<5 {
-            let yy = y0 + 24 + Double(k) * 8
-            c.poly(strata[k % 4], [x0, yy, x0 + w, yy + 4 + sin(Double(k)) * 3, x0 + w, yy + 13, x0, yy + 9])
+        c.translate(-cam0 * S, fy)
+        c.scale(S, S)
+        let u0 = cam0 - 10, u1 = cam0 + W / S + 10
+        // the hill above and below, layered and fractured
+        let strata = [Col(0x5a4636), Col(0x4e3c2e), Col(0x645040), Col(0x4a3a2c), Col(0x56443a)]
+        for k in 0..<7 {
+            let yy = -150 + Double(k) * 15
+            var pts: [Double] = []
+            var u = floor(u0 / 20) * 20
+            while u <= u1 { pts.append(u); pts.append(yy + 3 * sin(u / 70 + Double(k))); u += 20 }
+            u = floor(u1 / 20) * 20
+            while u >= floor(u0 / 20) * 20 { pts.append(u); pts.append(yy + 16 + 3 * sin(u / 70 + Double(k) + 1)); u -= 20 }
+            c.poly(strata[k % 5], pts)
         }
-        for k in 0..<4 { c.R(x0, floor + Double(k) * 12, w, 12, strata[(k + 1) % 4].shade(0.9)) }
-        for k in 0..<40 { let d = Double(k) + 500; c.ell(x0 + hashN(d) * w, y0 + hashN(d + 1) * h, 1.6 + hashN(d + 2) * 3, 1 + hashN(d + 3) * 1.6, Col(0x2a2018, 0.5)) }
-        // sky and the desert surface on top, the portal on the left with daylight pouring in
-        c.vfill(x0, y0, w, 22, [(0, Col(0x7ab4e0)), (1, Col(0xd8e8f0))])
-        c.R(x0, y0 + 21, w, 4, Col(0xc8a070))
-        saguaro(x0 + 24, y0 + 22, 15, 3, SAG, false)
-        saguaro(x0 + w - 40, y0 + 22, 11, 7, SAG, false)
-        c.vfill(x0, roof, 30, floor - roof, [(0, Col(0xf2d8a8)), (1, Col(0xd8b07a))])
-        c.glow(x0 + 18, (roof + floor) / 2, 60, Col(0xffe8b0, 0.35), Col(0xffe8b0, 0))
-        // the drift itself, dark and getting darker
-        c.R(x0 + 30, roof, w - 30, floor - roof, Col(0x1c1410))
-        c.vfill(x0 + w * 0.6, roof, w * 0.4, floor - roof, [(0, Col(0x000000, 0)), (1, Col(0x000000, 0.0))])
-        c.R(x0 + w * 0.72, roof, w * 0.28, floor - roof, Col(0x000000, 0.45))
+        c.R(u0, 0, u1 - u0, 40, strata[1].shade(0.85))
+        var n = floor(u0 / 13)
+        while n * 13 < u1 { let d = n + 900; c.ell(n * 13 + hashN(d) * 10, -150 + hashN(d + 1) * 190, 1 + hashN(d + 2) * 2.4, 0.7 + hashN(d + 3), Col(0x2a2018, 0.5)); n += 1 }
+        // the portal: daylight outside, the hillside and the sky
+        if u0 < 0 {
+            c.vfill(-80, -60, 80, 60, [(0, Col(0xbfd8ea)), (1, Col(0xf2dcb0))])
+            c.R(-80, -2, 80, 6, Col(0xc8a070))
+            saguaro(-50, 0, 30, 3, SAG, true); creosote(-22, 0, 4)
+            c.glow(4, -22, 70, Col(0xffe8b0, 0.35), Col(0xffe8b0, 0))
+            c.R(-4, -50, 5, 50, Col(0x7a5a38)); c.R(-6, -52, 12, 4, Col(0x8a6a44))
+        }
+        // the drift
+        c.R(0, -46, L, 46, Col(0x1e1611))
+        for k in 0..<Int(L / 23) { let d = Double(k); c.ell(d * 23 + 10, -46 + hashN(d + 50) * 6, 8 + hashN(d) * 8, 3, Col(0x2a2018)) }
         // rails and ties
-        for k in 0..<Int((w - 30) / 7) { c.R(x0 + 32 + Double(k) * 7, floor - 2.4, 4, 2.4, Col(0x4a3420)) }
-        c.R(x0 + 30, floor - 3.4, w - 30, 0.9, Col(0x7a7a7e))
-        // timber sets every few yards: two posts and a cap
-        var tx = x0 + 44
-        while tx < x0 + w - 6 {
-            let tw = Col(0x8a6238).shade(max(0.35, 1 - (tx - x0) / w * 0.8))
-            c.R(tx, roof, 3.4, floor - roof - 3, tw)
-            c.R(tx - 3, roof, 9.4, 3.4, tw.shade(1.1))
-            tx += 46
-        }
-        // the quartz vein the miners followed, cutting down through the rock into the drift's back wall
-        let vein: [Double] = [x0 + w * 0.40, y0 + 30, x0 + w * 0.44, y0 + 40, x0 + w * 0.42, y0 + 50, x0 + w * 0.47, roof, x0 + w * 0.45, roof + 16]
-        for k in stride(from: 0, to: vein.count - 2, by: 2) {
-            c.seg(vein[k], vein[k + 1], vein[k + 2], vein[k + 3], k < 6 ? 1.2 : 0.8, Col(0xd8d0c0, k < 6 ? 0.5 : 0.25))
-        }
-        for k in 0..<4 { let t = sin(NOW * 3 + Double(k) * 1.7); if t > 0.6 { c.circ(x0 + w * 0.41 + Double(k) * 1.6, y0 + 34 + Double(k) * 6, 0.9, Col(0xffffff)) } }
-        // you, with a lantern (and the detector, if you found gold with it)
-        let px = x0 + w * 0.36
-        c.glow(px + 6, floor - 22, 70, Col(0xffb050, 0.28 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
-        person(px, floor - 2, g.look, 1, 0, false)
-        c.seg(px + 3, floor - 14, px + 7, floor - 17, 0.8, Col(0x6a5a4a))
-        c.RR(px + 5.6, floor - 17, 3.4, 5, 1, Col(0xffd080))
-        switch g.mineFind {
-        case 0:
-            c.poly(Col(0x6a5848), [px + 18, floor - 2, px + 21, floor - 8, px + 28, floor - 9, px + 31, floor - 2])
-            gem(px + 24, floor - 6, 3, Col(0xf0f0f4))
-        case 1:
-            c.R(x0 + w * 0.52, roof + 26, 18, 2, Col(0x6a4a2a))
-            c.RR(x0 + w * 0.52 + 6, roof + 18, 6, 8, 1.4, Col(0x8a6a3a)); c.circ(x0 + w * 0.52 + 9, roof + 22, 1.6, Col(0xffd080, 0.7))
-        case 2:
-            c.seg(px - 2, floor - 12, px - 12, floor - 3, 0.8, Col(0x3a3a3e))
-            c.ell(px - 14, floor - 2.4, 5, 1.4, Col(0x2a2a2e))
-            let beep = sin(NOW * 14) > 0
-            if beep { g.text("beep", x0 + w * 0.4 + (px - 14 - x0 - w * 0.4) * mz, y0 + h - 30 - 12 * mz, 4, GOLD, bold: true) }
-            c.circ(px - 20, floor - 1.6, 1.4, GOLD)
-        default:
-            for k in 0..<5 {
-                let bx = x0 + w * (0.55 + Double(k) * 0.07), by = roof + 4
-                let sw = sin(NOW * 2 + Double(k)) * 0.6
-                c.ell(bx + sw, by + 3, 1.4, 2.6, Col(0x14100c))
-                c.poly(Col(0x14100c), [bx - 2.4 + sw, by + 1, bx + sw, by + 4, bx + 2.4 + sw, by + 1])
+        var tu = floor(max(0, u0) / 7) * 7
+        while tu < min(L, u1) { c.R(tu, -2.4, 4.4, 2.4, Col(0x4a3420)); tu += 7 }
+        c.R(0, -3.2, L - 40, 0.8, Col(0x7a7a7e)); c.R(0, -1.4, L - 40, 0.6, Col(0x6a6a6e))
+        // timber sets every few yards, some of them sagging
+        tu = 30
+        while tu < L - 40 {
+            if tu > u0 - 10 && tu < u1 + 10 {
+                let sag = hashN(tu) < 0.2 ? 3.0 : 0
+                let tw = Col(0x8a6238)
+                c.R(tu, -46, 3.6, 44, tw); c.R(tu + 30, -46, 3.6, 44, tw.shade(0.9))
+                c.poly(tw.shade(1.1), [tu - 3, -46, tu + 37, -46, tu + 37, -42.6 + sag, tu - 3, -42.6])
+                c.R(tu + 1, -46, 0.6, 44, Col(0xffffff, 0.08))
             }
+            tu += 46
         }
+        // a drip of water, and a puddle under it
+        let dp = (NOW * 0.8).truncatingRemainder(dividingBy: 1)
+        c.circ(222, -44 + dp * 42, 0.6, Col(0xbfe0f0, 0.7)); c.ell(222, -0.6, 6, 0.8, Col(0x5a7a8a, 0.5))
+        // 0: the quartz vein the miners followed
+        let vx = g.MINE_SPOTS[0]
+        let vein: [Double] = [vx - 8, -150, vx - 2, -110, vx - 6, -80, vx + 2, -46, vx + 4, -26]
+        for k in stride(from: 0, to: vein.count - 2, by: 2) { c.seg(vein[k], vein[k + 1], vein[k + 2], vein[k + 3], k < 6 ? 3 : 2, Col(0xe0d8c8, k < 6 ? 0.55 : 0.8)) }
+        if !g.mineGot.contains(0) { for k in 0..<3 { if sin(NOW * 4 + Double(k) * 2) > 0.5 { c.circ(vx + 2 + Double(k), -40 + Double(k) * 5, 0.9, Col(0xffffff)) } } }
+        // 1: the lantern on its ledge
+        let lx = g.MINE_SPOTS[1]
+        c.R(lx - 10, -24, 20, 1.8, Col(0x6a4a2a)); c.R(lx - 8, -22, 1, 4, Col(0x5a3a1a)); c.R(lx + 7, -22, 1, 4, Col(0x5a3a1a))
+        if !g.mineGot.contains(1) { c.RR(lx - 3, -32, 6, 8, 1.4, Col(0x8a6a3a)); c.R(lx - 1.6, -34, 3.2, 2, Col(0x6a5a3a)); c.circ(lx, -28, 1.4, Col(0xffd080, 0.5 + 0.3 * sin(NOW * 5))) }
+        // an open winze in the floor with planks over it
+        c.R(380, -1, 26, 40, Col(0x0a0806)); c.R(378, -2, 30, 1.6, Col(0x7a5a38)); c.R(378, -4, 30, 1.6, Col(0x8a6a44))
+        c.R(376, -14, 1, 14, Col(0x8a6a44)); c.R(408, -14, 1, 14, Col(0x8a6a44)); c.R(376, -14, 33, 0.8, Col(0x8a6a44))
+        // 2: the ore cart, still on the rails
+        let ox = g.MINE_SPOTS[2]
+        c.poly(Col(0x5a3a28), [ox - 12, -16, ox + 12, -16, ox + 9, -5, ox - 9, -5]); c.R(ox - 12, -16.6, 24, 1.4, Col(0x6a4a34))
+        c.ell(ox, -16, 9, 2.4, Col(0x6a5a4a)); for k in 0..<5 { c.circ(ox - 7 + Double(k) * 3.4, -17.4, 1.4, Col(0x7a6a5a)) }
+        c.circ(ox - 6, -3.6, 2.6, Col(0x2a2622)); c.circ(ox + 6, -3.6, 2.6, Col(0x2a2622))
+        if !g.mineGot.contains(2) && g.detector && sin(NOW * 6) > 0.6 { c.circ(ox + 2, -18, 0.9, GOLD) }
+        // 3: the end of the drift, caved in, and bats in the back
+        let ex = g.MINE_SPOTS[3]
+        c.poly(Col(0x4a3a2c), [ex + 20, 0, ex + 30, -20, ex + 44, -38, ex + 60, -46, L, -46, L, 0])
+        for k in 0..<14 { let d = Double(k) + 77; c.poly(Col(0x5a4a3a).shade(0.8 + hashN(d) * 0.4), [ex + 22 + hashN(d) * 36, -hashN(d + 1) * 30, ex + 26 + hashN(d) * 36, -4 - hashN(d + 1) * 30, ex + 31 + hashN(d) * 36, -hashN(d + 1) * 30]) }
+        c.seg(ex + 34, -38, ex + 52, -16, 1.6, Col(0x6a4a2c)); c.seg(ex + 40, -44, ex + 30, -10, 1.6, Col(0x7a5a38))
+        for k in 0..<6 {
+            let bx = ex - 10 + Double(k) * 7, sw = sin(NOW * 2 + Double(k)) * 0.6
+            c.ell(bx + sw, -42, 1.3, 2.6, Col(0x0c0806)); c.poly(Col(0x0c0806), [bx - 2.4 + sw, -44, bx + sw, -41, bx + 2.4 + sw, -44])
+        }
+        // you, with your lantern
+        let pxu = g.mineX
+        c.glow(pxu + 6 * g.mineFace, -22, 90, Col(0xffb050, 0.26 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
+        person(pxu, 0, g.look, g.mineFace, g.mineWalkPh, g.mineTarget != nil)
+        c.seg(pxu + 3 * g.mineFace, -12, pxu + 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
+        c.RR(pxu + 5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
         c.restore()
-        c.RR(x0 + 10, y0 + h - 24, w - 20, 18, 4, Col(0x000000, 0.65))
-        g.text(g.mineText, W / 2, y0 + h - 15, 4.4, CREAM, bold: true, wrap: w - 30)
-        g.text("IN THE OLD MINE", x0 + w / 2, y0 + 11, 5, CREAM, bold: true, plate: true)
-        g.text("tap anywhere to walk back out", W / 2, y0 + h + 6, 3.4, CREAM.alpha(0.7))
+        // the dark: the lantern only reaches so far, and deeper in it closes in
+        let psx = (g.mineX - cam0) * S
+        var sx = 0.0
+        while sx < W {
+            let dist = abs(sx + 3 - psx)
+            let depth = clampD(((sx / S) + cam0) / L, 0, 1)
+            let a = clampD((dist - 70) / 130, 0, 1) * (0.5 + 0.45 * depth) + depth * 0.12
+            if a > 0.01 { c.R(sx, 0, 6.5, H, Col(0x000000, min(0.92, a))) }
+            sx += 6
+        }
+        // what you can read: where you are, what you found, and the way out
+        c.RR(g.safeL + 8, 6, 150, 20, 10, Col(0x000000, 0.6))
+        g.text("GOLD EYE MINE  ·  \(Int(max(0, g.mineX) * 0.5)) ft in", g.safeL + 16, 16, 5, GOLD, align: 1, bold: true)
+        let r = W - g.safeR - 10
+        c.RR(r - 50, 6, 50, 20, 10, Col(0x3a2a20))
+        g.text("EXIT", r - 25, 16, 5.2, CREAM, bold: true)
+        g.hits.append(Hit(id: 360, x: r - 56, y: 0, w: 62, h: 32))
+        if !g.mineText.isEmpty { g.text(g.mineText, W / 2, 40, 4.8, CREAM, bold: true, wrap: W * 0.7, plate: true) }
+        if g.mineMax < 30 { g.text("Real abandoned mines kill people. Stay out of them. This one's only a game.", W / 2, H - 10, 3.8, CREAM.alpha(0.8), plate: true) }
     }
 
     /// The community board up close: cork, pushpins, flyers with tear-off tabs.

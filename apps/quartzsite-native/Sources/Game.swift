@@ -770,6 +770,11 @@ final class Game {
     func nextEvent() -> EventDef? {
         return EVENTS.enumerated().filter { $0.offset != EV_PAN && $0.element.start > day }.min(by: { $0.element.start < $1.element.start })?.element
     }
+    // inside the Gold Eye: you walk the drift with a lantern, and what's in there is found by walking up to it
+    var mineX = 6.0, mineTarget: Double? = nil, mineGot: Set<Int> = [], mineMax = 0.0, mineFace = 1.0, mineWalkPh = 0.0
+    let MINE_LEN = 660.0, MINE_S = 2.2
+    let MINE_SPOTS: [Double] = [150, 300, 455, 610]
+    var mineCam: Double { return max(-60, mineX - W * 0.35 / MINE_S) }
     var mineOpen = false, mineFind = 0, mineText = ""   // inside the Gold Eye: 0 specimen, 1 lantern, 2 gold, 3 bats
     // your page, on your phone
     struct PagePost { var text: String; var day: Int; var likes: Int; var comments: Int }
@@ -927,7 +932,10 @@ final class Game {
                 return
             }
             if tourOpen { tourOpen = false; events.append(3); return }
-            if mineOpen { mineOpen = false; events.append(3); return }
+            if mineOpen {
+                if id == 360 { mineOpen = false } else { mineTarget = clampD(mineCam + x / MINE_S, 0, MINE_LEN - 30) }
+                events.append(3); return
+            }
             if boardOpen { boardOpen = false; events.append(3); return }
             if phoneOpen {
                 if id == 68 { postPhoto() }
@@ -1165,6 +1173,30 @@ final class Game {
         money -= 5
         rackPool()
         poolOpen = true
+    }
+    private func mineStep(_ dt: Double) {
+        if let t = mineTarget {
+            let d = t - mineX
+            if abs(d) < 1 { mineTarget = nil } else { mineFace = d > 0 ? 1 : -1; mineX += (d > 0 ? 1 : -1) * min(abs(d), 46 * dt); mineWalkPh += dt * 7 }
+        }
+        mineMax = max(mineMax, mineX)
+        for (k, sx) in MINE_SPOTS.enumerated() where !mineGot.contains(k) && abs(mineX - sx) < 12 {
+            mineGot.insert(k)
+            switch k {
+            case 0:
+                if rocks < packCap { let v = Int(rnd(25, 60)); rockVals.append(v); mineText = "A quartz vein in the wall. You chip out a specimen worth about \(v)."; events.append(5) }
+                else { mineText = "A quartz vein in the wall, but your pack is full." }
+            case 1:
+                if odd < 3 { odd += 1; mineText = "An old carbide lantern on a timber ledge. Someone will want that.  +1 oddity"; events.append(5) }
+                else { mineText = "An old carbide lantern on a timber ledge. You've got all the oddities you can carry." }
+            case 2:
+                if detector { let gd = Int(rnd(20, 60)); money += Double(gd); mineText = "Your detector sounds off in the old ore cart: a small nugget, \(gd) coins."; events.append(12) }
+                else { mineText = "An ore cart, rusted to the rails. A metal detector might find something in it." }
+            default:
+                cred += 1; mineText = "The drift ends at a cave-in. Bats overhead, cold air from somewhere. Time to head out.  +1 cred"; events.append(11)
+            }
+        }
+        if mineMax > 40 && mineX < 4 && mineTarget == nil { mineOpen = false; float("Back out in the sun", px, CREAM) }
     }
     func rackPool() {
         let t = poolRect, cy = t.y + t.h / 2, d = BALL_R * 2 + 0.3
@@ -1722,7 +1754,8 @@ final class Game {
         if key == "intagyell" { place(.intaglios, 1160); dayT = 0.4; clockFreeze = true; madT = 99; madX = 1206; madText = "Hey! Off the figures! Those have been here a thousand years!" }
         if key == "intaglios" { place(.intaglios, 940); dayT = 0.25; clockFreeze = true }
         if key == "board" { place(.main, 3490); day = 9; dayT = 0.3; clockFreeze = true; business = 1; adDays = 2; boardOpen = true }
-        if key == "minein" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineFind = 2; mineText = "Your detector sounds off over the old ore dump at the portal: a small nugget, 42 coins."; mineOpen = true }
+        if key == "minein" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 300; mineGot = [0, 1]; mineMax = 300; mineText = "An old carbide lantern on a timber ledge. Someone will want that.  +1 oddity" }
+        if key == "minedeep" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 560; mineGot = [0, 1, 2]; mineMax = 560; mineText = "Your detector sounds off in the old ore cart: a small nugget, 42 coins." }
         if key == "tour" { day = 24; place(.skoolie, 1480); dayT = 0.3; clockFreeze = true; tourBus = 0; tourOpen = true }
         if key == "newyear" { place(.ltva, 1400); day = 4; dayT = 0.81; clockFreeze = true }
         if key == "xmas" { place(.main, 2620); day = 2; dayT = 0.76; clockFreeze = true }
@@ -2348,11 +2381,13 @@ final class Game {
             if sp.arg == 1 { cred += 1 }
         case .mine:
             health = max(0, health - 12)
-            let r = Double.random(in: 0..<1)
+            mineX = 6; mineTarget = nil; mineGot = []; mineMax = 0; mineFace = 1
+            mineText = "Tap ahead to walk in, behind you to walk out. Watch for what the lantern shows."
+            let r = 1.0
             if r < 0.4 && rocks < packCap { let v = Int(rnd(25, 60)); rockVals.append(v); mineFind = 0; mineText = "A quartz vein in the wall. You chip out a specimen worth about \(v)." }
             else if r < 0.6 && odd < 3 { odd += 1; mineFind = 1; mineText = "An old carbide lantern on a timber ledge. Someone will want that." }
             else if r < 0.8 && detector { let g = Int(rnd(20, 60)); money += Double(g); mineFind = 2; mineText = "Your detector sounds off over the old ore dump at the portal: a small nugget, \(g) coins." }
-            else { mineFind = 3; mineText = "Just bats, and the cold air of the old drift. Good to see, though." }
+            else { mineFind = 3 }
             cred += 1
             mineOpen = true
             hint("minesafe", "Real abandoned mines are deadly: bad air, rotten timbers and open shafts. Stay out and stay alive. This one's only a game.")
@@ -2543,6 +2578,7 @@ final class Game {
         }
         if phase == .play && driving { driveStep(dt) }
         if poolOpen { poolStep(dt) }
+        if mineOpen { mineStep(dt) }
         if phase == .play && !overlay { play(dt) }
     }
 
