@@ -181,9 +181,9 @@ final class Hud: SKScene {
             let x = W / 2 + (CGFloat(k) - CGFloat(act.count - 1) / 2) * 64 * U, y = H - safeTop - 74 * U
             let n = SKNode(); n.position = CGPoint(x: x, y: y)
             let o = SKShapeNode(circleOfRadius: 9 * U); o.fillColor = a.0; o.strokeColor = .white; o.position = CGPoint(x: -18 * U, y: 0); n.addChild(o)
-            let bg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: 32 * U, height: 6 * U), cornerRadius: min(3, 3 * U)); bg.fillColor = UIColor(white: 1, alpha: 0.25); bg.strokeColor = .clear; n.addChild(bg)
+            let bg = SKSpriteNode(color: UIColor(white: 1, alpha: 0.25), size: CGSize(width: 32 * U, height: 6 * U)); bg.anchorPoint = CGPoint(x: 0, y: 0.5); bg.position = CGPoint(x: -4 * U, y: 0); n.addChild(bg)
             let fw = 32 * U * max(0, min(1, a.1))
-            if fw >= 1 { let fg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: fw, height: 6 * U), cornerRadius: min(3, fw / 2, 3 * U)); fg.fillColor = a.0; fg.strokeColor = .clear; n.addChild(fg) }
+            if fw >= 1 { let fg = SKSpriteNode(color: a.0, size: CGSize(width: fw, height: 6 * U)); fg.anchorPoint = CGPoint(x: 0, y: 0.5); fg.position = CGPoint(x: -4 * U, y: 0); n.addChild(fg) }
             playL.addChild(n); chips.append(n)
         }
     }

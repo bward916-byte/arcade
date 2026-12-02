@@ -80,7 +80,7 @@ final class Game {
             if zn.type == "lift" && s >= zn.s0 && s <= zn.s1 + 0.2 && au < hw { r.h = zn.ly; r.plat = zn; return r }
         }
         if c.gap || c.tube >= 0 { return r }
-        if c.surf == .crumble, let st = crumble[Int(floor(s))], st.gone { return r }
+        if c.surf == .crumble, s.isFinite, let st = crumble[Int(floor(s))], st.gone { return r }
         if au <= hw { r.h = yc + C.prof(c, au) - (c.river ? 0.12 : 0) }
         else if au <= hw + SHO { let e = (au - hw) / SHO; r.h = yc + C.prof(c, hw) - SHO * (1 - sqrt(max(0, 1 - e * e))) }
         return r
@@ -238,7 +238,7 @@ final class Game {
                 if hypot(p.x - b.x, p.z - b.z) < 0.55 { b.warpTo = w; b.warpT = 0.6; events.append("warp"); return }
             }
         }
-        if b.on && c.surf == .crumble { let k = Int(floor(q.s)); if crumble[k] == nil { crumble[k] = Crumb(crT: 0.55, gone: false, goneT: 0); events.append("crack") } }
+        if b.on && c.surf == .crumble && q.s.isFinite { let k = Int(floor(q.s)); if crumble[k] == nil { crumble[k] = Crumb(crT: 0.55, gone: false, goneT: 0); events.append("crack") } }
         for pw in C.pows where !pw.got {
             let p = C.at(pw.s, pw.u)
             if hypot(p.x - b.x, p.z - b.z) < 0.65 && abs(p.y - b.y) < 1.4 {

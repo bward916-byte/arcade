@@ -165,7 +165,7 @@ final class Course {
         }
     }
 
-    @inline(__always) func idx(_ s: Float) -> Int { return max(0, min(S.count - 1, Int((s / DS).rounded()))) }
+    @inline(__always) func idx(_ s: Float) -> Int { if !s.isFinite { return 0 }; let k = (s / DS).rounded(); if k <= 0 { return 0 }; if k >= Float(S.count - 1) { return S.count - 1 }; return Int(k) }
     func sample(_ s: Float) -> Sample { return S[idx(s)] }
     func at(_ s: Float, _ u: Float) -> SIMD3<Float> {
         let c = S[idx(s)], f = frameOf(c)
