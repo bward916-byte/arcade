@@ -2684,12 +2684,10 @@ final class Renderer {
             rig(.classA, x - 30, GY, 2, 1, 0.62)
             rig(.classC, x + 36, GY, 1, -1, 0.62)
             if g.phase == .play && dark < 0.6 {
-                // shuffleboard: a long green court, two players pushing discs down it
-                c.R(x - 70, GY - 9.6, 50, 2.4, Col(0x3a7a5a).shade(sh)); c.poly(Col(0xf4f1ea, 0.7), [x - 28, GY - 9.6, x - 22, GY - 8.4, x - 28, GY - 7.2])
+                // shuffleboard behind the wall: two players leaning on their cues
                 let push = (NOW * 0.5).truncatingRemainder(dividingBy: 1)
-                c.ell(x - 64 + push * 36, GY - 8.4, 1.2, 0.5, push < 0.5 ? REDC : Col(0x2e5aa8))
-                person(x - 74, GY - 6, 840, 1, 0, false); c.seg(x - 71, GY - 14, x - 66 + push * 2, GY - 8, 0.4, Col(0xb8bcc0))
-                person(x - 82, GY - 6, 841, 1, 0, false)
+                person(x - 74, GY - 2, 840, 1, 0, false); c.seg(x - 71, GY - 12, x - 64 + push * 3, GY - 7.4, 0.45, Col(0xb8bcc0))
+                person(x - 86, GY - 2, 841, 1, 0, false); c.seg(x - 83, GY - 12, x - 80, GY - 7.4, 0.45, Col(0xb8bcc0))
                 // a golf cart doing a slow lap of the park
                 let gc = sin(NOW * 0.18)
                 let gx = x + gc * 60, gd: Double = cos(NOW * 0.18) >= 0 ? 1 : -1
