@@ -484,12 +484,12 @@ final class Renderer {
             let b = abs(sin(NOW * 4)) * 2.4
             let lx = g.safeL / ZOOM
             if rx0 < -70 {
-                c.poly(GOLD, [lx + 8 - b, GY - 34, lx + 15 - b, GY - 38.4, lx + 15 - b, GY - 29.6])
-                g.text("your camp", lx + 18 - b, GY - 34, 4.2, GOLD, align: 1, bold: true, plate: true)
+                c.poly(GOLD, [lx + 8 - b, GY - 20, lx + 15 - b, GY - 24.4, lx + 15 - b, GY - 15.6])
+                g.text("your camp", lx + 18 - b, GY - 20, 4.2, GOLD, align: 1, bold: true, plate: true)
             } else if rx0 > W + 70 {
                 let rx1 = W - g.safeR / ZOOM
-                c.poly(GOLD, [rx1 - 8 + b, GY - 34, rx1 - 15 + b, GY - 38.4, rx1 - 15 + b, GY - 29.6])
-                g.text("your camp", rx1 - 18 + b, GY - 34, 4.2, GOLD, align: 2, bold: true, plate: true)
+                c.poly(GOLD, [rx1 - 8 + b, GY - 20, rx1 - 15 + b, GY - 24.4, rx1 - 15 + b, GY - 15.6])
+                g.text("your camp", rx1 - 18 + b, GY - 20, 4.2, GOLD, align: 2, bold: true, plate: true)
             } else if g.health < 60 && !g.nearRig && !g.onToy {
                 tapArrow(rx0 + 44, GY - 30, "Rest by your fire here")
             }
@@ -5202,11 +5202,11 @@ final class Renderer {
         let red = Col(0xff3a2a)
         // a big dobsonian: a fat tube on a rocker box
         c.R(x - 44, GY - 7, 12, 7, Col(0x2a2a2e)); c.save(); c.translate(x - 38, GY - 7); c.rotate(-0.95)
-        c.RR(-3, -3.4, 30, 6.8, 1, Col(0xe8e8e8, 0.55)); c.R(25, -3.6, 2.4, 7.2, Col(0x2a2a2e)); c.restore()
+        c.RR(-3, -3.4, 30, 6.8, 1, Col(0xc8ccd4, 0.9)); c.R(4, -3.4, 1, 6.8, Col(0x2a2a2e)); c.R(25, -3.6, 2.4, 7.2, Col(0x2a2a2e)); c.restore()
         person(x - 30, GY + 1, 830, -1, 0, false)
         // a refractor on a tripod, and someone bent to the eyepiece
         c.seg(x, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e)); c.seg(x + 8, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e)); c.seg(x + 4, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e))
-        c.save(); c.translate(x + 4, GY - 15); c.rotate(-0.7); c.RR(-6, -1.6, 20, 3.2, 1, Col(0xd8d8dc, 0.6)); c.restore()
+        c.save(); c.translate(x + 4, GY - 15); c.rotate(-0.7); c.RR(-6, -1.6, 20, 3.2, 1, Col(0xd8d8dc, 0.9)); c.R(12, -2, 2, 4, Col(0x2a2a2e)); c.restore()
         person(x - 5, GY + 1, 831, 1, 0, false)
         // a small group on camp chairs, red headlamps
         for q in 0..<3 {
@@ -5217,9 +5217,9 @@ final class Renderer {
         c.glow(x - 30, GY - 19, 8, Col(0xff3a2a, 0.2), Col(0xff3a2a, 0)); c.circ(x - 31.4, GY - 19.4, 0.8, red)
         // the laser, now and then
         let lp = (NOW * 0.25).truncatingRemainder(dividingBy: 1)
-        if lp < 0.35 {
+        if lp < 0.6 {
             let a = -1.2 + sin(NOW * 0.6) * 0.25
-            c.seg(x + 38, GY - 16, x + 38 + cos(a) * 160, GY - 16 + sin(a) * 160, 0.5, Col(0x5aff6a, 0.5 * (1 - lp / 0.35)))
+            c.seg(x + 38, GY - 16, x + 38 + cos(a) * 160, GY - 16 + sin(a) * 160, 0.5, Col(0x5aff6a, 0.7 * (1 - lp / 0.6)))
         }
     }
     private func palmTrailhead() {

@@ -63,7 +63,7 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for shot in hpalms stars; do
+          for shot in title pick shuttle rigs rules previews season end newyear xmas play ltva busy night stars coffee gear party happy custom gen propane labyrinth magic dust windy rain wildnight west gemfront gemworld haggle main mainwest maineast mainnight als billiards billiards2 hpalms postoff parks computer readers solar parade western home tyson kb beerbelly gem food booth browse rvshow pool camels dome rainbow nugget minein minedeep cleanup critters hijolly plomosa scaddan trail trailride qfest flood blm crystal palms desertbar dbar intaglios intagyell skoolie tour river dog map mapq toys ride drive drivenight drivetrail offstart offroad offair offtort offsand drivestop drivetow cine0 cine1 cine2 cine3 cine4 phone goals page board past pastmain pastriver ice icecamp icecamel icesloth icewolf icehorse icecat deep deep2; do
             xcrun simctl terminate "$UDID" com.brianward.quartzsitewinter 2>/dev/null || true
             if [ "$shot" = title ]; then
               xcrun simctl launch "$UDID" com.brianward.quartzsitewinter
