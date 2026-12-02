@@ -1202,7 +1202,7 @@ final class Game {
         // a long haul from the trail reaches the pavement and is highway the rest of the way
         let dirt = (to == .trail || area == .trail) && mi <= 4
         // a side-by-side takes the dirt roads wherever there are any: everywhere but the freeway run to Ehrenberg
-        let off = onToy && !inRig && toy >= 5 && to != .skoolie && area != .skoolie && !inPast
+        let off = onToy && !inRig && (toy == 2 || toy == 3 || toy >= 5) && to != .skoolie && area != .skoolie && !inPast
         travel(to)
         if mi >= 1 && !hiking { startDrive(to, mi, veh, dirt); if off { startOff(mi) } }
     }
@@ -1515,6 +1515,11 @@ final class Game {
             driveLeft = 2; driveSpeed = 1; driveScroll = 300; driveCars = [Car(x: W * 0.8, lane: 0, kind: 1, v: 120)]
             stopDone = true; driveFreeze = true
         }
+        if key == "shuttle" {
+            dayT = 0.3; travel(.tyson); startDrive(.tyson, 3, 2, false)
+            driveLeft = 2; driveSpeed = 1; driveScroll = 300; stopDone = true; driveFreeze = true
+        }
+        if key == "postoff" { place(.main, 2300); dayT = 0.35; clockFreeze = true }
         if key == "offroad" {
             toy = 5; onToy = true; dayT = 0.35; toyArea = area
             travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)

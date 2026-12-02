@@ -1302,6 +1302,21 @@ final class Renderer {
         }
     }
 
+    /// The Camel Express dial-a-ride: a white cutaway shuttle bus with a tan camel stripe.
+    private func shuttleBus(_ x: Double, _ base: Double) {
+        c.save(); c.translate(x, base)
+        let w = Col(0xf4f1ea).shade(1 - dark * 0.35), tan = Col(0xc8964a).shade(1 - dark * 0.35)
+        c.poly(w, [-30, -4, -30, -26, -27, -28, 20, -28, 21, -18, 28, -16, 31, -11, 31, -4])
+        c.R(-30, -11, 61, 2.4, tan); c.R(-30, -8.2, 61, 0.8, Col(0x7a4a24))
+        for q in 0..<5 { c.RR(-27 + Double(q) * 9, -25, 7.4, 8, 0.8, GLASS) }
+        c.poly(GLASS, [21.6, -26, 24.6, -17.4, 21.6, -17.4]); c.RR(16, -25, 4.4, 20, 0.6, Col(0x5a6a7a))
+        c.R(-29, -29.4, 48, 1.4, Col(0xd8d4cc))
+        c.RR(28.6, -14, 2, 2, 0.6, Col(0xfff2c0)); c.RR(-30.4, -24, 1.2, 4, 0.4, Col(0xc8281e))
+        g.text("CAMEL EXPRESS", x - 6, base - 13.6, 2.4, Col(0x7a4a24), bold: true)
+        wheel(-18, 4); wheel(20, 4)
+        c.restore()
+    }
+
     /// Your rig, your ride, or the shuttle you caught, rolling right.
     private func driveYou(_ x: Double, _ base: Double) {
         if dark > 0.3 {
@@ -1328,7 +1343,7 @@ final class Renderer {
             rig(g.rig, x, base, g.panels, 1)
         case 1: toy(g.toy, x, base, 1, g.look, g.driveScroll * 0.12)
         case 3: rig(.skoolie, x, base, 0, 1)
-        default: rig(.minivan, x, base, 0, 1)
+        default: shuttleBus(x, base)
         }
     }
 
@@ -2110,9 +2125,9 @@ final class Renderer {
         case .post:
             // the post office: tan brick, the flag out front, a blue collection box
             facade(x - 36, GY - 26, 72, 26, Col(0xc9a07a))
-            c.R(x - 40, GY - 29, 80, 3.4, Col(0xe8e0d0).shade(1 - dark * 0.4))
-            g.text("POST OFFICE", x, GY - 21.5, 4.2, Col(0x24324a), bold: true)
-            g.text("QUARTZSITE, AZ 85346", x, GY - 17, 2.4, Col(0x24324a))
+            c.R(x - 40, GY - 36, 80, 10, Col(0xe8e0d0).shade(1 - dark * 0.4)); c.R(x - 40, GY - 26.6, 80, 0.8, Col(0xb8a890).shade(1 - dark * 0.4))
+            g.text("POST OFFICE", x, GY - 32.4, 4.2, Col(0x24324a), bold: true)
+            g.text("QUARTZSITE, AZ 85346", x, GY - 28.4, 2.4, Col(0x24324a))
             doorway(x - 7, GY - 14, 14, 14, Col(0x3a4a5a)); pane(x - 30, GY - 13, 14, 8); pane(x + 16, GY - 13, 14, 8)
             c.R(x - 54, GY - 50, 1, 50, Col(0xc8c8c4).shade(1 - dark * 0.4))
             let wv = sin(NOW * 4) * 0.8
@@ -2689,8 +2704,8 @@ final class Renderer {
             doorway(x - 6, GY - 16, 12, 16, Col(0x3a3a3e))
             pane(x - 22, GY - 18, 12, 8); pane(x + 10, GY - 18, 12, 8)
             c.R(x + 14, GY - 32, 1, 6, Col(0x8a8a8a)); c.RR(x + 9.6, GY - 34, 10, 3, 1.4, Col(0xf4f4f0))
-            c.RR(x - 24, GY - 36, 30, 8, 1.4, Col(0x2a2a2e))
-            g.text("COMPUTER CORNER", x - 9, GY - 32, 3.2, Col(0x8ad0f0), bold: true)
+            c.RR(x - 27, GY - 37, 38, 8, 1.4, Col(0x2a2a2e)); c.R(x - 20, GY - 29, 1, 3, Col(0x5a5a5a)); c.R(x + 3, GY - 29, 1, 3, Col(0x5a5a5a))
+            g.text("COMPUTER CORNER", x - 8, GY - 33, 3, Col(0x8ad0f0), bold: true)
             label = false
             top = 44
         case .circle:
@@ -2861,6 +2876,10 @@ final class Renderer {
             var fx = x - 380.0
             while fx <= x + 600 { c.R(fx, GY - 5, 1, 8, Col(0x7a6a5a).shade(1 - dark * 0.4)); fx += 20 }
             c.R(x - 380, GY - 3.6, 981, 0.6, Col(0x8a8a88)); c.R(x - 380, GY - 0.6, 981, 0.6, Col(0x8a8a88))
+            let ny = GY + (H - GY) * 0.97
+            fx = x - 380
+            while fx <= x + 600 { c.R(fx, ny - 9, 1.4, 11, Col(0x6a5a4a).shade(1 - dark * 0.4)); fx += 26 }
+            c.R(x - 380, ny - 7, 981, 0.7, Col(0x9a9a98)); c.R(x - 380, ny - 3, 981, 0.7, Col(0x9a9a98))
             c.RR(x - 18, GY - 26, 36, 12, 1.4, Col(0x5a3a22).shade(1 - dark * 0.4))
             c.R(x - 1, GY - 14, 2, 14, Col(0x5a4030))
             // an interpretive panel with the giant drawn whole, since from the fence you only ever see a piece of him
@@ -3099,17 +3118,17 @@ final class Renderer {
                 if dark > 0.3 { c.R(px - 8, GY - 34.2, 16, 0.8, Col(0xfff2c0)); lights.append((px, GY - 18, 26)) }
             }
             if g.phase == .play {
-                rig(.classC, x + 40, GY + 1, 0, 1, 0.62); toy(4, x - 4, GY + 2, -1, 750, 0, carTint(x + 3))
+                rig(.classC, x + 40, GY + 1, 0, 1, 0.62); toy(4, x + 86, GY + 2, -1, 750, 0, carTint(x + 3))
                 person(x + 14, GY + 1, 760, 1, 0, false)
             }
             // the EV chargers
-            for q in 0..<5 {
-                let ex = x + 116 + Double(q) * 9
+            for q in 0..<3 {
+                let ex = x + 112 + Double(q) * 8
                 c.RR(ex - 1.4, GY - 13, 2.8, 13, 0.8, Col(0xf4f4f0).shade(1 - dark * 0.4)); c.R(ex - 0.9, GY - 11.6, 1.8, 2.6, Col(0x3ad07a))
                 c.curve(ex + 1.4, GY - 8, ex + 4, GY - 3, ex + 2, GY - 1, 0.3, Col(0x1c1a1a))
             }
-            c.RR(x + 112, GY - 22, 44, 6, 1, Col(0x2e8a5a).shade(1 - dark * 0.3))
-            g.text("EV CHARGING", x + 134, GY - 19, 2.6, CREAM, bold: true)
+            c.RR(x + 107, GY - 22, 26, 6, 1, Col(0x2e8a5a).shade(1 - dark * 0.3))
+            g.text("EV CHARGING", x + 120, GY - 19, 2.3, CREAM, bold: true)
             // the tall price sign you can read from the freeway
             c.R(x - 122, GY - 70, 2.4, 70, Col(0x8a8a88))
             c.RR(x - 138, GY - 86, 34, 18, 2, Col(0xc8281e).shade(1 - dark * 0.3))
@@ -5540,7 +5559,7 @@ final class Renderer {
         // the ring stays on screen, clear of the edges
         let x = clampD(g.spots[i].x - cam, 46, W - 46)
         // never up under the coins, health and cred bar
-        let y = max(GY - (g.spots[i].kind == .gemworld ? 70.0 : (g.spots[i].kind == .skoolie ? 44.0 : 68.0)), GY + (50 - GY - 2) / ZOOM)
+        let y = max(GY - (g.spots[i].kind == .gemworld ? 70.0 : (g.spots[i].kind == .skoolie ? 72.0 : 68.0)), GY + (50 - GY - 2) / ZOOM)
         guard let o = g.offer(i) else {
             g.text(g.note(i), x, y, 5, CREAM, plate: true)
             return
@@ -7733,8 +7752,9 @@ final class Renderer {
             let cash = Int(START_CASH[i]) + (g.life == .rver ? 100 : 0)
             g.text(RIGS[START_RIGS[i].rawValue].name, x + 7, 80, 5.6, CREAM, align: 1, bold: true)
             rig(START_RIGS[i], x + 30, 109, 0, 1, 0.66)
-            coin(x + rw - 25, 102, 3)
-            g.text("\(cash)", x + rw - 20, 102, 6.4, GOLD, align: 1, bold: true)
+            g.text("you start with", x + rw - 6, 95, 3.2, CREAM.alpha(0.7), align: 2)
+            coin(x + rw - 27, 103, 3)
+            g.text("\(cash)", x + rw - 22, 103, 6.4, GOLD, align: 1, bold: true)
         }
 
         g.text("YOU", l, 124, 6, GOLD, align: 1, bold: true)
