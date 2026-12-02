@@ -97,6 +97,7 @@ jobs:
           shot forest 34.55,-112.47 11 "fs_routes,fs_rec,fs_wild"
           shot terrain 33.664,-114.230 12 "hillshade,contours,water,names"
           shot oldtopo 33.664,-114.230 12 "oldtopo"
+          shot dem 33.70,-114.10 12 "dem"
           # Some downloaded layers from the private store, photographed with the live layers off.
           for n in blm_roads_public blm_roads_limited blm_trails_motor blm_camping blm_ohv_areas blm_trailheads wilderness; do
             curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/$n.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/$n.pmtiles" || true

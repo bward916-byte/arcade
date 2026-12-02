@@ -142,6 +142,7 @@ struct QuickBar: View {
                 Chip(title: "Satellite", symbol: "globe.americas.fill", color: Color(red: 0.15, green: 0.35, blue: 0.75), on: map.basemap == "imagery") {
                     map.basemap = map.basemap == "imagery" ? "topo" : "imagery"
                 }
+                Chip(title: "Terrain", symbol: "mountain.2.fill", color: Color(red: 0.35, green: 0.30, blue: 0.25), on: map.showTerrain) { map.showTerrain.toggle() }
                 Chip(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10), on: map.showLand) { map.showLand.toggle() }
                 if !map.parcelAreas.isEmpty {
                     Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Color(red: 0.93, green: 0.42, blue: 0.0), on: map.showParcels) { map.showParcels.toggle() }
@@ -207,6 +208,7 @@ struct ParcelCard: View {
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
+                if !info.elevation.isEmpty { Label(info.elevation, systemImage: "mountain.2").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
             }
             Spacer()
             Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }

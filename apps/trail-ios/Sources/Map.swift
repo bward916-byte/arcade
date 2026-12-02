@@ -53,6 +53,37 @@ struct ParcelInfo: Equatable {
     let id: String
     let owner: String
     var layer = ""
+    var elevation = ""
+    var spot: CLLocationCoordinate2D? = nil
+    static func == (a: ParcelInfo, b: ParcelInfo) -> Bool {
+        a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
+    }
+}
+
+// Ground height from the free elevation tiles on AWS (Terrain Tiles, open data). Each pixel of a tile holds the
+// height in its colour: metres = red * 256 + green + blue / 256 - 32768. The phone keeps tiles it has fetched.
+enum Elevation {
+    static let tiles = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+
+    static func feet(at c: CLLocationCoordinate2D) async -> Double? {
+        let z = 13, n = Double(1 << z)
+        let fx = (c.longitude + 180) / 360 * n
+        let lat = c.latitude * .pi / 180
+        let fy = (1 - log(tan(lat) + 1 / cos(lat)) / .pi) / 2 * n
+        let x = Int(fx), y = Int(fy)
+        let url = URL(string: tiles.replacingOccurrences(of: "{z}", with: "\(z)").replacingOccurrences(of: "{x}", with: "\(x)").replacingOccurrences(of: "{y}", with: "\(y)"))!
+        var request = URLRequest(url: url)
+        request.cachePolicy = .returnCacheDataElseLoad
+        guard let (data, _) = try? await URLSession.shared.data(for: request), let image = UIImage(data: data)?.cgImage else { return nil }
+        let w = image.width, h = image.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = min(w - 1, Int((fx - Double(x)) * Double(w))), py = min(h - 1, Int((fy - Double(y)) * Double(h)))
+        let i = (py * w + px) * 4
+        let metres = Double(pixels[i]) * 256 + Double(pixels[i + 1]) + Double(pixels[i + 2]) / 256 - 32768
+        return metres * 3.28084
+    }
 }
 
 // How each downloaded layer file is drawn. A downloaded file not listed here is treated as parcels.
@@ -119,6 +150,7 @@ final class MapModel: ObservableObject {
     @Published var showParcels = true { didSet { apply() } }
     @Published var parcelAreas: [String] = []
     @Published var picked: ParcelInfo?
+    @Published var showTerrain = false { didSet { apply() } }
     // Downloaded layers found on the phone, and the ones switched off.
     @Published var offlineLayers: [String] = []
     @Published var offlineHidden: Set<String> = [] { didSet { apply() } }
@@ -130,6 +162,17 @@ final class MapModel: ObservableObject {
         guard let style = view?.style else { return }
         style.layer(withIdentifier: "topo")?.isVisible = basemap == "topo"
         style.layer(withIdentifier: "imagery")?.isVisible = basemap == "imagery"
+        // Shading drawn on the phone from the elevation tiles, so slopes and washes stand out.
+        if showTerrain, style.layer(withIdentifier: "terrain") == nil {
+            let dem = MLNRasterDEMSource(identifier: "terrain", tileURLTemplates: [Elevation.tiles], options: [.tileSize: 256, .maximumZoomLevel: 14, .demEncoding: MLNDEMEncoding.terrarium.rawValue])
+            style.addSource(dem)
+            let shade = MLNHillshadeStyleLayer(identifier: "terrain", source: dem)
+            shade.hillshadeExaggeration = NSExpression(forConstantValue: 0.55)
+            shade.hillshadeShadowColor = NSExpression(forConstantValue: UIColor(white: 0.15, alpha: 1))
+            shade.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor(white: 1, alpha: 1))
+            if let land = style.layer(withIdentifier: "land") { style.insertLayer(shade, below: land) } else { style.addLayer(shade) }
+        }
+        style.layer(withIdentifier: "terrain")?.isVisible = showTerrain
         if let land = style.layer(withIdentifier: "land") as? MLNRasterStyleLayer {
             land.isVisible = showLand
             land.rasterOpacity = NSExpression(forConstantValue: landOpacity)
@@ -354,6 +397,7 @@ struct MapBox: UIViewRepresentable {
             // The build machine starts the app with "-overlays a,b" to photograph layers; nobody else sets this.
             if let list = UserDefaults.standard.string(forKey: "overlays"), !list.isEmpty {
                 model.overlaysOn = Set(list.split(separator: ",").map(String.init))
+                model.showTerrain = list.contains("dem")
             }
             model.applyOverlays()
             model.showWaypoints(store.waypoints)
@@ -398,14 +442,25 @@ struct MapBox: UIViewRepresentable {
                 }
                 return nil
             }
+            // Every card also shows the ground height where you tapped, filled in once it arrives.
+            let spot = view.convert(point, toCoordinateFrom: view)
+            func show(_ info: ParcelInfo) {
+                var info = info
+                info.spot = spot
+                model.picked = info
+                Task { @MainActor in
+                    guard let feet = await Elevation.feet(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
+                    self.model.picked?.elevation = String(format: "Elevation %@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
+                }
+            }
             // Places win over routes, routes over parcels, parcels over the big areas underneath.
-            if let hit = layerHit("point") ?? layerHit("line") { model.picked = hit; return }
+            if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
             let parcels = Set(model.parcelAreas.map { "parcels-\($0)-fill" })
             if model.showParcels, !parcels.isEmpty, let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: parcels).first {
-                model.picked = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "")
+                show(ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? ""))
                 return
             }
-            model.picked = layerHit("area")
+            show(layerHit("area") ?? ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot"))
         }
 
         @objc func pressed(_ press: UILongPressGestureRecognizer) {
