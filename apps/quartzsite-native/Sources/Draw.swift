@@ -254,8 +254,8 @@ final class Renderer {
         washes()
         clutter()
         if g.area == .dome && !g.inPast { goldRoad() }
-        if g.deep {
-            // five million years back the valley holds water: a long arm of it lies between you and the hills
+        if g.deep && [Area.skoolie, .intaglios, .plomosa].contains(g.area) {
+            // five million years back the lower valley holds water: a long arm of the Bouse sea lies between you and the hills
             let sea = Col(0x3f93b4).shade(1 - dark * 0.5)
             c.R(0, GY - 8, W, 9, sea)
             c.R(0, GY - 8.3, W, 0.6, Col(0xe8dcb8).shade(1 - dark * 0.5))
@@ -1265,6 +1265,36 @@ final class Renderer {
                 c.poly(Col(0x6a5648).shade(sh), [rx - r.h * 1.1, ry, rx - r.h * 0.8, ry - r.h * 0.7, rx - r.h * 0.2, ry - r.h, rx + r.h * 0.6, ry - r.h * 0.8, rx + r.h * 1.1, ry])
                 c.poly(Col(0x8a7460).shade(sh), [rx - r.h * 0.7, ry - r.h * 0.66, rx - r.h * 0.2, ry - r.h, rx + r.h * 0.5, ry - r.h * 0.8, rx, ry - r.h * 0.5])
             }
+        }
+        // brown carsonite route posts every few hundred yards
+        var cn = floor(camX / 320)
+        while cn * 320 < camX + W + 20 {
+            let wx = cn * 320 + 140
+            if wx > 60 && wx < g.offLen - 80 {
+                let cx = wx - camX, cy = base - g.offTerr(wx) + 1
+                c.R(cx - 0.9, cy - 14, 1.8, 14, Col(0x7a5030).shade(sh)); c.R(cx - 0.9, cy - 12, 1.8, 2, Col(0xf4f1ea).shade(sh))
+            }
+            cn += 1
+        }
+        // the sign where the dirt starts
+        let sgx = 90 - camX
+        if sgx > -60 {
+            let sy = base - g.offTerr(90) + 1
+            c.R(sgx - 12, sy - 20, 1.2, 20, Col(0x5a4a3a)); c.R(sgx + 12, sy - 20, 1.2, 20, Col(0x5a4a3a))
+            c.RR(sgx - 18, sy - 30, 37, 12, 1.2, Col(0x5a3a22).shade(sh))
+            g.text(g.offRoadName.uppercased(), sgx + 0.5, sy - 26.4, 2.4, Col(0xf2e2b8), bold: true)
+            g.text("STAY ON ROUTES · TREAD LIGHTLY", sgx + 0.5, sy - 21.6, 1.6, Col(0xf2e2b8, 0.8))
+        }
+        // someone coming the other way
+        let onx = g.offOnX - camX
+        if onx > -60 && onx < W + 60 {
+            let oy = base - g.offTerr(g.offOnX) - 3
+            for q in 0..<6 { let d = Double(q), ph = (NOW * 2 + d * 0.31).truncatingRemainder(dividingBy: 1)
+                c.circ(onx + 18 + ph * 26, oy - 2 - ph * 8, 2 + ph * 5, Col(0xdcb88a, (1 - ph) * 0.4)) }
+            let sl = (g.offTerr(g.offOnX + 2) - g.offTerr(g.offOnX - 2)) / 4
+            c.save(); c.translate(onx, oy); c.rotate(-atan(sl)); c.scale(0.92, 0.92)
+            sxs(0, 0, -1, g.offOnBrand, g.offOnBrand % 3 == 0)
+            c.restore()
         }
         // the finish: a flag where the trail comes out
         let fx = g.offLen - 40 - camX
@@ -5319,6 +5349,13 @@ final class Renderer {
             case 5:
                 for q in 0..<2 { direWolf(sx + Double(q) * 22 + sin(NOW * 0.2 + wx) * 36, GY + 2, 1.2, NOW + Double(q)) }
             default:
+                if ![Area.skoolie, .intaglios, .plomosa].contains(g.area) {
+                    // up on the dry ground: a tortoise the size of a footstool
+                    let tx = sx + sin(NOW * 0.03 + wx) * 8
+                    c.dome(tx, GY + 1, 11, Col(0x6a6040).shade(sh)); c.dome(tx, GY + 1, 8, Col(0x7a7048).shade(sh)); c.circ(tx + 13, GY - 4, 2.2, Col(0x8a7a58).shade(sh))
+                    for q in 0..<5 { c.arcStroke(tx - 6 + Double(q) * 3, GY - 3, 2.4, PI, PI * 2, 0.4, Col(0x4a4430, 0.6)) }
+                    break
+                }
                 // a fish jumping out on the water
                 let u = (NOW * 0.4 + hk * 5).truncatingRemainder(dividingBy: 3)
                 if u < 1 { let fy = GY - 4 - sin(u * PI) * 7; c.ell(sx + u * 10, fy, 1.8, 0.7, Col(0xd8e8f0)); c.poly(Col(0xd8e8f0), [sx + u * 10 - 1.6, fy, sx + u * 10 - 3, fy - 0.9, sx + u * 10 - 3, fy + 0.9]) }
@@ -5955,7 +5992,7 @@ final class Renderer {
         for e in EVENTS.indices where EVENTS[e].start > g.day && e != EV_PAN { next.append(e) }
         next.sort { EVENTS[$0].start < EVENTS[$1].start }
         let cy = y1 - 28
-        let nowLine = g.deep ? "Five million years ago: water in the valley, palms on the shore, and no people anywhere." : g.iceAge ? "The ice age, 13,000 years ago: mammoths, camels and horses, and a few hunters following them." : g.inPast ? "Winter, 1026: no shows, no swap meets. Just the desert, the animals and the river people." : "Happening now: " + (now.isEmpty ? "nothing big this week" : now.joined(separator: ", "))
+        let nowLine = g.deep ? "Five million years ago: the Bouse sea fills the low river valley, palms on its shore, and no people anywhere." : g.iceAge ? "The ice age, 13,000 years ago: mammoths, camels and horses, and a few hunters following them." : g.inPast ? "Winter, 1026: no shows, no swap meets. Just the desert, the animals and the river people." : "Happening now: " + (now.isEmpty ? "nothing big this week" : now.joined(separator: ", "))
         g.text(nowLine, x0 + 10, cy, 4.4, ink, align: 1, bold: true, wrap: x1 - x0 - 20)
         if !next.isEmpty && !g.inPast {
             let up = next.prefix(2).map { EVENTS[$0].name + " (" + EVENTS[$0].when + ", " + AREAS[EVENTS[$0].area.rawValue].name + ")" }

@@ -716,6 +716,7 @@ final class Game {
     // the off-road run: a side-by-side on the dirt, hold for gas, let go to brake
     var offroad = false
     var offX = 0.0, offLen = 2400.0, offV = 60.0, offY = 0.0, offVY = 0.0, offVG = 0.0, offRot = 0.0, offSeed = 0.0
+    var offOnX = 900.0, offOnBrand = 0
     var offAir = false, offAirT = 0.0, offHits = 0, offJumps = 0, offMsg = "", offMsgT = 0.0, offRockN = -1
     var driveTo: Area = .ltva
     var driveMiles = 0.0, driveLeft = 0.0, driveSecs = 10.0
@@ -1365,6 +1366,7 @@ final class Game {
         offX = 0; offV = 60; offY = 0; offVY = 0; offVG = 0; offRot = 0
         offAir = false; offAirT = 0; offHits = 0; offJumps = 0; offMsg = ""; offMsgT = 0; offRockN = -1
         offSeed = Double(day) * 1.7 + mi * 3.1 + Double(area.rawValue)
+        offOnX = 900; offOnBrand = Int.random(in: 0..<7)
     }
     /// How high the trail sits at a point along the run: rolling hills, a stretch of whoops, a wash to drop through.
     func offTerr(_ x: Double) -> Double {
@@ -1375,6 +1377,19 @@ final class Game {
         let d = sin(x / 900 + 1 + offSeed)
         if d > 0.9 { h -= (d - 0.9) * 150 }
         return h * e
+    }
+    /// The name on the sign where the dirt starts: the real roads out of town where there is one.
+    var offRoadName: String {
+        switch driveTo {
+        case .dome: return "Dome Rock Road"
+        case .crystal: return "Crystal Hill Road"
+        case .palms: return "Palm Canyon Road"
+        case .trail: return "Pipeline Trail"
+        case .desertbar: return "Cienega Springs Road"
+        case .plomosa: return "Plomosa Road"
+        case .roadrunner, .scaddan: return "a BLM wash road"
+        default: return "a BLM dirt road"
+        }
     }
     /// The boulder in stretch `n` of the trail, if there is one.
     func offRock(_ n: Int) -> (x: Double, h: Double)? {
@@ -1426,6 +1441,9 @@ final class Game {
                 else if offV > 125 { offBump("Rock!") }
             }
         }
+        // someone coming the other way now and then, kicking up their own dust
+        offOnX -= 75 * dt
+        if offOnX < offX - 320 { offOnX = offX + 650 + Double.random(in: 0..<700); offOnBrand = Int.random(in: 0..<7) }
         let target = offAir ? atan2(offVY, max(40, offV)) * 0.6 : atan(sl)
         offRot += (target - offRot) * min(1, dt * 9)
         driveScroll = offX
@@ -1668,6 +1686,11 @@ final class Game {
             toy = 5; onToy = true; dayT = 0.35; toyArea = area
             travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)
             offX = 700; offV = 200; offY = offTerr(700); driveFreeze = true
+        }
+        if key == "offstart" {
+            toy = 5; onToy = true; dayT = 0.3; toyArea = area
+            travel(.crystal); startDrive(.crystal, 6, 1, false); startOff(6)
+            offX = 120; offV = 120; offY = offTerr(120); offOnX = 480; driveFreeze = true
         }
         if key == "offair" {
             toy = 6; onToy = true; dayT = 0.6; toyArea = area
