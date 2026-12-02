@@ -1275,7 +1275,7 @@ final class Renderer {
             while u <= min(sx0 + 260, W + 6) { sp.append(u); sp.append(base - g.offTerr(u + camX) + 0.6); u += 4 }
             u = min(sx0 + 260, W + 6)
             while u >= max(sx0, -6) { sp.append(u); sp.append(base - g.offTerr(u + camX) + 9); u -= 4 }
-            if sp.count > 6 { c.poly(Col(0xe8cfa0).shade(sh), sp) }
+            if sp.count > 6 { c.poly(Col(0xe2c494, 0.6).shade(sh), sp) }
             for q in 0..<18 { let d = Double(q); let tx = sx0 + 8 + d * 14; if tx > -6 && tx < W + 6 { let ty = base - g.offTerr(tx + camX); c.curve(tx, ty + 2 + hashN(d) * 3, tx + 4, ty + 1.4 + hashN(d) * 3, tx + 8, ty + 2.4 + hashN(d) * 3, 0.5, Col(0xb89870, 0.8).shade(sh)) } }
             if sx0 > -40 && sx0 < W - 30 { let ty = base - g.offTerr(g.offSandX - 20); c.R(sx0 - 20, ty - 14, 1, 14, Col(0x5a4a3a)); c.RR(sx0 - 30, ty - 21, 20, 7, 1, Col(0xf2c14e).shade(sh)); c.R(sx0 - 26, ty - 18, 12, 0.9, Col(0x1c1a1a)) }
         }
