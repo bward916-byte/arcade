@@ -1,0 +1,138 @@
+name: Marble Descent Native iOS
+
+# The native 3D version of Marble Descent: compiles on a GitHub Mac, takes simulator screenshots, runs the level bot, uploads to TestFlight.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/marbledescent-native/**'
+      - '.github/workflows/marbledescent-native-ios.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: marbledescent-native
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: apps/marbledescent-native
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Compile
+        id: archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project MarbleDescent.xcodeproj -scheme MarbleDescent -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CURRENT_PROJECT_VERSION="$((GITHUB_RUN_NUMBER + 100))" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
+
+      - name: Screenshots and bot in the simulator
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 18
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcodebuild build \
+            -project MarbleDescent.xcodeproj -scheme MarbleDescent -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 15
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/MarbleDescent.app"
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] |iPhone 1[5-7] Pro |iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "simulator $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          BID=com.brianward.marbledescent
+          shoot() {
+            xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+            xcrun simctl launch "$UDID" $BID "$@"
+            sleep 9
+          }
+          shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
+          shoot -shot 0 10; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/meadow.png"
+          shoot -shot 2 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/river.png"
+          shoot -shot 11 46; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/tube.png"
+          shoot -shot 7 24; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/forge.png"
+          shoot -shot 3 14; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/ice.png"
+          xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+          xcrun simctl launch "$UDID" $BID -bot-report
+          sleep 60
+          DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
+          cp "$DATA/Documents/bot.txt" "$RUNNER_TEMP/shots/bot.txt" || true
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "MarbleDescent"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true
+
+      - name: Sign and upload to TestFlight
+        id: testflight
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
+          done
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Publish the build result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          TESTFLIGHT: ${{ steps.testflight.outcome }}
+        run: |
+          OUT="$RUNNER_TEMP/logout"; mkdir -p "$OUT"; cd "$OUT"
+          {
+            echo "run $GITHUB_RUN_NUMBER  build $((GITHUB_RUN_NUMBER + 100))  commit $GITHUB_SHA"
+            echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
+            echo "---- compile errors"
+            grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 150 || true
+            echo "---- export"
+            grep -iE "error|\*\* EXPORT" "$RUNNER_TEMP/export.log" | head -n 30 || true
+            echo "---- upload"
+            tail -n 25 "$RUNNER_TEMP/upload.log" || true
+          } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
+          done
+          cp "$RUNNER_TEMP/shots/bot.txt" "$OUT/bot.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP/shots/applog.txt" "$OUT/applog.txt" 2>/dev/null || true
+          git init -q
+          git checkout -q -b marbledescent-native-buildlog
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Marble Descent native build $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/marbledescent-native-buildlog
