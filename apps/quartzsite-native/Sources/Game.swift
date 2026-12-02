@@ -126,40 +126,41 @@ let AREAS: [AreaDef] = [
         Spot(kind: .fire, x: 1710, name: "NEIGHBORS' FIRE"),
         Spot(kind: .wash, x: 2150, name: "DRY WASH")
     ]),
-    AreaDef(name: "Main Street", sub: "Quartzsite, in season · west to east along Main", w: 6120, arrive: 180, lat: 33.667, lon: -114.214, spots: [
-        Spot(kind: .gemworld, x: 550, name: "GEM WORLD"),
-        Spot(kind: .landmark, x: 760, name: "HI JOLLY MONUMENT", arg: 0),
-        Spot(kind: .lot, x: 880, name: "USED RIGS"),
-        Spot(kind: .shop, x: 1080, name: "BIG MARKET", arg: 0),
-        Spot(kind: .rides, x: 1250, name: "RIDES FOR SALE"),
-        Spot(kind: .shop, x: 1410, name: "Q VIEW RV PARK", arg: 1),
-        Spot(kind: .camel, x: 1560, name: "CAMEL SCULPTURE", arg: 1),
-        Spot(kind: .rvpark, x: 1760, name: "HOLIDAY PALMS RV PARK"),
-        Spot(kind: .yacht, x: 1980, name: "QUARTZSITE YACHT CLUB"),
-        Spot(kind: .pizza, x: 2140, name: "SILLY AL'S PIZZA"),
-        Spot(kind: .post, x: 2300, name: "POST OFFICE"),
-        Spot(kind: .shop, x: 2440, name: "HAPPY VALLEY PHARMACY", arg: 2),
-        Spot(kind: .camel, x: 2580, name: "THE RED GHOST", arg: 0),
-        Spot(kind: .parade, x: 2740, name: "PARADE ROUTE"),
-        Spot(kind: .shop, x: 2890, name: "AUTO PARTS", arg: 3),
-        Spot(kind: .grocery, x: 3030, name: "ROADRUNNER MARKET"),
-        Spot(kind: .laundry, x: 3200, name: "MAIN STREET LAUNDROMAT"),
-        Spot(kind: .computer, x: 3350, name: "THE COMPUTER CORNER"),
-        Spot(kind: .board, x: 3490, name: "COMMUNITY BOARD"),
-        Spot(kind: .hall, x: 3630, name: "TOWN HALL"),
-        Spot(kind: .landmark, x: 3780, name: "CELIA'S RAINBOW GARDENS", arg: 4),
-        Spot(kind: .park, x: 3940, name: "TOWN PARK"),
-        Spot(kind: .dogpark, x: 4110, name: "QUARTZSITE DOG PARK"),
-        Spot(kind: .shop, x: 4260, name: "COYOTE FRESH FOODS", arg: 4),
-        Spot(kind: .shop, x: 4400, name: "PATTIE'S RV PARK & PROPANE", arg: 5),
-        Spot(kind: .landmark, x: 4550, name: "READER'S OASIS", arg: 1),
-        Spot(kind: .house, x: 4740, name: "HOUSE FOR SALE"),
-        Spot(kind: .camel, x: 4910, name: "CAMEL SCULPTURE", arg: 2),
-        Spot(kind: .camel, x: 5040, name: "CAMEL SCULPTURE", arg: 3),
-        Spot(kind: .terribles, x: 150, name: "TERRIBLE'S"),
-        Spot(kind: .carls, x: 345, name: "CARL'S JR."),
-        Spot(kind: .solar, x: 5250, name: "SOLAR BILL'S"),
-        Spot(kind: .camelkiss, x: 5480, name: "CAMELPALOOZA")
+    AreaDef(name: "Main Street", sub: "Quartzsite, in season · west to east along Main", w: 6400, arrive: 180, lat: 33.667, lon: -114.214, spots: [
+        Spot(kind: .gemworld, x: 830, name: "GEM WORLD"),
+        Spot(kind: .shop, x: 585, name: "QUARTZSITE OUTPOST", arg: 6),
+        Spot(kind: .landmark, x: 1180, name: "HI JOLLY MONUMENT", arg: 0),
+        Spot(kind: .lot, x: 1300, name: "USED RIGS"),
+        Spot(kind: .shop, x: 1470, name: "BIG MARKET", arg: 0),
+        Spot(kind: .rides, x: 1770, name: "RIDES FOR SALE"),
+        Spot(kind: .shop, x: 1890, name: "Q VIEW RV PARK", arg: 1),
+        Spot(kind: .camel, x: 2010, name: "CAMEL SCULPTURE", arg: 1),
+        Spot(kind: .rvpark, x: 2180, name: "HOLIDAY PALMS RV PARK"),
+        Spot(kind: .yacht, x: 1060, name: "QUARTZSITE YACHT CLUB"),
+        Spot(kind: .pizza, x: 2420, name: "SILLY AL'S PIZZA"),
+        Spot(kind: .post, x: 2580, name: "POST OFFICE"),
+        Spot(kind: .shop, x: 2720, name: "HAPPY VALLEY PHARMACY", arg: 2),
+        Spot(kind: .camel, x: 2860, name: "THE RED GHOST", arg: 0),
+        Spot(kind: .parade, x: 3020, name: "PARADE ROUTE"),
+        Spot(kind: .shop, x: 3170, name: "AUTO PARTS", arg: 3),
+        Spot(kind: .grocery, x: 3310, name: "ROADRUNNER MARKET"),
+        Spot(kind: .laundry, x: 3480, name: "MAIN STREET LAUNDROMAT"),
+        Spot(kind: .computer, x: 3630, name: "THE COMPUTER CORNER"),
+        Spot(kind: .board, x: 3770, name: "COMMUNITY BOARD"),
+        Spot(kind: .hall, x: 3910, name: "TOWN HALL"),
+        Spot(kind: .landmark, x: 4060, name: "CELIA'S RAINBOW GARDENS", arg: 4),
+        Spot(kind: .park, x: 4220, name: "TOWN PARK"),
+        Spot(kind: .dogpark, x: 4390, name: "QUARTZSITE DOG PARK"),
+        Spot(kind: .shop, x: 4540, name: "COYOTE FRESH FOODS", arg: 4),
+        Spot(kind: .shop, x: 4680, name: "PATTIE'S RV PARK & PROPANE", arg: 5),
+        Spot(kind: .landmark, x: 4830, name: "READER'S OASIS", arg: 1),
+        Spot(kind: .house, x: 5020, name: "HOUSE FOR SALE"),
+        Spot(kind: .camel, x: 5190, name: "CAMEL SCULPTURE", arg: 2),
+        Spot(kind: .camel, x: 5320, name: "CAMEL SCULPTURE", arg: 3),
+        Spot(kind: .terribles, x: 360, name: "TERRIBLE'S"),
+        Spot(kind: .carls, x: 120, name: "CARL'S JR."),
+        Spot(kind: .solar, x: 1640, name: "SOLAR BILL'S"),
+        Spot(kind: .camelkiss, x: 5760, name: "CAMELPALOOZA")
     ]),
     AreaDef(name: "Tyson Wells", sub: "The show grounds on Kuehn Street", w: 3600, arrive: 160, lat: 33.6625, lon: -114.2215, spots: [
         Spot(kind: .tools, x: 380, name: "K&B TOOLS"),
@@ -1735,7 +1736,8 @@ final class Game {
             px = x + 40
             partyDay = day; partyArea = area; partyX = x; partyT = -40; seen.insert(18)
         }
-        if key == "gemfront" { place(.main, 550); dayT = 0.3; clockFreeze = true }
+        if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
+        if key == "gemfront" { place(.main, 830); dayT = 0.3; clockFreeze = true }
         if key == "gemworld" {
             let x = spots.first(where: { $0.kind == .gemworld })?.x ?? 0
             area = .main; px = x - 20; money = 600; dayT = 0.3; shown.insert("gwtap"); openBrowse()
@@ -1755,11 +1757,11 @@ final class Game {
             stopDone = true; driveFreeze = true
         }
         if key == "billiards" {
-            place(.main, 1520); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
+            place(.main, 1970); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
             poolAim = (balls[0].x - 50, balls[0].y + 8); poolMsgT = 0
         }
         if key == "billiards2" {
-            place(.main, 1520); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
+            place(.main, 1970); dayT = 0.5; clockFreeze = true; alsOpen = true; rackPool(); poolOpen = true
             let t = poolRect
             for i in 1..<balls.count { balls[i].x = t.x + 20 + hashN(Double(i) * 3.1) * (t.w - 40); balls[i].y = t.y + 12 + hashN(Double(i) * 5.7) * (t.h - 24) }
             balls[2].inn = true; balls[5].inn = true; poolShots = 7; poolMsg = "Nice. 4 to go."; poolMsgT = 9
@@ -1768,7 +1770,7 @@ final class Game {
             dayT = 0.3; travel(.tyson); startDrive(.tyson, 3, 2, false)
             driveLeft = 2; driveSpeed = 1; driveScroll = 300; stopDone = true; driveFreeze = true
         }
-        if key == "postoff" { place(.main, 2300); dayT = 0.35; clockFreeze = true }
+        if key == "postoff" { place(.main, 2580); dayT = 0.35; clockFreeze = true }
         if key == "offroad" {
             toy = 5; onToy = true; dayT = 0.35; toyArea = area
             travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)
@@ -1779,7 +1781,7 @@ final class Game {
             travel(.crystal); startDrive(.crystal, 6, 1, false); startOff(6)
             offX = 120; offV = 120; offY = offTerr(120); offOnX = 480; driveFreeze = true
         }
-        if key == "hpalms" { place(.main, 1700); dayT = 0.4; clockFreeze = true }
+        if key == "hpalms" { place(.main, 2120); dayT = 0.4; clockFreeze = true }
         if key == "stars" { place(.ltva, 1950); dayT = 0.86; weather = 0; clockFreeze = true }
         if key == "trailhike" {
             place(.dome, 430); dayT = 0.35; clockFreeze = true; startTrail(10, false)
@@ -1810,16 +1812,16 @@ final class Game {
             driveLeft = 1.5; driveSpeed = 1; driveScroll = 700; driveFreeze = true
         }
         if key == "ltva" { px = 760; dayT = 0.3; rig = .classB; inRig = true; rigX = 760 }
-        if key == "main" { place(.main, 3920); money = 400; day = 14 }
-        if key == "mainwest" { place(.main, 2150); money = 400; day = 9; dayT = 0.35 }
+        if key == "main" { place(.main, 4200); money = 400; day = 14 }
+        if key == "mainwest" { place(.main, 2430); money = 400; day = 9; dayT = 0.35 }
         if key == "dbar" { place(.desertbar, 900); dayT = 0.4; clockFreeze = true }
         if key == "busy2" { place(.ltva, 2500); dayT = 0.4; clockFreeze = true }
-        if key == "parks" { place(.main, 5900); money = 400; day = 9; dayT = 0.4 }
+        if key == "parks" { place(.main, 6180); money = 400; day = 9; dayT = 0.4 }
         if key == "parks2" { place(.tyson, 3460); money = 400; day = 9; dayT = 0.4 }
-        if key == "maineast" { place(.main, 3060); money = 400; day = 9; dayT = 0.4 }
-        if key == "mainnight" { place(.main, 3020); money = 400; day = 9; dayT = 0.78; clockFreeze = true }
-        if key == "propane" { place(.main, 4400); money = 400; propane = 20; tanks = 30; dayT = 0.4; clockFreeze = true }
-        if key == "readers" { place(.main, 4440); money = 400; day = 9; dayT = 0.3 }
+        if key == "maineast" { place(.main, 3340); money = 400; day = 9; dayT = 0.4 }
+        if key == "mainnight" { place(.main, 3300); money = 400; day = 9; dayT = 0.78; clockFreeze = true }
+        if key == "propane" { place(.main, 4680); money = 400; propane = 20; tanks = 30; dayT = 0.4; clockFreeze = true }
+        if key == "readers" { place(.main, 4720); money = 400; day = 9; dayT = 0.3 }
         if key == "gem" { place(.tyson, 1050); money = 300; day = 7; rockVals = [40] }
         if key == "rain" { place(.dome, 2060); rig = .classB; rigArea = .dome; rigX = 1500; weather = 3; dayT = 0.3 }
         if key == "windy" { px = 1500; weather = 1; dayT = 0.25 }
@@ -1832,7 +1834,7 @@ final class Game {
         if key == "cine4" { cineShots = [4]; cineCaps = ["April. The snowbirds head north."]; cineT = 2 }
         if key == "happy" { px = 1260; dayT = 0.6; rig = .classC; life = .rver }
         if key == "cleanup" { place(.dome, 2380); dayT = 0.3 }
-        if key == "dog" { place(.main, 4110); hasDog = true; dayT = 0.3 }
+        if key == "dog" { place(.main, 4390); hasDog = true; dayT = 0.3 }
         if key == "camels" { place(.tyson, 2760); camels = [0, 1, 2, 3, 4] }
         if key == "page" { place(.dome, 120); page = true; cred = 60; followers = 940; upgrades = [3]; dayT = 0.3 }
         if key == "river" { place(.skoolie, 220); dayT = 0.25; clockFreeze = true }
@@ -1865,7 +1867,7 @@ final class Game {
         if key == "west" { place(.main, 250); dayT = 0.4; clockFreeze = true }
         if key == "nugget" { place(.dome, 3120); dayT = 0.4; clockFreeze = true }
         if key == "beerbelly" { place(.tyson, 470); dayT = 0.5; clockFreeze = true }
-        if key == "solar" { place(.main, 5250); dayT = 0.4; clockFreeze = true }
+        if key == "solar" { place(.main, 1640); dayT = 0.4; clockFreeze = true }
         if key == "pool" { place(.tyson, 3090); dayT = 0.5; clockFreeze = true }
         if key == "custom" { place(.ltva, 1180); dayT = 0.5; clockFreeze = true; stripe = 3; flag = 2; customOpen = true }
         if key == "mapq" { place(.ltva, 1180); mapOpen = true; mapQuad = 1 }
@@ -1873,50 +1875,50 @@ final class Game {
         if key == "pops" { place(.dome, 600); dayT = 0.4; clockFreeze = true; popFreeze = true }
         if key == "deep" { place(.ltva, 1250); era = 3; dayT = 0.4; clockFreeze = true }
         if key == "deeprhino" { place(.palms, 1100); era = 3; dayT = 0.5; clockFreeze = true }
-        if key == "deep2" { place(.main, 1380); era = 3; dayT = 0.5; clockFreeze = true }
-        if key == "camelkiss" { day = 14; place(.main, 5470); dayT = 0.4; clockFreeze = true; kissT = 99 }
+        if key == "deep2" { place(.main, 1860); era = 3; dayT = 0.5; clockFreeze = true }
+        if key == "camelkiss" { day = 14; place(.main, 5750); dayT = 0.4; clockFreeze = true; kissT = 99 }
         if key == "kb" { place(.tyson, 400); dayT = 0.4; clockFreeze = true }
-        if key == "als" { place(.main, 1520); dayT = 0.5; clockFreeze = true; alsOpen = true }
+        if key == "als" { place(.main, 1970); dayT = 0.5; clockFreeze = true; alsOpen = true }
         if key == "past" { place(.ltva, 1500); era = 1; dayT = 0.3; clockFreeze = true }
         if key == "pastriver" { place(.skoolie, 800); era = 1; dayT = 0.35; clockFreeze = true }
-        if key == "pastmain" { place(.main, 1520); era = 1; dayT = 0.6; clockFreeze = true }
+        if key == "pastmain" { place(.main, 1970); era = 1; dayT = 0.6; clockFreeze = true }
         if key == "desertbar" { day = 6; place(.desertbar, 960); dayT = 0.45; clockFreeze = true }
         if key == "intagyell" { place(.intaglios, 1160); dayT = 0.4; clockFreeze = true; madT = 99; madX = 1206; madText = "Hey! Off the figures! Those have been here a thousand years!" }
         if key == "intaglios" { place(.intaglios, 940); dayT = 0.25; clockFreeze = true }
-        if key == "board" { place(.main, 3490); day = 9; dayT = 0.3; clockFreeze = true; business = 1; adDays = 2; boardOpen = true }
+        if key == "board" { place(.main, 3770); day = 9; dayT = 0.3; clockFreeze = true; business = 1; adDays = 2; boardOpen = true }
         if key == "minein" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 300; mineGot = [0, 1]; mineMax = 300; mineText = "An old carbide lantern on a timber ledge. Someone will want that.  +1 oddity" }
         if key == "minedeep" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 560; mineGot = [0, 1, 2]; mineMax = 560; mineText = "Your detector sounds off in the old ore cart: a small nugget, 42 coins." }
         if key == "tour" { day = 24; place(.skoolie, 1480); dayT = 0.3; clockFreeze = true; tourBus = 0; tourOpen = true }
         if key == "newyear" { place(.ltva, 1400); day = 4; dayT = 0.81; clockFreeze = true }
-        if key == "xmas" { place(.main, 2620); day = 2; dayT = 0.76; clockFreeze = true }
+        if key == "xmas" { place(.main, 2900); day = 2; dayT = 0.76; clockFreeze = true }
         if key == "flood" { place(.roadrunner, 400); weather = 3; dayT = 0.3; clockFreeze = true }
         if key == "coffee" { dayT = 0.12; clockFreeze = true; px = rigX + 120; day = 2 }
         if key == "wildnight" { place(.ltva, 600); dayT = 0.82; clockFreeze = true }
         if key == "rainbow" { place(.dome, 600); dayT = 0.15; afterRain = 2; weather = 0; clockFreeze = true }
         if key == "windy" { place(.scaddan, 900); dayT = 0.3; weather = 1; clockFreeze = true }
         if key == "phone" {
-            place(.main, 740); page = true; cred = 40; followers = 1460; pagePay = 36; dayT = 0.35; clockFreeze = true
+            place(.main, 1160); page = true; cred = 40; followers = 1460; pagePay = 36; dayT = 0.35; clockFreeze = true
             posts = [PagePost(text: "pizza at Silly Al's", day: 3, likes: 88, comments: 9), PagePost(text: "a photo of the sunset at La Posa South", day: 2, likes: 141, comments: 17), PagePost(text: "a party at camp", day: 1, likes: 203, comments: 31), PagePost(text: "helping a stranded van on the highway", day: 1, likes: 64, comments: 5)]
             shown.insert("phone"); phoneOpen = true
         }
         if key == "goals" {
-            place(.main, 740); page = true; followers = 320; hasDog = true; camels = [0, 1, 2]; panels = 1; dayT = 0.35; clockFreeze = true
+            place(.main, 1160); page = true; followers = 320; hasDog = true; camels = [0, 1, 2]; panels = 1; dayT = 0.35; clockFreeze = true
             shown.insert("phone"); phoneOpen = true; phoneTab = 1
         }
         if key == "qfest" { place(.roadrunner, 900); day = 22; dayT = 0.4 }
-        if key == "western" { place(.main, 3920); day = 82; dayT = 0.45 }
+        if key == "western" { place(.main, 4200); day = 82; dayT = 0.45 }
         if key == "gear" { life = .rver; rig = .classC; panels = 2; upgrades = [0, 1, 2, 3]; rigX = 1150; px = 1240; dayT = 0.35 }
-        if key == "computer" { place(.main, 3350); rig = .van }
+        if key == "computer" { place(.main, 3630); rig = .van }
         if key == "browse" { place(.tyson, 1050); money = 300; day = 7; openBrowse() }
-        if key == "parade" { place(.main, 2740); day = 13; dayT = 0.3 }
-        if key == "home" { place(.main, 4660); money = 25000; day = 60; life = .rver; resident = true; dayT = 0.6 }
+        if key == "parade" { place(.main, 3020); day = 13; dayT = 0.3 }
+        if key == "home" { place(.main, 4940); money = 25000; day = 60; life = .rver; resident = true; dayT = 0.6 }
         if key == "season" { day = SEASON_END + 1; resident = true; business = 2; cred = 40; money = 2840; followers = 1320; page = true; stats = [150, 0, 5, 214, 18, 31, 9, 3]; seasonCard = true }
         if key == "end" { age = 84; year = 24; cred = 210; money = 18000; house = true; finish() }
         if key == "rules" { phase = .title; rulesOpen = true }
         if key == "previews" { phase = .title; previewOpen = true }
         if key == "tyson" { life = .rver; place(.tyson, 2390); money = 3000; day = 21; rig = .classB }
         if key == "dome" { place(.dome, 800); rig = .classB; rigArea = .dome; rigX = 1520; dayT = 0.56 }
-        if key == "toys" { place(.main, 1250); money = 3000; toy = 3; toyArea = .main; toyX = 1180 }
+        if key == "toys" { place(.main, 1770); money = 3000; toy = 3; toyArea = .main; toyX = 1700 }
         if key == "ride" { place(.dome, 1260); toy = 6; toyArea = .dome; toyX = 1260; onToy = true; detector = true }
         if key == "skoolie" { place(.skoolie, 650); money = 240; day = 22; rig = .skoolie; rigArea = .skoolie; rigX = 880; panels = 2; dayT = 0.58 }
         if key == "trail" { place(.trail, 1080); toy = 3; toyArea = .trail; toyX = 1080; onToy = true; dayT = 0.42 }
@@ -2172,7 +2174,7 @@ final class Game {
         case .pool: return "One swim a day. The water was perfect"
         case .laundry: return seen.contains(25) ? "Clean as a whistle" : "You're clean enough"
         case .tour: return on(EV_SKOOL) ? "One open house a day. Back tomorrow" : "Bus open houses during Skooliepalooza"
-        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills"][max(0, min(5, sp.arg))]
+        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills", "Military surplus and RV supplies. Look around all you like"][max(0, min(6, sp.arg))]
         case .board:
             if seen.contains(23) { return business > 0 ? "Your ad is up \(adDays) more days. New jobs tomorrow" : "New odd jobs go up every morning" }
             if business == 0 { return "Too worn out for work. Rest first" }

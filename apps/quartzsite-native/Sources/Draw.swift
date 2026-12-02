@@ -397,7 +397,7 @@ final class Renderer {
                 edgeBlock(20 - cam, kl, 1)
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 5660 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 5940 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2327,6 +2327,56 @@ final class Renderer {
                 pane(x - 34, GY - 14, 14, 8); pane(x - 4, GY - 14, 14, 8); doorway(x + 24, GY - 16, 10, 16, Col(0x3a3a3e))
                 c.circ(x + 34, GY - 22, 3, Col(0x3a6ea5)); g.text("P", x + 34, GY - 22, 3, CREAM, bold: true)
                 top = 40
+            case 6:
+                // Quartzsite Outpost, military surplus and RV supplies: a long white metal building on the west side
+                // of its lot, and the yard in front full of old army trucks and stacks of ammo cans
+                let sd = 1 - dark * 0.45
+                let wall = Col(0xeeebe4)
+                let bx0 = x - 84.0, bw2 = 64.0, bh = 30.0
+                c.R(bx0, GY - bh, bw2, bh + 1, wall.shade(sd))
+                var rx = bx0 + 2
+                while rx < bx0 + bw2 { c.R(rx, GY - bh, 0.5, bh, wall.shade(sd * 0.9)); rx += 3.4 }
+                c.poly(Col(0xb8bcc0).shade(sd), [bx0 - 2, GY - bh, bx0 + bw2 * 0.5, GY - bh - 6, bx0 + bw2 + 2, GY - bh])
+                c.R(bx0 - 2, GY - bh - 0.6, bw2 + 4, 1.2, Col(0x8a8e92).shade(sd))
+                c.RR(bx0 + 4, GY - bh + 3, bw2 - 8, 12, 1, Col(0x4a4e2e).shade(1 - dark * 0.3))
+                g.text("QUARTZSITE OUTPOST", bx0 + bw2 * 0.5, GY - bh + 7.6, 3.4, CREAM, bold: true)
+                g.text("MILITARY SURPLUS · RV SUPPLIES", bx0 + bw2 * 0.5, GY - bh + 12, 2.1, Col(0xf2c14e), bold: true)
+                pane(bx0 + 6, GY - 13, 14, 8); pane(bx0 + 24, GY - 13, 14, 8)
+                doorway(bx0 + 46, GY - 15, 11, 15, Col(0x4a4a4e))
+                if dark > 0.3 { lights.append((bx0 + 51, GY - 10, 26)) }
+                let od = Col(0x5a5e3a).shade(sd), odk = Col(0x44482c).shade(sd), tire = Col(0x1e1c1a)
+                func star(_ sx: Double, _ sy: Double, _ r: Double) {
+                    var p: [Double] = []
+                    for k in 0..<10 { let a = -PI / 2 + Double(k) * PI / 5; let rr = k % 2 == 0 ? r : r * 0.42; p += [sx + cos(a) * rr, sy + sin(a) * rr] }
+                    c.poly(Col(0xf4f1ea).shade(1 - dark * 0.4), p)
+                }
+                // ammo cans stacked on a pallet by the door
+                c.R(x - 18, GY - 1.6, 16, 1.6, Col(0x8a6238).shade(sd))
+                for r in 0..<3 {
+                    for q in 0..<(3 - r) {
+                        let ax = x - 17 + Double(q) * 5 + Double(r) * 2.5, ay = GY - 5.2 - Double(r) * 3.6
+                        c.R(ax, ay, 4.6, 3.6, od); c.R(ax + 1.4, ay - 0.6, 1.8, 0.6, odk); c.R(ax + 0.6, ay + 1.6, 3.4, 0.5, Col(0xe8c84a).shade(sd))
+                    }
+                }
+                // a Humvee in desert tan
+                let hx = x + 14.0, tan = Col(0xb8a27a).shade(sd)
+                c.RR(hx - 15, GY - 12, 30, 7, 1.2, tan)
+                c.poly(tan, [hx - 8, GY - 12, hx - 5, GY - 18, hx + 9, GY - 18, hx + 12, GY - 12])
+                c.R(hx - 4, GY - 16.8, 5.4, 4, GLASS.shade(1 - dark * 0.3)); c.R(hx + 2.6, GY - 16.8, 5.4, 4, GLASS.shade(1 - dark * 0.3))
+                c.R(hx - 16, GY - 9, 2, 3, tan.shade(0.7))
+                for wx in [-9.0, 9.0] { c.circ(hx + wx, GY - 3.4, 3.4, tire); c.circ(hx + wx, GY - 3.4, 1.3, tan.shade(0.75)) }
+                // a six-wheel army cargo truck with its canvas on, cab facing the street
+                let tx = x + 60.0
+                c.R(tx - 24, GY - 9, 50, 2.6, odk)
+                c.RR(tx - 24, GY - 18, 13, 10, 1, od); c.R(tx - 25.4, GY - 16, 1.6, 7, odk)
+                for q in 0..<4 { c.R(tx - 23 + Double(q) * 3, GY - 16, 0.5, 5, odk) }
+                c.RR(tx - 12, GY - 24, 11, 16, 1, od)
+                c.R(tx - 10.6, GY - 22.6, 7, 5.6, GLASS.shade(1 - dark * 0.3))
+                star(tx - 6.4, GY - 12.6, 2)
+                c.RR(tx, GY - 26, 26, 17, 2.4, Col(0x6a6c48).shade(sd))
+                for q in 0..<4 { c.R(tx + 3 + Double(q) * 6.4, GY - 26, 0.6, 17, odk) }
+                for wx in [-17.0, 9.0, 18.0] { c.circ(tx + wx, GY - 3.6, 3.7, tire); c.circ(tx + wx, GY - 3.6, 1.4, odk) }
+                top = 46
             default:
                 // Coyote Fresh Foods, with a howling coyote on the sign
                 // rustic board-and-batten front under a pitched roof, a camel out front, feather flags
@@ -2499,6 +2549,17 @@ final class Renderer {
         case .gemworld:
             // Gem World on Main Street: a plain, tall metal warehouse. Tan ribbed siding, a low-pitched roof, a
             // simple sign, big roll-up doors. Out by the left corner stands the camel somebody welded from tire rims.
+            // It sits well back from Main behind its own parking lot: the lot runs from the sidewalk up to the building,
+            // and the warehouse is drawn smaller and higher at the back of it so it reads as farther away
+            let S = 0.78, back = GY - 16.0
+            let X = { (v: Double) -> Double in x + (v - x) * S }
+            let Y = { (v: Double) -> Double in back + (v - GY) * S }
+            let lotL = x - 166.0, lotR = x + 150.0
+            c.R(lotL, back - 0.6, lotR - lotL, GY - back + 1.6, Col(0x86847e).shade(1 - dark * 0.5))
+            c.R(lotL, back - 0.6, lotR - lotL, 1, Col(0x5e5c58).shade(1 - dark * 0.5))
+            for k in 0..<13 { let lx = lotL + 8 + Double(k) * 24; c.seg(lx, GY - 0.6, lx + 5, back + 1.4, 0.5, Col(0xf4f1ea, 0.65 - dark * 0.3)) }
+            for k in 0..<5 { c.R(lotL + 30 + Double(k) * 60, GY - 1.6, 8, 1.4, Col(0xd8d2c6).shade(1 - dark * 0.5)) }
+            c.save(); c.translate(x, back); c.scale(S, S); c.translate(-x, -GY)
             let wall = Col(0xcfc4ac)
             let x0 = x - 145.0, bw = 290.0
             let hh = 62.0
@@ -2514,8 +2575,8 @@ final class Renderer {
             c.R(x0 + 3, GY - hh + 2, 1, hh - 2, wall.shade(sd * 0.7)); c.R(x0 + bw - 4, GY - hh + 2, 1, hh - 2, wall.shade(sd * 0.7))
             // the sign: plain painted letters on a white board
             c.RR(x - 62, GY - hh + 6, 124, 15, 1, Col(0xf4f1ea).shade(1 - dark * 0.3)); c.R(x - 62, GY - hh + 19.4, 124, 1.6, Col(0x3a2c1e).shade(1 - dark * 0.3))
-            g.text("GEM WORLD", x, GY - hh + 12.4, 8.6, Col(0x3a2c1e), bold: true)
-            g.text("WHOLESALE  ·  ROUGH  ·  SLABS  ·  BEADS  ·  FINDINGS", x, GY - hh + 25, 2.8, Col(0x3a2c1e), bold: true)
+            g.text("GEM WORLD", x, Y(GY - hh + 12.4), 8.6 * S, Col(0x3a2c1e), bold: true)
+            g.text("WHOLESALE  ·  ROUGH  ·  SLABS  ·  BEADS  ·  FINDINGS", x, Y(GY - hh + 25), 2.8 * S, Col(0x3a2c1e), bold: true)
             // three tall roll-up doors: steel shelving and crates in the dim inside
             let jewel: [Col] = [Col(0x9a5ad0), Col(0xf0f0f4), Col(0xe2742e), Col(0x2fa7a0), Col(0xc85a3a), Col(0x5a8ad0)]
             for d in 0..<3 {
@@ -2523,7 +2584,7 @@ final class Renderer {
                 c.R(dx - 1, GY - 37, 44, 37, Col(0x8a8c8e).shade(sd))
                 c.R(dx, GY - 35, 42, 35, Col(0x24201c))
                 for r in 0..<4 { c.R(dx, GY - 35 + Double(r) * 1.6, 42, 0.5, Col(0xa8aaac).shade(sd)) }
-                if dark > 0.35 { c.R(dx, GY - 28, 42, 28, Col(0xffc060, 0.2)); lights.append((dx + 21, GY - 14, 30)) }
+                if dark > 0.35 { c.R(dx, GY - 28, 42, 28, Col(0xffc060, 0.2)); lights.append((X(dx + 21), Y(GY - 14), 30 * S)) }
                 for r in 0..<4 {
                     let sy = GY - 25 + Double(r) * 6.2
                     c.R(dx + 2, sy + 4.2, 38, 0.6, Col(0x6a6e72))
@@ -2556,7 +2617,12 @@ final class Renderer {
                 c.R(bx, GY - 6, 10, 6, Col(0x6a6a70).shade(1 - dark * 0.4))
                 for q in 0..<4 { c.circ(bx + 1.6 + Double(q) * 2.3, GY - 6.2, 1.5, [Col(0xe8a8b8), Col(0x9a5ad0), Col(0xf0f0f4), Col(0x7ac0a0)][(q + k) % 4].shade(1 - dark * 0.3)) }
             }
-            if g.phase == .play { g.hits.append(Hit(id: 52, x: x0, y: GY - 60, w: bw, h: 60)) }
+            c.restore()
+            // cars parked in the lot, nose-in and nose-out
+            if g.phase == .play {
+                toy(4, x - 118, GY - 1, 1, -1, 0, carTint(x + 7)); toy(4, x + 22, GY - 1, -1, -1, 0, carTint(x + 19)); toy(4, x + 112, GY - 1, 1, -1, 0, carTint(x + 31))
+                g.hits.append(Hit(id: 52, x: X(x0), y: Y(GY - 60), w: bw * S, h: GY - Y(GY - 60)))
+            }
             label = false
             top = 76
         case .park:
@@ -3220,13 +3286,13 @@ final class Renderer {
             top = 58
         case .carls:
             // Carl's Jr.: the burger place by the freeway, a drive-thru lane wrapping round with a car at the window
-            // the cross street: Terrible's sits on the far corner of this intersection, kitty-corner from Carl's
-            let ix = x - 49.0, road = Col(0x48484c).shade(1 - dark * 0.5)
+            // the cross street, Main Event Way, runs past Carl's east side: Terrible's is across it, catty-corner
+            let ix = x + 72.0, road = Col(0x48484c).shade(1 - dark * 0.5)
             c.poly(road, [ix - 11, GY + 1, ix + 11, GY + 1, ix + 3.4, GY - 15, ix - 3.4, GY - 15])
             for q in 0..<4 { let t = Double(q) / 4; c.R(ix - 0.4 + 0.2 * t, GY - 1.5 - t * 13, 0.8 - t * 0.4, 2 - t, Col(0xf2c14e, 0.85)) }
             for q in 0..<5 { c.R(ix - 9 + Double(q) * 4, GY + 3, 2.2, 13, Col(0xf4f1ea, 0.8)) }
-            c.R(ix + 12.6, GY - 17, 0.8, 17, Col(0x8a8f96)); c.poly(Col(0xc8281e).shade(1 - dark * 0.3), [ix + 11, GY - 21, ix + 15, GY - 21, ix + 16.6, GY - 19.4, ix + 16.6, GY - 15.6, ix + 15, GY - 14, ix + 11, GY - 14, ix + 9.4, GY - 15.6, ix + 9.4, GY - 19.4])
-            g.text("STOP", ix + 13, GY - 17.5, 1.9, Col(0xf4f1ea), bold: true)
+            c.R(ix - 13.4, GY - 17, 0.8, 17, Col(0x8a8f96)); c.poly(Col(0xc8281e).shade(1 - dark * 0.3), [ix - 15, GY - 21, ix - 11, GY - 21, ix - 9.4, GY - 19.4, ix - 9.4, GY - 15.6, ix - 11, GY - 14, ix - 15, GY - 14, ix - 16.6, GY - 15.6, ix - 16.6, GY - 19.4])
+            g.text("STOP", ix - 13, GY - 17.5, 1.9, Col(0xf4f1ea), bold: true)
             let wall = Col(0xe8dcc0)
             facade(x - 34, GY - 26, 62, 26, wall)
             c.R(x - 36, GY - 30, 66, 5, Col(0xc8281e).shade(1 - dark * 0.35)); c.R(x - 36, GY - 25.4, 66, 1, Col(0xf2c418).shade(1 - dark * 0.35))
@@ -7132,7 +7198,7 @@ final class Renderer {
             n += 1
         }
         // the intersection with Central Blvd / US 95
-        let ix = 2660 - cam
+        let ix = 2940 - cam
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)
