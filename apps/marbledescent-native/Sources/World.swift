@@ -788,13 +788,15 @@ final class World {
         default: return
         }
         let petals: [C4] = [c4(255, 120, 170), c4(255, 230, 90), c4(255, 255, 255), c4(190, 140, 255), c4(255, 150, 80)]
-        var vs: [SCNVector3] = [], ns: [SCNVector3] = [], uv: [CGPoint] = [], cs: [C4] = [], ix: [Int32] = []
+        var vs: [SCNVector3] = [], ns: [SCNVector3] = [], uv: [CGPoint] = [], ix: [Int32] = []
         let up = SCNVector3(0, 1, 0)
-        func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ ca: C4, _ cb: C4, _ cc: C4, _ ha: CGFloat, _ hb: CGFloat, _ hc: CGFloat) {
+        // palette strip: column 0 is the blade ramp (base at top, tip at bottom), columns 1...5 are petal colours
+        func col(_ k: Int) -> CGFloat { return (CGFloat(k) + 0.5) / 6 }
+        func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ k: Int, _ ha: CGFloat, _ hb: CGFloat, _ hc: CGFloat) {
             let i0 = Int32(vs.count)
             vs += [V(a), V(b), V(c)]; ns += [up, up, up]
-            uv += [CGPoint(x: 0, y: ha), CGPoint(x: 0, y: hb), CGPoint(x: 0, y: hc)]
-            cs += [ca, cb, cc]; ix += [i0, i0 + 1, i0 + 2]
+            uv += [CGPoint(x: col(k), y: ha), CGPoint(x: col(k), y: hb), CGPoint(x: col(k), y: hc)]
+            ix += [i0, i0 + 1, i0 + 2]
         }
         for (i, c) in C.S.enumerated() {
             if c.gap || c.tube >= 0 || c.zone >= 0 || c.water || c.river || c.surf != .grass { continue }
@@ -812,26 +814,33 @@ final class World {
                     let h = h0 * (0.7 + rnf(k * 7 + j, 28) * 0.4)
                     let tp = o + SIMD3<Float>(cos(la) * lean, h, sin(la) * lean)
                     let pa = SIMD3<Float>(-sin(a), 0, cos(a)) * bw
-                    tri(o - pa, o + pa, tp, base, base, tip, 0, 0, 1)
+                    tri(o - pa, o + pa, tp, 0, 0.02, 0.02, 0.98)
                 }
                 if flowers && rnf(k, 29) < 0.35 {
-                    let col = petals[Int(rnf(k, 30) * Float(petals.count)) % petals.count]
+                    let pc = 1 + Int(rnf(k, 30) * 5) % 5
                     let ctr = gp + SIMD3<Float>(0, h0 * 0.9, 0), pr: Float = 0.07
                     for q in 0..<5 {
                         let a0 = Float(q) / 5 * 6.283, a1 = a0 + 0.9
-                        tri(ctr, ctr + SIMD3<Float>(cos(a0) * pr, 0.01, sin(a0) * pr), ctr + SIMD3<Float>(cos(a1) * pr, 0.01, sin(a1) * pr), c4(255, 230, 120), col, col, 1, 1, 1)
+                        tri(ctr, ctr + SIMD3<Float>(cos(a0) * pr, 0.01, sin(a0) * pr), ctr + SIMD3<Float>(cos(a1) * pr, 0.01, sin(a1) * pr), pc, 0.98, 0.98, 0.98)
                     }
                 }
             }
         }
         if ix.isEmpty { return }
-        let cd = cs.withUnsafeBufferPointer { Data(buffer: $0) }
-        let colors = SCNGeometrySource(data: cd, semantic: .color, vectorCount: cs.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
         let el = SCNGeometryElement(indices: ix, primitiveType: .triangles)
-        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: vs), SCNGeometrySource(normals: ns), SCNGeometrySource(textureCoordinates: uv), colors], elements: [el])
+        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: vs), SCNGeometrySource(normals: ns), SCNGeometrySource(textureCoordinates: uv)], elements: [el])
+        func ui(_ c: C4) -> UIColor { return UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1) }
+        let pal = Tex.img(96, 64, opaque: true) { g in
+            for y in 0..<64 {
+                let t = Float(y) / 63, c = base + (tip - base) * t
+                g.setFillColor(ui(c).cgColor); g.fill(CGRect(x: 0, y: y, width: 16, height: 1))
+            }
+            for (k, p) in petals.enumerated() { g.setFillColor(ui(p).cgColor); g.fill(CGRect(x: 16 * (k + 1), y: 0, width: 16, height: 64)) }
+        }
         let m = SCNMaterial()
         m.lightingModel = glow ? .constant : .lambert
-        m.diffuse.contents = UIColor(white: glow ? 1.3 : 1, alpha: 1)
+        m.diffuse.contents = pal
+        m.diffuse.magnificationFilter = .nearest; m.diffuse.minificationFilter = .nearest; m.diffuse.mipFilter = .none
         m.isDoubleSided = true
         m.shaderModifiers = [.geometry: """
         float h = _geometry.texcoords[0].y;
@@ -1022,9 +1031,9 @@ final class World {
         for col in [rgb(255, 84, 92), rgb(255, 214, 64), rgb(80, 210, 255), rgb(120, 240, 120), rgb(200, 130, 255)] {
             let ps = SCNParticleSystem()
             ps.particleImage = Tex.dot(false)
-            ps.birthRate = big ? 180 : 90; ps.emissionDuration = 0.12; ps.loops = false
+            ps.birthRate = big ? 90 : 40; ps.emissionDuration = 0.1; ps.loops = false
             ps.particleLifeSpan = 2.0; ps.particleLifeSpanVariation = 0.6
-            ps.particleSize = 0.09; ps.particleSizeVariation = 0.04
+            ps.particleSize = 0.06; ps.particleSizeVariation = 0.02
             ps.particleVelocity = big ? 9 : 7; ps.particleVelocityVariation = 3
             ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = 40
             ps.acceleration = SCNVector3(0, -7, 0); ps.dampingFactor = 1.2
