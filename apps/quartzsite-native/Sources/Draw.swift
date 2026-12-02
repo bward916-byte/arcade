@@ -3770,38 +3770,87 @@ final class Renderer {
         for i in 0..<3 { c.circ(tx + (Double(i) - 1) * w * 0.2, base - h + w * 0.02, 0.5 * s, Col(0xe8c83a).shade(k)) }
     }
     /// California fan palm: a stout ringed trunk, a skirt of dead thatch, a round crown of fan leaves.
-    private func palm(_ x: Double, _ base: Double, _ h: Double, _ seed: Double) {
-        if x < -40 || x > W + 40 { return }
+    /// A palm, one of three kinds that grow around Quartzsite, each its own height and build:
+    /// California fan palm (stout, a long brown skirt of dead fronds), Mexican fan palm (very tall and skinny, a small
+    /// crown up top) and date palm (feather fronds arching out, a cross-hatched trunk, dates hanging in winter).
+    private func palm(_ x: Double, _ base: Double, _ h0: Double, _ seed: Double) {
+        if x < -50 || x > W + 50 { return }
         let k = 1 - dark * 0.4
-        let lean = (hashN(seed + 3) - 0.5) * 6
-        let trunk = Col(0x7a6450).shade(k)
-        let tx = x + lean
-        let ty = base - h
-        taper(x, base, tx, ty + 8, 4.2, 3.2, trunk)
-        let rings = Int(h / 5)
-        for i in 0..<rings {
-            let d = Double(i)
-            c.R(x + lean * (d * 5 / h) - 2, base - 3 - d * 5, 4, 0.5, trunk.shade(0.75))
+        // only the native California fan palm before modern times; date and Mexican fan palms came with the town
+        let kind = g.inPast ? 0 : Int(hashN(seed + 41) * 100) % 3
+        let girth = 0.8 + hashN(seed + 43) * 0.45
+        var h = h0 * (0.78 + hashN(seed + 42) * 0.44)
+        if kind == 1 { h *= 1.35 } else if kind == 2 { h *= 0.85 }
+        let lean = (hashN(seed + 3) - 0.5) * (kind == 1 ? 14 : 6)
+        let trunk = (kind == 2 ? Col(0x8a6a48) : Col(0x7a6450)).shade(k * (0.9 + hashN(seed + 44) * 0.2))
+        let tx = x + lean, ty = base - h
+        let w0 = (kind == 0 ? 5.4 : kind == 1 ? 2.8 : 4.0) * girth, w1 = (kind == 0 ? 4.2 : kind == 1 ? 1.9 : 3.4) * girth
+        if kind == 1 {
+            // a slight S-bend to the tall skinny ones
+            let mx = x + lean * 0.35 + (hashN(seed + 45) - 0.5) * 4, my = base - h * 0.5
+            taper(x, base, mx, my, w0, (w0 + w1) / 2, trunk); taper(mx, my, tx, ty + 6, (w0 + w1) / 2, w1, trunk)
+        } else {
+            taper(x, base, tx, ty + 8, w0, w1, trunk)
         }
-        let thatch = Col(0xa8946a).shade(k)
-        c.poly(thatch, [tx - 2.4, ty + 1, tx + 2.4, ty + 1, tx + 4.2, ty + 12, tx + 2, ty + 15, tx - 2, ty + 15, tx - 4.2, ty + 12])
+        let step = kind == 2 ? 3.2 : 5.0
+        for i in 0..<Int(h / step) {
+            let d = Double(i), f = d * step / h
+            let rx = x + lean * f, ry = base - 3 - d * step
+            let rw = w0 + (w1 - w0) * f
+            if kind == 2 {
+                c.seg(rx - rw / 2, ry, rx + rw / 2, ry - 2.4, 0.4, trunk.shade(0.72)); c.seg(rx - rw / 2, ry - 2.4, rx + rw / 2, ry, 0.4, trunk.shade(0.72))
+            } else {
+                c.R(rx - rw / 2, ry, rw, 0.5, trunk.shade(0.75))
+            }
+        }
+        let leaf = Col(kind == 2 ? 0x6a8a58 : 0x55803e).shade(k)
+        let leaf2 = Col(kind == 2 ? 0x7a9a64 : 0x6a9448).shade(k)
+        if kind == 2 {
+            // date palm: long feather fronds arching out and down
+            for i in 0..<12 {
+                let d = Double(i)
+                let a: Double = -PI * 1.08 + d * PI * 1.16 / 11 + sin(NOW * 1.1 + seed + d) * 0.03
+                let r = (14 + hashN(seed + d) * 5) * girth
+                let ex = tx + cos(a) * r, ey = ty + sin(a) * r * 0.7 + 7 + abs(cos(a)) * 5
+                let cx = tx + cos(a) * r * 0.55, cy = ty + sin(a) * r * 0.75 - 2
+                c.curve(tx, ty, cx, cy, ex, ey, 0.6, leaf.shade(0.8))
+                for q in 1..<8 {
+                    let t = Double(q) / 8
+                    let px = (1 - t) * (1 - t) * tx + 2 * (1 - t) * t * cx + t * t * ex
+                    let py = (1 - t) * (1 - t) * ty + 2 * (1 - t) * t * cy + t * t * ey
+                    let ln = 3.4 * (1 - t * 0.5)
+                    c.seg(px, py, px - ln * 0.5, py + ln, 0.45, i % 2 == 0 ? leaf2 : leaf)
+                    c.seg(px, py, px + ln * 0.5, py + ln * 0.8, 0.45, i % 2 == 0 ? leaf : leaf2)
+                }
+            }
+            if hashN(seed + 47) < 0.6 {
+                for q in 0..<2 { let dx = (q == 0 ? -3.0 : 3.0); c.seg(tx + dx * 0.4, ty + 2, tx + dx, ty + 9, 0.5, Col(0xc8902e).shade(k)); c.ell(tx + dx, ty + 10.5, 2, 2.8, Col(0xb5651d).shade(k)) }
+            }
+            return
+        }
+        // the skirt of dead fronds: long and full on the California fans, a short trimmed collar on the Mexican ones
+        let thatch = Col(0xa8946a).shade(k * (0.92 + hashN(seed + 46) * 0.16))
+        let sk = kind == 0 ? (10 + h * (0.12 + hashN(seed + 48) * 0.25)) : (3 + hashN(seed + 48) * 4)
+        let sw = (kind == 0 ? 4.6 : 2.6) * girth
+        c.poly(thatch, [tx - sw * 0.55, ty + 1, tx + sw * 0.55, ty + 1, tx + sw, ty + sk * 0.8, tx + sw * 0.5, ty + sk, tx - sw * 0.5, ty + sk, tx - sw, ty + sk * 0.8])
         for i in 0..<6 {
             let d = Double(i)
-            c.seg(tx - 3.4 + d * 1.36, ty + 4, tx - 3.8 + d * 1.5, ty + 14, 0.35, thatch.shade(0.75))
+            c.seg(tx - sw * 0.8 + d * sw * 0.32, ty + 4, tx - sw * 0.9 + d * sw * 0.36, ty + sk - 1, 0.35, thatch.shade(0.75))
         }
-        let leaf = Col(0x55803e).shade(k)
-        let leaf2 = Col(0x6a9448).shade(k)
-        for i in 0..<11 {
+        let n = kind == 0 ? 13 : 9
+        let rr = (kind == 0 ? 10.5 : 7.0) * (0.9 + girth * 0.15)
+        for i in 0..<n {
             let d = Double(i)
-            let a: Double = -PI * 1.05 + d * PI * 1.1 / 10 + sin(NOW * 1.2 + seed + d) * 0.03
-            let r = 9 + hashN(seed + d) * 3
+            let a: Double = -PI * 1.05 + d * PI * 1.1 / Double(n - 1) + sin(NOW * 1.2 + seed + d) * 0.03
+            let r = rr + hashN(seed + d) * 3
             let fx: Double = tx + cos(a) * r
             let fy: Double = ty + sin(a) * r * 0.8 + (sin(a) > -0.4 ? 2.5 : 0)
             c.seg(tx, ty, fx, fy, 0.6, leaf.shade(0.8))
             var pts: [Double] = [tx + (fx - tx) * 0.5, ty + (fy - ty) * 0.5]
+            let fan = kind == 0 ? 6.2 : 4.6
             for q in 0..<7 {
                 let b = a + (Double(q) / 6 - 0.5) * 1.5
-                pts.append(fx + cos(b) * 5.5); pts.append(fy + sin(b) * 5.5)
+                pts.append(fx + cos(b) * fan); pts.append(fy + sin(b) * fan)
             }
             c.poly(i % 2 == 0 ? leaf2 : leaf, pts)
         }
