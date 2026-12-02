@@ -199,7 +199,7 @@ final class World {
     private func material(_ k: String) -> SCNMaterial {
         let topKind: String = key == "ice" ? "snow" : key == "desert" ? "sand" : key == "factory" ? "metal" : key == "lava" ? "basalt" : key == "space" ? "tech" : key == "void" ? "crystal" : key == "storm" ? "slate" : key == "toxic" ? "stone" : "grass"
         switch k {
-        case "ice": let m = pbr(Tex.surface("ice", rgb(190, 226, 250), rgb(240, 250, 255), "snow"), rough: 0.08); m.metalness.contents = 0.05; return m
+        case "ice": let m = pbr(Tex.surface("ice2", rgb(150, 196, 236), rgb(200, 228, 250), "snow"), rough: 0.08); m.metalness.contents = 0.05; return m
         case "conv", "side":
             let m = pbr(Tex.stripes(rgb(36, 38, 46), rgb(255, 190, 60), chevron: false), rough: 0.55)
             scrollMats.append((m, 0, k == "conv" ? -0.6 : 0.6)); return m
@@ -812,15 +812,15 @@ final class World {
         let amb = SCNLight(); amb.type = .ambient; amb.color = Tex.mix(th.skyHor, th.skyTop, 0.5); amb.intensity = 180
         let an = SCNNode(); an.light = amb; scene.rootNode.addChildNode(an)
         let camera = SCNCamera()
-        camera.fieldOfView = 46
+        camera.fieldOfView = 50
         camera.zNear = 0.2; camera.zFar = 800
         camera.wantsHDR = true
         camera.bloomIntensity = th.liquidGlow > 0.5 ? 1.0 : 0.55
-        camera.bloomThreshold = 0.85
+        camera.bloomThreshold = key == "ice" || key == "meadow" || key == "desert" ? 1.15 : 0.9
         camera.bloomBlurRadius = 14
         camera.vignettingIntensity = 0.55
         camera.vignettingPower = 0.7
-        camera.saturation = 1.1
+        camera.saturation = 1.04
         camera.contrast = 0.06
         camera.wantsExposureAdaptation = false
         if ProcessInfo.processInfo.physicalMemory > 3_500_000_000 {
@@ -922,7 +922,7 @@ final class World {
         let k = min(1, dt * 5)
         camT += (target - camT) * k
         let sp = sqrt(b.vx * b.vx + b.vz * b.vz)
-        let dist: Float = (title ? 13 : 10.5) + min(3, sp * 0.25)
+        let dist: Float = (title ? 17 : 14.5) + min(3.5, sp * 0.3)
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
         let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)
         cam.position = V(pos)

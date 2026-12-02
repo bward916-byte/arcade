@@ -121,7 +121,7 @@ final class Hud: SKScene {
     static func gradient(dark: Bool) -> UIImage {
         return Tex.img(4, 256) { g in
             let cs = CGColorSpaceCreateDeviceRGB()
-            let a = UIColor(red: 0.02, green: 0.03, blue: 0.1, alpha: dark ? 0.75 : 0).cgColor, b = UIColor(red: 0.02, green: 0.03, blue: 0.1, alpha: dark ? 0 : 0.8).cgColor
+            let a = UIColor(red: 0.02, green: 0.03, blue: 0.1, alpha: dark ? 0.88 : 0).cgColor, b = UIColor(red: 0.02, green: 0.03, blue: 0.1, alpha: dark ? 0 : 0.8).cgColor
             let gr = CGGradient(colorsSpace: cs, colors: [a, b] as CFArray, locations: [0, 1])!
             g.drawLinearGradient(gr, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
@@ -181,8 +181,9 @@ final class Hud: SKScene {
             let x = W / 2 + (CGFloat(k) - CGFloat(act.count - 1) / 2) * 64 * U, y = H - safeTop - 74 * U
             let n = SKNode(); n.position = CGPoint(x: x, y: y)
             let o = SKShapeNode(circleOfRadius: 9 * U); o.fillColor = a.0; o.strokeColor = .white; o.position = CGPoint(x: -18 * U, y: 0); n.addChild(o)
-            let bg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: 32 * U, height: 6 * U), cornerRadius: 3); bg.fillColor = UIColor(white: 1, alpha: 0.25); bg.strokeColor = .clear; n.addChild(bg)
-            let fg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: 32 * U * max(0, min(1, a.1)), height: 6 * U), cornerRadius: 3); fg.fillColor = a.0; fg.strokeColor = .clear; n.addChild(fg)
+            let bg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: 32 * U, height: 6 * U), cornerRadius: min(3, 3 * U)); bg.fillColor = UIColor(white: 1, alpha: 0.25); bg.strokeColor = .clear; n.addChild(bg)
+            let fw = 32 * U * max(0, min(1, a.1))
+            if fw >= 1 { let fg = SKShapeNode(rect: CGRect(x: -4 * U, y: -3 * U, width: fw, height: 6 * U), cornerRadius: min(3, fw / 2, 3 * U)); fg.fillColor = a.0; fg.strokeColor = .clear; n.addChild(fg) }
             playL.addChild(n); chips.append(n)
         }
     }
