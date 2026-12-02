@@ -2677,8 +2677,29 @@ final class Renderer {
         case .rvpark:
             // Holiday Palms: a block wall, palms, RVs parked in rows
             palm(x - 70, GY + 1, 54, 11); palm(x + 72, GY + 1, 48, 13)
+            // the clubhouse at the back, the shuffleboard court in front of it
+            let sh = 1 - dark * 0.45
+            facade(x - 22, GY - 30, 44, 18, Col(0xe8d8b8)); c.poly(Col(0x8a5a3a).shade(sh), [x - 26, GY - 30, x, GY - 37, x + 26, GY - 30])
+            pane(x - 16, GY - 25, 9, 6); pane(x + 7, GY - 25, 9, 6)
             rig(.classA, x - 30, GY, 2, 1, 0.62)
             rig(.classC, x + 36, GY, 1, -1, 0.62)
+            if g.phase == .play && dark < 0.6 {
+                // shuffleboard: a long green court, two players pushing discs down it
+                c.R(x - 70, GY - 9.6, 50, 2.4, Col(0x3a7a5a).shade(sh)); c.poly(Col(0xf4f1ea, 0.7), [x - 28, GY - 9.6, x - 22, GY - 8.4, x - 28, GY - 7.2])
+                let push = (NOW * 0.5).truncatingRemainder(dividingBy: 1)
+                c.ell(x - 64 + push * 36, GY - 8.4, 1.2, 0.5, push < 0.5 ? REDC : Col(0x2e5aa8))
+                person(x - 74, GY - 6, 840, 1, 0, false); c.seg(x - 71, GY - 14, x - 66 + push * 2, GY - 8, 0.4, Col(0xb8bcc0))
+                person(x - 82, GY - 6, 841, 1, 0, false)
+                // a golf cart doing a slow lap of the park
+                let gc = sin(NOW * 0.18)
+                let gx = x + gc * 60, gd: Double = cos(NOW * 0.18) >= 0 ? 1 : -1
+                c.save(); c.translate(gx, GY - 7); c.scale(gd, 1)
+                c.R(-6, -12, 12, 1, Col(0xf4f1ea).shade(sh)); c.R(-5, -11, 0.6, 7, Col(0x8a8f96)); c.R(4.4, -11, 0.6, 7, Col(0x8a8f96))
+                c.RR(-7, -5, 14, 4, 1, Col(0xf4f1ea).shade(sh)); c.R(5, -6, 3, 2, Col(0xf4f1ea).shade(sh))
+                c.circ(-4, -1, 1.6, TIRE); c.circ(4.4, -1, 1.6, TIRE)
+                c.RR(-0.6, -9.6, 3.2, 5, 1, Col(0x3a6ea5).shade(sh)); c.circ(1, -10.8, 1.5, Col(0xd8a888).shade(sh)); c.R(-0.4, -12.4, 2.8, 0.8, Col(0xf4f1ea).shade(sh))
+                c.restore()
+            }
             c.R(x - 80, GY - 7, 160, 7, Col(0xc9a87a))
             for j in 0..<16 { c.R(x - 80 + Double(j) * 10, GY - 7, 0.6, 7, Col(0xa8885a)) }
             c.R(x - 4, GY - 7, 8, 7, Col(0x5a4a3a, 0.0))
