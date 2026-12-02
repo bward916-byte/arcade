@@ -74,8 +74,9 @@ final class Blob {
         }
         let arc = UIBezierPath(arcCenter: .zero, radius: 0.085, startAngle: .pi * 1.15, endAngle: .pi * 1.85, clockwise: true)
         let outline = arc.cgPath.copy(strokingWithWidth: 0.03, lineCap: .round, lineJoin: .round, miterLimit: 1)
-        let shape = SCNShape(path: UIBezierPath(cgPath: outline), extrusionDepth: 0.03)
-        shape.flatness = 0.002
+        let bp = UIBezierPath(cgPath: outline)
+        bp.flatness = 0.002
+        let shape = SCNShape(path: bp, extrusionDepth: 0.03)
         shape.firstMaterial = pbr(rgb(60, 18, 30), rough: 0.4)
         smile.geometry = shape
         let md = simd_normalize(SIMD3<Float>(0, -0.02, 1)) * (R * 0.99) + SIMD3<Float>(0, R, 0)
