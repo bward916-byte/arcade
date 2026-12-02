@@ -1,6 +1,7 @@
 # Makes counties.geojson (every US county, simplified to 5 decimals) from the Census cartographic boundary file.
 import io, json, sys, urllib.request, zipfile, subprocess
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyshp"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", "pyshp"], check=True)
+import site; sys.path.append(site.getusersitepackages())
 import shapefile
 url = "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip"
 data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=300).read()
