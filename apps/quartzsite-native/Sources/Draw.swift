@@ -4746,6 +4746,7 @@ final class Renderer {
         var lx = t.x + t.w / 2 - 30
         for k in 1...7 {
             let up = g.balls.contains { $0.k == k && !$0.inn }
+            if k == 7 { c.circ(lx, 18, 4, Col(0xf6f2e6, up ? 0.8 : 0.2)) }
             c.circ(lx, 18, 3.4, cols[k].alpha(up ? 1 : 0.22)); if k == 7 { g.text("8", lx, 18.3, 2, up ? CREAM : CREAM.alpha(0.3), bold: true) }
             lx += 10
         }
