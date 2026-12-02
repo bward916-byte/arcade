@@ -11,6 +11,7 @@ struct MainView: View {
     @StateObject private var map = MapModel()
     @StateObject private var tracker = Tracker()
     @StateObject private var store = Store()
+    @StateObject private var downloads = ParcelDownloads()
     @State private var showLayers = false
     @State private var showSaved = false
     @State private var fullScreen = false
@@ -94,9 +95,14 @@ struct MainView: View {
             }
         }
         .onChange(of: store.waypoints) { _ in map.showWaypoints(store.waypoints) }
+        .task {
+            map.onMove = { w, s, e, n, z in
+                Task { await downloads.follow(west: w, south: s, east: e, north: n, zoom: z) { map.loadParcels() } }
+            }
+        }
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
-        .sheet(isPresented: $showLayers) { LayersSheet(map: map).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showSaved) {
             SavedSheet(store: store, carryOn: { track in
                 showSaved = false
@@ -262,7 +268,7 @@ struct RecordBar: View {
 
 struct LayersSheet: View {
     @ObservedObject var map: MapModel
-    @StateObject private var downloads = ParcelDownloads()
+    @ObservedObject var downloads: ParcelDownloads
     var body: some View {
         NavigationStack {
             Form {

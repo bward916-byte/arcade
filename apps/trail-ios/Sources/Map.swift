@@ -111,6 +111,8 @@ enum Quick {
 @MainActor
 final class MapModel: ObservableObject {
     weak var view: MLNMapView?
+    // Told where the map is each time it stops moving: west, south, east, north, zoom.
+    var onMove: ((Double, Double, Double, Double, Double) -> Void)?
     @Published var basemap = "topo" { didSet { apply() } }
     @Published var showLand = true { didSet { apply() } }
     @Published var landOpacity = 0.45 { didSet { apply() } }
@@ -337,6 +339,11 @@ struct MapBox: UIViewRepresentable {
         init(model: MapModel, store: Store) {
             self.model = model
             self.store = store
+        }
+
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+            let b = mapView.visibleCoordinateBounds
+            model.onMove?(b.sw.longitude, b.sw.latitude, b.ne.longitude, b.ne.latitude, mapView.zoomLevel)
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {

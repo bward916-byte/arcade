@@ -24,6 +24,8 @@ enum KeyStore {
 struct OfferedFile: Codable, Identifiable {
     let file: String
     let bytes: Int
+    // West, south, east, north edges of what the file covers, when the server lists them.
+    var bounds: [Double]?
     var id: String { file }
     var area: String { file.replacingOccurrences(of: ".pmtiles", with: "") }
 }
@@ -72,6 +74,28 @@ final class ParcelDownloads: ObservableObject {
     }
 
     private var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+
+    // When on, parcel files for the part of the map on screen download by themselves.
+    @Published var automatic: Bool = UserDefaults.standard.object(forKey: "autoParcels") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(automatic, forKey: "autoParcels") }
+    }
+    private var checkedOnce = false
+    private var refused: Set<String> = []
+
+    // Called each time the map stops moving. Only when zoomed in to about a county, so a glance at the whole
+    // state does not start a dozen downloads; at most two files per stop.
+    func follow(west: Double, south: Double, east: Double, north: Double, zoom: Double, then done: @escaping () -> Void) async {
+        guard automatic, zoom >= 9, busy == nil else { return }
+        if !checkedOnce { checkedOnce = true; await check() }
+        let wanted = offered.filter { item in
+            guard Areas.state(item.area) != nil, let b = item.bounds, b.count == 4, !refused.contains(item.file), !have(item) else { return false }
+            return b[0] <= east && b[2] >= west && b[1] <= north && b[3] >= south
+        }
+        for item in wanted.prefix(2) {
+            await download(item, then: done)
+            if !note.isEmpty { refused.insert(item.file); return }
+        }
+    }
 
     func have(_ item: OfferedFile) -> Bool {
         let size = (try? docs.appendingPathComponent(item.file).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1
@@ -192,10 +216,11 @@ struct DownloadSection: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Check for files") { Task { await downloads.check() } }
+            Toggle("Download parcels where I look", isOn: $downloads.automatic)
         } header: {
             Text("Download parcels and layers")
         } footer: {
-            Text(downloads.note.isEmpty ? "Files are kept on this phone and work with no signal." : downloads.note)
+            Text(downloads.note.isEmpty ? "Files are kept on this phone and work with no signal. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
         }
         if !layers.isEmpty {
             Section("Map layers") {
