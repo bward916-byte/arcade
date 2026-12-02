@@ -254,6 +254,7 @@ final class Renderer {
         washes()
         clutter()
         if g.area == .dome && !g.inPast { goldRoad() }
+        if g.area == .palms && !g.inPast { palmTrailhead() }
         if g.deep && [Area.skoolie, .intaglios, .plomosa, .ltva, .roadrunner].contains(g.area) {
             // five million years back the lower valley holds water: a long arm of the Bouse sea lies between you and the hills
             let sea = Col(0x3f93b4).shade(1 - dark * 0.5)
@@ -5107,7 +5108,8 @@ final class Renderer {
                     c.ellStroke(x, b - 2.6, 2.6, 2.6, 1.4, Col(0x1c1a1a)); c.ell(x + 5, b + 0.4, 3, 1, Col(0x1c1a1a))
                 case 4:
                     c.R(x - 0.5, b - 12, 1, 12, Col(0x6a4a2e).shade(sh)); c.RR(x - 8, b - 20, 16, 9, 1, Col(0x6a4a2e).shade(sh))
-                    g.text("14 DAY", x, b - 17.4, 2.2, Col(0xf2e8c8), bold: true); g.text("LIMIT", x, b - 14, 2.2, Col(0xf2e8c8), bold: true)
+                    let lt = Col(0xf2e8c8).shade(sh)
+                    c.R(x - 5.4, b - 18.4, 4, 1, lt); c.R(x - 0.6, b - 18.4, 6, 1, lt); c.R(x - 4.6, b - 15.2, 9.2, 1, lt)
                 case 5:
                     c.ell(x, b + 1, 2.2, 1.4, Col(0xeeeadc).shade(sh)); c.curve(x - 2, b + 0.4, x - 5, b - 1.6, x - 4.4, b - 3, 0.5, Col(0xeeeadc).shade(sh)); c.curve(x + 2, b + 0.4, x + 5, b - 1.6, x + 4.4, b - 3, 0.5, Col(0xeeeadc).shade(sh)); c.circ(x - 0.8, b + 0.6, 0.4, INK); c.circ(x + 0.8, b + 0.6, 0.4, INK)
                 case 6:
@@ -5146,6 +5148,55 @@ final class Renderer {
         }
         else if k < 0.95 { creosote(sx, GY + 1, n) }
         else { brittlebush(sx, GY + 1, n) }
+    }
+    /// The Palm Canyon trailhead: a dirt lot at the mouth of the canyon, a kiosk, the refuge boundary, people heading up.
+    private func palmTrailhead() {
+        let sh = 1 - dark * 0.5
+        // the lot: graded dirt, a few parked rigs and side-by-sides, a rock line along its edge
+        let lx = 600 - cam
+        if lx > -200 && lx < W + 200 {
+            c.R(lx - 150, GY - 4, 300, 5, Col(0xcfae84).shade(sh))
+            for q in 0..<16 { c.ell(lx - 148 + Double(q) * 19.6, GY + 1.2, 2.6, 1.4, Col(0x8a7058).shade(sh)) }
+            sxs(lx - 110, GY - 2, 1, 2, false, false)
+            toy(4, lx - 55, GY - 2, -1, -1, 0, carTint(41))
+            rig(.van, lx + 10, GY - 2, 0, 1, 0.82)
+            sxs(lx + 80, GY - 2, -1, 4, true, false)
+        }
+        // the kiosk with the refuge map, and the boundary sign
+        let kx = 860 - cam
+        if kx > -60 && kx < W + 60 {
+            c.R(kx - 12, GY - 22, 1.6, 22, Col(0x5a4030).shade(sh)); c.R(kx + 10.4, GY - 22, 1.6, 22, Col(0x5a4030).shade(sh))
+            c.poly(Col(0x6a4a32).shade(sh), [kx - 16, GY - 22, kx, GY - 28, kx + 16, GY - 22])
+            c.RR(kx - 11, GY - 21, 22, 13, 1, Col(0xe8dcc0).shade(sh))
+            c.poly(Col(0xc8a070).shade(sh), [kx - 9, GY - 10, kx - 4, GY - 18, kx + 1, GY - 13, kx + 5, GY - 19, kx + 9, GY - 10])
+            c.seg(kx - 6, GY - 11, kx + 4, GY - 17, 0.4, REDC)
+            let bx = kx + 40
+            c.R(bx - 0.6, GY - 16, 1.2, 16, Col(0x8a8a88)); c.RR(bx - 9, GY - 24, 18, 9, 1, Col(0x3a5a3a).shade(sh))
+            c.R(bx - 6, GY - 21.4, 12, 0.9, Col(0xf4f1ea).shade(sh)); c.R(bx - 5, GY - 18.6, 10, 0.9, Col(0xf4f1ea).shade(sh))
+        }
+        // brittlebush, ocotillo and a cairn up the wash
+        var n = floor((cam - 40) / 90)
+        while n * 90 < cam + W + 40 {
+            let wx = n * 90 + hashN(n + 6100) * 50
+            let sx = wx - cam
+            let k = hashN(n + 6110)
+            if wx > 1050 || wx < 420 {
+                if k < 0.35 { brittlebush(sx, GY + 1, n) } else if k < 0.55 { ocotillo(sx, GY + 1, n) } else if k < 0.65 {
+                    c.ell(sx, GY - 1, 4, 2, Col(0x7a6a5a).shade(sh)); c.ell(sx, GY - 3.6, 3, 1.6, Col(0x8a7a6a).shade(sh)); c.ell(sx, GY - 5.6, 2, 1.2, Col(0x6a5a4a).shade(sh))
+                }
+            }
+            n += 1
+        }
+        // hikers on their way up, and one coming back down
+        if dark < 0.5 && g.phase == .play {
+            let t = NOW * 6
+            for q in 0..<3 {
+                let hx = 1100 + (t + Double(q) * 37).truncatingRemainder(dividingBy: 500) - cam
+                if hx > -20 && hx < W + 20 { person(hx, GY + 1 - Double(q) * 0.5, 800 + q, 1, t * 0.4 + Double(q), true); c.R(hx - 4, GY - 16, 3, 7, Col(0x2e5a7a).shade(sh)) }
+            }
+            let dx = 1550 - (t * 0.9).truncatingRemainder(dividingBy: 600) - cam
+            if dx > -20 && dx < W + 20 { person(dx, GY + 1, 812, -1, t * 0.4, true) }
+        }
     }
     private func goldRoad() {
         let x0 = 2640.0
