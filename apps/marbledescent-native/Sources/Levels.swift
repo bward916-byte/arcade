@@ -186,7 +186,7 @@ w 6
 pow time 0
 run 3 0.2
 goal
-level Lift Works|factory|130
+level Gear Works|factory|130
 w 5
 run 5 0.3
 surf conv
@@ -194,7 +194,7 @@ run 6 0.4
 surf grass
 run 2 0.1
 check
-lift 2.5
+run 5 2.5
 run 4 0.2
 check
 pow slow 0
@@ -202,12 +202,12 @@ bend 60 7 0.5
 side 6 0.3 1
 run 2 0.1
 check
-lift 2.5
+run 5 2.5
 run 4 0.2
 w 4
 bend -70 6 0.7
 check
-lift 2.5
+run 5 2.5
 w 6
 run 4 0.2
 pow time 0
@@ -218,7 +218,7 @@ bend 60 8 0.6
 surf grass
 side 6 0.3 -1
 run 2 0.1
-lift 2.5
+run 5 2.5
 run 3 0.2
 w 6
 goal
@@ -411,7 +411,7 @@ run 3 0.2
 check
 hills 14 1.6 0.45
 run 2 0.1
-lift 2.5
+run 5 2.5
 run 4 0.2
 check
 stream 10 1.2
@@ -455,7 +455,7 @@ run 2 0.1
 acid 8 6
 run 2 0.1
 check
-lift 2.5
+run 5 2.5
 run 3 0.2
 check
 w 4

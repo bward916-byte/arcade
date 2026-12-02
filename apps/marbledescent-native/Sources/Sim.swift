@@ -26,6 +26,7 @@ final class Ball {
     var grip = false
     var landImpact: Float = 0     // for the squash animation, consumed by the view
     var spawnT: Float = 0
+    var hold = false              // waits at the spawn point until the player steers
 }
 
 struct Crumb { var crT: Float; var gone: Bool; var goneT: Float }
@@ -57,7 +58,7 @@ final class Game {
     func spawn() {
         let p = C.at(resp, 0)
         let nb = Ball()
-        nb.x = p.x; nb.z = p.z; nb.y = p.y + 0.05; nb.hint = C.idx(resp); nb.refY = p.y; nb.s = resp; nb.spawnT = 0.45
+        nb.x = p.x; nb.z = p.z; nb.y = p.y + 0.05; nb.hint = C.idx(resp); nb.refY = p.y; nb.s = resp; nb.spawnT = 0.45; nb.hold = true
         b = nb
     }
 
@@ -180,10 +181,13 @@ final class Game {
         t += dt
         tickWorld(dt)
         if mode != .play { return }
-        if ix != 0 || iz != 0 { started = true }
-        if started { time -= dt; el += dt }
+        let touching = ix != 0 || iz != 0
+        if b.hold && touching && b.spawnT <= 0 { b.hold = false }
+        if touching { started = true }
+        if started && !b.hold { time -= dt; el += dt }
         if time <= 0 { time = 0; mode = .over; events.append("over"); return }
         if b.spawnT > 0 { b.spawnT -= dt }
+        if b.hold && b.dead <= 0 { b.vx = 0; b.vy = 0; b.vz = 0; b.on = true; return }
         if b.dead > 0 {
             b.dead -= dt
             if b.kind == "fell" { b.vy -= GRAV * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.z += b.vz * dt }

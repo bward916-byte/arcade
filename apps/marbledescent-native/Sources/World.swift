@@ -109,6 +109,7 @@ final class World {
         buildWater()
         buildItems()
         buildProps()
+        buildTufts()
         buildSky()
         scene.rootNode.addChildNode(blob.root)
         buildFX()
@@ -770,6 +771,79 @@ final class World {
         return n
     }
 
+    // MARK: grass tufts, flowers and crystals along the track edges
+    private func buildTufts() {
+        typealias C4 = SIMD4<Float>
+        func c4(_ r: Float, _ g: Float, _ b: Float) -> C4 { return C4(r / 255, g / 255, b / 255, 1) }
+        var base = c4(52, 112, 38), tip = c4(160, 222, 96), hMin: Float = 0.2, hMax: Float = 0.44
+        var blades = 6, bw: Float = 0.035, glow = false, flowers = false, density: Float = 0.6
+        switch key {
+        case "meadow": flowers = true
+        case "desert": base = c4(140, 108, 60); tip = c4(232, 206, 140); hMax = 0.38
+        case "ice": base = c4(170, 200, 230); tip = c4(250, 252, 255); hMin = 0.1; hMax = 0.24
+        case "storm": base = c4(40, 62, 46); tip = c4(110, 140, 110)
+        case "toxic": base = c4(40, 150, 40); tip = c4(170, 255, 110); glow = true; density = 0.35
+        case "space": base = c4(40, 120, 200); tip = c4(150, 240, 255); blades = 3; bw = 0.09; hMin = 0.22; hMax = 0.5; glow = true; density = 0.25
+        case "void": base = c4(140, 50, 160); tip = c4(255, 150, 240); blades = 3; bw = 0.09; hMin = 0.22; hMax = 0.5; glow = true; density = 0.25
+        default: return
+        }
+        let petals: [C4] = [c4(255, 120, 170), c4(255, 230, 90), c4(255, 255, 255), c4(190, 140, 255), c4(255, 150, 80)]
+        var vs: [SCNVector3] = [], ns: [SCNVector3] = [], uv: [CGPoint] = [], cs: [C4] = [], ix: [Int32] = []
+        let up = SCNVector3(0, 1, 0)
+        func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ ca: C4, _ cb: C4, _ cc: C4, _ ha: CGFloat, _ hb: CGFloat, _ hc: CGFloat) {
+            let i0 = Int32(vs.count)
+            vs += [V(a), V(b), V(c)]; ns += [up, up, up]
+            uv += [CGPoint(x: 0, y: ha), CGPoint(x: 0, y: hb), CGPoint(x: 0, y: hc)]
+            cs += [ca, cb, cc]; ix += [i0, i0 + 1, i0 + 2]
+        }
+        for (i, c) in C.S.enumerated() {
+            if c.gap || c.tube >= 0 || c.zone >= 0 || c.water || c.river || c.surf != .grass { continue }
+            let hw = c.w / 2
+            for side: Float in [-1, 1] {
+                let k = i * 2 + (side > 0 ? 1 : 0)
+                if rnf(k, 21) > density { continue }
+                let u = side * (hw - 0.12 + rnf(k, 22) * SHO * 0.6)
+                let gp = pt(c, u, hAt(c, u))
+                let h0 = hMin + rnf(k, 23) * (hMax - hMin)
+                for j in 0..<blades {
+                    let a = rnf(k * 7 + j, 24) * 6.283, r = rnf(k * 7 + j, 25) * 0.09
+                    let o = gp + SIMD3<Float>(cos(a) * r, -0.02, sin(a) * r)
+                    let la = rnf(k * 7 + j, 26) * 6.283, lean = 0.06 + rnf(k * 7 + j, 27) * 0.1
+                    let h = h0 * (0.7 + rnf(k * 7 + j, 28) * 0.4)
+                    let tp = o + SIMD3<Float>(cos(la) * lean, h, sin(la) * lean)
+                    let pa = SIMD3<Float>(-sin(a), 0, cos(a)) * bw
+                    tri(o - pa, o + pa, tp, base, base, tip, 0, 0, 1)
+                }
+                if flowers && rnf(k, 29) < 0.35 {
+                    let col = petals[Int(rnf(k, 30) * Float(petals.count)) % petals.count]
+                    let ctr = gp + SIMD3<Float>(0, h0 * 0.9, 0), pr: Float = 0.07
+                    for q in 0..<5 {
+                        let a0 = Float(q) / 5 * 6.283, a1 = a0 + 0.9
+                        tri(ctr, ctr + SIMD3<Float>(cos(a0) * pr, 0.01, sin(a0) * pr), ctr + SIMD3<Float>(cos(a1) * pr, 0.01, sin(a1) * pr), c4(255, 230, 120), col, col, 1, 1, 1)
+                    }
+                }
+            }
+        }
+        if ix.isEmpty { return }
+        let cd = cs.withUnsafeBufferPointer { Data(buffer: $0) }
+        let colors = SCNGeometrySource(data: cd, semantic: .color, vectorCount: cs.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
+        let el = SCNGeometryElement(indices: ix, primitiveType: .triangles)
+        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: vs), SCNGeometrySource(normals: ns), SCNGeometrySource(textureCoordinates: uv), colors], elements: [el])
+        let m = SCNMaterial()
+        m.lightingModel = glow ? .constant : .lambert
+        m.diffuse.contents = UIColor(white: glow ? 1.3 : 1, alpha: 1)
+        m.isDoubleSided = true
+        m.shaderModifiers = [.geometry: """
+        float h = _geometry.texcoords[0].y;
+        float t = scn_frame.time;
+        _geometry.position.x += sin(t * 2.1 + _geometry.position.z * 0.9) * 0.05 * h;
+        _geometry.position.z += cos(t * 1.7 + _geometry.position.x * 0.8) * 0.04 * h;
+        """]
+        geo.materials = [m]
+        let n = SCNNode(geometry: geo); n.castsShadow = false
+        scene.rootNode.addChildNode(n)
+    }
+
     private func buildProps() {
         let holder = SCNNode()
         var placed = 0, k = 0
@@ -845,6 +919,10 @@ final class World {
         if ProcessInfo.processInfo.physicalMemory > 3_500_000_000 {
             camera.screenSpaceAmbientOcclusionIntensity = 0.8
             camera.screenSpaceAmbientOcclusionRadius = 0.6
+            camera.wantsDepthOfField = true
+            camera.focusDistance = 15
+            camera.fStop = 0.35
+            camera.focalBlurSampleCount = 12
         }
         cam.camera = camera
         scene.rootNode.addChildNode(cam)
@@ -1040,6 +1118,7 @@ final class World {
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
         let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)
         cam.position = V(pos)
+        cam.camera?.focusDistance = CGFloat(dist * 1.03)
         cam.look(at: V(camT + SIMD3<Float>(sin(want), 0, cos(want)) * 1.5), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         sun.simdPosition = camT - sun.simdWorldFront * 60
         effects(g, dt)
