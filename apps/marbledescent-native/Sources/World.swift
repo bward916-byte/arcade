@@ -425,9 +425,9 @@ final class World {
             if let n = m.node(mat) { n.renderingOrder = 6; scene.rootNode.addChildNode(n) }
             let fm = Mesh(); fm.grid(rows.map { row in row.map { q in q + SIMD3<Float>(0, 0.012, 0) } }, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
             let foam = SCNMaterial()
-            foam.lightingModel = .lambert
+            foam.lightingModel = .constant
             foam.diffuse.contents = Tex.foam(); foam.diffuse.wrapS = .repeat; foam.diffuse.wrapT = .repeat
-            foam.emission.contents = UIColor(white: th.liquidGlow > 0 ? 0.5 : 0.15, alpha: 1)
+            foam.transparency = 0.75; foam.isDoubleSided = true
             foam.blendMode = .alpha; foam.writesToDepthBuffer = false
             scrollMats.append((foam, zn.type == "river" ? -0.62 * zn.dir : 0, zn.type == "river" ? 0 : -0.85))
             if let n = fm.node(foam) { n.renderingOrder = 7; n.castsShadow = false; scene.rootNode.addChildNode(n) }
