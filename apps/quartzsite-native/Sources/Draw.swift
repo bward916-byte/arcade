@@ -6261,20 +6261,20 @@ final class Renderer {
         // you, with your lantern
         let pxu = g.mineX
         c.glow(pxu + 6 * g.mineFace, -22, 90, Col(0xffb050, 0.26 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
-        person(pxu, 0, g.look, g.mineFace, g.mineWalkPh, g.mineTarget != nil)
-        c.seg(pxu + 3 * g.mineFace, -12, pxu + 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
-        c.RR(pxu + 5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
+        c.restore()
+        // you are drawn on your own, at the same scale, so you never get culled for being far down the drift
+        c.save(); c.translate((pxu - cam0) * S, fy); c.scale(S, S)
+        person(0, 0, g.look, g.mineFace, g.mineWalkPh, g.mineTarget != nil)
+        c.seg(3 * g.mineFace, -12, 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
+        c.RR(5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
         c.restore()
         // the dark: the lantern only reaches so far, and deeper in it closes in
         let psx = (g.mineX - cam0) * S
-        var sx = 0.0
-        while sx < W {
-            let dist = abs(sx + 3 - psx)
-            let depth = clampD(((sx / S) + cam0) / L, 0, 1)
-            let a = clampD((dist - 70) / 130, 0, 1) * (0.5 + 0.45 * depth) + depth * 0.12
-            if a > 0.01 { c.R(sx, 0, 6.5, H, Col(0x000000, min(0.92, a))) }
-            sx += 6
-        }
+        let deep = clampD(g.mineX / L, 0, 1)
+        let dark0 = Col(0x000000, 0), farR = Col(0x000000, 0.62 + 0.3 * deep), farL = Col(0x000000, 0.35 + 0.4 * deep)
+        c.linear(psx, 0, W - psx, H, psx + 60, 0, psx + 210, 0, [(0, dark0), (1, farR)])
+        c.linear(0, 0, psx, H, psx - 60, 0, psx - 230, 0, [(0, dark0), (1, farL)])
+        if deep > 0.1 { c.R(0, 0, W, H, Col(0x000000, deep * 0.12)) }
         // what you can read: where you are, what you found, and the way out
         c.RR(g.safeL + 8, 6, 150, 20, 10, Col(0x000000, 0.6))
         g.text("GOLD EYE MINE  ·  \(Int(max(0, g.mineX) * 0.5)) ft in", g.safeL + 16, 16, 5, GOLD, align: 1, bold: true)
