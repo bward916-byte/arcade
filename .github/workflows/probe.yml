@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Ask the servers
-        run: python3 probe/probe.py probe/urls.txt > "$RUNNER_TEMP/log.txt" 2>&1 || true
+        run: node probe/fs_test.js > "$RUNNER_TEMP/log.txt" 2>&1 || true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
