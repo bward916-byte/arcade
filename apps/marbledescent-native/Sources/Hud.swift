@@ -10,6 +10,15 @@ final class Hud: SKScene {
     private let stickRing = SKShapeNode(circleOfRadius: 46), stickKnob = SKShapeNode(circleOfRadius: 20)
     private var timerLbl = SKLabelNode(), nameLbl = SKLabelNode(), scoreLbl = SKLabelNode(), fallsLbl = SKLabelNode(), hintLbl = SKLabelNode(), checkLbl = SKLabelNode()
     private var chips: [SKNode] = []
+    private var chipBars: [SKSpriteNode] = []
+    private var chipKey = "-"
+    private lazy var dotTex: SKTexture = {
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64))
+        let img = r.image { c in
+            UIColor.white.setFill(); c.cgContext.fillEllipse(in: CGRect(x: 4, y: 4, width: 56, height: 56))
+        }
+        return SKTexture(image: img)
+    }()
     private var hintN = SKNode()
     private var bannerN = SKNode()
     private var bannerT: CGFloat = 0
@@ -147,7 +156,7 @@ final class Hud: SKScene {
         buttons.append(("h.pause", pr))
         hintLbl = label("Drag anywhere to roll", 18 * U, "AvenirNext-Bold"); hintLbl.position = CGPoint(x: W / 2, y: safeBottom + 120 * U)
         hintN = shadowed(hintLbl, 2); playL.addChild(hintN)
-        chips = []
+        chips = []; chipBars = []; chipKey = "-"
         banner(levelNo, name)
     }
 
@@ -170,21 +179,28 @@ final class Hud: SKScene {
         fallsLbl.text = "Falls \(falls)"
         checkLbl.text = checks > 0 ? "Checkpoint \(max(0, check))/\(checks)" : ""
         hintN.isHidden = started
-        for c in chips { c.removeFromParent() }
-        chips = []
         let W = size.width, H = size.height, U = min(W / 390, H / 700)
         var act: [(UIColor, CGFloat)] = []
-        if slow > 0 { act.append((rgb(90, 216, 255), CGFloat(slow / 4))) }
-        if grip > 0 { act.append((rgb(255, 160, 64), CGFloat(grip / 9))) }
-        if shield { act.append((rgb(141, 255, 176), 1)) }
-        for (k, a) in act.enumerated() {
-            let x = W / 2 + (CGFloat(k) - CGFloat(act.count - 1) / 2) * 64 * U, y = H - safeTop - 74 * U
-            let n = SKNode(); n.position = CGPoint(x: x, y: y)
-            let o = SKShapeNode(circleOfRadius: 9 * U); o.fillColor = a.0; o.strokeColor = .white; o.position = CGPoint(x: -18 * U, y: 0); n.addChild(o)
-            let bg = SKSpriteNode(color: UIColor(white: 1, alpha: 0.25), size: CGSize(width: 32 * U, height: 6 * U)); bg.anchorPoint = CGPoint(x: 0, y: 0.5); bg.position = CGPoint(x: -4 * U, y: 0); n.addChild(bg)
-            let fw = 32 * U * max(0, min(1, a.1))
-            if fw >= 1 { let fg = SKSpriteNode(color: a.0, size: CGSize(width: fw, height: 6 * U)); fg.anchorPoint = CGPoint(x: 0, y: 0.5); fg.position = CGPoint(x: -4 * U, y: 0); n.addChild(fg) }
-            playL.addChild(n); chips.append(n)
+        var key = ""
+        if slow > 0 { act.append((rgb(90, 216, 255), CGFloat(slow / 4))); key += "s" }
+        if grip > 0 { act.append((rgb(255, 160, 64), CGFloat(grip / 9))); key += "g" }
+        if shield { act.append((rgb(141, 255, 176), 1)); key += "h" }
+        if key != chipKey {
+            chipKey = key
+            for c in chips { c.removeFromParent() }
+            chips = []; chipBars = []
+            for (k, a) in act.enumerated() {
+                let x = W / 2 + (CGFloat(k) - CGFloat(act.count - 1) / 2) * 64 * U, y = H - safeTop - 74 * U
+                let n = SKNode(); n.position = CGPoint(x: x, y: y)
+                let o = SKSpriteNode(texture: dotTex, color: a.0, size: CGSize(width: 18 * U, height: 18 * U))
+                o.colorBlendFactor = 1; o.position = CGPoint(x: -18 * U, y: 0); n.addChild(o)
+                let bg = SKSpriteNode(color: UIColor(white: 1, alpha: 0.25), size: CGSize(width: 32 * U, height: 6 * U)); bg.anchorPoint = CGPoint(x: 0, y: 0.5); bg.position = CGPoint(x: -4 * U, y: 0); n.addChild(bg)
+                let fg = SKSpriteNode(color: a.0, size: CGSize(width: 32 * U, height: 6 * U)); fg.anchorPoint = CGPoint(x: 0, y: 0.5); fg.position = CGPoint(x: -4 * U, y: 0); n.addChild(fg)
+                playL.addChild(n); chips.append(n); chipBars.append(fg)
+            }
+        }
+        for (k, a) in act.enumerated() where k < chipBars.count {
+            chipBars[k].xScale = max(0.001, min(1, a.1))
         }
     }
 
