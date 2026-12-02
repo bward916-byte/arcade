@@ -77,6 +77,16 @@ final class World {
     private var spinners: [(SCNNode, Float)] = []
     private var goalMat = SCNMaterial()
 
+    // blob effects
+    private let trailN = SCNNode()
+    private let sparkN = SCNNode()
+    private var dust = SCNParticleSystem()
+    private var spray = SCNParticleSystem()
+    private var sparkle = SCNParticleSystem()
+    private var rings: [(SCNNode, Float)] = []
+    private var ringT: Float = 0
+    private var ringK = 0
+
     // terrain heightfield
     private var tg: [Float] = []
     private var tx0: Float = 0, tz0: Float = 0, tst: Float = 2.5
@@ -101,6 +111,7 @@ final class World {
         buildProps()
         buildSky()
         scene.rootNode.addChildNode(blob.root)
+        buildFX()
     }
 
     // MARK: terrain
@@ -412,6 +423,14 @@ final class World {
             let m = Mesh(); m.grid(rows, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
             let mat = waterMat(zn.type == "river" ? (-0.35 * zn.dir, 0) : (0, -0.5))
             if let n = m.node(mat) { n.renderingOrder = 6; scene.rootNode.addChildNode(n) }
+            let fm = Mesh(); fm.grid(rows.map { row in row.map { q in q + SIMD3<Float>(0, 0.012, 0) } }, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
+            let foam = SCNMaterial()
+            foam.lightingModel = .lambert
+            foam.diffuse.contents = Tex.foam(); foam.diffuse.wrapS = .repeat; foam.diffuse.wrapT = .repeat
+            foam.emission.contents = UIColor(white: th.liquidGlow > 0 ? 0.5 : 0.15, alpha: 1)
+            foam.blendMode = .alpha; foam.writesToDepthBuffer = false
+            scrollMats.append((foam, zn.type == "river" ? -0.62 * zn.dir : 0, zn.type == "river" ? 0 : -0.85))
+            if let n = fm.node(foam) { n.renderingOrder = 7; n.castsShadow = false; scene.rootNode.addChildNode(n) }
             if zn.type == "river" {
                 // falls off the downstream edge into the valley
                 var lip: [SIMD3<Float>] = [], drop: [Float] = []
@@ -846,6 +865,101 @@ final class World {
         if use { let wn = SCNNode(); wn.position = SCNVector3(0, key == "lava" || key == "toxic" ? -6 : 9, -6); wn.addParticleSystem(w); cam.addChildNode(wn) }
     }
 
+    // MARK: blob effects
+    private func trailSys(_ on: SCNNode, img: UIImage, life: CGFloat, size: CGFloat, vel: CGFloat, spread: CGFloat, grav: Float, color: UIColor, add: Bool) -> SCNParticleSystem {
+        let ps = SCNParticleSystem()
+        ps.particleImage = img; ps.birthRate = 0
+        ps.particleLifeSpan = life; ps.particleLifeSpanVariation = life * 0.4
+        ps.particleSize = size; ps.particleSizeVariation = size * 0.5
+        ps.particleVelocity = vel; ps.particleVelocityVariation = vel * 0.5
+        ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = spread
+        ps.acceleration = SCNVector3(0, grav, 0)
+        ps.particleColor = color
+        ps.blendMode = add ? .additive : .alpha
+        ps.emitterShape = SCNSphere(radius: 0.16); ps.birthLocation = .volume
+        let op = CAKeyframeAnimation(); op.values = [0.0, 1.0, 0.0]; op.keyTimes = [0, 0.15, 1]
+        ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
+        on.addParticleSystem(ps)
+        return ps
+    }
+
+    private func buildFX() {
+        scene.rootNode.addChildNode(trailN)
+        sparkN.position = SCNVector3(0, 0.42, 0); blob.root.addChildNode(sparkN)
+        var dc = rgb(150, 210, 100, 0.85), ds: CGFloat = 0.08, add = false, soft = false
+        switch key {
+        case "ice": dc = UIColor(white: 1, alpha: 0.9); ds = 0.1
+        case "desert": dc = rgb(222, 190, 130, 0.8); ds = 0.16; soft = true
+        case "lava": dc = rgb(255, 140, 50); ds = 0.07; add = true
+        case "toxic": dc = rgb(140, 255, 90, 0.8); ds = 0.07; add = true
+        case "factory": dc = rgb(255, 200, 90); ds = 0.05; add = true
+        case "storm": dc = rgb(190, 196, 210, 0.7); ds = 0.14; soft = true
+        case "space": dc = rgb(140, 220, 255); ds = 0.06; add = true
+        case "void": dc = rgb(255, 140, 240); ds = 0.06; add = true
+        default: break
+        }
+        dust = trailSys(trailN, img: Tex.dot(soft), life: soft ? 0.9 : 0.6, size: ds, vel: soft ? 0.7 : 1.6, spread: 55, grav: soft ? 0.2 : -4, color: dc, add: add)
+        spray = trailSys(trailN, img: Tex.dot(false), life: 0.6, size: 0.07, vel: 2.6, spread: 35, grav: -9, color: th.liquidGlow > 0 ? th.water : UIColor(white: 1, alpha: 0.9), add: th.liquidGlow > 0)
+        sparkle = trailSys(sparkN, img: Tex.dot(), life: 0.45, size: 0.14, vel: 0.2, spread: 180, grav: 0, color: UIColor(white: 1, alpha: 0.8), add: true)
+        let rm = SCNMaterial()
+        rm.lightingModel = .constant; rm.diffuse.contents = Tex.ring()
+        rm.blendMode = .alpha; rm.writesToDepthBuffer = false; rm.isDoubleSided = true
+        for _ in 0..<8 {
+            let n = SCNNode(geometry: SCNPlane(width: 1, height: 1)); n.geometry?.firstMaterial = rm
+            n.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0); n.renderingOrder = 8; n.castsShadow = false; n.isHidden = true
+            scene.rootNode.addChildNode(n); rings.append((n, 9))
+        }
+    }
+
+    private func effects(_ g: Game, _ dt: Float) {
+        let b = g.b, sp = hypot(b.vx, b.vz)
+        let c = C.S[safe: b.hint]
+        let alive = b.dead <= 0 && b.tube == nil && b.warpTo == nil
+        let wet = alive && b.on && (c?.water ?? false)
+        trailN.position = SCNVector3(b.x, b.y + 0.08, b.z)
+        dust.birthRate = alive && b.on && !wet && sp > 1.2 ? CGFloat(min(70, sp * 7)) : 0
+        spray.birthRate = wet && sp > 0.4 ? CGFloat(20 + min(60, sp * 9)) : 0
+        sparkle.birthRate = alive && sp > 7 ? CGFloat(min(80, (sp - 7) * 25)) : 0
+        ringT -= dt
+        if wet && ringT <= 0, let c = c {
+            ringT = sp > 1 ? 0.22 : 0.6
+            let y = c.river ? c.y - 0.005 : b.y + 0.07
+            ringK = (ringK + 1) % rings.count
+            rings[ringK].0.position = SCNVector3(b.x, y, b.z); rings[ringK].1 = 0
+        }
+        for k in rings.indices {
+            rings[k].1 += dt
+            let a = rings[k].1 / 1.1, n = rings[k].0
+            if a >= 1 { n.isHidden = true; continue }
+            n.isHidden = false
+            let sc = 0.5 + 1.9 * a
+            n.scale = SCNVector3(sc, sc, sc); n.opacity = CGFloat((1 - a) * 0.75)
+        }
+    }
+
+    /// A burst of confetti across the track at distance s.
+    func confetti(at s: Float, big: Bool) {
+        let p = C.at(s, 0), w = C.sample(s).w
+        let n = SCNNode(); n.position = SCNVector3(p.x, p.y + 1.4, p.z)
+        for col in [rgb(255, 84, 92), rgb(255, 214, 64), rgb(80, 210, 255), rgb(120, 240, 120), rgb(200, 130, 255)] {
+            let ps = SCNParticleSystem()
+            ps.particleImage = Tex.dot(false)
+            ps.birthRate = big ? 180 : 90; ps.emissionDuration = 0.12; ps.loops = false
+            ps.particleLifeSpan = 2.0; ps.particleLifeSpanVariation = 0.6
+            ps.particleSize = 0.09; ps.particleSizeVariation = 0.04
+            ps.particleVelocity = big ? 9 : 7; ps.particleVelocityVariation = 3
+            ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = 40
+            ps.acceleration = SCNVector3(0, -7, 0); ps.dampingFactor = 1.2
+            ps.particleColor = col
+            ps.emitterShape = SCNBox(width: CGFloat(w), height: 0.1, length: 0.5, chamferRadius: 0); ps.birthLocation = .volume
+            ps.blendMode = .alpha
+            n.addParticleSystem(ps)
+        }
+        n.eulerAngles = SCNVector3(0, C.sample(s).hd, 0)
+        scene.rootNode.addChildNode(n)
+        n.runAction(.sequence([.wait(duration: 3.5), .removeFromParentNode()]))
+    }
+
     // MARK: per frame
     func update(_ g: Game, _ dt: Float) {
         tSec += dt
@@ -928,5 +1042,6 @@ final class World {
         cam.position = V(pos)
         cam.look(at: V(camT + SIMD3<Float>(sin(want), 0, cos(want)) * 1.5), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         sun.simdPosition = camT - sun.simdWorldFront * 60
+        effects(g, dt)
     }
 }

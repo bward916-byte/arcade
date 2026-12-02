@@ -135,7 +135,7 @@ final class GameViewController: UIViewController {
     private func startLevel(_ i: Int) {
         li = i
         load(i)
-        if let g = game { g.time = levels[i].time + carry }
+        if let g = game { g.time = levels[i].time + carry; startTime = g.time }
         screen = .play; paused = false
         hud.hidePause(); hud.hidePanel()
         hud.showPlay(levelNo: i + 1, name: levels[i].name)
@@ -205,7 +205,12 @@ final class GameViewController: UIViewController {
                     hud.showPanel("YOU MADE IT DOWN!", ["All \(levels.count) worlds cleared", "Final score \(score)", "Falls this level \(g.deaths)"], rgb(255, 216, 74))
                 } else {
                     screen = .clear
-                    hud.showPanel("LEVEL CLEAR!", ["Time bonus +\(bonus)", "Score \(score)", "Falls \(g.deaths)"], rgb(140, 255, 170))
+                    let used = max(0, startTime - g.time), bk = "md.best.\(li)"
+                    let best = UserDefaults.standard.object(forKey: bk) as? Float
+                    let fresh = best == nil || used < best!
+                    if fresh { UserDefaults.standard.set(used, forKey: bk) }
+                    let tl = String(format: "Time %.1fs", used) + (fresh ? "  NEW BEST!" : String(format: "  (best %.1fs)", best!))
+                    hud.showPanel("LEVEL CLEAR!", [tl, "Time bonus +\(bonus)", "Score \(score)  \u{00B7}  Falls \(g.deaths)"], rgb(140, 255, 170))
                 }
                 panelGuard = 0.8
             } else if g.mode == .over {
@@ -233,7 +238,7 @@ final class GameViewController: UIViewController {
         if b.spawnT > 0.4 { w.blob.reset() }
         let warp = b.warpTo != nil
         let sp = sqrt(b.vx * b.vx + b.vz * b.vz)
-        w.blob.update(dt, vx: b.vx, vy: b.vy, vz: b.vz, air: !b.on, scale: warp ? max(0.05, b.warpT / 0.6) : scale, fast: sp > 6.5 || b.tube != nil || (!b.on && b.vy < -6))
+        w.blob.update(dt, vx: b.vx, vy: b.vy, vz: b.vz, air: !b.on, scale: warp ? max(0.05, b.warpT / 0.6) : scale, fast: sp > 6.5 || b.tube != nil || (!b.on && b.vy < -6), look: w.yaw)
     }
 
     private func consume(_ g: Game, _ w: World, quiet: Bool) {
@@ -248,8 +253,11 @@ final class GameViewController: UIViewController {
             case "bumper": sound.sfx("bumper"); buzz(0); score += 50
             case "splat", "acid": sound.sfx("splat"); buzz(2)
             case "fell": sound.sfx("fell"); buzz(1)
-            case "check": sound.sfx("check"); buzz(1); hud.toast("CHECKPOINT", rgb(140, 255, 170))
-            case "goal": sound.sfx("goal"); buzz(2)
+            case "check":
+                sound.sfx("check"); buzz(1); hud.toast("CHECKPOINT", rgb(140, 255, 170))
+                if let s = g.C.checks[safe: g.ci] { w.confetti(at: s, big: false) }
+                w.blob.cheer()
+            case "goal": sound.sfx("goal"); buzz(2); w.confetti(at: g.C.goalS, big: true); w.blob.cheer(loop: true)
             case "crack": sound.sfx("crack")
             case "tube": sound.sfx("tube")
             case "tubeout", "warpout": sound.sfx("pop")
@@ -269,6 +277,7 @@ final class GameViewController: UIViewController {
         else if let c = g.C.S[safe: g.b.hint], !c.water { inWater = false }
     }
     private var inWater = false
+    private var startTime: Float = 0
 
     // MARK: touches
     private func hudPoint(_ t: UITouch) -> CGPoint { let p = t.location(in: view); return CGPoint(x: p.x, y: view.bounds.height - p.y) }

@@ -226,6 +226,38 @@ enum Tex {
         return im
     }
 
+    /// Tiling clumps of white froth with soft alpha, drifted over rivers and streams.
+    static func foam() -> UIImage {
+        if let c = cache["fo"] { return c }
+        let N = 256, S = CGFloat(N)
+        let im = img(N, N) { g in
+            let cs = CGColorSpaceCreateDeviceRGB()
+            for k in 0..<140 {
+                let x = rn(k, 11) * S, y = rn(k, 12) * S, r = 3 + rn(k, 13) * 13, a = 0.25 + rn(k, 14) * 0.5
+                let grad = CGGradient(colorsSpace: cs, colors: [UIColor(white: 1, alpha: a).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0.3, 1])!
+                for ox in [-S, 0, S] { for oy in [-S, 0, S] {
+                    let c = CGPoint(x: x + ox, y: y + oy)
+                    g.drawRadialGradient(grad, startCenter: c, startRadius: 0, endCenter: c, endRadius: r, options: [])
+                } }
+            }
+        }
+        cache["fo"] = im
+        return im
+    }
+
+    /// A thin bright ring, for ripples.
+    static func ring() -> UIImage {
+        if let c = cache["rg"] { return c }
+        let im = img(128, 128) { g in
+            g.setStrokeColor(UIColor(white: 1, alpha: 0.9).cgColor); g.setLineWidth(7)
+            g.strokeEllipse(in: CGRect(x: 8, y: 8, width: 112, height: 112))
+            g.setStrokeColor(UIColor(white: 1, alpha: 0.35).cgColor); g.setLineWidth(14)
+            g.strokeEllipse(in: CGRect(x: 14, y: 14, width: 100, height: 100))
+        }
+        cache["rg"] = im
+        return im
+    }
+
     /// White falling streaks with transparent gaps, for waterfalls.
     static func streaks() -> UIImage {
         if let c = cache["st"] { return c }

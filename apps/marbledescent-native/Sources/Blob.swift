@@ -32,6 +32,9 @@ final class Blob {
     private var blinkT: Float = 2
     private var t: Float = 0
     private var splatT: Float = 0
+    private var idleT: Float = 0
+    private var cheerT: Float = 0
+    private var cheerLoop = false
     let R: Float = 0.42
 
     init() {
@@ -117,10 +120,14 @@ final class Blob {
 
     func splat() { splatT = 0.001 }
 
-    func reset() { splatT = 0; sq = 0; sqv = 0; squash.opacity = 1; squash.scale = SCNVector3(1, 1, 1) }
+    /// A happy hop and spin; loop keeps cheering (level clear).
+    func cheer(loop: Bool = false) { cheerT = 1; cheerLoop = loop }
+
+    func reset() { cheerT = 0; cheerLoop = false; splatT = 0; sq = 0; sqv = 0; squash.opacity = 1; squash.scale = SCNVector3(1, 1, 1) }
 
     /// vx/vz: ground velocity; scale: spawn grow; air: not on the ground.
-    func update(_ dt: Float, vx: Float, vy: Float, vz: Float, air: Bool, scale: Float, fast: Bool) {
+    /// look: the camera's facing yaw, so he can turn round and look at the player when he slows down.
+    func update(_ dt: Float, vx: Float, vy: Float, vz: Float, air: Bool, scale: Float, fast: Bool, look: Float? = nil) {
         t += dt
         if splatT > 0 {
             splatT += dt
@@ -130,14 +137,26 @@ final class Blob {
             return
         }
         let sp = sqrt(vx * vx + vz * vz)
-        if sp > 0.35 {
-            let ty = atan2(vx, vz)
+        idleT = sp < 1.0 && !air ? idleT + dt : 0
+        var face: Float? = nil, rate: Float = 10
+        if sp > 0.35 && idleT < 0.35 && cheerT <= 0 { face = atan2(vx, vz) }
+        else if let l = look, idleT >= 0.35 || cheerT > 0 { face = l + .pi; rate = 5 }
+        if let ty = face {
             var d = ty - yaw
             while d > .pi { d -= 2 * .pi }
             while d < -.pi { d += 2 * .pi }
-            yaw += d * min(1, dt * 10)
+            yaw += d * min(1, dt * rate)
         }
-        yawN.eulerAngles = SCNVector3(0, yaw, 0)
+        var spin: Float = 0, jump: Float = 0
+        if cheerT > 0 {
+            cheerT -= dt * 0.9
+            let k = 1 - max(0, cheerT)
+            spin = min(1, k * 1.6) * 2 * .pi
+            jump = abs(sin(k * .pi * 3)) * 0.55
+            if cheerT <= 0 && cheerLoop { cheerT = 1 }
+        }
+        yawN.eulerAngles = SCNVector3(0, yaw + spin, 0)
+        yawN.position = SCNVector3(0, jump, 0)
         sqv += (-190 * sq - 11 * sqv) * dt
         sq += sqv * dt
         sq = max(-0.4, min(0.35, sq))
@@ -165,9 +184,11 @@ final class Blob {
         let blink = blinkT < 0.12
         if blinkT < 0 { blinkT = 2.5 + Float.random(in: 0...2.5) }
         let wide: Float = fast ? 1.15 : 1
-        for w in whites { w.scale = SCNVector3(wide, blink ? 0.12 : 1.1 * wide, 0.75) }
+        let happy = cheerT > 0
+        for w in whites { w.scale = SCNVector3(wide, blink ? 0.12 : (happy ? 0.45 : 1.1 * wide), 0.75) }
         for p in pupils { p.position = SCNVector3(0, -0.01 - (air ? 0.015 : 0), 0.085) }
-        smile.isHidden = fast
-        mouthO.isHidden = !fast
+        smile.isHidden = fast && !happy
+        mouthO.isHidden = !fast || happy
+        smile.scale = happy ? SCNVector3(1.5, 1.5, 1) : SCNVector3(1, 1, 1)
     }
 }
