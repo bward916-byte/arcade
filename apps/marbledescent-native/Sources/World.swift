@@ -838,7 +838,7 @@ final class World {
             for (k, p) in petals.enumerated() { g.setFillColor(ui(p).cgColor); g.fill(CGRect(x: 16 * (k + 1), y: 0, width: 16, height: 64)) }
         }
         let m = SCNMaterial()
-        m.lightingModel = glow ? .constant : .lambert
+        m.lightingModel = .constant
         m.diffuse.contents = pal
         m.diffuse.magnificationFilter = .nearest; m.diffuse.minificationFilter = .nearest; m.diffuse.mipFilter = .none
         m.isDoubleSided = true
