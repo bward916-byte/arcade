@@ -63,9 +63,11 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           BID=com.brianward.marbledescent
+          N=0
           shoot() {
+            N=$((N + 1))
             xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
-            xcrun simctl launch "$UDID" $BID "$@"
+            xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/shots/out$N.txt" --stderr="$RUNNER_TEMP/shots/err$N.txt" "$UDID" $BID "$@"
             sleep 9
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
@@ -131,6 +133,9 @@ jobs:
           done
           cp "$RUNNER_TEMP/shots/bot.txt" "$OUT/bot.txt" 2>/dev/null || true
           cp "$RUNNER_TEMP/shots/applog.txt" "$OUT/applog.txt" 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/shots/err*.txt "$RUNNER_TEMP"/shots/out*.txt; do if [ -s "$f" ]; then tail -c 6000 "$f" > "$OUT/$(basename "$f")"; fi; done
+          k=0
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/MarbleDescent* 2>/dev/null | head -3); do k=$((k + 1)); head -c 40000 "$f" > "$OUT/crash$k.ips"; done
           git init -q
           git checkout -q -b marbledescent-native-buildlog
           git add -A
