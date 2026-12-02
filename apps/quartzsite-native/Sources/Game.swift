@@ -1708,6 +1708,7 @@ final class Game {
             travel(.crystal); startDrive(.crystal, 6, 1, false); startOff(6)
             offX = 120; offV = 120; offY = offTerr(120); offOnX = 480; driveFreeze = true
         }
+        if key == "stars" { place(.ltva, 1950); dayT = 0.86; weather = 0; clockFreeze = true }
         if key == "offtort" {
             toy = 5; onToy = true; dayT = 0.4; toyArea = area
             travel(.dome); startDrive(.dome, 4, 1, false); startOff(4)

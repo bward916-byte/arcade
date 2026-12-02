@@ -255,6 +255,7 @@ final class Renderer {
         clutter()
         if g.area == .dome && !g.inPast { goldRoad() }
         if g.area == .palms && !g.inPast { palmTrailhead() }
+        if g.area == .ltva && !g.inPast && dark > 0.55 && g.weather < 2 { starParty() }
         if g.deep && [Area.skoolie, .intaglios, .plomosa, .ltva, .roadrunner].contains(g.area) {
             // five million years back the lower valley holds water: a long arm of the Bouse sea lies between you and the hills
             let sea = Col(0x3f93b4).shade(1 - dark * 0.5)
@@ -5174,6 +5175,34 @@ final class Renderer {
         else { brittlebush(sx, GY + 1, n) }
     }
     /// The Palm Canyon trailhead: a dirt lot at the mouth of the canyon, a kiosk, the refuge boundary, people heading up.
+    /// A star party out past the fire on clear nights: telescopes pointed up, red lights only, someone's green laser
+    /// tracing out constellations for the newcomers.
+    private func starParty() {
+        let x = 1960 - cam
+        if x < -90 || x > W + 90 { return }
+        let red = Col(0xff3a2a)
+        // a big dobsonian: a fat tube on a rocker box
+        c.R(x - 44, GY - 7, 12, 7, Col(0x2a2a2e)); c.save(); c.translate(x - 38, GY - 7); c.rotate(-0.95)
+        c.RR(-3, -3.4, 30, 6.8, 1, Col(0xe8e8e8, 0.55)); c.R(25, -3.6, 2.4, 7.2, Col(0x2a2a2e)); c.restore()
+        person(x - 30, GY + 1, 830, -1, 0, false)
+        // a refractor on a tripod, and someone bent to the eyepiece
+        c.seg(x, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e)); c.seg(x + 8, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e)); c.seg(x + 4, GY, x + 4, GY - 14, 0.6, Col(0x5a5a5e))
+        c.save(); c.translate(x + 4, GY - 15); c.rotate(-0.7); c.RR(-6, -1.6, 20, 3.2, 1, Col(0xd8d8dc, 0.6)); c.restore()
+        person(x - 5, GY + 1, 831, 1, 0, false)
+        // a small group on camp chairs, red headlamps
+        for q in 0..<3 {
+            let px = x + 26 + Double(q) * 12
+            person(px, GY + 1, 832 + q, q == 1 ? -1 : 1, 0, false)
+            c.circ(px + (q == 1 ? -1.4 : 1.4), GY - 19.4, 0.8, red); c.glow(px, GY - 19, 6, Col(0xff3a2a, 0.25), Col(0xff3a2a, 0))
+        }
+        c.glow(x - 30, GY - 19, 8, Col(0xff3a2a, 0.2), Col(0xff3a2a, 0)); c.circ(x - 31.4, GY - 19.4, 0.8, red)
+        // the laser, now and then
+        let lp = (NOW * 0.25).truncatingRemainder(dividingBy: 1)
+        if lp < 0.35 {
+            let a = -1.2 + sin(NOW * 0.6) * 0.25
+            c.seg(x + 38, GY - 16, x + 38 + cos(a) * 160, GY - 16 + sin(a) * 160, 0.5, Col(0x5aff6a, 0.5 * (1 - lp / 0.35)))
+        }
+    }
     private func palmTrailhead() {
         let sh = 1 - dark * 0.5
         // the lot: graded dirt, a few parked rigs and side-by-sides, a rock line along its edge
