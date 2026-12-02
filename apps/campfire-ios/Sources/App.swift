@@ -24,13 +24,23 @@ struct Rooted: View {
 }
 
 // Quartzsite, Yuma or Lake Havasu: sits at the very top of every tab.
+// While a track is recording the town is locked, so the map and tracker stay put until Stop.
 struct RegionPicker: View {
     @AppStorage("region") private var region = "quartzsite"
+    @ObservedObject private var recorder = TrackRecorder.shared
     var body: some View {
-        Picker("Town", selection: $region) {
-            ForEach(Region.all) { Text($0.name).tag($0.id) }
+        if recorder.recording {
+            Label("Tracking in \(Region.current.name). Stop the track to switch towns.", systemImage: "lock.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .background(Color.black.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+        } else {
+            Picker("Town", selection: $region) {
+                ForEach(Region.all) { Text($0.name).tag($0.id) }
+            }
+            .pickerStyle(.segmented)
         }
-        .pickerStyle(.segmented)
     }
 }
 
