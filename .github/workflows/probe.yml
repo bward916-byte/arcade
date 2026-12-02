@@ -18,12 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Ask the servers
-        run: python3 probe/probe.py probe/urls.txt > "$RUNNER_TEMP/log.txt" 2>&1 || true
+        run: python3 probe/counties.py "$RUNNER_TEMP/counties.geojson" > "$RUNNER_TEMP/log.txt" 2>&1 || true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && cp ../log.txt .
+          mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && cp ../log.txt . && (cp ../counties.geojson . 2>/dev/null || true)
           git init -q && git checkout -q -b trail-probe-log && git add -A
           git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "probe $GITHUB_RUN_NUMBER"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/trail-probe-log
