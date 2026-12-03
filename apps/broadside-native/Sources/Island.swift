@@ -499,8 +499,17 @@ extension Game {
         var px0 = -230.0
         while px0 <= -10 {
             let X = sx(px0)
-            c.linear(X - 3 * k, deck, 6 * k, H - deck, X - 3 * k, 0, X + 3 * k, 0, [(0, dn(0x1c120a, 0x6e4a26, L)), (1, dn(0x0a0604, 0x2e1c0e, L))])
-            c.R(X - 3 * k, sy(wave(px0)) - 4 * k, 6 * k, 8 * k, Col(0x285a50, 0.55))
+            c.linear(X - 3 * k, deck, 6 * k, H - deck, X - 3 * k, 0, X + 3 * k, 0, [(0, dn(0x1c120a, 0x6e4a26, L)), (0.35, dn(0x2a1a0e, 0x8a5e32, L)), (1, dn(0x0a0604, 0x2e1c0e, L))])
+            // wet, weedy band at the waterline, and a rope wrap up top
+            let wl = sy(wave(px0))
+            c.R(X - 3 * k, wl - 9 * k, 6 * k, 13 * k, Col(0x1e3a2c, 0.6))
+            c.R(X - 3 * k, wl - 4 * k, 6 * k, 8 * k, Col(0x285a50, 0.55))
+            for b in 0..<3 { c.circ(X - 2 * k + Double(b) * 2 * k, wl - 6 * k + Double(b % 2) * 3 * k, 0.9 * k, Col(0xd8d0b8, 0.5)) }
+            c.R(X - 3.4 * k, deck + 4 * k, 6.8 * k, 1.2 * k, Col(0xb89a68, 0.55))
+            c.R(X - 3.4 * k, deck + 6.5 * k, 6.8 * k, 1.2 * k, Col(0xb89a68, 0.45))
+            // rings where the swell slaps the post
+            let rr = (T * 0.8 + px0 * 0.013).truncatingRemainder(dividingBy: 1)
+            c.ellStroke(X, wl + 1, (4 + rr * 9) * k, (1 + rr * 1.5) * k, 1, Col(0xe8f6fa, 0.35 * (1 - rr)))
             if px0 > -230 {
                 c.seg(sx(px0 - 40), deck + 5 * k, X, deck + 30 * k, 1.8 * k, dn(0x140c06, 0x3a2512, L))
                 c.seg(X, deck + 5 * k, sx(px0 - 40), deck + 30 * k, 1.8 * k, dn(0x140c06, 0x3a2512, L))
@@ -508,13 +517,25 @@ extension Game {
             px0 += 40
         }
         let x0 = sx(-245), x1 = sx(0)
+        // shadow the deck throws on the water
+        c.vfill(x0, deck + 2 * k, x1 - x0, 16 * k, [(0, Col(0x02080c, 0.35 * (0.4 + 0.6 * L))), (1, Col(0x02080c, 0))])
         c.vfill(x0, deck - 5 * k, x1 - x0, 7 * k, [(0, dn(0x2a1c10, 0x9a7446, L)), (1, dn(0x160e08, 0x5e4226, L))])
         var pl = -240.0
+        var pn = 0.0
         while pl <= 0 {
+            // each plank a slightly different board
+            let tone = hashN(pn * 3.1) - 0.5
+            c.R(sx(pl), deck - 5 * k, 9 * k, 3.5 * k, tone > 0 ? Col(0xfff0d0, tone * 0.12) : Col(0x000000, -tone * 0.2))
             c.R(sx(pl), deck - 5 * k, 1 * k, 7 * k, Col(0x000000, 0.33))
+            c.circ(sx(pl + 2), deck - 3.5 * k, 0.5 * k, Col(0x1a1410, 0.6))
+            c.circ(sx(pl + 7), deck - 3.5 * k, 0.5 * k, Col(0x1a1410, 0.6))
             pl += 9
+            pn += 1
         }
         c.R(x0, deck - 5 * k, x1 - x0, 1.5 * k, Col(0xfff0c8, 0.12))
+        // the stringer beam along the side
+        c.R(x0, deck + 2 * k, x1 - x0, 3 * k, dn(0x140c06, 0x4a3018, L))
+        c.R(x0, deck + 2 * k, x1 - x0, 0.8 * k, Col(0xfff0c8, 0.08))
         // the ramp down to the sand
         let ry: Double = sy(ground(60))
         let rx: Double = sx(60)
@@ -578,7 +599,13 @@ extension Game {
                 p.closeSubpath()
             }
             c.R(-9, -6, 18, 1.5, self.lc(0x4a2e14))
+            c.R(-16, -5.5, 32, 0.8, Col(0xfff0d0, 0.15))
+            c.R(-2, -6, 1.6, 9, self.lc(0x5a3a1c))
         }
+        // its mooring line sagging to the post
+        let bowX = sx(-124), bowY = sy(wave(-140)) - 6 * k
+        let postX = sx(-110), postY = deck + 1 * k
+        c.curve(bowX, bowY, (bowX + postX) / 2, max(bowY, postY) + 6 * k, postX, postY, 0.9 * k, Col(0xc8b48a, 0.8))
         // the east dock, when it is built
     }
 
