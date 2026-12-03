@@ -1,3 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04060a">
 <title>Iron Canopy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -10,6 +17,7 @@
   --f-body:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   color-scheme:dark;
 }
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;background:#04060a;color:var(--ink);overflow:hidden;overscroll-behavior:none;
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--f-body)}
 #wrap{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);background:#04060a}
@@ -50,6 +58,8 @@ button{font-family:var(--f-body);color:var(--ink);-webkit-tap-highlight-color:tr
 .btn:focus-visible,.b:focus-visible,#pauseB:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media (max-height:340px){#ctlR{transform:scale(.86);transform-origin:right bottom}#ctlL{transform:scale(.86);transform-origin:left bottom}}
 </style>
+</head>
+<body>
 
 <div id="wrap">
   <canvas id="c"></canvas>
@@ -1128,3 +1138,6 @@ resize();buildTex();resetGame();P.x=-200;cam.x=1700;
 requestAnimationFrame(frame);
 window.__IC={get P(){return P},get G(){return G},S,INT,openPZ,get PZ(){return PZ},closePZ,step:n=>{for(let i=0;i<n;i++){for(const k in BUF)BUF[k]=Math.max(0,BUF[k]-STEP);gt+=STEP;updP(STEP);for(const g of G)updG(g,STEP);updStars(STEP);updParts(STEP);updWorld(STEP)}},I,BUF,press,startGame,endIntro,render,setMode:m=>mode=m,get mode(){return mode},clearToasts:()=>{TOASTS.length=0;zoneLab=null}};
 </script>
+
+</body>
+</html>
