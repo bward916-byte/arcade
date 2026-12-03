@@ -112,7 +112,7 @@ extension Game {
         // the trader: sails in at morning, lies at anchor, leaves at dusk
         if day % 4 == 0 {
             let inn = smooth((tod - 0.24) / 0.06), out = smooth((tod - 0.74) / 0.06)
-            let tx2 = -760 - (1 - inn) * 600 - out * 600
+            let tx2 = -430 - (1 - inn) * 700 - out * 700
             if tod > 0.24 && tod < 0.82 && vis(tx2, 300) {
                 drawAnchoredShip(c, tx2, 1.1, 3, Col(0x7a2a1a), Col(0xf2ead6), Col(0xe8c040), L)
             }

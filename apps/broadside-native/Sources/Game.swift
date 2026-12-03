@@ -601,7 +601,7 @@ final class Game {
                 let fxw: Double = rowPhase > 0 ? rowX : px
                 if fishBottle {
                     // a bottle, not a fish: and a map inside it
-                    mapX = rnd(70, 520)
+                    mapX = rnd(60, 250)
                     fishBottle = false
                     say("A bottle on the hook, with a map inside! X marks a spot on the beach. Dig it up.")
                     setBanner("TREASURE MAP")
@@ -954,6 +954,7 @@ final class Game {
         mode = .island
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
         marks = Set(milestones.map { $0.0 })
+        mapX = -1; chestT = 0; raidHits = 0; slashT = 0
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")
         func all(_ level: Int) {
@@ -982,8 +983,8 @@ final class Game {
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
         case "trader": px = -170; day = 4; tod = 0.45; fish = 3
         case "fightpier": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 15; raidDone = false; raidHits = 6; slashT = 0.12; chestT = 0
-        case "chest": px = 230; chestX = 262; chestT = 3; tod = 0.4
-        case "treasure": px = 240; mapX = 262; tod = 0.4; done.insert("boat1")
+        case "chest": px = 230; chestX = 196; chestT = 3; tod = 0.4
+        case "treasure": px = 240; mapX = 196; tod = 0.4; done.insert("boat1")
         case "warn": px = 600; tod = 0.75; raidIn = 0
         case "burnt": all(1); px = 2790; tod = 0.4; dmg.insert("mill"); done.remove("mill"); pile = [:]
         default: px = -150
