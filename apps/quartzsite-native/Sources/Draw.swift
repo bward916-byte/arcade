@@ -720,6 +720,11 @@ final class Renderer {
             massif([hx - 520, GY - 10, hx - 400, GY - 36, hx - 280, GY - 30, hx - 160, GY - 48, hx - 40, GY - 40, hx + 100, GY - 54, hx + 240, GY - 36, hx + 380, GY - 42, hx + 520, GY - 10], Col(0x9a7a6a).shade(1 - dark * 0.6))
             c.R(0, GY - 12, W, 12, Col(0x6a9a42).shade(1 - dark * 0.55))
             for k in 0..<10 { let d2 = Double(k) + 8500; let tx = W * 0.5 - cam * 0.45 - 400 + Double(k) * 90; c.R(tx - 1.2, GY - 34, 2.4, 34, Col(0x7a5a3a).shade(1 - dark * 0.6)); for r in 0..<7 { let a = Double(r) / 7 * PI * 2 + d2; c.seg(tx, GY - 34, tx + cos(a) * 9, GY - 34 + sin(a) * 4 + 3, 1.4, Col(0x4a7a3a).shade(1 - dark * 0.6)) } }
+        case .imperial:
+            // rocky desert hills above the reservoir, and a slice of blue water
+            let hx = W * 0.5 - cam * 0.2
+            massif([hx - 480, GY + 1, hx - 380, GY - 34, hx - 280, GY - 28, hx - 180, GY - 48, hx - 80, GY - 38, hx + 40, GY - 52, hx + 160, GY - 36, hx + 300, GY - 44, hx + 480, GY + 1], Col(0x7a6052).shade(1 - dark * 0.6))
+            c.vfill(hx + 120, GY - 6, 360, 6, [(0, Col(0x3a7aa8).shade(1 - dark * 0.6)), (1, Col(0x2a5a88).shade(1 - dark * 0.6))])
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -2339,7 +2344,7 @@ final class Renderer {
             c.R(x + 22, GY - 9, 1.8, 9, Col(0x4a4a48)); c.R(x + 20, GY - 13, 6, 5, Col(0x6a6a66).shade(sd)); c.R(x + 22, GY - 11.6, 2, 0.6, Col(0x222222))
             c.R(x + 32, GY - 20, 1.2, 20, wood); c.R(x + 50, GY - 20, 1.2, 20, wood)
             c.RR(x + 29, GY - 31, 25, 12, 1, Col(0x5a3e2a).shade(1 - dark * 0.4))
-            g.text(g.area == .mulemtn ? "MULE MOUNTAIN" : "MIDLAND", x + 41.5, GY - 27.2, g.area == .mulemtn ? 2 : 2.6, CREAM, bold: true)
+            g.text(g.area == .mulemtn ? "MULE MOUNTAIN" : (g.area == .imperial ? "IMPERIAL DAM" : "MIDLAND"), x + 41.5, GY - 27.2, g.area == .midland ? 2.6 : 2, CREAM, bold: true)
             g.text("LONG TERM VISITOR AREA", x + 41.5, GY - 23.2, 1.5, Col(0xf2c14e), bold: true)
             if dark > 0.3 { lights.append((x - 20, GY - 16, 18)) }
             top = 38
@@ -3774,6 +3779,15 @@ final class Renderer {
                 for q in 0..<5 { let cx = x + 40 + Double(q) * 18; c.RR(cx, GY - 7, 14, 5, 1.5, carTint(Double(q) + 8400).shade(sd)); c.circ(cx + 3, GY - 2, 1.6, Col(0x1e1e1e)); c.circ(cx + 11, GY - 2, 1.6, Col(0x1e1e1e)) }
                 label = false
                 top = 44
+            } else if sp.arg == 34 {
+                // Senator Wash: the reservoir shore, a few ducks, a fisherman on a bucket
+                let sd = 1 - dark * 0.4
+                c.vfill(x - 70, GY - 6, 140, 6, [(0, Col(0x3a7aa8).shade(sd)), (1, Col(0x2a5a88).shade(sd))])
+                for q in 0..<5 { let dx = x - 50 + Double(q) * 18 + sin(NOW * 0.4 + Double(q)) * 4; c.ell(dx, GY - 6.6, 2.4, 1.2, Col(0x5a4a3a).shade(sd)); c.circ(dx + 2, GY - 8, 0.9, Col(0x2a6a3a).shade(sd)) }
+                c.R(x + 40, GY - 4, 3, 4, Col(0xe8e0d0).shade(sd)); c.circ(x + 41.5, GY - 9, 1.6, Col(0xe0b89a).shade(sd)); c.R(x + 40, GY - 8, 3, 4, Col(0x3a6a9a).shade(sd))
+                c.seg(x + 42, GY - 7, x + 26, GY - 18, 0.5, Col(0x5a4a3a)); c.seg(x + 26, GY - 18, x + 24, GY - 6, 0.2, Col(0xe8e8e8, 0.7))
+                label = true
+                top = 22
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7545,7 +7559,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off

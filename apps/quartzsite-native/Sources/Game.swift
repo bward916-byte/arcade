@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu, yuma, parkerdam, algodones, blythe }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu, yuma, parkerdam, algodones, blythe, imperial }
 
 struct RigDef {
     let name: String
@@ -339,6 +339,12 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "Blythe", sub: "Across the river in California, 20 miles west · the Palo Verde Valley farm town", w: 2400, arrive: 200, lat: 33.6103, lon: -114.5964, spots: [
         Spot(kind: .shop, x: 800, name: "BLYTHE CACTUS FARM", arg: 16),
         Spot(kind: .wash, x: 1700, name: "COLORADO RIVER BANK")
+    ]),
+    AreaDef(name: "Imperial Dam LTVA", sub: "Off Senator Wash Road north of Yuma, on the California side · same LTVA permit as La Posa", w: 2600, arrive: 200, lat: 32.9013, lon: -114.4954, spots: [
+        Spot(kind: .host, x: 300, name: "HOST SITE", arg: 3),
+        Spot(kind: .camp, x: 900, name: "YOUR CAMP"),
+        Spot(kind: .fire, x: 1400, name: "NEIGHBOR'S FIRE"),
+        Spot(kind: .landmark, x: 2100, name: "SENATOR WASH RESERVOIR", arg: 34)
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -469,7 +475,7 @@ func niceName(_ s: String) -> String {
 let FLAT_AREAS: Set<Area> = [.blythe, .algodones, .yuma, .havasu, .poston, .cibola, .salome]
 
 /// West of the Colorado River: no saguaros grow there.
-let CALIFORNIA_AREAS: Set<Area> = [.blythe, .algodones, .midland, .mulemtn, .hauser, .intaglios]
+let CALIFORNIA_AREAS: Set<Area> = [.imperial, .blythe, .algodones, .midland, .mulemtn, .hauser, .intaglios]
 
 let PRAISE: [String: String] = [
     "BLYTHE CACTUS FARM": "Blythe Cactus Farm: cacti and succulents grown right here in the Sonoran Desert, by people who know every plant by name.",
@@ -494,7 +500,7 @@ let PRAISE: [String: String] = [
     "QUARTZSITE MUSEUM": "The Quartzsite Museum in the old Tyson's Well stage station: the Historical Society keeps the town's story here. Go in.",
     "CAMEL CAMP COFFEEHOUSE": "Camel Camp Coffeehouse: a good cup and a friendly porch on Main."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck", "Read the sign leaving Hope", "Read the marker and visit the grave", "Stand at the memorial a while", "Walk across the London Bridge", "Stroll the channel walk", "Tour the old cell block", "Climb the guard tower", "Look over the deepest dam in the world", "Park in the big lot and walk across"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck", "Read the sign leaving Hope", "Read the marker and visit the grave", "Stand at the memorial a while", "Walk across the London Bridge", "Stroll the channel walk", "Tour the old cell block", "Climb the guard tower", "Look over the deepest dam in the world", "Park in the big lot and walk across", "Watch the birds on the reservoir"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -676,7 +682,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : (area == .yuma ? Area.palms.rawValue : (area == .parkerdam ? Area.desertbar.rawValue : (area == .algodones ? Area.palms.rawValue : (area == .blythe ? Area.intaglios.rawValue : area.rawValue))))))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : (area == .yuma ? Area.palms.rawValue : (area == .parkerdam ? Area.desertbar.rawValue : (area == .algodones ? Area.palms.rawValue : (area == .blythe ? Area.intaglios.rawValue : (area == .imperial ? 0 : area.rawValue)))))))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1360,7 +1366,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones, .blythe].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones, .blythe, .imperial].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2094,6 +2100,7 @@ final class Game {
         if key == "tvnight" { place(.ltva, 1900); dayT = 0.86; clockFreeze = true }
         if key == "frost" { place(.ltva, 1500); dayT = 0.04; clockFreeze = true }
         if key == "neon" { place(.main, 5400); dayT = 0.7; clockFreeze = true }
+        if key == "imperial" { place(.imperial, 900); dayT = 0.4; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2364,7 +2371,7 @@ final class Game {
             if rigArea != area {
                 return rig == .tent ? Offer(label: "Pitch your tent here", cost: 0, earn: 0, dur: 2) : nil
             }
-            if (area == .ltva || area == .midland || area == .mulemtn) && permitDays <= 0 { return nil }
+            if (area == .ltva || area == .midland || area == .mulemtn || area == .imperial) && permitDays <= 0 { return nil }
             if dogCholla { return Offer(label: "Comb the cholla off your dog", cost: 0, earn: 0, dur: 2.4) }
             if genOn { return Offer(label: "Shut off the generator", cost: 0, earn: 0, dur: 0.8) }
             if neighborVisit { return Offer(label: "Coffee with the neighbor", cost: 0, earn: 0, dur: 1.6) }
@@ -2546,7 +2553,7 @@ final class Game {
         case .wash: return weather == 3 ? "The wash is running. Stay out of it" : "No wood gathering on BLM land. Buy bundles in town"
         case .camp:
             if rigArea != area { return "Your rig is parked at " + areaName(rigArea) }
-            if (area == .midland || area == .mulemtn) && permitDays <= 0 { return "Pay at the host site by the entrance first" }
+            if (area == .midland || area == .mulemtn || area == .imperial) && permitDays <= 0 { return "Pay at the host site by the entrance first" }
             if area == .ltva && permitDays <= 0 { return "Your permit ran out. Check in at the contact station by the entrance" }
             return "Home. You feel fine"
         case .bench:
@@ -2976,7 +2983,8 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk", "the Yuma Territorial Prison", "the prison guard tower", "Parker Dam", "the Andrade crossing"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk", "the Yuma Territorial Prison", "the prison guard tower", "Parker Dam", "the Andrade crossing", "Senator Wash Reservoir"][sp.arg], 20)
+            if sp.arg == 34 { hint("senator", "Imperial Dam LTVA came about in 1983, part of the same permit system as La Posa. The long-term camps sit back from the water; the shoreline is short-stay only. Waterfowl and shorebirds work the reservoir all winter.") }
             if sp.arg == 33 { hint("andrade", "Snowbirds park in the big cash lot on the U.S. side and walk across into Los Algodones. Bring a passport or passport card to get back in.") }
             if sp.arg == 32 { hint("parkerdam", "Parker Dam is called the deepest dam in the world: crews dug 235 feet into the riverbed to reach bedrock, so 73 percent of its 320 feet is below the old river bottom. It was finished in 1938, and Lake Havasu sits behind it.") }
             if sp.arg == 30 { hint("prison", "The Yuma Territorial Prison took its first prisoners in 1876 and closed in 1909. Inmates built much of it themselves out of local stone and adobe. The strap-iron cell doors are still there.") }
@@ -3263,7 +3271,7 @@ final class Game {
             total += pagePay
         }
         if resident { total -= 8 }
-        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland || rigArea == .mulemtn) {
+        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland || rigArea == .mulemtn || rigArea == .imperial) {
             permitDays -= 1
             if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The contact station by the entrance sells another 14 days, 9 to 4 daily.") }
         }
