@@ -799,12 +799,29 @@ extension Game {
             }
             if pour == id {
                 let fromX = sx(px), fromY = sy(groundLand(px)) - 40 * camS
-                for q in 0..<4 {
-                    let f = (T * 3.2 + Double(q) * 0.25).truncatingRemainder(dividingBy: 1)
+                for q in 0..<5 {
+                    let f = (T * 3.2 + Double(q) * 0.2).truncatingRemainder(dividingBy: 1)
                     let cx2 = lerp(fromX, x, f)
                     let cy2 = lerp(fromY, y, f) - sin(f * PI) * 34
-                    c.circ(cx2, cy2, 4.2, Col(0xffd24a))
-                    c.circStroke(cx2, cy2, 4.2, 1, Col(0x8a6a10))
+                    // a short glittering trail behind each coin
+                    for t in 1..<4 {
+                        let ft = max(0, f - Double(t) * 0.03)
+                        let tx = lerp(fromX, x, ft), ty = lerp(fromY, y, ft) - sin(ft * PI) * 34
+                        c.circ(tx, ty, 2.6 - Double(t) * 0.6, Col(0xffe48a, 0.5 - Double(t) * 0.13))
+                    }
+                    // coins spin: squash the disc as it turns
+                    let spin = abs(cos(T * 14 + Double(q) * 1.3))
+                    c.ell(cx2, cy2, 4.2 * max(0.25, spin), 4.2, Col(0xffd24a))
+                    c.ellStroke(cx2, cy2, 4.2 * max(0.25, spin), 4.2, 1, Col(0x8a6a10))
+                    if spin > 0.85 { c.circ(cx2 - 1.2, cy2 - 1.4, 1.2, Col(0xffffff, 0.8)) }
+                    // a clink of light where it lands
+                    if f > 0.9 {
+                        let e = (f - 0.9) / 0.1
+                        for r in 0..<4 {
+                            let a = Double(r) / 4 * 2 * PI + Double(q)
+                            c.seg(x + cos(a) * (pr + 2), y + sin(a) * (pr + 2), x + cos(a) * (pr + 2 + e * 10), y + sin(a) * (pr + 2 + e * 10), 1.4, Col(0xfff0b0, 1 - e))
+                        }
+                    }
                 }
                 c.circStroke(x, y, pr + 5 + sin(T * 14) * 1.5, 2, GOLD.alpha(0.6))
             }
