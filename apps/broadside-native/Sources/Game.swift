@@ -892,7 +892,11 @@ final class Game {
             say(tales_[tales % tales_.count])
             tales += 1
         case "look":
-            say(looks.randomElement() ?? "")
+            // the lookout is useful: what is coming, and when
+            let tr = (4 - day % 4) % 4
+            let raid = raidIn <= 0 ? "Raiders tonight" : "Raiders in " + String(raidIn) + (raidIn == 1 ? " day" : " days")
+            let trader = tr == 0 ? "a trader is in the bay today" : "a trader in " + String(tr) + (tr == 1 ? " day" : " days")
+            say("From the lookout: " + raid + ", strength " + String(threat()) + " against your " + String(defence()) + ". And " + trader + ". " + (looks.randomElement() ?? ""))
         case "wright":
             if mates < shipCrew {
                 say("A " + shipName + " needs " + String(shipCrew) + " hands. You have " + String(mates) + ". Buy rounds at the tavern.")

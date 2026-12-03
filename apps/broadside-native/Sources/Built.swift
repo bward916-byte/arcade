@@ -979,7 +979,7 @@ extension Game {
             let order = orderDone == day ? "" : (fish >= orderN ? " + order bonus " + String(orderBonus) : ". Today's order: " + String(orderN) + " fish for +" + String(orderBonus))
             return ("Sell", (g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet") + order)
         case "tavern": return ("Tavern", "Hear a tale from the old salts")
-        case "look": return ("Lookout", "Watch the sea from the old fort")
+        case "look": return ("Lookout", "See what's coming: raiders, traders")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
         case "fight": return ("Fight!", "Tap fast: every 4 blows is +1 defence (up to +3)")
         case "wright": return ("Set sail", mates < shipCrew ? "Needs " + String(shipCrew) + " hands; you have " + String(mates) : "Your crew is aboard")
