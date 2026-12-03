@@ -725,6 +725,15 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.2
             massif([hx - 480, GY + 1, hx - 380, GY - 34, hx - 280, GY - 28, hx - 180, GY - 48, hx - 80, GY - 38, hx + 40, GY - 52, hx + 160, GY - 36, hx + 300, GY - 44, hx + 480, GY + 1], Col(0x7a6052).shade(1 - dark * 0.6))
             c.vfill(hx + 120, GY - 6, 360, 6, [(0, Col(0x3a7aa8).shade(1 - dark * 0.6)), (1, Col(0x2a5a88).shade(1 - dark * 0.6))])
+        case .glamis:
+            // the Imperial Sand Dunes: tall pale ridges of sand rolling off in both directions
+            let hx = W * 0.5 - cam * 0.25
+            let sand = Col(0xe8cc9a).shade(1 - dark * 0.6)
+            for k in 0..<6 {
+                let dx = hx - 520 + Double(k) * 190
+                c.poly(sand.shade(0.92 + 0.04 * Double(k % 2)), [dx - 120, GY + 1, dx - 20, GY - 40 - Double(k % 3) * 14, dx + 10, GY - 44 - Double(k % 3) * 14, dx + 130, GY + 1])
+                c.poly(sand.shade(0.8), [dx + 10, GY - 44 - Double(k % 3) * 14, dx + 130, GY + 1, dx + 60, GY + 1])
+            }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -2756,6 +2765,17 @@ final class Renderer {
                 c.RR(x - 68, GY - 42, 54, 10, 1.5, Col(0x3a5a3a).shade(1 - dark * 0.3))
                 g.text("BLYTHE CACTUS FARM", x - 41, GY - 36.6, 2.8, CREAM, bold: true)
                 top = 46
+            case 17:
+                // Glamis Beach Store: a low desert store on Highway 78 with a big sign, ice chest out front, trailers in the lot
+                let sd = 1 - dark * 0.45
+                facade(x - 34, GY - 18, 58, 18, Col(0xe8dcc0))
+                c.R(x - 36, GY - 20, 62, 2.4, Col(0x2a6a9a).shade(sd))
+                c.RR(x - 30, GY - 32, 50, 11, 1.5, Col(0x2a6a9a).shade(1 - dark * 0.3))
+                g.text("GLAMIS BEACH STORE", x - 5, GY - 26, 2.6, CREAM, bold: true)
+                pane(x - 28, GY - 13, 14, 8); doorway(x - 10, GY - 14, 9, 14, Col(0x4a3424)); pane(x + 4, GY - 13, 14, 8)
+                c.R(x + 26, GY - 9, 12, 9, Col(0xe8f0f8).shade(sd)); g.text("ICE", x + 32, GY - 4.6, 2.6, Col(0x2a6a9a), bold: true)
+                if dark > 0.3 { lights.append((x - 5, GY - 26, 30)) }
+                top = 36
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
                 let sd = 1 - dark * 0.45
@@ -3788,6 +3808,21 @@ final class Renderer {
                 c.seg(x + 42, GY - 7, x + 26, GY - 18, 0.5, Col(0x5a4a3a)); c.seg(x + 26, GY - 18, x + 24, GY - 6, 0.2, Col(0xe8e8e8, 0.7))
                 label = true
                 top = 22
+            } else if sp.arg == 35 {
+                // Oldsmobile Hill: a huge sand face with side-by-sides and dirt bikes climbing, flags on whips, a crowd up top
+                let sd = 1 - dark * 0.4
+                c.poly(Col(0xe0c08a).shade(sd), [x - 90, GY + 1, x - 10, GY - 56, x + 20, GY - 58, x + 100, GY + 1])
+                c.poly(Col(0xc8a472).shade(sd), [x + 20, GY - 58, x + 100, GY + 1, x + 50, GY + 1])
+                for q in 0..<4 {
+                    let p = ((NOW * 0.12 + Double(q) * 0.27).truncatingRemainder(dividingBy: 1))
+                    let vx = x - 80 + p * 75, vy = GY - p * 52
+                    c.RR(vx - 4, vy - 4, 8, 3.4, 1, carTint(Double(q) + 9500).shade(sd)); c.circ(vx - 2.6, vy - 0.4, 1.4, Col(0x1e1e1e)); c.circ(vx + 2.6, vy - 0.4, 1.4, Col(0x1e1e1e))
+                    c.seg(vx - 3, vy - 4, vx - 4, vy - 12, 0.4, Col(0x8a8a88)); c.poly(Col(0xf28a2a), [vx - 4, vy - 12, vx - 8, vy - 11, vx - 4, vy - 10])
+                    c.ell(vx - 7, vy + 1, 4 + p * 2, 1.6, Col(0xe8d0a8, 0.5))
+                }
+                for q in 0..<7 { c.circ(x - 10 + Double(q) * 4, GY - 60, 1.4, [Col(0xd85a6a), Col(0x5a8ad8), Col(0x2a2a2a)][q % 3].shade(sd)) }
+                label = true
+                top = 66
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7559,7 +7594,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
