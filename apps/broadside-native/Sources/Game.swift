@@ -116,6 +116,7 @@ final class Game {
     var whaleT = 0.0
     /// Now and then a castaway washes up on the beach and will sign on for nothing.
     var castawayMet = -1
+    var lastWon = false
     var castawayHere: Bool { return day % 6 == 3 && castawayMet != day && boat >= 2 && mates < 10 && light > 0.35 }
     var adviceX: Double? = nil
     // coins flying up to the purse: world spot and how far along
@@ -457,12 +458,14 @@ final class Game {
             let g = 8 + str * 3
             coins += g
             raidsWon += 1
+            lastWon = true
             say("Raiders beaten off — defence " + String(def) + " against " + String(str) + ". " + String(g) + " coins taken from their boats.")
             logT = 11
             setBanner("RAIDERS BEATEN OFF")
             bannerT = 5
             snd?.good()
         } else {
+            lastWon = false
             let lost = Int(Double(coins) * 0.3)
             coins -= lost
             var burnt = ""

@@ -1483,6 +1483,20 @@ extension Game {
             }
             c.circ(18, -13, 2, Col(0xffb040))
             c.glow(18, -13, 16, Col(0xffa030, 0.5), Col(0xffa030, 0))
+            if raidDone && lastWon {
+                // beaten: they pull away with a boat afire
+                for q in 0..<5 {
+                    let fq = Double(q)
+                    let a = (T * 1.6 + fq * 0.2 + fi).truncatingRemainder(dividingBy: 1)
+                    c.ell(-8 + fq * 5 + sin(T * 7 + fq) * 1.5, -8 - a * 16, 3 - a * 2, 5 - a * 3, rgba(255, 110 + fq * 25, 30, 0.85 * (1 - a)))
+                }
+                for q in 0..<3 {
+                    let fq = Double(q)
+                    let a = (T * 0.5 + fq / 3).truncatingRemainder(dividingBy: 1)
+                    c.circ(a * 14, -20 - a * 40, 5 + a * 10, Col(0x1e1a18, 0.4 * (1 - a)))
+                }
+                c.glow(0, -6, 30, Col(0xff8030, 0.4), Col(0xff8030, 0))
+            }
             c.restore()
         }
         // a red wash over everything while the guns are speaking
