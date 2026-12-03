@@ -111,6 +111,7 @@ final class Game {
     var dogDug = -1
     var raidHits = 0
     var slashT = 0.0
+    var strike = false
     var chestT = 0.0
     var chestX = 0.0
     // the captain's log: milestones that pay a small reward the first time
@@ -470,7 +471,7 @@ final class Game {
         return rnd(1.5, 4) * (done.contains("rod") ? 0.6 : 1) * (done.contains("bait") ? 0.7 : 1) * (night ? 0.6 : 1) * (rainAmt > 0.3 ? 0.65 : 1)
     }
     func cast(_ deep: Bool) {
-        fishing = true; fishPhase = 0; fishT = 0; fishDeep = deep
+        fishing = true; fishPhase = 0; fishT = 0; fishDeep = deep; strike = false
         fishWait = newWait(deep)
     }
 
@@ -594,6 +595,7 @@ final class Game {
                 if fishDeep { v = Int(rnd(2, 4)) + (done.contains("nets") ? 1 : 0) }
                 if done.contains("rod") && chance(0.5) { v += 1 }
                 if done.contains("lantern") && light < 0.4 { v += 1 }
+                if strike { v += 1 }
                 fishV = v
                 fishGold = chance(fishDeep ? 0.12 : 0.05)
                 fishBottle = !fishGold && mapX < 0 && day >= 2 && chance(fishDeep ? 0.08 : 0.04)
@@ -835,6 +837,15 @@ final class Game {
             say("He eats the fish in two bites and decides you are his captain.")
             snd?.good()
         case "fish":
+            if fishing && fishPhase == 1 && !strike {
+                // struck on the bite: a cleaner hook and a bigger fish
+                strike = true
+                fishT = fishFight
+                pop(px - 40, groundLand(px) - 50, "STRIKE!")
+                snd?.good(); buzz?(true)
+                return
+            }
+            if fishing && fishPhase == 2 { return }
             if fishing { fishing = false; say("Line in."); return }
             if fish >= fishCap { say("Hold full. Sell at the market first."); capShow = 2.6; return }
             cast(false)

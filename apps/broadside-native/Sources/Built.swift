@@ -971,7 +971,9 @@ extension Game {
     /// What an action does, as a title and one line.
     func describeAction(_ id: String) -> (String, String) {
         switch id {
-        case "fish": return fishing ? ("Fishing", "Tap to pull the line in") : ("Fish", "Cast a line off the pier end")
+        case "fish":
+            if fishing && fishPhase == 1 && !strike { return ("STRIKE!", "Tap now for a bigger catch") }
+            return fishing ? ("Fishing", "Tap when the float dips to strike") : ("Fish", "Cast a line off the pier end")
         case "row": return (boat >= 2 ? "Sail to the reef" : "Row out", "Three deep catches, bigger fish")
         case "haul": return ("Haul crates", (done.contains("cart") ? "4" : "3") + " coins each, " + String(crates) + " left today")
         case "market":
