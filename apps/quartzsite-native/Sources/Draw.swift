@@ -420,7 +420,7 @@ final class Renderer {
                 manners()
             }
             if g.phase == .play && !g.inPast && g.area == .main && g.on(EV_PARADE) { parade() }
-            if g.phase == .play { drawYou(); drawPassing() }
+            if g.phase == .play { drawYou(); drawPassing(); coldMorning() }
             if g.phase == .play && !g.inPast && (ar == .main || ar == .tyson) { streetTraffic(ar) }
         }
 
@@ -482,6 +482,24 @@ final class Renderer {
     }
 
     /// Your rig, your toy and you, with a soft glow on whatever you can tap.
+    /// Desert winter mornings are cold: before about nine your breath shows, and frost silvers the ground until the sun gets on it.
+    private func coldMorning() {
+        let h = g.hour()
+        if h < 5.5 || h > 9.5 || g.inPast || g.deep || g.iceAge { return }
+        let k = h < 7.5 ? 1.0 : (9.5 - h) / 2
+        // frost: a pale sheen on the ground and a few glints
+        c.R(0, GY, W, 10, Col(0xe8f0f8, 0.18 * k))
+        for q in 0..<26 { let d2 = Double(q) + 9300; let fx = (hashN(d2) * 1400 - cam * 1.0).truncatingRemainder(dividingBy: W + 40); if fx > 0 && sin(NOW * 3 + d2) > 0.6 { c.circ(fx, GY + 2 + hashN(d2 + 1) * 10, 0.6, Col(0xffffff, 0.8 * k)) } }
+        if g.inRig || g.onToy { return }
+        // your breath, a soft puff every couple of seconds
+        let cyc = (NOW * 0.55).truncatingRemainder(dividingBy: 1)
+        if cyc < 0.5 {
+            let p = cyc / 0.5
+            let bx = g.px - cam + g.face * (3 + p * 7), by = GY - 21 - p * 3
+            c.ell(bx, by, 1.6 + p * 3.4, 1.2 + p * 2, Col(0xf4f8fc, 0.5 * (1 - p) * k))
+        }
+    }
+
     private func drawYou() {
         let pulse = 0.3 + 0.14 * sin(NOW * 4)
         if let t = g.moveTarget {

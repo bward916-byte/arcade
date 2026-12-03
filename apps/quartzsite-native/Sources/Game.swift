@@ -2092,6 +2092,7 @@ final class Game {
         if key == "molar" { place(.algodones, 1200); dayT = 0.4; clockFreeze = true }
         if key == "blythe" { place(.blythe, 800); dayT = 0.4; clockFreeze = true }
         if key == "tvnight" { place(.ltva, 1900); dayT = 0.86; clockFreeze = true }
+        if key == "frost" { place(.ltva, 1500); dayT = 0.04; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
