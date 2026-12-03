@@ -41,7 +41,7 @@ struct Region: Identifiable {
                sections: [
                 Category(id: "start", name: "Start here"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
                 Category(id: "services", name: "Services"), Category(id: "rocks", name: "Rockhounding"),
-                Category(id: "mines", name: "Gold and ghost camps"), Category(id: "trips", name: "Trips and trails"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Town")],
+                Category(id: "mines", name: "Mines and ghost towns"), Category(id: "trips", name: "Day trips"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Around town")],
                areas: ["plomosa": "Plomosa Road", "hijolly": "Hi Jolly", "domerock": "Dome Rock", "scaddan": "Scaddan Wash",
                        "lpnorth": "La Posa North", "lpwest": "La Posa West", "lptyson": "La Posa Tyson Wash", "lpsouth": "La Posa South",
                        "roadrunner": "Road Runner", "town": "In town", "other": "Somewhere else"],
@@ -68,7 +68,7 @@ struct Region: Identifiable {
                 Category(id: "start", name: "Start here"), Category(id: "camping", name: "Camping"), Category(id: "services", name: "Services"),
                 Category(id: "town", name: "Around town"), Category(id: "trips", name: "Day trips"), Category(id: "casinos", name: "Casinos"),
                 Category(id: "rocks", name: "Rockhounding"), Category(id: "mines", name: "Mines and ghost towns"), Category(id: "wash", name: "Washes"),
-                Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads"), Category(id: "photos", name: "Yuma Now")],
+                Category(id: "photos", name: "Yuma Now")],
                areas: ["imperial": "Imperial Dam LTVA", "pilot": "Pilot Knob LTVA", "mittry": "Mittry Lake", "vfw": "VFW lot, Hwy 95",
                        "ogilby": "Ogilby Road", "kofa": "Kofa and Palm Canyon", "town": "In town", "other": "Somewhere else"],
                photosName: "Yuma Now", captionHint: "Caption: Sunset at Mittry Lake",
@@ -91,8 +91,8 @@ struct Region: Identifiable {
                soft: Color(red: 220 / 255, green: 236 / 255, blue: 241 / 255), page: Color(red: 233 / 255, green: 236 / 255, blue: 236 / 255),
                centre: CLLocationCoordinate2D(latitude: 34.48, longitude: -114.30), span: 0.45, box: (34.0, 34.95, -114.75, -113.9),
                sections: [
-                Category(id: "start", name: "Start here"), Category(id: "camping", name: "Parks and camping"), Category(id: "trips", name: "Day trips"),
-                Category(id: "services", name: "Services"), Category(id: "town", name: "Things to do in town"), Category(id: "rocks", name: "Rockhounding"),
+                Category(id: "start", name: "Start here"), Category(id: "camping", name: "Camping"), Category(id: "trips", name: "Day trips"),
+                Category(id: "services", name: "Services"), Category(id: "town", name: "Around town"), Category(id: "rocks", name: "Rockhounding"),
                 Category(id: "mines", name: "Mines and ghost towns"), Category(id: "wash", name: "Washes"), Category(id: "photos", name: "Havasu Now")],
                areas: ["heights": "Havasu Heights", "lonetree": "Lone Tree", "craggy": "Craggy Wash", "hroad": "Havasu Road",
                        "standard": "Standard Wash", "scenic": "Scenic View", "steps": "The Steps", "statepark": "Lake Havasu State Park",

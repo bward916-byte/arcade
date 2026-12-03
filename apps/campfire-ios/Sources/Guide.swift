@@ -13,6 +13,7 @@ struct GuideList: Codable, Identifiable {
     let id: String
     let section: String
     let label: String
+    var group: String?        // services only: Emergencies and health, RV needs, Supplies or Eat and meet
     var cards: [GuideCard]
 }
 
@@ -248,8 +249,8 @@ struct GuideView: View {
                         }
                     }
                 }
-                ForEach(lists) { list in
-                    Section(list.label) {
+                ForEach(Array(lists.enumerated()), id: \.element.id) { i, list in
+                    Section {
                         ForEach(list.cards, id: \.self) { card in
                             DisclosureGroup {
                                 Text(CampWords.linked(card.text)).font(.subheadline).textSelection(.enabled)
@@ -257,6 +258,14 @@ struct GuideView: View {
                             } label: {
                                 Text(card.title).font(.subheadline.weight(.semibold))
                             }
+                        }
+                    } header: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            // A group name over the first list of each services group.
+                            if let g = list.group, i == 0 || lists[i - 1].group != g {
+                                Text(g).font(.headline).foregroundColor(Theme.primary).textCase(nil).padding(.top, 8)
+                            }
+                            Text(list.label)
                         }
                     }
                 }
