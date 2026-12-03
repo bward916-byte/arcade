@@ -5195,7 +5195,7 @@ final class Renderer {
         var top = GY
         for i in 0..<n { top = min(top, pts[i * 2 + 1]) }
         let hz = Col.mix(col, Col(0xe8d8c8), 0.6)
-        c.polyShade(pts, top, GY + 1, [(0, Col(0xfff0d8, 0.10 * (1 - dark))), (0.45, hz.alpha(0.0)), (1, hz.alpha(0.42 * (1 - dark * 0.5)))])
+        c.polyShade(pts, top, GY + 1, [(0, Col(0xfff0d8, 0.12 * (1 - dark))), (0.2, hz.alpha(0.08 * (1 - dark * 0.5))), (1, hz.alpha(0.6 * (1 - dark * 0.5)))])
         if dark < 0.7 {
             for i in 0..<(n - 1) {
                 let ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[i * 2 + 2], by = pts[i * 2 + 3]
@@ -7524,6 +7524,38 @@ final class Renderer {
         road(TOWN_MAIN, 26, Col(0x606064)); road(TOWN_CENTRAL, 20, Col(0x606064))
         road(TOWN_MAIN, 1.2, Col(0xf2c14e, 0.9))
         c.roundCaps(false)
+        // traffic: trucks and RVs on the interstate both ways, and a few cars on Main
+        func along(_ pts: [(Double, Double)], _ f: Double) -> (Double, Double) {
+            var tot = 0.0
+            for i in 1..<pts.count { tot += hypot(pts[i].0 - pts[i - 1].0, pts[i].1 - pts[i - 1].1) }
+            var want = f * tot
+            for i in 1..<pts.count {
+                let seg = hypot(pts[i].0 - pts[i - 1].0, pts[i].1 - pts[i - 1].1)
+                if want <= seg && seg > 0 { let t = want / seg; return (pts[i - 1].0 + (pts[i].0 - pts[i - 1].0) * t, pts[i - 1].1 + (pts[i].1 - pts[i - 1].1) * t) }
+                want -= seg
+            }
+            return pts[pts.count - 1]
+        }
+        for q in 0..<16 {
+            let dq = Double(q)
+            let east = q % 2 == 0
+            var f = (NOW * 0.006 * (0.8 + hashN(dq + 9400) * 0.4) + hashN(dq + 9410)).truncatingRemainder(dividingBy: 1)
+            if !east { f = 1 - f }
+            let p = along(TOWN_I10, f), p2 = along(TOWN_I10, min(1, f + 0.002))
+            let ang = atan2(p2.1 - p.1, p2.0 - p.0)
+            let off = (east ? 18.0 : -18.0) * sc
+            c.save(); c.translate(SX(p.0) - sin(ang) * off, SY(p.1) + cos(ang) * off); c.rotate(ang)
+            let truck = hashN(dq + 9420) < 0.5
+            c.RR(truck ? -4.5 : -2.4, -1.2, truck ? 9 : 4.8, 2.4, 0.6, truck ? Col(0xf4f4f0) : carTint(dq + 9430))
+            c.restore()
+        }
+        for q in 0..<6 {
+            let dq = Double(q)
+            var f = (NOW * 0.01 * (0.8 + hashN(dq + 9440) * 0.4) + hashN(dq + 9450)).truncatingRemainder(dividingBy: 1)
+            if q % 2 == 1 { f = 1 - f }
+            let p = along(TOWN_MAIN, f)
+            c.RR(SX(p.0) - 2, SY(p.1) - 1.1, 4, 2.2, 0.6, carTint(dq + 9460))
+        }
         // the lots
         let vx0 = cxm - viewM * 0.6, vx1 = cxm + viewM * 0.6, vy0 = cym - H / sc * 0.6, vy1 = cym + H / sc * 0.6
         let named = Set(TOWN_ANCHORS.values.map { $0.0 })
@@ -7535,6 +7567,30 @@ final class Renderer {
             let big = (bx.2 - bx.0) * (bx.3 - bx.1) > 60000
             c.poly(named.contains(i) ? Col(0xf2e6c8) : (big ? Col(0xd8c49c) : Col(0xe6dabe)), pts)
             for j in 0..<poly.count { let a = poly[j], b2 = poly[(j + 1) % poly.count]; c.seg(SX(a.0), SY(a.1), SX(b2.0), SY(b2.1), 0.35, Col(0x9a8a70)) }
+            // what sits on the lot, seen from above: a roof with its shadow, or rows of RVs in the big parks
+            let fi = Double(i)
+            let cx2 = SX((bx.0 + bx.2) / 2), cy2 = SY((bx.1 + bx.3) / 2)
+            let lw = (bx.2 - bx.0) * sc, lh = (bx.3 - bx.1) * sc
+            if big {
+                if hashN(fi + 9300) < 0.55 {
+                    let cols = max(2, min(7, Int(lw / 7))), rows = max(1, min(5, Int(lh / 10)))
+                    for rr in 0..<rows { for cc in 0..<cols {
+                        if hashN(fi * 7 + Double(rr * 9 + cc) + 9310) < 0.25 { continue }
+                        let rx = cx2 - lw * 0.32 + (Double(cc) + 0.5) * lw * 0.64 / Double(cols), ry = cy2 - lh * 0.3 + (Double(rr) + 0.5) * lh * 0.6 / Double(rows)
+                        c.R(rx - 1.1 + 0.5, ry - 2.6 + 0.6, 2.2, 5.2, Col(0x5a4a3a, 0.3))
+                        c.RR(rx - 1.1, ry - 2.6, 2.2, 5.2, 0.6, [Col(0xf6f4f0), Col(0xe8e2d4), Col(0xdcd6ca), Col(0xc8d0d8)][Int(hashN(fi + Double(cc) + 9320) * 4) % 4])
+                    } }
+                } else if hashN(fi + 9330) < 0.5 {
+                    for q in 0..<4 { let d2 = fi * 5 + Double(q); c.circ(cx2 + (hashN(d2 + 9340) - 0.5) * lw * 0.6, cy2 + (hashN(d2 + 9350) - 0.5) * lh * 0.6, 1.4, Col(0x6a7a4a, 0.7)) }
+                }
+            } else if hashN(fi + 9360) < 0.72 && lw > 4 && lh > 4 {
+                let rw2 = min(lw * 0.55, 14), rh2 = min(lh * 0.5, 10)
+                let roof = [Col(0xe8e8e4), Col(0xb8bcc0), Col(0xc89a6a), Col(0x9a5a3a), Col(0xd8ccb0)][Int(hashN(fi + 9370) * 5) % 5]
+                c.R(cx2 - rw2 / 2 + 1, cy2 - rh2 / 2 + 1.2, rw2, rh2, Col(0x3a2a1a, 0.28))
+                c.R(cx2 - rw2 / 2, cy2 - rh2 / 2, rw2, rh2, roof)
+                c.R(cx2 - rw2 / 2, cy2 - 0.25, rw2, 0.5, roof.shade(0.82))
+                if hashN(fi + 9380) < 0.35 { c.circ(cx2 + rw2 / 2 + 2, cy2 - rh2 / 2, 1.6, Col(0x4a6a3a, 0.8)); c.circ(cx2 + rw2 / 2 + 2.6, cy2 - rh2 / 2 + 0.8, 1.6, Col(0x2a1a10, 0.15)) }
+            }
         }
         // the places in the game: on their own lot where it's known, otherwise beside the road where they fall
         let spots = AREAS[Area.main.rawValue].spots
@@ -9953,14 +10009,14 @@ final class Renderer {
         let bw = 112.0
         let bx = l + uw - bw
         // you, by the fire next to the rig you picked
-        let px0 = l + 148, px1 = bx - 10
-        if px1 - px0 > 120 {
-            let mx = (px0 + px1) / 2, gy0 = 166.0
-            c.ell(mx, gy0 + 1, (px1 - px0) / 2, 4, Col(0x2a1a10, 0.8))
-            let fx = mx + 26
-            c.glow(fx, gy0 - 6, 46, Col(0xffb050, 0.28 + 0.06 * sin(NOW * 9)), Col(0xffb050, 0))
-            rig(START_RIGS[g.pickRig], mx - 40, gy0, 0, 1, 0.62)
-            person(mx + 8, gy0, g.look, 1, 0, false)
+        let px0 = l + 146, px1 = bx - 6
+        if px1 - px0 > 60 {
+            let gy0 = 166.0, sw = min(1.0, (px1 - px0) / 110)
+            c.ell((px0 + px1) / 2, gy0 + 1, (px1 - px0) / 2, 3.4, Col(0x2a1a10, 0.8))
+            let fx = px1 - 8
+            c.glow(fx, gy0 - 6, 40, Col(0xffb050, 0.3 + 0.06 * sin(NOW * 9)), Col(0xffb050, 0))
+            rig(START_RIGS[g.pickRig], px0 + 30 * sw, gy0, 0, 1, 0.42 * sw)
+            person(fx - 14, gy0, g.look, -1, 0, false)
             fire(fx, gy0)
         }
         c.glow(bx + bw / 2, 153, 70, GOLD.alpha(0.18), GOLD.alpha(0))
