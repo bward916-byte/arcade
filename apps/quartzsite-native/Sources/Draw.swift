@@ -6919,8 +6919,8 @@ final class Renderer {
         c.restore()
         // the dark: the lantern only reaches so far, and it closes in the deeper you go
         let psx = (pu - cx0) * S + shake, psy = (pv - 12 - cy0) * S
-        let deep = clampD((max(0, pu) + max(0, pv) * 2.2) / 260, 0, 1)
-        c.lamp(psx, psy, 26 + 20 * (1 - deep), 150 + 60 * (1 - deep), Col(0x000000, 0.5 + 0.42 * deep), W, H)
+        let deep = clampD((max(0, pu) + max(0, pv) * 2.2) / 420, 0, 1)
+        c.lamp(psx, psy, 30 + 24 * (1 - deep), 170 + 60 * (1 - deep), Col(0x000000, 0.42 + 0.44 * deep), W, H)
         // what you can read: how deep you are, what you found, and the way out
         c.RR(g.safeL + 8, 6, 160, 20, 10, Col(0x000000, 0.6))
         g.text("GOLD EYE MINE  ·  \(pv < 2 ? "\(Int(max(0, pu) * 0.5)) ft in" : "\(Int(pv * 0.6)) ft down")", g.safeL + 16, 16, 5, GOLD, align: 1, bold: true)
