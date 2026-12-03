@@ -57,9 +57,26 @@ extension Game {
             c.alpha(1 - L)
             c.drawImage(n[row][f], -fw / 2, top, fw, fh)
             c.alpha(1)
+            // under a street lamp the warm light finds the figure again
+            let lit = lampLight(wx) * (1 - L)
+            if lit > 0.02 {
+                c.alpha(lit * 0.75)
+                c.drawImage(d[row][f], -fw / 2, top, fw, fh)
+                c.alpha(1)
+            }
         }
         c.restore()
         return true
+    }
+
+    /// How strongly the nearest street lamp lights a spot (0 to 1).
+    func lampLight(_ wx: Double) -> Double {
+        var best = 0.0
+        for lx in [915.0, 1148, 1345, 1622, 2400, 2905, 3210] {
+            let d = abs(wx - lx)
+            if d < 60 { best = max(best, 1 - d / 60) }
+        }
+        return best
     }
 
     /// The player: dock boy, then sailor, then captain.
