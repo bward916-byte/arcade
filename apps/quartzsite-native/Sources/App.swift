@@ -91,7 +91,6 @@ final class GameViewController: UIViewController {
     private var gasTouches = Set<UITouch>()
     private var holdTouch: UITouch?
     private var mineTouches: [UITouch: Int] = [:]
-    private var padTouches: [UITouch: Int] = [:]
     private let tapLight = UIImpactFeedbackGenerator(style: .light)
     private let tapDone = UINotificationFeedbackGenerator()
     private let saveKey = "quartzsite.native.save5"
@@ -311,16 +310,10 @@ final class GameViewController: UIViewController {
         let dx = max(-1, min(1, (p.x - centre) / (26 * k)))
         game.input.stick = Double(dx)
     }
-    private func syncPad() {
-        let v = Set(padTouches.values)
-        game.input.stick = (v.contains(2) ? 1 : 0) - (v.contains(1) ? 1 : 0)
-        game.input.hold = v.contains(6)
-    }
     private func clearTouches() {
         stickTouch = nil; holdTouch = nil
         game.input.stick = 0; game.input.hold = false
         mineTouches.removeAll(); game.mineHeld = []
-        padTouches.removeAll()
         gasTouches.removeAll(); game.input.gas = false
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -341,14 +334,6 @@ final class GameViewController: UIViewController {
                 game.tap(gx, gy)
                 continue
             }
-            // the gamepad: hold an arrow to walk or drive, tap JUMP, hold HOLD to do things
-            let pb = game.padButton(gx, gy)
-            if pb != 0 {
-                padTouches[t] = pb
-                if pb == 3 { game.jumpQ = true }
-                syncPad()
-                continue
-            }
             // a tap on your glowing rig climbs in or out
             var onRig = false
             for h in game.hits where h.id >= 50 && gx >= h.x && gx <= h.x + h.w && gy >= h.y && gy <= h.y + h.h { onRig = true }
@@ -357,7 +342,11 @@ final class GameViewController: UIViewController {
                 continue
             }
             // the HOLD button does things; a touch anywhere else is where you want to go
-            if stickTouch == nil {
+            let hbx = game.W - game.safeR - 34, hby = game.H - 24
+            let onHold = (gx - hbx) * (gx - hbx) + (gy - hby) * (gy - hby) < 20 * 20
+            if onHold {
+                if holdTouch == nil { holdTouch = t; game.input.hold = true }
+            } else if stickTouch == nil {
                 stickTouch = t
                 game.pointTo(gx)
             }
@@ -366,14 +355,6 @@ final class GameViewController: UIViewController {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 1); return }
         for t in touches where t === stickTouch { game.pointTo(Double(t.location(in: view).x / k)) }
-        if padTouches.keys.contains(where: { touches.contains($0) }) {
-            for t in touches where padTouches[t] == 1 || padTouches[t] == 2 {
-                let p = t.location(in: view)
-                let b = game.padButton(Double(p.x / k), Double(p.y / k))
-                if b == 1 || b == 2 { padTouches[t] = b }
-            }
-            syncPad()
-        }
         if game.mineOpen {
             for t in touches where mineTouches[t] != nil && mineTouches[t] != 3 {
                 let p = t.location(in: view)
@@ -386,10 +367,9 @@ final class GameViewController: UIViewController {
     private func lift(_ touches: Set<UITouch>) {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 2) }
         for t in touches {
-            if t === stickTouch { stickTouch = nil; syncPad() }
+            if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
             if mineTouches.removeValue(forKey: t) != nil { game.mineHeld = Set(mineTouches.values) }
-            if padTouches.removeValue(forKey: t) != nil { syncPad() }
             if gasTouches.remove(t) != nil { game.input.gas = !gasTouches.isEmpty }
         }
     }

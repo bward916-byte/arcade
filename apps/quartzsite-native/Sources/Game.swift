@@ -609,16 +609,6 @@ final class Game {
     /// Where you last pointed: you walk, ride or drive there on your own.
     var moveTarget: Double? = nil
     var wantRide = false
-    /// The gamepad, same as in the mine: 1 left, 2 right, 3 jump, 6 hold, 0 none.
-    func padButton(_ x: Double, _ y: Double) -> Int {
-        func near(_ cx: Double, _ cy: Double, _ r: Double) -> Bool { return (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r }
-        if near(safeL + 30, H - 28, 24) { return 1 }
-        if near(safeL + 80, H - 28, 24) { return 2 }
-        if near(W - safeR - 32, H - 28, 24) { return 3 }
-        if near(W - safeR - 84, H - 30, 22) { return 6 }
-        return 0
-    }
-    var hopY = 0.0, hopV = 0.0, jumpQ = false
     func pointTo(_ gx: Double) { moveTarget = clampD(cam + gx / ZOOM, 30, WORLD - 30) }
     var rigX = 1150.0
     var rigFace = 1.0
@@ -3146,10 +3136,6 @@ final class Game {
             else if wheels { s = clampD(d / 46, -1, 1); if abs(s) < 0.3 { s = d > 0 ? 0.3 : -0.3 } }
             else { s = d > 0 ? 1 : -1 }
         }
-        // a hop on foot or on a ride
-        if jumpQ && hopY <= 0 && !inRig && !overlay { hopV = onToy ? 120 : 150; events.append(15) }
-        jumpQ = false
-        if hopY > 0 || hopV > 0 { hopV -= 520 * dt; hopY = max(0, hopY + hopV * dt); if hopY == 0 { hopV = 0 } }
         if inRig {
             let top = RIGS[rig.rawValue].speed
             vx += (s * top - vx) * min(1, dt * 2.2)
