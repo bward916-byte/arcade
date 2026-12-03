@@ -190,6 +190,23 @@ extension Game {
             let half = (5 + fi * 3.4) * camS * (0.55 + 0.45 * sin(T * 2.1 + fi * 1.7))
             c.R(lx - half + sin(T * 0.9 + fi * 0.8) * 5, yy, half * 2, 1.3, road.alpha((day ? 0.3 : 0.18) * (1 - fi / 18)))
         }
+        // haze where the sea meets the sky, and the sky mirrored just below it
+        c.vfill(0, y0 - 14, W, 16, [(0, Col.mix(dn(0x1a2238, 0xcfe2ec, L), Col(0xf2b070), exp(-pow((L - 0.3) / 0.2, 2))).alpha(0)), (1, Col.mix(dn(0x1a2238, 0xcfe2ec, L), Col(0xf2b070), exp(-pow((L - 0.3) / 0.2, 2))).alpha(0.45))])
+        c.vfill(0, y0, W, 22 * camS, [(0, dn(0x2a3a58, 0xa8cfdc, L).alpha(0.4)), (1, dn(0x2a3a58, 0xa8cfdc, L).alpha(0))])
+        // glints dancing on the water, thickest in the road of light
+        for i in 0..<60 {
+            let fi = Double(i)
+            let tw = sin(T * (2.5 + hashN(fi) * 3) + fi * 2.3)
+            if tw < 0.55 { continue }
+            let depth = hashN(fi + 11)
+            let yy = y0 + 3 + depth * depth * 70 * camS
+            let near = hashN(fi + 4) < 0.6
+            let xx = near ? lx + (hashN(fi + 7) - 0.5) * (30 + depth * 120) * camS : hashN(fi + 9) * W
+            let a = (tw - 0.55) / 0.45 * (near ? 0.85 : 0.35) * (day ? (0.3 + 0.7 * L) : 0.45)
+            let len = (1.5 + depth * 3.5) * camS
+            c.R(xx - len, yy, len * 2, 1, road.alpha(a))
+            if near && tw > 0.93 { c.R(xx - 0.5, yy - len * 0.6, 1, len * 1.2 + 1, road.alpha(a * 0.7)) }
+        }
         // crests rolling in
         for i in 0..<34 {
             let fi = Double(i)
@@ -304,6 +321,25 @@ extension Game {
                 }
             }
         }
+        // dappled light just under the surface
+        for i in 0..<26 {
+            let fi = Double(i)
+            let wx = wx0 + hashN(fi + 31) * (right - wx0)
+            let d = 6 + hashN(fi + 37) * 30
+            let a = (0.5 + 0.5 * sin(T * 1.4 + fi * 2.1)) * 0.12 * (0.3 + 0.7 * L)
+            c.ell(sx(wx + sin(T * 0.7 + fi) * 6), sy(wave(wx) + d), (5 + hashN(fi) * 7) * camS, 1.2 * camS, Col(0xbff0f0, a))
+        }
+        // a wash that runs up the sand and slides back
+        let run = 0.5 + 0.5 * sin(T * 0.9)
+        let wash = shore + run * 14
+        c.pathFill(Col(0xd8f0f0, 0.22 * (1 - run * 0.5))) { p in
+            p.move(to: CGPoint(x: self.sx(shore - 6), y: self.sy(self.wave(shore - 6))))
+            p.addQuadCurve(to: CGPoint(x: self.sx(wash), y: self.sy(self.groundLand(wash)) + 1), control: CGPoint(x: self.sx((shore + wash) / 2), y: self.sy(self.groundLand((shore + wash) / 2)) - 2))
+            p.addLine(to: CGPoint(x: self.sx(wash), y: self.sy(self.groundLand(wash)) + 3))
+            p.addLine(to: CGPoint(x: self.sx(shore - 6), y: self.sy(self.wave(shore - 6)) + 3))
+            p.closeSubpath()
+        }
+        c.curve(sx(shore - 4), sy(wave(shore - 4)), sx((shore + wash) / 2), sy(groundLand((shore + wash) / 2)) - 1.5, sx(wash), sy(groundLand(wash)), 1.4, Col(0xffffff, 0.55 * (1 - run * 0.6)))
         // foam where the water meets the sand
         let fx = sx(shore), fy = sy(wave(shore))
         for i in 0..<5 {
