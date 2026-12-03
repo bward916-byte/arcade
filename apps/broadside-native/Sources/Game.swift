@@ -58,6 +58,10 @@ final class Game {
     var raidT = -1.0
     var raidDone = false
     var raidFlash = 0.0
+    var raidWarned = false
+    var raidsSeen = 0
+    // raid timing: boats sail in, the fight, then they pull away
+    let RAID_LAND = 10.0, RAID_END = 24.0, RAID_GONE = 30.0
     var heroOn = true
     var slowWalk = false
     var born: [Int: Double] = [:]
@@ -358,13 +362,18 @@ final class Game {
             if let g = goodsOf[id] { goods[g] = min(12 * L, (goods[g] ?? 0) + L * days) }
         }
     }
+    /// Standing on the pier when they land puts you in the fight.
+    func youDef() -> Int { return px < 20 ? 2 : 0 }
     func resolveRaid() {
-        let str = threat(), def = defence()
+        raidsSeen += 1
+        let str = threat(), def = defence() + youDef()
         if def >= str {
             let g = 8 + str * 3
             coins += g
             say("Raiders beaten off — defence " + String(def) + " against " + String(str) + ". " + String(g) + " coins taken from their boats.")
+            logT = 11
             setBanner("RAIDERS BEATEN OFF")
+            bannerT = 5
             snd?.good()
         } else {
             let lost = Int(Double(coins) * 0.3)
@@ -375,8 +384,10 @@ final class Game {
                 dmg.insert(id); done.remove(id); paid[id] = 0; pile[id] = 0
                 burnt = " A building burns."
             }
-            say("Raided — defence " + String(def) + " against " + String(str) + ". " + String(lost) + " coins stolen." + burnt)
+            say("Raided — defence " + String(def) + " against " + String(str) + ". " + String(lost) + " coins stolen." + burnt + " Build defences before the next one: the HUD shows how many days.")
+            logT = 11
             setBanner("THE ISLAND IS RAIDED")
+            bannerT = 5
             buzz?(true)
             snd?.bad()
         }
@@ -463,8 +474,14 @@ final class Game {
 
         // raids come at night
         if raidT >= 0 {
+            let was = raidT
             raidT += dt
-            if chance(dt * 2.5) {
+            if was < RAID_LAND && raidT >= RAID_LAND {
+                say(px < 20 ? "They're ashore! You stand on the pier with your crew." : "They're ashore at the pier! Get there to fight with your crew.")
+                shake = max(shake, 4)
+                snd?.bad()
+            }
+            if raidT >= RAID_LAND && !raidDone && chance(dt * 2.5) {
                 raidFlash = 0.14
                 shake = max(shake, 2)
                 snd?.cannon()
@@ -475,11 +492,16 @@ final class Game {
                 }
                 if wet { snd?.splash() } else { snd?.thud() }
             }
-            if !raidDone && raidT > 5 { raidDone = true; resolveRaid() }
-            if raidT > 8 { raidT = -1 }
+            if !raidDone && raidT > RAID_END { raidDone = true; resolveRaid() }
+            if raidT > RAID_GONE { raidT = -1; raidWarned = false }
         } else if raidIn <= 0 && light < 0.12 {
             raidT = 0; raidDone = false
-            say("RAID! Black sails off the pier — guns flash in the dark.")
+            say(raidsSeen < 3 ? "RAID! Boats rowing in from the west, toward the pier. Follow the arrow and stand on the pier: you count for 2 defence." : "RAID! Boats coming for the pier.")
+            setBanner("RAIDERS!")
+            snd?.bad()
+        } else if raidIn <= 0 && light < 0.42 && !raidWarned {
+            raidWarned = true
+            say(raidsSeen < 3 ? "Black sails at dusk. They land at the pier after dark. Defence comes from crew, powder, the lighthouse, watchtower, battery and wall." : "Black sails at dusk. They land at the pier after dark.")
         }
 
         // fishing: the wait, the fight, the catch
@@ -737,7 +759,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -751,6 +773,7 @@ final class Game {
         tod = d["tod"] as? Double ?? 0.3
         crates = d["crates"] as? Int ?? 5
         raidIn = d["raidIn"] as? Int ?? 5
+        raidsSeen = d["raidsSeen"] as? Int ?? 0
         tales = d["tales"] as? Int ?? 0
         hauled = d["hauled"] as? Bool ?? false
         dog = d["dog"] as? Bool ?? false
@@ -797,7 +820,9 @@ final class Game {
         case "hut3": all(3); px = 505; tod = 0.4
         case "ship": all(2); px = -200; tod = 0.44
         case "night": all(2); px = 1210; tod = 0.9
-        case "raid": all(1); px = -120; tod = 0.752; raidIn = 0; pile = [:]
+        case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
+        case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
+        case "warn": px = 600; tod = 0.75; raidIn = 0
         case "burnt": all(1); px = 2790; tod = 0.4; dmg.insert("mill"); done.remove("mill"); pile = [:]
         default: px = -150
         }

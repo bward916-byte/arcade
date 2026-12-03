@@ -729,6 +729,52 @@ extension Game {
         if !line.isEmpty { c.text(line, cx + 12, cy + 36, 12, CREAM.alpha(0.92), -1) }
     }
 
+    /// During a raid (and the dusk before it): where they are, and how the fight stands.
+    func drawRaidGuide(_ c: Canvas) {
+        let warn = !raiding && raidIn <= 0 && raidWarned
+        if !raiding && !warn { return }
+        if raiding && raidDone { return }
+        let pulse = 0.6 + 0.4 * sin(T * 6)
+        let red = Col(0xff6a4a)
+        // the pier end: off screen means an arrow at the left edge
+        let tx2 = sx(-200)
+        if tx2 < 40 {
+            let ay = H * 0.46
+            let ax = safeL + 14
+            c.RR(ax - 4, ay - 26, 150, 52, 26, Col(0x2a0806, 0.72))
+            c.RRStroke(ax - 4, ay - 26, 150, 52, 26, 1.5, red.alpha(pulse))
+            c.poly(red.alpha(pulse), [ax + 2, ay, ax + 24, ay - 16, ax + 24, ay + 16])
+            c.text("RAIDERS", ax + 34, ay - 3, 14, Col(0xffd0c0), -1, FONTB)
+            let paces = Int(max(0, px + 200) / 10)
+            c.text("Pier · " + String(paces) + " paces", ax + 34, ay + 14, 11.5, CREAM.alpha(0.9), -1)
+        } else if raiding {
+            // over the boats themselves
+            let bx = lerp(-1000, -262, smooth(clampD(raidT / RAID_LAND, 0, 1)))
+            let mx = clampD(sx(bx), 60, W - 60), my = sy(wave(bx)) - 60 * camS - sin(T * 6) * 5
+            c.poly(red.alpha(pulse), [mx - 10, my - 12, mx + 10, my - 12, mx, my])
+            c.textS("RAIDERS", mx, my - 18, 13, Col(0xffd0c0), 0, FONTB)
+        }
+        if !raiding { return }
+        // the fight card under the HUD
+        let def = defence(), you = youDef(), thr = threat()
+        let w = 300.0, h = raidsSeen < 3 ? 70.0 : 52.0
+        let x = W / 2 - w / 2, y = 58.0
+        c.RR(x, y, w, h, 12, Col(0x2a0806, 0.78))
+        c.RRStroke(x, y, w, h, 12, 1.5, red.alpha(0.7))
+        let landing = raidT < RAID_LAND
+        c.text(landing ? "RAIDERS ROWING IN" : "RAID: FIGHTING AT THE PIER", W / 2, y + 18, 13, Col(0xffd0c0), 0, FONTB)
+        let line = "Defence " + String(def) + (you > 0 ? " + you " + String(you) : "") + "   vs   Raiders " + String(thr)
+        let winning = def + you >= thr
+        c.text(line, W / 2, y + 36, 12.5, winning ? Col(0xb8f0a0) : Col(0xffb0a0), 0, FONTB)
+        if raidsSeen < 3 {
+            c.text(you > 0 ? "Hold the pier until they give up" : "Stand on the pier for +2 defence", W / 2, y + 52, 11.5, CREAM.alpha(0.85), 0)
+        }
+        // time left until it is decided
+        let f = clampD(raidT / RAID_END, 0, 1)
+        c.R(x + 14, y + h - 8, w - 28, 3, Col(0x000000, 0.4))
+        c.R(x + 14, y + h - 8, (w - 28) * f, 3, red)
+    }
+
     /// The walking pad: drag left or right, further to run.
     func drawPad(_ c: Canvas) {
         let x = padCX, y = padCY
@@ -872,7 +918,7 @@ extension Game {
             for ln in lines { widest = max(widest, textW(ln, 14)) }
             let w = widest + 36
             let h = Double(lines.count) * 18 + 12
-            let y0 = 60.0
+            let y0 = raiding && !raidDone ? 140.0 : 60.0
             c.RR(W / 2 - w / 2, y0, w, h, min(15, h / 2), Col(0x050c14, 0.66 * a))
             c.RRStroke(W / 2 - w / 2, y0, w, h, min(15, h / 2), 1, GOLD2.alpha(0.45 * a))
             for (i, ln) in lines.enumerated() {
@@ -1066,11 +1112,11 @@ extension Game {
     func drawRaidBoats(_ c: Canvas, _ L: Double) {
         if !raiding { return }
         let k = camS
-        let u = clampD(raidT / 5, 0, 1)
-        let back = clampD((raidT - 5.4) / 2.6, 0, 1)
+        let u = clampD(raidT / RAID_LAND, 0, 1)
+        let back = clampD((raidT - RAID_END - 0.4) / (RAID_GONE - RAID_END), 0, 1)
         for i in 0..<3 {
             let fi = Double(i)
-            let wx = lerp(-600 + fi * 26, -262 - fi * 34, smooth(u)) - back * (220 + fi * 30)
+            let wx = lerp(-1000 + fi * 40, -262 - fi * 34, smooth(u)) - back * (420 + fi * 30)
             if !vis(wx, 60) { continue }
             c.save()
             c.translate(sx(wx), sy(wave(wx)) + 1)
@@ -1095,7 +1141,7 @@ extension Game {
             c.restore()
         }
         // a red wash over everything while the guns are speaking
-        let heat = (raidDone ? max(0, 1 - (raidT - 5) / 3) : min(1, raidT / 1.5)) * (0.07 + 0.04 * sin(T * 9))
+        let heat = (raidDone ? max(0, 1 - (raidT - RAID_END) / 3) : clampD((raidT - RAID_LAND) / 1.5, 0, 1)) * (0.07 + 0.04 * sin(T * 9))
         c.R(-10, -10, W + 20, H + 20, Col(0xff5020, heat))
     }
 
