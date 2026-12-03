@@ -5643,6 +5643,18 @@ final class Renderer {
         if pick < 0.3 { camper(0, sx, GY + 0.5, dir, n, 0.56) }
         else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 17) % 17, sx, GY + 0.5, dir, n, 0.5) }
         else { rigPaintSeed = n; rig(kind, sx, GY + 0.5, panels, dir, 0.5); rigPaintSeed = -1 }
+        // after dark the camps light up window by window: warm lamps in most, the blue flicker of a TV in some
+        if dark > 0.5 {
+            let lit = hashN(n + 7720)
+            if lit < 0.7 {
+                let tv = lit < 0.25
+                let f = tv ? 0.55 + 0.45 * abs(sin(NOW * 7.3 + n) * sin(NOW * 3.1 + n * 2)) : 1
+                let col = tv ? Col(0x8ab8ff) : Col(0xffd890)
+                let wx = sx + (hashN(n + 7730) - 0.5) * 16, wy = GY - 13 - hashN(n + 7740) * 3
+                c.R(wx - 3, wy - 1.6, 6, 3.2, col.alpha(0.85 * f))
+                c.glow(wx, wy, 14, col.alpha(0.22 * f), col.alpha(0))
+            }
+        }
     }
 
     /// A dead saguaro: the grey woody ribs left standing in a bundle, some fallen at its foot.
