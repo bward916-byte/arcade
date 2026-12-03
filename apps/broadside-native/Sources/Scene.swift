@@ -23,6 +23,7 @@ extension Game {
         drawPier(c, L)
         drawMeadow(c, L)
         drawPrints(c, L)
+        drawCrabs(c, L)
         drawCloudShadows(c, L)
         drawScenery(c, L)
         drawBuildings(c, L)
@@ -462,6 +463,38 @@ extension Game {
             let X = sx(x) + f * 1.5 * k, Y = sy(groundLand(x)) + (foot == 0 ? 1.2 : 2.4) * k
             c.ell(X, Y, 2.2 * k, 0.7 * k, Col(0x5a4220, a))
             c.ell(X + f * 2.2 * k, Y, 0.9 * k, 0.5 * k, Col(0x5a4220, a * 0.8))
+        }
+    }
+
+    /// Crabs on the beach: scuttle, stop, scuttle, and bolt for a hole when you come close.
+    func drawCrabs(_ c: Canvas, _ L: Double) {
+        if L < 0.15 { return }
+        let k = camS
+        for i in 0..<4 {
+            let fi = Double(i)
+            let home = 60 + fi * 120
+            // jerky sideways runs with pauses between them
+            let ph = T * 0.5 + fi * 1.9
+            let run = floor(ph) + smooth(min(1, (ph - floor(ph)) * 3))
+            var x = home + sin(run * 1.3 + fi) * 30
+            let near = abs(px - x) < 45
+            if near { x += sgn(x - px) * 20 }
+            if !vis(x, 10) { continue }
+            let X = sx(x), Y = sy(groundLand(x))
+            let leg = sin(T * 30) * (near || (ph - floor(ph)) < 0.33 ? 1 : 0)
+            let body = Col.mix(Col(0x2a1410), Col(0xd0562e), L)
+            c.ell(X, Y + 0.5 * k, 4 * k, 0.8 * k, Col(0x000000, 0.18))
+            for l in 0..<3 {
+                let fl = Double(l) - 1
+                c.seg(X - 2 * k, Y - 1.4 * k + fl * 0.4 * k, X - 4.5 * k, Y + leg * 0.6 * k * (l % 2 == 0 ? 1 : -1), 0.6 * k, body.shade(0.8))
+                c.seg(X + 2 * k, Y - 1.4 * k + fl * 0.4 * k, X + 4.5 * k, Y - leg * 0.6 * k * (l % 2 == 0 ? 1 : -1), 0.6 * k, body.shade(0.8))
+            }
+            c.ell(X, Y - 2 * k, 3.2 * k, 1.9 * k, body)
+            c.circ(X - 3.6 * k, Y - 3.4 * k, 1.1 * k, body)
+            c.circ(X + 3.6 * k, Y - 3.4 * k, 1.1 * k, body)
+            c.circ(X - 1 * k, Y - 4.2 * k, 0.45 * k, Col(0x101010))
+            c.circ(X + 1 * k, Y - 4.2 * k, 0.45 * k, Col(0x101010))
+            c.ell(X - 0.8 * k, Y - 2.6 * k, 1.4 * k, 0.5 * k, Col(0xffffff, 0.2 * L))
         }
     }
 
