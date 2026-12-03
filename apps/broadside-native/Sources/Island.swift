@@ -126,6 +126,13 @@ extension Game {
 
     func drawAnchoredShip(_ c: Canvas, _ wx: Double, _ sc: Double, _ masts: Int, _ hull: Col, _ sail: Col, _ flag: Col, _ L: Double, _ full: Bool = false) {
         let tilt = cos(wx * 0.02 + T * 1.2) * 0.025
+        // the hull's dark double in the water, broken by the swell
+        let rk = camS * sc
+        for q in 0..<6 {
+            let fq = Double(q)
+            let wob = sin(T * 2 + fq * 1.3 + wx) * 3 * rk
+            c.R(sx(wx) - (84 - fq * 6) * rk + wob, sy(wave(wx)) + (14 + fq * 4) * rk, (172 - fq * 16) * rk, 2.2 * rk, Col(0x02080e, 0.16 * (1 - fq / 6)))
+        }
         c.save()
         c.translate(sx(wx), sy(wave(wx)))
         c.rotate(tilt)
@@ -149,6 +156,23 @@ extension Game {
             c.curve(-80 + Double(q) * 3, yy, 0, yy + 1.2, 70 - Double(q) * 4, yy - 2 - Double(q) * 0.6, 0.5, Col(0x000000, 0.22))
         }
         c.R(-84, -6, 172, 2.2, hl.shade(0.6))
+        // gun ports along the side, and copper below the waterline
+        for g in 0..<6 {
+            let gxp = -44 + Double(g) * 17
+            c.R(gxp, -12, 6, 5, Col(0x0a0604, 0.85))
+            c.R(gxp - 0.5, -12.6, 7, 0.9, Col.mix(Col(0x3a2a14), Col(0xc8a85a), L))
+        }
+        c.R(-72, 10, 134, 4, Col.mix(Col(0x10201a), Col(0x5a8a6a), L).alpha(0.7))
+        // anchor cable down into the sea, and foam where she meets the water
+        for q in 0..<8 {
+            let fq = Double(q)
+            c.circStroke(74 + fq * 3.4, 4 + fq * 4.2, 1.1, 0.6, Col(0x2a2a2a, 0.8))
+        }
+        for q in 0..<5 {
+            let fq = Double(q)
+            let fx = -76 + fq * 34 + sin(self.T * 1.6 + fq) * 4
+            c.ell(fx, 14.5, 12, 1.4, Col(0xe8f6fa, 0.4 + 0.2 * sin(self.T * 2 + fq)))
+        }
         c.curve(-84, -14, 0, -15.5, 90, -22, 1.2, Col.mix(Col(0x3a2a14), Col(0xc8a85a), L))
         // stern gallery with lit windows, and a lantern on the taffrail
         c.R(-83, -27, 28, 9, hl.shade(0.75))
