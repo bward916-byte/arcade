@@ -128,7 +128,7 @@ let AREAS: [AreaDef] = [
         Spot(kind: .fire, x: 1710, name: "NEIGHBORS' FIRE"),
         Spot(kind: .wash, x: 2150, name: "DRY WASH")
     ]),
-    AreaDef(name: "Main Street", sub: "Quartzsite, in season · west to east along Main", w: 7220, arrive: 180, lat: 33.667, lon: -114.214, spots: [
+    AreaDef(name: "Main Street", sub: "Quartzsite, in season · west to east along Main", w: 7510, arrive: 180, lat: 33.667, lon: -114.214, spots: [
         Spot(kind: .gemworld, x: 960, name: "GEM WORLD"),
         Spot(kind: .shop, x: 585, name: "QUARTZSITE OUTPOST", arg: 6),
         Spot(kind: .shop, x: 715, name: "DANIEL'S JERKY", arg: 8),
@@ -155,20 +155,22 @@ let AREAS: [AreaDef] = [
         Spot(kind: .laundry, x: 4300, name: "MAIN STREET LAUNDROMAT"),
         Spot(kind: .computer, x: 4450, name: "THE COMPUTER CORNER"),
         Spot(kind: .board, x: 4590, name: "COMMUNITY BOARD"),
+        Spot(kind: .shop, x: 5360, name: "ECHATE", arg: 12),
+        Spot(kind: .shop, x: 5650, name: "FAMILY DOLLAR-ISH", arg: 13),
         Spot(kind: .hall, x: 4730, name: "TOWN HALL"),
         Spot(kind: .landmark, x: 4880, name: "CELIA'S RAINBOW GARDENS", arg: 4),
         Spot(kind: .park, x: 5040, name: "TOWN PARK"),
         Spot(kind: .dogpark, x: 5210, name: "QUARTZSITE DOG PARK"),
-        Spot(kind: .shop, x: 5360, name: "COYOTE FRESH FOODS", arg: 4),
-        Spot(kind: .shop, x: 5500, name: "PATTIE'S RV PARK & PROPANE", arg: 5),
-        Spot(kind: .landmark, x: 5650, name: "READER'S OASIS", arg: 1),
-        Spot(kind: .house, x: 5840, name: "HOUSE FOR SALE"),
-        Spot(kind: .camel, x: 6010, name: "CAMEL SCULPTURE", arg: 2),
-        Spot(kind: .camel, x: 6140, name: "CAMEL SCULPTURE", arg: 3),
+        Spot(kind: .shop, x: 5510, name: "COYOTE FRESH FOODS", arg: 4),
+        Spot(kind: .shop, x: 5790, name: "PATTIE'S RV PARK & PROPANE", arg: 5),
+        Spot(kind: .landmark, x: 5940, name: "READER'S OASIS", arg: 1),
+        Spot(kind: .house, x: 6130, name: "HOUSE FOR SALE"),
+        Spot(kind: .camel, x: 6300, name: "CAMEL SCULPTURE", arg: 2),
+        Spot(kind: .camel, x: 6430, name: "CAMEL SCULPTURE", arg: 3),
         Spot(kind: .terribles, x: 360, name: "HORRIBLE'S"),
         Spot(kind: .carls, x: 120, name: "CARL'S SR."),
         Spot(kind: .solar, x: 2200, name: "SOLAR BILL"),
-        Spot(kind: .camelkiss, x: 6580, name: "CAMELPALOOZA")
+        Spot(kind: .camelkiss, x: 6870, name: "CAMELPALOOZA")
     ]),
     AreaDef(name: "Tyson Wells", sub: "The show grounds on Kuehn Street", w: 3600, arrive: 160, lat: 33.6625, lon: -114.2215, spots: [
         Spot(kind: .tools, x: 380, name: "K&B TOOLS"),
@@ -428,6 +430,7 @@ func niceName(_ s: String) -> String {
 }
 
 let PRAISE: [String: String] = [
+    "ECHATE": "Echate: authentic Mexican antojitos, made fresh right here on Main. Go hungry.",
     "GEM WORLD": "Gem World: aisles of rough, slabs and beads, wholesale and retail. A rockhound could lose a whole day in here.",
     "QUARTZSITE OUTPOST": "Quartzsite Outpost: surplus gear, RV odds and ends, and army trucks out front. Worth the browse.",
     "QUARTZSITE YACHT CLUB": "The Quartzsite Yacht Club: no water for a hundred miles, and the best sense of humor on Main.",
@@ -2031,6 +2034,7 @@ final class Game {
         if key == "bouse" { place(.bouse, 640); dayT = 0.35; clockFreeze = true }
         if key == "swansea" { place(.swansea, 1000); dayT = 0.4; clockFreeze = true }
         if key == "cranes" { place(.cibola, 700); dayT = 0.3; clockFreeze = true }
+        if key == "echate" { place(.main, 5360); dayT = 0.4; clockFreeze = true }
         if key == "pilot" { place(.main, 1380); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2122,12 +2126,12 @@ final class Game {
         if key == "mainwest" { place(.main, 2990); money = 400; day = 9; dayT = 0.35 }
         if key == "dbar" { place(.desertbar, 900); dayT = 0.4; clockFreeze = true }
         if key == "busy2" { place(.ltva, 2500); dayT = 0.4; clockFreeze = true }
-        if key == "parks" { place(.main, 7000); money = 400; day = 9; dayT = 0.4 }
+        if key == "parks" { place(.main, 7290); money = 400; day = 9; dayT = 0.4 }
         if key == "parks2" { place(.tyson, 3460); money = 400; day = 9; dayT = 0.4 }
         if key == "maineast" { place(.main, 4160); money = 400; day = 9; dayT = 0.4 }
         if key == "mainnight" { place(.main, 4120); money = 400; day = 9; dayT = 0.78; clockFreeze = true }
-        if key == "propane" { place(.main, 5500); money = 400; propane = 20; tanks = 30; dayT = 0.4; clockFreeze = true }
-        if key == "readers" { place(.main, 5540); money = 400; day = 9; dayT = 0.3 }
+        if key == "propane" { place(.main, 5790); money = 400; propane = 20; tanks = 30; dayT = 0.4; clockFreeze = true }
+        if key == "readers" { place(.main, 5830); money = 400; day = 9; dayT = 0.3 }
         if key == "gem" { place(.tyson, 1050); money = 300; day = 7; rockVals = [40] }
         if key == "rain" { place(.dome, 2060); rig = .classB; rigArea = .dome; rigX = 1500; weather = 3; dayT = 0.3 }
         if key == "windy" { px = 1500; weather = 1; dayT = 0.25 }
@@ -2182,7 +2186,7 @@ final class Game {
         if key == "deep" { place(.ltva, 1250); era = 3; dayT = 0.4; clockFreeze = true }
         if key == "deeprhino" { place(.palms, 1100); era = 3; dayT = 0.5; clockFreeze = true }
         if key == "deep2" { place(.main, 2420); era = 3; dayT = 0.5; clockFreeze = true }
-        if key == "camelkiss" { day = 14; place(.main, 6570); dayT = 0.4; clockFreeze = true; kissT = 99 }
+        if key == "camelkiss" { day = 14; place(.main, 6860); dayT = 0.4; clockFreeze = true; kissT = 99 }
         if key == "kb" { place(.tyson, 400); dayT = 0.4; clockFreeze = true }
         if key == "als" { place(.main, 2530); dayT = 0.5; clockFreeze = true; alsOpen = true }
         if key == "past" { place(.ltva, 1500); era = 1; dayT = 0.3; clockFreeze = true }
@@ -2218,7 +2222,7 @@ final class Game {
         if key == "computer" { place(.main, 4450); rig = .van }
         if key == "browse" { place(.tyson, 1050); money = 300; day = 7; openBrowse() }
         if key == "parade" { place(.main, 3840); day = 13; dayT = 0.3 }
-        if key == "home" { place(.main, 5760); money = 25000; day = 60; life = .rver; resident = true; dayT = 0.6 }
+        if key == "home" { place(.main, 6050); money = 25000; day = 60; life = .rver; resident = true; dayT = 0.6 }
         if key == "season" { day = SEASON_END + 1; resident = true; business = 2; cred = 40; money = 2840; followers = 1320; page = true; stats = [150, 0, 5, 214, 18, 31, 9, 3]; seasonCard = true }
         if key == "end" { age = 84; year = 24; cred = 210; money = 18000; house = true; finish() }
         if key == "rules" { phase = .title; rulesOpen = true }
@@ -2382,6 +2386,8 @@ final class Game {
             if sp.arg == 8 && !seen.contains(62) { return Offer(label: "A bag of fresh jerky for the road", cost: 9, earn: 0, dur: 1.2) }
             if sp.arg == 10 && !seen.contains(64) { return Offer(label: "Senior coffee and a booth by the window", cost: 2, earn: 0, dur: 1.6) }
             if sp.arg == 11 && !seen.contains(65) { return Offer(label: "Stock up: snacks, batteries, a tarp", cost: 8, earn: 0, dur: 1.2) }
+            if sp.arg == 12 && !seen.contains(66) { return Offer(label: "Antojitos at Echate", cost: 7, earn: 0, dur: 1.6) }
+            if sp.arg == 13 && !seen.contains(67) { return Offer(label: "Grab a few things", cost: 6, earn: 0, dur: 1.2) }
             if sp.arg == 9 && !seen.contains(63) { return Offer(label: "Coffee at Camel Camp", cost: 4, earn: 0, dur: 1.6) }
             return nil
         case .cleanup:
@@ -2497,7 +2503,7 @@ final class Game {
         case .pool: return "One swim a day. The water was perfect"
         case .laundry: return seen.contains(25) ? "Clean as a whistle" : "You're clean enough"
         case .tour: return on(EV_SKOOL) ? "One open house a day. Back tomorrow" : "Bus open houses during Skooliepalooza"
-        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills", "Military surplus and RV supplies. Look around all you like", "Diesel, showers and a hot meal for the long haul", "More than 25 kinds of jerky and a wall of hot sauce", "Coffee, a chair in the shade and good conversation", "Half the snowbirds in town are in here drinking senior coffee", "Snacks, batteries and a tarp. The general salutes you"][max(0, min(11, sp.arg))]
+        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills", "Military surplus and RV supplies. Look around all you like", "Diesel, showers and a hot meal for the long haul", "More than 25 kinds of jerky and a wall of hot sauce", "Coffee, a chair in the shade and good conversation", "Half the snowbirds in town are in here drinking senior coffee", "Snacks, batteries and a tarp. The general salutes you", "Antojitos, made fresh", "Paper towels, snacks and a phone charger. Close enough"][max(0, min(13, sp.arg))]
         case .board:
             if seen.contains(23) { return business > 0 ? "Your ad is up \(adDays) more days. New jobs tomorrow" : "New odd jobs go up every morning" }
             if business == 0 { return "Too worn out for work. Rest first" }
@@ -2677,6 +2683,10 @@ final class Game {
             hint("mcsnow", "In January the booths at McSnowbird's fill by six in the morning. Nobody is in a hurry.")
         case .shop where sp.arg == 11:
             seen.insert(65); health = min(100, health + 3); float("Supplies. Dismissed!", x, CREAM)
+        case .shop where sp.arg == 12:
+            seen.insert(66); health = min(100, health + 9); float("Fresh and so good", x, CREAM)
+        case .shop where sp.arg == 13:
+            seen.insert(67); health = min(100, health + 2); float("Got most of what you needed", x, CREAM)
         case .shop where sp.arg == 9:
             seen.insert(63); health = min(100, health + 5); cred += 1; float("Coffee and a chat. +1 cred", x, GOLD)
         case .shop:

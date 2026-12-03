@@ -403,7 +403,7 @@ final class Renderer {
                 if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6760 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 7050 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2616,6 +2616,30 @@ final class Renderer {
                 pane(x - 34, GY - 10, 14, 8); doorway(x - 10, GY - 11, 12, 11, GLASS.shade(1 - dark * 0.3)); pane(x + 10, GY - 10, 14, 8)
                 c.R(x + 24, GY - 6, 4, 6, Col(0x5a6a7a).shade(sd))
                 if dark > 0.3 { lights.append((x - 4, GY - 14, 30)) }
+                top = 30
+            case 12:
+                // Echate: a small, bright Mexican food stand with a painted sign, papel picado and patio tables
+                let sd = 1 - dark * 0.45
+                facade(x - 26, GY - 20, 46, 20, Col(0xe8a050))
+                c.R(x - 28, GY - 22, 50, 2.4, Col(0x2a8a6a).shade(sd))
+                c.RR(x - 24, GY - 34, 42, 11, 1.5, Col(0xc83a2a).shade(1 - dark * 0.3))
+                g.text("ECHATE", x - 3, GY - 29.6, 4.2, CREAM, bold: true)
+                g.text("ANTOJITOS", x - 3, GY - 25.4, 2, Col(0xf2c14e), bold: true)
+                let flags = [Col(0xe83a6a), Col(0xf2c14e), Col(0x3aa0d8), Col(0x5ac85a), Col(0xf28a3a)]
+                for q in 0..<8 { let fx = x - 26 + Double(q) * 6; c.poly(flags[q % 5], [fx, GY - 21, fx + 5, GY - 21, fx + 4.4, GY - 17.6, fx + 0.6, GY - 17.6]) }
+                pane(x - 22, GY - 15, 12, 8); doorway(x - 6, GY - 15, 8, 15, Col(0x4a3424)); pane(x + 6, GY - 15, 10, 8)
+                for q in 0..<2 { let tx = x + 28 + Double(q) * 12; c.R(tx, GY - 6, 8, 1.2, Col(0xe8e0d0).shade(sd)); c.R(tx + 3.4, GY - 5, 1, 5, Col(0x8a8a88)); c.poly(Col(0x2a8a6a).shade(sd), [tx - 2, GY - 14, tx + 10, GY - 14, tx + 4, GY - 18]); c.R(tx + 3.6, GY - 14, 0.6, 8, Col(0x8a8a88)) }
+                if dark > 0.3 { lights.append((x - 3, GY - 28, 26)) }
+                top = 38
+            case 13:
+                // Family Dollar-ish: the other dollar store chain on Main (the game's joke name)
+                let sd = 1 - dark * 0.45
+                facade(x - 38, GY - 22, 66, 22, Col(0xe0d8c8))
+                c.R(x - 30, GY - 20, 50, 8, Col(0xd85a2a).shade(1 - dark * 0.3))
+                g.text("FAMILY DOLLAR-ISH", x - 5, GY - 16, 3.2, CREAM, bold: true)
+                pane(x - 32, GY - 10, 14, 8); doorway(x - 10, GY - 11, 12, 11, GLASS.shade(1 - dark * 0.3)); pane(x + 8, GY - 10, 14, 8)
+                c.R(x + 22, GY - 5, 4, 5, Col(0x8a8a88).shade(sd))
+                if dark > 0.3 { lights.append((x - 4, GY - 14, 28)) }
                 top = 30
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
