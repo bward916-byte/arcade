@@ -315,8 +315,10 @@ final class MapModel: ObservableObject {
             fill.fillOpacity = NSExpression(forConstantValue: 0.04)
             let line = MLNLineStyleLayer(identifier: id + "-line", source: source)
             line.sourceLayerIdentifier = "parcels"
-            line.lineColor = NSExpression(forConstantValue: UIColor(red: 0.93, green: 0.42, blue: 0.0, alpha: 1))
-            line.lineWidth = NSExpression(forConstantValue: 1.2)
+            line.lineColor = NSExpression(forConstantValue: UIColor(red: 0.93, green: 0.42, blue: 0.0, alpha: 0.85))
+            // Hairlines when zoomed out so a town of lots doesn't turn solid orange; bolder up close.
+            line.lineWidth = NSExpression(format: "mgl_interpolate:withCurveType:parameters:stops:($zoomLevel, 'linear', nil, %@)",
+                                          [13: 0.5, 15: 1.0, 18: 2.2])
             if let tracks = style.layer(withIdentifier: "saved-halo") {
                 style.insertLayer(fill, below: tracks)
                 style.insertLayer(line, below: tracks)

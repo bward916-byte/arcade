@@ -9,50 +9,73 @@ struct RecordBar: View {
     let finished: (Track?) -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
+        Group {
             if tracker.recording {
-                HStack(spacing: 6) {
-                    Tile(value: String(format: "%.2f", tracker.miles), label: "miles")
-                    Tile(value: tracker.clock, label: tracker.paused ? "paused" : "time")
-                    Tile(value: String(format: "%.0f", tracker.mph), label: "mph")
-                    Tile(value: String(format: "%.0f", tracker.maxMph), label: "top mph")
-                    Tile(value: String(format: "%.0f", tracker.climb * 3.28084), label: "climb ft")
-                }
-                HStack(spacing: 8) {
-                    Button {
-                        if tracker.paused { tracker.resume() } else { tracker.pause() }
-                    } label: {
-                        Label(tracker.paused ? "Resume" : "Pause", systemImage: tracker.paused ? "play.fill" : "pause.fill")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                VStack(spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        HStack(spacing: 6) {
+                            Circle().fill(tracker.paused ? Color.orange : Theme.record).frame(width: 9, height: 9)
+                            Text(tracker.paused ? "PAUSED" : "RECORDING").font(.caption.weight(.heavy)).tracking(1)
+                                .foregroundStyle(tracker.paused ? Color.orange : Theme.record)
+                        }
+                        Spacer()
+                        Text(tracker.clock).font(.system(size: 28, weight: .bold, design: .rounded)).monospacedDigit()
                     }
-                    .buttonStyle(.bordered)
-                    Button(action: mark) {
-                        Label("Mark", systemImage: "mappin.and.ellipse")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    HStack(spacing: 6) {
+                        Tile(value: String(format: "%.2f", tracker.miles), label: "miles")
+                        Tile(value: String(format: "%.0f", tracker.mph), label: "mph")
+                        Tile(value: String(format: "%.0f", tracker.maxMph), label: "top mph")
+                        Tile(value: String(format: "%.0f", tracker.climb * 3.28084), label: "climb ft")
                     }
-                    .buttonStyle(.bordered)
-                    Button { finished(tracker.stop()) } label: {
-                        Label("Stop", systemImage: "stop.fill")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    HStack(spacing: 14) {
+                        BarButton(title: tracker.paused ? "Resume" : "Pause", symbol: tracker.paused ? "play.fill" : "pause.fill") {
+                            if tracker.paused { tracker.resume() } else { tracker.pause() }
+                        }
+                        RecordButton(recording: true) { finished(tracker.stop()) }
+                        BarButton(title: "Mark", symbol: "mappin.and.ellipse", action: mark)
                     }
-                    .buttonStyle(.borderedProminent).tint(.red)
-                }
-                if !tracker.elevationText.isEmpty {
-                    Text(tracker.elevationText).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    if !tracker.elevationText.isEmpty {
+                        Text(tracker.elevationText).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    }
                 }
             } else {
-                HStack {
-                    Text(tracker.note.isEmpty ? "Ready to record a track" : tracker.note).font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Button { tracker.start() } label: {
-                        Label("Record", systemImage: "record.circle").font(.headline).padding(.horizontal, 18).padding(.vertical, 10)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Trail").font(.system(size: 22, weight: .heavy, design: .rounded))
+                        Text(tracker.note.isEmpty ? "Tap the red button to record your route" : tracker.note)
+                            .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                     }
-                    .buttonStyle(.borderedProminent).tint(.green)
+                    Spacer()
+                    RecordButton(recording: false) { tracker.start() }
                 }
             }
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(14)
+        .glass(corner: 24)
+    }
+}
+
+// A labeled round button beside the record button.
+struct BarButton: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+                    .frame(width: 50, height: 50)
+                    .background(.thinMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
+                Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PressStyle())
+        .foregroundStyle(.primary)
     }
 }
 
@@ -65,8 +88,8 @@ struct Tile: View {
             Text(value).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 7)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

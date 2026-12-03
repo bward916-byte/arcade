@@ -29,6 +29,14 @@ struct MainView: View {
     var body: some View {
         ZStack {
             MapBox(model: map, store: store).ignoresSafeArea()
+            // A soft fade under the clock and battery so they stay readable over any map.
+            VStack {
+                LinearGradient(colors: [Color.black.opacity(fullScreen ? 0 : 0.28), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110)
+                Spacer()
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
 
             if fullScreen {
                 // Nothing but the map: one button to come back, and the distance if a track is recording.
@@ -60,11 +68,12 @@ struct MainView: View {
                     StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
                     HStack {
                         Spacer()
-                        VStack(spacing: 10) {
-                            RoundButton(symbol: "arrow.up.left.and.arrow.down.right") { withAnimation(.spring(response: 0.35)) { fullScreen = true } }
-                            RoundButton(symbol: "location.fill") { map.followMe() }
-                            RoundButton(symbol: "list.bullet") { showSaved = true }
-                        }
+                        ControlStack(items: [
+                            ("square.3.layers.3d", { showLayers = true }),
+                            ("location.fill", { map.followMe() }),
+                            ("list.bullet", { showSaved = true }),
+                            ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
+                        ])
                         .padding(.trailing, 12)
                     }
                     Spacer()
@@ -131,6 +140,15 @@ struct MainView: View {
         } message: { Text(gpxNote) }
         .task {
             // The build machine starts the app with "-overlays mytrack" to photograph how a track looks; nobody else sets this.
+            // Two more build-machine photos: the recording panel, and the card shown after tapping a parcel.
+            if UserDefaults.standard.string(forKey: "overlays") == "recording" {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                tracker.start()
+            }
+            if UserDefaults.standard.string(forKey: "overlays") == "card" {
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                withAnimation { map.picked = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME", elevation: "876 ft") }
+            }
             if UserDefaults.standard.string(forKey: "overlays") == "mytrack" {
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
                 let pts = (0..<60).map { i -> CLLocationCoordinate2D in
@@ -205,8 +223,12 @@ struct QuickBar: View {
                 Chip(title: "More", symbol: "slider.horizontal.3", color: .gray, on: false, action: more)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 2)
+            .padding(.vertical, 6)
         }
+        // Chips slide under a soft edge instead of being cut off.
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.03),
+                                     .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
     }
 }
 
@@ -245,28 +267,46 @@ struct Chip: View {
     }
 }
 
-// Shown above the record bar after a tap on a parcel.
+// Shown above the record bar after a tap on a parcel or a map feature.
 struct ParcelCard: View {
     let info: ParcelInfo
     let close: () -> Void
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: info.layer.isEmpty ? "house.and.flag.fill" : "mappin.and.ellipse")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(info.layer.isEmpty ? Theme.parcel : Theme.sage, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
                 if info.layer.isEmpty {
-                    Text(info.owner.isEmpty ? "Owner not listed" : info.owner).font(.headline)
-                    Text(info.id.isEmpty ? "No parcel number" : "Parcel " + info.id).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(info.owner.isEmpty ? "Private parcel" : info.owner.capitalized).font(.headline).lineLimit(2)
+                    if !info.id.isEmpty {
+                        Text("Parcel " + info.id).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                 } else {
-                    Text(info.id.isEmpty ? info.layer : info.id).font(.headline)
+                    Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
-                if !info.elevation.isEmpty { Label(info.elevation, systemImage: "mountain.2").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
+                HStack(spacing: 10) {
+                    if !info.elevation.isEmpty {
+                        Label(info.elevation, systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    if info.layer.isEmpty {
+                        Text("Lines are approximate, not legal boundaries").font(.caption2).foregroundStyle(.tertiary)
+                    }
+                }
             }
-            Spacer()
-            Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
+            Spacer(minLength: 0)
+            Button(action: close) {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28).background(Color.primary.opacity(0.08), in: Circle())
+            }
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(14)
+        .glass()
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
 
@@ -278,10 +318,12 @@ struct RoundButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 46, height: 46)
-                .background(.regularMaterial, in: Circle())
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8))
         }
+        .buttonStyle(PressStyle())
         .foregroundStyle(.primary)
-        .shadow(radius: 2)
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
     }
 }
 
