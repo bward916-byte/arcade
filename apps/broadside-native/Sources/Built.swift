@@ -482,8 +482,8 @@ extension Game {
             }
         }
         // a castaway slumped against driftwood, waving weakly
-        if castawayHere && vis(150, 30) {
-            let X = sx(150), Y = sy(groundLand(150))
+        if castawayHere && vis(215, 30) {
+            let X = sx(215), Y = sy(groundLand(215))
             c.R(X - 16 * k, Y - 3 * k, 26 * k, 3 * k, lc(0x8a7458))
             c.ell(X - 2 * k, Y - 1 * k, 7 * k, 2.2 * k, lc(0x6a5a48))
             c.R(X - 4 * k, Y - 13 * k, 7 * k, 10 * k, lc(0xd8ccb0))
@@ -1576,7 +1576,7 @@ extension Game {
         adviceX = nil
         if raiding { return "" }
         if mapX > 0 { return "Dig at the red X on the beach" }
-        if castawayHere { adviceX = 150; return "Someone washed up on the beach: help them" }
+        if castawayHere { adviceX = 215; return "Someone washed up on the beach: help them" }
         // coins piling up somewhere you have not been for a while
         let names: [String: String] = ["hut": "fisher's hut", "mill": "sawmill", "farm": "farm", "smithy": "smithy", "dock2": "east dock"]
         var bestId = "", bestG = 0

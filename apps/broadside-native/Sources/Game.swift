@@ -833,7 +833,7 @@ final class Game {
         if rowPhase > 0 { return [] }
         var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
         if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
-        if castawayHere && abs(px - 150) < 28 { list.append(Spot(id: "castaway", x: 150, near: 28)) }
+        if castawayHere && abs(px - 215) < 28 { list.append(Spot(id: "castaway", x: 215, near: 28)) }
         if raiding && !raidDone && raidT >= RAID_LAND && px < 20 { return [Spot(id: "fight", x: px - 1, near: 999)] }
         return list
     }
@@ -1093,7 +1093,7 @@ final class Game {
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
         case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -310; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
-        case "castaway": done.insert("boat1"); done.insert("boat2"); day = 9; px = 120; tod = 0.42
+        case "castaway": done.insert("boat1"); done.insert("boat2"); day = 9; px = 236; tod = 0.42
         case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33
