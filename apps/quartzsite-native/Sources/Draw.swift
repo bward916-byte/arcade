@@ -403,7 +403,7 @@ final class Renderer {
                 if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6480 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6760 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2573,6 +2573,33 @@ final class Renderer {
                 }
                 if dark > 0.3 { lights.append((x + 40, GY - 20, 50)); lights.append((x - 42, GY - 14, 30)) }
                 top = 48
+            case 10:
+                // McSnowbird's: the big burger chain by the freeway (the game's joke name), where snowbirds hold court over senior coffee
+                let sd = 1 - dark * 0.45
+                facade(x - 34, GY - 20, 60, 20, Col(0xe8dcc8))
+                c.R(x - 36, GY - 24, 64, 4, Col(0x2a7a6a).shade(sd))
+                pane(x - 30, GY - 15, 16, 9); pane(x - 10, GY - 15, 16, 9); doorway(x + 10, GY - 16, 9, 16, Col(0x3a4a48))
+                c.R(x + 40, GY - 58, 2.4, 58, Col(0x8a8a88).shade(sd))
+                c.RR(x + 24, GY - 76, 36, 20, 2, Col(0x2a7a6a).shade(1 - dark * 0.3))
+                // a little cartoon snowbird in a sun visor on the sign
+                c.ell(x + 30, GY - 68, 4, 3, CREAM); c.circ(x + 33, GY - 71, 2.2, CREAM); c.poly(Col(0xf2a03a), [x + 35, GY - 71, x + 38, GY - 70.4, x + 35, GY - 70])
+                c.R(x + 31, GY - 73.6, 4, 0.9, Col(0xf2c14e))
+                g.text("McSNOWBIRD'S", x + 46, GY - 70.4, 3.4, CREAM, bold: true)
+                g.text("BILLIONS OF SNOWBIRDS SERVED", x + 42, GY - 59.6, 1.6, Col(0xf2c14e), bold: true)
+                if dark > 0.3 { lights.append((x + 42, GY - 66, 34)); lights.append((x - 10, GY - 10, 26)) }
+                top = 80
+            case 11:
+                // Dollar Corporal: the dollar store chain on Main (the game's joke name), with two stripes on the sign
+                let sd = 1 - dark * 0.45
+                facade(x - 40, GY - 22, 70, 22, Col(0xd8ccb4))
+                c.R(x - 40, GY - 22, 70, 2, Col(0x8a7a66).shade(sd))
+                c.R(x - 30, GY - 20, 50, 8, Col(0x3a5a3a).shade(1 - dark * 0.3))
+                for q in 0..<2 { let cy = GY - 17.8 + Double(q) * 2.6; c.seg(x - 27, cy + 1.6, x - 24.5, cy, 0.9, Col(0xf2c14e)); c.seg(x - 24.5, cy, x - 22, cy + 1.6, 0.9, Col(0xf2c14e)) }
+                g.text("DOLLAR CORPORAL", x - 3, GY - 16, 3.4, CREAM, bold: true)
+                pane(x - 34, GY - 10, 14, 8); doorway(x - 10, GY - 11, 12, 11, GLASS.shade(1 - dark * 0.3)); pane(x + 10, GY - 10, 14, 8)
+                c.R(x + 24, GY - 6, 4, 6, Col(0x5a6a7a).shade(sd))
+                if dark > 0.3 { lights.append((x - 4, GY - 14, 30)) }
+                top = 30
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
                 let sd = 1 - dark * 0.45
@@ -3984,7 +4011,7 @@ final class Renderer {
         }
         if label && !near {
             let nm = sp.kind == .fire && g.phase == .play ? { let n = g.neighbor(sp.x > 1400 ? 2 : 4).0; return (n + (n.hasSuffix("s") ? "' FIRE" : "'S FIRE")).uppercased() }() : sp.name
-            g.text(nm.capitalized, x, GY - top - 2, 3.8, CREAM, bold: true, plate: true)
+            g.text(niceName(nm), x, GY - top - 2, 3.8, CREAM, bold: true, plate: true)
         }
     }
 
@@ -7031,7 +7058,7 @@ final class Renderer {
             let known = TOWN_ANCHORS[sp.name] != nil
             c.circ(px, py, known ? 3.2 : 2.2, known ? Col(0xb5281e) : Col(0x6a5a48))
             c.circ(px, py, known ? 1.4 : 0.9, CREAM)
-            g.text(sp.name.capitalized, px, py - 5.5 - Double(i % 2) * 4.5, 2.4, Col(0x1c1410), bold: true)
+            g.text(niceName(sp.name), px, py - 5.5 - Double(i % 2) * 4.5, 2.4, Col(0x1c1410), bold: true)
             g.hits.append(Hit(id: 400 + i, x: px - 12, y: py - 14, w: 24, h: 22))
         }
         // Tyson Wells, the show grounds south of Main
@@ -8210,7 +8237,7 @@ final class Renderer {
             n += 1
         }
         // the intersection with Central Blvd / US 95
-        let ix = 3480 - cam
+        let ix = 3760 - cam
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)

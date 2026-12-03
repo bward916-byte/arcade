@@ -26,6 +26,11 @@ let TOWN_ANCHORS: [String: (Int, Double, Double)] = [
     "PATTIE'S RV PARK & PROPANE": (554, 1368, -239),
     "READER'S OASIS": (686, 1696, -361),
     "TYSON WELLS": (-1, 232, 166),
+    "McSNOWBIRD'S": (1476, -1221, 316),
+    "DOLLAR CORPORAL": (72, -689, 92),
+    "DANIEL'S JERKY": (1474, -1426, 306),
+    "QUARTZSITE MUSEUM": (1862, 392, -222),
+    "CAMEL CAMP COFFEEHOUSE": (1863, 471, -220),
 ]
 /// Main Street, I-10 and Central Avenue / US 95 as centrelines in the same metres, traced from the gaps between lots (the road right-of-way).
 let TOWN_MAIN: [(Double, Double)] = [(-2400, 395), (-2200, 387), (-2000, 387), (-1850, 296), (-1550, 249), (-1450, 265), (-1300, 235), (-1000, 139), (-600, 7), (-300, -108), (-150, -162), (0, -199), (200, -235), (400, -262), (700, -303), (900, -335), (1050, -342), (1250, -328), (1500, -301), (1750, -270), (2000, -250), (2400, -230)]
