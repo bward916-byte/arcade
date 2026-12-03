@@ -115,8 +115,8 @@ extension Game {
             for r in 0..<10 {
                 let fr = Double(r)
                 let a0 = fr / 10 * 2 * PI + T * 0.03
-                let len = (140 + 60 * sin(T * 0.4 + fr * 1.7)) * (0.7 + 0.3 * L)
-                c.poly(sunCol.alpha(0.05 * L + 0.02), [sunX, sunY, sunX + cos(a0 - 0.06) * len, sunY + sin(a0 - 0.06) * len, sunX + cos(a0 + 0.06) * len, sunY + sin(a0 + 0.06) * len])
+                let len = (90 + 40 * sin(T * 0.4 + fr * 1.7)) * (0.7 + 0.3 * L)
+                c.poly(sunCol.alpha(0.016 * L + 0.008), [sunX, sunY, sunX + cos(a0 - 0.035) * len, sunY + sin(a0 - 0.035) * len, sunX + cos(a0 + 0.035) * len, sunY + sin(a0 + 0.035) * len])
             }
             c.blend(.normal)
             c.glow(sunX, sunY, 120 + lowSun * 60, sunCol.alpha(0.5 * L + 0.15), sunCol.alpha(0))
