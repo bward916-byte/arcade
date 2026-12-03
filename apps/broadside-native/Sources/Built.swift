@@ -677,7 +677,13 @@ extension Game {
         }
         rings.append(Ring(id: id, x: x, y: y, r: r, pour: isPour))
         let wood = Art.shared.image("ring_blank")
-        let rr = r * 1.16
+        // pressed in while a thumb is on it
+        let rr = r * 1.16 * (actId != nil ? 0.93 : 1)
+        if celebrate > 0 {
+            let e = 1 - celebrate
+            c.circStroke(x, y, rr + 6 + e * 40, 3 * celebrate, GOLD.alpha(celebrate))
+            c.glow(x, y, rr + 30, Col(0xffe08a, 0.5 * celebrate), Col(0xffe08a, 0))
+        }
         c.circ(x, y + 3, rr + 1, Col(0x000000, 0.28))
         if let wd = wood {
             c.drawImage(wd, x - rr, y - rr, rr * 2, rr * 2)
@@ -895,7 +901,10 @@ extension Game {
         c.circ(pad + 9, 20, 8, Col(0xffd24a))
         c.circStroke(pad + 9, 20, 8, 1, Col(0x8a6a10))
         c.circStroke(pad + 9, 20, 5, 1, Col(0x8a6a10, 0.6))
-        c.text(s, pad + 24, 25, 15, CREAM, -1, FONTB)
+        if coinBump > 0 {
+            c.glow(pad + 9, 20, 16, Col(0xffe08a, 0.6 * coinBump), Col(0xffe08a, 0))
+        }
+        c.text(s, pad + 24, 25 - coinBump * 2, 15 + coinBump * 2, coinBump > 0.5 ? Col(0xffe08a) : CREAM, -1, FONTB)
         var x = pad + tw + 46
         func chip(_ icon: String, _ txt: String) {
             let w2 = textW(txt, 14, FONTB) + 36

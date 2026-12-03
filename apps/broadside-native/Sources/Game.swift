@@ -100,6 +100,9 @@ final class Game {
     var rings: [Ring] = []
     // gamepad: a walking pad on the left, an action button on the right
     var padId: Int?
+    var celebrate = 0.0
+    var coinBump = 0.0
+    var lastCoins = -1
     var padDX = 0.0
     var actId: Int?
     var padCX: Double { return safeL + 82 }
@@ -341,6 +344,11 @@ final class Game {
         coins -= 1
         paid[u.id] = have + 1
         if have + 1 >= costOf(u) {
+            celebrate = 1
+            for _ in 0..<40 {
+                let a = rnd(0, 2 * PI), sp = rnd(40, 150)
+                sparks.append(Spark(x: u.x + rnd(-10, 10), y: groundLand(u.x) - rnd(10, 50), vx: cos(a) * sp, vy: sin(a) * sp - 60, life: 0, max: rnd(0.6, 1.3), r: rnd(1.4, 3), c: chance(0.7) ? Col(0xffd24a) : Col(0xfff4c0), grav: 160))
+            }
             done.insert(u.id)
             pour = nil
             apply(u)
@@ -426,6 +434,10 @@ final class Game {
         if bannerT > 0 { bannerT -= dt }
         if capShow > 0 { capShow -= dt }
         if spinT > 0 { spinT -= dt }
+        if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
+        if coinBump > 0 { coinBump = max(0, coinBump - dt * 3) }
+        if lastCoins >= 0 && coins != lastCoins { coinBump = 1 }
+        lastCoins = coins
         if shake > 0 { shake = max(0, shake - dt * 6) }
         if raidFlash > 0 { raidFlash -= dt }
         if light > 0.5 && chance(dt * 0.08) { snd?.gull() }
