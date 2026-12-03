@@ -172,6 +172,17 @@ final class Course {
         return SIMD3<Float>(c.x + f.r0 * u, c.y, c.z + f.r1 * u)
     }
 
+    /// Like at(), but blends between neighbouring samples so motion along the track is smooth.
+    func atSmooth(_ s: Float, _ u: Float) -> SIMD3<Float> {
+        if !s.isFinite || S.count < 2 { return at(0, u) }
+        let x = max(0, min(Float(S.count - 1), s / DS))
+        let i = min(S.count - 2, Int(x)), t = x - Float(i)
+        let a = S[i], b = S[i + 1], fa = frameOf(a), fb = frameOf(b)
+        let pa = SIMD3<Float>(a.x + fa.r0 * u, a.y, a.z + fa.r1 * u)
+        let pb = SIMD3<Float>(b.x + fb.r0 * u, b.y, b.z + fb.r1 * u)
+        return pa + (pb - pa) * t
+    }
+
     func nearest(_ x: Float, _ z: Float, _ yq: Float, _ hint: Int) -> Int {
         var best = -1, bd: Float = 1e9
         func scan(_ a: Int, _ b: Int) {

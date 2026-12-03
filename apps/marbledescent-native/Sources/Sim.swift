@@ -195,9 +195,9 @@ final class Game {
             return
         }
         if let zn = b.tube {
-            let a = C.at(b.ts, 0), a2 = C.at(b.ts + 0.25, 0), sl = (a2.y - a.y) / 0.25
+            let a = C.atSmooth(b.ts, 0), a2 = C.atSmooth(b.ts + 0.5, 0), sl = (a2.y - a.y) / 0.5
             b.tsp = max(3.5, min(9, b.tsp - sl * GRAV * 0.45 * dt)); b.ts += b.tsp * dt
-            let q = C.at(min(b.ts, zn.s1), 0)
+            let q = C.atSmooth(min(b.ts, zn.s1), 0)
             if dt > 0 { b.vx = (q.x - b.x) / dt; b.vz = (q.z - b.z) / dt }
             b.x = q.x; b.z = q.z; b.y = q.y; b.hint = C.idx(min(b.ts, zn.s1)); b.s = b.ts
             if b.ts >= zn.s1 {
