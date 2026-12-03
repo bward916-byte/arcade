@@ -659,7 +659,12 @@ final class Game {
                     caught += fishV
                     capShow = 2.6
                     pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
-                    if fishGold {
+                    if fishGold && light < 0.3 {
+                        shellV += 12; shells += 1
+                        say("A glowing squid, cold and blue in the dark! Worth 12 coins at the market.")
+                        burst(fxw, (rowPhase > 0 ? 0 : -22) - 30, 18, Col(0x6af0ff))
+                        snd?.good()
+                    } else if fishGold {
                         if !marks.contains("gold") {
                             marks.insert("gold"); coins += 10
                         }
@@ -691,7 +696,7 @@ final class Game {
                 if abs(rowX - out) < 15 { rowPhase = 2; rowN = 0; cast(true) }
             } else if rowPhase == 2 {
                 if whaleT <= 0 && !whaleLuck && chance(dt * 0.06) {
-                    whaleT = 5; whaleX = rowX - 90; whaleLuck = true
+                    whaleT = 5; whaleX = rowX + 70; whaleLuck = true
                     say("A whale breaks the surface beside you! Fish scatter toward your line: next catch +2.")
                     snd?.splash()
                     zoomKick = 0.8
@@ -1070,7 +1075,7 @@ final class Game {
         case "night": all(2); px = 1210; tod = 0.9
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
-        case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -440; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
+        case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -310; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
         case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33

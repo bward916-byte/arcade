@@ -635,8 +635,10 @@ extension Game {
                 c.restore()
                 return
             }
-            let fc = fishGold ? Col(0xffc832) : lc(0xbfe0f0)
-            if fishGold { c.glow(0, 0, 14 * k, Col(0xffe08a, 0.6), Col(0xffe08a, 0)) }
+            let squid = fishGold && light < 0.3
+            let fc = squid ? Col(0x7af4ff) : (fishGold ? Col(0xffc832) : lc(0xbfe0f0))
+            if squid { c.glow(0, 0, 18 * k, Col(0x6af0ff, 0.7), Col(0x6af0ff, 0)) }
+            else if fishGold { c.glow(0, 0, 14 * k, Col(0xffe08a, 0.6), Col(0xffe08a, 0)) }
             c.ell(0, 0, 2.4 * k, 5 * k, fc)
             c.ell(-0.6 * k, -0.5 * k, 0.9 * k, 3.2 * k, Col(0xffffff, 0.5 * light + 0.1))
             c.poly(fishGold ? Col(0xe8a020) : lc(0x9ac0d8), [0, 4 * k, -2.6 * k, 8 * k, 2.6 * k, 8 * k])
