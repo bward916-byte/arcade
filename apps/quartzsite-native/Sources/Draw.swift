@@ -2580,11 +2580,11 @@ final class Renderer {
                 c.R(x - 36, GY - 24, 64, 4, Col(0x2a7a6a).shade(sd))
                 pane(x - 30, GY - 15, 16, 9); pane(x - 10, GY - 15, 16, 9); doorway(x + 10, GY - 16, 9, 16, Col(0x3a4a48))
                 c.R(x + 40, GY - 58, 2.4, 58, Col(0x8a8a88).shade(sd))
-                c.RR(x + 24, GY - 76, 36, 20, 2, Col(0x2a7a6a).shade(1 - dark * 0.3))
+                c.RR(x + 14, GY - 76, 56, 20, 2, Col(0x2a7a6a).shade(1 - dark * 0.3))
                 // a little cartoon snowbird in a sun visor on the sign
-                c.ell(x + 30, GY - 68, 4, 3, CREAM); c.circ(x + 33, GY - 71, 2.2, CREAM); c.poly(Col(0xf2a03a), [x + 35, GY - 71, x + 38, GY - 70.4, x + 35, GY - 70])
-                c.R(x + 31, GY - 73.6, 4, 0.9, Col(0xf2c14e))
-                g.text("McSNOWBIRD'S", x + 46, GY - 70.4, 3.4, CREAM, bold: true)
+                c.ell(x + 20, GY - 66, 4, 3, CREAM); c.circ(x + 23, GY - 69, 2.2, CREAM); c.poly(Col(0xf2a03a), [x + 25, GY - 69, x + 28, GY - 68.4, x + 25, GY - 68])
+                c.R(x + 21, GY - 71.6, 4, 0.9, Col(0xf2c14e))
+                g.text("McSNOWBIRD'S", x + 47, GY - 70.4, 3.2, CREAM, bold: true)
                 g.text("BILLIONS OF SNOWBIRDS SERVED", x + 42, GY - 59.6, 1.6, Col(0xf2c14e), bold: true)
                 if dark > 0.3 { lights.append((x + 42, GY - 66, 34)); lights.append((x - 10, GY - 10, 26)) }
                 top = 80
