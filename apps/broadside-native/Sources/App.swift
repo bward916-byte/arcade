@@ -99,15 +99,15 @@ final class GameViewController: UIViewController {
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         sound.start()
-        for t in touches { let p = point(t); game.touchDown(p.0, p.1) }
+        for t in touches { let p = point(t); game.touchDown(p.0, p.1, ObjectIdentifier(t).hashValue) }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { let p = point(t); game.touchMove(p.0, p.1) }
+        for t in touches { let p = point(t); game.touchMove(p.0, p.1, ObjectIdentifier(t).hashValue) }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { let p = point(t); game.touchUp(p.0, p.1) }
+        for t in touches { let p = point(t); game.touchUp(p.0, p.1, ObjectIdentifier(t).hashValue) }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { let p = point(t); game.touchUp(p.0, p.1) }
+        for t in touches { let p = point(t); game.touchUp(p.0, p.1, ObjectIdentifier(t).hashValue) }
     }
 }

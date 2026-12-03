@@ -94,6 +94,14 @@ final class Game {
     var pourAcc = 0.0
     var pourT = 0.0
     var rings: [Ring] = []
+    // gamepad: a walking pad on the left, an action button on the right
+    var padId: Int?
+    var padDX = 0.0
+    var actId: Int?
+    var padCX: Double { return safeL + 82 }
+    var padCY: Double { return H - safeB - 82 }
+    var btnX: Double { return W - safeR - 78 }
+    var btnY: Double { return H - safeB - 78 }
     var spinId = ""
     var spinT = 0.0
 
@@ -412,6 +420,10 @@ final class Game {
         if light > 0.5 && chance(dt * 0.08) { snd?.gull() }
 
         // walking
+        if rowPhase == 0, padId != nil {
+            let a = abs(padDX)
+            tx = a < 0.2 ? px : clampD(px + sgn(padDX) * (a > 0.62 ? 200 : 30), XMIN, xmax)
+        }
         if rowPhase == 0 {
             let d = tx - px
             let top: Double = abs(d) > 70 && !slowWalk ? 118 : 62
@@ -432,7 +444,7 @@ final class Game {
         }
 
         // beach finds
-        if let i = items.firstIndex(where: { $0.pick && abs(px - $0.x) < 12 }) {
+        if let i = items.firstIndex(where: { abs(px - $0.x) < 12 }) {
             let it = items.remove(at: i)
             shells += 1
             shellV += it.shell ? 2 : 1
@@ -622,48 +634,54 @@ final class Game {
         camX = px + 56
         baseY = H * 0.78 - groundLand(px) * camS
     }
-    func touchDown(_ x: Double, _ y: Double) {
+    func touchDown(_ x: Double, _ y: Double, _ id: Int) {
         if mode == .title {
             mode = .island
             snapCam()
             snd?.good()
             if day == 1 && coins == 0 && fish == 0 && done.isEmpty {
-                say("A dockhand with a dream and empty pockets. Tap the ground to walk; hold a coin circle to pour coins in.")
+                say("A dockhand with a dream and empty pockets. Walk with the pad on the left; the button on the right does things. Hold it to pour coins in.")
             }
+            return
+        }
+        // left side: the walking pad
+        if x < W * 0.45 && y > H * 0.3 {
+            padId = id
+            padDX = clampD((x - padCX) / 60, -1, 1)
             return
         }
         if rowPhase > 0 { return }
-        for r in rings {
-            let dx = x - r.x, dy = y - r.y
-            if dx * dx + dy * dy <= (r.r + 8) * (r.r + 8) {
-                if r.pour {
-                    guard let u = upgs.first(where: { $0.id == r.id }) else { return }
-                    if coins <= 0 { say("No coins. Fish, haul, sell."); snd?.bad(); return }
-                    payCoin(u)
-                    if done.contains(u.id) { return }
-                    if coins <= 0 { refund(u.id); return }
-                    pour = r.id; pourAcc = -0.4; pourT = 0
-                } else {
-                    spinId = r.id; spinT = 0.8
-                    act(r.id)
-                }
-                return
-            }
+        // right side: the action button
+        let dx = x - btnX, dy = y - btnY
+        guard dx * dx + dy * dy <= 70 * 70, let r = rings.first else { return }
+        actId = id
+        if r.pour {
+            guard let u = upgs.first(where: { $0.id == r.id }) else { return }
+            if coins <= 0 { say("No coins. Fish, haul, sell."); snd?.bad(); return }
+            payCoin(u)
+            if done.contains(u.id) { return }
+            if coins <= 0 { refund(u.id); return }
+            pour = r.id; pourAcc = -0.4; pourT = 0
+        } else {
+            spinId = r.id; spinT = 0.8
+            act(r.id)
         }
-        if fishing { fishing = false }
-        let wx = (x - W / 2) / camS + camX
-        for i in 0..<items.count where abs(wx - items[i].x) < 22 && abs(y - sy(ground(items[i].x))) < 40 {
-            tx = items[i].x
-            items[i].pick = true
-            return
-        }
-        tx = clampD(wx, XMIN, xmax)
     }
-    func touchMove(_ x: Double, _ y: Double) {}
-    func touchUp(_ x: Double, _ y: Double) {
-        if let id = pour {
-            refund(id)
-            pour = nil
+    func touchMove(_ x: Double, _ y: Double, _ id: Int) {
+        if id == padId { padDX = clampD((x - padCX) / 60, -1, 1) }
+    }
+    func touchUp(_ x: Double, _ y: Double, _ id: Int) {
+        if id == padId {
+            padId = nil
+            padDX = 0
+            if rowPhase == 0 { tx = px }
+        }
+        if id == actId {
+            actId = nil
+            if let p = pour {
+                refund(p)
+                pour = nil
+            }
         }
     }
 

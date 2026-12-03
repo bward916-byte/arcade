@@ -638,10 +638,15 @@ extension Game {
             let d = pour == u.id ? -1 : abs(px - u.x)
             if d < bestD { bestD = d; best = (u.x, u.id, true, u.icon) }
         }
-        guard let (wx, id, isPour, icon) = best else { return }
-        let r = 24.0
-        let y = max(124.0, sy(groundLand(px)) - 104 * camS)
-        let x = clampD(sx(wx), 44 + safeL, W - 44 - safeR)
+        let r = 40.0
+        let x = btnX, y = btnY
+        guard let (_, id, isPour, icon) = best else {
+            // nothing within reach: an empty, dimmed button
+            c.alpha(0.4)
+            if let wd = Art.shared.image("ring_blank") { c.drawImage(wd, x - r * 1.16, y - r * 1.16, r * 2.32, r * 2.32) }
+            c.alpha(1)
+            return
+        }
         rings.append(Ring(id: id, x: x, y: y, r: r, pour: isPour))
         let wood = Art.shared.image("ring_blank")
         let rr = r * 1.16
@@ -659,6 +664,7 @@ extension Game {
             c.save()
             c.translate(x, y)
             if busy { c.rotate(T * 5) }
+            c.scale(1.5, 1.5)
             drawIcon(c, id == "row" && boat >= 2 ? "skiff" : id)
             c.restore()
             (title, line) = describeAction(id)
@@ -676,6 +682,7 @@ extension Game {
             }
             c.save()
             c.translate(x, y)
+            c.scale(1.5, 1.5)
             drawIcon(c, icon)
             c.restore()
             if u.tier > 0 {
@@ -706,12 +713,11 @@ extension Game {
         let tw = textW(title, 14, FONTB) + (price.isEmpty ? 0 : textW(price, 13, FONTB) + 30)
         let cw = max(tw, textW(line, 12)) + 24
         let ch: Double = line.isEmpty ? 26 : 44
-        let right = x + rr + 12 + cw < W - 8 - safeR
-        let cx = right ? x + rr + 10 : x - rr - 10 - cw
-        let cy = y - ch / 2
+        let cx = min(x + rr, W - 8 - safeR) - cw
+        let cy = y - rr - 14 - ch
         c.RR(cx, cy, cw, ch, 10, Col(0x050c14, 0.74))
         c.RRStroke(cx, cy, cw, ch, 10, 1, GOLD2.alpha(0.5))
-        c.poly(Col(0x050c14, 0.74), right ? [cx, y - 6, cx - 6, y, cx, y + 6] : [cx + cw, y - 6, cx + cw + 6, y, cx + cw, y + 6])
+        c.poly(Col(0x050c14, 0.74), [x - 7, cy + ch, x + 7, cy + ch, x, cy + ch + 7])
         c.text(title, cx + 12, cy + 18, 14, GOLD, -1, FONTB)
         if !price.isEmpty {
             let pw = textW(price, 13, FONTB)
@@ -721,6 +727,30 @@ extension Game {
             c.text(price, pxr, cy + 18, 13, coins >= (Int(price) ?? 0) ? CREAM : Col(0xe89a8a), -1, FONTB)
         }
         if !line.isEmpty { c.text(line, cx + 12, cy + 36, 12, CREAM.alpha(0.92), -1) }
+    }
+
+    /// The walking pad: drag left or right, further to run.
+    func drawPad(_ c: Canvas) {
+        let x = padCX, y = padCY
+        let on = padId != nil
+        c.circ(x, y + 3, 62, Col(0x000000, 0.22))
+        c.circ(x, y, 60, Col(0x050c14, on ? 0.5 : 0.36))
+        c.circStroke(x, y, 60, 1.5, GOLD2.alpha(on ? 0.7 : 0.45))
+        for s in [-1.0, 1.0] {
+            let lit = on && sgn(padDX) == s && abs(padDX) >= 0.2
+            let ax = x + s * 44
+            c.poly(GOLD.alpha(lit ? 0.95 : 0.55), [ax + s * 9, y, ax - s * 4, y - 11, ax - s * 4, y + 11])
+        }
+        let kx = x + padDX * 34
+        c.circ(kx, y + 2, 25, Col(0x000000, 0.25))
+        if let wd = Art.shared.image("ring_blank") {
+            c.alpha(on ? 1 : 0.8)
+            c.drawImage(wd, kx - 25, y - 25, 50, 50)
+            c.alpha(1)
+        } else {
+            c.circ(kx, y, 24, Col(0x2a1608, 0.9))
+            c.circStroke(kx, y, 24, 2, GOLD)
+        }
     }
 
     /// What an action does, as a title and one line.
@@ -1115,7 +1145,7 @@ extension Game {
         let s = advice()
         if s.isEmpty || rowPhase > 0 || logT > 0.4 { return }
         let w = textW(s, 12.5) + 40
-        let x = max(12.0, safeL) - 2, y = H - max(10.0, safeB) - 26
+        let x = W / 2 - w / 2, y = 40.0
         c.RR(x, y, w, 22, 11, Col(0x050c14, 0.5))
         c.poly(GOLD.alpha(0.9), [x + 11, y + 6, x + 18, y + 11, x + 11, y + 16])
         c.text(s, x + 26, y + 15.5, 12.5, CREAM.alpha(0.92), -1)

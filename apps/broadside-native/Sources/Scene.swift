@@ -54,6 +54,7 @@ extension Game {
         drawPops(c)
         drawAdvice(c)
         drawRings(c, L)
+        drawPad(c)
         drawHUD(c, L)
     }
 
