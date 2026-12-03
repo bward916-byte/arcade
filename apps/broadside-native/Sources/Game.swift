@@ -480,11 +480,12 @@ final class Game {
         T += dt
         snd?.music(T, mode == .title ? "title" : (raiding ? "raid" : (light < 0.3 ? "night" : "isle")))
         if mode == .title { return }
+        let todWas = tod
         tod += dt / DAY_LEN
+        if todWas < 0.25 && tod >= 0.25 && mode == .island && !raiding { setBanner("DAY " + String(day)); bannerT = 2.5 }
         if tod >= 1 {
             tod -= 1; day += 1
             respawnItems(); income(1); raidIn -= 1
-            setBanner("DAY " + String(day))
             say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : "A new day on the island."))
         }
         if logT > 0 { logT -= dt }
