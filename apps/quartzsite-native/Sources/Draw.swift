@@ -5147,9 +5147,9 @@ final class Renderer {
             let rx = pts[i * 2 + 2], ry = pts[i * 2 + 3]
             if py >= ly || py >= ry { continue }
             // the shaded side, with a spur running down from the peak
-            c.poly(col.shade(0.84), [px, py, rx, ry, rx, GY + 1, px + (rx - px) * 0.3, GY + 1])
-            c.poly(col.shade(1.1), [px, py, px - (px - lx) * 0.45, py + (ly - py) * 0.5, px - (px - lx) * 0.2, GY + 1, px + (rx - px) * 0.3, GY + 1])
-            c.seg(px, py, px + (rx - px) * 0.18, py + (GY - py) * 0.55, 0.5, col.shade(0.7))
+            c.poly(col.shade(0.9), [px, py, rx, ry, rx - (rx - px) * 0.1, GY + 1, px + (rx - px) * 0.45, GY + 1])
+            c.poly(col.shade(1.05), [px, py, px - (px - lx) * 0.45, py + (ly - py) * 0.5, px - (px - lx) * 0.35, GY + 1, px + (rx - px) * 0.12, GY + 1])
+            c.seg(px, py, px + (rx - px) * 0.18, py + (GY - py) * 0.4, 0.4, col.shade(0.8).alpha(0.6))
         }
         var lo = pts[0], hi = pts[0]
         for i in 0..<n { lo = min(lo, pts[i * 2]); hi = max(hi, pts[i * 2]) }
@@ -5162,7 +5162,7 @@ final class Renderer {
             return GY
         }
         if hi - lo > 40 && hi > 0 && lo < W {
-            let cnt = Int((hi - lo) / 9)
+            let cnt = Int((hi - lo) / 15)
             for k in 0..<cnt {
                 let d = Double(k)
                 let x = lo + (d + hashN(d + lo * 0.01 + 8600)) * (hi - lo) / Double(cnt)
@@ -5173,8 +5173,8 @@ final class Renderer {
                 let hk = hashN(d * 1.9 + lo * 0.013 + 8610)
                 if hk < 0.4 {
                     let lean = (hashN(d + 8620) - 0.5) * 8
-                    c.seg(x, top + 1.5, x + lean, top + room * (0.35 + hk), 0.7, col.shade(0.68))
-                    c.seg(x + 0.8, top + 2, x + lean + 0.8, top + room * (0.3 + hk), 0.25, col.shade(1.16))
+                    c.seg(x, top + 1.5, x + lean, top + room * (0.25 + hk * 0.6), 0.6, col.shade(0.78).alpha(0.6))
+                    c.seg(x + 0.8, top + 2, x + lean + 0.8, top + room * (0.2 + hk * 0.6), 0.25, col.shade(1.12).alpha(0.6))
                 } else if hk < 0.75 {
                     let y = top + room * (0.2 + hashN(d + 8630) * 0.65)
                     let len = 5 + hashN(d + 8640) * 12
