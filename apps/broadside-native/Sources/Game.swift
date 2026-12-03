@@ -112,6 +112,9 @@ final class Game {
     var raidHits = 0
     var slashT = 0.0
     var strike = false
+    var diceT = 0.0
+    var diceMe = 0
+    var diceThem = 0
     // a short push-in of the camera on big moments
     var zoomKick = 0.0
     /// Some mornings a sea fog rolls in and burns off by midday.
@@ -507,6 +510,7 @@ final class Game {
             if light > 0.3 && gd < dt && px < 200 { snd?.gull() }
         }
         if slashT > 0 { slashT -= dt }
+        if diceT > 0 { diceT -= dt }
         if chestT > 0 { chestT -= dt }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
@@ -919,8 +923,26 @@ final class Game {
             snd?.coin(); snd?.good(); buzz?(true)
             save()
         case "tavern":
-            say(tales_[tales % tales_.count])
-            tales += 1
+            // dice with the old salts: five coins a throw, two dice each, high total wins
+            if coins < 5 {
+                say(tales_[tales % tales_.count])
+                tales += 1
+                return
+            }
+            let me = Int(rnd(1, 7)) + Int(rnd(1, 7)), them = Int(rnd(1, 7)) + Int(rnd(1, 7))
+            diceT = 2.2; diceMe = me; diceThem = them
+            if me > them {
+                coins += 5
+                say("Dice: you throw " + String(me) + ", the old salt " + String(them) + ". Five coins to you.")
+                snd?.coin()
+            } else if me < them {
+                coins -= 5
+                say("Dice: you throw " + String(me) + ", the old salt " + String(them) + ". He pockets five of yours.")
+                snd?.bad()
+            } else {
+                say("Dice: both throw " + String(me) + ". A push. " + tales_[tales % tales_.count])
+                tales += 1
+            }
         case "look":
             // the lookout is useful: what is coming, and when
             let tr = (4 - day % 4) % 4

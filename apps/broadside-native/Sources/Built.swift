@@ -770,6 +770,47 @@ extension Game {
         c.blend(.normal)
     }
 
+    /// The tavern dice: they tumble, then land showing the throws.
+    func drawDice(_ c: Canvas) {
+        if diceT <= 0 { return }
+        let k = camS
+        let tumble = diceT > 1.6
+        let a = min(1, diceT / 0.4)
+        let X = sx(px), Y = sy(groundLand(px)) - 70 * k
+        func die(_ x: Double, _ y: Double, _ v: Int, _ rot: Double, _ mine: Bool) {
+            c.save()
+            c.translate(x, y)
+            c.rotate(rot)
+            let s2 = 7.0 * k
+            c.RR(-s2, -s2, s2 * 2, s2 * 2, 2 * k, Col(mine ? 0xf6f0e0 : 0xe8d0c0, a))
+            c.RRStroke(-s2, -s2, s2 * 2, s2 * 2, 2 * k, 0.8, Col(0x3a2a1a, a))
+            let p = s2 * 0.5
+            var pts: [(Double, Double)] = []
+            switch v {
+            case 1: pts = [(0, 0)]
+            case 2: pts = [(-p, -p), (p, p)]
+            case 3: pts = [(-p, -p), (0, 0), (p, p)]
+            case 4: pts = [(-p, -p), (p, -p), (-p, p), (p, p)]
+            case 5: pts = [(-p, -p), (p, -p), (0, 0), (-p, p), (p, p)]
+            default: pts = [(-p, -p), (p, -p), (-p, 0), (p, 0), (-p, p), (p, p)]
+            }
+            for q in pts { c.circ(q.0, q.1, 1.2 * k, Col(0x1a1410, a)) }
+            c.restore()
+        }
+        let split = { (t: Int) -> (Int, Int) in let d1 = max(1, min(6, t - 1 - (t % 3 == 0 ? 1 : 0))); return (d1, max(1, min(6, t - d1))) }
+        let (m1, m2) = split(diceMe), (t1, t2) = split(diceThem)
+        let r = tumble ? T * 14 : 0
+        let v = { (n: Int, i: Int) -> Int in tumble ? Int(self.T * 18 + Double(i) * 2) % 6 + 1 : n }
+        die(X - 34 * k, Y, v(m1, 0), r, true)
+        die(X - 16 * k, Y, v(m2, 1), -r, true)
+        die(X + 16 * k, Y, v(t1, 2), r * 0.8, false)
+        die(X + 34 * k, Y, v(t2, 3), -r * 0.8, false)
+        if !tumble {
+            c.textS("YOU " + String(diceMe), X - 25 * k, Y - 13 * k, 12, Col(diceMe >= diceThem ? 0xb8f0a0 : 0xffb0a0, a), 0, FONTB)
+            c.textS(String(diceThem), X + 25 * k, Y - 13 * k, 12, CREAM.alpha(a), 0, FONTB)
+        }
+    }
+
     func drawPops(_ c: Canvas) {
         for p in pops {
             let a = 1 - p.t / 1.2
@@ -997,7 +1038,7 @@ extension Game {
             let g = Int((Double(fish * (traderIn ? 8 : 4) + shellV) * (done.contains("deal") ? 1.5 : 1)).rounded())
             let order = orderDone == day ? "" : (fish >= orderN ? " + order bonus " + String(orderBonus) : ". Today's order: " + String(orderN) + " fish for +" + String(orderBonus))
             return ("Sell", (g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet") + order)
-        case "tavern": return ("Tavern", "Hear a tale from the old salts")
+        case "tavern": return ("Dice", coins >= 5 ? "Five coins a throw against the old salts" : "Hear a tale from the old salts")
         case "look": return ("Lookout", "See what's coming: raiders, traders")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
         case "fight": return ("Fight!", "Tap fast: every 4 blows is +1 defence (up to +3)")

@@ -61,6 +61,7 @@ extension Game {
         c.linear(0, 0, W * 0.12, H, 0, 0, W * 0.12, 0, [(0, Col(0x02060c, 0.26)), (1, Col(0x02060c, 0))])
         c.linear(W * 0.88, 0, W * 0.12, H, W * 0.88, 0, W, 0, [(0, Col(0x02060c, 0)), (1, Col(0x02060c, 0.26))])
         drawPops(c)
+        drawDice(c)
         drawAdvice(c)
         drawRings(c, L)
         drawPad(c)
