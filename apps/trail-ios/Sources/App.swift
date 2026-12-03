@@ -65,7 +65,13 @@ struct MainView: View {
             } else {
                 VStack(spacing: 10) {
                     QuickBar(map: map) { showLayers = true }
-                    StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
+                        // The status line floats below the switches without pushing the buttons down, so nothing jumps when it comes and goes.
+                        .overlay(alignment: .bottom) {
+                            StatusBanner(downloads: downloads, map: map)
+                                .padding(.leading, 12).padding(.trailing, 72)
+                                .alignmentGuide(.bottom) { d in d[.top] - 6 }
+                        }
+                        .zIndex(1)
                     HStack {
                         Spacer()
                         ControlStack(items: [
@@ -209,14 +215,12 @@ struct QuickBar: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Theme.parcel, on: map.showParcels) { map.showParcels.toggle() }
                 Chip(title: "Satellite", symbol: "globe.americas.fill", color: Color(red: 0.15, green: 0.35, blue: 0.75), on: map.basemap == "imagery") {
                     map.basemap = map.basemap == "imagery" ? "topo" : "imagery"
                 }
                 Chip(title: "Terrain", symbol: "mountain.2.fill", color: Color(red: 0.35, green: 0.30, blue: 0.25), on: map.showTerrain) { map.showTerrain.toggle() }
                 Chip(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10), on: map.showLand) { map.showLand.toggle() }
-                if !map.parcelAreas.isEmpty {
-                    Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Color(red: 0.93, green: 0.42, blue: 0.0), on: map.showParcels) { map.showParcels.toggle() }
-                }
                 ForEach(Quick.groups.filter { map.canUse($0) }) { group in
                     Chip(title: group.title, symbol: group.symbol, color: Color(group.color), on: map.isOn(group)) { map.flip(group) }
                 }
@@ -271,6 +275,16 @@ struct Chip: View {
 struct ParcelCard: View {
     let info: ParcelInfo
     let close: () -> Void
+
+    // A web search for this parcel number with the county's assessor, which finds the county's own record page.
+    private var lookup: URL? {
+        guard !info.id.isEmpty else { return nil }
+        var place = ""
+        if let state = Areas.state(info.area) { place = Areas.county(info.area) + " County " + state + " " }
+        var parts = URLComponents(string: "https://www.google.com/search")
+        parts?.queryItems = [URLQueryItem(name: "q", value: place + "assessor parcel " + info.id)]
+        return parts?.url
+    }
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: info.layer.isEmpty ? "house.and.flag.fill" : "mappin.and.ellipse")
@@ -283,6 +297,25 @@ struct ParcelCard: View {
                     Text(info.owner.isEmpty ? "Private parcel" : info.owner.capitalized).font(.headline).lineLimit(2)
                     if !info.id.isEmpty {
                         Text("Parcel " + info.id).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                        HStack(spacing: 8) {
+                            if let url = lookup {
+                                Link(destination: url) {
+                                    Label("Look up", systemImage: "magnifyingglass").font(.caption.weight(.semibold))
+                                        .padding(.horizontal, 10).padding(.vertical, 5)
+                                        .background(Theme.parcel.opacity(0.15), in: Capsule())
+                                }
+                            }
+                            Button {
+                                UIPasteboard.general.string = info.id
+                                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            } label: {
+                                Label("Copy number", systemImage: "doc.on.doc").font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(Color.primary.opacity(0.08), in: Capsule())
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                        .padding(.top, 2)
                     }
                 } else {
                     Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)

@@ -72,8 +72,9 @@ struct ParcelInfo: Equatable {
     var layer = ""
     var elevation = ""
     var spot: CLLocationCoordinate2D? = nil
+    var area = ""          // which county file the parcel came from, e.g. az_la_paz
     static func == (a: ParcelInfo, b: ParcelInfo) -> Bool {
-        a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
+        a.area == b.area && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
     }
 }
 
@@ -163,7 +164,25 @@ final class MapModel: ObservableObject {
     var onMove: ((Double, Double, Double, Double, Double) -> Void)? { didSet { reportPlace() } }
     // How far in the map is, and whether tiles are still coming in, for the status line.
     @Published var zoom = 0.0
-    @Published var loading = false
+    @Published var loading = false     // shown only once tiles have been coming for a while, so quick redraws don't blink
+    private var rawLoading = false
+    var isRawLoading: Bool { rawLoading }
+    private var loadingCheck: Task<Void, Never>?
+
+    func setLoading(_ now: Bool) {
+        guard now != rawLoading else { return }
+        rawLoading = now
+        loadingCheck?.cancel()
+        if now {
+            loadingCheck = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard let self, !Task.isCancelled, self.rawLoading else { return }
+                self.loading = true
+            }
+        } else if loading {
+            loading = false
+        }
+    }
     @Published var basemap = "topo" { didSet { apply() } }
     @Published var showLand = true { didSet { apply() } }
     @Published var landOpacity = 0.45 { didSet { apply() } }
@@ -340,11 +359,20 @@ final class MapModel: ObservableObject {
     // is written whole; otherwise its initials, then smaller initials; a parcel too small for those gets none.
     func labelOwners() {
         guard let view else { return }
+        let fresh = ownerLabelsNow(in: view)
+        // Swapping labels makes the map redraw; when nothing changed, leave them, or the redraw would ask for labels again forever.
+        let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)" }
+        if Set(fresh.map(key)) == Set(ownerLabels.map(key)) { return }
         view.removeAnnotations(ownerLabels)
-        ownerLabels = []
-        guard showOwners, showParcels, view.zoomLevel >= 15 else { return }
+        ownerLabels = fresh
+        view.addAnnotations(ownerLabels)
+    }
+
+    private func ownerLabelsNow(in view: MLNMapView) -> [OwnerLabel] {
+        var made: [OwnerLabel] = []
+        guard showOwners, showParcels, view.zoomLevel >= 15 else { return made }
         let layers = Set(parcelAreas.map { "parcels-\($0)-fill" })
-        guard !layers.isEmpty else { return }
+        guard !layers.isEmpty else { return made }
         // A parcel cut by a tile edge comes back in pieces; the pieces are joined by parcel number.
         var boxes: [String: (CGRect, String)] = [:]
         for feature in view.visibleFeatures(in: view.bounds, styleLayerIdentifiers: layers) {
@@ -377,9 +405,9 @@ final class MapModel: ObservableObject {
             mark.coordinate = view.convert(CGPoint(x: room.midX, y: room.midY), toCoordinateFrom: view)
             mark.text = label.0
             mark.size = label.1
-            ownerLabels.append(mark)
+            made.append(mark)
         }
-        view.addAnnotations(ownerLabels)
+        return made
     }
 
     // Tells onMove where the map is now, so downloads start without waiting for the first pan.
@@ -500,11 +528,10 @@ struct MapBox: UIViewRepresentable {
 
         // Each drawn frame says whether every tile on screen has arrived.
         func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
-            if model.loading == fullyRendered {
-                model.loading = !fullyRendered
-                // Tiles that just arrived may hold parcels that were not on screen to name before.
-                if fullyRendered { model.labelOwners() }
-            }
+            let wasLoading = model.isRawLoading
+            model.setLoading(!fullyRendered)
+            // Tiles that just arrived may hold parcels that were not on screen to name before.
+            if wasLoading && fullyRendered { model.labelOwners() }
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
@@ -591,10 +618,14 @@ struct MapBox: UIViewRepresentable {
             }
             // Places win over routes, routes over parcels, parcels over the big areas underneath.
             if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
-            let parcels = Set(model.parcelAreas.map { "parcels-\($0)-fill" })
-            if model.showParcels, !parcels.isEmpty, let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: parcels).first {
-                show(ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? ""))
-                return
+            if model.showParcels {
+                // Each county file is asked in turn, so the card knows which county the parcel is in.
+                for area in model.parcelAreas {
+                    if let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]).first {
+                        show(ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "", area: area))
+                        return
+                    }
+                }
             }
             show(layerHit("area") ?? ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot"))
         }
