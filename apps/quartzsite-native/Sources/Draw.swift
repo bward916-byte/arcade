@@ -638,7 +638,12 @@ final class Renderer {
     private func background(_ ar: Area, _ haze: Col) {
         let par = 0.72
         switch ar {
-        case .ltva:
+        case .dripping:
+            // rough, dark volcanic hills close in on both sides of the wash
+            let hx = W * 0.5 - cam * 0.25
+            massif([hx - 420, GY + 1, hx - 360, GY - 44, hx - 300, GY - 30, hx - 230, GY - 70, hx - 160, GY - 52, hx - 80, GY - 78, hx, GY - 48, hx + 90, GY - 66, hx + 170, GY - 40, hx + 260, GY - 58, hx + 360, GY - 28, hx + 440, GY + 1], Col(0x5a4238).shade(1 - dark * 0.6))
+            massif([hx - 300, GY + 1, hx - 200, GY - 22, hx - 60, GY - 30, hx + 80, GY - 18, hx + 260, GY - 26, hx + 380, GY + 1], Col(0x7a5a46).shade(1 - dark * 0.6))
+        case .ltva, .tysonwash:
             let gap = 40.0
             var n = floor((cam * par - 70) / gap)
             while n * gap < cam * par + W + 70 {
@@ -2968,6 +2973,17 @@ final class Renderer {
                 label = false
                 top = 44
             }
+        case .cabin where sp.arg == 2:
+            // a ruined stone cabin: two walls still standing to shoulder height, the rest a heap
+            let sd = 1 - dark * 0.35
+            let st = Col(0x8a7460)
+            for (bx, bh) in [(-30.0, 16.0), (-4.0, 12.0)] {
+                var ry = GY - bh
+                while ry < GY { var rx = x + bx; while rx < x + bx + 22 { c.RR(rx, ry, 3.6, 2.4, 0.6, st.shade((0.8 + hashN(rx * 0.3 + ry) * 0.3) * sd)); rx += 4 }; ry += 2.8 }
+            }
+            c.R(x - 22, GY - 12, 5, 12, Col(0x1c1410))
+            for q in 0..<10 { let d2 = Double(q) + 640; c.ell(x + 20 + hashN(d2) * 20, GY - 0.6 - hashN(d2 + 1) * 3, 2, 1.2, st.shade((0.75 + hashN(d2 + 2) * 0.3) * sd)) }
+            top = 30
         case .cabin where sp.arg == 1:
             // Joseph Cone's two stone cabins off Dome Rock Road. The small one he lived in: white quartz set around the
             // doors and window, cans set into the main wall, three doorways for the air, a second roof over the first with
@@ -3255,6 +3271,59 @@ final class Renderer {
                 g.text("CELIA'S RAINBOW GARDENS", x, GY - 58, 3.8, CREAM, bold: true, plate: true)
                 label = false
                 top = 60
+            } else if sp.arg == 6 || sp.arg == 7 {
+                // a jumble of boulders black with desert varnish, figures pecked into them in pale lines
+                let sd = 1 - dark * 0.4
+                let var1 = Col(0x3a2a22).shade(sd), var2 = Col(0x4a3428).shade(sd), peck = Col(0xc8a888).shade(sd)
+                c.poly(var2, [x - 52, GY + 1, x - 48, GY - 18, x - 30, GY - 28, x - 8, GY - 24, x + 4, GY - 10, x + 2, GY + 1])
+                c.poly(var1, [x - 10, GY + 1, x - 6, GY - 26, x + 14, GY - 38, x + 38, GY - 30, x + 50, GY - 12, x + 48, GY + 1])
+                c.poly(var2, [x + 40, GY + 1, x + 44, GY - 12, x + 60, GY - 16, x + 70, GY - 4, x + 68, GY + 1])
+                c.seg(x + 14, GY - 38, x + 26, GY - 26, 0.6, Col(0x6a5040).shade(sd))
+                // a spiral, a bighorn sheep, a stick figure, a row of dots, a sun
+                var a = 0.0
+                while a < 10 { let r = a * 0.55; c.circ(x + 6 + cos(a) * r, GY - 22 + sin(a) * r, 0.35, peck); a += 0.3 }
+                let sx = x + 26.0, sy = GY - 22.0
+                c.seg(sx - 4, sy, sx + 4, sy, 0.5, peck); c.seg(sx - 3, sy, sx - 3, sy + 4, 0.4, peck); c.seg(sx + 3, sy, sx + 3, sy + 4, 0.4, peck)
+                c.seg(sx + 4, sy, sx + 6, sy - 2, 0.4, peck); c.curve(sx + 6, sy - 2, sx + 4, sy - 6, sx + 1, sy - 4, 0.4, peck); c.curve(sx + 6, sy - 2, sx + 9, sy - 6, sx + 9, sy - 2, 0.4, peck)
+                let fx = x - 30.0, fy = GY - 18.0
+                c.circ(fx, fy - 4, 1, peck); c.seg(fx, fy - 3, fx, fy + 3, 0.45, peck); c.seg(fx - 3, fy - 1, fx + 3, fy - 1, 0.45, peck); c.seg(fx, fy + 3, fx - 2, fy + 6, 0.4, peck); c.seg(fx, fy + 3, fx + 2, fy + 6, 0.4, peck)
+                for q in 0..<6 { c.circ(x + 32 + Double(q) * 2.2, GY - 13, 0.4, peck) }
+                c.ellStroke(x - 18, GY - 12, 2, 2, 0.4, peck)
+                for q in 0..<8 { let an = Double(q) / 8 * PI * 2; c.seg(x - 18 + cos(an) * 2.6, GY - 12 + sin(an) * 2.6, x - 18 + cos(an) * 3.8, GY - 12 + sin(an) * 3.8, 0.35, peck) }
+                c.R(x + 70, GY - 12, 0.8, 12, wood); c.RR(x + 60, GY - 20, 22, 8, 1, Col(0xe8dcc4).shade(sd))
+                g.text("LOOK · DON'T TOUCH", x + 71, GY - 16, 1.9, Col(0x3a2a1e), bold: true)
+                label = true
+                top = 44
+            } else if sp.arg == 9 {
+                // grinding holes worn into a low shelf of bedrock
+                let sd = 1 - dark * 0.4
+                c.poly(Col(0x8a7a66).shade(sd), [x - 40, GY + 1, x - 34, GY - 6, x + 30, GY - 7, x + 42, GY + 1])
+                for q in 0..<5 { c.ell(x - 26 + Double(q) * 12, GY - 5.6, 3.2, 1.1, Col(0x3a3028).shade(sd)); c.ell(x - 26 + Double(q) * 12, GY - 6.2, 3.2, 0.5, Col(0xa89880).shade(sd)) }
+                c.ell(x + 34, GY - 1, 3, 2, Col(0x6a5a4a).shade(sd))
+                label = true
+                top = 26
+            } else if sp.arg == 8 {
+                // the arrastre: a ring of flat paving stones, the drag stone, the post in the middle
+                let sd = 1 - dark * 0.4
+                c.ell(x, GY - 1, 26, 4, Col(0x8a7a66).shade(sd)); c.ell(x, GY - 1.4, 22, 3.2, Col(0x9a8a74).shade(sd))
+                for q in 0..<9 { c.ell(x - 20 + Double(q) * 5, GY - 1.2 + sin(Double(q)) * 0.6, 2.2, 1, Col(0x7a6a58).shade(sd)) }
+                c.R(x - 0.8, GY - 14, 1.6, 13, Col(0x5a4a3a).shade(sd))
+                c.ell(x + 12, GY - 4, 6, 3.6, Col(0x6a5e52).shade(sd))
+                c.seg(x, GY - 12, x + 12, GY - 6, 0.6, Col(0x5a4a3a).shade(sd))
+                label = true
+                top = 26
+            } else if sp.arg == 10 {
+                // the cave: a dark mouth in the rock, water dripping from its roof into a still green pool
+                let sd = 1 - dark * 0.4
+                c.poly(Col(0x5a4238).shade(sd), [x - 50, GY + 1, x - 40, GY - 34, x - 10, GY - 46, x + 26, GY - 40, x + 48, GY - 20, x + 52, GY + 1])
+                c.arch(x - 20, GY - 24, 40, 25, Col(0x120c08))
+                c.ell(x, GY - 1, 16, 2.4, Col(0x2e5a4a).shade(sd)); c.ell(x, GY - 1.4, 12, 1.2, Col(0x5a8a7a).shade(sd))
+                let dp = (NOW * 0.9).truncatingRemainder(dividingBy: 1)
+                for q in 0..<3 { c.circ(x - 6 + Double(q) * 6, GY - 22 + dp * 20, 0.5, Col(0xbfe0f0, 0.8)) }
+                c.ellStroke(x - 6, GY - 1.2, 2 + dp * 4, 0.5 + dp, 0.3, Col(0xbfe0f0, 1 - dp))
+                for q in 0..<5 { c.seg(x - 40 + Double(q) * 4, GY - 8 - Double(q % 2) * 4, x - 38 + Double(q) * 4, GY - 2, 0.5, Col(0x4a7a3a).shade(sd)) }
+                label = true
+                top = 52
             } else if sp.arg == 5 {
                 // the Potty Garden by the Gold Eye: a long row of old toilets along a gravel berm, every bowl planted
                 // with silk flowers, and one of them wearing a plunger
