@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn }
 
 struct RigDef {
     let name: String
@@ -311,6 +311,13 @@ let AREAS: [AreaDef] = [
     ]),
     AreaDef(name: "Poston", sub: "Mohave Road on the Colorado River Indian Reservation, south of Parker · the Poston memorial", w: 1900, arrive: 200, lat: 33.987, lon: -114.401, spots: [
         Spot(kind: .landmark, x: 820, name: "POSTON MEMORIAL", arg: 27)
+    ]),
+    AreaDef(name: "Mule Mountain LTVA", sub: "Wiley's Well Road west of Blythe · Wiley's Well and Coon Hollow campgrounds, rockhound country", w: 2500, arrive: 200, lat: 33.4934, lon: -114.8891, spots: [
+        Spot(kind: .host, x: 300, name: "HOST SITE", arg: 3),
+        Spot(kind: .camp, x: 820, name: "WILEY'S WELL SITE"),
+        Spot(kind: .outhouse, x: 1100, name: "VAULT TOILET"),
+        Spot(kind: .wash, x: 1500, name: "SMOKE TREE WASH"),
+        Spot(kind: .rockhound, x: 2050, name: "TOWARD THE GEODE BEDS")
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -643,7 +650,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : area.rawValue))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : area.rawValue)))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1327,7 +1334,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2049,6 +2056,7 @@ final class Game {
         if key == "hope" { place(.salome, 620); dayT = 0.4; clockFreeze = true }
         if key == "salome" { place(.salome, 1600); dayT = 0.35; clockFreeze = true }
         if key == "poston" { place(.poston, 820); dayT = 0.35; clockFreeze = true }
+        if key == "mulemtn" { place(.mulemtn, 820); dayT = 0.4; clockFreeze = true }
         if key == "pilot" { place(.main, 1380); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2319,7 +2327,7 @@ final class Game {
             if rigArea != area {
                 return rig == .tent ? Offer(label: "Pitch your tent here", cost: 0, earn: 0, dur: 2) : nil
             }
-            if (area == .ltva || area == .midland) && permitDays <= 0 { return nil }
+            if (area == .ltva || area == .midland || area == .mulemtn) && permitDays <= 0 { return nil }
             if dogCholla { return Offer(label: "Comb the cholla off your dog", cost: 0, earn: 0, dur: 2.4) }
             if genOn { return Offer(label: "Shut off the generator", cost: 0, earn: 0, dur: 0.8) }
             if neighborVisit { return Offer(label: "Coffee with the neighbor", cost: 0, earn: 0, dur: 1.6) }
@@ -2498,7 +2506,7 @@ final class Game {
         case .wash: return weather == 3 ? "The wash is running. Stay out of it" : "No wood gathering on BLM land. Buy bundles in town"
         case .camp:
             if rigArea != area { return "Your rig is parked at " + areaName(rigArea) }
-            if area == .midland && permitDays <= 0 { return "Pay at the host trailer by the entrance first" }
+            if (area == .midland || area == .mulemtn) && permitDays <= 0 { return "Pay at the host site by the entrance first" }
             if area == .ltva && permitDays <= 0 { return "Your permit ran out. Check in at the contact station by the entrance" }
             return "Home. You feel fine"
         case .bench:
@@ -3202,7 +3210,7 @@ final class Game {
             total += pagePay
         }
         if resident { total -= 8 }
-        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland) {
+        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland || rigArea == .mulemtn) {
             permitDays -= 1
             if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The contact station by the entrance sells another 14 days, 9 to 4 daily.") }
         }
