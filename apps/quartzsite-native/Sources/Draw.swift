@@ -221,8 +221,9 @@ final class Renderer {
             c.ell(dx + 30, GY + 2, 80, 52, rock.shade(0.9))
             c.ell(dx - 50, GY - 8, 40, 26, rock.shade(1.08))
         }
-        ridge(0.14, 4.1 + seed, GY - 2, ar == .dome ? 30 : 40, Col.mix(Col(0x7a4f48), haze, 0.3).shade(1 - dark * 0.6))
-        hillDetail(0.14, 4.1 + seed, GY - 2, ar == .dome ? 30 : 40, Col.mix(Col(0x7a4f48), haze, 0.3).shade(1 - dark * 0.6))
+        let nearH = ar == .dome ? 30.0 : (FLAT_AREAS.contains(ar) ? 10.0 : 40.0)
+        ridge(0.14, 4.1 + seed, GY - 2, nearH, Col.mix(Col(0x7a4f48), haze, 0.3).shade(1 - dark * 0.6))
+        hillDetail(0.14, 4.1 + seed, GY - 2, nearH, Col.mix(Col(0x7a4f48), haze, 0.3).shade(1 - dark * 0.6))
         ridge(0.3, 8.7 + seed, GY + 1, ar == .skoolie ? 8 : (ar == .trail ? 24 : 17), Col.mix(Col(0x8a5a3e), haze, 0.12).shade(1 - dark * 0.65))
         hillDetail(0.3, 8.7 + seed, GY + 1, ar == .skoolie ? 8 : (ar == .trail ? 24 : 17), Col.mix(Col(0x8a5a3e), haze, 0.12).shade(1 - dark * 0.65))
 
@@ -655,6 +656,10 @@ final class Renderer {
             c.R(0, GY - 12, W, 12, Col(0x7a8a4a).shade(1 - dark * 0.55))
             let tx = W * 0.5 - cam * 0.5
             for k in 0..<14 { let d2 = Double(k); c.ell(tx - 500 + d2 * 76 + hashN(d2 + 7700) * 30, GY - 16 - hashN(d2 + 7701) * 6, 16, 8, Col(0x5a7a42).shade(1 - dark * 0.6)) }
+        case .salome:
+            // McMullen Valley: wide and flat, the Harquahala range far off, and US 60 running straight through
+            let hx = W * 0.5 - cam * 0.15
+            massif([hx - 520, GY - 6, hx - 400, GY - 26, hx - 300, GY - 22, hx - 180, GY - 40, hx - 60, GY - 34, hx + 60, GY - 52, hx + 180, GY - 40, hx + 320, GY - 30, hx + 520, GY - 6], Col(0x9a8a9a).shade(1 - dark * 0.6))
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3531,8 +3536,10 @@ final class Renderer {
                 for q in 0..<9 {
                     let bx = x - 60 + Double(q) * 14 + hashN(Double(q) + 4500) * 6
                     let head = hashN(Double(q) + 4501) < 0.4
-                    c.ell(bx, GY - 9, 4.4, 2.6, Col(0x9a9894).shade(sd)); c.R(bx - 1.6, GY - 7, 0.6, 7, Col(0x3a3a38)); c.R(bx + 0.8, GY - 7, 0.6, 7, Col(0x3a3a38))
-                    if head { c.seg(bx + 3, GY - 10, bx + 6, GY - 4, 1, Col(0x9a9894).shade(sd)) } else { c.seg(bx + 3, GY - 10, bx + 5, GY - 17, 1, Col(0x9a9894).shade(sd)); c.circ(bx + 5.2, GY - 17.6, 1.1, Col(0xc83a2a)) }
+                    let gray = Col(0x9a9894).shade(sd)
+                    c.ell(bx, GY - 11, 5.6, 3.2, gray); c.poly(Col(0x7a7874).shade(sd), [bx - 5, GY - 12, bx - 9, GY - 9, bx - 4, GY - 9.6])
+                    c.R(bx - 1.6, GY - 8, 0.7, 8, Col(0x3a3a38)); c.R(bx + 1, GY - 8, 0.7, 8, Col(0x3a3a38))
+                    if head { c.seg(bx + 4, GY - 12, bx + 7, GY - 5, 1.6, gray); c.circ(bx + 7.2, GY - 4.6, 1.3, gray) } else { c.seg(bx + 4, GY - 12, bx + 6, GY - 20, 1.6, gray); c.circ(bx + 6.4, GY - 20.8, 1.5, gray); c.circ(bx + 6.2, GY - 21.6, 0.9, Col(0xc83a2a)); c.R(bx + 7.4, GY - 21, 2.4, 0.7, Col(0x5a5a56)) }
                 }
                 for q in 0..<2 {
                     let fx = x - 20 + Double(q) * 30 + sin(NOW * 0.5 + Double(q)) * 8, fy = GY - 46 - Double(q) * 8
@@ -3553,6 +3560,29 @@ final class Renderer {
                 c.R(x - 12, GY - 22, 14, 1.6, wd.shade(1.1))
                 label = true
                 top = 32
+            } else if sp.arg == 25 {
+                // the sign leaving Hope on US 60
+                let sd = 1 - dark * 0.4
+                c.R(x - 20, GY - 20, 1.6, 20, Col(0x8a8a88).shade(sd)); c.R(x + 18, GY - 20, 1.6, 20, Col(0x8a8a88).shade(sd))
+                c.RR(x - 28, GY - 36, 56, 18, 1.5, Col(0x1e5a3a).shade(1 - dark * 0.3))
+                c.RR(x - 26.6, GY - 34.6, 53.2, 15.2, 1, Col(0xf4f0e8).shade(1 - dark * 0.3)); c.RR(x - 25.8, GY - 33.8, 51.6, 13.6, 0.8, Col(0x1e5a3a).shade(1 - dark * 0.3))
+                g.text("IF YOU CAN READ THIS", x, GY - 29.4, 2.6, CREAM, bold: true)
+                g.text("YOU'RE BEYOND HOPE", x, GY - 24.6, 2.8, CREAM, bold: true)
+                label = false
+                top = 40
+            } else if sp.arg == 26 {
+                // Dick Wick Hall's stone obelisk between two saguaros, and the roadside marker
+                let sd = 1 - dark * 0.4
+                c.R(x - 10, GY - 3, 20, 3, Col(0x9a8a78).shade(sd))
+                c.poly(Col(0x8a7a66).shade(sd), [x - 6, GY - 3, x - 3, GY - 30, x + 3, GY - 30, x + 6, GY - 3])
+                c.poly(Col(0x8a7a66).shade(sd * 0.85), [x, GY - 34, x - 3, GY - 30, x + 3, GY - 30])
+                for s2 in [-26.0, 26.0] { c.R(x + s2 - 2, GY - 34, 4, 34, Col(0x4a7a3a).shade(sd)); c.R(x + s2 + 2, GY - 22, 5, 3, Col(0x4a7a3a).shade(sd)); c.R(x + s2 + 5, GY - 28, 3, 9, Col(0x4a7a3a).shade(sd)) }
+                c.R(x + 40, GY - 14, 1.4, 14, wood)
+                c.RR(x + 32, GY - 26, 18, 12, 1, Col(0x6a4a2a).shade(1 - dark * 0.4))
+                g.text("SALOME", x + 41, GY - 21.6, 2.4, CREAM, bold: true)
+                g.text("WHERE SHE DANCED", x + 41, GY - 17.8, 1.4, Col(0xf2c14e), bold: true)
+                label = true
+                top = 38
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7303,7 +7333,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
