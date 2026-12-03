@@ -478,6 +478,22 @@ extension Game {
         if out || (boat >= 1 && boat < 3) {
             let bx: Double = out ? rowX : -250
             if vis(bx, 80) {
+                // a V of wake spreading behind while rowing, and oar puddles
+                let moving = out && (rowPhase == 1 || rowPhase == 3)
+                if moving {
+                    let dirW: Double = rowPhase == 1 ? 1 : -1
+                    for q in 0..<6 {
+                        let fq = Double(q)
+                        let u = (T * 0.8 + fq / 6).truncatingRemainder(dividingBy: 1)
+                        let wx2 = bx + dirW * (20 + u * 90)
+                        c.ellStroke(sx(wx2), sy(wave(wx2)) + 2, (6 + u * 26) * k, (1 + u * 2) * k, 1, Col(0xf0faff, 0.45 * (1 - u)))
+                    }
+                    let stroke = (T * 1.1).truncatingRemainder(dividingBy: 1)
+                    for side in [-1.0, 1.0] {
+                        let ox2 = bx + side * 8 + dirW * stroke * 6
+                        c.ellStroke(sx(ox2), sy(wave(ox2)) + 2, (2 + stroke * 7) * k, (0.6 + stroke) * k, 0.9, Col(0xf0faff, 0.6 * (1 - stroke)))
+                    }
+                }
                 c.save()
                 c.translate(sx(bx), sy(wave(bx)) + 1)
                 c.rotate(cos(bx * 0.02 + T * 1.2) * 0.045)
