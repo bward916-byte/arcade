@@ -14,6 +14,7 @@ extension Game {
         }
         c.save()
         if shake > 0 { c.translate(rnd(-shake, shake), rnd(-shake, shake)) }
+        drawRainbow(c, L)
         drawFarHills(c, L)
         drawRidge(c, L)
         drawBackSea(c, L)
@@ -194,6 +195,21 @@ extension Game {
         }
     }
 
+    /// After the rain clears, a rainbow stands over the far hills for a while.
+    func drawRainbow(_ c: Canvas, _ L: Double) {
+        let ph = T * 0.021 - 1.5
+        let sv = sin(ph)
+        if cos(ph) >= 0 || sv > 0.84 || sv < 0.5 || L < 0.55 { return }
+        let amt = sin((0.84 - sv) / 0.34 * PI) * (L - 0.55) / 0.45
+        let cx = W * 0.62 - camX * camS * 0.02, cy = sy(-55) + H * 0.1
+        let R = H * 0.62
+        let bands: [UInt32] = [0xff4a3a, 0xff9a3a, 0xffe85a, 0x6ae06a, 0x4aa8ff, 0x7a5aff]
+        for (i, b) in bands.enumerated() {
+            c.arcStroke(cx, cy, R - Double(i) * 4.5, PI * 1.08, PI * 1.92, 4.6, Col(b, 0.13 * amt))
+        }
+        c.arcStroke(cx, cy, R + 10, PI * 1.1, PI * 1.9, 14, Col(0xffffff, 0.03 * amt))
+    }
+
     func drawFarHills(_ c: Canvas, _ L: Double) {
         let horizon = sy(-55)
         // pale mountains behind everything, with the light on one flank
@@ -247,9 +263,10 @@ extension Game {
                 while x <= W + 10 {
                     let wx = x / camS + par
                     let hh = 0.55 + 0.3 * sin(wx * 0.004 + fl) + 0.12 * sin(wx * 0.013) + 0.18 * sin(wx * 0.0021 + fl * 2)
-                    let r = (2.5 + hashN(floor(wx / 7)) * 2.5) * camS
-                    c.circ(x, horizon - amp * hh + r * 0.4, r, crown)
-                    x += 7 * camS
+                    let hv = hashN(floor(wx / 6))
+                    let r = (1.8 + hv * hv * 4.5) * camS
+                    c.ell(x, horizon - amp * hh + r * 0.55, r * 1.2, r, crown.alpha(0.55 + hv * 0.35))
+                    x += (4 + hashN(floor(wx / 6) + 3) * 6) * camS
                     n += 1
                 }
             }
