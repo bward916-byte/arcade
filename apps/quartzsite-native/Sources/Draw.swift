@@ -2143,6 +2143,49 @@ final class Renderer {
             person(x + 15, GY + 3, 3, -1, 0, false)
             person(x + 24, GY + 2, 2, -1, 0, false)
             top = 34
+        case .host where sp.arg == 1:
+            // the La Posa LTVA contact station at the entrance: a small block office with a drive-up window under an
+            // awning, the fee board, a flag, and a rig waiting its turn to check in
+            let sd = 1 - dark * 0.45
+            let wall = Col(0xd2b48a)
+            facade(x - 30, GY - 24, 50, 24, wall)
+            c.poly(Col(0x6a4a32).shade(sd), [x - 34, GY - 24, x - 28, GY - 30, x + 18, GY - 30, x + 24, GY - 24])
+            c.R(x - 4, GY - 19, 16, 10, GLASS.shade(1 - dark * 0.3)); c.R(x - 4, GY - 9.6, 16, 1.2, Col(0x8a8a88).shade(sd))
+            c.poly(Col(0x5a6a3a).shade(sd), [x - 7, GY - 22, x + 15, GY - 22, x + 19, GY - 18, x - 11, GY - 18])
+            doorway(x - 24, GY - 16, 9, 16, Col(0x5a4a3a))
+            c.RR(x - 30, GY - 42, 50, 11, 1, Col(0x5a3e2a).shade(1 - dark * 0.3))
+            g.text("LA POSA LTVA", x - 5, GY - 38.6, 3.4, CREAM, bold: true)
+            g.text("CONTACT STATION · CHECK IN", x - 5, GY - 34.4, 2.1, Col(0xf2c14e), bold: true)
+            c.R(x - 6, GY - 31, 0.8, 1, Col(0x6a6a6a))
+            // the fee board by the lane
+            c.R(x + 30, GY - 22, 1.2, 22, wood); c.R(x + 50, GY - 22, 1.2, 22, wood)
+            c.RR(x + 27, GY - 34, 27, 14, 0.8, Col(0xf4f1ea).shade(1 - dark * 0.3))
+            g.text("PERMITS", x + 40.5, GY - 31, 2.4, Col(0x5a3e2a), bold: true)
+            g.text("SEASON  180", x + 40.5, GY - 27.6, 2, INK, bold: true)
+            g.text("14 DAYS  40", x + 40.5, GY - 24.6, 2, INK, bold: true)
+            g.text("OPEN 9 TO 4 DAILY", x + 40.5, GY - 21.4, 1.6, Col(0xb0201a), bold: true)
+            // the flag
+            c.R(x - 44, GY - 46, 0.9, 46, Col(0xc8c8c4).shade(sd))
+            let wv = sin(NOW * 4) * 0.8
+            for j in 0..<5 {
+                let yy = GY - 45 + Double(j) * 1.5
+                c.poly((j % 2 == 0 ? Col(0xc8281e) : Col(0xf4f4f0)).shade(sd), [x - 43, yy, x - 37, yy + wv * 0.5, x - 31, yy + wv, x - 31, yy + wv + 1.5, x - 37, yy + wv * 0.5 + 1.5, x - 43, yy + 1.5])
+            }
+            c.R(x - 43, GY - 45, 5, 4.4, Col(0x24324a).shade(sd))
+            // the lane: a stop line and a rig waiting at the window
+            c.R(x - 14, GY + 2, 30, 1.4, Col(0xf4f4f0, 0.7))
+            if g.phase == .play && g.hour() >= 9 && g.hour() < 16 { rig(.classC, x - 70, GY + 1, 1, 1, 0.6) }
+            if dark > 0.3 { lights.append((x + 4, GY - 14, 28)) }
+            label = false
+            top = 50
+        case .host where sp.arg == 2:
+            // the second window's sign: season permits
+            c.R(x - 0.6, GY - 20, 1.2, 20, wood)
+            c.RR(x - 14, GY - 30, 28, 11, 1, Col(0x5a3e2a).shade(1 - dark * 0.3))
+            g.text("SEASON PERMITS", x, GY - 26.6, 2.3, CREAM, bold: true)
+            g.text("GOOD TO APRIL 15", x, GY - 22.8, 1.9, Col(0xf2c14e), bold: true)
+            label = false
+            top = 38
         case .host:
             // the camp host's trailer, a flag and a sign
             let tc = Col(0xefe9dc)
@@ -2318,6 +2361,16 @@ final class Renderer {
                     g.text("& PROPANE", x, GY - 43.5, 3.2, Col(0xb5281e), bold: true)
                     c.R(x + 90, GY - 14, 22, 14, Col(0xe2662e).shade(1 - dark * 0.4))
                     for cr in 0..<5 { c.R(x + 91 + Double(cr) * 4.4, GY - 14, 0.5, 14, Col(0xb84a1e)) }
+                    // the pump sign out by the road, and the hand-painted OPEN board
+                    c.R(x + 58, GY - 34, 1.4, 34, Col(0x8a8a88))
+                    c.RR(x + 49, GY - 46, 20, 14, 1, Col(0xf8f6f2).shade(1 - dark * 0.3))
+                    c.R(x + 49, GY - 46, 20, 4.4, Col(0xc8281e).shade(1 - dark * 0.3))
+                    g.text("RV & CAR", x + 59, GY - 43.8, 2.4, CREAM, bold: true)
+                    g.text("PROPANE", x + 59, GY - 38.8, 2.8, Col(0xc8281e), bold: true)
+                    g.text("PUMP", x + 59, GY - 35, 2.6, Col(0xe8a818), bold: true)
+                    c.poly(Col(0x7a5a38), [x - 6, GY + 1, x - 2, GY - 13, x + 2, GY + 1])
+                    c.RR(x - 9, GY - 13, 14, 9, 1, Col(0xf4f1ea).shade(1 - dark * 0.3))
+                    g.text("OPEN", x - 2, GY - 8.6, 3, Col(0x2a5aa8), bold: true)
                 }
                 rig(.classC, x + 72, GY - 2, 1, -1, 0.5); rig(.classA, x - 70, GY - 2, 2, 1, 0.5)
                 facade(x - 44, GY - 18, 26, 18, Col(0xd9c9a8))
@@ -6643,115 +6696,253 @@ final class Renderer {
         g.text("tap anywhere to step back outside", W / 2, min(H - 5, oy + 8.6 * S), 3.4, CREAM.alpha(0.7))
     }
 
-    /// Inside the Gold Eye, side on: daylight at the portal, a timbered drift running into the hill,
-    /// rails underfoot, a quartz vein in the wall, and only your lantern to see by.
+    /// Inside the Gold Eye, cut away side on: daylight at the portal, then four levels of old workings going down,
+    /// each more broken than the last. Caved backs, rubble slopes, sagging and snapped timbers, rotten planks over a
+    /// winze, ladders with rungs gone and a rope down the last raise. Your lantern is the only light.
     private func mineOverlay() {
         g.hits.removeAll(keepingCapacity: true)
         g.texts.removeAll(keepingCapacity: true)
         g.hits.append(Hit(id: -1, x: 0, y: 0, w: W, h: H))
-        let S = g.MINE_S, fy = H - 30, cam0 = g.mineCam, L = g.MINE_LEN
+        let S = g.MINE_S, cx0 = g.mineCamX, cy0 = g.mineCamY
+        let rooms = g.MINE_ROOMS
+        func isOpen(_ u: Double, _ v: Double) -> Bool {
+            for r in rooms where u > r[0] && u < r[2] && v > r[1] && v < r[3] { return true }
+            return false
+        }
+        func floorAt(_ u: Double, _ v0: Double) -> Double {
+            var best = v0 + 400
+            for (k, f) in g.MINE_FLOORS.enumerated() where u >= f[0] && u <= f[2] && !(k == g.MINE_CRUMBLE && g.mineBroke) {
+                let fy = f[1] + (f[3] - f[1]) * (u - f[0]) / max(0.001, f[2] - f[0])
+                if fy >= v0 - 1 && fy < best { best = fy }
+            }
+            return best
+        }
+        let rockC: [Col] = [Col(0x5a4636), Col(0x4e3c2e), Col(0x645040), Col(0x4a3a2c), Col(0x56443a), Col(0x5e4a38)]
         c.R(0, 0, W, H, Col(0x2e241c))
         c.save()
-        c.translate(-cam0 * S, fy)
+        let shake = g.mineShake > 0 ? sin(NOW * 70) * g.mineShake * 1.6 : 0
+        c.translate(shake, 0)
         c.scale(S, S)
-        let u0 = cam0 - 10, u1 = cam0 + W / S + 10
-        // the hill above and below, layered and fractured
-        let strata = [Col(0x5a4636), Col(0x4e3c2e), Col(0x645040), Col(0x4a3a2c), Col(0x56443a)]
-        for k in 0..<7 {
-            let yy = -150 + Double(k) * 15
+        c.translate(-cx0, -cy0)
+        let u0 = cx0 - 12, u1 = cx0 + W / S + 12, v0 = cy0 - 12, v1 = cy0 + H / S + 12
+        // the rock: wavy bands of strata, cracks, and stones set in it
+        var bk = floor(v0 / 16)
+        while bk * 16 < v1 {
+            let yy = bk * 16
             var pts: [Double] = []
             var u = floor(u0 / 20) * 20
-            while u <= u1 { pts.append(u); pts.append(yy + 3 * sin(u / 70 + Double(k))); u += 20 }
-            u = floor(u1 / 20) * 20
-            while u >= floor(u0 / 20) * 20 { pts.append(u); pts.append(yy + 16 + 3 * sin(u / 70 + Double(k) + 1)); u -= 20 }
-            c.poly(strata[k % 5], pts)
+            while u <= u1 + 20 { pts.append(u); pts.append(yy + 3 * sin(u / 60 + bk)); u += 20 }
+            u = floor((u1 + 20) / 20) * 20
+            while u >= floor(u0 / 20) * 20 { pts.append(u); pts.append(yy + 19 + 3 * sin(u / 60 + bk + 1)); u -= 20 }
+            c.poly(rockC[Int(abs(bk)) % 6], pts)
+            bk += 1
         }
-        c.R(u0, 0, u1 - u0, 40, strata[1].shade(0.85))
-        var n = floor(u0 / 13)
-        while n * 13 < u1 { let d = n + 900; c.ell(n * 13 + hashN(d) * 10, -150 + hashN(d + 1) * 190, 1 + hashN(d + 2) * 2.4, 0.7 + hashN(d + 3), Col(0x2a2018, 0.5)); n += 1 }
-        // the portal: daylight outside, the hillside and the sky
-        if u0 < 0 {
-            c.vfill(-80, -60, 80, 60, [(0, Col(0xbfd8ea)), (1, Col(0xf2dcb0))])
-            c.R(-80, -2, 80, 6, Col(0xc8a070))
-            saguaro(-50, 0, 30, 3, SAG, true); creosote(-22, 0, 4)
-            c.glow(4, -22, 70, Col(0xffe8b0, 0.35), Col(0xffe8b0, 0))
-            c.R(-4, -50, 5, 50, Col(0x7a5a38)); c.R(-6, -52, 12, 4, Col(0x8a6a44))
-        }
-        // the drift
-        c.R(0, -46, L, 46, Col(0x1e1611))
-        for k in 0..<Int(L / 23) { let d = Double(k); c.ell(d * 23 + 10, -46 + hashN(d + 50) * 6, 8 + hashN(d) * 8, 3, Col(0x2a2018)) }
-        // rails and ties
-        var tu = floor(max(0, u0) / 7) * 7
-        while tu < min(L, u1) { c.R(tu, -2.4, 4.4, 2.4, Col(0x4a3420)); tu += 7 }
-        c.R(0, -3.2, L - 40, 0.8, Col(0x7a7a7e)); c.R(0, -1.4, L - 40, 0.6, Col(0x6a6a6e))
-        // timber sets every few yards, some of them sagging
-        tu = 30
-        while tu < L - 40 {
-            if tu > u0 - 10 && tu < u1 + 10 {
-                let sag = hashN(tu) < 0.2 ? 3.0 : 0
-                let tw = Col(0x8a6238)
-                c.R(tu, -46, 3.6, 44, tw); c.R(tu + 30, -46, 3.6, 44, tw.shade(0.9))
-                c.poly(tw.shade(1.1), [tu - 3, -46, tu + 37, -46, tu + 37, -42.6 + sag, tu - 3, -42.6])
-                c.R(tu + 1, -46, 0.6, 44, Col(0xffffff, 0.08))
+        var sn = floor(u0 / 11)
+        while sn * 11 < u1 {
+            for row in 0..<3 {
+                let d = sn * 3.7 + Double(row) * 131
+                let sv = v0 + hashN(d + 1) * (v1 - v0)
+                c.ell(sn * 11 + hashN(d) * 9, sv, 1 + hashN(d + 2) * 2.6, 0.8 + hashN(d + 3) * 1.4, Col(0x2a2018, 0.45))
+                if hashN(d + 4) < 0.25 { c.seg(sn * 11, sv, sn * 11 + 6 + hashN(d + 5) * 8, sv + 3 + hashN(d + 6) * 5, 0.4, Col(0x1e1610, 0.6)) }
             }
-            tu += 46
+            sn += 1
         }
-        // a drip of water, and a puddle under it
-        let dp = (NOW * 0.8).truncatingRemainder(dividingBy: 1)
-        c.circ(222, -44 + dp * 42, 0.6, Col(0xbfe0f0, 0.7)); c.ell(222, -0.6, 6, 0.8, Col(0x5a7a8a, 0.5))
-        // 0: the quartz vein the miners followed
-        let vx = g.MINE_SPOTS[0]
-        let vein: [Double] = [vx - 8, -150, vx - 2, -110, vx - 6, -80, vx + 2, -46, vx + 4, -26]
-        for k in stride(from: 0, to: vein.count - 2, by: 2) { c.seg(vein[k], vein[k + 1], vein[k + 2], vein[k + 3], k < 6 ? 3 : 2, Col(0xe0d8c8, k < 6 ? 0.55 : 0.8)) }
-        if !g.mineGot.contains(0) { for k in 0..<3 { if sin(NOW * 4 + Double(k) * 2) > 0.5 { c.circ(vx + 2 + Double(k), -40 + Double(k) * 5, 0.9, Col(0xffffff)) } } }
+        // outside: sky over the hillside, the ground at the portal, a saguaro
+        if u0 < 40 && v0 < 0 {
+            c.save()
+            c.vfill(-200, -420, 260, 420, [(0, Col(0x8fbfe0)), (1, Col(0xf2dcb0))])
+            c.restore()
+            c.poly(Col(0xbfdcec), [-200, -420, 640, -420, 640, -260, 360, -196, 120, -122, 10, -64, -30, -48, -30, 0, -200, 0])
+            c.vfill(-200, -160, 172, 160, [(0, Col(0xa8cce4)), (1, Col(0xf4dcae))])
+            c.R(-200, 0, 170, 90, Col(0xc8a070))
+            c.R(-200, 0, 170, 2, Col(0xe0c08a))
+            saguaro(-112, 0, 30, 3, SAG, true); creosote(-70, 0, 4); creosote(-150, 0, 7)
+            c.glow(-20, -24, 80, Col(0xffe8b0, 0.3), Col(0xffe8b0, 0))
+        }
+        // the workings, hacked out of the rock
+        let hole = Col(0x1c1510)
+        for r in rooms where r[2] > u0 && r[0] < u1 && r[3] > v0 && r[1] < v1 { c.R(r[0], r[1], r[2] - r[0], r[3] - r[1], hole) }
+        // ragged edges: slabs of rock hanging from every back and biting into the walls, where they meet solid rock
+        for (ri, r) in rooms.enumerated() where r[2] > u0 && r[0] < u1 && r[3] > v0 && r[1] < v1 {
+            var u = r[0]
+            while u < r[2] - 2 {
+                let d = Double(ri) * 1000 + u
+                let w = 4 + hashN(d + 1) * 7
+                if !isOpen(u + w * 0.5, r[1] - 2) {
+                    c.poly(rockC[Int(hashN(d + 2) * 6) % 6].shade(0.85), [u, r[1] - 0.5, min(r[2], u + w), r[1] - 0.5, u + w * (0.3 + hashN(d + 3) * 0.4), r[1] + 1.5 + hashN(d) * 5.5])
+                }
+                u += w * 0.8
+            }
+            var v = r[1]
+            while v < r[3] - 2 {
+                let d = Double(ri) * 1000 + v * 3.1 + 500
+                let h = 4 + hashN(d + 1) * 6
+                if !isOpen(r[0] - 2, v + h * 0.5) { c.poly(rockC[Int(hashN(d + 2) * 6) % 6].shade(0.82), [r[0] - 0.5, v, r[0] - 0.5, min(r[3], v + h), r[0] + 1 + hashN(d) * 4, v + h * 0.5]) }
+                if !isOpen(r[2] + 2, v + h * 0.5) { c.poly(rockC[Int(hashN(d + 3) * 6) % 6].shade(0.82), [r[2] + 0.5, v, r[2] + 0.5, min(r[3], v + h), r[2] - 1 - hashN(d + 4) * 4, v + h * 0.5]) }
+                v += h * 0.8
+            }
+        }
+        // rubble: the cave-in slopes and the mound across the drift
+        let rub = Col(0x5e4a3a)
+        c.poly(rub, [470, 60, 540, 95, 470, 95]); c.poly(rub, [300, 200, 340, 230, 300, 230]); c.poly(rub, [148, 0.5, 170, -7, 192, 0.5])
+        c.poly(rub.shade(0.85), [300, 158, 318, 166, 330, 200, 300, 200])
+        // every floor: a bed of gravel and broken rock, boulders here and there
+        for (k, f) in g.MINE_FLOORS.enumerated() where k != g.MINE_CRUMBLE && k != 10 && f[2] > u0 && f[0] < u1 && f[0] >= -30 {
+            c.poly(Col(0x6a5644), [f[0], f[1], f[2], f[3], f[2], f[3] + 3, f[0], f[1] + 3])
+            var u = f[0]
+            while u < f[2] {
+                let d = u * 1.7 + Double(k) * 77
+                let fy = f[1] + (f[3] - f[1]) * (u - f[0]) / max(0.001, f[2] - f[0])
+                c.ell(u, fy - 0.4, 0.8 + hashN(d) * 1.6, 0.6 + hashN(d + 1) * 1, rockC[Int(hashN(d + 2) * 6) % 6].shade(1.15))
+                if hashN(d + 3) < 0.07 { c.poly(rockC[Int(hashN(d + 4) * 6) % 6].shade(1.08), [u - 4, fy, u - 2, fy - 4 - hashN(d + 5) * 3, u + 2, fy - 5 - hashN(d + 6) * 2, u + 4, fy]) }
+                u += 2.6
+            }
+        }
+        // rails: the drift and the second level, ties rotted, the rail bent down into the cave-in hole
+        let tie = Col(0x4a3420), rail = Col(0x7a7a7e)
+        for (r0, r1, ry) in [(0.0, 300.0, 0.0), (330.0, 410.0, 0.0), (495.0, 712.0, 150.0)] where r1 > u0 && r0 < u1 {
+            var tu = r0
+            while tu < r1 { if hashN(tu + ry) > 0.12 { c.R(tu, ry - 2.2, 4.4, 2.2, tie) }; tu += 7 }
+            c.R(r0, ry - 3, r1 - r0, 0.8, rail)
+        }
+        c.seg(300, -2.6, 309, 10, 0.8, rail); c.seg(330, -2.6, 323, 14, 0.8, rail)
+        for k in 0..<4 { let d = Double(k); c.seg(300 + d * 1.2, 0, 302 + d * 2, 5 + d * 3, 1.4, tie) }
+        // timber sets: some square, some sagging, some snapped and down
+        let tw = Col(0x8a6238)
+        for ri in [0, 3, 4, 7, 10] {
+            let r = rooms[ri]
+            var tu = r[0] + 34
+            while tu < r[2] - 16 {
+                if tu > u0 - 20 && tu < u1 + 20 && !(ri == 0 && tu > 290 && tu < 340) {
+                    let fy = floorAt(tu, r[1] + 10), fy2 = floorAt(tu + 26, r[1] + 10)
+                    let st = hashN(tu * 1.3 + Double(ri))
+                    if fy < r[3] + 2 && fy2 < r[3] + 2 {
+                        if st < 0.55 {
+                            c.R(tu, r[1], 3, fy - r[1], tw); c.R(tu + 26, r[1], 3, fy2 - r[1], tw.shade(0.9))
+                            c.R(tu - 3, r[1], 35, 3.4, tw.shade(1.08)); c.R(tu + 0.6, r[1], 0.6, fy - r[1], Col(0xffffff, 0.07))
+                        } else if st < 0.8 {
+                            c.R(tu, r[1] + 2, 3, fy - r[1] - 2, tw); c.R(tu + 26, r[1] + 2, 3, fy2 - r[1] - 2, tw.shade(0.9))
+                            c.poly(tw.shade(1.05), [tu - 3, r[1] + 1, tu + 32, r[1] + 1, tu + 32, r[1] + 4, tu + 14, r[1] + 8, tu - 3, r[1] + 4])
+                            c.seg(tu + 13, r[1] + 7, tu + 15, r[1] + 3, 0.4, Col(0x3a2414))
+                        } else {
+                            // snapped: one leg kicked out, the cap down at an angle, splinters
+                            c.R(tu, r[1], 3, fy - r[1], tw)
+                            c.seg(tu + 28, fy, tu + 16, r[1] + 12, 3, tw.shade(0.85))
+                            c.seg(tu + 1, r[1] + 2, tu + 34, fy - 1, 3, tw.shade(1.05))
+                            for q in 0..<3 { let d = Double(q); c.seg(tu + 16 + d, r[1] + 12, tu + 13 + d * 2, r[1] + 8 - d, 0.5, tw.shade(1.2)) }
+                        }
+                    }
+                }
+                tu += 44
+            }
+        }
+        // a lone fallen timber across the drift, and a pile of rock from the back above it
+        c.seg(228, -44, 262, -1, 3.4, tw.shade(0.95)); c.seg(229, -43, 262, -2, 0.5, Col(0xffffff, 0.06))
+        // the collapse hole in the drift floor: splintered boards hanging into it
+        c.seg(300, 0, 305, 9, 1.6, tw); c.seg(330, 0, 326, 11, 1.6, tw.shade(0.9))
+        // the timber ledge where somebody left a lantern
+        c.R(646, 68.6, 48, 2.6, tw.shade(1.1)); c.R(650, 71, 2.4, 24, tw.shade(0.9)); c.R(688, 71, 2.4, 24, tw.shade(0.9))
+        c.seg(652, 80, 670, 71, 1, tw)
+        // the rotten planks over the winze
+        if !g.mineBroke {
+            let sag = g.mineCrumbleT * 6
+            for q in 0..<5 {
+                let px = 600 + Double(q) * 8.2
+                let dy = sin(Double(q) / 4 * PI) * sag
+                c.R(px, 94 + dy, 7.4, 2.4, Col(0x7a5a38).shade(0.9 + hashN(Double(q) + 3) * 0.2))
+                c.seg(px + 1, 95 + dy, px + 6, 95.6 + dy, 0.3, Col(0x3a2414))
+            }
+        } else {
+            c.seg(600, 95, 604, 108, 2.2, Col(0x7a5a38)); c.seg(640, 95, 637, 112, 2.2, Col(0x6a4a2a))
+            for q in 0..<4 { let d = Double(q); c.R(604 + d * 7, 148, 6, 1.6, Col(0x6a4a2a)) }
+        }
+        // ladders, some rungs gone, and the rope down the last raise
+        for L in g.MINE_LADDERS where L[0] > u0 - 10 && L[0] < u1 + 10 {
+            if L[3] == 0 {
+                c.R(L[0] - 4.6, L[1] - 6, 1.2, L[2] - L[1] + 6, tw.shade(1.05)); c.R(L[0] + 3.4, L[1] - 6, 1.2, L[2] - L[1] + 6, tw.shade(0.95))
+                var ry = L[1] - 3
+                while ry < L[2] - 2 {
+                    if hashN(ry + L[0]) > 0.2 { c.R(L[0] - 4, ry, 8, 1, tw.shade(1.15)) } else { c.seg(L[0] - 4, ry, L[0] - 1, ry + 2.4, 0.8, tw.shade(1.15)) }
+                    ry += 6
+                }
+            } else {
+                c.R(L[0] - 10, L[1] - 6, 20, 3, tw)
+                let sw = sin(NOW * 1.3) * 1.4
+                c.curve(L[0], L[1] - 4, L[0] + sw, (L[1] + L[2]) / 2, L[0] + sw * 0.4, L[2] - 2, 1.1, Col(0xb89a6a))
+                var ky = L[1] + 8
+                while ky < L[2] - 4 { let t = (ky - L[1]) / (L[2] - L[1]); c.circ(L[0] + sw * (1 - abs(t - 0.5) * 2) * 0.8, ky, 1.1, Col(0x9a7a4a)); ky += 14 }
+            }
+        }
+        // 0: the quartz vein the miners followed, white in the back wall
+        let f0 = g.MINE_FINDS[0]
+        let vein: [Double] = [f0[0] - 10, -46, f0[0] - 3, -32, f0[0] - 7, -20, f0[0] + 1, -8, f0[0] + 3, 0]
+        for k in stride(from: 0, to: vein.count - 2, by: 2) { c.seg(vein[k], vein[k + 1], vein[k + 2], vein[k + 3], 2.6, Col(0xe8e0d0, 0.8)) }
+        if !g.mineGot.contains(0) { for k in 0..<3 { if sin(NOW * 4 + Double(k) * 2) > 0.5 { c.circ(f0[0] - 4 + Double(k) * 2, -30 + Double(k) * 9, 0.9, Col(0xffffff)) } } }
         // 1: the lantern on its ledge
-        let lx = g.MINE_SPOTS[1]
-        c.R(lx - 10, -24, 20, 1.8, Col(0x6a4a2a)); c.R(lx - 8, -22, 1, 4, Col(0x5a3a1a)); c.R(lx + 7, -22, 1, 4, Col(0x5a3a1a))
-        if !g.mineGot.contains(1) { c.RR(lx - 3, -32, 6, 8, 1.4, Col(0x8a6a3a)); c.R(lx - 1.6, -34, 3.2, 2, Col(0x6a5a3a)); c.circ(lx, -28, 1.4, Col(0xffd080, 0.5 + 0.3 * sin(NOW * 5))) }
-        // an open winze in the floor with planks over it
-        c.R(380, -1, 26, 40, Col(0x0a0806)); c.R(378, -2, 30, 1.6, Col(0x7a5a38)); c.R(378, -4, 30, 1.6, Col(0x8a6a44))
-        c.R(376, -14, 1, 14, Col(0x8a6a44)); c.R(408, -14, 1, 14, Col(0x8a6a44)); c.R(376, -14, 33, 0.8, Col(0x8a6a44))
-        // 2: the ore cart, still on the rails
-        let ox = g.MINE_SPOTS[2]
-        c.poly(Col(0x5a3a28), [ox - 12, -16, ox + 12, -16, ox + 9, -5, ox - 9, -5]); c.R(ox - 12, -16.6, 24, 1.4, Col(0x6a4a34))
-        c.ell(ox, -16, 9, 2.4, Col(0x6a5a4a)); for k in 0..<5 { c.circ(ox - 7 + Double(k) * 3.4, -17.4, 1.4, Col(0x7a6a5a)) }
-        c.circ(ox - 6, -3.6, 2.6, Col(0x2a2622)); c.circ(ox + 6, -3.6, 2.6, Col(0x2a2622))
-        if !g.mineGot.contains(2) && g.detector && sin(NOW * 6) > 0.6 { c.circ(ox + 2, -18, 0.9, GOLD) }
-        // 3: the end of the drift, caved in, and bats in the back
-        let ex = g.MINE_SPOTS[3]
-        c.poly(Col(0x4a3a2c), [ex + 20, 0, ex + 30, -20, ex + 44, -38, ex + 60, -46, L, -46, L, 0])
-        for k in 0..<14 { let d = Double(k) + 77; c.poly(Col(0x5a4a3a).shade(0.8 + hashN(d) * 0.4), [ex + 22 + hashN(d) * 36, -hashN(d + 1) * 30, ex + 26 + hashN(d) * 36, -4 - hashN(d + 1) * 30, ex + 31 + hashN(d) * 36, -hashN(d + 1) * 30]) }
-        c.seg(ex + 34, -38, ex + 52, -16, 1.6, Col(0x6a4a2c)); c.seg(ex + 40, -44, ex + 30, -10, 1.6, Col(0x7a5a38))
-        for k in 0..<6 {
-            let bx = ex - 10 + Double(k) * 7, sw = sin(NOW * 2 + Double(k)) * 0.6
-            c.ell(bx + sw, -42, 1.3, 2.6, Col(0x0c0806)); c.poly(Col(0x0c0806), [bx - 2.4 + sw, -44, bx + sw, -41, bx + 2.4 + sw, -44])
+        let f1 = g.MINE_FINDS[1]
+        if !g.mineGot.contains(1) {
+            c.RR(f1[0] - 3, f1[1] - 9, 6, 8, 1.4, Col(0x8a6a3a)); c.R(f1[0] - 1.6, f1[1] - 11, 3.2, 2, Col(0x6a5a3a))
+            c.circ(f1[0], f1[1] - 5, 1.4, Col(0xffd080, 0.5 + 0.3 * sin(NOW * 5)))
+        }
+        // 2: the ore cart, off the rails at one end
+        let f2 = g.MINE_FINDS[2], ox = f2[0], oy = f2[1]
+        c.save(); c.translate(ox, oy); c.rotate(-0.08)
+        c.poly(Col(0x5a3a28), [-12, -16, 12, -16, 9, -5, -9, -5]); c.R(-12, -16.6, 24, 1.4, Col(0x6a4a34))
+        c.ell(0, -16, 9, 2.4, Col(0x6a5a4a)); for k in 0..<5 { c.circ(-7 + Double(k) * 3.4, -17.4, 1.4, Col(0x7a6a5a)) }
+        c.circ(-6, -3.6, 2.6, Col(0x2a2622)); c.circ(6, -3.6, 2.6, Col(0x2a2622))
+        c.restore()
+        if !g.mineGot.contains(2) && g.detector && sin(NOW * 6) > 0.6 { c.circ(ox + 2, oy - 18, 0.9, GOLD) }
+        // 3: the bottom of the stope, bats hanging in the high back over the cave-in
+        for k in 0..<7 {
+            let bx = 318 + Double(k) * 8, sw = sin(NOW * 2 + Double(k)) * 0.6
+            c.ell(bx + sw, 161.6, 1.3, 2.6, Col(0x0c0806)); c.poly(Col(0x0c0806), [bx - 2.4 + sw, 160, bx + sw, 163, bx + 2.4 + sw, 160])
+        }
+        for k in 0..<9 { let d = Double(k) + 77; c.poly(rub.shade(0.8 + hashN(d) * 0.4), [302 + hashN(d) * 34, 230 - hashN(d + 1) * 26, 306 + hashN(d) * 34, 226 - hashN(d + 1) * 26, 311 + hashN(d) * 34, 230 - hashN(d + 1) * 26]) }
+        // water dripping from the back of the first level, and its puddle
+        let dp = (NOW * 0.8).truncatingRemainder(dividingBy: 1)
+        c.circ(252, 15 + dp * 44, 0.6, Col(0xbfe0f0, 0.7)); c.ell(252, 59.4, 6, 0.8, Col(0x5a7a8a, 0.5))
+        // grit sifting down from a crack now and then
+        for k in 0..<3 {
+            let gx = [180.0, 520.0, 380.0][k], gy0 = [-46.0, 104.0, 184.0][k]
+            let t = (NOW * 0.6 + Double(k) * 0.37).truncatingRemainder(dividingBy: 1)
+            for q in 0..<3 { c.circ(gx + Double(q) * 1.2, gy0 + t * 30 + Double(q) * 4, 0.35, Col(0xb8a080, 0.6 * (1 - t))) }
         }
         // you, with your lantern
-        let pxu = g.mineX
-        c.glow(pxu + 6 * g.mineFace, -22, 90, Col(0xffb050, 0.26 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
-        c.restore()
-        // you are drawn on your own, at the same scale, so you never get culled for being far down the drift
-        c.save(); c.translate((pxu - cam0) * S, fy); c.scale(S, S)
-        person(0, 0, g.look, g.mineFace, g.mineWalkPh, g.mineTarget != nil)
+        let pu = g.mineX, pv = g.mineY
+        c.glow(pu + 6 * g.mineFace, pv - 16, 70, Col(0xffb050, 0.24 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
+        c.save(); c.translate(pu, pv)
+        let moving = g.mineClimb ? (g.mineHeld.contains(4) || g.mineHeld.contains(5)) : (g.mineGround && abs(g.mineVX) > 6)
+        person(0, 0, g.look, g.mineClimb ? 1 : g.mineFace, g.mineWalkPh, moving)
         c.seg(3 * g.mineFace, -12, 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
         c.RR(5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
         c.restore()
-        // the dark: the lantern only reaches so far, and deeper in it closes in
-        let psx = (g.mineX - cam0) * S
-        let deep = clampD(g.mineX / L, 0, 1)
-        let dark0 = Col(0x000000, 0), farR = Col(0x000000, 0.62 + 0.3 * deep), farL = Col(0x000000, 0.35 + 0.4 * deep)
-        c.linear(psx, 0, W - psx, H, psx + 60, 0, psx + 210, 0, [(0, dark0), (1, farR)])
-        c.linear(0, 0, psx, H, psx - 60, 0, psx - 230, 0, [(0, dark0), (1, farL)])
-        if deep > 0.1 { c.R(0, 0, W, H, Col(0x000000, deep * 0.12)) }
-        // what you can read: where you are, what you found, and the way out
-        c.RR(g.safeL + 8, 6, 150, 20, 10, Col(0x000000, 0.6))
-        g.text("GOLD EYE MINE  ·  \(Int(max(0, g.mineX) * 0.5)) ft in", g.safeL + 16, 16, 5, GOLD, align: 1, bold: true)
+        c.restore()
+        // the dark: the lantern only reaches so far, and it closes in the deeper you go
+        let psx = (pu - cx0) * S + shake, psy = (pv - 12 - cy0) * S
+        let deep = clampD((max(0, pu) + max(0, pv) * 2.2) / 260, 0, 1)
+        c.lamp(psx, psy, 26 + 20 * (1 - deep), 150 + 60 * (1 - deep), Col(0x000000, 0.5 + 0.42 * deep), W, H)
+        // what you can read: how deep you are, what you found, and the way out
+        c.RR(g.safeL + 8, 6, 160, 20, 10, Col(0x000000, 0.6))
+        g.text("GOLD EYE MINE  ·  \(pv < 2 ? "\(Int(max(0, pu) * 0.5)) ft in" : "\(Int(pv * 0.6)) ft down")", g.safeL + 16, 16, 5, GOLD, align: 1, bold: true)
         let r = W - g.safeR - 10
         c.RR(r - 50, 6, 50, 20, 10, Col(0x3a2a20))
         g.text("EXIT", r - 25, 16, 5.2, CREAM, bold: true)
         g.hits.append(Hit(id: 360, x: r - 56, y: 0, w: 62, h: 32))
-        if !g.mineText.isEmpty { g.text(g.mineText, W / 2, 40, 4.8, CREAM, bold: true, wrap: W * 0.7, plate: true) }
-        if g.mineMax < 30 { g.text("Real abandoned mines kill people. Stay out of them. This one's only a game.", W / 2, H - 10, 3.8, CREAM.alpha(0.8), plate: true) }
+        if !g.mineText.isEmpty { g.text(g.mineText, W / 2, 40, 4.6, CREAM, bold: true, wrap: W * 0.66, plate: true) }
+        if g.mineMax < 2 && pu < 70 { g.text("Real abandoned mines kill people. Stay out of them. This one's only a game.", W / 2, 62, 3.6, CREAM.alpha(0.8), plate: true) }
+        // the buttons: walk left and right, climb up and down a ladder or rope, jump
+        let held = g.mineHeld, canClimb = g.mineLadder != nil
+        func pad(_ cx: Double, _ cy: Double, _ rr: Double, _ on: Bool, _ lit: Bool) {
+            c.circ(cx, cy, rr, Col(0x000000, on ? 0.6 : 0.38)); c.ellStroke(cx, cy, rr, rr, 1.2, Col(0xf4ead0, lit ? (on ? 0.9 : 0.55) : 0.2))
+        }
+        let lx = g.safeL + 30, rx = g.safeL + 80, by = H - 28
+        pad(lx, by, 20, held.contains(1), true); c.poly(Col(0xf4ead0, 0.85), [lx - 7, by, lx + 5, by - 7, lx + 5, by + 7])
+        pad(rx, by, 20, held.contains(2), true); c.poly(Col(0xf4ead0, 0.85), [rx + 7, by, rx - 5, by - 7, rx - 5, by + 7])
+        let jx = W - g.safeR - 32
+        pad(jx, by, 21, held.contains(3), true); g.text("JUMP", jx, by, 4.6, CREAM, bold: true)
+        let ux = W - g.safeR - 82
+        pad(ux, H - 46, 13, held.contains(4), canClimb); c.poly(Col(0xf4ead0, canClimb ? 0.85 : 0.25), [ux, H - 52, ux + 6, H - 42, ux - 6, H - 42])
+        pad(ux, H - 14, 11, held.contains(5), canClimb); c.poly(Col(0xf4ead0, canClimb ? 0.85 : 0.25), [ux, H - 9, ux + 5, H - 18, ux - 5, H - 18])
     }
 
     /// The community board up close: cork, pushpins, flyers with tear-off tabs.

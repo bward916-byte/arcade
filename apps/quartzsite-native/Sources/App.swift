@@ -90,6 +90,7 @@ final class GameViewController: UIViewController {
     private var stickTouch: UITouch?
     private var gasTouches = Set<UITouch>()
     private var holdTouch: UITouch?
+    private var mineTouches: [UITouch: Int] = [:]
     private let tapLight = UIImpactFeedbackGenerator(style: .light)
     private let tapDone = UINotificationFeedbackGenerator()
     private let saveKey = "quartzsite.native.save5"
@@ -161,7 +162,7 @@ final class GameViewController: UIViewController {
         #if DEBUG
         if !demoDone {
             demoDone = true
-            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "offroad", "offstart", "offtort", "trailhike", "trailride", "stars", "hpalms", "offsand", "shuttle", "billiards", "minedeep", "billiards2", "postoff", "offair", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "outpost", "yacht", "bigmkt", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
+            for key in ["pick", "rigs", "play", "night", "ltva", "main", "gem", "tyson", "dome", "toys", "ride", "skoolie", "map", "trail", "scaddan", "browse", "parade", "home", "season", "end", "gear", "computer", "rain", "windy", "critters", "page", "qfest", "western", "trailride", "cine0", "cine1", "cine2", "cine3", "cine4", "happy", "cleanup", "dog", "camels", "drive", "drivenight", "drivetrail", "drivestop", "drivetow", "party", "gemworld", "mainwest", "maineast", "parks", "offroad", "offstart", "offtort", "trailhike", "trailride", "stars", "hpalms", "offsand", "shuttle", "billiards", "minedeep", "billiards2", "postoff", "offair", "dbar", "busy2", "parks2", "mainnight", "readers", "dust", "gen", "propane", "phone", "wildnight", "rainbow", "windy", "booth", "haggle", "river", "food", "blm", "coffee", "flood", "rvshow", "goals", "newyear", "xmas", "tour", "minein", "board", "hijolly", "plomosa", "crystal", "palms", "desertbar", "intaglios", "past", "pastriver", "pastmain", "plants", "gemfront", "outpost", "yacht", "bigmkt", "minemid", "ltvagate", "rules", "previews", "intagyell", "ice", "icecamp", "labyrinth", "magic", "als", "pool", "custom", "mapq", "busy", "pops", "west", "nugget", "beerbelly", "solar", "kb", "deep", "deep2", "icecamel", "icesloth", "icewolf", "icehorse", "zoo", "icecat", "deeprhino", "camelkiss"] where ProcessInfo.processInfo.arguments.contains("-demo-" + key) {
                 game.demo(key)
             }
         }
@@ -262,6 +263,9 @@ final class GameViewController: UIViewController {
             case 8: sound.season()
             case 11: tapDone.notificationOccurred(.success); sound.cred()
             case 12: sound.cash()
+            case 13: tapLight.impactOccurred(); sound.thud()
+            case 14: sound.crumble()
+            case 15: sound.hop()
             case 9: submitScore()
             case 10: showBoard()
             default: break
@@ -309,6 +313,7 @@ final class GameViewController: UIViewController {
     private func clearTouches() {
         stickTouch = nil; holdTouch = nil
         game.input.stick = 0; game.input.hold = false
+        mineTouches.removeAll(); game.mineHeld = []
         gasTouches.removeAll(); game.input.gas = false
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -316,6 +321,13 @@ final class GameViewController: UIViewController {
             let p = t.location(in: view)
             let gx = Double(p.x / k), gy = Double(p.y / k)
             if game.poolOpen { game.poolTouch(gx, gy, 0); continue }
+            if game.mineOpen {
+                // inside the mine: hold the arrows, tap jump; anything else is a tap (EXIT)
+                let b = game.mineButton(gx, gy)
+                if b == 0 { game.tap(gx, gy) } else { mineTouches[t] = b; if b == 3 { game.mineJumpQ = true } }
+                game.mineHeld = Set(mineTouches.values)
+                continue
+            }
             if game.phase != .play || game.overlay {
                 // off-road: a finger anywhere on the glass is the gas pedal
                 if game.phase == .play && game.driving && game.offroad { gasTouches.insert(t); game.input.gas = true }
@@ -343,12 +355,21 @@ final class GameViewController: UIViewController {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 1); return }
         for t in touches where t === stickTouch { game.pointTo(Double(t.location(in: view).x / k)) }
+        if game.mineOpen {
+            for t in touches where mineTouches[t] != nil && mineTouches[t] != 3 {
+                let p = t.location(in: view)
+                let b = game.mineButton(Double(p.x / k), Double(p.y / k))
+                if b != 0 && b != 3 { mineTouches[t] = b }
+            }
+            game.mineHeld = Set(mineTouches.values)
+        }
     }
     private func lift(_ touches: Set<UITouch>) {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 2) }
         for t in touches {
             if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
+            if mineTouches.removeValue(forKey: t) != nil { game.mineHeld = Set(mineTouches.values) }
             if gasTouches.remove(t) != nil { game.input.gas = !gasTouches.isEmpty }
         }
     }

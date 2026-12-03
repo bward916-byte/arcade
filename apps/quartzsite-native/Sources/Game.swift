@@ -117,6 +117,8 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "La Posa South", sub: "LTVA 2.5 miles south of town · water and the dump station", w: 3040, arrive: 1130, lat: 33.6255, lon: -114.216, spots: [
         Spot(kind: .labyrinth, x: 2640, name: "ROCK LABYRINTH"),
         Spot(kind: .magic, x: 2900, name: "MAGIC CIRCLE"),
+        Spot(kind: .host, x: 112, name: "LTVA CONTACT STATION", arg: 1),
+        Spot(kind: .host, x: 190, name: "SEASON PERMIT", arg: 2),
         Spot(kind: .board, x: 260, name: "BULLETIN BOARD"),
         Spot(kind: .host, x: 500, name: "CAMP HOST"),
         Spot(kind: .station, x: 760, name: "DUMP & WATER"),
@@ -779,10 +781,29 @@ final class Game {
         return EVENTS.enumerated().filter { $0.offset != EV_PAN && $0.element.start > day }.min(by: { $0.element.start < $1.element.start })?.element
     }
     // inside the Gold Eye: you walk the drift with a lantern, and what's in there is found by walking up to it
-    var mineX = 6.0, mineTarget: Double? = nil, mineGot: Set<Int> = [], mineMax = 0.0, mineFace = 1.0, mineWalkPh = 0.0
-    let MINE_LEN = 660.0, MINE_S = 2.2
-    let MINE_SPOTS: [Double] = [150, 300, 455, 610]
-    var mineCam: Double { return max(-60, mineX - W * 0.35 / MINE_S) }
+    var mineX = 6.0, mineY = 0.0, mineVX = 0.0, mineVY = 0.0, mineGround = true, mineClimb = false, mineFallFrom = 0.0
+    var mineGot: Set<Int> = [], mineMax = 0.0, mineFace = 1.0, mineWalkPh = 0.0, mineHurtT = 0.0
+    var mineHeld: Set<Int> = [], mineJumpQ = false, mineBroke = false, mineCrumbleT = 0.0, mineShake = 0.0
+    let MINE_S = 1.6
+    // The Gold Eye, cut away side on, y down from the portal floor. Four levels, each a little more broken than the last.
+    /// Rooms hacked out of the rock: x0, y0, x1, y1.
+    let MINE_ROOMS: [[Double]] = [[-30, -46, 420, 0], [300, -4, 330, 60], [350, -4, 372, 60], [200, 14, 480, 60], [470, 40, 720, 95],
+                                  [600, 92, 640, 150], [690, 92, 712, 150], [420, 104, 720, 150], [470, 146, 495, 230], [430, 146, 452, 230],
+                                  [300, 184, 560, 230], [300, 158, 390, 190]]
+    /// What you can stand on, as line segments x0, y0, x1, y1. One-way: you can jump up through them from below.
+    let MINE_FLOORS: [[Double]] = [[-90, 0, 150, 0], [150, 0, 170, -7], [170, -7, 190, 0], [190, 0, 300, 0], [330, 0, 420, 0],
+                                   [200, 60, 470, 60], [470, 60, 540, 95], [540, 95, 600, 95], [600, 95, 640, 95], [640, 95, 712, 95], [648, 70, 692, 70],
+                                   [420, 150, 470, 150], [495, 150, 720, 150], [300, 200, 340, 230], [340, 230, 560, 230]]
+    /// The rotten planks over the winze: they hold you for a moment, then they don't.
+    let MINE_CRUMBLE = 8
+    /// Rock walls you can't walk through: x, top, bottom.
+    let MINE_WALLS: [[Double]] = [[420, -46, 0], [200, 14, 60], [720, 40, 150], [420, 104, 150], [300, 158, 230], [560, 184, 230]]
+    /// Ladders and a rope: x, top, bottom, 0 ladder / 1 rope.
+    let MINE_LADDERS: [[Double]] = [[361, 0, 60, 0], [701, 95, 150, 0], [441, 150, 230, 1]]
+    /// 0 the quartz vein, 1 the lantern on its ledge, 2 the ore cart, 3 the bottom of the stope.
+    let MINE_FINDS: [[Double]] = [[112, 0], [670, 70], [560, 150], [352, 230]]
+    var mineCamX: Double { return max(-90, mineX - W * 0.42 / MINE_S) }
+    var mineCamY: Double { return mineY - H * 0.66 / MINE_S }
     var mineOpen = false, mineFind = 0, mineText = ""   // inside the Gold Eye: 0 specimen, 1 lantern, 2 gold, 3 bats
     // your page, on your phone
     struct PagePost { var text: String; var day: Int; var likes: Int; var comments: Int }
@@ -941,7 +962,7 @@ final class Game {
             }
             if tourOpen { tourOpen = false; events.append(3); return }
             if mineOpen {
-                if id == 360 { mineOpen = false } else { mineTarget = clampD(mineCam + x / MINE_S, 0, MINE_LEN - 30) }
+                if id == 360 { mineOpen = false; mineHeld = [] }
                 events.append(3); return
             }
             if boardOpen { boardOpen = false; events.append(3); return }
@@ -1182,13 +1203,112 @@ final class Game {
         rackPool()
         poolOpen = true
     }
-    private func mineStep(_ dt: Double) {
-        if let t = mineTarget {
-            let d = t - mineX
-            if abs(d) < 1 { mineTarget = nil } else { mineFace = d > 0 ? 1 : -1; mineX += (d > 0 ? 1 : -1) * min(abs(d), 46 * dt); mineWalkPh += dt * 7 }
+    /// Which mine button is under a touch: 1 left, 2 right, 3 jump, 4 climb up, 5 climb down, 0 none.
+    func mineButton(_ x: Double, _ y: Double) -> Int {
+        func near(_ cx: Double, _ cy: Double, _ r: Double) -> Bool { return (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r }
+        if near(safeL + 30, H - 28, 24) { return 1 }
+        if near(safeL + 80, H - 28, 24) { return 2 }
+        if near(W - safeR - 32, H - 28, 24) { return 3 }
+        if near(W - safeR - 82, H - 46, 17) { return 4 }
+        if near(W - safeR - 82, H - 14, 15) { return 5 }
+        if y > H * 0.5 { return x < W / 2 ? (x < safeL + 55 ? 1 : 2) : 0 }
+        return 0
+    }
+    private func mineFloorY(_ k: Int, _ x: Double) -> Double? {
+        if k == MINE_CRUMBLE && mineBroke { return nil }
+        let f = MINE_FLOORS[k]
+        if x < f[0] || x > f[2] { return nil }
+        return f[1] + (f[3] - f[1]) * (x - f[0]) / max(0.001, f[2] - f[0])
+    }
+    /// A ladder or rope you are close enough to grab.
+    var mineLadder: Int? {
+        return MINE_LADDERS.firstIndex { abs($0[0] - mineX) < 8 && mineY >= $0[1] - 1 && mineY <= $0[2] + 1 }
+    }
+    private func mineStep(_ dt0: Double) {
+        let dt = min(dt0, 1.0 / 30)
+        let left = mineHeld.contains(1), right = mineHeld.contains(2), up = mineHeld.contains(4), down = mineHeld.contains(5)
+        let jump = mineJumpQ
+        mineJumpQ = false
+        mineHurtT = max(0, mineHurtT - dt)
+        mineShake = max(0, mineShake - dt * 3)
+        var ax = 0.0
+        if left { ax -= 1 }
+        if right { ax += 1 }
+        if ax != 0 { mineFace = ax }
+        let speed = mineHurtT > 0 ? 34.0 : 58.0
+        if mineClimb {
+            // on a ladder or rope: up and down only, jump to let go
+            guard let li = mineLadder else { mineClimb = false; mineGround = false; mineFallFrom = mineY; return }
+            let L = MINE_LADDERS[li]
+            mineX += (L[0] - mineX) * min(1, dt * 12)
+            var vy = 0.0
+            if up { vy -= L[3] == 1 ? 30 : 40 }
+            if down { vy += 44 }
+            mineY += vy * dt
+            if vy != 0 { mineWalkPh += dt * 6 }
+            if mineY <= L[1] { mineY = L[1]; mineClimb = false; mineGround = true; mineVY = 0 }
+            else if mineY >= L[2] { mineY = L[2]; mineClimb = false; mineGround = true; mineVY = 0 }
+            else if jump { mineClimb = false; mineGround = false; mineVY = -60; mineVX = ax * speed; mineFallFrom = mineY; events.append(15) }
+            mineFinds()
+            return
         }
-        mineMax = max(mineMax, mineX)
-        for (k, sx) in MINE_SPOTS.enumerated() where !mineGot.contains(k) && abs(mineX - sx) < 12 {
+        if let li = mineLadder, (up && mineY > MINE_LADDERS[li][1] + 0.5) || (down && mineY < MINE_LADDERS[li][2] - 0.5), mineGround || mineVY > -40 {
+            mineClimb = true; mineVX = 0; mineVY = 0; mineGround = false
+            return
+        }
+        mineVX += (ax * speed - mineVX) * min(1, dt * (mineGround ? 14 : 5))
+        if jump && mineGround {
+            mineVY = mineHurtT > 0 ? -150 : -190; mineGround = false; mineFallFrom = mineY; events.append(15)
+        }
+        // across, stopped by rock
+        let oldX = mineX
+        var nx = mineX + mineVX * dt
+        for w in MINE_WALLS where mineY > w[1] + 1 && mineY - 20 < w[2] {
+            if oldX <= w[0] - 4 && nx > w[0] - 4 { nx = w[0] - 4; mineVX = 0 }
+            if oldX >= w[0] + 4 && nx < w[0] + 4 { nx = w[0] + 4; mineVX = 0 }
+        }
+        mineX = nx
+        if mineGround {
+            if abs(mineX - oldX) > 0.01 { mineWalkPh += dt * 7 }
+            // follow the floor over bumps and down slopes; walk off an edge and you fall
+            var best: Double? = nil
+            for k in MINE_FLOORS.indices { if let fy = mineFloorY(k, mineX), abs(fy - mineY) < 6, best == nil || abs(fy - mineY) < abs(best! - mineY) { best = fy } }
+            if let b = best { mineY = b } else { mineGround = false; mineFallFrom = mineY; mineVY = 0 }
+            if !mineBroke, let fy = mineFloorY(MINE_CRUMBLE, mineX), abs(fy - mineY) < 0.5, mineGround {
+                mineCrumbleT += dt
+                if mineCrumbleT > 0.4 {
+                    mineBroke = true; mineGround = false; mineFallFrom = mineY; mineShake = 1; events.append(14)
+                    mineText = "The rotten planks give way under you!"
+                }
+            } else { mineCrumbleT = 0 }
+        } else {
+            mineVY = min(mineVY + 520 * dt, 360)
+            let oy = mineY, ny = mineY + mineVY * dt
+            var land: Double? = nil
+            if mineVY > 0 {
+                for k in MINE_FLOORS.indices { if let fy = mineFloorY(k, mineX), oy <= fy + 1, ny >= fy, land == nil || fy < land! { land = fy } }
+            }
+            if let l = land {
+                mineY = l; mineGround = true; mineVY = 0
+                let drop = l - mineFallFrom
+                if drop > 64 {
+                    let hurt = (drop - 56) * 0.3
+                    health = max(1, health - hurt); mineHurtT = 1.8; mineShake = 0.8; events.append(13)
+                    mineText = drop > 100 ? "A long fall onto broken rock. That hurt.  -\(Int(hurt)) health" : "Hard landing on the rubble. Easy does it.  -\(Int(hurt)) health"
+                }
+            } else {
+                mineY = ny
+                mineFallFrom = min(mineFallFrom, mineY)
+            }
+            if mineY > 400 { mineX = 6; mineY = 0; mineVY = 0; mineGround = true }
+        }
+        mineMax = max(mineMax, mineY)
+        mineFinds()
+        // walk back out through the portal
+        if mineX < -40 && mineY < 1 { mineOpen = false; mineHeld = []; float("Back out in the sun", px, CREAM) }
+    }
+    private func mineFinds() {
+        for (k, f) in MINE_FINDS.enumerated() where !mineGot.contains(k) && abs(mineX - f[0]) < 14 && abs(mineY - f[1]) < 14 {
             mineGot.insert(k)
             switch k {
             case 0:
@@ -1201,10 +1321,9 @@ final class Game {
                 if detector { let gd = Int(rnd(20, 60)); money += Double(gd); mineText = "Your detector sounds off in the old ore cart: a small nugget, \(gd) coins."; events.append(12) }
                 else { mineText = "An ore cart, rusted to the rails. A metal detector might find something in it." }
             default:
-                cred += 1; mineText = "The drift ends at a cave-in. Bats overhead, cold air from somewhere. Time to head out.  +1 cred"; events.append(11)
+                cred += 1; mineText = "The bottom of the stope: a cave-in, bats overhead, cold air from somewhere. Time to climb out.  +1 cred"; events.append(11)
             }
         }
-        if mineMax > 40 && mineX < 4 && mineTarget == nil { mineOpen = false; float("Back out in the sun", px, CREAM) }
     }
     func rackPool() {
         let t = poolRect, cy = t.y + t.h / 2, d = BALL_R * 2 + 0.3
@@ -1738,6 +1857,7 @@ final class Game {
         }
         if key == "yacht" { place(.main, 1100); dayT = 0.35; clockFreeze = true }
         if key == "bigmkt" { place(.main, 1500); dayT = 0.4; clockFreeze = true }
+        if key == "ltvagate" { place(.ltva, 150); dayT = 0.3; clockFreeze = true; permitDays = 2 }
         if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
         if key == "gemfront" { place(.main, 830); dayT = 0.3; clockFreeze = true }
         if key == "gemworld" {
@@ -1888,8 +2008,9 @@ final class Game {
         if key == "intagyell" { place(.intaglios, 1160); dayT = 0.4; clockFreeze = true; madT = 99; madX = 1206; madText = "Hey! Off the figures! Those have been here a thousand years!" }
         if key == "intaglios" { place(.intaglios, 940); dayT = 0.25; clockFreeze = true }
         if key == "board" { place(.main, 3770); day = 9; dayT = 0.3; clockFreeze = true; business = 1; adDays = 2; boardOpen = true }
-        if key == "minein" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 300; mineGot = [0, 1]; mineMax = 300; mineText = "An old carbide lantern on a timber ledge. Someone will want that.  +1 oddity" }
-        if key == "minedeep" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 560; mineGot = [0, 1, 2]; mineMax = 560; mineText = "Your detector sounds off in the old ore cart: a small nugget, 42 coins." }
+        if key == "minein" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 250; mineY = 0; mineGot = [0]; mineMax = 0; mineText = "A quartz vein in the wall. You chip out a specimen worth about 44." }
+        if key == "minemid" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 600; mineY = 95; mineGot = [0]; mineMax = 95; mineText = "" }
+        if key == "minedeep" { place(.dome, 820); dayT = 0.3; clockFreeze = true; detector = true; mineOpen = true; mineX = 441; mineY = 196; mineClimb = true; mineGround = false; mineGot = [0, 1, 2]; mineMax = 196; mineBroke = true; mineText = "Your detector sounds off in the old ore cart: a small nugget, 42 coins." }
         if key == "tour" { day = 24; place(.skoolie, 1480); dayT = 0.3; clockFreeze = true; tourBus = 0; tourOpen = true }
         if key == "newyear" { place(.ltva, 1400); day = 4; dayT = 0.81; clockFreeze = true }
         if key == "xmas" { place(.main, 2900); day = 2; dayT = 0.76; clockFreeze = true }
@@ -2009,7 +2130,10 @@ final class Game {
         case .fire:
             return wood > 0 ? Offer(label: "Sell " + neighbor(sp.x > 1400 ? 2 : 4).0 + " a bundle of firewood", cost: 0, earn: 10, dur: 0.9) : nil
         case .host:
-            if permitDays < 4 { return Offer(label: "14-day LTVA permit", cost: 40, earn: 0, dur: 1.2) }
+            // permits come from the contact station by the entrance, open 9 to 4 every day
+            let isOpenNow = hour() >= 9 && hour() < 16
+            if sp.arg == 1 { return isOpenNow && permitDays < 4 ? Offer(label: "Check in: 14-day permit and decal", cost: 40, earn: 0, dur: 1.2) : nil }
+            if sp.arg == 2 { return isOpenNow && permitDays < 300 ? Offer(label: "Season permit and decal, good to April 15", cost: 180, earn: 0, dur: 1.2) : nil }
             return wood < 10 ? Offer(label: "Buy a firewood bundle from the host", cost: 7, earn: 0, dur: 0.8) : nil
         case .station:
             return inRig && rig != .tent && !seen.contains(11) ? Offer(label: "Dump tanks and fill water", cost: 0, earn: 0, dur: 2) : nil
@@ -2162,13 +2286,16 @@ final class Game {
         case .wash: return weather == 3 ? "The wash is running. Stay out of it" : "No wood gathering on BLM land. Buy bundles in town"
         case .camp:
             if rigArea != area { return "Your rig is parked at " + areaName(rigArea) }
-            if area == .ltva && permitDays <= 0 { return "Your permit ran out. See the camp host" }
+            if area == .ltva && permitDays <= 0 { return "Your permit ran out. Check in at the contact station by the entrance" }
             return "Home. You feel fine"
         case .bench:
             if rigArea != area { return "Your tools are with your rig" }
             return jewelry >= 4 ? "Plenty made. Sell them from a booth at a show" : "Bring rough rock to work. Gem World on Main Street sells it, or dig your own at a wash"
         case .fire: return neighbor(sp.x > 1400 ? 2 : 4).0 + " needs firewood. Big Market on Main Street sells it" + (area == .ltva ? ", and so does the camp host by the entrance" : "")
-        case .host: return "Camp host Gloria: permit good for \(permitDays) more days"
+        case .host:
+            if sp.arg == 0 { return "Camp host Gloria: permits are at the contact station by the entrance" }
+            if !(hour() >= 9 && hour() < 16) { return "Closed. Open 9 to 4 daily. Camp tonight and check in in the morning" }
+            return permitDays > 300 ? "Your season decal is on the windshield" : "Your permit is good for \(permitDays) more days"
         case .station: return rig == .tent ? "Tents don't need it" : (seen.contains(11) ? "Done for today" : "Drive your rig over to dump and fill")
         case .outhouse: return "You're good for now"
         case .pizza: return "Back tomorrow for another slice"
@@ -2308,9 +2435,13 @@ final class Game {
                 wood += 1
                 float("+1 firewood bundle", x, CREAM)
                 hint("woodbuy", "Firewood comes from town: Big Market sells 5 bundles cheaper than the host. Neighbors at their fires pay 10 a bundle.")
+            } else if sp.arg == 2 {
+                permitDays = 999
+                float("Season permit. Decal on the windshield", x, CREAM)
+                hint("decal", "Your season decal is good at every BLM long-term visitor area until April 15.")
             } else {
                 permitDays += 14
-                float("Permit for 14 more days", x, CREAM)
+                float("14-day permit. Decal on the windshield", x, CREAM)
             }
         case .station:
             seen.insert(11)
@@ -2521,8 +2652,9 @@ final class Game {
             if sp.arg == 1 { cred += 1 }
         case .mine:
             health = max(0, health - 12)
-            mineX = 6; mineTarget = nil; mineGot = []; mineMax = 0; mineFace = 1
-            mineText = "Tap ahead to walk in, behind you to walk out. Watch for what the lantern shows."
+            mineX = 6; mineY = 0; mineVX = 0; mineVY = 0; mineGround = true; mineClimb = false; mineGot = []; mineMax = 0; mineFace = 1
+            mineBroke = false; mineCrumbleT = 0; mineHeld = []; mineHurtT = 0
+            mineText = "Hold the arrows to walk, JUMP over rubble, and use the ladders and rope to climb down. Walk out the portal or tap EXIT to leave."
             let r = 1.0
             if r < 0.4 && rocks < packCap { let v = Int(rnd(25, 60)); rockVals.append(v); mineFind = 0; mineText = "A quartz vein in the wall. You chip out a specimen worth about \(v)." }
             else if r < 0.6 && odd < 3 { odd += 1; mineFind = 1; mineText = "An old carbide lantern on a timber ledge. Someone will want that." }
@@ -2800,7 +2932,7 @@ final class Game {
         if resident { total -= 8 }
         if permitDays > 0 && rigArea == .ltva {
             permitDays -= 1
-            if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The camp host sells another 14 days.") }
+            if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The contact station by the entrance sells another 14 days, 9 to 4 daily.") }
         }
         if rigArea == .dome || rigArea == .scaddan || rigArea == .roadrunner {
             campDays += 1

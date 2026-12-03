@@ -115,6 +115,9 @@ final class Sound {
 
     // ---------- effects
     func tap() { tone(1400, 0.03, 0, 0.03) }
+    func thud() { noise(0.22, 0.14, 160, 1); tone(70, 0.2, 3, 0.06, 45) }
+    func crumble() { noise(0.6, 0.1, 520, 1); noise(0.3, 0.06, 1400, 2, 0.15) }
+    func hop() { tone(420, 0.06, 1, 0.02, 560) }
     /// The ring filling: a soft rising tick per quarter.
     func tick(_ step: Int) { tone(520 + Double(step) * 130, 0.05, 1, 0.035) }
     func done() { tone(SCALE[7] * 2, 0.35, 5, 0.06); tone(SCALE[9] * 2, 0.4, 5, 0.05, 0, 0.07) }

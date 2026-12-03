@@ -152,6 +152,15 @@ final class Canvas {
         cg.drawRadialGradient(g, startCenter: CGPoint(x: x, y: y), startRadius: 0, endCenter: CGPoint(x: x, y: y), endRadius: CGFloat(r), options: [])
         cg.restoreGState()
     }
+    /// Darkness everywhere except a pool of light: clear inside r0, fading to `dark` at r1 and beyond, over a w x h area.
+    func lamp(_ x: Double, _ y: Double, _ r0: Double, _ r1: Double, _ dark: Col, _ w: Double, _ h: Double) {
+        guard let g = gradient([(0, dark.alpha(0)), (1, dark)]) else { return }
+        cg.saveGState()
+        cg.clip(to: CGRect(x: 0, y: 0, width: w, height: h))
+        let p = CGPoint(x: x, y: y)
+        cg.drawRadialGradient(g, startCenter: p, startRadius: CGFloat(r0), endCenter: p, endRadius: CGFloat(r1), options: [.drawsAfterEndLocation])
+        cg.restoreGState()
+    }
     /// Paints another canvas over this one, stretched to w x h game pixels.
     func stamp(_ other: Canvas, _ w: Double, _ h: Double) {
         guard let img = other.image() else { return }
