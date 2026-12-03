@@ -620,6 +620,20 @@ extension Game {
             c.glow(X, Y, 28 * k, Col(0xffbe5a, 0.5 * a), Col(0xffbe5a, 0))
             c.R(X - 2 * k, Y - 3 * k, 4 * k, 6 * k, Col(0xffcc66))
         }
+        // lights doubled in the water as broken, shivering streaks
+        func reflect(_ wx: Double, _ col: Col, _ strength: Double) {
+            if !vis(wx, 40) { return }
+            let X = sx(wx), top = sy(wave(wx)) + 2
+            for q in 0..<9 {
+                let fq = Double(q)
+                let yy = top + fq * 3.2 * k
+                let wob = sin(T * 3 + fq * 1.7 + wx) * (1.5 + fq * 0.6) * k
+                let w = (6 - fq * 0.4 + sin(T * 5 + fq * 2.3) * 2) * k
+                c.R(X + wob - w / 2, yy, w, 1.2 * k, col.alpha(strength * a * (1 - fq / 9)))
+            }
+        }
+        reflect(-231, Col(0xffcc66), 0.6)
+        if done.contains("light") { reflect(-338, Col(0xfff4be), 0.8) }
         // the lighthouse sweeps the bay
         if done.contains("light") && vis(-338, 900) {
             let X = sx(-338), Y = sy(wave(-338) * 0.3) - (22 + 96 + 7) * k
