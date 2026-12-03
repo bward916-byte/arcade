@@ -756,6 +756,10 @@ final class Renderer {
                 c.poly(sand.shade(0.92 + 0.04 * Double(k % 2)), [dx - 120, GY + 1, dx - 20, GY - 40 - Double(k % 3) * 14, dx + 10, GY - 44 - Double(k % 3) * 14, dx + 130, GY + 1])
                 c.poly(sand.shade(0.8), [dx + 10, GY - 44 - Double(k % 3) * 14, dx + 130, GY + 1, dx + 60, GY + 1])
             }
+        case .ironwood:
+            // in town: rooftops and palms behind the street, and the low ridges past them
+            let hx = W * 0.5 - cam * 0.4
+            for k in 0..<12 { let d2 = Double(k) + 9800; let bx = hx - 520 + Double(k) * 95; c.R(bx, GY - 14 - hashN(d2) * 6, 60 + hashN(d2 + 1) * 20, 14 + hashN(d2) * 6, Col(0xc8b494).shade(1 - dark * 0.6)) }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -2801,6 +2805,28 @@ final class Renderer {
                 pane(x - 28, GY - 13, 14, 8); doorway(x - 10, GY - 14, 9, 14, Col(0x4a3424)); pane(x + 4, GY - 13, 14, 8)
                 c.R(x + 26, GY - 9, 12, 9, Col(0xe8f0f8).shade(sd)); g.text("ICE", x + 32, GY - 4.6, 2.6, Col(0x2a6a9a), bold: true)
                 if dark > 0.3 { lights.append((x - 5, GY - 26, 30)) }
+                top = 36
+            case 18:
+                // the QIA community center: a long low hall with a big sign, a banner for the Pow Wow, folks out front
+                let sd = 1 - dark * 0.45
+                facade(x - 60, GY - 22, 110, 22, Col(0xe0d4bc))
+                c.R(x - 62, GY - 25, 114, 3, Col(0x8a5a3a).shade(sd))
+                c.RR(x - 40, GY - 36, 70, 11, 1.5, Col(0x3a5a8a).shade(1 - dark * 0.3))
+                g.text("QIA  ·  QUARTZSITE IMPROVEMENT ASSN", x - 5, GY - 29.6, 2.2, CREAM, bold: true)
+                c.R(x - 52, GY - 19, 40, 6, Col(0xf2c14e).shade(sd)); g.text("POW WOW ROCK & GEM SHOW", x - 32, GY - 15.4, 1.6, Col(0x5a3e2a), bold: true)
+                doorway(x - 6, GY - 16, 12, 16, Col(0x4a3424)); pane(x + 12, GY - 15, 14, 8); pane(x + 30, GY - 15, 14, 8)
+                if dark > 0.3 { lights.append((x - 5, GY - 26, 40)) }
+                top = 40
+            case 19:
+                // the Roadrunners gem and mineral club workshop: a metal shop building, the club sign, slabs and rough on a table out front
+                let sd = 1 - dark * 0.45
+                facade(x - 36, GY - 20, 64, 20, Col(0xb8bcc0))
+                for q in 0..<9 { c.R(x - 34 + Double(q) * 7, GY - 20, 0.6, 20, Col(0x9a9ea2).shade(sd)) }
+                c.RR(x - 30, GY - 32, 52, 10, 1.5, Col(0x8a3a2a).shade(1 - dark * 0.3))
+                g.text("ROADRUNNERS GEM & MINERAL CLUB", x - 4, GY - 26.4, 1.8, CREAM, bold: true)
+                c.R(x - 22, GY - 16, 16, 16, Col(0x3a3a38).shade(sd))
+                c.R(x + 30, GY - 6, 20, 1.4, Col(0x8a6a4a).shade(sd)); c.R(x + 31, GY - 5, 0.8, 5, Col(0x5a5a56)); c.R(x + 48, GY - 5, 0.8, 5, Col(0x5a5a56))
+                for r in 0..<6 { c.ell(x + 33 + Double(r) * 3, GY - 7, 1.4, 0.8, [Col(0x9a6ad8), Col(0x5aa0a0), Col(0xd8a04a)][r % 3].shade(sd)) }
                 top = 36
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
@@ -7635,7 +7661,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1), (5, -5, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
