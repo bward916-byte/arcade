@@ -32,6 +32,7 @@ extension Game {
         drawFrontSea(c, L)
         drawEastSea(c, L)
         drawSparks(c)
+        drawAir(c, L)
         if L < 0.5 { c.R(-10, -10, W + 20, H + 20, Col(0x060c1c, 0.2 * (0.5 - L) / 0.5)) }
         drawWeather(c, L)
         drawNightLights(c, L)
@@ -384,6 +385,67 @@ extension Game {
         for i in 0..<5 {
             let fi = Double(i)
             c.ell(fx - 8 * camS + fi * 6 * camS, fy + 2 + sin(T * 2 + fi) * 1.5, 7 * camS, 1.8 * camS, Col(0xf0faff, 0.45 + 0.2 * sin(T * 2 + fi)))
+        }
+    }
+
+    // ---------- the air: gulls over the bay, morning mist, drifting leaves
+    func drawAir(_ c: Canvas, _ L: Double) {
+        let k = camS
+        if L > 0.25 {
+            for g in 0..<3 {
+                let fg = Double(g)
+                let ang = T * (0.22 + fg * 0.05) + fg * 2.1
+                let wx = -120 + fg * 160 + cos(ang) * (90 + fg * 30)
+                if !vis(wx, 40) { continue }
+                let wy = -110 - fg * 18 + sin(ang * 2) * 14
+                let dir: Double = -sin(ang) >= 0 ? 1 : -1
+                // long glides with a few flaps
+                let flap = sin(T * 9 + fg) * (sin(T * 0.8 + fg * 2) > 0.3 ? 1 : 0.15)
+                let X = sx(wx), Y = sy(wy)
+                c.save()
+                c.translate(X, Y)
+                c.scale(k * dir, k)
+                let wc = Col.mix(Col(0x40444c), Col(0xf6f6f2), L)
+                let tip = Col.mix(Col(0x202228), Col(0x50545c), L)
+                c.curve(-1, 0, -6, -4 - flap * 4, -12, -1 - flap * 6, 2, wc)
+                c.curve(1, 0, 6, -4 - flap * 4, 12, -1 - flap * 6, 2, wc)
+                c.seg(-12, -1 - flap * 6, -10, -1.6 - flap * 5, 2, tip)
+                c.seg(12, -1 - flap * 6, 10, -1.6 - flap * 5, 2, tip)
+                c.ell(0, 0.5, 4.5, 1.8, wc)
+                c.circ(4, -0.4, 1.5, wc)
+                c.seg(5.2, -0.3, 7, 0.2, 0.9, Col(0xe8b030))
+                c.restore()
+            }
+        }
+        // mist lying on the water and the low ground at dawn
+        let mist = exp(-pow((tod - 0.26) / 0.05, 2))
+        if mist > 0.02 {
+            for b in 0..<5 {
+                let fb = Double(b)
+                let y = sy(-30 + fb * 9) + sin(T * 0.2 + fb) * 3
+                let drift = (T * (4 + fb) + fb * 200).truncatingRemainder(dividingBy: 400)
+                for j in 0..<6 {
+                    let fj = Double(j)
+                    c.ell(fj * W / 5 - drift + 100, y, 160, 9 + fb * 2, Col(0xf0f2f6, 0.07 * mist))
+                }
+            }
+        }
+        // leaves blown through the town and the valley
+        if L > 0.3 {
+            for i in 0..<14 {
+                let fi = Double(i)
+                let span = 700.0
+                let u = (T * (18 + hashN(fi) * 14) + hashN(fi + 3) * span).truncatingRemainder(dividingBy: span)
+                let wx = 900 + hashN(fi + 6) * 2300 + u - span / 2
+                if !vis(wx, 10) { continue }
+                let wy = ground(wx) - 8 - (1 - u / span) * 50 * hashN(fi + 9) - abs(sin(T * 2 + fi)) * 8
+                let spin = T * (3 + hashN(fi) * 4) + fi
+                c.save()
+                c.translate(sx(wx), sy(wy))
+                c.rotate(spin)
+                c.ell(0, 0, 2.6 * k, 1.1 * k * abs(cos(spin * 0.7)) + 0.3, i % 3 == 0 ? Col(0xc89a3a, 0.85) : Col(0x6a9a3a, 0.85))
+                c.restore()
+            }
         }
     }
 
