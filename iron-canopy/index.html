@@ -221,7 +221,7 @@ const tree=sol(4570,140,90,280,'tree',{vine:true});
 sol(4660,150,520,14,'branch');
 sol(4660,340,1000,80,'earth');
 sol(5660,336,600,14,'dock');
-sol(LW-20,0,40,LH,'concrete',{grab:false});
+sol(LW-20,0,40,LH,'edge',{grab:false});
 const KILL=[{x:3810,y:396,w:160,h:40},{x:5660,y:378,w:640,h:60}];
 for(const s of S){if(s.t==='earth'){const R=rng((s.x*7)|0);s.grass=[];for(let x=s.x;x<s.x+s.w;x+=3+R()*4)s.grass.push([x,4+R()*9,(R()-.5)*.9,R()])}}
 
@@ -609,7 +609,7 @@ function updStrikeIcon(){if(!P||!P.chucks)return;$('icoStrike').innerHTML='<rect
 function updWorld(dt){
   const p=P;
   for(const t of TRIG){if(!fired[t.x]&&p.x>=t.x&&p.st!=='dead'){fired[t.x]=1;t.f()}}
-  for(const k of PICK){if(k.taken)continue;if(Math.abs(p.x-k.x)<18&&Math.abs(p.y-6-k.y)<40&&p.st!=='dead'){k.taken=true;sfx('pickup');
+  for(const k of PICK){if(k.taken)continue;if(Math.abs(p.x-k.x)<22&&k.y>p.y-70&&k.y<p.y+110&&p.st!=='dead'){k.taken=true;sfx('pickup');
     if(k.t==='chucks'){p.chucks=true;updStrikeIcon();toast('NUNCHAKU','Tap strike. Tap again to chain a 3-hit combo. Hit unaware guards from behind to drop them silently.',4.6)}
     else if(k.t==='stars'){p.ammo+=k.n;updAmmo();if(!fired.st){fired.st=1;toast('SHURIKEN ×'+k.n,'Sharpened bolts. Tap ✴ to throw.')}}
     else if(k.t==='heal'){p.hp=Math.min(p.maxhp,p.hp+2);toast('WATER','+2 health',1.6)}}}
@@ -781,7 +781,7 @@ function pzBoat(){
 }
 
 /* ================= ending / intro ================= */
-function startEnding(){mode='ending';endT=0;P.inBoat=true;P.x=6080;P.y=350;P.vx=0;showCtl(false);sfx('engine')}
+function startEnding(){for(const g of G)if(g.st!=='dead'){g.pose=mk(IDLE(g.t));g.hy=-27;g.vx=0;g.st='patrol';g.face=1}mode='ending';endT=0;P.inBoat=true;P.x=6080;P.y=350;P.vx=0;showCtl(false);sfx('engine')}
 function finish(){mode='done';const s=$('stats');const m=Math.floor(stats.time/60),sec=Math.floor(stats.time%60);
   s.innerHTML=`<div><b>${m}:${String(sec).padStart(2,'0')}</b><span>Time</span></div><div><b>${stats.drops}</b><span>Guards down</span></div><div><b>${stats.takedowns}</b><span>Silent</span></div><div><b>${stats.spotted}</b><span>Spotted</span></div>`;
   $('clear').hidden=false}
