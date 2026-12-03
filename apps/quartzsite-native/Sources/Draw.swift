@@ -653,7 +653,7 @@ final class Renderer {
             massif([hx - 420, GY + 1, hx - 330, GY - 30, hx - 250, GY - 46, hx - 150, GY - 40, hx - 60, GY - 56, hx + 40, GY - 44, hx + 140, GY - 52, hx + 260, GY - 34, hx + 420, GY + 1], Col(0x3e3634).shade(1 - dark * 0.6))
             massif([hx - 380, GY + 1, hx - 260, GY - 22, hx - 120, GY - 26, hx + 20, GY - 20, hx + 180, GY - 24, hx + 380, GY + 1], Col(0xcab89a).shade(1 - dark * 0.6))
             for k in 0..<16 { let d2 = Double(k) + 7300; c.ell(hx - 300 + hashN(d2) * 600, GY - 4 - hashN(d2 + 1) * 16, 2.4, 0.9, Col(0x8a7a62, 0.8)) }
-        case .ltva, .tysonwash:
+        case .ltva, .tysonwash, .midland:
             let gap = 40.0
             var n = floor((cam * par - 70) / gap)
             while n * gap < cam * par + W + 70 {
@@ -2246,6 +2246,21 @@ final class Renderer {
             if dark > 0.3 { lights.append((x + 4, GY - 14, 28)) }
             label = false
             top = 50
+        case .host where sp.arg == 3:
+            // the Midland host trailer: a travel trailer by the entrance, the LTVA sign, and the iron ranger for cash or check
+            let sd = 1 - dark * 0.45
+            c.RR(x - 30, GY - 22, 40, 17, 4, Col(0xe6e0d2).shade(sd))
+            c.R(x - 30, GY - 13, 40, 2, Col(0x4a6a8a).shade(sd))
+            c.R(x - 24, GY - 19, 9, 5, GLASS.shade(1 - dark * 0.3)); c.R(x - 4, GY - 19, 6, 13, Col(0x8a8478).shade(sd))
+            c.circ(x - 12, GY - 4, 3.6, Col(0x222222)); c.circ(x - 12, GY - 4, 1.4, Col(0x9a9a9a))
+            c.R(x + 10, GY - 8, 8, 1.4, Col(0x5a5a5a))
+            c.R(x + 22, GY - 9, 1.8, 9, Col(0x4a4a48)); c.R(x + 20, GY - 13, 6, 5, Col(0x6a6a66).shade(sd)); c.R(x + 22, GY - 11.6, 2, 0.6, Col(0x222222))
+            c.R(x + 32, GY - 20, 1.2, 20, wood); c.R(x + 50, GY - 20, 1.2, 20, wood)
+            c.RR(x + 29, GY - 31, 25, 12, 1, Col(0x5a3e2a).shade(1 - dark * 0.4))
+            g.text("MIDLAND", x + 41.5, GY - 27.2, 2.6, CREAM, bold: true)
+            g.text("LONG TERM VISITOR AREA", x + 41.5, GY - 23.2, 1.5, Col(0xf2c14e), bold: true)
+            if dark > 0.3 { lights.append((x - 20, GY - 16, 18)) }
+            top = 38
         case .host where sp.arg == 2:
             // the second window's sign: season permits
             c.R(x - 0.6, GY - 20, 1.2, 20, wood)
@@ -3350,6 +3365,45 @@ final class Renderer {
                 g.text("TYSON'S WELL STAGE STATION", x - 4, GY - 26.6, 2, Col(0x3a2a1e), bold: true)
                 label = false
                 top = 40
+            } else if sp.arg == 16 {
+                // the airmail arrow: whitewashed rocks laid in the desert pavement, fenced off from the parking area
+                let sd = 1 - dark * 0.4
+                let rock = Col(0xf0ece2).shade(sd)
+                c.poly(rock, [x - 46, GY - 3, x + 22, GY - 3, x + 22, GY - 6, x + 36, GY - 1.5, x + 22, GY + 3, x + 22, GY + 0, x - 46, GY + 0])
+                c.poly(Col(0xb8a68a).shade(sd), [x - 42, GY - 2.2, x + 20, GY - 2.2, x + 20, GY - 0.8, x - 42, GY - 0.8])
+                g.text("Q U A R T Z S I T E", x - 12, GY + 6.6, 2.4, rock, bold: true)
+                for q in 0..<7 { let fx = x - 52 + Double(q) * 16; c.R(fx, GY - 9, 1, 9, Col(0x6a6a66).shade(sd)) }
+                c.R(x - 52, GY - 8, 96, 0.6, Col(0x8a8a86).shade(sd)); c.R(x - 52, GY - 5, 96, 0.6, Col(0x8a8a86).shade(sd))
+                label = true
+                top = 20
+            } else if sp.arg == 17 {
+                // the Bouse Fisherman: pale scraped lines in the dark desert pavement, a low fence, the BLM sign
+                let sd = 1 - dark * 0.4
+                let pale = Col(0xd8c8a8).shade(sd)
+                c.poly(Col(0x7a6650).shade(sd), [x - 50, GY + 1, x - 44, GY - 4, x + 46, GY - 4, x + 52, GY + 1])
+                c.seg(x - 20, GY - 1.5, x - 6, GY - 3.2, 1.2, pale); c.seg(x - 6, GY - 3.2, x + 4, GY - 1.2, 1.2, pale)
+                c.seg(x - 13, GY - 2.4, x - 15, GY - 0.4, 1, pale); c.seg(x - 9, GY - 2.8, x - 7, GY - 0.6, 1, pale)
+                c.seg(x - 24, GY - 3.6, x + 10, GY - 2.0, 0.8, pale)
+                c.ell(x + 20, GY - 2.2, 5, 1, pale); c.ell(x + 32, GY - 1.6, 4, 0.8, pale)
+                for q in 0..<9 { let fx = x - 52 + Double(q) * 13; c.R(fx, GY - 8, 1, 8, Col(0x7a6a5a).shade(sd)) }
+                c.R(x - 52, GY - 7, 104, 0.6, Col(0x9a9a94).shade(sd)); c.R(x - 52, GY - 4.2, 104, 0.6, Col(0x9a9a94).shade(sd))
+                c.R(x - 64, GY - 16, 1.2, 16, wood)
+                c.RR(x - 76, GY - 24, 26, 9, 1, Col(0x5a3e2a).shade(1 - dark * 0.4))
+                g.text("BOUSE FISHERMAN", x - 63, GY - 20.6, 1.8, CREAM, bold: true)
+                g.text("INTAGLIO", x - 63, GY - 17.4, 1.6, Col(0xf2c14e), bold: true)
+                label = false
+                top = 28
+            } else if sp.arg == 18 {
+                // the old Midland townsite: concrete slabs, a set of steps to nowhere, a tamarisk that outlived the town
+                let sd = 1 - dark * 0.4
+                let conc = Col(0xb8b2a6).shade(sd)
+                c.R(x - 44, GY - 2, 30, 2, conc); c.R(x - 8, GY - 2.6, 26, 2.6, conc); c.R(x + 24, GY - 1.6, 20, 1.6, conc)
+                for q in 0..<4 { c.R(x - 2 + Double(q) * 2.4, GY - 2.6 - Double(q) * 2, 8 - Double(q) * 2.4, 2, conc.shade(0.92)) }
+                c.R(x - 40, GY - 5, 1.6, 3, Col(0x6a4a32).shade(sd)); c.R(x + 30, GY - 4, 6, 2.4, Col(0x8a5a3a).shade(sd))
+                c.R(x + 50, GY - 14, 2, 14, Col(0x5a4a3a).shade(sd))
+                for q in 0..<6 { c.ell(x + 51 + sin(Double(q) * 1.7) * 7, GY - 16 - Double(q % 3) * 4, 8, 4, Col(0x7a8a6a).shade(sd)) }
+                label = true
+                top = 26
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7100,7 +7154,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off

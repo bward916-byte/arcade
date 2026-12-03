@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland }
 
 struct RigDef {
     let name: String
@@ -230,11 +230,13 @@ let AREAS: [AreaDef] = [
         Spot(kind: .camp, x: 1280, name: "YOUR CAMP"),
         Spot(kind: .cleanup, x: 1760, name: "DESERT CLEANUP")
     ]),
-    AreaDef(name: "Plomosa Road", sub: "BLM camping 6 miles north under the Plomosa Mountains · 14-day limit", w: 2400, arrive: 160, lat: 33.749, lon: -114.216, spots: [
+    AreaDef(name: "Plomosa Road", sub: "BLM camping 6 miles north under the Plomosa Mountains · 14-day limit", w: 3400, arrive: 160, lat: 33.749, lon: -114.216, spots: [
         Spot(kind: .wash, x: 460, name: "DRY WASH"),
         Spot(kind: .fire, x: 900, name: "NOMAD FIRE"),
         Spot(kind: .camp, x: 1380, name: "YOUR CAMP"),
-        Spot(kind: .detect, x: 1900, name: "OLD PLACER GROUND")
+        Spot(kind: .detect, x: 1900, name: "OLD PLACER GROUND"),
+        Spot(kind: .landmark, x: 2420, name: "AIRMAIL ARROW", arg: 16),
+        Spot(kind: .landmark, x: 2980, name: "BOUSE FISHERMAN", arg: 17)
     ]),
     AreaDef(name: "Crystal Hill", sub: "Kofa refuge, 12 miles southeast · quartz crystals in the hillside", w: 2000, arrive: 160, lat: 33.526, lon: -114.118, spots: [
         Spot(kind: .rockhound, x: 860, name: "CRYSTAL HILL"),
@@ -275,6 +277,13 @@ let AREAS: [AreaDef] = [
         Spot(kind: .rockhound, x: 1040, name: "THE GEODE BEDS"),
         Spot(kind: .rockhound, x: 1500, name: "POTATO PATCH"),
         Spot(kind: .landmark, x: 1880, name: "THE CFMS SIGN", arg: 14)
+    ]),
+    AreaDef(name: "Midland LTVA", sub: "Eight miles north of Blythe, California · open desert, no toilets, self-contained only", w: 2600, arrive: 200, lat: 33.7296, lon: -114.661, spots: [
+        Spot(kind: .host, x: 300, name: "LTVA HOST", arg: 3),
+        Spot(kind: .host, x: 380, name: "SEASON PERMIT", arg: 2),
+        Spot(kind: .camp, x: 980, name: "YOUR CAMP"),
+        Spot(kind: .fire, x: 1500, name: "NEIGHBOR'S FIRE"),
+        Spot(kind: .landmark, x: 2200, name: "OLD MIDLAND TOWNSITE", arg: 18)
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -414,7 +423,7 @@ let PRAISE: [String: String] = [
     "QUARTZSITE MUSEUM": "The Quartzsite Museum in the old Tyson's Well stage station: the Historical Society keeps the town's story here. Go in.",
     "CAMEL CAMP COFFEEHOUSE": "Camel Camp Coffeehouse: a good cup and a friendly porch on Main."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -596,7 +605,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : area.rawValue))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : area.rawValue)))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1280,7 +1289,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -1991,6 +2000,8 @@ final class Game {
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "jerky" { place(.main, 715); dayT = 0.35; clockFreeze = true }
         if key == "museum" { place(.main, 2900); dayT = 0.4; clockFreeze = true }
+        if key == "midland" { place(.midland, 340); dayT = 0.35; clockFreeze = true }
+        if key == "fisherman" { place(.plomosa, 2700); dayT = 0.3; clockFreeze = true }
         if key == "pilot" { place(.main, 1220); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2261,7 +2272,7 @@ final class Game {
             if rigArea != area {
                 return rig == .tent ? Offer(label: "Pitch your tent here", cost: 0, earn: 0, dur: 2) : nil
             }
-            if area == .ltva && permitDays <= 0 { return nil }
+            if (area == .ltva || area == .midland) && permitDays <= 0 { return nil }
             if dogCholla { return Offer(label: "Comb the cholla off your dog", cost: 0, earn: 0, dur: 2.4) }
             if genOn { return Offer(label: "Shut off the generator", cost: 0, earn: 0, dur: 0.8) }
             if neighborVisit { return Offer(label: "Coffee with the neighbor", cost: 0, earn: 0, dur: 1.6) }
@@ -2276,6 +2287,7 @@ final class Game {
         case .host:
             // permits come from the contact station by the entrance, open 9 to 4 every day
             let isOpenNow = hour() >= 9 && hour() < 16
+            if sp.arg == 3 { return permitDays < 4 ? Offer(label: "Pay the host: 14-day permit, cash or check", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 1 { return isOpenNow && permitDays < 4 ? Offer(label: "Check in: 14-day permit and decal", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 2 { return isOpenNow && permitDays < 300 ? Offer(label: "Season permit and decal, good to April 15", cost: 180, earn: 0, dur: 1.2) : nil }
             return wood < 10 ? Offer(label: "Buy a firewood bundle from the host", cost: 7, earn: 0, dur: 0.8) : nil
@@ -2435,6 +2447,7 @@ final class Game {
         case .wash: return weather == 3 ? "The wash is running. Stay out of it" : "No wood gathering on BLM land. Buy bundles in town"
         case .camp:
             if rigArea != area { return "Your rig is parked at " + areaName(rigArea) }
+            if area == .midland && permitDays <= 0 { return "Pay at the host trailer by the entrance first" }
             if area == .ltva && permitDays <= 0 { return "Your permit ran out. Check in at the contact station by the entrance" }
             return "Home. You feel fine"
         case .bench:
@@ -2443,6 +2456,7 @@ final class Game {
         case .fire: return neighbor(sp.x > 1400 ? 2 : 4).0 + " needs firewood. Big Market on Main Street sells it" + (area == .ltva ? ", and so does the camp host by the entrance" : "")
         case .host:
             if sp.arg == 0 { return "Camp host Gloria: permits are at the contact station by the entrance" }
+            if sp.arg == 3 { return permitDays > 300 ? "Your season decal is on the windshield" : "Your permit is good for \(permitDays) more days" }
             if !(hour() >= 9 && hour() < 16) { return "Closed. Open 9 to 4 daily. Camp tonight and check in in the morning" }
             return permitDays > 300 ? "Your season decal is on the windshield" : "Your permit is good for \(permitDays) more days"
         case .station: return rig == .tent ? "Tents don't need it" : (seen.contains(11) ? "Done for today" : "Drive your rig over to dump and fill")
@@ -2847,7 +2861,10 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite"][sp.arg], 20)
+            if sp.arg == 16 { hint("arrow", "Rocks laid out on the desert spell QUARTZSITE with an arrow toward town, and a big N points north. Early airmail pilots flew low from sign to sign.") }
+            if sp.arg == 17 { hint("fisherman", "The Bouse Fisherman: a figure with a spear, scraped into the desert floor long ago, with fish nearby. Tribes along the river hold these figures sacred. Stay outside the fence.") }
+            if sp.arg == 18 { hint("midland", "Midland was a company town for the gypsum mines in the Little Maria Mountains. When the mine closed in the 1960s the town was hauled away. Slabs and steps are what's left.") }
             if sp.arg == 15 { hint("museum", "Tyson's Well Stage Station, now the Quartzsite Museum, run by the Historical Society. Restored and opened in 1980; the ceiling of the main room is laid with saguaro ribs.") }
             if sp.arg == 11 { hint("castledome", "Castle Dome City: more than 50 restored and rebuilt buildings, seven of them original to the old mining town. Castle Dome was Arizona's longest-running mining district.") }
             if sp.arg == 12 { hint("barber", "Military folks and veterans have signed every surface in the old barbershop.") }
@@ -3116,7 +3133,7 @@ final class Game {
             total += pagePay
         }
         if resident { total -= 8 }
-        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash) {
+        if permitDays > 0 && (rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland) {
             permitDays -= 1
             if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The contact station by the entrance sells another 14 days, 9 to 4 daily.") }
         }
