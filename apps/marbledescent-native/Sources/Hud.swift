@@ -88,7 +88,7 @@ final class Hud: SKScene {
         titleL.addChild(shadowed(a, 5)); titleL.addChild(shadowed(b, 5))
         let line = SKShapeNode(rect: CGRect(x: W / 2 - 120 * U, y: ly - 62 * U, width: 240 * U, height: 2 * U)); line.fillColor = UIColor(white: 1, alpha: 0.5); line.strokeColor = .clear
         titleL.addChild(line)
-        let sub = label("Thirteen worlds. One smoosh guy. Don\u{2019}t fall.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
+        let sub = label("Thirteen worlds. One squishy blob. Don\u{2019}t fall.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
         sub.position = CGPoint(x: W / 2, y: ly - 84 * U); titleL.addChild(shadowed(sub, 2))
         let by = safeBottom + 250 * U
         button("t.play", CGRect(x: W / 2 - 115 * U, y: by, width: 230 * U, height: 74 * U), "\u{25B6}  PLAY", rgb(52, 118, 255), size: 30 * U, into: titleL)
@@ -100,13 +100,11 @@ final class Hud: SKScene {
         let sk = SKINS[skin]
         let dotN = SKShapeNode(circleOfRadius: 22 * U); dotN.fillColor = sk.color; dotN.strokeColor = UIColor(white: 1, alpha: 0.6); dotN.lineWidth = 2
         dotN.position = CGPoint(x: cr.minX + 44 * U, y: cr.midY); titleL.addChild(dotN)
-        for sd: CGFloat in [-1, 1] {
-            let e = SKShapeNode(circleOfRadius: 5 * U); e.fillColor = .white; e.strokeColor = .clear; e.position = CGPoint(x: sd * 8 * U, y: 5 * U); dotN.addChild(e)
-            let p = SKShapeNode(circleOfRadius: 2.6 * U); p.fillColor = .black; p.strokeColor = .clear; p.position = CGPoint(x: sd * 8 * U, y: 4 * U); dotN.addChild(p)
-        }
-        let nm = label("\(sk.name) the smoosh", 19 * U, "AvenirNext-Bold"); nm.horizontalAlignmentMode = .left; nm.position = CGPoint(x: cr.minX + 80 * U, y: cr.midY + 11 * U); titleL.addChild(nm)
+        let gl = SKShapeNode(ellipseOf: CGSize(width: 14 * U, height: 8 * U)); gl.fillColor = UIColor(white: 1, alpha: 0.7); gl.strokeColor = .clear
+        gl.position = CGPoint(x: -7 * U, y: 9 * U); dotN.addChild(gl)
+        let nm = label("Blob colour", 19 * U, "AvenirNext-Bold"); nm.horizontalAlignmentMode = .left; nm.position = CGPoint(x: cr.minX + 80 * U, y: cr.midY + 11 * U); titleL.addChild(nm)
         let nx = SKINS.first { $0.need > cleared }
-        let nt = label(nx.map { "Next: \($0.name) after level \($0.need)" } ?? "All colours unlocked", 12 * U, "AvenirNext-Medium", rgb(160, 180, 236))
+        let nt = label(nx.map { "New colour after level \($0.need)" } ?? "All colours unlocked", 12 * U, "AvenirNext-Medium", rgb(160, 180, 236))
         nt.horizontalAlignmentMode = .left; nt.position = CGPoint(x: cr.minX + 80 * U, y: cr.midY - 13 * U); titleL.addChild(nt)
         let arrow = label("\u{203A}", 34 * U, "AvenirNext-Bold"); arrow.position = CGPoint(x: cr.maxX - 28 * U, y: cr.midY + 2 * U); titleL.addChild(arrow)
         buttons.append(("t.skin", cr))
