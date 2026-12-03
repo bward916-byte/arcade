@@ -1534,8 +1534,19 @@ extension Game {
 
     // ---------- one quiet line of advice: what is worth doing next
     func advice() -> String {
+        adviceX = nil
         if raiding { return "" }
         if mapX > 0 { return "Dig at the red X on the beach" }
+        // coins piling up somewhere you have not been for a while
+        let names: [String: String] = ["hut": "fisher's hut", "mill": "sawmill", "farm": "farm", "smithy": "smithy", "dock2": "east dock"]
+        var bestId = "", bestG = 0
+        for (id, nm) in names {
+            if let g = pile[id], g > bestG, let b = bld[id], abs(px - b.x) > 200, !nm.isEmpty { bestG = g; bestId = id }
+        }
+        if bestG >= 15, let b = bld[bestId] {
+            adviceX = b.x
+            return String(bestG) + " coins waiting at the " + (names[bestId] ?? "") + ": walk past to collect"
+        }
         if traderIn && fish > 0 { return "A trader is in: fish sell for double at the market today" }
         let b = boat
         if fish >= fishCap { return "Hold full: sell at the market up in town" }
@@ -1558,8 +1569,9 @@ extension Game {
         if s.isEmpty || rowPhase > 0 || logT > 0.4 { return }
         // which way the advice points, if the place is not right here
         let low = s.lowercased()
-        var target: Double? = nil
-        if low.contains("red x") && mapX > 0 { target = mapX }
+        var target: Double? = adviceX
+        if target != nil { }
+        else if low.contains("red x") && mapX > 0 { target = mapX }
         else if low.contains("market") || low.contains("sell") { target = 1000 }
         else if low.contains("end of the pier") { target = -222 }
         else if low.contains("rod on the pier") { target = -170 }

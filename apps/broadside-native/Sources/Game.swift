@@ -114,6 +114,7 @@ final class Game {
     var strike = false
     var diceT = 0.0
     var whaleT = 0.0
+    var adviceX: Double? = nil
     // coins flying up to the purse: world spot and how far along
     var flies: [(Double, Double, Double)] = []
     var whaleX = 0.0
