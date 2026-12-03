@@ -859,6 +859,19 @@ extension Game {
                 }
             }
         }
+        // fine sand skating over the beach in the sea breeze
+        if L > 0.45 {
+            for i in 0..<18 {
+                let fi = Double(i)
+                let span = 520.0
+                let u = (T * (60 + hashN(fi) * 40) + hashN(fi + 2) * span).truncatingRemainder(dividingBy: span)
+                let wx = 60 + u
+                if !vis(wx, 10) { continue }
+                let Y = sy(groundLand(wx)) - (1 + hashN(fi + 5) * 5) * k
+                let a = 0.25 * sin(u / span * PI)
+                c.seg(sx(wx), Y, sx(wx) - (6 + hashN(fi) * 8) * k, Y + 0.6 * k, 0.8, Col(0xf4e4c0, a))
+            }
+        }
         // leaves blown through the town and the valley
         if L > 0.3 {
             for i in 0..<14 {
