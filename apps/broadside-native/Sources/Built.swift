@@ -472,6 +472,14 @@ extension Game {
                 c.restore()
             }
             if it.pick { c.circStroke(x, y - 2 * k, 7 * k, 1, GOLD.alpha(0.6 + 0.3 * sin(T * 6))) }
+            // a glint now and then, so finds catch the eye
+            let tw = sin(T * 2.3 + it.x * 0.37)
+            if tw > 0.85 && light > 0.3 {
+                let g = (tw - 0.85) / 0.15
+                let gx = x + 1.5 * k, gy = y - 3.5 * k
+                c.seg(gx - 4 * k * g, gy, gx + 4 * k * g, gy, 1, Col(0xffffff, g))
+                c.seg(gx, gy - 4 * k * g, gx, gy + 4 * k * g, 1, Col(0xffffff, g))
+            }
         }
         // the X from the treasure map, scratched in the sand, with a shimmer to find it by
         if mapX > 0 && vis(mapX, 20) {
