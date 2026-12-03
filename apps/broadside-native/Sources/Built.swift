@@ -481,8 +481,8 @@ extension Game {
             c.translate(X, Y)
             c.scale(1, 0.4)
             c.glow(0, 0, 22 * k, Col(0xffd24a, 0.35 * pulse), Col(0xffd24a, 0))
-            c.seg(-6 * k, -6 * k, 6 * k, 6 * k, 2.4 * k, Col(0xb02a1a, 0.9))
-            c.seg(-6 * k, 6 * k, 6 * k, -6 * k, 2.4 * k, Col(0xb02a1a, 0.9))
+            c.seg(-10 * k, -10 * k, 10 * k, 10 * k, 3.2 * k, Col(0xb02a1a, 0.9))
+            c.seg(-10 * k, 10 * k, 10 * k, -10 * k, 3.2 * k, Col(0xb02a1a, 0.9))
             c.restore()
             c.circ(X + sin(T * 3) * 6 * k, Y - (6 + abs(sin(T * 2)) * 8) * k, 1 * k, Col(0xfff0b0, pulse))
         }

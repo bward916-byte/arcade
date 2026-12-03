@@ -1005,8 +1005,8 @@ final class Game {
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
         case "trader": px = -170; day = 4; tod = 0.45; fish = 3
         case "fightpier": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 15; raidDone = false; raidHits = 6; slashT = 0.12; chestT = 0
-        case "chest": px = 230; chestX = 196; chestT = 3; tod = 0.4
-        case "treasure": px = 240; mapX = 196; tod = 0.4; done.insert("boat1")
+        case "chest": px = 230; chestX = 196; chestT = 60; tod = 0.4
+        case "treasure": px = 218; mapX = 196; tod = 0.4; done.insert("boat1")
         case "warn": px = 600; tod = 0.75; raidIn = 0
         case "burnt": all(1); px = 2790; tod = 0.4; dmg.insert("mill"); done.remove("mill"); pile = [:]
         default: px = -150
