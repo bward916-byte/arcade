@@ -197,16 +197,29 @@ struct SavedSheet: View {
         NavigationStack {
             List {
                 Section("Tracks") {
-                    if store.tracks.isEmpty { Text("No tracks yet. Tap Record on the map.").foregroundStyle(.secondary) }
+                    if store.tracks.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                                .font(.system(size: 34, weight: .semibold)).foregroundStyle(Theme.rust.gradient)
+                            Text("No tracks yet").font(.headline)
+                            Text("Tap the red button on the map to record your route.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 18)
+                    }
                     ForEach(store.tracks) { track in
                         NavigationLink {
                             TrackDetail(store: store, id: track.id, carryOn: carryOn, show: show)
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(track.name)
-                                Text(String(format: "%.2f mi  ·  %@  ·  %@", track.miles, track.time, track.started.formatted(date: .abbreviated, time: .shortened)))
-                                    .font(.footnote).foregroundStyle(.secondary)
+                            HStack(spacing: 12) {
+                                RoutePicture(points: track.points, dots: false)
+                                    .frame(width: 52, height: 52)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(track.name).font(.body.weight(.semibold)).lineLimit(1)
+                                    Text(String(format: "%.2f mi  ·  %@", track.miles, track.time)).font(.footnote.weight(.medium)).monospacedDigit()
+                                    Text(track.started.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
+                            .padding(.vertical, 2)
                         }
                     }
                     .onDelete { store.removeTracks(at: $0) }
@@ -296,6 +309,11 @@ struct TrackDetail: View {
         if let track = store.tracks.first(where: { $0.id == id }) {
             List {
                 Section {
+                    RoutePicture(points: track.points, dots: true)
+                        .frame(height: 170)
+                        .listRowInsets(EdgeInsets())
+                }
+                Section {
                     HStack(spacing: 6) {
                         Tile(value: String(format: "%.2f", track.miles), label: "miles")
                         Tile(value: track.time, label: "time")
@@ -374,5 +392,53 @@ struct TrackDetail: View {
         var s = t.seconds ?? 0
         if t.seconds == nil, let a = t.points.first?.t, let b = t.points.last?.t { s = b.timeIntervalSince(a) }
         return s > 0 ? t.miles / (s / 3600) : 0
+    }
+}
+
+// The shape of a track, drawn small on a sand tile: a list thumbnail, or a header with start and end dots.
+struct RoutePicture: View {
+    let points: [TrackPoint]
+    let dots: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let shape = fitted(in: geo.size, inset: dots ? 22 : 8)
+            ZStack {
+                LinearGradient(colors: [Theme.sand, Color(red: 0.90, green: 0.84, blue: 0.72)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                // A faint grid, like a topo map's section lines.
+                Path { p in
+                    let step: CGFloat = dots ? 28 : 13
+                    var x: CGFloat = 0
+                    while x < geo.size.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: geo.size.height)); x += step }
+                    var y: CGFloat = 0
+                    while y < geo.size.height { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: geo.size.width, y: y)); y += step }
+                }
+                .stroke(Color.brown.opacity(0.08), lineWidth: 1)
+                Path { p in p.addLines(shape) }
+                    .stroke(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: dots ? 7 : 4, lineCap: .round, lineJoin: .round))
+                Path { p in p.addLines(shape) }
+                    .stroke(Color.black.opacity(0.85), style: StrokeStyle(lineWidth: dots ? 3 : 2, lineCap: .round, lineJoin: .round, dash: [0.1, dots ? 6 : 4]))
+                if dots, let first = shape.first, let last = shape.last {
+                    Circle().fill(Color(red: 0.13, green: 0.65, blue: 0.25)).frame(width: 14, height: 14)
+                        .overlay(Circle().stroke(.white, lineWidth: 3)).position(first)
+                    Circle().fill(Theme.record).frame(width: 14, height: 14)
+                        .overlay(Circle().stroke(.white, lineWidth: 3)).position(last)
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: dots ? 0 : 12, style: .continuous))
+    }
+
+    // Lat/lon squeezed into the box, keeping the track's real proportions.
+    private func fitted(in size: CGSize, inset: CGFloat) -> [CGPoint] {
+        let step = max(1, points.count / 400)
+        let pts = stride(from: 0, to: points.count, by: step).map { points[$0] }
+        guard let minLat = pts.map(\.lat).min(), let maxLat = pts.map(\.lat).max(),
+              let minLon = pts.map(\.lon).min(), let maxLon = pts.map(\.lon).max() else { return [] }
+        let squash = cos(((minLat + maxLat) / 2) * .pi / 180)
+        let w = max((maxLon - minLon) * squash, 1e-9), h = max(maxLat - minLat, 1e-9)
+        let scale = min((size.width - inset * 2) / w, (size.height - inset * 2) / h)
+        let ox = (size.width - w * scale) / 2, oy = (size.height - h * scale) / 2
+        return pts.map { CGPoint(x: ox + ($0.lon - minLon) * squash * scale, y: oy + (maxLat - $0.lat) * scale) }
     }
 }

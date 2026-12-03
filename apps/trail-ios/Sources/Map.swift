@@ -446,6 +446,9 @@ struct MapBox: UIViewRepresentable {
         view.setCenter(CLLocationCoordinate2D(latitude: 33.66, longitude: -114.23), zoomLevel: 9, animated: false)
         view.showsUserLocation = true
         view.compassViewPosition = .topLeft
+        // The map's logo and credits button sit above the record bar instead of under it.
+        view.logoViewMargins = CGPoint(x: 16, y: 150)
+        view.attributionButtonMargins = CGPoint(x: 16, y: 150)
         let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
         view.addGestureRecognizer(press)
         // A single tap picks a parcel. It waits for the map's own double-tap zoom to give up first.

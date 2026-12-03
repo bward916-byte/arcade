@@ -238,15 +238,19 @@ struct DownloadSection: View {
 
     var body: some View {
         Section {
-            TextField("Address, e.g. 192.168.1.20:8080", text: $downloads.address)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            SecureField("Access key (only if asked for)", text: $downloads.key)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Check for files") { Task { await downloads.check() } }
-            Toggle("Download parcels where I look", isOn: $downloads.automatic)
+            Toggle(isOn: $downloads.automatic) { IconLabel(title: "Download parcels where I look", symbol: "location.viewfinder", color: .blue) }
+            Button { Task { await downloads.check() } } label: { IconLabel(title: "Check for new files", symbol: "arrow.clockwise", color: .teal) }
+                .foregroundStyle(.primary)
+            // Only needed for files on a home computer; the built-in store needs nothing typed.
+            DisclosureGroup("Advanced") {
+                TextField("Address, e.g. 192.168.1.20:8080", text: $downloads.address)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Access key (only if asked for)", text: $downloads.key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
         } header: {
             Text("Download parcels and layers")
         } footer: {

@@ -98,6 +98,8 @@ jobs:
           shot terrain 33.664,-114.230 12 "hillshade,contours,water,names"
           shot oldtopo 33.664,-114.230 12 "oldtopo"
           shot track 33.664,-114.230 13 "mytrack"
+          # From here on a failed check must not stop the remaining photos.
+          set +e
           # The terrain shot runs with the app's error output saved, to see why the app closes.
           xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
           xcrun simctl location "$UDID" set 33.70,-114.10 || true
@@ -111,8 +113,6 @@ jobs:
             f=$(ls -t ~/Library/Logs/DiagnosticReports/*TrailApp*.ips 2>/dev/null | head -1)
             if [ -n "$f" ]; then echo "---- crash report $f"; head -c 5000 "$f"; fi
           } > "$RUNNER_TEMP/crash.txt" 2>&1
-          # The photos below are extras: one failing must not stop the rest.
-          set +e
           shot recording 33.664,-114.230 13 "recording"
           shot card 33.664,-114.230 14 "card"
           # Some downloaded layers from the private store, photographed with the live layers off.

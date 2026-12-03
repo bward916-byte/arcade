@@ -330,21 +330,36 @@ struct RoundButton: View {
 struct LayersSheet: View {
     @ObservedObject var map: MapModel
     @ObservedObject var downloads: ParcelDownloads
+
+    private func look(_ group: String) -> (String, Color) {
+        switch group {
+        case "Where you can drive": return ("car.fill", Color(red: 0.62, green: 0.30, blue: 0.05))
+        case "Closed or special land": return ("nosign", Color(red: 0.78, green: 0.20, blue: 0.20))
+        case "Places": return ("tent.fill", Theme.sage)
+        case "Terrain": return ("mountain.2.fill", Color(red: 0.35, green: 0.45, blue: 0.60))
+        default: return ("square.grid.3x3", .gray)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                Section("Base map") {
-                    Picker("Base map", selection: $map.basemap) {
-                        Text("Topo").tag("topo")
-                        Text("Satellite").tag("imagery")
+                Section {
+                    HStack(spacing: 12) {
+                        BaseCard(title: "Topo", symbol: "map.fill", colors: [Theme.sand, Color(red: 0.86, green: 0.78, blue: 0.62)], on: map.basemap == "topo") { map.basemap = "topo" }
+                        BaseCard(title: "Satellite", symbol: "globe.americas.fill", colors: [Color(red: 0.20, green: 0.32, blue: 0.22), Color(red: 0.42, green: 0.36, blue: 0.24)], on: map.basemap == "imagery") { map.basemap = "imagery" }
+                        BaseCard(title: "Shade", symbol: "mountain.2.fill", colors: [Color(red: 0.80, green: 0.80, blue: 0.82), Color(red: 0.55, green: 0.56, blue: 0.60)], on: map.showTerrain) { map.showTerrain.toggle() }
                     }
-                    .pickerStyle(.segmented)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                    .listRowBackground(Color.clear)
+                } header: {
+                    Text("Map style")
                 }
                 Section {
-                    Toggle("Public land", isOn: $map.showLand)
+                    Toggle(isOn: $map.showLand) { IconLabel(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10)) }
                     if map.showLand {
                         HStack {
-                            Text("Strength")
+                            Image(systemName: "circle.lefthalf.filled").foregroundStyle(.secondary)
                             Slider(value: $map.landOpacity, in: 0.15...0.9)
                         }
                     }
@@ -356,9 +371,11 @@ struct LayersSheet: View {
                 ForEach(Overlays.groups, id: \.self) { group in
                     Section(group) {
                         ForEach(Overlays.all.filter { $0.group == group }) { layer in
-                            Toggle(layer.title, isOn: Binding(
+                            Toggle(isOn: Binding(
                                 get: { map.overlaysOn.contains(layer.id) },
-                                set: { on in if on { map.overlaysOn.insert(layer.id) } else { map.overlaysOn.remove(layer.id) } }))
+                                set: { on in if on { map.overlaysOn.insert(layer.id) } else { map.overlaysOn.remove(layer.id) } })) {
+                                IconLabel(title: layer.title, symbol: look(group).0, color: look(group).1)
+                            }
                         }
                     }
                 }
@@ -369,10 +386,7 @@ struct LayersSheet: View {
                             Toggle(isOn: Binding(
                                 get: { !map.offlineHidden.contains(name) },
                                 set: { on in if on { map.offlineHidden.remove(name) } else { map.offlineHidden.insert(name) } })) {
-                                HStack(spacing: 8) {
-                                    Circle().fill(Color(look.color)).frame(width: 12, height: 12)
-                                    Text(look.title)
-                                }
+                                IconLabel(title: look.title, symbol: "arrow.down.circle.fill", color: Color(look.color))
                             }
                         }
                     } header: {
@@ -382,8 +396,9 @@ struct LayersSheet: View {
                     }
                 }
                 Section {
-                    Toggle("Parcel boundaries", isOn: $map.showParcels)
-                    Toggle("Owner names on the map", isOn: $map.showOwners).disabled(!map.showParcels)
+                    Toggle(isOn: $map.showParcels) { IconLabel(title: "Parcel boundaries", symbol: "square.grid.2x2.fill", color: Theme.parcel) }
+                    Toggle(isOn: $map.showOwners) { IconLabel(title: "Owner names on the map", symbol: "person.text.rectangle.fill", color: Theme.rust) }
+                        .disabled(!map.showParcels)
                 } header: {
                     Text("Parcels")
                 } footer: {
@@ -400,3 +415,48 @@ struct LayersSheet: View {
     }
 }
 
+
+// A settings-style row label: a white symbol on a small colored square, then the title.
+struct IconLabel: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(title)
+        }
+    }
+}
+
+// One choice of map style, drawn as a little tile of that map's colors.
+struct BaseCard: View {
+    let title: String
+    let symbol: String
+    let colors: [Color]
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.spring(response: 0.3)) { action() }
+        } label: {
+            VStack(spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                        .shadow(radius: 2)
+                }
+                .frame(height: 64)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.1), lineWidth: on ? 3 : 1))
+                Text(title).font(.caption.weight(on ? .bold : .medium)).foregroundStyle(on ? Color.primary : Color.secondary)
+            }
+        }
+        .buttonStyle(PressStyle())
+    }
+}
