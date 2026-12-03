@@ -660,6 +660,11 @@ final class Renderer {
             // McMullen Valley: wide and flat, the Harquahala range far off, and US 60 running straight through
             let hx = W * 0.5 - cam * 0.15
             massif([hx - 520, GY - 6, hx - 400, GY - 26, hx - 300, GY - 22, hx - 180, GY - 40, hx - 60, GY - 34, hx + 60, GY - 52, hx + 180, GY - 40, hx + 320, GY - 30, hx + 520, GY - 6], Col(0x9a8a9a).shade(1 - dark * 0.6))
+        case .poston:
+            // the Parker Valley: green irrigated fields, a line of tamarisk, and bare mountains beyond
+            let hx = W * 0.5 - cam * 0.18
+            massif([hx - 480, GY - 8, hx - 360, GY - 34, hx - 240, GY - 28, hx - 120, GY - 46, hx, GY - 36, hx + 140, GY - 50, hx + 280, GY - 32, hx + 480, GY - 8], Col(0x8a7a6a).shade(1 - dark * 0.6))
+            c.R(0, GY - 10, W, 10, Col(0x7a9a4a).shade(1 - dark * 0.55))
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3583,6 +3588,17 @@ final class Renderer {
                 g.text("WHERE SHE DANCED", x + 41, GY - 17.8, 1.4, Col(0xf2c14e), bold: true)
                 label = true
                 top = 38
+            } else if sp.arg == 27 {
+                // the Poston memorial: a tall white column on a round base, the kiosk beside it, and trees planted by families
+                let sd = 1 - dark * 0.4
+                c.ell(x, GY - 1, 22, 3.4, Col(0xb8b0a2).shade(sd))
+                c.R(x - 14, GY - 4, 28, 3, Col(0xc8c0b2).shade(sd))
+                c.poly(Col(0xe8e4da).shade(sd), [x - 4, GY - 4, x - 2.4, GY - 54, x + 2.4, GY - 54, x + 4, GY - 4])
+                c.poly(Col(0xd0ccc2).shade(sd), [x + 0.4, GY - 4, x + 0.4, GY - 54, x + 2.4, GY - 54, x + 4, GY - 4])
+                c.R(x + 30, GY - 14, 18, 14, Col(0xd8ccb4).shade(sd)); c.poly(Col(0x7a5a3a).shade(sd), [x + 27, GY - 14, x + 39, GY - 20, x + 51, GY - 14])
+                for q in 0..<3 { let tx = x - 46 + Double(q) * 12; c.R(tx, GY - 10, 1.6, 10, Col(0x5a4a3a).shade(sd)); c.ell(tx + 0.8, GY - 14, 6, 5, Col(0x5a7a3a).shade(sd)) }
+                label = true
+                top = 58
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7333,7 +7349,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
