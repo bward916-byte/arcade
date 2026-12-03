@@ -131,7 +131,8 @@ extension Game {
             c.circ(moonX + 5, moonY - 3, 11, dn(0x070d1c, 0x2f6ea8, L))
         }
         // clouds drifting: lit tops, shaded flat bases, opaque so lobes merge
-        let skyAt = { (y: Double) -> Col in Col.mix(top, low, clampD(y / (H * 0.75), 0, 1)) }
+        let skyH = H * 0.75
+        let skyAt = { (y: Double) -> Col in Col.mix(top, low, clampD(y / skyH, 0, 1)) }
         // high thin streaks first
         for i in 0..<4 {
             let fi = Double(i)
