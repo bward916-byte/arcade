@@ -644,7 +644,7 @@ final class Renderer {
                     let face = hashN(n + 1240) < 0.5 ? 1.0 : -1.0
                     let st = hashN(n + 1250)
                     if st < 0.36 { camper(0, sx, GY + 0.5, face, n, 0.56) }
-                    else if st < 0.5 { camper(Int(hashN(n + 1260) * 9) % 9, sx, GY + 0.5, face, n, 0.5) }
+                    else if st < 0.5 { camper(Int(hashN(n + 1260) * 17) % 17, sx, GY + 0.5, face, n, 0.5) }
                     else { rigPaintSeed = n; rig(k, sx, GY + 0.5, hashN(n + 1230) < 0.5 ? 2 : 0, face, 0.5); rigPaintSeed = -1 }
                     campDress(sx, n)
                 } else if h < 0.8 {
@@ -1471,6 +1471,47 @@ final class Renderer {
 
     // MARK: rigs and people
 
+    /// How an RV is painted, from a seed: 0 the classic swoosh (the caller draws it), 1 modern full-body paint, 2 old
+    /// stacked stripes, 3 a bold swirl, 4 plain fleet white with a pinstripe and dark skirt, 5 two-tone split.
+    func liveryStyle(_ seed: Double) -> Int { return Int(hashN(seed * 2.31 + 8800) * 6) % 6 }
+    /// Paints the livery over a box of the body (x0...x1, from yt down to yb). Returns false for the classic swoosh.
+    @discardableResult func livery(_ seed: Double, _ x0: Double, _ x1: Double, _ yt: Double, _ yb: Double) -> Bool {
+        let st = liveryStyle(seed)
+        if st == 0 { return false }
+        let w = x1 - x0, h = yb - yt
+        let pick = { (n: Double, m: Int) -> Int in Int(hashN(seed * 3.7 + n) * Double(m)) % m }
+        switch st {
+        case 1:
+            let deep: [Col] = [Col(0x2e2e32), Col(0x5a4632), Col(0x1e2a44), Col(0x4a1e22), Col(0x3a3e44), Col(0x6a5a46)]
+            let line: [Col] = [Col(0xc8ccd0), Col(0xc8a860), Col(0xe0d8c8), Col(0xa83a2a)]
+            let dc = deep[pick(1, 6)], lc = line[pick(2, 4)]
+            c.poly(dc, [x0, yb, x0, yb - h * 0.42, x0 + w * 0.3, yb - h * 0.46, x0 + w * 0.62, yb - h * 0.6, x0 + w * 0.86, yb - h * 0.9, x1, yb - h * 0.94, x1, yb])
+            c.poly(dc.shade(1.25), [x0 + w * 0.2, yb - h * 0.44, x0 + w * 0.5, yb - h * 0.52, x0 + w * 0.7, yb - h * 0.66, x0 + w * 0.5, yb - h * 0.48])
+            c.curve(x0, yb - h * 0.46, x0 + w * 0.55, yb - h * 0.48, x1, yb - h * 0.98, 0.8, lc)
+        case 2:
+            let sets: [[Col]] = [[Col(0xd9772e), Col(0x8a4a22), Col(0xe8b84a)], [Col(0x2e6aa5), Col(0x1e3a5a), Col(0x5aa8c8)], [Col(0xb5281e), Col(0x6a1e1a), Col(0xe8782e)], [Col(0x4a7a3a), Col(0x2a4a22), Col(0xa8b84a)]]
+            let cs = sets[pick(3, 4)]
+            for (i, cc) in cs.enumerated() {
+                let y = yb - h * 0.52 + Double(i) * h * 0.09
+                c.poly(cc, [x0, y, x1 - w * 0.16, y, x1 - w * 0.06, y - h * 0.22, x1, y - h * 0.22, x1, y - h * 0.22 + h * 0.07, x1 - w * 0.05, y - h * 0.15, x1 - w * 0.15, y + h * 0.07, x0, y + h * 0.07])
+            }
+        case 3:
+            let bold: [Col] = [Col(0xb5281e), Col(0x2e6aa5), Col(0x2f8a86), Col(0xd9772e), Col(0x6a4a8a)]
+            let bc = bold[pick(4, 5)]
+            c.curve(x0, yb - h * 0.2, x0 + w * 0.4, yb - h * 0.95, x1, yb - h * 0.35, 3.2, Col(0x2e2e32))
+            c.curve(x0 + w * 0.05, yb - h * 0.14, x0 + w * 0.45, yb - h * 0.85, x1, yb - h * 0.25, 1.6, bc)
+            c.curve(x0, yb - h * 0.6, x0 + w * 0.2, yb - h * 0.75, x0 + w * 0.42, yb - h * 0.62, 1.2, bc.shade(0.8))
+        case 4:
+            c.R(x0, yb - h * 0.12, w, h * 0.12, Col(0x3a3a3e))
+            c.R(x0, yb - h * 0.5, w, 0.5, Col(0x6a6a70))
+        default:
+            let two: [Col] = [Col(0x8a9a7a), Col(0x6a7a8e), Col(0xb89a6a), Col(0x7a5a4a), Col(0x9aa0a8)]
+            let tc = two[pick(5, 5)]
+            c.R(x0, yb - h * 0.42, w, h * 0.42, tc)
+            c.R(x0, yb - h * 0.44, w, h * 0.04, tc.shade(0.6))
+        }
+        return true
+    }
     /// A rig centred on `cx` with its wheels on `base`, drawn to the same scale as the people
     /// (about 3.5 game pixels to the foot). `dir` 1 faces right; `s` shrinks it for menu cards.
     /// Other people's rigs are not all white: cream, tan, silver-grey, champagne, sage, charcoal, burgundy, navy.
@@ -1570,7 +1611,7 @@ final class Renderer {
             let body: [Double] = [-35, -5, -35, -29, -33, -32, 14, -32, 19.5, -29, 27, -17.4, 33.5, -14.2, 35, -10.4, 35, -4.4]
             c.poly(col, body)
             c.R(-35, -9.4, 70, 4.6, Col(0x3a3d40))
-            c.curve(-34, -12.5, 0, -15, 26, -15.5, 1.6, Col(0x3a6ea5))
+            if rigPaintSeed < 0 || !livery(rigPaintSeed, -35, 20, -30, -9.4) { c.curve(-34, -12.5, 0, -15, 26, -15.5, 1.6, Col(0x3a6ea5)) }
             c.poly(GLASS, [15.2, -27, 19.4, -27, 25.6, -17.6, 15.2, -17.6])
             c.RR(0.5, -27, 12, 8, 1.2, GLASS)
             c.RR(-29, -27, 15, 8, 1.2, GLASS)
@@ -1592,8 +1633,10 @@ final class Renderer {
             // house, with the tail cut up for clearance, and the cab-over
             c.poly(col, [-43.5, -11, -38, -6, 22, -6, 22, -38, -41, -38, -43.5, -35.5])
             c.poly(col, [21, -38, 30, -38, 34.4, -34, 34.4, -25.4, 21, -23])
-            c.curve(-43, -15, -8, -20, 33, -27, 2, Col(0xb5651d))
-            c.curve(-43, -12, -8, -16.4, 33, -24.4, 0.9, Col(0x7a4a2a))
+            if rigPaintSeed < 0 || !livery(rigPaintSeed, -41, 21, -37, -6) {
+                c.curve(-43, -15, -8, -20, 33, -27, 2, Col(0xb5651d))
+                c.curve(-43, -12, -8, -16.4, 33, -24.4, 0.9, Col(0x7a4a2a))
+            }
             c.RR(24.6, -34.2, 7.4, 5, 1, GLASS)
             c.RR(-35, -29, 15, 8.4, 1, GLASS)
             c.RR(-14, -29, 12, 8.4, 1, GLASS)
@@ -1612,9 +1655,11 @@ final class Renderer {
             let body: [Double] = [-59, -8, -59, -40, -56, -43, 52, -43, 57, -40.4, 59, -24, 59, -6.4, 54, -5, -52, -5]
             c.poly(col, body)
             // full-body paint first, so the windows and the door sit on top of it
-            c.curve(-58, -12, -10, -17, 40, -30, 3, Col(0x7a4a2a))
-            c.curve(-58, -16.4, -10, -21, 40, -34, 1.2, GOLD)
-            c.curve(-58, -8.6, -10, -12, 58, -18, 1.4, Col(0x3a3230))
+            if rigPaintSeed < 0 || !livery(rigPaintSeed, -58, 56, -42, -5) {
+                c.curve(-58, -12, -10, -17, 40, -30, 3, Col(0x7a4a2a))
+                c.curve(-58, -16.4, -10, -21, 40, -34, 1.2, GOLD)
+                c.curve(-58, -8.6, -10, -12, 58, -18, 1.4, Col(0x3a3230))
+            }
             c.poly(GLASS, [53.4, -36.4, 57.4, -35.2, 58.6, -21.6, 53.4, -21.6])
             c.RR(42, -34.4, 10, 12.4, 1.2, GLASS)
             c.RR(-48, -33.4, 18, 10, 1.2, GLASS)
@@ -4571,7 +4616,7 @@ final class Renderer {
             c.poly(white, [-52, -8, -52, -41, 20, -41, 30, -37, 30, -24, 8, -24, 8, -8])
             c.poly(white.shade(0.86), [8, -24, 30, -24, 30, -26, 8, -26])
             c.R(4, -8, 1.4, 8, Col(0x6a6a6a)); c.R(2.6, -0.8, 4.2, 0.8, Col(0x6a6a6a))
-            c.curve(-51, -18, -20, -22, 28, -30, 2, acc); c.curve(-51, -14.6, -20, -18, 28, -26.6, 0.8, acc.shade(0.7))
+            if !livery(seed, -51, 8, -40, -8) { c.curve(-51, -18, -20, -22, 28, -30, 2, acc); c.curve(-51, -14.6, -20, -18, 28, -26.6, 0.8, acc.shade(0.7)) }
             c.RR(-44, -34, 12, 8, 1, GLASS); c.RR(-26, -34, 10, 8, 1, GLASS); c.RR(12, -36, 12, 6, 1, GLASS)
             c.R(-10, -32, 8, 24, white.shade(0.9)); c.RR(-8.4, -30, 4.8, 5, 0.8, GLASS)
             c.RR(-40, -44.4, 12, 3.4, 1.2, Col(0xf7f7f4))
@@ -4580,7 +4625,7 @@ final class Renderer {
             // travel trailer behind an SUV
             towTruck(14, tcol, true)
             c.RR(-50, -34, 58, 28, 4, white)
-            c.R(-50, -18, 58, 2.4, acc); c.R(-50, -14.4, 58, 0.8, acc.shade(0.7))
+            if !livery(seed, -49, 7, -33, -7) { c.R(-50, -18, 58, 2.4, acc); c.R(-50, -14.4, 58, 0.8, acc.shade(0.7)) }
             c.RR(-44, -30, 12, 8, 1, GLASS); c.RR(-12, -30, 12, 8, 1, GLASS)
             c.R(-28, -30, 8, 22, white.shade(0.9)); c.RR(-26.4, -28, 4.8, 5, 0.8, GLASS)
             c.seg(8, -8, 16, -7, 1, Col(0x3a3634)); c.RR(-36, -37.4, 12, 3.4, 1.2, Col(0xf7f7f4))
@@ -4636,6 +4681,79 @@ final class Renderer {
             c.R(-34, -39, 40, 1, Col(0x6a4a2e)); for i in 0..<5 { c.R(-34 + Double(i) * 10, -42, 0.8, 3, Col(0x6a4a2e)) }; c.R(-34, -42.6, 41, 0.8, Col(0x6a4a2e))
             c.R(12, -43, 1.6, 7, Col(0x3a3634)); c.R(11, -44, 3.6, 1.2, Col(0x3a3634))
             wheel(-22, 4.4); wheel(30, 4.4)
+        case 9:
+            // a bus conversion: a long coach, dark paint, a row of tinted windows, chrome, three axles
+            let bus = [Col(0x2a2a2e), Col(0x3a3e44), Col(0xc8b89a), Col(0x5a4632), Col(0xe8e4dc)][Int(hashN(seed + 7801) * 5) % 5]
+            c.poly(bus, [-64, -7, -64, -42, -60, -47, 54, -47, 60, -43, 62, -30, 62, -7])
+            c.R(-58, -38, 104, 11, Col(0x14161a)); for i in 0..<7 { c.R(-56 + Double(i) * 15, -38, 0.6, 11, bus.shade(0.8)) }
+            c.poly(Col(0x14161a), [50, -44, 58, -42, 60.6, -28, 50, -28])
+            livery(seed + 3, -62, 50, -46, -8)
+            c.R(-64, -9.4, 126, 1.2, Col(0xc8ccd0)); c.R(-60, -26, 108, 0.6, Col(0xc8ccd0, 0.6))
+            for i in 0..<4 { c.R(-46 + Double(i) * 16, -24, 0.5, 15, bus.shade(0.7)) }
+            wheel(-42, 5); wheel(-30, 5); wheel(44, 5)
+        case 10:
+            // an overland pickup with a black pop-up camper: roof rack, solar, a spare on the back, a light bar
+            towTruck(-30, [Col(0x3a3a3e), Col(0x6a6a5a), Col(0xd8d4cc), Col(0x8a2a24)][Int(hashN(seed + 7802) * 4) % 4], false)
+            c.poly(Col(0x2a2a2e), [-31, -16.4, -31, -33, 2, -33, 4, -30, 4, -28.4, -7, -28.4, -7, -16.4])
+            c.R(-29, -38, 31, 5, Col(0x8a8a6a)); c.R(-31, -39, 35, 1.4, Col(0x2a2a2e))
+            c.RR(-25, -31, 8, 5, 1, GLASS); c.R(-16, -31, 6, 14, Col(0x3a3a3e))
+            c.R(-29, -42, 28, 1, Col(0x5a5a5e)); c.R(-26, -44, 22, 2, Col(0x1c2f6b))
+            c.circ(-33.6, -20, 4.4, Col(0x1c1a1a)); c.circ(-33.6, -20, 2, Col(0x5a5a5e))
+            c.R(12, -28.4, 16, 1.4, Col(0x1c1a1a))
+        case 11:
+            // an expedition truck: a tall composite box on a big cab-chassis, huge tires, a ladder up the back
+            let shell = [Col(0xc8b48a), Col(0x9a9a94), Col(0xd8d4cc), Col(0x6a6a5a)][Int(hashN(seed + 7803) * 4) % 4]
+            c.poly(Col(0x3a3a3e), [12, -9, 12, -30, 26, -30, 32, -20, 40, -18, 41, -9])
+            c.RR(14, -28.6, 8, 7, 0.8, GLASS); c.poly(GLASS, [24, -28.6, 29.6, -21, 24, -21])
+            c.RR(-40, -48, 52, 39, 3, shell)
+            c.R(-40, -18, 52, 9, shell.shade(0.82))
+            c.RR(-32, -42, 10, 7, 1.4, GLASS); c.RR(-12, -42, 14, 7, 1.4, GLASS); c.R(-24, -34, 8, 16, shell.shade(0.9))
+            for q in 0..<6 { c.R(-43, -44 + Double(q) * 6, 3, 0.8, Col(0x5a5a5e)) }
+            c.R(-43, -46, 0.8, 37, Col(0x5a5a5e))
+            c.R(-38, -50, 44, 2, Col(0x1c2f6b))
+            c.circ(-24, -6.4, 7.6, Col(0x1c1a1a)); wheel(-24, 6.2); c.circ(30, -6.4, 7.6, Col(0x1c1a1a)); wheel(30, 6.2)
+        case 12:
+            // a little fiberglass egg trailer behind an SUV
+            towTruck(6, tcol, true)
+            c.RR(-38, -28, 42, 22, 11, Col(0xf4f2ea))
+            c.R(-37, -15, 40, 2.4, acc); c.R(-37, -11.6, 40, 0.8, acc.shade(0.7))
+            c.RR(-30, -24, 10, 6, 3, GLASS); c.RR(-14, -25, 6, 18, 2, Col(0xe4e0d4)); c.RR(-4, -23, 6, 5, 2, GLASS)
+            c.seg(4, -8, 8, -7, 1, Col(0x3a3634))
+            wheel(-17, 3.6)
+        case 13:
+            // a 1980s mini motorhome: a rounded fiberglass house on a small pickup, cab-over bunk, brown stripes
+            let shell = Col(0xeee6d4)
+            c.poly(tcol, [12, -6, 12, -19, 20, -19, 26, -13, 30, -12, 30, -6])
+            c.poly(GLASS, [14, -18, 19.4, -18, 24, -13.4, 14, -13.4])
+            c.RR(-34, -36, 48, 30, 7, shell); c.RR(6, -36, 18, 12, 5, shell)
+            for (i, cc) in [Col(0x8a4a22), Col(0xd9772e), Col(0xe8b84a)].enumerated() { c.R(-34, -22 + Double(i) * 2.2, 52, 1.6, cc) }
+            c.RR(-28, -32, 9, 6, 2, GLASS); c.RR(10, -33, 9, 5, 2, GLASS); c.RR(-14, -31, 7, 22, 2, shell.shade(0.9))
+            wheel(-18, 3.8); wheel(22, 3.8)
+        case 14:
+            // a pop-top camper van from the seventies: two-tone, canvas up, a spare on the nose
+            let vc = [Col(0xd9772e), Col(0x5a8a6a), Col(0x2e6aa5), Col(0xe8c84a), Col(0x8a2a24)][Int(hashN(seed + 7804) * 5) % 5]
+            c.poly(Col(0xd8c8a0), [-22, -26, -20, -34, 8, -34, 14, -26])
+            c.RR(-26, -26, 50, 20, 3, Col(0xf4f1ea)); c.R(-26, -15, 50, 9, vc)
+            c.RR(-22, -23, 8, 6, 1, GLASS); c.RR(-10, -23, 8, 6, 1, GLASS); c.RR(16, -23, 7, 7, 1, GLASS)
+            c.circ(23.6, -11, 3, Col(0x1c1a1a))
+            wheel(-14, 3.8); wheel(14, 3.8)
+        case 15:
+            // a 1970s front-wheel-drive motorhome: long, low and rounded at both ends, a two-tone band, curved glass
+            let band = [Col(0x6a4a8a), Col(0x8a4a22), Col(0x2e6aa5), Col(0x4a7a3a), Col(0xb5281e)][Int(hashN(seed + 7805) * 5) % 5]
+            c.RR(-50, -32, 100, 26, 11, Col(0xf2eee4))
+            c.R(-49, -17, 98, 7, band); c.R(-49, -18, 98, 0.8, band.shade(0.7))
+            c.RR(36, -29, 12, 10, 4, GLASS); c.RR(-46, -27, 12, 7, 3, GLASS)
+            for i in 0..<4 { c.RR(-30 + Double(i) * 15, -28, 11, 8, 2, GLASS) }
+            wheel(-30, 3.6); wheel(-20, 3.6); wheel(34, 3.6)
+        case 16:
+            // an off-road travel trailer: dark grey, high clearance, a roof rack and big tires
+            towTruck(10, tcol, false)
+            c.RR(-46, -36, 52, 26, 3, Col(0x4a4c50))
+            c.R(-46, -18, 52, 8, Col(0x2a2a2e)); c.R(-46, -36, 52, 2, Col(0x2a2a2e))
+            c.RR(-40, -32, 10, 7, 1, GLASS); c.RR(-14, -32, 12, 7, 1, GLASS); c.R(-27, -32, 8, 22, Col(0x3a3c40))
+            c.R(-44, -40, 48, 1.2, Col(0x1c1a1a)); for q in 0..<5 { c.R(-42 + Double(q) * 11, -40, 0.8, 4, Col(0x1c1a1a)) }
+            c.seg(6, -12, 12, -10, 1.4, Col(0x2a2a2e))
+            c.circ(-22, -6, 6.4, Col(0x1c1a1a)); wheel(-22, 5)
         default:
             // a pop-up tent trailer with its canvas bunk ends out
             towTruck(10, tcol, true)
@@ -4648,7 +4766,7 @@ final class Renderer {
             c.seg(0, -8, 12, -7, 1, Col(0x3a3634))
             wheel(-20, 3.6)
         }
-        if style <= 1 && hashN(seed + 7750) < 0.4 {
+        if style <= 1 && liveryStyle(seed) == 0 && hashN(seed + 7750) < 0.4 {
             // a second sweep of colour on about a third of them, the way the newer ones are painted
             let a2 = accents[Int(hashN(seed + 7760) * 7) % 7]
             c.curve(-50, -11, -24, -13, 6, -22, 1.4, a2); c.curve(-50, -26, -30, -30, -12, -39, 1.2, a2.alpha(0.8))
@@ -4661,7 +4779,7 @@ final class Renderer {
     private func campRig(_ n: Double, _ kind: RigKind, _ sx: Double, _ panels: Int, _ dir: Double) {
         let pick = hashN(n * 3.3 + 7700 + Double(g.area.rawValue))
         if pick < 0.3 { camper(0, sx, GY + 0.5, dir, n, 0.56) }
-        else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 9) % 9, sx, GY + 0.5, dir, n, 0.5) }
+        else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 17) % 17, sx, GY + 0.5, dir, n, 0.5) }
         else { rigPaintSeed = n; rig(kind, sx, GY + 0.5, panels, dir, 0.5); rigPaintSeed = -1 }
     }
 
