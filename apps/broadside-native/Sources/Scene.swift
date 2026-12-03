@@ -1002,6 +1002,26 @@ extension Game {
             if tw < 0.2 { continue }
             c.R(hashN(fi + 4) * W, y0 + h * (0.62 + hashN(fi + 8) * 0.24), 10 + hashN(fi + 2) * 22, 1.3, Col(0xfff2d0, (tw - 0.2) * 0.35))
         }
+        // low mist drifting across the bay
+        for b in 0..<4 {
+            let fb = Double(b)
+            let drift = (T * (6 + fb * 2) + fb * 300).truncatingRemainder(dividingBy: W + 400) - 200
+            c.ell(drift, y0 + h * (0.6 + fb * 0.05), 260, 14 + fb * 3, Col(0xfff4e6, 0.06))
+            c.ell(drift - W * 0.6, y0 + h * (0.62 + fb * 0.05), 220, 12, Col(0xfff4e6, 0.05))
+        }
+        // gulls wheeling over the masts
+        for g in 0..<4 {
+            let fg = Double(g)
+            let ang = T * (0.3 + fg * 0.06) + fg * 1.7
+            let gx = W * (0.3 + fg * 0.12) + cos(ang) * W * 0.12
+            let gy = y0 + h * (0.22 + fg * 0.04) + sin(ang * 2) * 14
+            let flap = sin(T * 8 + fg * 2) * (sin(T * 0.7 + fg) > 0.2 ? 1 : 0.2)
+            let sz = 1.0 + fg * 0.15
+            c.curve(gx, gy, gx - 5 * sz, gy - (3 + flap * 4) * sz, gx - 11 * sz, gy - flap * 6 * sz, 1.6, Col(0x2a2a30, 0.8))
+            c.curve(gx, gy, gx + 5 * sz, gy - (3 + flap * 4) * sz, gx + 11 * sz, gy - flap * 6 * sz, 1.6, Col(0x2a2a30, 0.8))
+        }
+        // a slow warm breath of light across the whole picture
+        c.vfill(0, 0, W, H, [(0, Col(0xffd8a0, 0.04 + 0.03 * sin(T * 0.5))), (1, Col(0xffd8a0, 0))])
         let fresh = done.isEmpty && coins == 0
         let bw = min(230.0, W * 0.27)
         let cx = W * 0.83, cy = min(H - 44, y0 + h * 0.71)
