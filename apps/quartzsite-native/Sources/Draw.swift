@@ -8326,7 +8326,7 @@ final class Renderer {
         }
         // where each note sits: loose, overlapping, different sizes
         let layout: [(Double, Double, Double, Double)] = [(0.02, 0.04, 0.34, 0.5), (0.36, 0.02, 0.3, 0.42), (0.68, 0.05, 0.3, 0.5), (0.04, 0.55, 0.3, 0.42), (0.37, 0.47, 0.32, 0.5), (0.7, 0.58, 0.28, 0.38)]
-        let paperKind = [0, 1, 2, 3, 4, 1]
+        let paperKind = [0, 1, 3, 2, 4, 1]
         for (k, n) in notes.enumerated() where k < layout.count {
             let L2 = layout[k]
             let nx = x0 + L2.0 * w, ny = y0 + L2.1 * h, nw = L2.2 * w, nh = L2.3 * h
@@ -8391,8 +8391,8 @@ final class Renderer {
             g.text(n.1, nx + nw / 2 - (paperKind[k] == 3 ? 10 : 0), ny + nh * 0.58, 3.9, ink2.alpha(0.9), wrap: nw - (paperKind[k] == 3 ? 30 : 10))
         }
         // a few business cards tucked along the frame
-        for q in 0..<3 {
-            let bx = x0 + w * (0.08 + Double(q) * 0.32) + 20, by = y0 + h - 9
+        for q in 0..<2 {
+            let bx = q == 0 ? x0 + 4 : x0 + w - 26, by = y0 + h - 14
             c.R(bx + 1, by + 1, 22, 12, Col(0x000000, 0.2))
             c.R(bx, by, 22, 12, [Col(0xffffff), Col(0xf0e4c8), Col(0xd8e8f0)][q])
             c.R(bx + 2, by + 3, 14, 1.2, Col(0x2a4a7a, 0.7)); c.R(bx + 2, by + 6, 18, 0.6, Col(0x2a2a2a, 0.5)); c.R(bx + 2, by + 8, 12, 0.6, Col(0x2a2a2a, 0.5))
