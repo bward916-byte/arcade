@@ -6331,8 +6331,8 @@ final class Renderer {
         pad(rx, by, 20, st > 0.5); c.poly(Col(0xf4ead0, 0.85), [rx + 7, by, rx - 5, by - 7, rx - 5, by + 7])
         let jx = W - g.safeR - 32
         pad(jx, by, 21, g.hopY > 0); g.text("JUMP", jx, by, 4.6, CREAM, bold: true)
-        let hx = W - g.safeR - 84
-        pad(hx, H - 30, 17, g.input.hold); g.text("HOLD", hx, H - 30, 4.4, CREAM.alpha(0.9), bold: true)
+        let holdX = W - g.safeR - 84
+        pad(holdX, H - 30, 17, g.input.hold); g.text("HOLD", holdX, H - 30, 4.4, CREAM.alpha(0.9), bold: true)
 
         if g.arriveT > 0 {
             let a = clampD(min(g.arriveT, (4.5 - g.arriveT) * 2), 0, 1)
