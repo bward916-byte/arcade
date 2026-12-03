@@ -5271,6 +5271,21 @@ final class Renderer {
         if detail {
             c.poly(Col(0x6a5a3e, 0.75).shade(1 - dark * 0.35), [x - w * 0.46, base + 1, x - w * 0.46, base - h * 0.07, x - w * 0.2, base - h * 0.1, x + w * 0.1, base - h * 0.06, x + w * 0.46, base - h * 0.09, x + w * 0.46, base + 1])
             if h > 40 && hashN(seed + 21) < 0.5 { c.ell(x + w * 0.1, base - h * 0.7, 0.7, 0.9, Col(0x1a241a)) }
+            // more old woodpecker holes higher up, and now and then a Gila woodpecker clinging by one
+            if h > 50 && hashN(seed + 22) < 0.5 { c.ell(x - w * 0.2, base - h * 0.82, 0.6, 0.8, Col(0x1a241a)); c.ell(x + w * 0.25, base - h * 0.55, 0.6, 0.8, Col(0x1a241a)) }
+            if h > 46 && hashN(seed + 24) < 0.18 && dark < 0.5 {
+                let wy = base - h * 0.62
+                c.ell(x + w * 0.5 + 1, wy, 1.1, 1.8, Col(0xc8b090)); c.R(x + w * 0.5 + 0.4, wy - 1.6, 1.2, 1.4, Col(0x3a3a38))
+                c.R(x + w * 0.5 + 0.6, wy - 2.4, 0.6, 0.6, Col(0xd8282e))
+            }
+            // a red-tailed hawk on the very top of a tall one, watching the flats
+            if h > 52 && hashN(seed + 23) < 0.14 && dark < 0.55 {
+                let hy = base - h - 1
+                let look = sin(NOW * 0.4 + seed) > 0 ? 1.0 : -1.0
+                c.ell(x, hy - 2.6, 1.8, 3, Col(0x6a4a30)); c.ell(x, hy - 1.8, 1.1, 2, Col(0xe8dcc8))
+                c.circ(x + look * 0.4, hy - 5.6, 1.2, Col(0x5a3e28)); c.poly(Col(0xf2c14e), [x + look * 1.4, hy - 5.8, x + look * 2.4, hy - 5.4, x + look * 1.4, hy - 5])
+                c.R(x - 1, hy - 0.4, 2, 1.4, Col(0xb84a2a))
+            }
         }
     }
 
