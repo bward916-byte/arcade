@@ -1,4 +1,6 @@
 import SwiftUI
+import MessageUI
+import CoreLocation
 
 @main
 struct TrailApp: App {
@@ -16,6 +18,12 @@ struct MainView: View {
     @State private var showSaved = false
     @State private var fullScreen = false
     @State private var pinName = ""
+    @State private var marking = false
+    @State private var shownMarks: [Waypoint] = []     // the marks of the saved track drawn on the map
+    @State private var mail: MailJob?
+    @State private var gpxNote = ""
+    @AppStorage("backupEmail") private var savedEmail = ""
+    @AppStorage("backupAtStop") private var backupAtStop = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -61,8 +69,15 @@ struct MainView: View {
                     if let parcel = map.picked {
                         ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
                     }
-                    RecordBar(tracker: tracker) { finished in
-                        if let finished { store.add(track: finished) }
+                    RecordBar(tracker: tracker, mark: { marking = true }) { finished in
+                        guard let finished else { return }
+                        store.add(track: finished)
+                        shownMarks = finished.marks ?? []
+                        map.showSaved(finished.points.map { $0.coordinate })
+                        // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
+                        if backupAtStop, !savedEmail.isEmpty, MFMailComposeViewController.canSendMail(), let file = store.gpxFile(for: finished) {
+                            mail = MailJob(to: savedEmail, subject: "Track backup, " + finished.name, file: file)
+                        }
                     }
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
@@ -75,6 +90,12 @@ struct MainView: View {
         .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
         // A parcel file opened from Mail or Files ("Open in Trail") is copied into the app and shown.
         .onOpenURL { url in
+            // A GPX file (a backup, or a track from another app) comes in as saved tracks.
+            if url.pathExtension.lowercased() == "gpx" {
+                let (t, w) = store.importGPX(url)
+                gpxNote = t + w == 0 ? "Nothing new in that file: no tracks, or they are already here." : "Loaded \(t) track\(t == 1 ? "" : "s") and \(w) waypoint\(w == 1 ? "" : "s"). Tap the list button to see them."
+                return
+            }
             guard url.pathExtension.lowercased() == "pmtiles" else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -94,7 +115,30 @@ struct MainView: View {
                 try? "Copy .pmtiles parcel files into this folder, then open Trail > Layers.\n".write(to: note, atomically: true, encoding: .utf8)
             }
         }
-        .onChange(of: store.waypoints) { _ in map.showWaypoints(store.waypoints) }
+        .onChange(of: store.waypoints) { _ in showPins() }
+        .onChange(of: tracker.marks) { _ in showPins() }
+        .onChange(of: shownMarks) { _ in showPins() }
+        .sheet(isPresented: $marking) {
+            MarkSheet { name, photo in
+                if tracker.mark(name, photo: photo) == nil { tracker.note = "No GPS fix yet, so the spot was not marked." }
+            }
+        }
+        .sheet(item: $mail) { MailSheet(job: $0).ignoresSafeArea() }
+        .alert("Tracks loaded", isPresented: Binding(get: { !gpxNote.isEmpty }, set: { if !$0 { gpxNote = "" } })) {
+            Button("OK") { gpxNote = "" }
+        } message: { Text(gpxNote) }
+        .task {
+            // The build machine starts the app with "-overlays mytrack" to photograph how a track looks; nobody else sets this.
+            if UserDefaults.standard.string(forKey: "overlays") == "mytrack" {
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                let pts = (0..<60).map { i -> CLLocationCoordinate2D in
+                    let f = Double(i) / 59
+                    return CLLocationCoordinate2D(latitude: 33.652 + f * 0.022 + sin(f * 9) * 0.002, longitude: -114.245 + f * 0.03 + cos(f * 7) * 0.002)
+                }
+                shownMarks = [Waypoint(name: "Gate", lat: pts[20].latitude, lon: pts[20].longitude), Waypoint(name: "Camp", lat: pts[45].latitude, lon: pts[45].longitude)]
+                map.showSaved(pts)
+            }
+        }
         .task {
             map.onMove = { w, s, e, n, z in
                 Task { await downloads.follow(west: w, south: s, east: e, north: n, zoom: z) { map.loadParcels() } }
@@ -106,9 +150,12 @@ struct MainView: View {
         .sheet(isPresented: $showSaved) {
             SavedSheet(store: store, carryOn: { track in
                 showSaved = false
+                shownMarks = []
+                map.showSaved([])
                 tracker.start(from: track)
             }) { track in
                 showSaved = false
+                shownMarks = track.marks ?? []
                 map.showSaved(track.points.map { $0.coordinate })
             } goTo: { pin in
                 showSaved = false
@@ -129,6 +176,9 @@ struct MainView: View {
             Text("Press and hold anywhere on the map to drop one.")
         }
     }
+
+    // Your waypoints, plus the spots marked on the track being recorded or shown.
+    private func showPins() { map.showWaypoints(store.waypoints + tracker.marks + shownMarks) }
 }
 
 // The row of quick switches across the top of the map. It scrolls sideways; "More" opens the full list.
@@ -233,41 +283,6 @@ struct RoundButton: View {
     }
 }
 
-// The strip along the bottom: start or stop recording, with distance and time while it runs.
-struct RecordBar: View {
-    @ObservedObject var tracker: Tracker
-    let finished: (Track?) -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            if tracker.recording {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(format: "%.2f mi", tracker.miles)).font(.title3.weight(.semibold)).monospacedDigit()
-                    Text(tracker.clock + "  ·  " + tracker.elevationText).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-                }
-                Spacer()
-                Button {
-                    finished(tracker.stop())
-                } label: {
-                    Label("Stop", systemImage: "stop.fill").font(.headline).padding(.horizontal, 18).padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent).tint(.red)
-            } else {
-                Text(tracker.note.isEmpty ? "Ready to record a track" : tracker.note).font(.footnote).foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    tracker.start()
-                } label: {
-                    Label("Record", systemImage: "record.circle").font(.headline).padding(.horizontal, 18).padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent).tint(.green)
-            }
-        }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
 struct LayersSheet: View {
     @ObservedObject var map: MapModel
     @ObservedObject var downloads: ParcelDownloads
@@ -340,53 +355,3 @@ struct LayersSheet: View {
     }
 }
 
-struct SavedSheet: View {
-    @ObservedObject var store: Store
-    let carryOn: (Track) -> Void
-    let show: (Track) -> Void
-    let goTo: (Waypoint) -> Void
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Tracks") {
-                    if store.tracks.isEmpty { Text("No tracks yet. Tap Record on the map.").foregroundStyle(.secondary) }
-                    ForEach(store.tracks) { track in
-                        HStack {
-                            Button { show(track) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(track.name).foregroundStyle(.primary)
-                                    Text(String(format: "%.2f mi  ·  %@", track.miles, track.started.formatted(date: .abbreviated, time: .shortened)))
-                                        .font(.footnote).foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                            Button { carryOn(track) } label: { Image(systemName: "record.circle") }
-                                .buttonStyle(.borderless)
-                                .accessibilityLabel("Continue this track")
-                            if let file = store.gpxFile(for: track) {
-                                ShareLink(item: file) { Image(systemName: "square.and.arrow.up") }
-                                    .buttonStyle(.borderless)
-                            }
-                        }
-                    }
-                    .onDelete { store.removeTracks(at: $0) }
-                }
-                Section("Waypoints") {
-                    if store.waypoints.isEmpty { Text("Press and hold on the map to drop a waypoint.").foregroundStyle(.secondary) }
-                    ForEach(store.waypoints) { pin in
-                        Button { goTo(pin) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(pin.name).foregroundStyle(.primary)
-                                Text(String(format: "%.5f, %.5f", pin.lat, pin.lon)).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .onDelete { store.removeWaypoints(at: $0) }
-                }
-            }
-            .navigationTitle("Saved")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-}

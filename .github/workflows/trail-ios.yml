@@ -97,6 +97,7 @@ jobs:
           shot forest 34.55,-112.47 11 "fs_routes,fs_rec,fs_wild"
           shot terrain 33.664,-114.230 12 "hillshade,contours,water,names"
           shot oldtopo 33.664,-114.230 12 "oldtopo"
+          shot track 33.664,-114.230 13 "mytrack"
           # The terrain shot runs with the app's error output saved, to see why the app closes.
           xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
           xcrun simctl location "$UDID" set 33.70,-114.10 || true

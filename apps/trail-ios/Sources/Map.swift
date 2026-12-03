@@ -270,7 +270,7 @@ final class MapModel: ObservableObject {
                 made.append(dot)
             }
             for layer in made {
-                if let tracks = style.layer(withIdentifier: "saved-line") { style.insertLayer(layer, below: tracks) } else { style.addLayer(layer) }
+                if let tracks = style.layer(withIdentifier: "saved-halo") { style.insertLayer(layer, below: tracks) } else { style.addLayer(layer) }
             }
         }
         offlineLayers = layers
@@ -292,7 +292,7 @@ final class MapModel: ObservableObject {
             line.sourceLayerIdentifier = "parcels"
             line.lineColor = NSExpression(forConstantValue: UIColor(red: 0.93, green: 0.42, blue: 0.0, alpha: 1))
             line.lineWidth = NSExpression(forConstantValue: 1.2)
-            if let tracks = style.layer(withIdentifier: "saved-line") {
+            if let tracks = style.layer(withIdentifier: "saved-halo") {
                 style.insertLayer(fill, below: tracks)
                 style.insertLayer(line, below: tracks)
             } else {
@@ -314,8 +314,17 @@ final class MapModel: ObservableObject {
     }
 
     private func line(_ coords: [CLLocationCoordinate2D], into id: String) {
-        guard let source = view?.style?.source(withIdentifier: id) as? MLNShapeSource else { return }
+        guard let style = view?.style, let source = style.source(withIdentifier: id) as? MLNShapeSource else { return }
         source.shape = coords.count > 1 ? MLNPolylineFeature(coordinates: coords, count: UInt(coords.count)) : nil
+        // A green dot where the track starts; a saved track also gets a red one where it ends.
+        let point = { (c: CLLocationCoordinate2D?) -> MLNPointFeature? in
+            guard let c, coords.count > 1 else { return nil }
+            let f = MLNPointFeature()
+            f.coordinate = c
+            return f
+        }
+        (style.source(withIdentifier: id + "-start") as? MLNShapeSource)?.shape = point(coords.first)
+        (style.source(withIdentifier: id + "-end") as? MLNShapeSource)?.shape = id == "saved" ? point(coords.last) : nil
     }
 
     func drawLive(_ coords: [CLLocationCoordinate2D]) { line(coords, into: "live") }
@@ -389,8 +398,8 @@ struct MapBox: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             model.loadParcels()
-            addLine(to: style, id: "saved", color: UIColor(red: 0.16, green: 0.36, blue: 0.85, alpha: 1), width: 4)
-            addLine(to: style, id: "live", color: UIColor(red: 0.85, green: 0.16, blue: 0.12, alpha: 1), width: 5)
+            addTrack(to: style, id: "saved", width: 4)
+            addTrack(to: style, id: "live", width: 5)
             model.apply()
             // The build machine starts the app with "-overlays a,b" to photograph layers; nobody else sets this.
             if let list = UserDefaults.standard.string(forKey: "overlays"), !list.isEmpty {
@@ -401,15 +410,33 @@ struct MapBox: UIViewRepresentable {
             model.showWaypoints(store.waypoints)
         }
 
-        private func addLine(to style: MLNStyle, id: String, color: UIColor, width: Double) {
+        // Your tracks are black dots on a white band, so they never look like a BLM road or trail.
+        private func addTrack(to style: MLNStyle, id: String, width: Double) {
             let source = MLNShapeSource(identifier: id, shape: nil, options: nil)
             style.addSource(source)
-            let layer = MLNLineStyleLayer(identifier: id + "-line", source: source)
-            layer.lineColor = NSExpression(forConstantValue: color)
-            layer.lineWidth = NSExpression(forConstantValue: width)
-            layer.lineCap = NSExpression(forConstantValue: "round")
-            layer.lineJoin = NSExpression(forConstantValue: "round")
-            style.addLayer(layer)
+            let halo = MLNLineStyleLayer(identifier: id + "-halo", source: source)
+            halo.lineColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.8))
+            halo.lineWidth = NSExpression(forConstantValue: width + 4)
+            halo.lineCap = NSExpression(forConstantValue: "round")
+            halo.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(halo)
+            let dots = MLNLineStyleLayer(identifier: id + "-line", source: source)
+            dots.lineColor = NSExpression(forConstantValue: UIColor.black)
+            dots.lineWidth = NSExpression(forConstantValue: width)
+            dots.lineCap = NSExpression(forConstantValue: "round")
+            dots.lineJoin = NSExpression(forConstantValue: "round")
+            dots.lineDashPattern = NSExpression(forConstantValue: [0.2, 1.8])
+            style.addLayer(dots)
+            for (end, color) in [("start", UIColor(red: 0.13, green: 0.65, blue: 0.25, alpha: 1)), ("end", UIColor(red: 0.85, green: 0.15, blue: 0.12, alpha: 1))] {
+                let spot = MLNShapeSource(identifier: id + "-" + end, shape: nil, options: nil)
+                style.addSource(spot)
+                let flag = MLNCircleStyleLayer(identifier: id + "-" + end + "-dot", source: spot)
+                flag.circleColor = NSExpression(forConstantValue: color)
+                flag.circleRadius = NSExpression(forConstantValue: 8)
+                flag.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
+                flag.circleStrokeWidth = NSExpression(forConstantValue: 3)
+                style.addLayer(flag)
+            }
         }
 
         // The first fix moves the map to the phone; after that the map stays where the person leaves it.
