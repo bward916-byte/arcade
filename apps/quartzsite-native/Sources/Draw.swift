@@ -8335,9 +8335,24 @@ final class Renderer {
         let x0 = g.safeL + 14, x1 = W - g.safeR - 14, y0 = 8.0, y1 = H - 8
         let ink = Col(0x2a1e14)
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, Col(0x3a2c3a))
+        c.vfill(x0, y0 + 20, x1 - x0, y1 - y0 - 20, [(0, Col(0x6a4e36)), (1, Col(0x4a3424))])
+        for q in 0..<Int((y1 - y0) / 3) { c.R(x0 + 2, y0 + 20 + Double(q) * 3, x1 - x0 - 4, 0.5, Col(0x000000, 0.06)) }
+        // the canopy edge: alternating stripes with scalloped valance
+        let stripeW = 14.0
+        var sx2 = x0
+        var sk = 0
+        c.save(); c.clipRect(x0, y0, x1 - x0, 24)
+        while sx2 < x1 {
+            let col = sk % 2 == 0 ? Col(0xf4f0e8) : (g.shop == 1 ? Col(0x2a6a8a) : Col(0xc8402e))
+            c.R(sx2, y0, stripeW, 18, col)
+            c.arcFill(sx2 + stripeW / 2, y0 + 18, stripeW / 2, 0, PI, col)
+            sx2 += stripeW; sk += 1
+        }
+        c.restore()
         g.hits.append(Hit(id: 88, x: x0, y: y0, w: x1 - x0, h: y1 - y0))
-        g.text(g.shop == 1 ? "GEM WORLD" : "ON THE TABLES", x0 + 10, y0 + 10, 8, GOLD, align: 1, bold: true)
-        g.text("\(Int(g.money)) coins  ·  pack \(g.rocks)/\(g.packCap)", x0 + 96, y0 + 10, 5.4, CREAM.alpha(0.8), align: 1, bold: true)
+        c.RR(x0 + 6, y0 + 3, 190, 14, 7, Col(0x1c1410, 0.82))
+        g.text(g.shop == 1 ? "GEM WORLD" : "ON THE TABLES", x0 + 12, y0 + 10, 8, GOLD, align: 1, bold: true)
+        g.text("\(Int(g.money)) coins  ·  pack \(g.rocks)/\(g.packCap)", x0 + 98, y0 + 10, 5.4, CREAM.alpha(0.85), align: 1, bold: true)
         c.circ(x1 - 11, y0 + 10, 6, Col(0xffffff, 0.15))
         c.seg(x1 - 14, y0 + 7, x1 - 8, y0 + 13, 1, CREAM); c.seg(x1 - 8, y0 + 7, x1 - 14, y0 + 13, 1, CREAM)
         g.hits.append(Hit(id: 89, x: x1 - 22, y: y0, w: 22, h: 22))
@@ -8347,7 +8362,9 @@ final class Renderer {
         let stones: [Col] = [Col(0x9a5ad0), Col(0xe2742e), Col(0xf0f0f4), Col(0xb48a5a), Col(0x8a5a3a), Col(0x2fa7a0), Col(0x3fb0a8), Col(0xd8b8a0), Col(0xc85a3a), Col(0xe8e0f0)]
         for (k, w) in g.wares.enumerated() {
             let cx = x0 + 10 + Double(k % 3) * (cw + 8), cy = y0 + 24 + Double(k / 3) * (ch + 8)
+            c.RR(cx + 1, cy + 1.6, cw, ch, 4, Col(0x000000, 0.25))
             c.RR(cx, cy, cw, ch, 4, w.sold ? Col(0xffffff, 0.08) : Col(0xeadfc4))
+            if !w.sold { c.ell(cx + 16, cy + ch * 0.5 + 3, 14, 10, Col(0x1e2a4a, 0.9)); c.ellStroke(cx + 16, cy + ch * 0.5 + 3, 14, 10, 0.6, Col(0xf2c14e, 0.6)) }
             // the stone itself
             let n = WARE_NAMES.firstIndex(of: w.name) ?? 0
             c.ell(cx + 16, cy + ch * 0.5 + 6, 11, 3, Col(0x000000, 0.18))
@@ -8460,7 +8477,7 @@ final class Renderer {
         g.texts.removeAll(keepingCapacity: true)
         // the last sunset: the sky going gold to violet, the sun on the ridge, your rig and a low fire at camp
         c.vfill(0, 0, W, H, [(0, Col(0x2a2048)), (0.45, Col(0x8a3a5a)), (0.72, Col(0xf08a48)), (0.82, Col(0xf8c070)), (1, Col(0x3a2216))])
-        let sunY = H * 0.74
+        let sunY = H * 0.6
         c.glow(W * 0.7, sunY, 90, Col(0xfff0b0, 0.5), Col(0xfff0b0, 0))
         c.circ(W * 0.7, sunY, 16, Col(0xfff4d0))
         c.poly(Col(0x4a2a3a), [0, H, 0, H * 0.78, W * 0.12, H * 0.7, W * 0.24, H * 0.76, W * 0.38, H * 0.66, W * 0.5, H * 0.74, W * 0.62, H * 0.72, W * 0.76, H * 0.68, W * 0.9, H * 0.75, W, H * 0.71, W, H])
