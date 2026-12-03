@@ -105,7 +105,7 @@ extension Game {
             let f = 1 - slashT / 0.22
             let d: Double = face < 0 ? -1 : 1
             let cx = X + d * 6 * k, cy = Y - tall * camS * 0.6
-            c.arcStroke(cx, cy, 16 * k, d > 0 ? -1.4 + f * 1.6 : PI + 1.4 - f * 1.6, d > 0 ? -0.6 + f * 1.6 : PI + 0.6 - f * 1.6, 2.4 * k, Col(0xffffff, 0.8 * (1 - f)))
+            c.arcStroke(cx, cy, 16 * k, d > 0 ? -1.4 + f * 1.6 : PI + 0.6 - f * 1.6, d > 0 ? -0.6 + f * 1.6 : PI + 1.4 - f * 1.6, 2.4 * k, Col(0xffffff, 0.8 * (1 - f)))
         }
         if haul == 2 {
             c.R(X - 9 * k, Y - tall * camS - 15 * k, 18 * k, 16 * k, lc(0x8a6238))
