@@ -1292,7 +1292,16 @@ extension Game {
             }
             c.R(-0.9, -u * 0.6, 1.8, u * 1.2, dark)
             c.R(-u * 0.5, -u * 0.2, u * 1.0, 1.8, dark)
-        case "raid", "fight":
+        case "fight":
+            for d in [-1.0, 1.0] {
+                c.save()
+                c.rotate(d * 0.75)
+                c.R(-u * 0.09, -u * 1.0, u * 0.18, u * 1.35, g)
+                c.R(-u * 0.32, u * 0.3, u * 0.64, u * 0.14, g)
+                c.R(-u * 0.08, u * 0.44, u * 0.16, u * 0.36, Col(0xc8a060))
+                c.restore()
+            }
+        case "raid":
             c.poly(Col(0xe8a090), [-u * 0.9, u * 0.35, u * 0.9, u * 0.35, u * 0.6, u * 0.8, -u * 0.65, u * 0.8])
             c.R(-0.9, -u * 0.95, 1.8, u * 1.3, Col(0xe8a090))
             c.poly(Col(0xe8a090), [-u * 0.6, -u * 0.8, u * 0.65, -u * 0.8, u * 0.5, u * 0.1, -u * 0.5, u * 0.1])
