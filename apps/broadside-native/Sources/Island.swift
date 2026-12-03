@@ -644,6 +644,22 @@ extension Game {
         at(c, wx, ground(wx), camS) {
             // shade on the ground, flared roots, a tapering trunk with bark
             c.ell(h * 0.1, 1.2, h * 0.42, 3.4, Col(0x000000, 0.16 + 0.1 * self.light))
+            // sun coming through the leaves in shifting coins of light
+            if self.light > 0.5 {
+                for q in 0..<5 {
+                    let fq = Double(q)
+                    let dxp = (hashN(seed + fq * 9) - 0.5) * h * 0.7 + sw * 2
+                    c.ell(dxp, 1.2, 2.4 + hashN(seed + fq) * 2, 0.8, Col(0xfff4c8, 0.22 * (self.light - 0.5) * (0.6 + 0.4 * sin(self.T * 1.3 + fq))))
+                }
+            }
+            // now and then a leaf lets go and spins down
+            let fall = (self.T * 0.12 + hashN(seed) ).truncatingRemainder(dividingBy: 1)
+            if fall < 0.5 {
+                let f = fall / 0.5
+                let lx = (hashN(seed + 2) - 0.5) * h * 0.5 + sin(f * 9) * 6 + f * 10
+                let ly = -h * 0.6 * (1 - f)
+                c.ell(lx, ly, 1.8, 0.8 * abs(cos(f * 14)) + 0.3, self.lc(kind == 2 ? 0xb8a03a : lite))
+            }
             c.pathFill(self.lc(0x5a4028)) { p in
                 p.move(to: CGPoint(x: -6.5, y: 0.5))
                 p.addQuadCurve(to: CGPoint(x: -2.4, y: -h * 0.5), control: CGPoint(x: -2.6, y: -h * 0.1))
