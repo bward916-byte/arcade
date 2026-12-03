@@ -6756,7 +6756,8 @@ final class Renderer {
         let c0 = tm.point(tm.sOf(g.townCenter))
         let cxm = c0.0, cym = c0.1
         let SX = { (m: Double) -> Double in (L + R) / 2 + (m - cxm) * sc }
-        let SY = { (m: Double) -> Double in H * 0.5 + (m - cym) * sc }
+        let midY = H * 0.5
+        let SY = { (m: Double) -> Double in midY + (m - cym) * sc }
         // the desert, and the roads underneath everything
         c.R(0, 0, W, H, Col(0xcfb488))
         for k in 0..<140 { let d = Double(k) + 900; c.circ(hashN(d) * W, hashN(d + 1) * H, 0.7 + hashN(d + 2) * 1.3, Col(0x7a8a5a, 0.45)) }
