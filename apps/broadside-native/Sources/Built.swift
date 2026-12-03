@@ -1122,6 +1122,15 @@ extension Game {
     // ---------- HUD
     func drawHUD(_ c: Canvas, _ L: Double) {
         let pad = max(12.0, safeL)
+        // coins arcing up from where they were collected into the purse
+        for f in flies where f.2 > 0 {
+            let u = smooth(f.2 / 0.75)
+            let x0 = sx(f.0), y0 = sy(f.1)
+            let x = lerp(x0, pad + 9, u), y = lerp(y0, 20, u) - sin(u * PI) * 40
+            let spin = abs(cos(T * 16 + f.0))
+            c.ell(x, y, 4.5 * max(0.3, spin), 4.5, Col(0xffd24a))
+            c.ellStroke(x, y, 4.5 * max(0.3, spin), 4.5, 1, Col(0x8a6a10))
+        }
         let s = String(coins)
         let tw = textW(s, 15, FONTB)
         c.RR(pad - 4, 8, tw + 40, 24, 12, Col(0x08121c, 0.55))

@@ -114,6 +114,8 @@ final class Game {
     var strike = false
     var diceT = 0.0
     var whaleT = 0.0
+    // coins flying up to the purse: world spot and how far along
+    var flies: [(Double, Double, Double)] = []
     var whaleX = 0.0
     var whaleLuck = false
     var showLog = false
@@ -528,6 +530,10 @@ final class Game {
         if slashT > 0 { slashT -= dt }
         if diceT > 0 { diceT -= dt }
         if whaleT > 0 { whaleT -= dt }
+        if !flies.isEmpty {
+            for i in flies.indices { flies[i].2 += dt }
+            flies.removeAll { $0.2 > 0.75 }
+        }
         if chestT > 0 { chestT -= dt }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
@@ -585,6 +591,7 @@ final class Game {
             pile[id] = 0
             coins += g
             pop(b.x, groundLand(b.x) - 60, "+" + String(g))
+            for q in 0..<min(10, g) { flies.append((b.x + rnd(-12, 12), groundLand(b.x) - 40 - rnd(0, 20), -Double(q) * 0.06)) }
             snd?.coin()
         }
 
