@@ -621,14 +621,16 @@ extension Game {
         if f < 0.55 {
             // the long back rising and rolling
             let u = f / 0.55
-            let rise = sin(u * PI) * 14 * k
+            let rise = sin(u * PI) * 22 * k
             c.save()
             c.translate(X + u * 30 * k, surf + 4 * k)
             c.pathFill(body) { p in
-                p.move(to: CGPoint(x: -50 * k, y: 0))
-                p.addQuadCurve(to: CGPoint(x: 50 * k, y: 0), control: CGPoint(x: 0, y: -rise * 2))
+                p.move(to: CGPoint(x: -70 * k, y: 0))
+                p.addQuadCurve(to: CGPoint(x: 70 * k, y: 0), control: CGPoint(x: 0, y: -rise * 2))
                 p.closeSubpath()
             }
+            // wet light along the top of the back
+            c.curve(-50 * k, -rise * 0.5, 0, -rise * 1.05, 50 * k, -rise * 0.5, 1.4 * k, Col(0xffffff, 0.25 * L + 0.05))
             c.poly(body, [10 * k, -rise * 0.85, 16 * k, -rise * 0.85 - 6 * k, 20 * k, -rise * 0.8])
             c.restore()
             // the spout
