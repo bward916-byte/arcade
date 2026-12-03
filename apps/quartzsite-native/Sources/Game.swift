@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu, yuma, parkerdam, algodones }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu, yuma, parkerdam, algodones, blythe }
 
 struct RigDef {
     let name: String
@@ -335,6 +335,10 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "Los Algodones", sub: "Across the border at Andrade, west of Yuma · Molar City: dentists, pharmacies and a cash parking lot", w: 2300, arrive: 200, lat: 32.717, lon: -114.728, spots: [
         Spot(kind: .landmark, x: 420, name: "ANDRADE CROSSING", arg: 33),
         Spot(kind: .shop, x: 1200, name: "DENTIST ROW", arg: 15)
+    ]),
+    AreaDef(name: "Blythe", sub: "Across the river in California, 20 miles west · the Palo Verde Valley farm town", w: 2400, arrive: 200, lat: 33.6103, lon: -114.5964, spots: [
+        Spot(kind: .shop, x: 800, name: "BLYTHE CACTUS FARM", arg: 16),
+        Spot(kind: .wash, x: 1700, name: "COLORADO RIVER BANK")
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -462,12 +466,13 @@ func niceName(_ s: String) -> String {
 }
 
 /// River bottoms and open valleys, where the near ridge stays low.
-let FLAT_AREAS: Set<Area> = [.algodones, .yuma, .havasu, .poston, .cibola, .salome]
+let FLAT_AREAS: Set<Area> = [.blythe, .algodones, .yuma, .havasu, .poston, .cibola, .salome]
 
 /// West of the Colorado River: no saguaros grow there.
-let CALIFORNIA_AREAS: Set<Area> = [.algodones, .midland, .mulemtn, .hauser, .intaglios]
+let CALIFORNIA_AREAS: Set<Area> = [.blythe, .algodones, .midland, .mulemtn, .hauser, .intaglios]
 
 let PRAISE: [String: String] = [
+    "BLYTHE CACTUS FARM": "Blythe Cactus Farm: cacti and succulents grown right here in the Sonoran Desert, by people who know every plant by name.",
     "DESERT GARDENS": "Desert Gardens: one of the big Main Street rock shows. Dealers from all over, and you can talk rocks all day.",
     "ECHATE": "Echate: authentic Mexican antojitos, made fresh right here on Main. Go hungry.",
     "GEM WORLD": "Gem World: aisles of rough, slabs and beads, wholesale and retail. A rockhound could lose a whole day in here.",
@@ -671,7 +676,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : (area == .yuma ? Area.palms.rawValue : (area == .parkerdam ? Area.desertbar.rawValue : (area == .algodones ? Area.palms.rawValue : area.rawValue)))))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : (area == .yuma ? Area.palms.rawValue : (area == .parkerdam ? Area.desertbar.rawValue : (area == .algodones ? Area.palms.rawValue : (area == .blythe ? Area.intaglios.rawValue : area.rawValue))))))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1355,7 +1360,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones, .blythe].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2085,6 +2090,7 @@ final class Game {
         if key == "bighorn" { place(.palms, 400); dayT = 0.35; clockFreeze = true }
         if key == "dam" { place(.parkerdam, 900); dayT = 0.4; clockFreeze = true }
         if key == "molar" { place(.algodones, 1200); dayT = 0.4; clockFreeze = true }
+        if key == "blythe" { place(.blythe, 800); dayT = 0.4; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2440,6 +2446,7 @@ final class Game {
             if sp.arg == 13 && !seen.contains(67) { return Offer(label: "Grab a few things", cost: 6, earn: 0, dur: 1.2) }
             if sp.arg == 14 && !seen.contains(68) { return Offer(label: "Walk the dealer rows", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 15 && !seen.contains(69) { return Offer(label: "Cleaning and a checkup", cost: 45, earn: 0, dur: 2.4) }
+            if sp.arg == 16 && !seen.contains(70) { return Offer(label: "Pick out a cactus for camp", cost: 12, earn: 0, dur: 1.6) }
             if sp.arg == 9 && !seen.contains(63) { return Offer(label: "Coffee at Camel Camp", cost: 4, earn: 0, dur: 1.6) }
             return nil
         case .cleanup:
@@ -2555,7 +2562,7 @@ final class Game {
         case .pool: return "One swim a day. The water was perfect"
         case .laundry: return seen.contains(25) ? "Clean as a whistle" : "You're clean enough"
         case .tour: return on(EV_SKOOL) ? "One open house a day. Back tomorrow" : "Bus open houses during Skooliepalooza"
-        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills", "Military surplus and RV supplies. Look around all you like", "Diesel, showers and a hot meal for the long haul", "More than 25 kinds of jerky and a wall of hot sauce", "Coffee, a chair in the shade and good conversation", "Half the snowbirds in town are in here drinking senior coffee", "Snacks, batteries and a tarp. The general salutes you", "Antojitos, made fresh", "Paper towels, snacks and a phone charger. Close enough", "Rock, gem and mineral show: row after row of dealers", "Cleanings, crowns and implants, about half what they cost at home"][max(0, min(15, sp.arg))]
+        case .shop: return ["Hardware, groceries and RV basics", "RV spaces and propane", "Prescriptions. Call ahead in summer", "Parts for the rig", "Fresh meat, deli and quick groceries", "RV spaces and propane fills", "Military surplus and RV supplies. Look around all you like", "Diesel, showers and a hot meal for the long haul", "More than 25 kinds of jerky and a wall of hot sauce", "Coffee, a chair in the shade and good conversation", "Half the snowbirds in town are in here drinking senior coffee", "Snacks, batteries and a tarp. The general salutes you", "Antojitos, made fresh", "Paper towels, snacks and a phone charger. Close enough", "Rock, gem and mineral show: row after row of dealers", "Cleanings, crowns and implants, about half what they cost at home", "Cacti and succulents grown right here in the desert"][max(0, min(16, sp.arg))]
         case .board:
             if seen.contains(23) { return business > 0 ? "Your ad is up \(adDays) more days. New jobs tomorrow" : "New odd jobs go up every morning" }
             if business == 0 { return "Too worn out for work. Rest first" }
@@ -2744,6 +2751,8 @@ final class Game {
         case .shop where sp.arg == 15:
             seen.insert(69); health = min(100, health + 15); float("Teeth like new. Smile!", x, CREAM)
             hint("molar", "Los Algodones has hundreds of dentists, mostly serving Americans and Canadians. Ask friends at camp who they trust before you book.")
+        case .shop where sp.arg == 16:
+            seen.insert(70); cred += 1; float("A new cactus for camp. +1 cred", x, GOLD)
         case .shop where sp.arg == 9:
             seen.insert(63); health = min(100, health + 5); cred += 1; float("Coffee and a chat. +1 cred", x, GOLD)
         case .shop:

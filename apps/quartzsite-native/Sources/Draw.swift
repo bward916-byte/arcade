@@ -696,6 +696,12 @@ final class Renderer {
             massif([hx - 520, GY - 6, hx - 380, GY - 22, hx - 240, GY - 18, hx - 100, GY - 30, hx + 60, GY - 22, hx + 220, GY - 34, hx + 380, GY - 20, hx + 520, GY - 6], Col(0x9a8a8a).shade(1 - dark * 0.6))
             let px = W * 0.5 - cam * 0.45
             for k in 0..<12 { let d2 = Double(k) + 8300; let tx = px - 500 + d2.truncatingRemainder(dividingBy: 12) * 90 + hashN(d2) * 30; c.R(tx - 1.4, GY - 30, 2.8, 30, Col(0x7a5a3a).shade(1 - dark * 0.6)); for r in 0..<7 { let a = Double(r) / 7 * PI * 2; c.seg(tx, GY - 30, tx + cos(a) * 10, GY - 30 + sin(a) * 4 + 3, 1.6, Col(0x5a7a3a).shade(1 - dark * 0.6)) } }
+        case .blythe:
+            // the Palo Verde Valley: green alfalfa to the edge of the view, palms along the farm roads, the Big Maria range beyond
+            let hx = W * 0.5 - cam * 0.15
+            massif([hx - 520, GY - 10, hx - 400, GY - 36, hx - 280, GY - 30, hx - 160, GY - 48, hx - 40, GY - 40, hx + 100, GY - 54, hx + 240, GY - 36, hx + 380, GY - 42, hx + 520, GY - 10], Col(0x9a7a6a).shade(1 - dark * 0.6))
+            c.R(0, GY - 12, W, 12, Col(0x6a9a42).shade(1 - dark * 0.55))
+            for k in 0..<10 { let d2 = Double(k) + 8500; let tx = W * 0.5 - cam * 0.45 - 400 + Double(k) * 90; c.R(tx - 1.2, GY - 34, 2.4, 34, Col(0x7a5a3a).shade(1 - dark * 0.6)); for r in 0..<7 { let a = Double(r) / 7 * PI * 2 + d2; c.seg(tx, GY - 34, tx + cos(a) * 9, GY - 34 + sin(a) * 4 + 3, 1.4, Col(0x4a7a3a).shade(1 - dark * 0.6)) } }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -2713,6 +2719,20 @@ final class Renderer {
                 }
                 c.R(x - 8, GY - 8, 1, 8, Col(0x5a5a56)); c.RR(x - 14, GY - 16, 12, 8, 1, Col(0xf4f0e8)); g.text("CLEANING", x - 8, GY - 12.6, 1.4, Col(0xc83a2a), bold: true)
                 top = 26
+            case 16:
+                // Blythe Cactus Farm: shade houses full of cactus, rows of potted plants out front, the farm sign
+                let sd = 1 - dark * 0.45
+                for q in 0..<2 {
+                    let hx = x - 60 + Double(q) * 56
+                    c.R(hx, GY - 22, 48, 22, Col(0x3a4a3a, 0.35)); c.R(hx - 1, GY - 24, 50, 2.4, Col(0x2a3a2a).shade(sd))
+                    for r in 0..<5 { c.R(hx + Double(r) * 11.6, GY - 22, 1, 22, Col(0x8a8a86).shade(sd)) }
+                    for r in 0..<8 { let px = hx + 3 + Double(r) * 5.6; c.R(px - 1.6, GY - 3, 3.2, 3, Col(0xb8643a).shade(sd)); c.RR(px - 1.2, GY - 9 - Double(r % 3) * 2, 2.4, 6 + Double(r % 3) * 2, 1.2, Col(0x4a8a4a).shade(sd)) }
+                }
+                for r in 0..<7 { let px = x + 2 + Double(r) * 7; c.R(px - 2, GY - 3.6, 4, 3.6, Col(0xb8643a).shade(sd)); c.ell(px, GY - 6, 2.6, 2.4, [Col(0x5a9a4a), Col(0x7aa85a), Col(0x4a7a5a)][r % 3].shade(sd)); if r % 2 == 0 { c.circ(px, GY - 8.6, 0.9, Col(0xe8507a)) } }
+                c.R(x - 64, GY - 34, 1.4, 10, wood); c.R(x - 18, GY - 34, 1.4, 10, wood)
+                c.RR(x - 68, GY - 42, 54, 10, 1.5, Col(0x3a5a3a).shade(1 - dark * 0.3))
+                g.text("BLYTHE CACTUS FARM", x - 41, GY - 36.6, 2.8, CREAM, bold: true)
+                top = 46
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
                 let sd = 1 - dark * 0.45
@@ -7486,7 +7506,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
