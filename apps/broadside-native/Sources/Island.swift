@@ -1089,14 +1089,19 @@ extension Game {
                 c.R(36, -40, 2, 24, wood)
                 for i in 0..<7 {
                     let ax = -42 + Double(i) * 12
+                    // each scallop lifts and drops a little in the breeze
+                    let lift = sin(self.T * 2.6 + Double(i) * 0.9) * 1.4
                     c.pathFill(i % 2 == 1 ? self.lc(0xe8d090) : self.lc(0xb03030)) { p in
                         p.move(to: CGPoint(x: ax, y: -40))
                         p.addLine(to: CGPoint(x: ax + 12, y: -40))
-                        p.addLine(to: CGPoint(x: ax + 12, y: -30))
-                        p.addQuadCurve(to: CGPoint(x: ax, y: -30), control: CGPoint(x: ax + 6, y: -26))
+                        p.addLine(to: CGPoint(x: ax + 12, y: -30 + lift * 0.5))
+                        p.addQuadCurve(to: CGPoint(x: ax, y: -30 + lift * 0.5), control: CGPoint(x: ax + 6, y: -26 + lift))
                         p.closeSubpath()
                     }
+                    c.R(ax, -40, 12, 3, Col(0xffffff, 0.12 * self.light))
                 }
+                // the shade it throws over the counter
+                c.R(-36, -29, 72, 4, Col(0x000000, 0.12))
                 c.R(-38, -40, 76, 2, Col(0x000000, 0.3))
                 for (fx, col) in [(-28.0, UInt32(0xb8c8d8)), (-14, 0xd0a060), (0, 0xb8c8d8), (14, 0xe0d0b0), (26, 0x9fb0c0)] {
                     c.ell(fx, -18, 6, 2.2, self.lc(col))
