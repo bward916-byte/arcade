@@ -39,6 +39,7 @@ extension Game {
         drawFrontSea(c, L)
         drawEastSea(c, L)
         drawSparks(c)
+        drawFireworks(c, L)
         drawAir(c, L)
         if L < 0.5 { c.R(-10, -10, W + 20, H + 20, Col(0x060c1c, 0.2 * (0.5 - L) / 0.5)) }
         drawWeather(c, L)
@@ -602,6 +603,45 @@ extension Game {
             c.circ(X + (fq - 1.5) * 4 * k, Y - (12 + fq) * k, 1.2 * k * tw, Col(0xffffff, tw))
         }
         c.alpha(1)
+    }
+
+    /// Every seventh night is a feast night: fireworks over the town (none while raiders are about).
+    func drawFireworks(_ c: Canvas, _ L: Double) {
+        if day % 7 != 0 || L > 0.3 || raiding { return }
+        let cols: [UInt32] = [0xffd24a, 0xff6a5a, 0x7ad8ff, 0xb8ff7a, 0xff9ae0, 0xffffff]
+        c.blend(.plusLighter)
+        for f in 0..<4 {
+            let ff = Double(f)
+            let cyc = 3.2 + ff * 0.7
+            let ph = (T + ff * 1.3).truncatingRemainder(dividingBy: cyc)
+            let seed = floor((T + ff * 1.3) / cyc) * 7 + ff
+            let wx = 900 + hashN(seed) * 800
+            if !vis(wx, 200) { continue }
+            let top = -150 - hashN(seed + 1) * 60
+            let col = Col(cols[Int(hashN(seed + 2) * 6) % 6])
+            let X = sx(wx)
+            if ph < 0.9 {
+                // the rocket climbing on a spark trail
+                let u = ph / 0.9
+                let y = lerp(ground(wx), top, 1 - (1 - u) * (1 - u))
+                c.circ(X, sy(y), 1.4 * camS, Col(0xfff0c0))
+                c.seg(X, sy(y), X, sy(y) + 14 * camS, 1, Col(0xffc860, 0.5))
+            } else if ph < 2.6 {
+                // the burst: a ring of falling stars
+                let e = (ph - 0.9) / 1.7
+                let cy = sy(top)
+                let r = (10 + 60 * (1 - pow(1 - e, 3))) * camS
+                let fall = e * e * 26 * camS
+                for q in 0..<22 {
+                    let a = Double(q) / 22 * 2 * PI + seed
+                    let px2 = X + cos(a) * r, py2 = cy + sin(a) * r + fall
+                    c.seg(px2, py2, X + cos(a) * r * 0.82, cy + sin(a) * r * 0.82 + fall * 0.8, 1.4, col.alpha(1 - e))
+                    c.circ(px2, py2, 1.5 * camS * (1 - e * 0.6), col.alpha(1 - e))
+                }
+                if e < 0.15 { c.glow(X, cy, 90 * camS, col.alpha(0.4 * (1 - e / 0.15)), col.alpha(0)) }
+            }
+        }
+        c.blend(.normal)
     }
 
     /// Footprints in the sand that slowly fill back in.

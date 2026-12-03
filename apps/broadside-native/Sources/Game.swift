@@ -500,7 +500,7 @@ final class Game {
         if tod >= 1 {
             tod -= 1; day += 1
             respawnItems(); income(1); raidIn -= 1
-            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : (day % 5 == 2 ? "Fog on the water this morning. The fish bite in the grey." : "A new day on the island.")))
+            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : (day % 5 == 2 ? "Fog on the water this morning. The fish bite in the grey." : (day % 7 == 0 ? "Feast day! Fireworks over the town tonight." : "A new day on the island."))))
         }
         if logT > 0 { logT -= dt }
         if bannerT > 0 { bannerT -= dt }
@@ -1043,6 +1043,7 @@ final class Game {
         case "night": all(2); px = 1210; tod = 0.9
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
+        case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33
         case "watch": all(2); px = 1250; tod = 0.92
