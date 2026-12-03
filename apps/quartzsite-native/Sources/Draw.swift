@@ -8295,9 +8295,12 @@ final class Renderer {
         g.hits.append(Hit(id: -1, x: 0, y: 0, w: W, h: H))
         let w = min(330.0, W - g.safeL - g.safeR - 20), h = 164.0
         let x0 = (W - w) / 2, y0 = (H - h) / 2
-        c.RR(x0 - 5, y0 - 5, w + 10, h + 10, 4, Col(0x6a4a2e))
-        c.R(x0, y0, w, h, Col(0xb88a58))
-        for k in 0..<220 { let d = Double(k) + 300; c.circ(x0 + hashN(d) * w, y0 + hashN(d + 1) * h, 0.5, Col(0x8a6238, 0.6)) }
+        c.poly(Col(0x5a3a22), [x0 - 18, y0 - 6, x0 + w / 2, y0 - 22, x0 + w + 18, y0 - 6])
+        c.poly(Col(0x7a5232), [x0 - 18, y0 - 6, x0 + w / 2, y0 - 22, x0 + w / 2, y0 - 18, x0 - 12, y0 - 6])
+        c.R(x0 - 7, y0 - 7, w + 14, h + 14, Col(0x6a4a2e))
+        for q in 0..<6 { c.R(x0 - 7, y0 - 7 + Double(q) * (h + 14) / 6, w + 14, 0.5, Col(0x3a2412, 0.35)) }
+        c.vfill(x0, y0, w, h, [(0, Col(0xc49462)), (1, Col(0xa87a4a))])
+        for k in 0..<520 { let d = Double(k) + 300; c.circ(x0 + hashN(d) * w, y0 + hashN(d + 1) * h, 0.35 + hashN(d + 2) * 0.5, Col(hashN(d + 3) < 0.5 ? 0x8a6238 : 0xd8a878, 0.55)) }
         let job = JOBS[g.day % JOBS.count]
         let ev = g.nextEvent()
         let sale = ["SOLAR PANEL 100W, barely used", "Quiet 2200W generator, runs great", "Bike rack, fits two bikes", "Kayak, 10 ft, with paddle", "Cast iron dutch oven"][g.day % 5]
@@ -8312,18 +8315,87 @@ final class Renderer {
         } else {
             notes.append(("QUARTZSITE CAMPFIRE", "Guide, map and classifieds for the season. qcampfire.com", Col(0xf8e8ff)))
         }
-        let nw = (w - 28) / 3, nh = (h - 26) / 2
-        for (k, n) in notes.enumerated() {
-            let tilt = (hashN(Double(k) + Double(g.day) * 0.1) - 0.5) * 6
-            let nx = x0 + 8 + Double(k % 3) * (nw + 6) + tilt, ny = y0 + 8 + Double(k / 3) * (nh + 10)
-            c.R(nx + 1.4, ny + 1.6, nw, nh, Col(0x000000, 0.18))
-            c.R(nx, ny, nw, nh, n.2)
-            c.circ(nx + nw / 2, ny + 3, 2, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x3f8f6a)][k % 4])
-            g.text(n.0, nx + nw / 2, ny + 12, 5.2, Col(0x2a1e14), bold: true)
-            g.text(n.1, nx + nw / 2, ny + 30, 4.6, Col(0x3a2c1e), wrap: nw - 10)
-            if k == 3 || k == 2 {
-                for t in 0..<6 { c.R(nx + 3 + Double(t) * (nw - 6) / 6, ny + nh - 9, (nw - 6) / 6 - 1.2, 9, n.2.shade(0.94)) }
+        // old staples, torn corners and tape left from notes long gone
+        for k in 0..<26 {
+            let d2 = Double(k) + 9500
+            let sx = x0 + 4 + hashN(d2) * (w - 8), sy = y0 + 4 + hashN(d2 + 1) * (h - 8)
+            let t = hashN(d2 + 2)
+            if t < 0.45 { c.R(sx, sy, 3, 0.6, Col(0xb8b8b4)) }
+            else if t < 0.75 { c.poly(Col(0xf4f0e4, 0.85), [sx, sy, sx + 5 + hashN(d2 + 3) * 6, sy + 1, sx + 2, sy + 4 + hashN(d2 + 4) * 4]) }
+            else { c.R(sx, sy, 7, 2.4, Col(0xf0e8c8, 0.45)) }
+        }
+        // where each note sits: loose, overlapping, different sizes
+        let layout: [(Double, Double, Double, Double)] = [(0.02, 0.04, 0.34, 0.5), (0.36, 0.02, 0.3, 0.42), (0.68, 0.05, 0.3, 0.5), (0.04, 0.55, 0.3, 0.42), (0.37, 0.47, 0.32, 0.5), (0.7, 0.58, 0.28, 0.38)]
+        let paperKind = [0, 1, 2, 3, 4, 1]
+        for (k, n) in notes.enumerated() where k < layout.count {
+            let L2 = layout[k]
+            let nx = x0 + L2.0 * w, ny = y0 + L2.1 * h, nw = L2.2 * w, nh = L2.3 * h
+            let tilt = (hashN(Double(k) * 3.1 + Double(g.day) * 0.07) - 0.5) * 0.07
+            let paper: Col
+            switch paperKind[k] {
+            case 0: paper = Col(0xfdf8e6)
+            case 1: paper = Col(0xf8f6f0)
+            case 2: paper = Col(0xffe9a8)
+            case 3: paper = Col(0xf6f2ea)
+            default: paper = n.2.shade(1.02)
             }
+            c.save(); c.translate(nx + nw / 2, ny + nh / 2); c.rotate(tilt)
+            let hx = -nw / 2, hy = -nh / 2
+            c.R(hx + 1.6, hy + 2, nw, nh, Col(0x000000, 0.22))
+            c.R(hx, hy, nw, nh, paper)
+            // a curled bottom corner
+            c.poly(paper.shade(0.86), [hx + nw - 7, hy + nh, hx + nw, hy + nh - 7, hx + nw, hy + nh])
+            switch paperKind[k] {
+            case 0:
+                // a printed flyer: a bold header band and a border
+                c.R(hx, hy, nw, 10, Col(0xc8402e)); c.R(hx + 2, hy + 12, nw - 4, 0.5, Col(0x2a1e14, 0.4))
+            case 1:
+                // notebook paper: blue lines, a red margin, holes down the side
+                for q in 0..<Int(nh / 4.4) { c.R(hx, hy + 8 + Double(q) * 4.4, nw, 0.35, Col(0x7aa8d8, 0.55)) }
+                c.R(hx + 6, hy, 0.5, nh, Col(0xd85a5a, 0.6))
+                for q in 0..<3 { c.circ(hx + 2.6, hy + nh * (0.2 + Double(q) * 0.3), 1, Col(0xb88a58)) }
+            case 2:
+                // a sticky note, a bit of fold at the top
+                c.R(hx, hy, nw, 3, paper.shade(0.95))
+            case 3:
+                // with a photo of the dog clipped on
+                let px = hx + nw - 20, py = hy + 4
+                c.R(px, py, 17, 14, Col(0xffffff)); c.R(px + 1.2, py + 1.2, 14.6, 10.4, Col(0x9ab88a))
+                c.ell(px + 8.5, py + 8.6, 4.4, 2.6, Col(0x8a5a32)); c.circ(px + 12.4, py + 6.4, 2, Col(0x8a5a32)); c.poly(Col(0x5a3a1e), [px + 11.4, py + 4.8, px + 12.4, py + 3, px + 13, py + 5])
+            default:
+                c.R(hx + 3, hy + 3, nw - 6, nh - 6, Col(0x000000, 0))
+                c.RR(hx + 2, hy + 2, nw - 4, nh - 4, 1, Col(0x000000, 0)); c.R(hx, hy, nw, 1.2, n.2.shade(0.8))
+            }
+            // tear-off phone tabs along the bottom of the for-sale and lost-dog notes, a couple already taken
+            if k == 2 || k == 3 {
+                let tn = 7, tw = (nw - 4) / Double(tn)
+                for t in 0..<tn {
+                    if hashN(Double(t) + Double(k) * 9 + Double(g.day % 7)) < 0.28 { continue }
+                    c.R(hx + 2 + Double(t) * tw, hy + nh, tw - 0.6, 9, paper.shade(0.97))
+                    for q in 0..<4 { c.R(hx + 2 + Double(t) * tw + tw / 2 - 0.3, hy + nh + 1.4 + Double(q) * 1.8, 0.6, 1.2, Col(0x2a2a3a, 0.6)) }
+                }
+            }
+            // pinned with a push pin, or stapled, or taped at the corners
+            switch k % 3 {
+            case 0:
+                let pc = [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x3f8f6a)][k % 4]
+                c.circ(0.6, hy + 4.6, 2.2, Col(0x000000, 0.25)); c.circ(0, hy + 4, 2.2, pc); c.circ(-0.6, hy + 3.4, 0.7, Col(0xffffff, 0.6))
+            case 1:
+                c.R(hx + 3, hy + 2, 4, 0.7, Col(0x9a9a96)); c.R(hx + nw - 7, hy + 2, 4, 0.7, Col(0x9a9a96))
+            default:
+                c.R(hx - 2, hy - 1.4, 8, 3.6, Col(0xf4ecc8, 0.55)); c.R(hx + nw - 6, hy - 1.4, 8, 3.6, Col(0xf4ecc8, 0.55))
+            }
+            c.restore()
+            let ink2 = paperKind[k] == 1 ? Col(0x1e3a7a) : Col(0x2a1e14)
+            g.text(n.0, nx + nw / 2 - (paperKind[k] == 3 ? 10 : 0), ny + (paperKind[k] == 0 ? 5.4 : 9), paperKind[k] == 0 ? 4.6 : 4.8, paperKind[k] == 0 ? CREAM : ink2, bold: true)
+            g.text(n.1, nx + nw / 2 - (paperKind[k] == 3 ? 10 : 0), ny + nh * 0.58, 3.9, ink2.alpha(0.9), wrap: nw - (paperKind[k] == 3 ? 30 : 10))
+        }
+        // a few business cards tucked along the frame
+        for q in 0..<3 {
+            let bx = x0 + w * (0.08 + Double(q) * 0.32) + 20, by = y0 + h - 9
+            c.R(bx + 1, by + 1, 22, 12, Col(0x000000, 0.2))
+            c.R(bx, by, 22, 12, [Col(0xffffff), Col(0xf0e4c8), Col(0xd8e8f0)][q])
+            c.R(bx + 2, by + 3, 14, 1.2, Col(0x2a4a7a, 0.7)); c.R(bx + 2, by + 6, 18, 0.6, Col(0x2a2a2a, 0.5)); c.R(bx + 2, by + 8, 12, 0.6, Col(0x2a2a2a, 0.5))
         }
         g.text("tap anywhere to step back", W / 2, y0 + h + 9, 3.4, CREAM.alpha(0.7))
     }
@@ -8393,7 +8465,6 @@ final class Renderer {
                 specimen(n, cx + 16, cy + ch * 0.5 + 6, 7, stones[n].shade(w.sold ? 0.5 : 1))
             }
             g.text(w.name, cx + 32, cy + 10, 4.8, w.sold ? CREAM.alpha(0.5) : ink, align: 1, bold: true, wrap: cw - 36)
-            g.text(w.who, cx + 32, cy + 22, 3.6, w.sold ? CREAM.alpha(0.4) : ink.alpha(0.7), align: 1, wrap: cw - 36)
             if w.sold {
                 g.text("Yours", cx + 32, cy + ch - 8, 5, GOLD, align: 1, bold: true)
             } else {

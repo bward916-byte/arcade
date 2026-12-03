@@ -568,7 +568,7 @@ struct Ware {
     var sold: Bool
     var haggled = false
 }
-let WARE_NAMES = ["Amethyst cluster", "Fire agate slab", "Quartz point", "Geode pair", "Petrified wood round", "Chrysocolla nugget", "Turquoise nugget", "Desert rose", "Jasper slab", "Opal chip"]
+let WARE_NAMES = ["Amethyst", "Fire agate", "Quartz crystal", "Geode", "Petrified wood", "Chrysocolla", "Turquoise", "Desert rose", "Jasper", "Opal"]
 let WARE_WORTH = [60, 90, 24, 40, 55, 45, 70, 20, 30, 80]
 /// Who sells it, and how their prices run against what things are worth (percent).
 let SELLERS: [(String, Int, Int)] = [("Retired rockhound from Oregon", 65, 80), ("Nomad couple selling off a van", 40, 110), ("Skoolie kids with a tumbler", 45, 70), ("Snowbird lapidary club", 85, 100)]
