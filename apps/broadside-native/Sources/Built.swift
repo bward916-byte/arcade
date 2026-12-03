@@ -733,6 +733,17 @@ extension Game {
                 c.R(X + wob - w / 2, yy, w, 1.2 * k, col.alpha(strength * a * (1 - fq / 9)))
             }
         }
+        // glowing plankton: the water sparks blue wherever it is stirred at night
+        for i in 0..<36 {
+            let fi = Double(i)
+            let wx = -560 + hashN(fi + 600) * 560
+            if !vis(wx, 10) { continue }
+            let stir = (fishing && abs(wx - (rowPhase > 0 ? rowX : px) + 62) < 40 ? 1.0 : 0) + (abs(wx + 140) < 120 ? 0.4 : 0.15)
+            let tw = max(0, sin(T * (2 + hashN(fi) * 3) + fi * 1.9))
+            if tw < 0.3 { continue }
+            let yy = sy(wave(wx)) + (2 + hashN(fi + 7) * 14) * k
+            c.circ(sx(wx + sin(T * 0.5 + fi) * 4), yy, (0.8 + tw) * k * 0.8, Col(0x6af0ff, 0.6 * tw * a * min(1, stir)))
+        }
         reflect(-231, Col(0xffcc66), 0.6)
         if done.contains("light") { reflect(-338, Col(0xfff4be), 0.8) }
         // the lighthouse sweeps the bay
