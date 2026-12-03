@@ -109,6 +109,7 @@ final class Game {
     // the market's order of the day: so many fish in one sale earns a bonus
     var orderDone = -1
     var dogDug = -1
+    var raidHits = 0
     var dogDigT = 0.0
     /// Every fourth day a trader anchors in the bay for the daylight hours: fish fetch double.
     var traderIn: Bool { return day % 4 == 0 && tod > 0.24 && tod < 0.8 }
@@ -387,7 +388,7 @@ final class Game {
         }
     }
     /// Standing on the pier when they land puts you in the fight.
-    func youDef() -> Int { return px < 20 ? 2 : 0 }
+    func youDef() -> Int { return px < 20 ? 2 + min(3, raidHits / 4) : 0 }
     func resolveRaid() {
         raidsSeen += 1
         let str = threat(), def = defence() + youDef()
@@ -531,7 +532,7 @@ final class Game {
             if !raidDone && raidT > RAID_END { raidDone = true; resolveRaid() }
             if raidT > RAID_GONE { raidT = -1; raidWarned = false }
         } else if raidIn <= 0 && light < 0.12 {
-            raidT = 0; raidDone = false
+            raidT = 0; raidDone = false; raidHits = 0
             say(raidsSeen < 3 ? "RAID! Boats rowing in from the west, toward the pier. Follow the arrow and stand on the pier: you count for 2 defence." : "RAID! Boats coming for the pier.")
             snd?.bad()
         } else if raidIn <= 0 && light < 0.42 && !raidWarned {
@@ -719,6 +720,7 @@ final class Game {
         if rowPhase > 0 { return [] }
         var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
         if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
+        if raiding && !raidDone && raidT >= RAID_LAND && px < 20 { return [Spot(id: "fight", x: px - 1, near: 999)] }
         return list
     }
 
@@ -818,6 +820,14 @@ final class Game {
             } else {
                 say("Nothing to sell. The merchant shoos you off.")
             }
+        case "fight":
+            raidHits += 1
+            for _ in 0..<8 {
+                sparks.append(Spark(x: px - face * 10, y: groundLand(px) - 26, vx: rnd(-80, 80), vy: rnd(-90, -10), life: 0, max: rnd(0.2, 0.45), r: rnd(1, 2), c: Col(0xfff0b0), grav: 200))
+            }
+            shake = max(shake, 1.5)
+            snd?.bad()
+            if raidHits % 4 == 0 && raidHits <= 12 { pop(px, groundLand(px) - 50, "+1 defence") }
         case "dig":
             let g = Int(rnd(30, 61)) + digs * 5
             coins += g

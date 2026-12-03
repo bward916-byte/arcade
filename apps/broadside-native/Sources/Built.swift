@@ -936,7 +936,7 @@ extension Game {
         let winning = def + you >= thr
         c.text(line, W / 2, y + 36, 12.5, winning ? Col(0xb8f0a0) : Col(0xffb0a0), 0, FONTB)
         if raidsSeen < 3 {
-            c.text(you > 0 ? "Hold the pier until they give up" : "Stand on the pier for +2 defence", W / 2, y + 52, 11.5, CREAM.alpha(0.85), 0)
+            c.text(you > 0 ? (landing ? "Hold the pier: they land soon" : "Tap the fight button to beat them back") : "Stand on the pier for +2 defence", W / 2, y + 52, 11.5, CREAM.alpha(0.85), 0)
         }
         // time left until it is decided
         let f = clampD(raidT / RAID_END, 0, 1)
@@ -981,6 +981,7 @@ extension Game {
         case "tavern": return ("Tavern", "Hear a tale from the old salts")
         case "look": return ("Lookout", "Watch the sea from the old fort")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
+        case "fight": return ("Fight!", "Tap fast: every 4 blows is +1 defence (up to +3)")
         case "wright": return ("Set sail", mates < shipCrew ? "Needs " + String(shipCrew) + " hands; you have " + String(mates) : "Your crew is aboard")
         case "dog": return ("Feed the dog", "One fish and he follows you")
         default: return ("", "")
@@ -1291,7 +1292,7 @@ extension Game {
             }
             c.R(-0.9, -u * 0.6, 1.8, u * 1.2, dark)
             c.R(-u * 0.5, -u * 0.2, u * 1.0, 1.8, dark)
-        case "raid":
+        case "raid", "fight":
             c.poly(Col(0xe8a090), [-u * 0.9, u * 0.35, u * 0.9, u * 0.35, u * 0.6, u * 0.8, -u * 0.65, u * 0.8])
             c.R(-0.9, -u * 0.95, 1.8, u * 1.3, Col(0xe8a090))
             c.poly(Col(0xe8a090), [-u * 0.6, -u * 0.8, u * 0.65, -u * 0.8, u * 0.5, u * 0.1, -u * 0.5, u * 0.1])
