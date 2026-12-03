@@ -26,9 +26,35 @@ extension Game {
         if !vis(wx, 60) { return }
         let k = camS
         let X = sx(wx), Y = sy(ground(wx))
+        // firelight on the ground around it
+        c.save()
+        c.translate(X, Y)
+        c.scale(1, 0.3)
+        c.glow(0, 0, 70 * k, Col(0xff7a30, 0.35 + 0.08 * sin(T * 9)), Col(0xff7a30, 0))
+        c.restore()
+        // a tall column of smoke leaning with the wind
+        for i in 0..<8 {
+            let fi = Double(i)
+            let a = (T * 0.18 + fi / 8).truncatingRemainder(dividingBy: 1)
+            c.circ(X + a * 46 * k + sin(T * 0.6 + fi) * 4 * k, Y - (24 + a * 120) * k, (8 + a * 22) * k, Col(0x221e1c, 0.32 * (1 - a) * min(1, a * 5)))
+        }
         c.R(X - 22 * k, Y - 10 * k, 44 * k, 10 * k, Col(0x1a1410))
         c.poly(Col(0x1a1410), [X - 22 * k, Y - 10 * k, X - 16 * k, Y - 26 * k, X - 10 * k, Y - 10 * k])
         c.poly(Col(0x1a1410), [X + 6 * k, Y - 10 * k, X + 14 * k, Y - 22 * k, X + 20 * k, Y - 10 * k])
+        // charred beams with embers glowing in the cracks
+        c.seg(X - 18 * k, Y - 10 * k, X + 4 * k, Y - 30 * k, 2.4 * k, Col(0x14100c))
+        c.seg(X + 16 * k, Y - 8 * k, X - 2 * k, Y - 22 * k, 2 * k, Col(0x14100c))
+        for e in 0..<7 {
+            let fe = Double(e)
+            let ex = X + (hashN(wx + fe) - 0.5) * 40 * k, ey = Y - (2 + hashN(wx + fe * 3) * 8) * k
+            c.R(ex, ey, 3 * k, 0.8 * k, Col(0xff8a30, 0.5 + 0.5 * sin(T * 4 + fe * 2)))
+        }
+        // sparks lifting off
+        for e in 0..<6 {
+            let fe = Double(e)
+            let a = (T * 0.7 + fe / 6).truncatingRemainder(dividingBy: 1)
+            c.circ(X + (fe - 2.5) * 5 * k + sin(T * 3 + fe) * 6 * k * a, Y - (8 + a * 60) * k, 0.9 * k, Col(0xffc060, 1 - a))
+        }
         for i in 0..<5 {
             let fi = Double(i)
             let a = (T * 1.4 + fi * 0.37).truncatingRemainder(dividingBy: 1)
