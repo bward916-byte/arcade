@@ -473,6 +473,19 @@ extension Game {
             }
             if it.pick { c.circStroke(x, y - 2 * k, 7 * k, 1, GOLD.alpha(0.6 + 0.3 * sin(T * 6))) }
         }
+        // the X from the treasure map, scratched in the sand, with a shimmer to find it by
+        if mapX > 0 && vis(mapX, 20) {
+            let X = sx(mapX), Y = sy(groundLand(mapX)) + 1.5 * k
+            let pulse = 0.6 + 0.4 * sin(T * 4)
+            c.save()
+            c.translate(X, Y)
+            c.scale(1, 0.4)
+            c.glow(0, 0, 22 * k, Col(0xffd24a, 0.35 * pulse), Col(0xffd24a, 0))
+            c.seg(-6 * k, -6 * k, 6 * k, 6 * k, 2.4 * k, Col(0xb02a1a, 0.9))
+            c.seg(-6 * k, 6 * k, 6 * k, -6 * k, 2.4 * k, Col(0xb02a1a, 0.9))
+            c.restore()
+            c.circ(X + sin(T * 3) * 6 * k, Y - (6 + abs(sin(T * 2)) * 8) * k, 1 * k, Col(0xfff0b0, pulse))
+        }
         // your boat: tied at the pier, or out on the water
         let out = rowPhase > 0
         if out || (boat >= 1 && boat < 3) {
@@ -605,9 +618,19 @@ extension Game {
             c.save()
             c.translate(cx2, cy2 + 4 * k)
             c.rotate(sin(T * 22) * 0.35)
-            c.ell(0, 0, 2.4 * k, 5 * k, lc(0xbfe0f0))
+            if fishBottle {
+                c.R(-1.8 * k, -5 * k, 3.6 * k, 9 * k, Col(0x5a9a6a, 0.85))
+                c.R(-0.9 * k, -7 * k, 1.8 * k, 2.4 * k, Col(0x5a9a6a, 0.85))
+                c.R(-1 * k, -8 * k, 2 * k, 1.2 * k, Col(0x8a6238))
+                c.R(-1.2 * k, -2 * k, 2.4 * k, 4 * k, Col(0xe8dcb8))
+                c.restore()
+                return
+            }
+            let fc = fishGold ? Col(0xffc832) : lc(0xbfe0f0)
+            if fishGold { c.glow(0, 0, 14 * k, Col(0xffe08a, 0.6), Col(0xffe08a, 0)) }
+            c.ell(0, 0, 2.4 * k, 5 * k, fc)
             c.ell(-0.6 * k, -0.5 * k, 0.9 * k, 3.2 * k, Col(0xffffff, 0.5 * light + 0.1))
-            c.poly(lc(0x9ac0d8), [0, 4 * k, -2.6 * k, 8 * k, 2.6 * k, 8 * k])
+            c.poly(fishGold ? Col(0xe8a020) : lc(0x9ac0d8), [0, 4 * k, -2.6 * k, 8 * k, 2.6 * k, 8 * k])
             c.circ(0, -3.2 * k, 0.55 * k, Col(0x101418))
             c.restore()
             // drops shaken off it
@@ -955,6 +978,7 @@ extension Game {
             return ("Sell", g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet")
         case "tavern": return ("Tavern", "Hear a tale from the old salts")
         case "look": return ("Lookout", "Watch the sea from the old fort")
+        case "dig": return ("Dig", "X marks the spot: a sea chest")
         case "wright": return ("Set sail", mates < shipCrew ? "Needs " + String(shipCrew) + " hands; you have " + String(mates) : "Your crew is aboard")
         case "dog": return ("Feed the dog", "One fish and he follows you")
         default: return ("", "")
@@ -1155,6 +1179,18 @@ extension Game {
             c.poly(g, [-u * 0.4, -u * 0.72, 0, -u * 1.02, u * 0.4, -u * 0.72])
             c.seg(u * 0.4, -u * 0.57, u * 1.05, -u * 0.8, 1.2, g)
             c.seg(u * 0.4, -u * 0.57, u * 1.05, -u * 0.34, 1.2, g)
+        case "dig":
+            c.save()
+            c.rotate(0.6)
+            c.R(-u * 0.08, -u * 1.0, u * 0.16, u * 1.2, g)
+            c.R(-u * 0.3, -u * 1.05, u * 0.6, u * 0.14, g)
+            c.pathFill(g) { p in
+                p.move(to: CGPoint(x: -u * 0.35, y: u * 0.2))
+                p.addLine(to: CGPoint(x: u * 0.35, y: u * 0.2))
+                p.addQuadCurve(to: CGPoint(x: 0, y: u * 0.95), control: CGPoint(x: u * 0.35, y: u * 0.75))
+                p.addQuadCurve(to: CGPoint(x: -u * 0.35, y: u * 0.2), control: CGPoint(x: -u * 0.35, y: u * 0.75))
+            }
+            c.restore()
         case "look":
             c.save()
             c.rotate(-0.5)

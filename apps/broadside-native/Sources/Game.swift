@@ -101,6 +101,11 @@ final class Game {
     // gamepad: a walking pad on the left, an action button on the right
     var padId: Int?
     var celebrate = 0.0
+    // rare catches and buried treasure
+    var fishGold = false
+    var fishBottle = false
+    var mapX = -1.0
+    var digs = 0
     // footprints pressed into the sand: position, when, which foot, facing
     var prints: [(Double, Double, Int, Double)] = []
     var lastStep = 0
@@ -539,12 +544,29 @@ final class Game {
                 if done.contains("rod") && chance(0.5) { v += 1 }
                 if done.contains("lantern") && light < 0.4 { v += 1 }
                 fishV = v
+                fishGold = chance(fishDeep ? 0.12 : 0.05)
+                fishBottle = !fishGold && mapX < 0 && day >= 2 && chance(fishDeep ? 0.08 : 0.04)
             } else if fishPhase == 2 && fishT > 0.7 {
-                fish = min(fishCap, fish + fishV)
-                capShow = 2.6
                 let fxw: Double = rowPhase > 0 ? rowX : px
-                pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
-                snd?.coin()
+                if fishBottle {
+                    // a bottle, not a fish: and a map inside it
+                    mapX = rnd(70, 520)
+                    fishBottle = false
+                    say("A bottle on the hook, with a map inside! X marks a spot on the beach. Dig it up.")
+                    setBanner("TREASURE MAP")
+                    snd?.good()
+                } else {
+                    fish = min(fishCap, fish + fishV)
+                    capShow = 2.6
+                    pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
+                    if fishGold {
+                        shellV += 16; shells += 1
+                        say("A golden snapper! Worth 16 coins at the market.")
+                        burst(fxw, (rowPhase > 0 ? 0 : -22) - 30, 18, Col(0xffd24a))
+                        snd?.good()
+                    }
+                    snd?.coin()
+                }
                 if rowPhase > 0 { rowN += 1 }
                 if fish >= fishCap {
                     fishing = false
@@ -671,7 +693,9 @@ final class Game {
     }
     func prompts() -> [Spot] {
         if rowPhase > 0 { return [] }
-        return spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
+        var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
+        if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
+        return list
     }
 
     // ---------- touch
@@ -765,6 +789,18 @@ final class Game {
             } else {
                 say("Nothing to sell. The merchant shoos you off.")
             }
+        case "dig":
+            let g = Int(rnd(30, 61)) + digs * 5
+            coins += g
+            digs += 1
+            mapX = -1
+            say("The spade hits wood: a sea chest! " + String(g) + " coins inside.")
+            setBanner("TREASURE!")
+            burst(px, groundLand(px) - 10, 26, Col(0xffd24a))
+            pop(px, groundLand(px) - 50, "+" + String(g))
+            shake = max(shake, 3)
+            snd?.coin(); snd?.good(); buzz?(true)
+            save()
         case "tavern":
             say(tales_[tales % tales_.count])
             tales += 1
@@ -783,7 +819,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -798,6 +834,8 @@ final class Game {
         crates = d["crates"] as? Int ?? 5
         raidIn = d["raidIn"] as? Int ?? 5
         raidsSeen = d["raidsSeen"] as? Int ?? 0
+        mapX = d["mapX"] as? Double ?? -1
+        digs = d["digs"] as? Int ?? 0
         tales = d["tales"] as? Int ?? 0
         hauled = d["hauled"] as? Bool ?? false
         dog = d["dog"] as? Bool ?? false
