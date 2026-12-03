@@ -22,6 +22,7 @@ extension Game {
         drawLand(c, L)
         drawPier(c, L)
         drawMeadow(c, L)
+        drawCloudShadows(c, L)
         drawScenery(c, L)
         drawBuildings(c, L)
         drawFolkAll(c, L)
@@ -447,6 +448,25 @@ extension Game {
                     c.curve(X + fb * 1.4 * k, Y, X + fb * 2 * k + sway * k * 0.3, Y - hb * 0.6, X + fb * 3 * k + sway * k, Y - hb, 0.8 * k, dn(0x0c160a, b % 2 == 0 ? 0x5a8a3a : 0x7aa04a, L))
                 }
             }
+        }
+    }
+
+    /// Shadows of passing clouds sliding over the land and water.
+    func drawCloudShadows(_ c: Canvas, _ L: Double) {
+        if L < 0.45 { return }
+        let k = camS
+        let a = 0.1 * (L - 0.45) / 0.55
+        for i in 0..<5 {
+            let fi = Double(i)
+            let span = 4200.0
+            let wx = (fi * 870 + T * (9 + fi * 2)).truncatingRemainder(dividingBy: span) - 500
+            if !vis(wx, 260) { continue }
+            let gy = sy(ground(wx))
+            c.save()
+            c.translate(sx(wx), gy + 30 * k)
+            c.scale(1, 0.32)
+            c.glow(0, 0, (150 + fi * 20) * k, Col(0x0a1420, a), Col(0x0a1420, 0))
+            c.restore()
         }
     }
 
