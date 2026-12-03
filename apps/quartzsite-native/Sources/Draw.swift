@@ -2233,8 +2233,8 @@ final class Renderer {
             // the post office: tan brick, the flag out front, a blue collection box
             facade(x - 36, GY - 26, 72, 26, Col(0xc9a07a))
             c.R(x - 40, GY - 36, 80, 10, Col(0xe8e0d0).shade(1 - dark * 0.4)); c.R(x - 40, GY - 26.6, 80, 0.8, Col(0xb8a890).shade(1 - dark * 0.4))
-            g.text("POST OFFICE", x, GY - 32.4, 4.2, Col(0x24324a), bold: true)
-            g.text("QUARTZSITE, AZ 85346", x, GY - 28.4, 2.4, Col(0x24324a))
+            g.text("UNITED STATES POST OFFICE", x, GY - 32.4, 3.3, Col(0x24324a), bold: true)
+            g.text("QUARTZSITE  ARIZONA  85346", x, GY - 28.4, 2.3, Col(0x24324a))
             doorway(x - 7, GY - 14, 14, 14, Col(0x3a4a5a)); pane(x - 30, GY - 13, 14, 8); pane(x + 16, GY - 13, 14, 8)
             c.R(x - 54, GY - 50, 1, 50, Col(0xc8c8c4).shade(1 - dark * 0.4))
             let wv = sin(NOW * 4) * 0.8
@@ -2272,21 +2272,27 @@ final class Renderer {
             label = false
             switch sp.arg {
             case 0:
-                // Big Market: hardware, groceries, RV basics
-                // tan block: HARDWARE on the left, BIG MARKET on the right, a maroon awning over the door, a carport to the side
-                facade(x - 52, GY - 30, 104, 30, Col(0xd8c4a0))
-                c.R(x - 52, GY - 31.4, 104, 1.6, Col(0xc8b490).shade(1 - dark * 0.4))
-                g.text("HARDWARE", x - 30, GY - 25, 4.4, Col(0xb5281e), bold: true)
-                g.text("RV SUPPLY", x - 30, GY - 20, 3, Col(0x3a3a3e), bold: true)
-                c.RR(x + 10, GY - 29, 36, 8, 1, Col(0xb5281e).shade(1 - dark * 0.3))
-                g.text("BIG MARKET", x + 28, GY - 25, 3.8, CREAM, bold: true)
-                c.poly(Col(0x7a2a2a).shade(1 - dark * 0.4), [x - 16, GY - 17, x + 16, GY - 17, x + 19, GY - 12, x - 19, GY - 12])
-                pane(x - 46, GY - 15, 18, 9); pane(x + 26, GY - 15, 18, 9)
-                doorway(x - 8, GY - 12, 16, 12, Col(0x5a5a5e))
-                c.R(x - 92, GY - 20, 34, 1.6, Col(0x8a8a88).shade(1 - dark * 0.4))
-                for cp in [-90.0, -76.0, -60.0] { c.R(x + cp, GY - 19, 0.9, 19, Col(0x6a6a6a)) }
-                c.R(x + 56, GY - 14, 14, 14, Col(0x8a8a88, 0.45))
-                for j in 0..<3 { c.RR(x + 57.4 + Double(j) * 4.2, GY - 9, 3.4, 8, 1.6, Col(0xf4f4f0)) }
+                // Big Market: a long off-white ribbed metal front. BIG MARKET in white on a red band at the left with
+                // FOOD & LIQUOR under it, HARDWARE in big red letters at the right, a lower brown-roofed annex beside it
+                let sd = 1 - dark * 0.45
+                let wall = Col(0xe8e4da)
+                c.R(x - 92, GY - 20, 30, 20, Col(0xd8c4a0).shade(sd))
+                c.poly(Col(0x7a4a32).shade(sd), [x - 95, GY - 19, x - 88, GY - 25, x - 60, GY - 25, x - 60, GY - 19])
+                pane(x - 86, GY - 14, 12, 8)
+                c.R(x - 62, GY - 34, 124, 34, wall.shade(sd))
+                var rb = x - 61.0
+                while rb < x + 62 { c.R(rb, GY - 34, 0.5, 34, wall.shade(sd * 0.9)); rb += 3 }
+                c.R(x - 64, GY - 35.4, 128, 1.6, Col(0xb8b4aa).shade(sd))
+                c.R(x - 56, GY - 30, 50, 8, Col(0xb5281e).shade(1 - dark * 0.3))
+                g.text("BIG MARKET", x - 31, GY - 26, 4.6, CREAM, bold: true)
+                g.text("FOOD & LIQUOR", x - 31, GY - 19.6, 2.6, Col(0xb5281e), bold: true)
+                g.text("HARDWARE", x + 32, GY - 26, 6.2, Col(0xc8281e), bold: true)
+                pane(x - 50, GY - 15, 16, 9); pane(x + 38, GY - 15, 16, 9)
+                doorway(x - 10, GY - 15, 18, 15, Col(0x5a5a5e))
+                for q in 0..<4 { c.R(x - 26 + Double(q) * 18, GY - 5, 1.4, 5, Col(0xe8c418).shade(sd)) }
+                c.R(x + 64, GY - 14, 14, 14, Col(0x8a8a88, 0.45))
+                for j in 0..<3 { c.RR(x + 65.4 + Double(j) * 4.2, GY - 9, 3.4, 8, 1.6, Col(0xf4f4f0)) }
+                if g.phase == .play { toy(4, x + 16, GY + 2, -1, -1, 0, carTint(x + 41)) }
                 top = 44
             case 1, 5:
                 // an RV park with a propane fill out front
@@ -2331,19 +2337,32 @@ final class Renderer {
                 // Quartzsite Outpost, military surplus and RV supplies: a long white metal building on the west side
                 // of its lot, and the yard in front full of old army trucks and stacks of ammo cans
                 let sd = 1 - dark * 0.45
-                let wall = Col(0xeeebe4)
+                let wall = Col(0xc8b48e)
                 let bx0 = x - 84.0, bw2 = 64.0, bh = 30.0
                 c.R(bx0, GY - bh, bw2, bh + 1, wall.shade(sd))
-                var rx = bx0 + 2
-                while rx < bx0 + bw2 { c.R(rx, GY - bh, 0.5, bh, wall.shade(sd * 0.9)); rx += 3.4 }
+                var ry = GY - bh + 2
+                while ry < GY { c.R(bx0, ry, bw2, 0.5, wall.shade(sd * 0.86)); ry += 2.6 }
                 c.poly(Col(0xb8bcc0).shade(sd), [bx0 - 2, GY - bh, bx0 + bw2 * 0.5, GY - bh - 6, bx0 + bw2 + 2, GY - bh])
                 c.R(bx0 - 2, GY - bh - 0.6, bw2 + 4, 1.2, Col(0x8a8e92).shade(sd))
-                c.RR(bx0 + 4, GY - bh + 3, bw2 - 8, 12, 1, Col(0x4a4e2e).shade(1 - dark * 0.3))
-                g.text("QUARTZSITE OUTPOST", bx0 + bw2 * 0.5, GY - bh + 7.6, 3.4, CREAM, bold: true)
-                g.text("MILITARY SURPLUS · RV SUPPLIES", bx0 + bw2 * 0.5, GY - bh + 12, 2.1, Col(0xf2c14e), bold: true)
-                pane(bx0 + 6, GY - 13, 14, 8); pane(bx0 + 24, GY - 13, 14, 8)
-                doorway(bx0 + 46, GY - 15, 11, 15, Col(0x4a4a4e))
-                if dark > 0.3 { lights.append((bx0 + 51, GY - 10, 26)) }
+                c.R(bx0 + 3, GY - bh + 3, 26, 11, Col(0xf4f1ea).shade(1 - dark * 0.3))
+                g.text("QUARTZSITE", bx0 + 16, GY - bh + 6.4, 2.9, Col(0xc8281e), bold: true)
+                g.text("OUTPOST", bx0 + 16, GY - bh + 10.8, 3.4, Col(0xc8281e), bold: true)
+                c.R(bx0 + 32, GY - bh + 3, 29, 11, Col(0x2e5a3a).shade(1 - dark * 0.3))
+                g.text("SURPLUS · RV", bx0 + 46.5, GY - bh + 6.6, 2.3, CREAM, bold: true)
+                g.text("TOOLS", bx0 + 46.5, GY - bh + 10.8, 3.2, Col(0xf2c14e), bold: true)
+                pane(bx0 + 34, GY - 14, 12, 8)
+                doorway(bx0 + 49, GY - 15, 11, 15, Col(0x4a4a4e))
+                if dark > 0.3 { lights.append((bx0 + 54, GY - 10, 26)) }
+                // the white pop-up canopy out front: tables of gear, a rolled tarp leaning on a post, a flag
+                let cw = Col(0xf4f4f2).shade(1 - dark * 0.4)
+                c.poly(cw, [bx0 - 2, GY - 19, bx0 + 3, GY - 24, bx0 + 27, GY - 24, bx0 + 32, GY - 19])
+                c.R(bx0 - 2, GY - 19, 34, 1.6, cw.shade(0.9))
+                for px in [bx0, bx0 + 29.6] { c.R(px, GY - 18, 0.8, 18, Col(0xc8c8c4).shade(1 - dark * 0.4)) }
+                c.R(bx0 + 3, GY - 7, 24, 1.2, Col(0xd8d8d4).shade(sd)); c.R(bx0 + 4, GY - 6, 0.6, 6, Col(0x8a8a88)); c.R(bx0 + 25.4, GY - 6, 0.6, 6, Col(0x8a8a88))
+                let gear: [Col] = [Col(0x5a5e3a), Col(0x7a6a4a), Col(0x3a4a5a), Col(0x8a3a2a), Col(0xb8a27a), Col(0x2a2a2e)]
+                for q in 0..<6 { c.RR(bx0 + 4.4 + Double(q) * 3.8, GY - 10.4 - hashN(Double(q) + 40) * 2, 3.2, 3.4 + hashN(Double(q) + 40) * 2, 0.5, gear[q].shade(sd)) }
+                c.seg(bx0 + 33, GY, bx0 + 31, GY - 15, 2.2, Col(0x2e7a4a).shade(sd))
+                c.R(bx0 + 22, GY - 3, 12, 3, Col(0xb8b4aa).shade(sd))
                 let od = Col(0x5a5e3a).shade(sd), odk = Col(0x44482c).shade(sd), tire = Col(0x1e1c1a)
                 func star(_ sx: Double, _ sy: Double, _ r: Double) {
                     var p: [Double] = []
@@ -2624,6 +2643,12 @@ final class Renderer {
                 toy(4, x - 118, GY - 1, 1, -1, 0, carTint(x + 7)); toy(4, x + 22, GY - 1, -1, -1, 0, carTint(x + 19)); toy(4, x + 112, GY - 1, 1, -1, 0, carTint(x + 31))
                 g.hits.append(Hit(id: 52, x: X(x0), y: Y(GY - 60), w: bw * S, h: GY - Y(GY - 60)))
             }
+            let fc = Col(0xf4f4f0).shade(1 - dark * 0.45)
+            for (f0, f1) in [(lotL + 2, x - 74.0), (x - 34.0, lotR - 2)] {
+                c.R(f0, GY - 7, f1 - f0, 0.8, fc); c.R(f0, GY - 3.6, f1 - f0, 0.6, fc)
+                var fp = f0
+                while fp <= f1 { c.R(fp - 0.5, GY - 7.6, 1, 7.6, fc); fp += 12 }
+            }
             label = false
             top = 76
         case .park:
@@ -2655,16 +2680,43 @@ final class Renderer {
             }
             top = 44
         case .yacht:
-            // the Quartzsite Yacht Club: a desert bar with a boat on the roof sign
-            let wall = Col(0x3a6ea5)
-            facade(x - 34, GY - 26, 68, 26, wall)
-            c.R(x - 34, GY - 28, 68, 2, Col(0xf4f4f0))
-            c.poly(Col(0xf4f4f0), [x - 18, GY - 34, x + 18, GY - 34, x + 12, GY - 29, x - 12, GY - 29])
-            c.seg(x, GY - 34, x, GY - 46, 0.8, Col(0xf4f4f0)); c.poly(Col(0xf4f4f0), [x + 0.6, GY - 45, x + 10, GY - 36, x + 0.6, GY - 36])
-            g.text("YACHT CLUB", x, GY - 21, 4.6, CREAM, bold: true)
-            doorway(x - 6, GY - 15, 12, 15, Col(0x2a2018))
-            pane(x - 28, GY - 15, 14, 8); pane(x + 14, GY - 15, 14, 8)
-            if dark > 0.3 { lights.append((x, GY - 12, 30)) }
+            // the Quartzsite Yacht Club: a low white bar with blue trim and a grey roof, nowhere near water. A tall sign
+            // with an anchor and a readerboard, strings of signal flags, blue-and-white bunting on the rail, a sailboat on a trailer
+            let sd = 1 - dark * 0.45
+            let wall = Col(0xf2f0ea)
+            facade(x - 34, GY - 24, 74, 24, wall)
+            c.poly(Col(0x8a9096).shade(sd), [x - 38, GY - 24, x - 30, GY - 31, x + 36, GY - 31, x + 44, GY - 24])
+            c.R(x - 34, GY - 24, 74, 1.4, Col(0x2f5a9a).shade(sd))
+            doorway(x + 2, GY - 15, 11, 15, Col(0x2a2018))
+            pane(x - 28, GY - 16, 13, 8); pane(x - 12, GY - 16, 11, 8); pane(x + 20, GY - 16, 13, 8)
+            // the rail out front with bunting
+            c.R(x - 36, GY - 7, 80, 1, Col(0xf4f4f0).shade(sd))
+            for q in 0..<9 { c.R(x - 36 + Double(q) * 10, GY - 7, 0.8, 7, Col(0xf4f4f0).shade(sd)) }
+            for q in 0..<16 { c.poly([Col(0x2f5a9a), Col(0xf4f4f0)][q % 2].shade(sd), [x - 36 + Double(q) * 5, GY - 6.2, x - 31 + Double(q) * 5, GY - 6.2, x - 33.5 + Double(q) * 5, GY - 3.4]) }
+            // the tall sign
+            let sx = x - 44.0
+            c.R(sx - 1, GY - 58, 2, 58, Col(0x8a8a88).shade(sd))
+            c.RR(sx - 14, GY - 66, 28, 16, 1, Col(0xf4f4f0).shade(1 - dark * 0.3))
+            g.text("QUARTZSITE", sx, GY - 62.4, 2.6, Col(0x24324a), bold: true)
+            g.text("YACHT CLUB", sx, GY - 58.4, 3.2, Col(0x24324a), bold: true)
+            c.ellStroke(sx, GY - 53.6, 1.6, 1.6, 0.5, Col(0x24324a)); c.R(sx - 0.3, GY - 55, 0.6, 3.6, Col(0x24324a)); c.R(sx - 1.6, GY - 54, 3.2, 0.5, Col(0x24324a))
+            c.RR(sx - 13, GY - 48, 26, 11, 0.6, Col(0xf4f4f0).shade(1 - dark * 0.3))
+            g.text("OPEN TO THE PUBLIC", sx, GY - 45.4, 1.9, INK, bold: true)
+            g.text("WELCOME ABOARD", sx, GY - 41.4, 2, Col(0xb0201a), bold: true)
+            // signal flags strung from the sign to the roof
+            let fl: [Col] = [Col(0xd9412e), Col(0xf2c418), Col(0x2f5a9a), Col(0xf4f4f0), Col(0x2e8a5a)]
+            for q in 0..<10 {
+                let t = Double(q) / 10, fx = sx + 2 + t * 70, fy = GY - 50 + t * 19 + sin(t * PI) * 4
+                c.R(fx, fy, 3, 3, fl[q % 5].shade(1 - dark * 0.4))
+            }
+            c.curve(sx + 2, GY - 50, sx + 37, GY - 37, sx + 72, GY - 31, 0.3, Col(0x6a6a6a))
+            // a little sailboat on its trailer
+            let bx = x + 62.0
+            c.R(bx - 14, GY - 4, 28, 1, Col(0x5a5a5e)); c.circ(bx - 4, GY - 2.4, 2.4, Col(0x1e1c1a)); c.circ(bx + 4, GY - 2.4, 2.4, Col(0x1e1c1a))
+            c.poly(Col(0xf8f8f6).shade(sd), [bx - 15, GY - 10, bx + 16, GY - 10, bx + 12, GY - 4.6, bx - 12, GY - 4.6])
+            c.R(bx - 15, GY - 8.4, 31, 0.8, Col(0x2f5a9a).shade(sd))
+            c.R(bx - 0.4, GY - 30, 0.8, 20, Col(0xc8c8c4).shade(sd))
+            if dark > 0.3 { lights.append((x, GY - 12, 30)); lights.append((sx, GY - 58, 20)) }
             label = false
             top = 54
         case .panorama:
@@ -3230,7 +3282,7 @@ final class Renderer {
             label = false
             top = 50
         case .solar:
-            // Solar Bill's: a low shop under a roof of panels, more panels racked out front, a service bay with a rig on charge
+            // Solar Bill RV: a low shop under a roof of panels, more panels racked out front, a service bay with a rig on charge
             let wall = Col(0xf0e6c8)
             facade(x - 40, GY - 24, 80, 24, wall)
             for q in 0..<8 {
@@ -3238,9 +3290,16 @@ final class Renderer {
                 c.poly(Col(0x1e3a5c).shade(1 - dark * 0.4), [px + 0.6, GY - 25, px + 9.4, GY - 25, px + 8.4, GY - 31, px + 1.6, GY - 31])
                 c.seg(px + 5, GY - 25, px + 5, GY - 31, 0.25, Col(0xc8d8e8, 0.7)); c.seg(px + 1, GY - 28, px + 9, GY - 28, 0.25, Col(0xc8d8e8, 0.7))
             }
-            c.RR(x - 30, GY - 46, 60, 12, 2, Col(0xf2c418).shade(1 - dark * 0.3))
-            c.circ(x - 23, GY - 40, 3.4, Col(0xe8782e)); for q in 0..<8 { let a = Double(q) / 8 * PI * 2; c.seg(x - 23 + cos(a) * 4, GY - 40 + sin(a) * 4, x - 23 + cos(a) * 5.4, GY - 40 + sin(a) * 5.4, 0.5, Col(0xe8782e)) }
-            g.text("SOLAR BILL'S", x + 5, GY - 40, 5, INK, bold: true)
+            // the sign: SOLAR BILL in big blue letters with a rising sun, RV SOLAR under it, on white ribbed siding
+            let sw = Col(0xf4f2ec).shade(1 - dark * 0.35)
+            c.R(x - 34, GY - 49, 68, 17, sw)
+            var sr = x - 33.0
+            while sr < x + 34 { c.R(sr, GY - 49, 0.4, 17, sw.shade(0.9)); sr += 2.4 }
+            c.arcFill(x - 25, GY - 38, 4.6, PI, PI * 2, Col(0xf08a5a).shade(1 - dark * 0.3))
+            for q in 0..<7 { let a = PI + Double(q) / 6 * PI; c.seg(x - 25 + cos(a) * 5.6, GY - 38 + sin(a) * 5.6, x - 25 + cos(a) * 7.6, GY - 38 + sin(a) * 7.6, 0.7, Col(0xf2c418).shade(1 - dark * 0.3)) }
+            c.R(x - 31, GY - 38, 13, 0.8, Col(0x2a5aa8).shade(1 - dark * 0.3))
+            g.text("SOLAR BILL", x + 6, GY - 42.6, 5.6, Col(0x2a5aa8), bold: true)
+            g.text("RV SOLAR", x + 6, GY - 36.4, 2.8, Col(0x1e2a4a), bold: true)
             c.R(x - 20, GY - 34, 0.8, 4, Col(0x6a6a6a)); c.R(x + 20, GY - 34, 0.8, 4, Col(0x6a6a6a))
             pane(x - 34, GY - 18, 16, 10); doorway(x - 12, GY - 18, 10, 18, Col(0x4a3424))
             c.R(x + 6, GY - 20, 30, 20, Col(0x2a2420).shade(1 - dark * 0.2)); c.R(x + 6, GY - 22, 30, 2.4, Col(0x9a9a98).shade(1 - dark * 0.4))
