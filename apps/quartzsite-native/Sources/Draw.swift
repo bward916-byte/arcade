@@ -11,6 +11,10 @@ final class Renderer {
     var cam = 0.0
     var NOW = 0.0
     var rigPaintSeed = -1.0
+    /// Where shadows fall: the low winter sun rises in the east (to the right along the road) and sets in the west, so
+    /// morning shadows reach left, evening shadows reach right, and at noon they sit underfoot. -1...1.
+    var sunLean: Double { return g.phase == .play ? clampD((g.hour() - 12.4) / 5.2, -1, 1) : 0.35 }
+    var shadowA: Double { return 0.22 * (1 - dark * 0.7) }
     var passRV = false
     var passOn = false, passX = 0.0, passDir = 1.0, passWait = 3.0, passSeed = 0.0, passLast = 0.0, passBike = false, passBrand = 0, passFour = false, passSpeed = 50.0, passArea = -1
     var dark = 0.0
@@ -394,7 +398,7 @@ final class Renderer {
                 let town = !g.inPast && (ar == .main || ar == .tyson)
                 let kl = g.inPast ? 0 : (town ? 2 : Int(hashN(Double(ar.rawValue) * 7.3 + 1) * 4) % 4)
                 let kr = g.inPast ? 0 : (town ? 3 : Int(hashN(Double(ar.rawValue) * 5.1 + 2) * 4) % 4)
-                edgeBlock(20 - cam, kl, 1)
+                if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
             if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 5940 : 3360) }
@@ -408,7 +412,7 @@ final class Renderer {
                 manners()
             }
             if g.phase == .play && !g.inPast && g.area == .main && g.on(EV_PARADE) { parade() }
-            if g.phase == .play { drawYou() }
+            if g.phase == .play { drawYou(); drawPassing() }
             if g.phase == .play && !g.inPast && (ar == .main || ar == .tyson) { streetTraffic(ar) }
         }
 
@@ -1527,7 +1531,8 @@ final class Renderer {
         c.save()
         c.translate(cx, base)
         c.scale(dir * s, s)
-        c.ell(0, 0.6, RIGS[kind.rawValue].len * 0.5, 2.2, Col(0x000000, 0.22))
+        let rl = RIGS[kind.rawValue].len
+        c.ell(sunLean * rl * 0.32 * dir, 0.6, rl * 0.5 * (1 + abs(sunLean) * 0.7), 2.2, Col(0x000000, shadowA))
         var roof = 0.0
         var px0 = 0.0
         let lamp = Col(0xfff2c0), tail = Col(0xc8281e), trim = Col(0x24211f)
@@ -1701,7 +1706,8 @@ final class Renderer {
         c.save()
         c.translate(cx, base)
         c.scale(dir, 1)
-        c.ell(0, 0.4, TOYS[max(0, min(k, TOYS.count - 1))].len * 0.5, 1.4, Col(0x000000, 0.22))
+        let tl = TOYS[max(0, min(k, TOYS.count - 1))].len
+        c.ell(sunLean * tl * 0.3 * dir, 0.4, tl * 0.5 * (1 + abs(sunLean) * 0.7), 1.4, Col(0x000000, shadowA))
         let dk = Col(0x22201e)
         let seat: [(Double, Double)] = [(-2.4, -10.6), (-2.4, -10.6), (-4, -11.4), (-1.6, -12.4), (-2, -7), (-3.4, -14.8), (-3.2, -19.4)]
         let sp = seat[max(0, min(k, 6))]
@@ -1870,7 +1876,7 @@ final class Renderer {
         let bob = moving ? abs(sin(ph)) * 0.45 : sin(NOW * 2 + hl) * 0.15
         let hip = base - 9.4
         let sh = hip - 7.4 - bob
-        c.ell(x, base + 0.4, 4, 1, Col(0x000000, 0.2))
+        c.ell(x + sunLean * 6, base + 0.4, 4 + abs(sunLean) * 6, 1, Col(0x000000, shadowA * 0.9))
         c.roundCaps(true)
         // legs: thigh to knee, shin to ankle, the trailing foot lifting off the ground
         func leg(_ a: Double, _ shade: Double) {
@@ -2390,7 +2396,7 @@ final class Renderer {
                 for q in 0..<4 { c.R(x - 26 + Double(q) * 18, GY - 5, 1.4, 5, Col(0xe8c418).shade(sd)) }
                 c.R(x + 64, GY - 14, 14, 14, Col(0x8a8a88, 0.45))
                 for j in 0..<3 { c.RR(x + 65.4 + Double(j) * 4.2, GY - 9, 3.4, 8, 1.6, Col(0xf4f4f0)) }
-                if g.phase == .play { toy(4, x + 16, GY + 2, -1, -1, 0, carTint(x + 41)) }
+                if g.phase == .play { toy(4, x + 16, GY + 2, -1, -1, 0, carTint(sp.x + 41)) }
                 top = 44
             case 1, 5:
                 // an RV park with a propane fill out front
@@ -2748,7 +2754,7 @@ final class Renderer {
             c.restore()
             // cars parked in the lot, nose-in and nose-out
             if g.phase == .play {
-                toy(4, x - 118, GY - 1, 1, -1, 0, carTint(x + 7)); toy(4, x + 22, GY - 1, -1, -1, 0, carTint(x + 19)); toy(4, x + 112, GY - 1, 1, -1, 0, carTint(x + 31))
+                toy(4, x - 118, GY - 1, 1, -1, 0, carTint(sp.x + 7)); toy(4, x + 22, GY - 1, -1, -1, 0, carTint(sp.x + 19)); toy(4, x + 112, GY - 1, 1, -1, 0, carTint(sp.x + 31))
                 g.hits.append(Hit(id: 52, x: X(x0), y: Y(GY - 60), w: bw * S, h: GY - Y(GY - 60)))
             }
             let fc = Col(0xf4f4f0).shade(1 - dark * 0.45)
@@ -3477,7 +3483,7 @@ final class Renderer {
             // the hand-lettered card taped to Carl's own menu board
             c.RR(x + 31, GY - 26, 22, 5, 0.6, Col(0xf4f1ea).shade(1 - dark * 0.3)); c.R(x + 40.5, GY - 26.6, 3, 1.2, Col(0xc8c0a8, 0.9))
             g.text("SORRY, NO RANCH", x + 42, GY - 23.5, 2.1, Col(0xb0201a), bold: true)
-            if g.phase == .play { toy(4, x + 30, GY + 2, 1, 740, 0, carTint(x)) }
+            if g.phase == .play { toy(4, x + 30, GY + 2, 1, 740, 0, carTint(sp.x)) }
             c.poly(Col(0xf4f4f0, 0.8), [x + 52, GY + 5, x + 58, GY + 3, x + 58, GY + 7])
             if dark > 0.3 { lights.append((x - 3, GY - 42, 24)); lights.append((x - 10, GY - 14, 30)) }
             label = false
@@ -3508,7 +3514,7 @@ final class Renderer {
                 if dark > 0.3 { c.R(px - 8, GY - 34.2, 16, 0.8, Col(0xfff2c0)); lights.append((px, GY - 18, 26)) }
             }
             if g.phase == .play {
-                rig(.classC, x + 40, GY + 1, 0, 1, 0.62); toy(4, x + 86, GY + 2, -1, 750, 0, carTint(x + 3))
+                rig(.classC, x + 40, GY + 1, 0, 1, 0.62); toy(4, x + 86, GY + 2, -1, 750, 0, carTint(sp.x + 3))
                 person(x + 14, GY + 1, 760, 1, 0, false)
             }
             // the EV chargers
@@ -4133,6 +4139,11 @@ final class Renderer {
     /// crown up top) and date palm (feather fronds arching out, a cross-hatched trunk, dates hanging in winter).
     private func palm(_ x: Double, _ base: Double, _ h0: Double, _ seed: Double) {
         if x < -50 || x > W + 50 { return }
+        if abs(sunLean) > 0.15 {
+            let len = h0 * abs(sunLean) * 1.1 * (sunLean < 0 ? -1 : 1)
+            c.poly(Col(0x000000, shadowA * 0.7), [x - 1, base + 0.2, x + 1, base + 0.2, x + len + 0.6, base + 1.4, x + len - 0.6, base + 1.4])
+            c.ell(x + len, base + 1.4, 5 + abs(sunLean) * 3, 0.8, Col(0x000000, shadowA * 0.7))
+        }
         let k = 1 - dark * 0.4
         // only the native California fan palm before modern times; date and Mexican fan palms came with the town
         let kind = g.inPast ? 0 : Int(hashN(seed + 41) * 100) % 3
@@ -4376,6 +4387,10 @@ final class Renderer {
     /// A corky brown base, and sometimes a woodpecker hole.
     private func saguaro(_ x: Double, _ base: Double, _ h: Double, _ seed: Double, _ col: Col, _ detail: Bool) {
         if x < -50 || x > W + 50 { return }
+        if detail && base >= GY - 1 && abs(sunLean) > 0.15 {
+            let len = h * abs(sunLean) * 1.1 * (sunLean < 0 ? -1 : 1)
+            c.poly(Col(0x000000, shadowA * 0.8), [x - 1.6, base + 0.2, x + 1.6, base + 0.2, x + len + 0.8, base + 1.6, x + len - 0.8, base + 1.6])
+        }
         let w = max(1.6, h < 70 ? min(7.5, h * 0.13 + 1.2) : h * 0.15)
         let body = detail ? col.shade(1 - dark * 0.35) : col
         let arms = h < 12 ? 0 : (h < 44 ? Int(hashN(seed + 11) * 2.4 + 0.6) : 1 + Int(hashN(seed + 11) * 3.6))
@@ -4413,6 +4428,56 @@ final class Renderer {
     }
 
     /// What stops you at each end of a place: boulders, a wire fence, a closed road or a work site.
+    /// The west end of Main Street, past Carl's Jr.: the on-ramp up to westbound I-10, the freeway itself with trucks
+    /// on it, and across it the Love's truck stop at Exit 17.
+    private func mainWestEnd(_ x: Double) {
+        if x < -260 || x > W + 60 { return }
+        let sd = 1 - dark * 0.5
+        // open desert where the town stops, so nothing from the row of stores shows through
+        c.vfill(x - 400, GY - 34, 470, 34, [(0, Col(0xd8bc90, 0).shade(sd)), (0.4, Col(0xd2b488).shade(sd)), (1, Col(0xd2b488).shade(sd))])
+        // across the freeway: the truck stop, small with distance
+        let tx = x + 6
+        c.R(tx - 1, GY - 74, 2, 60, Col(0x8a8a88).shade(sd))
+        c.RR(tx - 17, GY - 90, 34, 17, 1.5, Col(0xf2c418).shade(1 - dark * 0.3))
+        g.text("LOVE'S", tx, GY - 84, 5, Col(0xc8281e), bold: true)
+        g.text("TRAVEL STOP", tx, GY - 77.6, 2.4, Col(0xc8281e), bold: true)
+        c.R(tx - 70, GY - 30, 60, 2.6, Col(0xf4f4f0).shade(sd)); c.R(tx - 70, GY - 27.4, 60, 1, Col(0xf2c418).shade(sd))
+        for q in 0..<5 { c.R(tx - 66 + Double(q) * 13, GY - 27, 0.9, 10, Col(0xb8b8b4).shade(sd)) }
+        c.R(tx - 120, GY - 26, 40, 9, Col(0xe6dcc8).shade(sd)); c.R(tx - 120, GY - 27, 40, 1.4, Col(0xc8281e).shade(sd))
+        for q in 0..<3 {
+            let sx = tx - 220 + Double(q) * 30
+            c.R(sx, GY - 28, 24, 10, [Col(0xf4f4f0), Col(0xc8c8c4), Col(0x2e4a7a)][q].shade(sd)); c.RR(sx + 24.6, GY - 26, 6, 8, 1, [Col(0xc8281e), Col(0x2a2a2e), Col(0xf4f4f0)][q].shade(sd))
+        }
+        // the freeway, a little higher than Main Street, with trucks going by
+        c.R(x - 400, GY - 18, 470, 5, Col(0x6a6a6e).shade(sd)); c.R(x - 400, GY - 18.6, 470, 0.8, Col(0xb8b8b4).shade(sd))
+        for q in 0..<3 {
+            let dirq = q % 2 == 0 ? 1.0 : -1.0
+            let span = 700.0
+            var tw = (NOW * (40 + Double(q) * 9) + Double(q) * 230).truncatingRemainder(dividingBy: span)
+            if dirq < 0 { tw = span - tw }
+            let tx2 = x - 420 + tw
+            if tx2 < x + 60 {
+                c.R(tx2 - 15, GY - 25, 22, 7, [Col(0xf4f4f0), Col(0xc8c8c4), Col(0x8a2a24)][q].shade(sd))
+                c.RR(dirq > 0 ? tx2 + 7.4 : tx2 - 21, GY - 24, 5.4, 6, 0.8, [Col(0x2e4a7a), Col(0xc8281e), Col(0x2a2a2e)][q].shade(sd))
+            }
+        }
+        // the on-ramp climbing west off Main Street onto the freeway, with its guardrail
+        let asphalt = Col(0x5a5a5e).shade(sd)
+        c.poly(asphalt, [x + 56, GY + 22, x + 56, GY + 1, x - 10, GY - 9, x - 200, GY - 13, x - 200, GY - 8, x - 10, GY - 4, x + 30, GY + 22])
+        c.poly(Col(0xb8b8b4).shade(sd), [x + 56, GY + 1, x - 10, GY - 9, x - 200, GY - 13, x - 200, GY - 12, x - 10, GY - 8, x + 56, GY + 2])
+        var gp = x - 190.0
+        while gp < x + 54 { let t = (x + 56 - gp) / 66; c.R(gp, GY + 1 - min(1, t) * 10 - 2.6, 0.8, 2.6, Col(0x8a8a88).shade(sd)); gp += 7 }
+        // the big green sign
+        c.R(x + 33, GY - 44, 1.4, 45, Col(0x8a8a88).shade(sd)); c.R(x + 53, GY - 44, 1.4, 45, Col(0x8a8a88).shade(sd))
+        c.RR(x + 24, GY - 62, 40, 20, 1.6, Col(0x1e6a3a).shade(1 - dark * 0.3)); c.RR(x + 25, GY - 61, 38, 18, 1.2, Col(0x1e6a3a).shade(1 - dark * 0.3))
+        c.R(x + 25.4, GY - 60.6, 37.2, 0.5, Col(0xf4f4f0, 0.8))
+        c.poly(Col(0x2a4a9a).shade(1 - dark * 0.3), [x + 28, GY - 58, x + 36, GY - 58, x + 36, GY - 52, x + 32, GY - 49, x + 28, GY - 52])
+        c.R(x + 28, GY - 58, 8, 1.6, Col(0xc8281e).shade(1 - dark * 0.3))
+        g.text("10", x + 32, GY - 54, 3, CREAM, bold: true)
+        g.text("WEST", x + 50, GY - 56, 3.4, CREAM, bold: true)
+        g.text("Blythe", x + 44, GY - 49.4, 3.4, CREAM, bold: true)
+        c.poly(CREAM.shade(1 - dark * 0.3), [x + 56, GY - 46, x + 61, GY - 49, x + 61, GY - 43])
+    }
     private func edgeBlock(_ x: Double, _ kind: Int, _ flipX: Double) {
         if x < -60 || x > W + 60 { return }
         let k = 1 - dark * 0.45
@@ -4650,7 +4715,7 @@ final class Renderer {
         c.save()
         c.translate(cx, base)
         c.scale(dir * s, s)
-        c.ell(6, 0.6, 58, 2.4, Col(0x000000, 0.2))
+        c.ell(6 + sunLean * 20 * dir, 0.6, 58 * (1 + abs(sunLean) * 0.5), 2.4, Col(0x000000, shadowA))
         switch style {
         case 0:
             // fifth wheel: the tall nose rides over the pickup's bed
@@ -6234,7 +6299,7 @@ final class Renderer {
         let skin = Col(0x8a5a3a).shade(sh), hide = (hashN(seed) < 0.5 ? Col(0xa8845a) : Col(0x8f6e48)).shade(sh), hair = Col(0x1a1412)
         let s = sin(ph)
         let hip = base - 9.4, top = hip - 7.4
-        c.ell(x, base + 0.4, 4, 1, Col(0x000000, 0.2))
+        c.ell(x + sunLean * 6, base + 0.4, 4 + abs(sunLean) * 6, 1, Col(0x000000, shadowA * 0.9))
         c.roundCaps(true)
         for (a, d) in [(-s, 0.8), (s, 1.0)] {
             c.seg(x, hip, x + a * 2, hip + 4.7, 2.2, hide.shade(d)); c.seg(x + a * 2, hip + 4.7, x + a * 3.5, base - 0.5, 1.8, hide.shade(d * 0.9))
@@ -7446,7 +7511,7 @@ final class Renderer {
         // rigs that pulled in, and string lights from a pole
         if et > 4 {
             rig(.van, fx + 150, GY - 1, 1, -1, 0.9)
-            toy(4, fx + 205, GY, -1, -1, 0, carTint(fx))
+            toy(4, fx + 205, GY, -1, -1, 0, carTint(g.partyX))
             rig(.skoolie, fx + 290, GY - 1, 2, -1, 0.9)
         }
         c.R(fx + 92, GY - 26, 1, 26, Col(0x7a6a5a).shade(1 - dark * 0.4))
@@ -7506,6 +7571,19 @@ final class Renderer {
     }
 
     /// Dust behind a fast ride, your generator chugging, and a neighbor who has had enough.
+    var passSX: Double? = nil
+    /// The rig or ride passing on the near side of the road, and its dust, drawn in front of you.
+    private func drawPassing() {
+        guard let sx = passSX else { return }
+        passSX = nil
+        for i in 0..<8 {
+            let u = (NOW * 1.6 + Double(i) / 8).truncatingRemainder(dividingBy: 1)
+            c.circ(sx - passDir * (18 + u * 60), GY + 11 - u * 12, 2.4 + u * 9, Col(0xd8bc90, (1 - u) * 0.32).shade(1 - dark * 0.5))
+        }
+        if passRV { camper(0, sx, GY + 13, passDir, passSeed, 0.66) }
+        else if passBike { toy(2, sx, GY + 13, passDir, 300 + Int(passSeed) % 40, NOW * 25) }
+        else { sxs(sx, GY + 13, passDir, passBrand, passFour) }
+    }
     private func manners() {
         if g.area == .intaglios && g.madT > 0 {
             let sx = g.madX - cam
@@ -7541,13 +7619,8 @@ final class Renderer {
                 passOn = false
                 passWait = 4 + hashN(passSeed + 80) * 9
             } else {
-                for i in 0..<8 {
-                    let u = (NOW * 1.6 + Double(i) / 8).truncatingRemainder(dividingBy: 1)
-                    c.circ(sx - passDir * (18 + u * 60), GY + 11 - u * 12, 2.4 + u * 9, Col(0xd8bc90, (1 - u) * 0.32).shade(1 - dark * 0.5))
-                }
-                if passRV { camper(0, sx, GY + 13, passDir, passSeed, 0.66) }
-                else if passBike { toy(2, sx, GY + 13, passDir, 300 + Int(passSeed) % 40, NOW * 25) }
-                else { sxs(sx, GY + 13, passDir, passBrand, passFour) }
+                // it drives on the near side of the road, so it's drawn after you, in front
+                passSX = sx
             }
         }
         if g.onToy && g.dustAmt > 0.12 {

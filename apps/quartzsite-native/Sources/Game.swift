@@ -1866,6 +1866,8 @@ final class Game {
         if key == "yacht" { place(.main, 1100); dayT = 0.35; clockFreeze = true }
         if key == "bigmkt" { place(.main, 1500); dayT = 0.4; clockFreeze = true }
         if key == "ltvagate" { place(.ltva, 150); dayT = 0.3; clockFreeze = true; permitDays = 2 }
+        if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
+        if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
         if key == "gemfront" { place(.main, 830); dayT = 0.3; clockFreeze = true }
         if key == "gemworld" {
