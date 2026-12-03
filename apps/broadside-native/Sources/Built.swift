@@ -975,7 +975,8 @@ extension Game {
         case "haul": return ("Haul crates", (done.contains("cart") ? "4" : "3") + " coins each, " + String(crates) + " left today")
         case "market":
             let g = Int((Double(fish * 4 + shellV) * (done.contains("deal") ? 1.5 : 1)).rounded())
-            return ("Sell", g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet")
+            let order = orderDone == day ? "" : (fish >= orderN ? " + order bonus " + String(orderBonus) : ". Today's order: " + String(orderN) + " fish for +" + String(orderBonus))
+            return ("Sell", (g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet") + order)
         case "tavern": return ("Tavern", "Hear a tale from the old salts")
         case "look": return ("Lookout", "Watch the sea from the old fort")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
@@ -1400,6 +1401,7 @@ extension Game {
     // ---------- one quiet line of advice: what is worth doing next
     func advice() -> String {
         if raiding { return "" }
+        if mapX > 0 { return "Dig at the red X on the beach" }
         let b = boat
         if fish >= fishCap { return "Hold full: sell at the market up in town" }
         if coins < 8 && fish == 0 && !done.contains("rod") { return "Fish from the end of the pier, or haul crates by the warehouse" }

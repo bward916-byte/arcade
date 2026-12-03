@@ -106,6 +106,10 @@ final class Game {
     var fishBottle = false
     var mapX = -1.0
     var digs = 0
+    // the market's order of the day: so many fish in one sale earns a bonus
+    var orderDone = -1
+    var orderN: Int { return min(fishCap, 3 + day / 3) }
+    var orderBonus: Int { return orderN * 3 }
     // footprints pressed into the sand: position, when, which foot, facing
     var prints: [(Double, Double, Int, Double)] = []
     var lastStep = 0
@@ -778,7 +782,12 @@ final class Game {
             hauled = true
         case "market":
             let base = Double(fish * 4 + shellV) * (done.contains("deal") ? 1.5 : 1)
-            let g = Int(base.rounded())
+            var g = Int(base.rounded())
+            if orderDone != day && fish >= orderN {
+                g += orderBonus
+                orderDone = day
+                setBanner("ORDER FILLED  +" + String(orderBonus))
+            }
             if g > 0 {
                 coins += g
                 say("Sold " + String(fish) + " fish and " + String(shells) + " finds for " + String(g) + " coins.")
@@ -819,7 +828,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -836,6 +845,7 @@ final class Game {
         raidsSeen = d["raidsSeen"] as? Int ?? 0
         mapX = d["mapX"] as? Double ?? -1
         digs = d["digs"] as? Int ?? 0
+        orderDone = d["orderDone"] as? Int ?? -1
         tales = d["tales"] as? Int ?? 0
         hauled = d["hauled"] as? Bool ?? false
         dog = d["dog"] as? Bool ?? false
@@ -884,6 +894,7 @@ final class Game {
         case "night": all(2); px = 1210; tod = 0.9
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
+        case "treasure": px = 240; mapX = 262; tod = 0.4; done.insert("boat1")
         case "warn": px = 600; tod = 0.75; raidIn = 0
         case "burnt": all(1); px = 2790; tod = 0.4; dmg.insert("mill"); done.remove("mill"); pile = [:]
         default: px = -150
