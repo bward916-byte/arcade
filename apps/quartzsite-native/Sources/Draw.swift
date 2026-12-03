@@ -529,7 +529,7 @@ final class Renderer {
                 if !g.shown.contains("toyUsed") { tapArrow(tx, GY - 22, "Tap here to ride") } else { g.text("Tap to ride", tx, GY - 36, 5, CREAM, plate: true) }
             }
             let gx = (g.onToy ? g.px : g.toyX)
-            let tb = (g.onToy ? GY + 7 : GY + 2) + g.ground(gx)
+            let tb = (g.onToy ? GY + 7 - g.hopY : GY + 2) + g.ground(gx)
             if g.area == .trail {
                 // tilt with the ground, and buck a little at speed
                 let hop = g.onToy ? abs(sin(gx * 0.09)) * min(1, abs(g.vx) / 160) * 2.4 : 0
@@ -561,7 +561,7 @@ final class Renderer {
             }
             if !g.onToy && g.phase == .play { g.hits.append(Hit(id: 76, x: dx - cam - 12, y: GY - 10, w: 24, h: 22)) }
         }
-        if !g.inRig && !g.onToy { person(g.px - cam, GY + 6 + g.ground(g.px), g.look, g.face, g.walk, abs(g.vx) > 4) }
+        if !g.inRig && !g.onToy { person(g.px - cam, GY + 6 + g.ground(g.px) - g.hopY, g.look, g.face, g.hopY > 0 ? 0 : g.walk, abs(g.vx) > 4 && g.hopY <= 0) }
     }
 
     /// The extras on your own rig: a roof rack, a Starlink dish, and the awning rolled out when you're parked.
@@ -6321,14 +6321,18 @@ final class Renderer {
             g.hits.append(Hit(id: 67, x: r - 36, y: 60, w: 40, h: 18))
         }
 
-        // the pad and the hold button
-        let py = H - 24
-        let pxc = g.safeL + 40
-        _ = pxc
-        let bx = W - g.safeR - 34
-        c.circ(bx, py, 13, Col(0xffffff, g.input.hold ? 0.34 : 0.14))
-        c.arcStroke(bx, py, 13, 0, PI * 2, 1, Col(0xffffff, 0.45))
-        g.text("HOLD", bx, py, 4.6, CREAM.alpha(0.85), bold: true)
+        // the gamepad, same as in the mine: walk left and right, jump, and hold to do things
+        let by = H - 28, st = g.input.stick
+        func pad(_ cx: Double, _ cy: Double, _ rr: Double, _ on: Bool) {
+            c.circ(cx, cy, rr, Col(0x000000, on ? 0.42 : 0.22)); c.ellStroke(cx, cy, rr, rr, 1.1, Col(0xf4ead0, on ? 0.85 : 0.5))
+        }
+        let lx = g.safeL + 30, rx = g.safeL + 80
+        pad(lx, by, 20, st < -0.5); c.poly(Col(0xf4ead0, 0.85), [lx - 7, by, lx + 5, by - 7, lx + 5, by + 7])
+        pad(rx, by, 20, st > 0.5); c.poly(Col(0xf4ead0, 0.85), [rx + 7, by, rx - 5, by - 7, rx - 5, by + 7])
+        let jx = W - g.safeR - 32
+        pad(jx, by, 21, g.hopY > 0); g.text("JUMP", jx, by, 4.6, CREAM, bold: true)
+        let hx = W - g.safeR - 84
+        pad(hx, H - 30, 17, g.input.hold); g.text("HOLD", hx, H - 30, 4.4, CREAM.alpha(0.9), bold: true)
 
         if g.arriveT > 0 {
             let a = clampD(min(g.arriveT, (4.5 - g.arriveT) * 2), 0, 1)
