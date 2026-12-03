@@ -45,6 +45,19 @@ final class Canvas {
         cg.drawLinearGradient(g, start: CGPoint(x: 0, y: top), end: CGPoint(x: 0, y: bot), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         cg.restoreGState()
     }
+    /// A top-to-bottom gradient painted only inside a polygon: haze, sunlight or shadow laid over a shape.
+    func polyShade(_ p: [Double], _ top: Double, _ bot: Double, _ stops: [(Double, Col)]) {
+        guard p.count >= 6, let g = gradient(stops) else { return }
+        cg.saveGState()
+        cg.beginPath()
+        cg.move(to: CGPoint(x: p[0], y: p[1]))
+        var i = 2
+        while i + 1 < p.count { cg.addLine(to: CGPoint(x: p[i], y: p[i + 1])); i += 2 }
+        cg.closePath()
+        cg.clip()
+        cg.drawLinearGradient(g, start: CGPoint(x: 0, y: top), end: CGPoint(x: 0, y: bot), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        cg.restoreGState()
+    }
     func restore() { cg.restoreGState() }
     func translate(_ x: Double, _ y: Double) { cg.translateBy(x: CGFloat(x), y: CGFloat(y)) }
     func scale(_ x: Double, _ y: Double) { cg.scaleBy(x: CGFloat(x), y: CGFloat(y)) }

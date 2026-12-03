@@ -5190,6 +5190,19 @@ final class Renderer {
         }
         let haze = Col(0xe6c8a0).shade(1 - dark * 0.6)
         c.vfill(lo, GY - 22, hi - lo, 23, [(0, haze.alpha(0)), (1, haze.alpha(0.42))])
+        // air between you and the range: the base fades into haze, the crest catches the light,
+        // so a range reads as far-off mountains instead of a painted cliff
+        var top = GY
+        for i in 0..<n { top = min(top, pts[i * 2 + 1]) }
+        let hz = Col.mix(col, Col(0xe8d8c8), 0.6)
+        c.polyShade(pts, top, GY + 1, [(0, Col(0xfff0d8, 0.10 * (1 - dark))), (0.45, hz.alpha(0.0)), (1, hz.alpha(0.42 * (1 - dark * 0.5)))])
+        if dark < 0.7 {
+            for i in 0..<(n - 1) {
+                let ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[i * 2 + 2], by = pts[i * 2 + 3]
+                if ay > GY - 4 && by > GY - 4 { continue }
+                c.seg(ax, ay + 0.4, bx, by + 0.4, 0.9, col.shade(1.28).alpha(0.55 * (1 - dark)))
+            }
+        }
     }
 
     /// Teddy bear cholla: a dark trunk carrying a rounded, fuzzy head of short stubby joints, pale straw on top and
