@@ -53,6 +53,7 @@ enum Overlays {
 final class OwnerLabel: MLNPointAnnotation {
     var text = ""
     var size: CGFloat = 11
+    var angle: CGFloat = 0     // turned to run along the parcel's long side
     // Assessor records often add "ET AL", "TRUSTEE" and the like; those are left off the map.
     static func tidy(_ owner: String) -> String {
         var words = owner.uppercased().split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
@@ -331,7 +332,8 @@ final class MapModel: ObservableObject {
             let fill = MLNFillStyleLayer(identifier: id + "-fill", source: source)
             fill.sourceLayerIdentifier = "parcels"
             fill.fillColor = NSExpression(forConstantValue: UIColor.orange)
-            fill.fillOpacity = NSExpression(forConstantValue: 0.04)
+            // Nearly clear: some lots come as many stacked records (one per owner), and a stronger fill piles up to solid orange.
+            fill.fillOpacity = NSExpression(forConstantValue: 0.003)
             let line = MLNLineStyleLayer(identifier: id + "-line", source: source)
             line.sourceLayerIdentifier = "parcels"
             line.lineColor = NSExpression(forConstantValue: UIColor(red: 0.93, green: 0.42, blue: 0.0, alpha: 0.85))
@@ -361,7 +363,7 @@ final class MapModel: ObservableObject {
         guard let view else { return }
         let fresh = ownerLabelsNow(in: view)
         // Swapping labels makes the map redraw; when nothing changed, leave them, or the redraw would ask for labels again forever.
-        let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)" }
+        let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)|\(Int(l.angle * 20))" }
         if Set(fresh.map(key)) == Set(ownerLabels.map(key)) { return }
         view.removeAnnotations(ownerLabels)
         ownerLabels = fresh
@@ -374,7 +376,7 @@ final class MapModel: ObservableObject {
         let layers = Set(parcelAreas.map { "parcels-\($0)-fill" })
         guard !layers.isEmpty else { return made }
         // A parcel cut by a tile edge comes back in pieces; the pieces are joined by parcel number.
-        var boxes: [String: (CGRect, String)] = [:]
+        var shapes: [String: ([CGPoint], String)] = [:]
         for feature in view.visibleFeatures(in: view.bounds, styleLayerIdentifiers: layers) {
             guard let owner = feature.attribute(forKey: "owner") as? String, !owner.isEmpty else { continue }
             let id = feature.attribute(forKey: "id") as? String ?? owner
@@ -386,26 +388,58 @@ final class MapModel: ObservableObject {
             }
             guard !points.isEmpty else { continue }
             let xs = points.map { view.convert($0, toPointTo: view) }
-            let box = CGRect(x: xs.map(\.x).min()!, y: xs.map(\.y).min()!, width: 0, height: 0)
-                .union(CGRect(x: xs.map(\.x).max()!, y: xs.map(\.y).max()!, width: 0, height: 0))
-            boxes[id] = (boxes[id].map { $0.0.union(box) } ?? box, owner)
-            if boxes.count > 400 { break }
+            shapes[id] = ((shapes[id]?.0 ?? []) + xs, owner)
+            if shapes.count > 400 { break }
         }
-        for (_, (box, owner)) in boxes {
-            let room = box.intersection(view.bounds.insetBy(dx: -40, dy: -40))
-            guard room.width > 10, room.height > 8 else { continue }
-            let width = room.width * 0.85
-            var label: (String, CGFloat)?
-            for (text, size) in [(OwnerLabel.tidy(owner), CGFloat(11)), (OwnerLabel.initials(owner), CGFloat(11)), (OwnerLabel.initials(owner), CGFloat(8))] {
-                let measured = (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)])
-                if !text.isEmpty, measured.width <= width, measured.height <= room.height * 0.8 { label = (text, size); break }
+        // Each parcel's long side and its length and width on screen, so a name can run along a slanted lot.
+        struct Room { let center: CGPoint; let length: CGFloat; let width: CGFloat; let angle: CGFloat; let owner: String }
+        var rooms: [Room] = []
+        for (_, (pts, owner)) in shapes {
+            let n = CGFloat(pts.count)
+            let mx = pts.reduce(0) { $0 + $1.x } / n, my = pts.reduce(0) { $0 + $1.y } / n
+            var sxx: CGFloat = 0, syy: CGFloat = 0, sxy: CGFloat = 0
+            for p in pts { let dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy }
+            var angle = 0.5 * atan2(2 * sxy, sxx - syy)
+            // Keep writing upright: never more than a quarter turn either way, and level when nearly level.
+            if angle > .pi / 2 { angle -= .pi } else if angle < -.pi / 2 { angle += .pi }
+            if abs(angle) < 0.12 { angle = 0 }
+            let ux = cos(angle), uy = sin(angle)
+            var lo: CGFloat = .infinity, hi: CGFloat = -.infinity, vlo: CGFloat = .infinity, vhi: CGFloat = -.infinity
+            for p in pts {
+                let u = (p.x - mx) * ux + (p.y - my) * uy, v = -(p.x - mx) * uy + (p.y - my) * ux
+                lo = min(lo, u); hi = max(hi, u); vlo = min(vlo, v); vhi = max(vhi, v)
             }
-            guard let label else { continue }
-            let mark = OwnerLabel()
-            mark.coordinate = view.convert(CGPoint(x: room.midX, y: room.midY), toCoordinateFrom: view)
-            mark.text = label.0
-            mark.size = label.1
-            made.append(mark)
+            let cu = (lo + hi) / 2, cv = (vlo + vhi) / 2
+            let center = CGPoint(x: mx + cu * ux - cv * uy, y: my + cu * uy + cv * ux)
+            guard view.bounds.insetBy(dx: -20, dy: -20).contains(center) else { continue }
+            rooms.append(Room(center: center, length: hi - lo, width: vhi - vlo, angle: angle, owner: owner))
+        }
+        // Big lots get their names first; a name that would cover one already placed is shortened or left off.
+        rooms.sort { $0.length * $0.width > $1.length * $1.width }
+        var taken: [CGRect] = []
+        for room in rooms {
+            guard room.length > 14, room.width > 9 else { continue }
+            let words = OwnerLabel.tidy(room.owner).split(separator: " ")
+            let short = words.prefix(2).joined(separator: " ")
+            let tries: [(String, CGFloat)] = [(words.joined(separator: " "), 11), (words.joined(separator: " "), 9), (short, 9),
+                                              (OwnerLabel.initials(room.owner), 10), (OwnerLabel.initials(room.owner), 8)]
+            for (text, size) in tries where !text.isEmpty {
+                let measured = (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)])
+                guard measured.width <= room.length * 0.85, measured.height <= room.width * 0.8 else { continue }
+                // The space the turned text covers on screen, with a little air around it.
+                let c = abs(cos(room.angle)), sn = abs(sin(room.angle))
+                let w = measured.width * c + measured.height * sn, h = measured.width * sn + measured.height * c
+                let spot = CGRect(x: room.center.x - w / 2 - 3, y: room.center.y - h / 2 - 2, width: w + 6, height: h + 4)
+                if taken.contains(where: { $0.intersects(spot) }) { continue }
+                taken.append(spot)
+                let mark = OwnerLabel()
+                mark.coordinate = view.convert(room.center, toCoordinateFrom: view)
+                mark.text = text
+                mark.size = size
+                mark.angle = room.angle
+                made.append(mark)
+                break
+            }
         }
         return made
     }
@@ -521,6 +555,7 @@ struct MapBox: UIViewRepresentable {
             label.sizeToFit()
             view.frame = label.bounds
             view.addSubview(label)
+            view.transform = CGAffineTransform(rotationAngle: mark.angle)
             view.isEnabled = false
             view.isUserInteractionEnabled = false
             return view
