@@ -643,6 +643,11 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.22
             massif([hx - 460, GY + 1, hx - 360, GY - 30, hx - 260, GY - 24, hx - 180, GY - 42, hx - 80, GY - 36, hx + 20, GY - 50, hx + 120, GY - 38, hx + 240, GY - 46, hx + 340, GY - 26, hx + 460, GY + 1], Col(0x8a6e58).shade(1 - dark * 0.6))
             c.R(0, GY - 5, W, 1.6, Col(0x9a8670).shade(1 - dark * 0.5))
+        case .swansea:
+            // the Buckskin Mountains: steep, rust-red copper country
+            let hx = W * 0.5 - cam * 0.22
+            massif([hx - 460, GY + 1, hx - 380, GY - 52, hx - 300, GY - 40, hx - 220, GY - 74, hx - 120, GY - 58, hx - 40, GY - 82, hx + 60, GY - 60, hx + 160, GY - 70, hx + 260, GY - 44, hx + 360, GY - 56, hx + 460, GY + 1], Col(0x8a4e3a).shade(1 - dark * 0.6))
+            massif([hx - 400, GY + 1, hx - 260, GY - 24, hx - 100, GY - 30, hx + 60, GY - 20, hx + 220, GY - 28, hx + 400, GY + 1], Col(0xa8705a).shade(1 - dark * 0.6))
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3463,6 +3468,31 @@ final class Renderer {
                 c.R(x - 18, GY - 26, 0.8, 1, wood); c.R(x + 9, GY - 26, 0.8, 1, wood)
                 label = false
                 top = 38
+            } else if sp.arg == 21 {
+                // the smelter ruins: tall adobe-brick walls with empty windows, a slag heap, a rusted flue
+                let sd = 1 - dark * 0.4
+                let brick = Col(0xa0705a).shade(sd)
+                c.poly(brick, [x - 40, GY, x - 40, GY - 30, x - 30, GY - 34, x - 18, GY - 28, x - 18, GY])
+                c.poly(brick.shade(0.9), [x - 10, GY, x - 10, GY - 22, x + 4, GY - 24, x + 14, GY - 16, x + 14, GY])
+                c.R(x - 34, GY - 24, 6, 8, Col(0x2a1c16)); c.R(x - 4, GY - 16, 5, 7, Col(0x2a1c16))
+                for q in 0..<10 { c.R(x - 40 + hashN(Double(q) + 4300) * 52, GY - 2 - hashN(Double(q) + 4301) * 28, 3, 1, brick.shade(0.8)) }
+                c.R(x + 22, GY - 40, 4, 40, Col(0x7a4a32).shade(sd)); c.R(x + 21, GY - 41, 6, 2, Col(0x5a3624).shade(sd))
+                c.poly(Col(0x2e2a2a).shade(sd), [x + 30, GY + 1, x + 38, GY - 8, x + 50, GY - 10, x + 60, GY + 1])
+                label = true
+                top = 44
+            } else if sp.arg == 22 {
+                // the cemetery: rock-piled graves, a few weathered crosses, a sagging wire fence
+                let sd = 1 - dark * 0.4
+                for q in 0..<5 {
+                    let gx = x - 36 + Double(q) * 18
+                    c.ell(gx, GY - 1, 7, 2.4, Col(0x8a7a66).shade(sd))
+                    for r in 0..<5 { c.circ(gx - 5 + Double(r) * 2.5, GY - 2 - hashN(Double(q * 5 + r) + 4400) * 1.6, 1.3, Col(0x6a5a4a).shade(sd)) }
+                    if q % 2 == 0 { c.R(gx - 0.6, GY - 11, 1.2, 9, Col(0x9a8466).shade(sd)); c.R(gx - 3, GY - 9, 6, 1.1, Col(0x9a8466).shade(sd)) }
+                }
+                for q in 0..<6 { c.R(x - 46 + Double(q) * 18, GY - 7, 0.8, 7, Col(0x6a5a4a).shade(sd)) }
+                c.seg(x - 46, GY - 6, x + 44, GY - 5, 0.4, Col(0x8a8a86).shade(sd))
+                label = true
+                top = 18
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7213,7 +7243,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
