@@ -759,7 +759,23 @@ final class Renderer {
         case .ironwood:
             // in town: rooftops and palms behind the street, and the low ridges past them
             let hx = W * 0.5 - cam * 0.4
-            for k in 0..<12 { let d2 = Double(k) + 9800; let bx = hx - 520 + Double(k) * 95; c.R(bx, GY - 14 - hashN(d2) * 6, 60 + hashN(d2 + 1) * 20, 14 + hashN(d2) * 6, Col(0xc8b494).shade(1 - dark * 0.6)) }
+            // the street behind: stucco houses and manufactured homes, palms over the roofs, a line of power poles
+            let sd2 = 1 - dark * 0.6
+            for k in 0..<12 {
+                let d2 = Double(k) + 9800
+                let bx = hx - 520 + Double(k) * 95, bw2 = 50 + hashN(d2 + 1) * 26, bh = 12 + hashN(d2) * 6
+                let wall = [Col(0xe0ccaa), Col(0xd8c0a0), Col(0xe8dcc8), Col(0xc8b898)][k % 4].shade(sd2)
+                c.R(bx, GY - 6 - bh, bw2, bh, wall)
+                if k % 3 == 0 { c.poly(Col(0x9a5a3a).shade(sd2), [bx - 3, GY - 6 - bh, bx + bw2 / 2, GY - 14 - bh, bx + bw2 + 3, GY - 6 - bh]) }
+                else { c.R(bx - 2, GY - 8 - bh, bw2 + 4, 2.4, Col(0xb8bcc0).shade(sd2)) }
+                for w in 0..<Int(bw2 / 16) { c.R(bx + 6 + Double(w) * 16, GY - 2 - bh, 6, 5, dark > 0.5 ? Col(0xffd890, 0.8) : Col(0x6a7a88).shade(sd2)) }
+                if hashN(d2 + 2) < 0.5 {
+                    let px = bx + bw2 + 6
+                    c.R(px - 1.2, GY - 44, 2.4, 38, Col(0x8a6a4a).shade(sd2))
+                    for r in 0..<7 { let a = Double(r) / 7 * PI * 2; c.seg(px, GY - 44, px + cos(a) * 11, GY - 44 + sin(a) * 4 + 3, 1.6, Col(0x4a7a3a).shade(sd2)) }
+                }
+            }
+            for k in 0..<9 { let px = hx - 480 + Double(k) * 120; c.R(px, GY - 40, 1.6, 34, Col(0x6a5a48).shade(sd2)); c.R(px - 5, GY - 38, 11.6, 1.2, Col(0x6a5a48).shade(sd2)); if k < 8 { c.curve(px - 4, GY - 37, px + 56, GY - 30, px + 116, GY - 37, 0.4, Col(0x2a2a28, 0.6)); c.curve(px + 6, GY - 37, px + 66, GY - 31, px + 126, GY - 37, 0.4, Col(0x2a2a28, 0.6)) } }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
