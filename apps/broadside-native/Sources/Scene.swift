@@ -695,6 +695,49 @@ extension Game {
                 c.restore()
             }
         }
+        // now and then a gull folds its wings and plunges for a fish
+        if L > 0.3 {
+            let cyc = 11.0
+            let ph = (T + 5).truncatingRemainder(dividingBy: cyc)
+            if ph < 2.2 {
+                let seed = floor((T + 5) / cyc)
+                let wx0 = -420 + hashN(seed * 1.3) * 340
+                if vis(wx0, 60) {
+                    let f = ph / 2.2
+                    let surf = wave(wx0)
+                    var wy = 0.0, wxp = wx0
+                    if f < 0.45 {
+                        let u = f / 0.45
+                        wy = lerp(-140, surf, u * u); wxp = wx0 - (1 - u) * 40
+                    } else if f < 0.55 {
+                        wy = surf + 4
+                    } else {
+                        let u = (f - 0.55) / 0.45
+                        wy = lerp(surf, -120, sqrt(u)); wxp = wx0 + u * 60
+                    }
+                    let X = sx(wxp), Y = sy(wy)
+                    if f < 0.45 {
+                        // wings folded back like a dart
+                        c.poly(Col.mix(Col(0x40444c), Col(0xf6f6f2), L), [X, Y + 4 * k, X - 3 * k, Y - 6 * k, X + 3 * k, Y - 6 * k])
+                    } else if f >= 0.55 {
+                        let flap = sin(T * 14) * 4
+                        let wc = Col.mix(Col(0x40444c), Col(0xf6f6f2), L)
+                        c.curve(X, Y, X - 6 * k, Y - (4 + flap) * k, X - 12 * k, Y - flap * 1.5 * k, 2 * k, wc)
+                        c.curve(X, Y, X + 6 * k, Y - (4 + flap) * k, X + 12 * k, Y - flap * 1.5 * k, 2 * k, wc)
+                        c.ell(X + 2 * k, Y + 2 * k, 1.5 * k, 0.8 * k, Col(0xc8d8e0))
+                    }
+                    if f > 0.42 && f < 0.75 {
+                        let e = (f - 0.42) / 0.33
+                        let SX = sx(wx0), SY = sy(surf)
+                        c.ellStroke(SX, SY, (3 + e * 14) * k, (1 + e * 2) * k, 1.2, Col(0xf0faff, 0.8 * (1 - e)))
+                        for q in 0..<5 {
+                            let fq = Double(q) - 2
+                            c.circ(SX + fq * 3 * k * (1 + e), SY - sin(e * PI) * (7 + abs(fq) * 2) * k, 1 * k, Col(0xf0faff, 0.8 * (1 - e)))
+                        }
+                    }
+                }
+            }
+        }
         // mist lying on the water and the low ground at dawn
         let mist = exp(-pow((tod - 0.26) / 0.05, 2))
         if mist > 0.02 {
