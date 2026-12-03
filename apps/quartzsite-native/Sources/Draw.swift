@@ -9866,8 +9866,9 @@ final class Renderer {
     }
 
     private func card(_ id: Int, _ x: Double, _ y: Double, _ w: Double, _ h: Double, _ on: Bool) {
-        if on { c.RR(x - 1.5, y - 1.5, w + 3, h + 3, 6, GOLD) }
-        c.RR(x, y, w, h, 5, on ? Col(0x3a2c1e, 0.97) : Col(0x1c1410, 0.86))
+        if on { c.glow(x + w / 2, y + h / 2, max(w, h) * 0.7, GOLD.alpha(0.22), GOLD.alpha(0)); c.RR(x - 1.5, y - 1.5, w + 3, h + 3, 6, GOLD) }
+        c.RR(x, y, w, h, 5, on ? Col(0x3a2418, 0.94) : Col(0x1a1220, 0.72))
+        c.R(x + 4, y + 1, w - 8, 0.8, Col(0xffffff, on ? 0.18 : 0.08))
         g.hits.append(Hit(id: id, x: x, y: y, w: w, h: h))
     }
 
@@ -9875,7 +9876,17 @@ final class Renderer {
         // nothing from the scene behind should show through or be tappable
         g.texts.removeAll(keepingCapacity: true)
         g.hits.removeAll(keepingCapacity: true)
-        c.R(0, 0, W, H, Col(0x0c0a14, 0.84))
+        // dusk over the desert: the sky going from night to the last orange, a far range, saguaros and a fire glow
+        c.vfill(0, 0, W, H, [(0, Col(0x14122a)), (0.42, Col(0x3a2448)), (0.7, Col(0xa8483a)), (0.86, Col(0xe08a48)), (1, Col(0x3a2216))])
+        for q in 0..<40 { let d2 = Double(q) + 9900; let tw = 0.5 + 0.5 * sin(NOW * 1.5 + d2); c.circ(hashN(d2) * W, hashN(d2 + 1) * H * 0.4, 0.4 + hashN(d2 + 2) * 0.5, Col(0xffffff, 0.35 + 0.4 * tw)) }
+        c.poly(Col(0x3a2232), [0, H, 0, H - 34, W * 0.1, H - 46, W * 0.2, H - 38, W * 0.32, H - 58, W * 0.42, H - 44, W * 0.55, H - 50, W * 0.66, H - 36, W * 0.8, H - 52, W * 0.9, H - 40, W, H - 46, W, H])
+        c.R(0, H - 18, W, 18, Col(0x1e140e))
+        for q in 0..<5 {
+            let sx = W * (0.08 + Double(q) * 0.21) + hashN(Double(q) + 9950) * 30, h = 26 + hashN(Double(q) + 9960) * 18
+            c.RR(sx - 2.4, H - 18 - h, 4.8, h, 2.4, Col(0x120c0a)); c.RR(sx - 10, H - 18 - h * 0.62, 3.6, h * 0.3, 1.8, Col(0x120c0a)); c.R(sx - 10, H - 18 - h * 0.34, 9, 3, Col(0x120c0a))
+            if q % 2 == 0 { c.RR(sx + 6.4, H - 18 - h * 0.7, 3.6, h * 0.36, 1.8, Col(0x120c0a)); c.R(sx + 2, H - 18 - h * 0.4, 8, 3, Col(0x120c0a)) }
+        }
+        c.R(0, 0, W, H, Col(0x0c0a14, 0.28))
         let l = g.safeL + 14
         let uw = W - g.safeL - g.safeR - 28
 
@@ -9912,6 +9923,18 @@ final class Renderer {
         }
         let bw = 112.0
         let bx = l + uw - bw
+        // you, by the fire next to the rig you picked
+        let px0 = l + 148, px1 = bx - 10
+        if px1 - px0 > 120 {
+            let mx = (px0 + px1) / 2, gy0 = 166.0
+            c.ell(mx, gy0 + 1, (px1 - px0) / 2, 4, Col(0x2a1a10, 0.8))
+            let fx = mx + 26
+            c.glow(fx, gy0 - 6, 46, Col(0xffb050, 0.28 + 0.06 * sin(NOW * 9)), Col(0xffb050, 0))
+            rig(START_RIGS[g.pickRig], mx - 40, gy0, 0, 1, 0.62)
+            person(mx + 8, gy0, g.look, 1, 0, false)
+            fire(fx, gy0)
+        }
+        c.glow(bx + bw / 2, 153, 70, GOLD.alpha(0.18), GOLD.alpha(0))
         c.RR(bx, 140, bw, 26, 13, GOLD)
         g.text("Hit the road", bx + bw / 2, 153, 9, INK, bold: true)
         g.hits.append(Hit(id: 99, x: bx, y: 134, w: bw, h: 38))
