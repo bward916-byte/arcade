@@ -20,6 +20,7 @@ extension Game {
         drawBackSea(c, L)
         drawSeaLife(c, L)
         drawDolphins(c, L)
+        drawWhale(c, L)
         drawOffshore(c, L)
         drawLand(c, L)
         drawPier(c, L)
@@ -603,6 +604,59 @@ extension Game {
             c.circ(X + (fq - 1.5) * 4 * k, Y - (12 + fq) * k, 1.2 * k * tw, Col(0xffffff, tw))
         }
         c.alpha(1)
+    }
+
+    /// A humpback rising beside the boat: the back rolls up, a spout, then the flukes go down.
+    func drawWhale(_ c: Canvas, _ L: Double) {
+        if whaleT <= 0 || !vis(whaleX, 120) { return }
+        let k = camS
+        let f = 1 - whaleT / 5
+        let X = sx(whaleX), surf = sy(wave(whaleX))
+        let body = Col.mix(Col(0x10161e), Col(0x3a4a5a), L)
+        if f < 0.55 {
+            // the long back rising and rolling
+            let u = f / 0.55
+            let rise = sin(u * PI) * 14 * k
+            c.save()
+            c.translate(X + u * 30 * k, surf + 4 * k)
+            c.pathFill(body) { p in
+                p.move(to: CGPoint(x: -50 * k, y: 0))
+                p.addQuadCurve(to: CGPoint(x: 50 * k, y: 0), control: CGPoint(x: 0, y: -rise * 2))
+                p.closeSubpath()
+            }
+            c.poly(body, [10 * k, -rise * 0.85, 16 * k, -rise * 0.85 - 6 * k, 20 * k, -rise * 0.8])
+            c.restore()
+            // the spout
+            if u > 0.1 && u < 0.6 {
+                let e = (u - 0.1) / 0.5
+                for q in 0..<12 {
+                    let fq = Double(q)
+                    let a = -PI / 2 + (fq - 5.5) * 0.09
+                    let r = e * (30 + hashN(fq) * 14) * k
+                    c.circ(X - 26 * k + u * 30 * k + cos(a) * r, surf - 8 * k + sin(a) * r + e * e * 10 * k, (1.5 + e * 2.5) * k, Col(0xf0f6fa, 0.6 * (1 - e)))
+                }
+            }
+        } else {
+            // the flukes lifting clear and sliding under
+            let u = (f - 0.55) / 0.45
+            let up = sin(u * PI) * 26 * k
+            c.save()
+            c.translate(X + 40 * k, surf - up + 4 * k)
+            c.R(-2.5 * k, 0, 5 * k, up, body)
+            c.pathFill(body) { p in
+                p.move(to: CGPoint(x: 0, y: 0))
+                p.addQuadCurve(to: CGPoint(x: -18 * k, y: -6 * k), control: CGPoint(x: -8 * k, y: 2 * k))
+                p.addQuadCurve(to: CGPoint(x: 0, y: -2 * k), control: CGPoint(x: -8 * k, y: -6 * k))
+                p.addQuadCurve(to: CGPoint(x: 18 * k, y: -6 * k), control: CGPoint(x: 8 * k, y: -6 * k))
+                p.addQuadCurve(to: CGPoint(x: 0, y: 0), control: CGPoint(x: 8 * k, y: 2 * k))
+            }
+            c.restore()
+            for q in 0..<6 {
+                let fq = Double(q) - 2.5
+                c.circ(X + 40 * k + fq * 4 * k, surf - up - 2 * k + abs(fq) * 2 * k * u, 1 * k, Col(0xf0faff, 0.7 * (1 - u)))
+            }
+        }
+        c.ellStroke(X + 10 * k, surf + 2, (40 + f * 30) * k, (3 + f * 2) * k, 1.2, Col(0xf0faff, 0.4 * (1 - f)))
     }
 
     /// Every seventh night is a feast night: fireworks over the town (none while raiders are about).

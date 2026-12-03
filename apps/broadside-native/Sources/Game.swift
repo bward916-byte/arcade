@@ -113,6 +113,9 @@ final class Game {
     var slashT = 0.0
     var strike = false
     var diceT = 0.0
+    var whaleT = 0.0
+    var whaleX = 0.0
+    var whaleLuck = false
     var showLog = false
     var logBtn: (Double, Double, Double, Double) = (0, 0, 0, 0)
     var diceMe = 0
@@ -524,6 +527,7 @@ final class Game {
         }
         if slashT > 0 { slashT -= dt }
         if diceT > 0 { diceT -= dt }
+        if whaleT > 0 { whaleT -= dt }
         if chestT > 0 { chestT -= dt }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
@@ -629,6 +633,7 @@ final class Game {
                 if done.contains("rod") && chance(0.5) { v += 1 }
                 if done.contains("lantern") && light < 0.4 { v += 1 }
                 if strike { v += 1 }
+                if whaleLuck && fishDeep { v += 2; whaleLuck = false }
                 fishV = v
                 fishGold = chance(fishDeep ? 0.12 : 0.05)
                 fishBottle = !fishGold && mapX < 0 && day >= 2 && chance(fishDeep ? 0.08 : 0.04)
@@ -677,6 +682,12 @@ final class Game {
                 rowX = lerp(rowX, out, min(1, dt * 0.8))
                 if abs(rowX - out) < 15 { rowPhase = 2; rowN = 0; cast(true) }
             } else if rowPhase == 2 {
+                if whaleT <= 0 && !whaleLuck && chance(dt * 0.06) {
+                    whaleT = 5; whaleX = rowX - 90; whaleLuck = true
+                    say("A whale breaks the surface beside you! Fish scatter toward your line: next catch +2.")
+                    snd?.splash()
+                    zoomKick = 0.8
+                }
                 if !fishing {
                     if rowN >= 3 { rowPhase = 3 } else { cast(true) }
                 }
