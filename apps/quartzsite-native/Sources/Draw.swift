@@ -675,6 +675,12 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.22
             massif([hx - 460, GY + 1, hx - 360, GY - 38, hx - 280, GY - 30, hx - 200, GY - 54, hx - 120, GY - 44, hx - 60, GY - 70, hx - 40, GY - 82, hx - 20, GY - 70, hx + 60, GY - 48, hx + 180, GY - 56, hx + 300, GY - 34, hx + 460, GY + 1], Col(0x6a5048).shade(1 - dark * 0.6))
             for k in 0..<7 { let d2 = Double(k) + 7900; let tx = hx - 360 + hashN(d2) * 720; for r in 0..<4 { c.ell(tx + Double(r) * 3 - 4, GY - 8 - Double(r % 2) * 4, 5, 3.2, Col(0x9aa0a8, 0.85).shade(1 - dark * 0.6)) } }
+        case .havasu:
+            // Lake Havasu: blue water across the whole view, the Chemehuevi Mountains on the California side
+            let hx = W * 0.5 - cam * 0.15
+            massif([hx - 520, GY - 14, hx - 380, GY - 40, hx - 260, GY - 32, hx - 140, GY - 56, hx - 20, GY - 44, hx + 120, GY - 60, hx + 260, GY - 40, hx + 400, GY - 48, hx + 520, GY - 14], Col(0x8a6a70).shade(1 - dark * 0.6))
+            c.vfill(0, GY - 16, W, 12, [(0, Col(0x3a7aa8).shade(1 - dark * 0.6)), (1, Col(0x2a5a88).shade(1 - dark * 0.6))])
+            for k in 0..<10 { let d2 = Double(k) + 8100; c.R(hx - 400 + hashN(d2) * 800 + sin(NOW * 0.6 + d2) * 4, GY - 12 + hashN(d2 + 1) * 6, 8, 0.6, Col(0xd8e8f4, 0.5)) }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3626,6 +3632,32 @@ final class Renderer {
                 for q in 0..<3 { let tx = x - 46 + Double(q) * 12; c.R(tx, GY - 10, 1.6, 10, Col(0x5a4a3a).shade(sd)); c.ell(tx + 0.8, GY - 14, 6, 5, Col(0x5a7a3a).shade(sd)) }
                 label = true
                 top = 58
+            } else if sp.arg == 28 {
+                // the London Bridge: five granite arches over the channel, lamp posts along the top, a boat passing under
+                let sd = 1 - dark * 0.4
+                let st = Col(0xb8ac98).shade(sd)
+                c.vfill(x - 90, GY - 10, 180, 10, [(0, Col(0x3a7aa8).shade(sd)), (1, Col(0x2a5a88).shade(sd))])
+                c.R(x - 90, GY - 34, 180, 8, st)
+                c.R(x - 92, GY - 36, 184, 2.4, st.shade(1.08))
+                for q in 0..<5 {
+                    let ax = x - 72 + Double(q) * 36
+                    c.R(ax - 18, GY - 26, 6, 26, st.shade(0.92))
+                    c.arcFill(ax, GY - 8, 13, PI, PI * 2, Col(0x24465e).shade(sd))
+                }
+                c.R(x + 72, GY - 26, 6, 26, st.shade(0.92))
+                for q in 0..<9 { let lx = x - 84 + Double(q) * 21; c.R(lx, GY - 46, 0.9, 10, Col(0x2a2a28)); c.circ(lx + 0.45, GY - 47, 1.4, dark > 0.3 ? Col(0xfff2c0) : Col(0x4a4a46)); if dark > 0.3 { lights.append((lx, GY - 47, 12)) } }
+                let bx = x - 100 + (NOW * 14).truncatingRemainder(dividingBy: 200)
+                c.poly(Col(0xf4f0e8).shade(sd), [bx - 8, GY - 6, bx + 8, GY - 6, bx + 6, GY - 3, bx - 6, GY - 3]); c.R(bx - 3, GY - 9, 6, 3, Col(0x2a6a9a).shade(sd))
+                label = true
+                top = 52
+            } else if sp.arg == 29 {
+                // the channel walk: a palm-lined promenade with benches and a lamp
+                let sd = 1 - dark * 0.4
+                c.R(x - 60, GY - 3, 120, 3, Col(0xd8ccb4).shade(sd))
+                for q in 0..<3 { let px = x - 44 + Double(q) * 44; c.R(px - 1.2, GY - 34, 2.4, 31, Col(0x8a6a4a).shade(sd)); for r in 0..<6 { let a = Double(r) / 6 * PI * 2; c.seg(px, GY - 34, px + cos(a) * 11, GY - 34 + sin(a) * 4 + 3, 1.6, Col(0x4a7a3a).shade(sd)) } }
+                for q in 0..<2 { let bx = x - 24 + Double(q) * 44; c.R(bx, GY - 7, 12, 1.4, Col(0x6a4a2a).shade(sd)); c.R(bx, GY - 11, 12, 1, Col(0x6a4a2a).shade(sd)); c.R(bx + 1, GY - 6, 0.8, 6, Col(0x2a2a28)); c.R(bx + 10, GY - 6, 0.8, 6, Col(0x2a2a28)) }
+                label = true
+                top = 40
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7376,7 +7408,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
