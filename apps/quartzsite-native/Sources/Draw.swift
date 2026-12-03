@@ -404,7 +404,7 @@ final class Renderer {
                 if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 7050 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 7220 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2656,6 +2656,23 @@ final class Renderer {
                 c.R(x + 22, GY - 5, 4, 5, Col(0x8a8a88).shade(sd))
                 if dark > 0.3 { lights.append((x - 4, GY - 14, 28)) }
                 top = 30
+            case 14:
+                // Desert Gardens: the rock, gem and mineral show, white canopies over long tables of rough and slabs
+                let sd = 1 - dark * 0.45
+                c.R(x - 8, GY - 30, 1.6, 30, wood); c.R(x + 30, GY - 30, 1.6, 30, wood)
+                c.RR(x - 12, GY - 42, 48, 13, 1.5, Col(0x3a6a4a).shade(1 - dark * 0.3))
+                g.text("DESERT GARDENS", x + 12, GY - 37.4, 3, CREAM, bold: true)
+                g.text("ROCK GEM & MINERAL SHOW", x + 12, GY - 33, 1.6, Col(0xf2c14e), bold: true)
+                for q in 0..<3 {
+                    let tx = x - 60 + Double(q) * 36
+                    c.poly(Col(0xf4f0e8).shade(sd), [tx - 2, GY - 16, tx + 16, GY - 24, tx + 34, GY - 16])
+                    c.R(tx - 2, GY - 16, 36, 2, Col(0xe0dcd2).shade(sd))
+                    c.R(tx, GY - 14, 0.8, 14, Col(0x9a9a96)); c.R(tx + 31, GY - 14, 0.8, 14, Col(0x9a9a96))
+                    c.R(tx + 3, GY - 7, 26, 1.4, Col(0xd8d0c0).shade(sd)); c.R(tx + 5, GY - 6, 0.8, 6, Col(0x6a6a66)); c.R(tx + 26, GY - 6, 0.8, 6, Col(0x6a6a66))
+                    for r in 0..<6 { let rc = [Col(0x9a6ad8), Col(0xe8e4f0), Col(0x5aa0a0), Col(0xd8a04a), Col(0xa04a3a), Col(0x7a7a7a)][(r + q) % 6]; c.ell(tx + 6 + Double(r) * 3.8, GY - 8.2, 1.6, 1, rc.shade(sd)) }
+                }
+                if dark > 0.3 { lights.append((x - 24, GY - 14, 40)) }
+                top = 46
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
                 let sd = 1 - dark * 0.45
@@ -8410,7 +8427,7 @@ final class Renderer {
             n += 1
         }
         // the intersection with Central Blvd / US 95
-        let ix = 3760 - cam
+        let ix = 3930 - cam
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)

@@ -26,6 +26,7 @@ let TOWN_ANCHORS: [String: (Int, Double, Double)] = [
     "PATTIE'S RV PARK & PROPANE": (554, 1368, -239),
     "READER'S OASIS": (686, 1696, -361),
     "TYSON WELLS": (-1, 232, 166),
+    "DESERT GARDENS": (1491, -1343, 203),
     "FAMILY DOLLAR-ISH": (593, 1339, -358),
     "ECHATE": (595, 1222, -383),
     "McSNOWBIRD'S": (1476, -1221, 316),
