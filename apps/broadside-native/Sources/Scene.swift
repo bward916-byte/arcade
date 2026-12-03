@@ -21,6 +21,7 @@ extension Game {
         drawOffshore(c, L)
         drawLand(c, L)
         drawPier(c, L)
+        drawMeadow(c, L)
         drawScenery(c, L)
         drawBuildings(c, L)
         drawFolkAll(c, L)
@@ -385,6 +386,41 @@ extension Game {
         for i in 0..<5 {
             let fi = Double(i)
             c.ell(fx - 8 * camS + fi * 6 * camS, fy + 2 + sin(T * 2 + fi) * 1.5, 7 * camS, 1.8 * camS, Col(0xf0faff, 0.45 + 0.2 * sin(T * 2 + fi)))
+        }
+    }
+
+    // ---------- wildflowers and tall grass on the turf, swaying in the wind
+    func drawMeadow(_ c: Canvas, _ L: Double) {
+        let k = camS
+        let petals: [UInt32] = [0xf4e04a, 0xf6f2ea, 0xe86a8a, 0xb07ae0, 0xf2903a]
+        for i in 0..<160 {
+            let fi = Double(i)
+            let wx = 620 + hashN(fi + 400) * 2760
+            if wx > 880 && wx < 1720 { continue }   // the town streets stay clear
+            if !vis(wx, 10) { continue }
+            let gy = ground(wx)
+            let X = sx(wx), Y = sy(gy) + 1
+            let sway = sin(T * 1.6 + wx * 0.05) * 2.2 + sin(T * 0.5 + fi) * 1.2
+            let h = (5 + hashN(fi + 500) * 9) * k
+            if i % 3 == 0 {
+                // a flower on a thin stem
+                let tx = X + sway * k * 0.6, ty = Y - h
+                c.curve(X, Y, X + sway * k * 0.2, Y - h * 0.5, tx, ty, 0.7 * k, dn(0x0e1a0a, 0x3c6a2a, L))
+                let pc = Col(petals[i % 5])
+                let col = Col.mix(Col(0x1a1e2a), pc, L)
+                for q in 0..<5 {
+                    let a = Double(q) / 5 * 2 * PI
+                    c.circ(tx + cos(a) * 1.3 * k, ty + sin(a) * 1.3 * k, 1.1 * k, col)
+                }
+                c.circ(tx, ty, 0.8 * k, Col.mix(Col(0x1a1408), Col(0x8a5a12), L))
+            } else {
+                // a clump of tall grass
+                for b in 0..<4 {
+                    let fb = Double(b) - 1.5
+                    let hb = h * (0.8 + 0.25 * cos(fb))
+                    c.curve(X + fb * 1.4 * k, Y, X + fb * 2 * k + sway * k * 0.3, Y - hb * 0.6, X + fb * 3 * k + sway * k, Y - hb, 0.8 * k, dn(0x0c160a, b % 2 == 0 ? 0x5a8a3a : 0x7aa04a, L))
+                }
+            }
         }
     }
 
