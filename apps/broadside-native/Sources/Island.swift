@@ -726,6 +726,21 @@ extension Game {
                     bx += 5
                 }
             }
+            // sun washing the lit side, and patchy plaster where it has worn
+            c.linear(-hw, -h, w, h - 2, -hw, 0, hw, 0, [(0, Col(0xfff0d0, 0.16 * self.light)), (0.5, Col(0xfff0d0, 0)), (1, Col(0x000000, 0.08))])
+            if st.wall == "plaster" {
+                for q in 0..<5 {
+                    let fq = Double(q)
+                    let bx = -hw + 6 + hashN(wx + fq * 3) * (w - 12)
+                    let by = -6 - hashN(wx + fq * 5) * (h - 14)
+                    c.ell(bx, by, 4 + hashN(fq + wx) * 5, 2 + hashN(fq * 2 + wx) * 2, self.lc(0xb8a888).alpha(0.35))
+                    if q < 2 {
+                        // bare stone showing through
+                        c.R(bx - 2.5, by - 1, 2.6, 1.6, self.lc(0x8a8478).alpha(0.6))
+                        c.R(bx + 0.6, by + 0.8, 2.6, 1.6, self.lc(0x8a8478).alpha(0.6))
+                    }
+                }
+            }
             // weather stains rising from the ground, corner stones, the shadow under the eaves
             c.vfill(-hw, -9, w, 7, [(0, Col(0x2a2418, 0)), (1, Col(0x2a2418, 0.22))])
             if st.wall != "wood" {
@@ -821,7 +836,21 @@ extension Game {
                 c.R(dx - 4, dy - 0.4, 8, 0.8, self.lc(0x4a3220))
                 c.R(dx - 6, dy + 6, 12, 1.5, self.lc(0x8a8478))
                 c.R(dx - 5, dy + 7.5, 10, 2.5, Col(0x000000, 0.14))
-                if lit { c.glow(dx, dy, 18, Col(0xffc86e, 0.34), Col(0xffc86e, 0)) }
+                if lit {
+                    // curtains drawn half across, and the glow
+                    c.poly(Col(0xb04a30, 0.55), [dx - 4, dy - 5, dx - 1.5, dy - 5, dx - 3, dy + 5, dx - 4, dy + 5])
+                    c.poly(Col(0xb04a30, 0.55), [dx + 4, dy - 5, dx + 1.5, dy - 5, dx + 3, dy + 5, dx + 4, dy + 5])
+                    c.glow(dx, dy, 18, Col(0xffc86e, 0.34), Col(0xffc86e, 0))
+                } else if dy < -15 {
+                    // a window box of flowers on the upper sills
+                    c.R(dx - 5.5, dy + 7.5, 11, 3, self.lc(0x6a4424))
+                    let blooms: [UInt32] = [0xe84a4a, 0xf4e04a, 0xe86aa8]
+                    for q in 0..<5 {
+                        let fq = Double(q)
+                        c.circ(dx - 4 + fq * 2, dy + 6.8 - (q % 2 == 0 ? 0.8 : 0), 1.3, self.lc(0x3c7a2c))
+                        c.circ(dx - 4 + fq * 2, dy + 6.0 - (q % 2 == 0 ? 0.8 : 0), 0.9, self.lc(blooms[(q + Int(dx)) % 3 < 0 ? 0 : (q + Int(abs(dx))) % 3]))
+                    }
+                }
             }
         }
     }
