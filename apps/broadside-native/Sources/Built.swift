@@ -1218,6 +1218,16 @@ extension Game {
             c.text(st, x2 + 21, 47.5, 12, CREAM, -1, FONTB)
         }
 
+        // a badge while the trader is in: fish fetch double
+        if traderIn {
+            let t = "FISH ×2"
+            let tw = textW(t, 12, FONTB) + 30
+            let bx = right - tw, by = 58.0
+            c.RR(bx, by, tw, 22, 11, Col(0x3a2a08, 0.7))
+            c.RRStroke(bx, by, tw, 22, 11, 1, GOLD.alpha(0.5 + 0.3 * sin(T * 3)))
+            c.save(); c.translate(bx + 13, by + 11); c.scale(0.62, 0.62); drawIcon(c, "fish"); c.restore()
+            c.text(t, bx + 24, by + 15.5, 12, GOLD, -1, FONTB)
+        }
         if bannerT > 0 {
             let a = min(1.0, bannerT)
             c.textS(banner, W / 2, H * 0.3, 26, GOLD.alpha(a), 0, FONTB)
