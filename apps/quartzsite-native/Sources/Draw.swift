@@ -690,6 +690,12 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.2
             massif([hx - 480, GY - 6, hx - 380, GY - 60, hx - 300, GY - 52, hx - 220, GY - 78, hx - 120, GY - 62, hx, GY - 70, hx + 120, GY - 56, hx + 220, GY - 82, hx + 340, GY - 58, hx + 480, GY - 6], Col(0x6a4a40).shade(1 - dark * 0.6))
             c.vfill(0, GY - 8, W, 8, [(0, Col(0x2a7a98).shade(1 - dark * 0.6)), (1, Col(0x1e5a78).shade(1 - dark * 0.6))])
+        case .algodones:
+            // flat river country at the border: date palms, the levee, and the low line of the Cargo Muchacho range far off
+            let hx = W * 0.5 - cam * 0.15
+            massif([hx - 520, GY - 6, hx - 380, GY - 22, hx - 240, GY - 18, hx - 100, GY - 30, hx + 60, GY - 22, hx + 220, GY - 34, hx + 380, GY - 20, hx + 520, GY - 6], Col(0x9a8a8a).shade(1 - dark * 0.6))
+            let px = W * 0.5 - cam * 0.45
+            for k in 0..<12 { let d2 = Double(k) + 8300; let tx = px - 500 + d2.truncatingRemainder(dividingBy: 12) * 90 + hashN(d2) * 30; c.R(tx - 1.4, GY - 30, 2.8, 30, Col(0x7a5a3a).shade(1 - dark * 0.6)); for r in 0..<7 { let a = Double(r) / 7 * PI * 2; c.seg(tx, GY - 30, tx + cos(a) * 10, GY - 30 + sin(a) * 4 + 3, 1.6, Col(0x5a7a3a).shade(1 - dark * 0.6)) } }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -2693,6 +2699,20 @@ final class Renderer {
                 }
                 if dark > 0.3 { lights.append((x - 24, GY - 14, 40)) }
                 top = 46
+            case 15:
+                // Dentist Row in Los Algodones: a block of painted storefronts, every one a dental office or a pharmacy
+                let sd = 1 - dark * 0.45
+                let fronts = [Col(0xe8a050), Col(0x5ab0c8), Col(0xe86a7a), Col(0xf2d06a), Col(0x8ac86a)]
+                let names = ["DENTAL", "FARMACIA", "DENTISTA", "DENTAL", "OPTICA"]
+                for q in 0..<5 {
+                    let fx = x - 90 + Double(q) * 36
+                    facade(fx, GY - 22, 34, 22, fronts[q])
+                    c.R(fx + 2, GY - 21, 30, 6, Col(0xf4f0e8).shade(sd))
+                    g.text(names[q], fx + 17, GY - 17.4, 2.4, Col(0x2a4a7a), bold: true)
+                    doorway(fx + 12, GY - 12, 9, 12, Col(0x4a3424)); pane(fx + 3, GY - 11, 7, 6)
+                }
+                c.R(x - 8, GY - 8, 1, 8, Col(0x5a5a56)); c.RR(x - 14, GY - 16, 12, 8, 1, Col(0xf4f0e8)); g.text("CLEANING", x - 8, GY - 12.6, 1.4, Col(0xc83a2a), bold: true)
+                top = 26
             case 8:
                 // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
                 let sd = 1 - dark * 0.45
@@ -3706,6 +3726,16 @@ final class Renderer {
                 if dark > 0.3 { for q in 0..<5 { lights.append((x - 60 + Double(q) * 30, GY - 46, 14)) } }
                 label = true
                 top = 68
+            } else if sp.arg == 33 {
+                // the Andrade crossing: the border fence, the walk-through gate, and the big gravel parking lot full of RV toads
+                let sd = 1 - dark * 0.4
+                for q in 0..<24 { c.R(x - 60 + Double(q) * 5, GY - 30, 1.6, 30, Col(0x6a5a4a).shade(sd)) }
+                c.R(x - 8, GY - 22, 16, 22, Col(0xc8c0b0).shade(sd)); c.R(x - 5, GY - 18, 10, 18, Col(0x3a3a38).shade(sd))
+                c.RR(x - 22, GY - 40, 44, 8, 1, Col(0x2a4a7a).shade(1 - dark * 0.3))
+                g.text("ANDRADE  ·  PORT OF ENTRY", x, GY - 35.4, 2.2, CREAM, bold: true)
+                for q in 0..<5 { let cx = x + 40 + Double(q) * 18; c.RR(cx, GY - 7, 14, 5, 1.5, carTint(Double(q) + 8400).shade(sd)); c.circ(cx + 3, GY - 2, 1.6, Col(0x1e1e1e)); c.circ(cx + 11, GY - 2, 1.6, Col(0x1e1e1e)) }
+                label = false
+                top = 44
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7456,7 +7486,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
