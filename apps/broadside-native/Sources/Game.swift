@@ -114,6 +114,9 @@ final class Game {
     var strike = false
     var diceT = 0.0
     var whaleT = 0.0
+    /// Now and then a castaway washes up on the beach and will sign on for nothing.
+    var castawayMet = -1
+    var castawayHere: Bool { return day % 6 == 3 && castawayMet != day && boat >= 2 && mates < 10 && light > 0.35 }
     var adviceX: Double? = nil
     // coins flying up to the purse: world spot and how far along
     var flies: [(Double, Double, Double)] = []
@@ -827,6 +830,7 @@ final class Game {
         if rowPhase > 0 { return [] }
         var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
         if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
+        if castawayHere && abs(px - 150) < 28 { list.append(Spot(id: "castaway", x: 150, near: 28)) }
         if raiding && !raidDone && raidT >= RAID_LAND && px < 20 { return [Spot(id: "fight", x: px - 1, near: 999)] }
         return list
     }
@@ -941,6 +945,15 @@ final class Game {
             } else {
                 say("Nothing to sell. The merchant shoos you off.")
             }
+        case "castaway":
+            castawayMet = day
+            let n = mates + 1
+            done.insert("mate" + String(n))
+            say("You give the castaway water and bread. \"Name's Gull Annie. I'll sail with whoever saved me.\" " + String(n) + " hands.")
+            setBanner("A CASTAWAY JOINS YOU")
+            celebrate = 1
+            snd?.good()
+            save()
         case "fight":
             raidHits += 1
             slashT = 0.22
@@ -1004,7 +1017,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "marks": Array(marks), "caught": caught, "raidsWon": raidsWon, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "castawayMet": castawayMet, "marks": Array(marks), "caught": caught, "raidsWon": raidsWon, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -1022,6 +1035,7 @@ final class Game {
         mapX = d["mapX"] as? Double ?? -1
         digs = d["digs"] as? Int ?? 0
         orderDone = d["orderDone"] as? Int ?? -1
+        castawayMet = d["castawayMet"] as? Int ?? -1
         marks = Set(d["marks"] as? [String] ?? [])
         caught = d["caught"] as? Int ?? 0
         raidsWon = d["raidsWon"] as? Int ?? 0
@@ -1076,6 +1090,7 @@ final class Game {
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
         case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -310; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
+        case "castaway": done.insert("boat1"); done.insert("boat2"); day = 9; px = 120; tod = 0.42
         case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33

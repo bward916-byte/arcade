@@ -481,6 +481,18 @@ extension Game {
                 c.seg(gx, gy - 4 * k * g, gx, gy + 4 * k * g, 1, Col(0xffffff, g))
             }
         }
+        // a castaway slumped against driftwood, waving weakly
+        if castawayHere && vis(150, 30) {
+            let X = sx(150), Y = sy(groundLand(150))
+            c.R(X - 16 * k, Y - 3 * k, 26 * k, 3 * k, lc(0x8a7458))
+            c.ell(X - 2 * k, Y - 1 * k, 7 * k, 2.2 * k, lc(0x6a5a48))
+            c.R(X - 4 * k, Y - 13 * k, 7 * k, 10 * k, lc(0xd8ccb0))
+            c.circ(X - 0.5 * k, Y - 16 * k, 3 * k, lc(0xc89068))
+            c.R(X - 3.5 * k, Y - 19.5 * k, 6.5 * k, 2 * k, lc(0x6a4a2a))
+            let wv = sin(T * 3) * 0.5
+            c.seg(X + 2 * k, Y - 11 * k, X + (6 + wv * 3) * k, Y - (19 - wv * 2) * k, 1.6 * k, lc(0xc89068))
+            if L > 0.3 { c.circ(X + (6 + wv * 3) * k, Y - (21 - wv * 2) * k, 1.2 * k, Col(0xffffff, 0.4 + 0.3 * sin(T * 6))) }
+        }
         // the X from the treasure map, scratched in the sand, with a shimmer to find it by
         if mapX > 0 && vis(mapX, 20) {
             let X = sx(mapX), Y = sy(groundLand(mapX)) + 1.5 * k
@@ -1075,6 +1087,7 @@ extension Game {
         case "tavern": return ("Dice", coins >= 5 ? "Five coins a throw against the old salts" : "Hear a tale from the old salts")
         case "look": return ("Lookout", "See what's coming: raiders, traders")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
+        case "castaway": return ("Castaway", "Give water and bread: a free hand for your crew")
         case "fight": return ("Fight!", "Tap fast: every 4 blows is +1 defence (up to +3)")
         case "wright": return ("Set sail", mates < shipCrew ? "Needs " + String(shipCrew) + " hands; you have " + String(mates) : "Your crew is aboard")
         case "dog": return ("Feed the dog", "One fish and he follows you")
@@ -1539,6 +1552,7 @@ extension Game {
         adviceX = nil
         if raiding { return "" }
         if mapX > 0 { return "Dig at the red X on the beach" }
+        if castawayHere { adviceX = 150; return "Someone washed up on the beach: help them" }
         // coins piling up somewhere you have not been for a while
         let names: [String: String] = ["hut": "fisher's hut", "mill": "sawmill", "farm": "farm", "smithy": "smithy", "dock2": "east dock"]
         var bestId = "", bestG = 0
