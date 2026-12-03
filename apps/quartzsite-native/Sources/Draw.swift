@@ -643,6 +643,16 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.25
             massif([hx - 420, GY + 1, hx - 360, GY - 44, hx - 300, GY - 30, hx - 230, GY - 70, hx - 160, GY - 52, hx - 80, GY - 78, hx, GY - 48, hx + 90, GY - 66, hx + 170, GY - 40, hx + 260, GY - 58, hx + 360, GY - 28, hx + 440, GY + 1], Col(0x5a4238).shade(1 - dark * 0.6))
             massif([hx - 300, GY + 1, hx - 200, GY - 22, hx - 60, GY - 30, hx + 80, GY - 18, hx + 260, GY - 26, hx + 380, GY + 1], Col(0x7a5a46).shade(1 - dark * 0.6))
+        case .castledome:
+            // the Castle Dome Mountains, and the dome itself standing up above the range
+            let hx = W * 0.5 - cam * 0.2
+            massif([hx - 460, GY + 1, hx - 380, GY - 40, hx - 300, GY - 34, hx - 220, GY - 58, hx - 140, GY - 50, hx - 90, GY - 64, hx - 60, GY - 98, hx - 30, GY - 102, hx, GY - 96, hx + 20, GY - 64, hx + 120, GY - 54, hx + 220, GY - 70, hx + 320, GY - 40, hx + 460, GY + 1], Col(0x8a6a58).shade(1 - dark * 0.6))
+        case .hauser:
+            // the Black Hills: dark volcanic tops over pale slopes of old ash, pocked with diggings
+            let hx = W * 0.5 - cam * 0.22
+            massif([hx - 420, GY + 1, hx - 330, GY - 30, hx - 250, GY - 46, hx - 150, GY - 40, hx - 60, GY - 56, hx + 40, GY - 44, hx + 140, GY - 52, hx + 260, GY - 34, hx + 420, GY + 1], Col(0x3e3634).shade(1 - dark * 0.6))
+            massif([hx - 380, GY + 1, hx - 260, GY - 22, hx - 120, GY - 26, hx + 20, GY - 20, hx + 180, GY - 24, hx + 380, GY + 1], Col(0xcab89a).shade(1 - dark * 0.6))
+            for k in 0..<16 { let d2 = Double(k) + 7300; c.ell(hx - 300 + hashN(d2) * 600, GY - 4 - hashN(d2 + 1) * 16, 2.4, 0.9, Col(0x8a7a62, 0.8)) }
         case .ltva, .tysonwash:
             let gap = 40.0
             var n = floor((cam * par - 70) / gap)
@@ -3294,6 +3304,53 @@ final class Renderer {
                 g.text("LOOK · DON'T TOUCH", x + 71, GY - 16, 1.9, Col(0x3a2a1e), bold: true)
                 label = true
                 top = 44
+            } else if sp.arg == 11 {
+                // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
+                let sd = 1 - dark * 0.4
+                let boards: [Col] = [Col(0x8a6a4a), Col(0x7a5a3c), Col(0x9a7a56), Col(0x6a4e36)]
+                let names = ["SALOON", "ASSAY OFFICE", "GENERAL STORE", "HOTEL"]
+                for k in 0..<4 {
+                    let bx = x - 96 + Double(k) * 48, bh = 28 + Double(k % 2) * 8
+                    c.R(bx, GY - bh, 42, bh, boards[k].shade(sd))
+                    var rx = bx + 3
+                    while rx < bx + 42 { c.R(rx, GY - bh, 0.4, bh, boards[k].shade(sd * 0.8)); rx += 3.4 }
+                    c.R(bx - 1, GY - bh - 6, 44, 7, boards[k].shade(sd * 0.9))
+                    g.text(names[k], bx + 21, GY - bh - 2.5, 2.6, Col(0xe8dcc4), bold: true)
+                    c.R(bx + 16, GY - 16, 10, 16, Col(0x1c1410)); c.R(bx + 4, GY - 20, 8, 8, Col(0x2a2018)); c.R(bx + 30, GY - 20, 8, 8, Col(0x2a2018))
+                }
+                c.R(x - 98, GY - 2, 196, 2, Col(0x6a4e36).shade(sd))
+                label = true
+                top = 48
+            } else if sp.arg == 12 {
+                // the barbershop: a small board shack, every inch inside signed in marker
+                let sd = 1 - dark * 0.4
+                c.R(x - 22, GY - 26, 44, 26, Col(0x8a6a4a).shade(sd))
+                c.R(x - 18, GY - 22, 36, 20, Col(0xe8dcc4).shade(sd))
+                for q in 0..<40 { let d2 = Double(q) + 7400; c.seg(x - 17 + hashN(d2) * 32, GY - 21 + hashN(d2 + 1) * 18, x - 13 + hashN(d2) * 32, GY - 20.4 + hashN(d2 + 1) * 18, 0.35, [Col(0x2a3a7a), Col(0x1c1410), Col(0xb5281e)][q % 3]) }
+                c.RR(x - 6, GY - 14, 12, 8, 1, Col(0x8a2a24).shade(sd)); c.R(x - 1, GY - 6, 2, 6, Col(0x8a8a88))
+                c.R(x + 24, GY - 22, 2.4, 18, Col(0xf4f4f0)); for q in 0..<4 { c.seg(x + 24, GY - 20 + Double(q) * 4.4, x + 26.4, GY - 17.6 + Double(q) * 4.4, 1, Col(0xb5281e)) }
+                g.text("BARBER", x, GY - 29, 3, Col(0x3a2a1e), bold: true)
+                label = true
+                top = 36
+            } else if sp.arg == 13 {
+                // the Hull Mine: a timbered portal, the little mine train, and rocks glowing under the ultraviolet inside
+                let sd = 1 - dark * 0.4
+                c.poly(Col(0x7a5a4a).shade(sd), [x - 60, GY + 1, x - 40, GY - 36, x, GY - 48, x + 40, GY - 36, x + 60, GY + 1])
+                c.arch(x - 11, GY - 26, 22, 26, Col(0x0c0614))
+                for q in 0..<9 { let d2 = Double(q) + 7500; c.circ(x - 7 + hashN(d2) * 14, GY - 4 - hashN(d2 + 1) * 18, 1.2 + hashN(d2 + 2), [Col(0x6aff6a), Col(0xff4a6a), Col(0xffa04a)][q % 3].alpha(0.6 + 0.4 * sin(NOW * 2 + Double(q)))) }
+                c.R(x - 13, GY - 28, 26, 3, Col(0x6a4a2e).shade(sd)); c.R(x - 13, GY - 26, 2.4, 26, Col(0x6a4a2e).shade(sd)); c.R(x + 10.6, GY - 26, 2.4, 26, Col(0x6a4a2e).shade(sd))
+                c.R(x + 14, GY - 1.2, 50, 0.8, Col(0x5a5a5e))
+                for q in 0..<3 { let tx = x + 20 + Double(q) * 14; c.RR(tx, GY - 8, 11, 6, 1, [Col(0xc8a818), Col(0x2e5a8a), Col(0x8a2a24)][q].shade(sd)); c.circ(tx + 2.4, GY - 1.6, 1.4, Col(0x1c1a1a)); c.circ(tx + 8.6, GY - 1.6, 1.4, Col(0x1c1a1a)) }
+                label = true
+                top = 52
+            } else if sp.arg == 14 {
+                // the rockhounds' sign pointing the way to the beds
+                c.R(x - 0.8, GY - 22, 1.6, 22, wood); c.R(x + 20, GY - 22, 1.6, 22, wood)
+                c.RR(x - 6, GY - 32, 34, 12, 1, Col(0x5a3e2a).shade(1 - dark * 0.4))
+                g.text("HAUSER GEODE BEDS", x + 11, GY - 28.4, 2.4, CREAM, bold: true)
+                g.text("BLM · CFMS", x + 11, GY - 24.4, 1.9, Col(0xf2c14e), bold: true)
+                label = false
+                top = 38
             } else if sp.arg == 9 {
                 // grinding holes worn into a low shelf of bedrock
                 let sd = 1 - dark * 0.4

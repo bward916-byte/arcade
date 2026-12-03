@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser }
 
 struct RigDef {
     let name: String
@@ -261,6 +261,17 @@ let AREAS: [AreaDef] = [
         Spot(kind: .landmark, x: 1020, name: "ARRASTRE", arg: 8),
         Spot(kind: .landmark, x: 1420, name: "PETROGLYPHS", arg: 7),
         Spot(kind: .landmark, x: 1800, name: "THE DRIPPING SPRING", arg: 10)
+    ]),
+    AreaDef(name: "Castle Dome", sub: "Ghost town museum below the Castle Dome Mountains, 70 miles south · open 10 to 5", w: 2300, arrive: 200, lat: 33.0459, lon: -114.178, spots: [
+        Spot(kind: .landmark, x: 640, name: "CASTLE DOME CITY", arg: 11),
+        Spot(kind: .landmark, x: 1180, name: "THE BARBERSHOP", arg: 12),
+        Spot(kind: .landmark, x: 1760, name: "HULL MINE", arg: 13)
+    ]),
+    AreaDef(name: "Hauser Geode Beds", sub: "Black Hills, south of Blythe off Wiley Well Road · BLM, geode collecting allowed", w: 2200, arrive: 200, lat: 33.3761, lon: -114.9897, spots: [
+        Spot(kind: .camp, x: 520, name: "PRIMITIVE CAMP"),
+        Spot(kind: .rockhound, x: 1040, name: "THE GEODE BEDS"),
+        Spot(kind: .rockhound, x: 1500, name: "POTATO PATCH"),
+        Spot(kind: .landmark, x: 1880, name: "THE CFMS SIGN", arg: 14)
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -397,7 +408,7 @@ let PRAISE: [String: String] = [
     "READER'S OASIS": "Reader's Oasis: an eclectic secondhand bookstore, stacked to the rafters. Treasure.",
     "RICE RANCH RV PARK": "Rice Ranch RV Park: a long-time favorite with a brand-new pool."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -579,7 +590,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : area.rawValue); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : area.rawValue))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1263,7 +1274,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -1973,6 +1984,8 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
+        if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
         if key == "glyphs" { place(.tysonwash, 1600); dayT = 0.3; clockFreeze = true }
         if key == "drip" { place(.dripping, 1500); dayT = 0.3; clockFreeze = true }
         if key == "quick" { place(.dome, 1600); dayT = 0.3; clockFreeze = true; quickCut("shot", "Dome Rock", AREAS[Area.dome.rawValue].sub); quickT = 1.3 }
@@ -2346,7 +2359,8 @@ final class Game {
         case .rockhound:
             return rocks < packCap && health > 10 ? Offer(label: "Look for quartz (\(left(i)) left today)", cost: 0, earn: 0, dur: 2.2) : nil
         case .landmark:
-            return seen.contains(sp.arg) ? nil : Offer(label: LANDMARKS[sp.arg], cost: 0, earn: 0, dur: 1.5)
+            if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
+            return seen.contains(sp.arg) ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
         case .river:
             return health < 96 ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
         case .watch:
@@ -2469,7 +2483,7 @@ final class Game {
         case .mine: return "Too worn out. Rest first"
         case .detect: return "You need a metal detector from Prospectors Panorama"
         case .rockhound: return rocks >= packCap ? "Pack is full" : "Too worn out. Rest first"
-        case .landmark: return "You've been here today"
+        case .landmark: return sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) ? "Open 10 to 5, every day through the winter" : "You've been here today"
         case .river: return "The river's nice today"
         case .watch: return sp.arg == 16 && !fieldNotes.contains(16) ? "Big cat tracks in the mud. Come back toward dusk" : "In your field notes. Sit and watch as long as you like"
         case .village: return seen.contains(39) ? "They wave as you pass. Come back tomorrow" : "Bring a stone to trade for a pot"
@@ -2800,6 +2814,14 @@ final class Game {
                 if Double.random(in: 0..<1) < 0.3 { rockVals.append(Int(rnd(30, 80))); float("+1 quartz crystal, after a lot of digging", x, GOLD) } else { float("Hours of digging. Just broken shards", x, CREAM) }
                 hint("kofa", "Crystal Hill is in the Kofa refuge: hand collecting only, and only a small amount each year. Leave the hill for the next person.")
             }
+            else if area == .hauser {
+                // geodes weathering out of the old ash beds: dig, then crack them open
+                if Double.random(in: 0..<1) < 0.45 {
+                    let v = Int(rnd(25, 90)); rockVals.append(v)
+                    let inside = ["sparkling white calcite", "a lining of blue-gray chalcedony", "little amethyst points", "black calcite crystals"][Int.random(in: 0..<4)]
+                    float("A geode! Cracked open: " + inside, x, GOLD)
+                } else { float("Dug a good hole. Just ash and rock", x, CREAM) }
+            }
             else if area == .dome {
                 // mine tailings: broken vein rock dumped out of the workings
                 if Double.random(in: 0..<1) < 0.35 { rockVals.append(Int(rnd(16, 40))); float("A chunk of vein quartz from the old dump", x, CREAM) } else { float("Just country rock", x, CREAM) }
@@ -2811,7 +2833,11 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds"][sp.arg], 20)
+            if sp.arg == 11 { hint("castledome", "Castle Dome City: more than 50 restored and rebuilt buildings, seven of them original to the old mining town. Castle Dome was Arizona's longest-running mining district.") }
+            if sp.arg == 12 { hint("barber", "Military folks and veterans have signed every surface in the old barbershop.") }
+            if sp.arg == 13 { hint("hull", "Down in the Hull Mine the walls light up under ultraviolet: fluorescent minerals in green, red and orange.") }
+            if sp.arg == 14 { hint("hauser", "The sign went up in 2000, put there by the California Federation of Mineralogical Societies. The geodes weather out of old volcanic ash: dig, then crack them open at camp.") }
             if sp.arg == 6 || sp.arg == 7 { hint("glyphs", "Petroglyphs are pecked into the dark desert varnish on the rock. Look and take pictures, but never touch or chalk them: the oils in your skin wear them away.") }
             if sp.arg == 9 { hint("grind", "Grinding holes: round hollows worn into the bedrock by people grinding seeds and mesquite beans, one stone on another, for generations.") }
             if sp.arg == 8 { hint("arrastre", "An arrastre: a circle of flat stones where a mule dragged a heavy stone round and round to crush gold ore.") }
