@@ -97,10 +97,19 @@ jobs:
           shot forest 34.55,-112.47 11 "fs_routes,fs_rec,fs_wild"
           shot terrain 33.664,-114.230 12 "hillshade,contours,water,names"
           shot oldtopo 33.664,-114.230 12 "oldtopo"
-          shot dem 33.70,-114.10 12 "dem"
-          # If the app closed itself, keep the start of its crash report for the build log.
-          f=$(ls -t ~/Library/Logs/DiagnosticReports/TrailApp*.ips 2>/dev/null | head -1)
-          if [ -n "$f" ]; then { echo "---- crash report $f"; head -c 6000 "$f"; } > "$RUNNER_TEMP/crash.txt"; fi
+          # The terrain shot runs with the app's error output saved, to see why the app closes.
+          xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
+          xcrun simctl location "$UDID" set 33.70,-114.10 || true
+          xcrun simctl launch --stderr="$RUNNER_TEMP/dem-stderr.txt" --stdout="$RUNNER_TEMP/dem-stdout.txt" "$UDID" com.brianward.trailapp -startzoom 12 -overlays dem
+          sleep 32
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/dem.png"
+          {
+            echo "---- terrain run: app still running?"; xcrun simctl spawn "$UDID" launchctl list | grep -i trailapp || echo "no"
+            echo "---- terrain run stderr"; tail -c 4000 "$RUNNER_TEMP/dem-stderr.txt" 2>/dev/null
+            echo "---- terrain run log"; xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "TrailApp" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "exception")' 2>/dev/null | tail -n 40
+            f=$(ls -t ~/Library/Logs/DiagnosticReports/*TrailApp*.ips 2>/dev/null | head -1)
+            if [ -n "$f" ]; then echo "---- crash report $f"; head -c 5000 "$f"; fi
+          } > "$RUNNER_TEMP/crash.txt" 2>&1
           # Some downloaded layers from the private store, photographed with the live layers off.
           for n in blm_roads_public blm_roads_limited blm_trails_motor blm_camping blm_ohv_areas blm_trailheads wilderness; do
             curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/$n.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/$n.pmtiles" || true
