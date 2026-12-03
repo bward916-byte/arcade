@@ -382,13 +382,37 @@ extension Game {
             }
             p.closeSubpath()
         }
+        // light down one side of the trunk, shade down the other
+        c.pathStroke(Col(0xffe8b8, 0.16 * L + 0.03), 2.2) { p in
+            for q in 0...steps {
+                let f = Double(q) / Double(steps)
+                let tw = 6.6 - 3.4 * f + (f < 0.12 ? (0.12 - f) * 22 : 0)
+                let pt = CGPoint(x: lean * f * f * 30 - tw * 0.45, y: -f * h)
+                if q == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+        }
+        c.pathStroke(Col(0x000000, 0.22), 2.4) { p in
+            for q in 0...steps {
+                let f = Double(q) / Double(steps)
+                let tw = 6.6 - 3.4 * f + (f < 0.12 ? (0.12 - f) * 22 : 0)
+                let pt = CGPoint(x: lean * f * f * 30 + tw * 0.65, y: -f * h)
+                if q == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+        }
         for q in 1..<30 {
             let f = Double(q) / 30
             let tw = 6.6 - 3.4 * f
             let x = lean * f * f * 30
             c.curve(x - tw, -f * h, x, -f * h + 1.6, x + tw, -f * h - 0.4, 0.8, Col(0x140c06, 0.4))
+            if q % 2 == 0 { c.curve(x - tw, -f * h - 1.2, x, -f * h + 0.4, x + tw * 0.2, -f * h - 1.4, 0.6, Col(0xffe8c0, 0.12 * L)) }
         }
         let tx0 = lean * 30, ty0 = -h
+        // a skirt of dead fronds hanging under the crown
+        for d in 0..<5 {
+            let fd = Double(d) - 2
+            let sway = sin(T * 0.9 + wx + fd) * 1.2
+            c.curve(tx0 + fd * 2, ty0 + 2, tx0 + fd * 5 + sway, ty0 + 10, tx0 + fd * 4.2 + sway * 1.5, ty0 + 17 + abs(fd) * -1.5, 2.2, dn(0x1a120a, d % 2 == 0 ? 0x8a6a3a : 0x6e5230, L))
+        }
         // fronds: a curved spine with drooping leaflets
         for a in 0..<11 {
             let fa = Double(a)
@@ -402,7 +426,7 @@ extension Game {
                 let u = Double(q) / 10
                 pts.append((tx0 + cos(an) * len * u, ty0 + sin(an) * len * u + droop * u * u))
             }
-            c.pathStroke(leaf, 1.25) { p in
+            c.pathStroke(leaf, back ? 1.4 : 1.8) { p in
                 for q in 1...10 {
                     let u = Double(q) / 10
                     let a0 = pts[q - 1], a1 = pts[q]
@@ -422,9 +446,25 @@ extension Game {
                 p.move(to: CGPoint(x: pts[0].0, y: pts[0].1))
                 for q in 1...10 { p.addLine(to: CGPoint(x: pts[q].0, y: pts[q].1)) }
             }
+            // sun catching the upper leaflets of the front fronds
+            if !back && L > 0.3 {
+                c.pathStroke(Col(0xe8f8a0, 0.22 * L), 0.9) { p in
+                    for q in stride(from: 2, through: 9, by: 1) {
+                        let a0 = pts[q - 1], a1 = pts[q]
+                        let dx = a1.0 - a0.0, dy = a1.1 - a0.1
+                        let d = max(0.001, (dx * dx + dy * dy).squareRoot())
+                        let ll = 6.0 * Double(min(q, 10 - q + 2)) / 5
+                        p.move(to: CGPoint(x: a1.0, y: a1.1))
+                        p.addLine(to: CGPoint(x: a1.0 + dy / d * ll * 0.7 + dx, y: a1.1 - dx / d * ll * 0.7 + dy))
+                    }
+                }
+            }
         }
         c.circ(tx0 - 3, ty0 + 4, 2.7, dn(0x140c06, 0x5a3a16, L))
         c.circ(tx0 + 2.5, ty0 + 5, 2.7, dn(0x140c06, 0x5a3a16, L))
+        c.circ(tx0 - 0.5, ty0 + 6.5, 2.6, dn(0x100a04, 0x4a3012, L))
+        c.circ(tx0 - 3.8, ty0 + 3.2, 0.9, Col(0xffe8b8, 0.25 * L))
+        c.circ(tx0 + 1.7, ty0 + 4.2, 0.9, Col(0xffe8b8, 0.25 * L))
         c.ell(tx0, ty0, 4.4, 3.2, dn(0x140e08, 0x6a4a26, L))
         c.restore()
     }
