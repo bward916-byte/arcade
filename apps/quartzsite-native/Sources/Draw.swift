@@ -496,7 +496,7 @@ final class Renderer {
         if h < 5.5 || h > 9.5 || g.inPast || g.deep || g.iceAge { return }
         let k = h < 7.5 ? 1.0 : (9.5 - h) / 2
         // frost: a pale sheen on the ground and a few glints
-        c.R(0, GY, W, 10, Col(0xe8f0f8, 0.18 * k))
+        c.vfill(0, GY, W, 16, [(0, Col(0xeef4fa, 0.34 * k)), (1, Col(0xeef4fa, 0.08 * k))])
         for q in 0..<26 { let d2 = Double(q) + 9300; let fx = (hashN(d2) * 1400 - cam * 1.0).truncatingRemainder(dividingBy: W + 40); if fx > 0 && sin(NOW * 3 + d2) > 0.6 { c.circ(fx, GY + 2 + hashN(d2 + 1) * 10, 0.6, Col(0xffffff, 0.8 * k)) } }
         if g.inRig || g.onToy { return }
         // your breath, a soft puff every couple of seconds
@@ -504,7 +504,7 @@ final class Renderer {
         if cyc < 0.5 {
             let p = cyc / 0.5
             let bx = g.px - cam + g.face * (3 + p * 7), by = GY - 21 - p * 3
-            c.ell(bx, by, 1.6 + p * 3.4, 1.2 + p * 2, Col(0xf4f8fc, 0.5 * (1 - p) * k))
+            c.ell(bx, by, 2 + p * 4.4, 1.5 + p * 2.6, Col(0xf8fbff, 0.75 * (1 - p) * k))
         }
     }
 
@@ -4453,10 +4453,10 @@ final class Renderer {
         if dark > 0.3 && g.hour() < 21 && !g.inPast && (g.area == .main || g.area == .tyson) && [SpotKind.shop, .pizza, .post, .laundry, .computer, .grocery, .carls, .terribles].contains(sp.kind) && hashN(sp.x + 9400) < 0.8 {
             let nx = x + (hashN(sp.x + 9410) < 0.5 ? -16 : 12), ny = GY - 13
             let fl = hashN(floor(NOW * 6) + sp.x) < 0.04 ? 0.35 : 1.0
-            c.RR(nx - 6, ny - 2.6, 12, 5.2, 2.6, Col(0x101418, 0.7))
-            c.glow(nx, ny, 12, Col(0xff3a5a, 0.3 * fl), Col(0xff3a5a, 0))
-            c.ellStroke(nx, ny, 5.6, 2.4, 0.5, Col(0x5ab0ff, 0.9 * fl))
-            g.text("OPEN", nx, ny + 0.6, 2.2, Col(0xff5a6a, fl), bold: true)
+            c.RR(nx - 8.5, ny - 3.6, 17, 7.2, 3.6, Col(0x101418, 0.75))
+            c.glow(nx, ny, 16, Col(0xff3a5a, 0.35 * fl), Col(0xff3a5a, 0))
+            c.ellStroke(nx, ny, 7.8, 3.3, 0.7, Col(0x5ab0ff, 0.95 * fl))
+            g.text("OPEN", nx, ny + 0.9, 3.1, Col(0xff5a6a, fl), bold: true)
         }
         if sp.kind == .board && g.phase == .play && !g.inRig {
             g.hits.append(Hit(id: 53, x: x - 22, y: GY - 44, w: 44, h: 46))
@@ -8809,10 +8809,10 @@ final class Renderer {
             let hx = dir > 0 ? -40 + p * (W + 80) : W + 40 - p * (W + 80)
             let hy = y0 + p * 10
             let tail = min(1, p * 3) * W * 0.55
-            for s in 0..<14 {
-                let t = Double(s) / 13
+            for s in 0..<56 {
+                let t = Double(s) / 55
                 let tx = hx - dir * tail * t, ty = hy - 10 * t * min(1, tail / (W * 0.55))
-                c.ell(tx, ty, 2 + t * 5, 0.5 + t * 1.4, Col(0xffffff, (0.5 - t * 0.45) * (1 - dark)))
+                c.ell(tx, ty, 3 + t * 6, 0.5 + t * 1.4, Col(0xffffff, (0.32 - t * 0.29) * (1 - dark)))
             }
             c.circ(hx, hy, 0.8, Col(0xf4f4f4, 0.9 * (1 - dark * 0.6)))
             if dark > 0.5 { let bl = sin(NOW * 6) > 0.6; if bl { c.circ(hx, hy, 0.9, Col(0xff5a5a)) } }
@@ -8828,7 +8828,7 @@ final class Renderer {
     /// desert dandelions and the brittlebush flowering gold, thickest in the washes.
     private func wildflowers(_ ar: Area) {
         let k = min(1, Double(g.day - 48) / 12) * min(1, Double(100 - g.day) / 10)
-        let n = Int(140 * k)
+        let n = Int(320 * k)
         let cols = [Col(0xf28a1e), Col(0x8a5ad8), Col(0xf2d23a), Col(0xf4f0e8), Col(0xe85a8a)]
         for i in 0..<n {
             let d2 = Double(i) + 9700 + Double(ar.rawValue) * 13
@@ -8838,7 +8838,7 @@ final class Renderer {
             let cc = cols[Int(hashN(d2 + 2) * 5) % 5].shade(1 - dark * 0.6)
             let sway = sin(NOW * 1.6 + d2) * 0.4
             c.seg(sx, sy, sx + sway, sy - 2.4, 0.4, Col(0x5a7a3a).shade(1 - dark * 0.6))
-            c.circ(sx + sway, sy - 2.6, 0.9 + hashN(d2 + 3) * 0.5, cc)
+            c.circ(sx + sway, sy - 2.8, 1.2 + hashN(d2 + 3) * 0.6, cc)
             if hashN(d2 + 4) < 0.4 { c.circ(sx + 1.4 + sway, sy - 1.8, 0.7, cc) }
         }
     }
@@ -8961,7 +8961,11 @@ final class Renderer {
         // desert bighorn up on the ledges in the Kofa and Castle Dome country, picking their way along and stopping to look down
         if (ar == .palms || ar == .crystal || ar == .castledome) && !night {
             let bx = W * 0.5 - cam * 0.35 + 140
-            for k in 0..<3 { bighorn(bx + Double(k) * 13 + sin(NOW * 0.1 + Double(k)) * 6, GY - 34 - Double(k % 2) * 3, Double(k) * 2.3, k == 0) }
+            let rock = Col(0x7a5a46).shade(1 - dark * 0.6)
+            c.poly(rock, [bx - 30, GY + 1, bx - 18, GY - 30, bx - 4, GY - 34, bx + 26, GY - 36, bx + 44, GY - 30, bx + 60, GY + 1])
+            c.poly(rock.shade(0.85), [bx + 26, GY - 36, bx + 44, GY - 30, bx + 60, GY + 1, bx + 34, GY + 1])
+            c.R(bx - 6, GY - 34.6, 48, 1.2, rock.shade(1.12))
+            for k in 0..<3 { bighorn(bx + Double(k) * 13 + sin(NOW * 0.1 + Double(k)) * 3, GY - 40.4, Double(k) * 2.3, k == 0) }
         }
         // a small herd of wild burros grazing their way along
         if (ar == .dome || ar == .trail || ar == .scaddan || ar == .cibola || ar == .havasu) && !night {
