@@ -401,7 +401,7 @@ final class Renderer {
                 if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 5940 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6090 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2510,6 +2510,37 @@ final class Renderer {
                 for q in 0..<4 { c.R(tx + 3 + Double(q) * 6.4, GY - 26, 0.6, 17, odk) }
                 for wx in [-17.0, 9.0, 18.0] { c.circ(tx + wx, GY - 3.6, 3.7, tire); c.circ(tx + wx, GY - 3.6, 1.4, odk) }
                 top = 46
+            case 7:
+                // Pilot Travel Center: the big truck stop on Main. A tall price sign, the store, a wide canopy over the
+                // diesel lanes with a rig fueling under it
+                let sd = 1 - dark * 0.45
+                c.R(x - 92, GY - 70, 2.4, 70, Col(0x8a8a88).shade(sd))
+                c.RR(x - 108, GY - 88, 34, 18, 1.5, Col(0xc8281e).shade(1 - dark * 0.3))
+                g.text("PILOT", x - 91, GY - 82, 5.2, Col(0xf2c418), bold: true)
+                g.text("TRAVEL CENTER", x - 91, GY - 75.6, 2.2, CREAM, bold: true)
+                c.RR(x - 106, GY - 68, 30, 9, 1, Col(0x1c1a1a)); g.text("DIESEL  4.19", x - 91, GY - 63.6, 2.4, Col(0x7aff8a), bold: true)
+                facade(x - 70, GY - 26, 56, 26, Col(0xe8e2d6))
+                c.R(x - 72, GY - 30, 60, 5, Col(0xc8281e).shade(1 - dark * 0.35)); c.R(x - 72, GY - 25.4, 60, 1, Col(0xf2c418).shade(1 - dark * 0.35))
+                g.text("PILOT", x - 42, GY - 27.5, 3.6, Col(0xf2c418), bold: true)
+                pane(x - 64, GY - 19, 14, 11); pane(x - 46, GY - 19, 14, 11); doorway(x - 28, GY - 20, 11, 20, Col(0x4a6a7a))
+                let can = Col(0xf4f4f0).shade(sd)
+                c.R(x - 6, GY - 42, 104, 6, can); c.R(x - 6, GY - 37.4, 104, 1.6, Col(0xc8281e).shade(sd))
+                for q in 0..<4 {
+                    let px2 = x + 6 + Double(q) * 26
+                    c.R(px2 - 0.9, GY - 36, 1.8, 36, Col(0xd8d8d4).shade(sd))
+                    c.RR(px2 - 4, GY - 12, 8, 10, 0.5, Col(0xe8e8e4).shade(sd)); c.R(px2 - 3, GY - 11, 6, 2.4, Col(0x1a2a3a))
+                }
+                if g.phase == .play {
+                    // a semi fueling: the cab, the sleeper and a long trailer
+                    let tc = [Col(0x2e4a7a), Col(0xc8281e), Col(0xf4f4f0), Col(0x2a2a2e)][Int(hashN(sp.x + 3) * 4) % 4].shade(sd)
+                    c.R(x - 4, GY - 27, 70, 21, Col(0xeeeee8).shade(sd)); c.R(x - 4, GY - 8, 70, 2, Col(0x5a5a5e))
+                    c.poly(tc, [x + 67, GY - 6, x + 67, GY - 26, x + 80, GY - 26, x + 82, GY - 20, x + 90, GY - 17, x + 91, GY - 6])
+                    c.poly(GLASS, [x + 80.6, GY - 24.6, x + 81.6, GY - 19, x + 86, GY - 17.6, x + 80.6, GY - 17.6])
+                    c.R(x + 68.4, GY - 30, 1.2, 6, Col(0xb8bcc0))
+                    for wx in [4.0, 12.0, 70.0, 84.0] { c.circ(x + wx, GY - 3.6, 3.6, Col(0x1c1a1a)); c.circ(x + wx, GY - 3.6, 1.4, Col(0x8a8a88)) }
+                }
+                if dark > 0.3 { lights.append((x + 40, GY - 20, 50)); lights.append((x - 42, GY - 14, 30)) }
+                top = 48
             default:
                 // Coyote Fresh Foods, with a howling coyote on the sign
                 // rustic board-and-batten front under a pitched roof, a camel out front, feather flags
@@ -7692,7 +7723,7 @@ final class Renderer {
             n += 1
         }
         // the intersection with Central Blvd / US 95
-        let ix = 2940 - cam
+        let ix = 3090 - cam
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)
