@@ -744,6 +744,44 @@ final class Game {
 
     // the map
     var mapOpen = false
+    // the town from above: Main Street, the freeway and Tyson Wells, to tap and travel around town
+    var townOpen = false, townCenter = 0.0, townAnim = -1.0, townFrom = 0.0, townTo = 0.0, townToArea: Area = .main
+    var inTown: Bool { return (area == .main || area == .tyson) && !inPast }
+    /// Where each Main Street place sits: north (1) or south (-1) of the road, from the real addresses.
+    func townSide(_ name: String) -> Double {
+        let south = ["CARL'S JR.", "PILOT TRAVEL CENTER", "BIG MARKET", "Q VIEW RV PARK", "HOLIDAY PALMS RV PARK", "SILLY AL'S PIZZA", "PATTIE'S RV PARK & PROPANE", "HAPPY VALLEY PHARMACY", "CAMEL SCULPTURE", "USED RIGS", "RIDES FOR SALE"]
+        return south.contains(name) ? -1 : 1
+    }
+    func openTown() {
+        townOpen = true
+        townAnim = -1
+        townCenter = area == .main ? px : 2400
+        events.append(3)
+        hint("town", "Quartzsite from above. Tap a place to head there; the arrows slide the map along Main Street.")
+    }
+    func townGo(_ toX: Double, _ toArea: Area) {
+        townFrom = area == .main ? px : 2400
+        townTo = toArea == .main ? toX : 2470
+        townToArea = toArea
+        townAnim = 0
+        events.append(3)
+    }
+    private func townStep(_ dt: Double) {
+        if townAnim < 0 { return }
+        let dist = abs(townTo - townFrom)
+        townAnim += dt / max(0.5, min(1.8, dist / 1400))
+        if townAnim < 1 { return }
+        townAnim = -1
+        townOpen = false
+        if townToArea != area { go(townToArea); return }
+        // a short hop along Main: you, and whatever you're driving or riding, end up there
+        dayT = min(0.98, dayT + min(0.02, dist / max(1, WORLD) * 0.03))
+        px = clampD(townTo, 30, WORLD - 30)
+        vx = 0; moveTarget = nil
+        if inRig { rigX = px } else if onToy { toyX = px }
+        cam = clampD(px - W / ZOOM / 2, 0, max(0, WORLD - W / ZOOM))
+        arriveT = 2
+    }
     var mapMsg = ""
     var mapMsgT = 0.0
 
@@ -768,7 +806,7 @@ final class Game {
     }
     func areaName(_ a: Area) -> String { return AREAS[a.rawValue].name }
     /// A full-screen card is up and the day stands still.
-    var overlay: Bool { return mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
+    var overlay: Bool { return townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
     var tourOpen = false, tourBus = 0
     var boardOpen = false
     var petT = -99.0                      // when you last petted the dog
@@ -982,6 +1020,17 @@ final class Game {
                 events.append(3)
                 return
             }
+            if townOpen {
+                if townAnim >= 0 { return }
+                let mainSpots = AREAS[Area.main.rawValue].spots
+                if id == 382 { townOpen = false }
+                else if id == 380 { townCenter = max(1100, townCenter - 1500) }
+                else if id == 381 { townCenter = min(AREAS[Area.main.rawValue].w - 1100, townCenter + 1500) }
+                else if id == 399 { townGo(0, .tyson) }
+                else if id >= 400 && id < 400 + mainSpots.count { townGo(mainSpots[id - 400].x, .main) }
+                events.append(3)
+                return
+            }
             if mapOpen {
                 #if DEBUG
                 if id == 64 { testWeek(); return }
@@ -1022,6 +1071,7 @@ final class Game {
                 return
             }
             if id == 60 { openMap() }
+            if id == 383 && inTown { openTown(); return }
             if id == 52 { openBrowse() }
             if id == 63 { muted = !muted }
             if id == 69 { refund(); feedback(); return }
@@ -1824,7 +1874,7 @@ final class Game {
         refund()
         previewing = false
         clockFreeze = false; driveFreeze = false; cineFreeze = false
-        driving = false; mapOpen = false; browseOpen = false; phoneOpen = false; tourOpen = false; mineOpen = false; boardOpen = false
+        driving = false; townOpen = false; mapOpen = false; browseOpen = false; phoneOpen = false; tourOpen = false; mineOpen = false; boardOpen = false
         alsOpen = false; seasonCard = false; ended = false; cineShots = []; genOn = false; madT = 0; dustAmt = 0; plantShow = false; showRigs = false
         floaters = []; hintT = 0
         life = .nomad; pickRig = 1
@@ -1872,6 +1922,7 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "town" { place(.main, 1700); dayT = 0.35; clockFreeze = true; openTown() }
         if key == "potty" { place(.dome, 1000); dayT = 0.35; clockFreeze = true }
         if key == "cone" { place(.dome, 4180); dayT = 0.35; clockFreeze = true }
         if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
@@ -2883,6 +2934,7 @@ final class Game {
         if phase == .play && driving { driveStep(dt) }
         if poolOpen { poolStep(dt) }
         if mineOpen { mineStep(dt) }
+        if townOpen { townStep(dt) }
         if phase == .play && !overlay { play(dt) }
     }
 

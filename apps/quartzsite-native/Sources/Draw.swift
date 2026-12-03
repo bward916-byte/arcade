@@ -56,6 +56,7 @@ final class Renderer {
             scene(g.dayT)
             hud()
             if g.mapOpen { mapOverlay() }
+            if g.townOpen { townOverlay() }
             if g.browseOpen { browseOverlay() }
             if g.phoneOpen { phoneOverlay() }
             if g.tourOpen { tourOverlay() }
@@ -6634,6 +6635,14 @@ final class Renderer {
         c.poly(GOLD, [r - 22, 34.6, r - 24.4, 31.4, r - 19.6, 31.4])
         g.text("MAP", r - 11, 30.5, 5, CREAM, bold: true)
         g.hits.append(Hit(id: 60, x: r - 36, y: 20, w: 40, h: 22))
+        // in town: the view from above
+        if g.inTown && !g.previewing {
+            let ty = 92.0
+            c.RR(r - 30, ty, 30, 13, 6.5, Col(0x1c1410, 0.68))
+            c.R(r - 26, ty + 3.4, 7, 1, GOLD); c.R(r - 26, ty + 6, 7, 1, GOLD); c.R(r - 23, ty + 2.4, 1, 7.4, GOLD)
+            g.text("TOWN", r - 9.6, ty + 6.5, 4, CREAM, bold: true)
+            g.hits.append(Hit(id: 383, x: r - 36, y: ty - 1, w: 40, h: 16))
+        }
         // sound on / off
         c.RR(r - 30, 41, 30, 13, 6.5, Col(0x1c1410, 0.68))
         c.poly(CREAM, [r - 25, 45.6, r - 22.6, 45.6, r - 19.6, 43, r - 19.6, 52, r - 22.6, 49.4, r - 25, 49.4])
@@ -6677,6 +6686,94 @@ final class Renderer {
     }
 
     /// The travel map: a sketch of Quartzsite with the five places, how you'd get to each, and the event calendar.
+    /// Quartzsite from above: Main Street across the middle with every place on it, I-10 below with its two exits,
+    /// Central Avenue and US 95 crossing north to south, and Tyson Wells off Kuehn Street. Tap a place to go there.
+    private func townOverlay() {
+        g.hits.removeAll(keepingCapacity: true)
+        g.texts.removeAll(keepingCapacity: true)
+        g.hits.append(Hit(id: -2, x: 0, y: 0, w: W, h: H))
+        let L = g.safeL + 6, R = W - g.safeR - 6
+        let span = 2200.0, s = (R - L) / span
+        let ww = AREAS[Area.main.rawValue].w
+        let cx = clampD(g.townCenter, span / 2, ww - span / 2)
+        let X = { (u: Double) -> Double in L + (u - (cx - span / 2)) * s }
+        let my = H * 0.44, iy = my + 56
+        // the desert floor from above: sand, creosote dots, the odd wash
+        c.R(0, 0, W, H, Col(0xd8bc8e))
+        for k in 0..<160 { let d = Double(k) + 900; c.circ(hashN(d) * W, hashN(d + 1) * H, 0.8 + hashN(d + 2) * 1.6, Col(0x7a8a5a, 0.5)) }
+        c.curve(X(900), 0, X(1300), my - 30, X(1700), my - 8, 3, Col(0xc8a878, 0.7))
+        // I-10, two carriageways, and its interchanges
+        c.R(0, iy - 7, W, 6, Col(0x5a5a5e)); c.R(0, iy + 1, W, 6, Col(0x5a5a5e)); c.R(0, iy - 1, W, 2, Col(0xb89a6a))
+        var dx = -((cx * s).truncatingRemainder(dividingBy: 14))
+        while dx < W { c.R(dx, iy - 4.4, 5, 0.6, Col(0xf4f4f0, 0.7)); c.R(dx, iy + 3.6, 5, 0.6, Col(0xf4f4f0, 0.7)); dx += 14 }
+        for (ex, nm) in [(300.0, "EXIT 17"), (6300.0, "EXIT 19")] where X(ex) > -40 && X(ex) < W + 40 {
+            c.R(X(ex) - 2.5, my, 5, iy - my + 10, Col(0x6a6a6e))
+            c.ellStroke(X(ex) - 14, iy - 12, 9, 5, 2.4, Col(0x6a6a6e)); c.ellStroke(X(ex) + 14, iy + 12, 9, 5, 2.4, Col(0x6a6a6e))
+            c.RR(X(ex) + 4, iy + 10, 22, 7, 1, Col(0x1e6a3a)); g.text(nm, X(ex) + 15, iy + 13.5, 2.6, CREAM, bold: true)
+        }
+        g.text("I-10", L + 14, iy, 3.4, CREAM, bold: true)
+        // Central Avenue / US 95, north to Parker and south to La Posa and Yuma
+        let cvx = X(3090)
+        if cvx > -20 && cvx < W + 20 {
+            c.R(cvx - 3, 0, 6, H, Col(0x6a6a6e)); c.R(cvx - 0.3, 0, 0.6, H, Col(0xf2c14e, 0.8))
+            g.text("US 95 · CENTRAL", cvx + 4, 12, 2.8, Col(0x2a2a2e), align: 1, bold: true)
+            g.text("to La Posa ↓", cvx + 4, H - 10, 2.8, Col(0x2a2a2e), align: 1, bold: true)
+        }
+        // Kuehn Street down to Tyson Wells, the show grounds
+        let kx = X(2470)
+        if kx > -80 && kx < W + 80 {
+            c.R(kx - 2, my, 4, 34, Col(0x6a6a6e))
+            c.RR(kx - 34, my + 18, 68, 22, 2, Col(0xc8b48a))
+            for q in 0..<6 { let tx = kx - 30 + Double(q) * 11; c.poly(Col(0xf6f4f0), [tx, my + 30, tx + 5, my + 24, tx + 10, my + 30]); c.R(tx, my + 30, 10, 6, Col(0xf6f4f0)) }
+            g.text("TYSON WELLS", kx, my + 43, 3, Col(0x2a2a2e), bold: true)
+            g.hits.append(Hit(id: 399, x: kx - 36, y: my + 14, w: 72, h: 34))
+        }
+        // Main Street
+        c.R(0, my - 6, W, 12, Col(0x5e5e62)); c.R(0, my - 6, W, 1, Col(0xc8c0b0)); c.R(0, my + 5, W, 1, Col(0xc8c0b0))
+        dx = -((cx * s).truncatingRemainder(dividingBy: 10))
+        while dx < W { c.R(dx, my - 0.3, 4.6, 0.6, Col(0xf2c14e, 0.9)); dx += 10 }
+        g.text("MAIN STREET", L + 30, my - 9, 3, Col(0x2a2a2e), bold: true)
+        // every place on Main, on its own side of the road; Gem World sits back behind its lot
+        let spots = AREAS[Area.main.rawValue].spots
+        for (i, sp) in spots.enumerated() {
+            let bx = X(sp.x)
+            if bx < -30 || bx > W + 30 { continue }
+            let side = g.townSide(sp.name)
+            let deep = sp.kind == .gemworld ? 26.0 : 12.0, bw = sp.kind == .gemworld ? 22.0 : 13.0
+            let lot = sp.kind == .gemworld ? 10.0 : 3.0
+            let y0 = side > 0 ? my - 7 - lot - deep : my + 7 + lot
+            if lot > 3 { c.R(bx - bw / 2 - 2, side > 0 ? my - 7 - lot : my + 7, bw + 4, lot, Col(0x7a7a7e)) }
+            let roof = [Col(0xe8e4da), Col(0xb8a68e), Col(0x9aa0a8), Col(0xc8b48a), Col(0xd8cdb8)][i % 5]
+            c.R(bx - bw / 2 + 1, y0 + 1, bw, deep, Col(0x000000, 0.18))
+            c.R(bx - bw / 2, y0, bw, deep, roof)
+            c.R(bx - bw / 2, y0, bw, 1.2, roof.shade(1.12))
+            let ly = side > 0 ? y0 - 3 - Double(i % 2) * 6 : y0 + deep + 3 + Double(i % 2) * 6
+            g.text(sp.name.capitalized, bx, ly, 2.3, Col(0x1c1410), bold: true)
+            g.hits.append(Hit(id: 400 + i, x: bx - 10, y: min(y0, ly) - 4, w: 20, h: abs(ly - y0) + deep + 8))
+        }
+        // you, or you on your way
+        let anim = g.townAnim
+        let ux: Double
+        if anim >= 0 { let e = anim * anim * (3 - 2 * anim); ux = g.townFrom + (g.townTo - g.townFrom) * e } else { ux = g.area == .main ? g.px : 2470 }
+        let uy = g.area == .tyson && anim < 0 ? my + 28 : my + (anim >= 0 ? 2 : 0)
+        let pxs = X(ux)
+        if anim >= 0 {
+            let dir: Double = g.townTo >= g.townFrom ? 1 : -1
+            c.RR(pxs - 5, uy - 2.6, 10, 5, 1.4, g.inRig ? Col(0xf4f1ea) : Col(0x3a6ea5)); c.R(pxs + dir * 2.6 - 0.8, uy - 2, 1.6, 4, GLASS)
+        } else {
+            c.circ(pxs, uy, 5 + sin(NOW * 5), GOLD.alpha(0.35)); c.circ(pxs, uy, 3, GOLD); c.circ(pxs, uy, 1.4, Col(0x1c1410))
+            g.text("YOU", pxs, uy - 8, 3, Col(0x1c1410), bold: true)
+        }
+        // the frame: title, slide arrows, close
+        c.RR(L, 6, 170, 16, 8, Col(0x1c1410, 0.72))
+        g.text("QUARTZSITE FROM ABOVE  ·  tap a place to go", L + 8, 14, 3.6, CREAM, align: 1, bold: true)
+        c.RR(L, H - 24, 34, 16, 8, Col(0x1c1410, 0.72)); g.text("◀ WEST", L + 17, H - 16, 3.6, CREAM, bold: true)
+        c.RR(R - 34, H - 24, 34, 16, 8, Col(0x1c1410, 0.72)); g.text("EAST ▶", R - 17, H - 16, 3.6, CREAM, bold: true)
+        g.hits.append(Hit(id: 380, x: L - 4, y: H - 28, w: 42, h: 24)); g.hits.append(Hit(id: 381, x: R - 38, y: H - 28, w: 42, h: 24))
+        c.circ(R - 10, 14, 8, Col(0x1c1410, 0.72)); c.seg(R - 13, 11, R - 7, 17, 1, CREAM); c.seg(R - 7, 11, R - 13, 17, 1, CREAM)
+        g.hits.append(Hit(id: 382, x: R - 22, y: 2, w: 24, h: 24))
+    }
+
     private func mapOverlay() {
         g.hits.removeAll(keepingCapacity: true)
         g.texts.removeAll(keepingCapacity: true)
