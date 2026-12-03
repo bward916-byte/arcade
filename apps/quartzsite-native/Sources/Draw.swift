@@ -7642,18 +7642,32 @@ final class Renderer {
     private func streetTraffic(_ ar: Area) {
         let span = g.WORLD + 400
         let busy = g.on(EV_GEM) || g.on(EV_RTR) || g.on(EV_RV) || g.on(EV_SELL) || g.on(EV_CRAFT)
-        let n = busy ? 6 : 3
+        let n = busy ? 7 : 4
         let kinds: [RigKind] = [.classA, .minivan, .van, .classC, .skoolie, .classB]
         for k in 0..<n {
             let dir = k % 2 == 0 ? 1.0 : -1.0
             let sp = 36 + hashN(Double(k) + 60) * 22
-            var wx = (NOW * sp + hashN(Double(k) + 61) * span).truncatingRemainder(dividingBy: span)
+            let run = NOW * sp + hashN(Double(k) + 61) * span
+            var wx = run.truncatingRemainder(dividingBy: span)
             if dir < 0 { wx = span - wx }
             let sx = wx - 200 - cam
             if sx < -130 || sx > W + 130 { continue }
             let base = dir > 0 ? GY + 12 : GY + 17
-            if k % 3 == 2 { toy(4, sx, base, dir, 4 + k * 13, NOW * sp * 0.1, carTint(Double(k))) }
-            else { rig(kinds[(k + Int(ar.rawValue)) % kinds.count], sx, base, 0, dir, 0.62) }
+            // each pass down the street is somebody different: trailers and fifth wheels behind pickups, motorhomes
+            // towing a car, buses, vans, side-by-sides and plain old cars
+            let seed = floor(run / span) * 7.3 + Double(k) * 31 + Double(ar.rawValue) * 5
+            let pick = hashN(seed + 9100)
+            if pick < 0.2 { toy(4, sx, base, dir, 4 + k * 13, NOW * sp * 0.1, carTint(seed)) }
+            else if pick < 0.28 { toy(5, sx, base, dir, 3 + k * 7, NOW * sp * 0.1, carTint(seed + 1)) }
+            else if pick < 0.6 {
+                let styles = [0, 1, 2, 5, 10, 12, 16, 9, 11, 13, 14, 15, 3, 6]
+                camper(styles[Int(hashN(seed + 9110) * Double(styles.count)) % styles.count], sx, base, dir, seed, 0.62)
+            } else {
+                let kd = kinds[Int(hashN(seed + 9120) * Double(kinds.count)) % kinds.count]
+                rigPaintSeed = seed; rig(kd, sx, base, 0, dir, 0.62); rigPaintSeed = -1
+                // a motorhome pulling its car behind it
+                if kd == .classA && hashN(seed + 9130) < 0.6 { toy(4, sx - dir * 62, base, dir, -1, NOW * sp * 0.1, carTint(seed + 2)) }
+            }
             if dark > 0.3 { c.glow(sx + dir * 26, base - 5, 16, Col(0xfff2c0, 0.3), Col(0xfff2c0, 0)) }
         }
     }
