@@ -359,6 +359,11 @@ final class Renderer {
                 }
                 else if ar == .skoolie && g.inPast && k < 0.4 { cottonwood(sx, GY + 1, n) }
                 else if ar == .skoolie && k < 0.25 { palm(sx, GY + 1, 40 + hashN(n + 5) * 22, n) }
+                else if k < sagCut && CALIFORNIA_AREAS.contains(ar) {
+                    // saguaros stop at the river: on the California side it's ironwood, palo verde and smoke tree in the washes
+                    let t2 = hashN(n + 93)
+                    if t2 < 0.4 { ironwood(sx, GY + 1, n) } else if t2 < 0.75 { paloverde(sx, GY + 1, n) } else { creosote(sx, GY + 1, n) }
+                }
                 else if k < sagCut {
                     if hashN(n + 91) < 0.1 { sagSkeleton(sx, GY + 1, 30 + hashN(n + 5) * 24, n) } else { saguaro(sx, GY + 1, 22 + hashN(n + 5) * 36, n, SAG, true) }
                 }

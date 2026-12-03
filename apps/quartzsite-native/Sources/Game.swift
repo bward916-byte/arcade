@@ -448,6 +448,9 @@ func niceName(_ s: String) -> String {
 /// River bottoms and open valleys, where the near ridge stays low.
 let FLAT_AREAS: Set<Area> = [.poston, .cibola, .salome]
 
+/// West of the Colorado River: no saguaros grow there.
+let CALIFORNIA_AREAS: Set<Area> = [.midland, .mulemtn, .hauser, .intaglios]
+
 let PRAISE: [String: String] = [
     "DESERT GARDENS": "Desert Gardens: one of the big Main Street rock shows. Dealers from all over, and you can talk rocks all day.",
     "ECHATE": "Echate: authentic Mexican antojitos, made fresh right here on Main. Go hungry.",
