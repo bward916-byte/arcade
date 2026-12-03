@@ -403,7 +403,7 @@ final class Renderer {
                 if ar == .main { mainWestEnd(20 - cam) } else { edgeBlock(20 - cam, kl, 1) }
                 edgeBlock(g.WORLD - 20 - cam, kr, -1)
             }
-            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6090 : 3360) }
+            if !g.inPast && (ar == .main || ar == .tyson) { parkRow(ar == .main ? PARK_ROW_MAIN : PARK_ROW_TYSON, ar == .main ? 6480 : 3360) }
             for (i, sp) in g.spots.enumerated() { spot(i, sp) }
             if g.phase == .play && g.inPast {
                 pastWild(ar)
@@ -2558,6 +2558,37 @@ final class Renderer {
                 }
                 if dark > 0.3 { lights.append((x + 40, GY - 20, 50)); lights.append((x - 42, GY - 14, 30)) }
                 top = 48
+            case 8:
+                // Daniel's Really Good Fresh Jerky: a roadside store under a giant sign, and the Jerky Mine out front
+                let sd = 1 - dark * 0.45
+                facade(x - 30, GY - 22, 52, 22, Col(0xe8d8b8))
+                c.R(x - 32, GY - 25, 56, 3, Col(0x8a2a1e).shade(sd))
+                c.RR(x - 34, GY - 44, 60, 16, 1.5, Col(0xf2c418).shade(1 - dark * 0.3))
+                g.text("DANIEL'S", x - 4, GY - 39.6, 3.8, Col(0x8a2a1e), bold: true)
+                g.text("REALLY GOOD FRESH JERKY", x - 4, GY - 34.2, 2.5, Col(0x3a2a1e), bold: true)
+                c.R(x - 18, GY - 28, 1.2, 3, Col(0x6a6a6a)); c.R(x + 10, GY - 28, 1.2, 3, Col(0x6a6a6a))
+                pane(x - 26, GY - 16, 14, 9); doorway(x - 6, GY - 17, 10, 17, Col(0x5a3a22)); pane(x + 8, GY - 16, 10, 9)
+                // the Jerky Mine: a little timbered portal for your photo
+                c.poly(Col(0x9a7a5a).shade(sd), [x + 26, GY + 1, x + 30, GY - 16, x + 46, GY - 18, x + 52, GY + 1])
+                c.arch(x + 33, GY - 12, 12, 13, Col(0x1c1410))
+                c.R(x + 31.6, GY - 14, 14.8, 2, Col(0x7a5632).shade(sd)); c.R(x + 31.6, GY - 12, 1.6, 12, Col(0x7a5632).shade(sd)); c.R(x + 44.8, GY - 12, 1.6, 12, Col(0x7a5632).shade(sd))
+                g.text("JERKY MINE", x + 39, GY - 19.6, 2, Col(0x3a2a1e), bold: true)
+                if dark > 0.3 { lights.append((x - 4, GY - 36, 30)) }
+                top = 50
+            case 9:
+                // Camel Camp Coffeehouse: a little shop with a shaded porch and a camel on the sign
+                let sd = 1 - dark * 0.45
+                facade(x - 26, GY - 22, 46, 22, Col(0xd8b890))
+                c.poly(Col(0x6a4a32).shade(sd), [x - 30, GY - 15, x + 24, GY - 15, x + 28, GY - 11, x - 34, GY - 11])
+                for px2 in [-30.0, -2.0, 24.0] { c.R(x + px2, GY - 11, 1, 11, Col(0x6a4a32).shade(sd)) }
+                c.RR(x - 24, GY - 34, 42, 11, 1.5, Col(0x3a2a1e).shade(1 - dark * 0.3))
+                g.text("CAMEL CAMP", x - 3, GY - 30.2, 3.2, Col(0xf2c14e), bold: true)
+                g.text("COFFEEHOUSE", x - 3, GY - 26.4, 2.2, CREAM, bold: true)
+                camelSculpture(x + 30, GY + 1, 2)
+                for q in 0..<2 { let tx = x - 22 + Double(q) * 14; c.R(tx, GY - 5, 7, 1, Col(0xe8e0d0).shade(sd)); c.R(tx + 3, GY - 4, 1, 4, Col(0x8a8a88)) }
+                doorway(x - 6, GY - 15, 8, 15, Col(0x4a3424)); pane(x + 6, GY - 14, 10, 8)
+                if dark > 0.3 { lights.append((x - 4, GY - 10, 24)) }
+                top = 42
             default:
                 // Coyote Fresh Foods, with a howling coyote on the sign
                 // rustic board-and-batten front under a pitched roof, a camel out front, feather flags
@@ -3304,6 +3335,21 @@ final class Renderer {
                 g.text("LOOK · DON'T TOUCH", x + 71, GY - 16, 1.9, Col(0x3a2a1e), bold: true)
                 label = true
                 top = 44
+            } else if sp.arg == 15 {
+                // the Quartzsite Museum: Tyson's Well stage station, thick adobe walls, vigas, the sign out front
+                let sd = 1 - dark * 0.4
+                let adobe = Col(0xc8a27a)
+                facade(x - 36, GY - 22, 64, 22, adobe)
+                for q in 0..<8 { c.circ(x - 32 + Double(q) * 8, GY - 19, 0.9, Col(0x5a3e28).shade(sd)) }
+                c.R(x - 38, GY - 23.6, 68, 1.8, adobe.shade(0.8 * sd))
+                doorway(x - 8, GY - 15, 10, 15, Col(0x4a3020)); pane(x - 28, GY - 14, 10, 7); pane(x + 12, GY - 14, 10, 7)
+                c.R(x + 36, GY - 18, 1, 18, wood); c.R(x + 52, GY - 18, 1, 18, wood)
+                c.RR(x + 32, GY - 30, 25, 13, 1, Col(0xefe6cf).shade(1 - dark * 0.3))
+                g.text("QUARTZSITE", x + 44.5, GY - 26.4, 2.4, Col(0x5a3e2a), bold: true)
+                g.text("MUSEUM", x + 44.5, GY - 22.6, 3, Col(0x5a3e2a), bold: true)
+                g.text("TYSON'S WELL STAGE STATION", x - 4, GY - 26.6, 2, Col(0x3a2a1e), bold: true)
+                label = false
+                top = 40
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7054,7 +7100,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
@@ -8110,7 +8156,7 @@ final class Renderer {
             n += 1
         }
         // the intersection with Central Blvd / US 95
-        let ix = 3090 - cam
+        let ix = 3480 - cam
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)
