@@ -794,6 +794,12 @@ extension Game {
         let wood = Art.shared.image("ring_blank")
         // pressed in while a thumb is on it
         let rr = r * 1.16 * (actId != nil ? 0.93 : 1)
+        if id == "fish" && fishing && fishPhase == 1 && !strike {
+            // the bite: the button flares so you strike in time
+            let p = 0.5 + 0.5 * sin(T * 18)
+            c.glow(x, y, rr + 34, Col(0xffe08a, 0.55 * p + 0.2), Col(0xffe08a, 0))
+            c.circStroke(x, y, rr + 6 + p * 4, 3, GOLD.alpha(0.9))
+        }
         if celebrate > 0 {
             let e = 1 - celebrate
             c.circStroke(x, y, rr + 6 + e * 40, 3 * celebrate, GOLD.alpha(celebrate))

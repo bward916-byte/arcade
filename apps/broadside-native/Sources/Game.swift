@@ -846,7 +846,7 @@ final class Game {
                 return
             }
             if fishing && fishPhase == 2 { return }
-            if fishing { fishing = false; say("Line in."); return }
+            if fishing { say("Wait for the float to dip, then strike. Walk away to reel in."); return }
             if fish >= fishCap { say("Hold full. Sell at the market first."); capShow = 2.6; return }
             cast(false)
             tx = px
