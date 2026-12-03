@@ -110,6 +110,9 @@ final class Game {
     var orderDone = -1
     var dogDug = -1
     var raidHits = 0
+    var slashT = 0.0
+    var chestT = 0.0
+    var chestX = 0.0
     // the captain's log: milestones that pay a small reward the first time
     var marks: Set<String> = []
     var caught = 0
@@ -487,6 +490,8 @@ final class Game {
         if capShow > 0 { capShow -= dt }
         if spinT > 0 { spinT -= dt }
         markT += dt
+        if slashT > 0 { slashT -= dt }
+        if chestT > 0 { chestT -= dt }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
         if coinBump > 0 { coinBump = max(0, coinBump - dt * 3) }
@@ -863,6 +868,7 @@ final class Game {
             }
         case "fight":
             raidHits += 1
+            slashT = 0.22
             for _ in 0..<8 {
                 sparks.append(Spark(x: px - face * 10, y: groundLand(px) - 26, vx: rnd(-80, 80), vy: rnd(-90, -10), life: 0, max: rnd(0.2, 0.45), r: rnd(1, 2), c: Col(0xfff0b0), grav: 200))
             }
@@ -873,6 +879,7 @@ final class Game {
             let g = Int(rnd(30, 61)) + digs * 5
             coins += g
             digs += 1
+            chestX = mapX; chestT = 4
             mapX = -1
             say("The spade hits wood: a sea chest! " + String(g) + " coins inside.")
             setBanner("TREASURE!")

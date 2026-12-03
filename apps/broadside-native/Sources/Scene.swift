@@ -25,6 +25,7 @@ extension Game {
         drawPier(c, L)
         drawMeadow(c, L)
         drawPrints(c, L)
+        drawChest(c, L)
         drawCrabs(c, L)
         drawCloudShadows(c, L)
         drawScenery(c, L)
@@ -570,6 +571,35 @@ extension Game {
                 p.closeSubpath()
             }
         }
+    }
+
+    /// The dug-up sea chest, lid thrown back and gold catching the light, for a few seconds.
+    func drawChest(_ c: Canvas, _ L: Double) {
+        if chestT <= 0 || !vis(chestX, 30) { return }
+        let k = camS
+        let rise = smooth(min(1, (4 - chestT) / 0.5))
+        let fade = min(1, chestT)
+        let X = sx(chestX), Y = sy(groundLand(chestX)) - rise * 2 * k
+        c.alpha(fade)
+        c.ell(X, Y + 1 * k, 12 * k, 2 * k, Col(0x5a4220, 0.5))
+        c.glow(X, Y - 10 * k, 30 * k, Col(0xffe08a, 0.6), Col(0xffe08a, 0))
+        c.R(X - 9 * k, Y - 9 * k, 18 * k, 9 * k, lc(0x6a4424))
+        c.R(X - 9 * k, Y - 9 * k, 18 * k, 1.4 * k, lc(0xc8a050))
+        c.R(X - 9 * k, Y - 4 * k, 18 * k, 1.2 * k, lc(0x3a2412))
+        c.R(X - 1.2 * k, Y - 6 * k, 2.4 * k, 3 * k, lc(0xd8b86a))
+        // the lid, thrown back
+        c.poly(lc(0x5a3a1c), [X - 9 * k, Y - 9 * k, X + 9 * k, Y - 9 * k, X + 7 * k, Y - 17 * k, X - 7 * k, Y - 17 * k])
+        // heaped gold
+        for q in 0..<7 {
+            let fq = Double(q) - 3
+            c.circ(X + fq * 2.2 * k, Y - 9.5 * k - (3 - abs(fq)) * 0.8 * k, 1.8 * k, Col(0xffd24a))
+        }
+        for q in 0..<4 {
+            let fq = Double(q)
+            let tw = max(0, sin(T * 6 + fq * 2))
+            c.circ(X + (fq - 1.5) * 4 * k, Y - (12 + fq) * k, 1.2 * k * tw, Col(0xffffff, tw))
+        }
+        c.alpha(1)
     }
 
     /// Footprints in the sand that slowly fill back in.

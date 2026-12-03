@@ -100,6 +100,13 @@ extension Game {
             c.poly(lc(0x1c1c24), [X - 6.5 * k * d, hy, X + 7.5 * k * d, hy, X + 4.2 * k * d, hy - 4.6 * k, X - 3.4 * k * d, hy - 4.6 * k])
             c.seg(X - 6 * k * d, hy - 0.4 * k, X + 7 * k * d, hy - 0.4 * k, 0.9 * k, lc(0xd8b86a))
         }
+        if slashT > 0 {
+            // the cutlass flashing through an arc
+            let f = 1 - slashT / 0.22
+            let d: Double = face < 0 ? -1 : 1
+            let cx = X + d * 6 * k, cy = Y - tall * camS * 0.6
+            c.arcStroke(cx, cy, 16 * k, d > 0 ? -1.4 + f * 1.6 : PI + 1.4 - f * 1.6, d > 0 ? -0.6 + f * 1.6 : PI + 0.6 - f * 1.6, 2.4 * k, Col(0xffffff, 0.8 * (1 - f)))
+        }
         if haul == 2 {
             c.R(X - 9 * k, Y - tall * camS - 15 * k, 18 * k, 16 * k, lc(0x8a6238))
             c.R(X - 9 * k, Y - tall * camS - 15 * k, 18 * k, 1.4 * k, lc(0x4a2e14))
