@@ -499,6 +499,13 @@ final class Game {
         if capShow > 0 { capShow -= dt }
         if spinT > 0 { spinT -= dt }
         markT += dt
+        // thunder with the lightning, and the odd gull crying over the bay
+        if mode == .island {
+            let lt = (T + 3.7).truncatingRemainder(dividingBy: 11)
+            if rainAmt > 0.6 && lt < dt { snd?.thunder() }
+            let gd = (T + 5).truncatingRemainder(dividingBy: 11)
+            if light > 0.3 && gd < dt && px < 200 { snd?.gull() }
+        }
         if slashT > 0 { slashT -= dt }
         if chestT > 0 { chestT -= dt }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
@@ -895,7 +902,7 @@ final class Game {
                 sparks.append(Spark(x: px - face * 10, y: groundLand(px) - 26, vx: rnd(-80, 80), vy: rnd(-90, -10), life: 0, max: rnd(0.2, 0.45), r: rnd(1, 2), c: Col(0xfff0b0), grav: 200))
             }
             shake = max(shake, 1.5)
-            snd?.bad()
+            snd?.whoosh(); snd?.clang()
             if raidHits % 4 == 0 && raidHits <= 12 { pop(px, groundLand(px) - 50, "+1 defence") }
         case "dig":
             let g = Int(rnd(30, 61)) + digs * 5
@@ -903,6 +910,7 @@ final class Game {
             digs += 1
             chestX = mapX; chestT = 4; zoomKick = 1.4
             mapX = -1
+            snd?.thud()
             say("The spade hits wood: a sea chest! " + String(g) + " coins inside.")
             setBanner("TREASURE!")
             burst(px, groundLand(px) - 10, 26, Col(0xffd24a))
