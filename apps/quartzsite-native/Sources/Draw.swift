@@ -8472,6 +8472,7 @@ final class Renderer {
             let pick = hashN(seed + 9100)
             if pick < 0.2 { toy(4, sx, base, dir, 4 + k * 13, NOW * sp * 0.1, carTint(seed)) }
             else if pick < 0.28 { toy(5, sx, base, dir, 3 + k * 7, NOW * sp * 0.1, carTint(seed + 1)) }
+            else if pick < 0.38 && (ar == .main || ar == .tyson) { golfCart(sx, base, dir, seed) }
             else if pick < 0.6 {
                 let styles = [0, 1, 2, 5, 10, 12, 16, 9, 11, 13, 14, 15, 3, 6]
                 camper(styles[Int(hashN(seed + 9110) * Double(styles.count)) % styles.count], sx, base, dir, seed, 0.62)
@@ -8483,6 +8484,32 @@ final class Renderer {
             }
             if dark > 0.3 { c.glow(sx + dir * 26, base - 5, 16, Col(0xfff2c0, 0.3), Col(0xfff2c0, 0)) }
         }
+    }
+
+    /// Golf carts are everywhere in Quartzsite in season: a striped canopy, two snowbirds up front, a flag on a whip,
+    /// and sometimes a little dog riding in back.
+    private func golfCart(_ x: Double, _ base: Double, _ dir: Double, _ seed: Double) {
+        let sd = 1 - dark * 0.5
+        let body = [Col(0xf4f0e8), Col(0x2a6a9a), Col(0xc83a2a), Col(0x3a7a4a), Col(0xe8c84a)][Int(hashN(seed + 9200) * 5) % 5].shade(sd)
+        let bob = sin(NOW * 9 + seed) * 0.3
+        c.ell(x, base + 1, 15, 1.6, Col(0x000000, 0.18))
+        c.RR(x - 13, base - 9 + bob, 26, 6, 2, body)
+        c.circ(x - 8, base - 2, 2.6, Col(0x1e1e1e)); c.circ(x + 8, base - 2, 2.6, Col(0x1e1e1e))
+        c.R(x - 11, base - 21 + bob, 0.8, 12, Col(0x8a8a88)); c.R(x + 10, base - 21 + bob, 0.8, 12, Col(0x8a8a88))
+        let stripe = hashN(seed + 9201) < 0.5
+        c.RR(x - 13, base - 23 + bob, 26, 3, 1, stripe ? Col(0xf4f0e8).shade(sd) : body)
+        if stripe { for q in 0..<4 { c.R(x - 12 + Double(q) * 6.6, base - 23 + bob, 3, 3, Col(0x2a6a9a).shade(sd)) } }
+        // two riders: white hair or a sun visor
+        for q in 0..<2 {
+            let px = x + dir * (Double(q) * 6 - 1)
+            c.RR(px - 2, base - 15 + bob, 4, 6, 1.5, [Col(0xd85a6a), Col(0x5a8ad8), Col(0xe8e0d0), Col(0x6aa86a)][Int(hashN(seed + 9202 + Double(q)) * 4) % 4].shade(sd))
+            c.circ(px, base - 17 + bob, 1.8, Col(0xe0b89a).shade(sd))
+            c.R(px - 1.8, base - 19 + bob, 3.6, 1, hashN(seed + 9204 + Double(q)) < 0.5 ? Col(0xe8e8e8) : Col(0xf2c14e))
+        }
+        if hashN(seed + 9206) < 0.4 { c.ell(x - dir * 9, base - 11 + bob, 2.4, 1.6, Col(0x8a6a4a).shade(sd)); c.circ(x - dir * 11, base - 12.6 + bob, 1.2, Col(0x8a6a4a).shade(sd)) }
+        let fx = x - dir * 12
+        c.seg(fx, base - 9 + bob, fx - dir * 1.5, base - 34 + bob, 0.5, Col(0x8a8a88))
+        c.poly(hashN(seed + 9207) < 0.5 ? Col(0xd8282e) : Col(0xf28a2a), [fx - dir * 1.5, base - 34 + bob, fx - dir * 8, base - 32.4 + bob + sin(NOW * 6 + seed), fx - dir * 1.5, base - 30.6 + bob])
     }
 
     private func parade() {
