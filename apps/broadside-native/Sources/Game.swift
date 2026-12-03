@@ -101,6 +101,9 @@ final class Game {
     // gamepad: a walking pad on the left, an action button on the right
     var padId: Int?
     var celebrate = 0.0
+    // footprints pressed into the sand: position, when, which foot, facing
+    var prints: [(Double, Double, Int, Double)] = []
+    var lastStep = 0
     var coinBump = 0.0
     var lastCoins = -1
     var padDX = 0.0
@@ -456,6 +459,14 @@ final class Game {
                 px = clampD(px + speed * dt, XMIN, xmax)
                 face = sgn(speed)
                 walkPh += dt * abs(speed) * 0.17
+                let step = Int(walkPh / 2.2)
+                if step != lastStep {
+                    lastStep = step
+                    if (px > 0 && px < 600) || px > 3280 {
+                        prints.append((px, T, step % 2, face))
+                        if prints.count > 40 { prints.removeFirst() }
+                    }
+                }
                 if px > 70 && chance(dt * (abs(speed) > 80 ? 9 : 4)) {
                     let sand = px < 600 || px > 3280
                     sparks.append(Spark(x: px - face * 3, y: groundLand(px) - 1, vx: -face * rnd(4, 14), vy: rnd(-12, -4), life: 0, max: rnd(0.4, 0.8), r: rnd(1.4, 2.6), c: sand ? Col(0xe8d6aa, 0.5) : Col(0x968464, 0.5), grav: 10))

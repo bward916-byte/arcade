@@ -22,6 +22,7 @@ extension Game {
         drawLand(c, L)
         drawPier(c, L)
         drawMeadow(c, L)
+        drawPrints(c, L)
         drawCloudShadows(c, L)
         drawScenery(c, L)
         drawBuildings(c, L)
@@ -448,6 +449,19 @@ extension Game {
                     c.curve(X + fb * 1.4 * k, Y, X + fb * 2 * k + sway * k * 0.3, Y - hb * 0.6, X + fb * 3 * k + sway * k, Y - hb, 0.8 * k, dn(0x0c160a, b % 2 == 0 ? 0x5a8a3a : 0x7aa04a, L))
                 }
             }
+        }
+    }
+
+    /// Footprints in the sand that slowly fill back in.
+    func drawPrints(_ c: Canvas, _ L: Double) {
+        let k = camS
+        for (x, t, foot, f) in prints {
+            let age = T - t
+            if age > 14 || !vis(x, 10) { continue }
+            let a = 0.22 * (1 - age / 14) * (0.4 + 0.6 * L)
+            let X = sx(x) + f * 1.5 * k, Y = sy(groundLand(x)) + (foot == 0 ? 1.2 : 2.4) * k
+            c.ell(X, Y, 2.2 * k, 0.7 * k, Col(0x5a4220, a))
+            c.ell(X + f * 2.2 * k, Y, 0.9 * k, 0.5 * k, Col(0x5a4220, a * 0.8))
         }
     }
 
