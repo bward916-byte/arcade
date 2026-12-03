@@ -181,6 +181,7 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "Dome Rock", sub: "Free BLM camping west of town · 14-day limit", w: 4520, arrive: 2350, lat: 33.648, lon: -114.33, spots: [
         Spot(kind: .hike, x: 430, name: "DOME ROCK TRAIL", arg: 10),
         Spot(kind: .mine, x: 820, name: "GOLD EYE MINE"),
+        Spot(kind: .landmark, x: 1040, name: "POTTY GARDEN", arg: 5),
         Spot(kind: .detect, x: 1220, name: "OLD PLACER DIGGINGS"),
         Spot(kind: .camp, x: 1620, name: "YOUR CAMP"),
         Spot(kind: .bench, x: 1760, name: "JEWELRY BENCH"),
@@ -363,7 +364,7 @@ let PREVIEWS: [(String, String)] = [
     ("Blythe Intaglios", "intaglios"), ("1026: the desert", "past"), ("1026: river village", "pastriver"),
     ("Ice age: mammoths", "ice"), ("Ice age: hunters' camp", "icecamp"), ("Rock labyrinth", "labyrinth")
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -1871,6 +1872,7 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "potty" { place(.dome, 1000); dayT = 0.35; clockFreeze = true }
         if key == "cone" { place(.dome, 4180); dayT = 0.35; clockFreeze = true }
         if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
         if key == "gemfront" { place(.main, 830); dayT = 0.3; clockFreeze = true }
@@ -2701,7 +2703,8 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye"][sp.arg], 20)
+            if sp.arg == 5 { hint("potty", "The Potty Garden: a long row of old toilets planted with silk flowers, out by the Gold Eye. Somebody has a sense of humor.") }
         case .river:
             health = min(100, health + 14)
             float("Calm", x, GREEN)

@@ -3253,6 +3253,31 @@ final class Renderer {
                 g.text("CELIA'S RAINBOW GARDENS", x, GY - 58, 3.8, CREAM, bold: true, plate: true)
                 label = false
                 top = 60
+            } else if sp.arg == 5 {
+                // the Potty Garden by the Gold Eye: a long row of old toilets along a gravel berm, every bowl planted
+                // with silk flowers, and one of them wearing a plunger
+                let sd = 1 - dark * 0.4
+                c.poly(Col(0xb89a74).shade(sd), [x - 76, GY + 1, x - 70, GY - 5, x + 70, GY - 6, x + 78, GY + 1])
+                for k in 0..<9 { let d = Double(k) + 510; c.ell(x - 70 + hashN(d) * 140, GY - 2 - hashN(d + 1) * 3, 1.2, 0.8, Col(0x8a7a66).shade(sd)) }
+                let blooms: [Col] = [Col(0xd9412e), Col(0xf2c14e), Col(0xe86aa8), Col(0x9a5ad0), Col(0xf4f4f0), Col(0x3a6ea5), Col(0xe8782e)]
+                for k in 0..<30 {
+                    let tx = x - 67 + Double(k) * 4.6
+                    let by = GY - 5.4
+                    let por = (hashN(Double(k) + 520) < 0.2 ? Col(0xe8dcc0) : Col(0xf4f4f2)).shade(sd)
+                    c.RR(tx - 1.3, by - 7, 2.6, 3.4, 0.5, por)
+                    c.poly(por, [tx - 2, by - 3.8, tx + 2, by - 3.8, tx + 1.2, by - 1.4, tx + 0.6, by, tx - 0.6, by, tx - 1.2, by - 1.4])
+                    c.R(tx - 2.1, by - 4.2, 4.2, 0.6, por.shade(0.88))
+                    for q in 0..<3 {
+                        let fx = tx - 1.2 + Double(q) * 1.2, fy = by - 5.4 - hashN(Double(k * 3 + q) + 530) * 2.4
+                        c.seg(fx, by - 4, fx, fy, 0.25, Col(0x4a7a3a).shade(sd))
+                        c.circ(fx, fy, 0.75, blooms[Int(hashN(Double(k * 3 + q) + 540) * 7) % 7].shade(sd))
+                    }
+                    if k == 17 { c.R(tx + 1.6, by - 12, 0.4, 6, Col(0x8a6a44).shade(sd)); c.ell(tx + 1.8, by - 12, 1.2, 0.8, Col(0xb5281e).shade(sd)) }
+                }
+                c.R(x + 72, GY - 14, 0.8, 14, wood); c.RR(x + 64, GY - 21, 18, 7, 1, Col(0xe8dcc4).shade(sd))
+                g.text("POTTY GARDEN", x + 73, GY - 17.5, 2.2, Col(0x3a2a1e), bold: true)
+                label = false
+                top = 30
             } else if sp.arg == 2 {
                 // Tyson's Well: the 1864 stage stop, marked by a plaque on a stone base
                 doorway(x - 8, GY - 12, 16, 12, Col(0xa89880))
