@@ -108,6 +108,8 @@ final class Game {
     var digs = 0
     // the market's order of the day: so many fish in one sale earns a bonus
     var orderDone = -1
+    var dogDug = -1
+    var dogDigT = 0.0
     /// Every fourth day a trader anchors in the bay for the daylight hours: fish fetch double.
     var traderIn: Bool { return day % 4 == 0 && tod > 0.24 && tod < 0.8 }
     var orderN: Int { return min(fishCap, 3 + day / 3) }
@@ -651,6 +653,22 @@ final class Game {
             dogSp = lerp(dogSp, v, min(1, dt * 8))
             dogX += dogSp * dt
             if abs(dogSp) > 4 { dogFace = sgn(dogSp); dogPh += dt * abs(dogSp) * 0.16 }
+            // once a day on the sand the dog stops, digs, and turns something up
+            if dogDigT > 0 {
+                dogDigT -= dt
+                dogX -= dogSp * dt
+                if chance(dt * 14) {
+                    sparks.append(Spark(x: dogX - dogFace * 4, y: groundLand(dogX) - 2, vx: -dogFace * rnd(20, 50), vy: rnd(-60, -20), life: 0, max: rnd(0.3, 0.6), r: rnd(1.2, 2), c: Col(0xe8d6aa, 0.8), grav: 160))
+                }
+                if dogDigT <= 0 {
+                    items.append(Item(x: dogX, shell: false, pick: false))
+                    say("Your dog dug up something on the beach.")
+                    snd?.good()
+                }
+            } else if dogDug != day && dogX > 90 && dogX < 520 && light > 0.4 && chance(dt * 0.08) {
+                dogDug = day
+                dogDigT = 1.6
+            }
         }
 
         // the camera keeps your feet at the same height on screen

@@ -563,6 +563,7 @@ extension Game {
         c.save()
         c.translate(sx(dogX), sy(groundLand(dogX)))
         c.scale(dogFace * camS * 1.25, camS * 1.25)
+        if dogDigT > 0 { c.rotate(0.28 + sin(T * 22) * 0.06) }
         c.ell(0, 0.5, 10, 1.6, Col(0x000000, 0.14 + 0.1 * L))
         let col = lc(0x9a7646), dk = lc(0x5e4222)
         c.roundCaps(true)
