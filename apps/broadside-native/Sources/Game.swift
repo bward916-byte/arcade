@@ -511,6 +511,14 @@ final class Game {
         if mode == .island {
             let lt = (T + 3.7).truncatingRemainder(dividingBy: 11)
             if rainAmt > 0.6 && lt < dt { snd?.thunder() }
+            if day % 7 == 0 && light < 0.3 && !raiding && px > 600 && px < 2000 {
+                for f in 0..<4 {
+                    let cyc = 3.2 + Double(f) * 0.7
+                    let ph = (T + Double(f) * 1.3).truncatingRemainder(dividingBy: cyc)
+                    if ph >= 0.9 && ph - dt < 0.9 { snd?.boom() }
+                    if ph < dt { snd?.whoosh() }
+                }
+            }
             let gd = (T + 5).truncatingRemainder(dividingBy: 11)
             if light > 0.3 && gd < dt && px < 200 { snd?.gull() }
         }
