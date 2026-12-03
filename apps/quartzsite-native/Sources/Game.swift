@@ -762,6 +762,18 @@ final class Game {
 
     // the map
     var mapOpen = false
+    // fast cutscenes: two and a half seconds of letterbox, the camera sweeping along the place, a caption
+    var quickT = -1.0, quickCap = "", quickSub = "", quickFrom = 0.0, quickTo = 0.0
+    let QUICK = 2.6
+    var quickCam: Double { let u = clampD(quickT / QUICK, 0, 1); let e = u * u * (3 - 2 * u); return clampD(quickFrom + (quickTo - quickFrom) * e, 0, max(0, WORLD - W / ZOOM)) }
+    func quickCut(_ key: String, _ cap: String, _ sub: String) {
+        if shown.contains("qc" + key) || previewing { return }
+        shown.insert("qc" + key)
+        quickCap = cap; quickSub = sub
+        let mid = clampD(px - W / ZOOM / 2, 0, max(0, WORLD - W / ZOOM))
+        quickFrom = mid - 220; quickTo = mid
+        quickT = 0
+    }
     // the town from above: Main Street, the freeway and Tyson Wells, to tap and travel around town
     var townOpen = false, townCenter = 0.0, townAnim = -1.0, townFrom = 0.0, townTo = 0.0, townToArea: Area = .main
     var inTown: Bool { return (area == .main || area == .tyson) && !inPast }
@@ -824,7 +836,7 @@ final class Game {
     }
     func areaName(_ a: Area) -> String { return AREAS[a.rawValue].name }
     /// A full-screen card is up and the day stands still.
-    var overlay: Bool { return townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
+    var overlay: Bool { return quickT >= 0 || townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
     var tourOpen = false, tourBus = 0
     var boardOpen = false
     var petT = -99.0                      // when you last petted the dog
@@ -959,6 +971,7 @@ final class Game {
     func tap(_ x: Double, _ y: Double) {
         var id = -1
         for h in hits where x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h { id = h.id }
+        if quickT >= 0 && phase == .play { quickT = -1; return }
         switch phase {
         case .title:
             if rulesOpen {
@@ -1825,6 +1838,7 @@ final class Game {
         floaters = []
         arriveT = 4.5
         events.append(4)
+        if !inPast { quickCut("arr\(to.rawValue)y\(year)", AREAS[to.rawValue].name, AREAS[to.rawValue].sub) }
         if to == .main { hint("gwtap", "Gem World is the big tan warehouse up the street. Tap its storefront to browse the flats and specimens.") }
         if to == .skoolie && !on(EV_SKOOL) { hint("skoolnot", "Quiet out here. Skooliepalooza gathers on " + EVENTS[EV_SKOOL].when + ".") }
         if to == .tyson && tysonShow() == nil { hint("tysonnot", "The show grounds are empty today. Next: " + nextOf([EV_GEM, EV_SELL, EV_CRAFT]) + ".") }
@@ -1940,6 +1954,7 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "quick" { place(.dome, 1600); dayT = 0.3; clockFreeze = true; quickCut("shot", "Dome Rock", AREAS[Area.dome.rawValue].sub); quickT = 1.3 }
         if key == "xmascamp" { place(.ltva, 1500); day = 3; dayT = 0.74; clockFreeze = true }
         if key == "xmasmain" { place(.main, 2600); day = 3; dayT = 0.76; clockFreeze = true }
         if key == "town" { place(.main, 1700); dayT = 0.35; clockFreeze = true; openTown() }
@@ -2955,6 +2970,9 @@ final class Game {
         if poolOpen { poolStep(dt) }
         if mineOpen { mineStep(dt) }
         if townOpen { townStep(dt) }
+        if quickT >= 0 { quickT += dt; if quickT > QUICK { quickT = -1 } }
+        // a fast cutscene the first evening the town is lit up for the holidays
+        if area == .main && holidays && dayT > 0.66 && !inPast && !overlay && phase == .play { quickCut("xmas\(year)", "Christmas on Main Street", "Lights on the rooflines, palms wrapped up, the whole town glowing") }
         if phase == .play && !overlay { play(dt) }
     }
 

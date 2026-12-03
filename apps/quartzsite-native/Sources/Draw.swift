@@ -52,8 +52,9 @@ final class Renderer {
             pickOverlay()
         case .play:
             if g.driving { if g.offroad { offScene() } else { driveScene() }; return }
-            cam = g.cam
+            cam = g.quickT >= 0 ? g.quickCam : g.cam
             scene(g.dayT)
+            if g.quickT >= 0 { quickCutFrame(); return }
             hud()
             if g.mapOpen { mapOverlay() }
             if g.townOpen { townOverlay() }
@@ -3744,9 +3745,10 @@ final class Renderer {
             let bulbs = [Col(0xff4a4a), Col(0x4aff7a), Col(0x4a8aff), Col(0xffd040), Col(0xffffff)]
             for k in 0..<17 {
                 let t = Double(k) / 16
-                let lx = x - 34 + 68 * t, ly = ry + abs(sin(t * PI * 4)) * 1.6
+                let lx = x - 34 + 68 * t, ly = ry + abs(sin(t * PI * 4)) * 2.2
                 let tw = 0.6 + 0.4 * sin(NOW * 3 + Double(k) * 1.7 + sp.x)
-                c.circ(lx, ly, 0.75, bulbs[(k + Int(sp.x)) % 5].alpha(tw))
+                let bc = bulbs[(k + Int(sp.x)) % 5]
+                c.circ(lx, ly, 2.4, bc.alpha(0.22 * tw)); c.circ(lx, ly, 1.15, bc.alpha(tw))
             }
             lights.append((x, ry + 2, 26))
         }
@@ -3924,7 +3926,7 @@ final class Renderer {
             }
             lights.append((ox, b - 7, 12))
         }
-        if g.phase == .play && g.hour() >= 17 && g.hour() < 23 && hashN(seed + 1617) < 0.1 {
+        if g.phase == .play && g.hour() >= 17 && g.hour() < 23 && hashN(seed + 1617) < (g.holidays ? 0.22 : 0.14) {
             // a party at somebody's camp: a pop-up canopy hung with lights, music going, folks dancing
             c.save(); c.translate(x - 4, b); c.scale(0.6, 0.6)
             let cw = [Col(0xf4f4f0), Col(0x3a6ea5), Col(0xd9412e)][Int(hashN(seed + 1618) * 3) % 3].shade(1 - dark * 0.45)
@@ -3932,6 +3934,12 @@ final class Renderer {
             let bl = g.holidays ? [Col(0xff4a4a), Col(0x4aff7a), Col(0xffffff), Col(0xffd040)] : [Col(0xffd68a), Col(0xff8a6a), Col(0x8ad0ff), Col(0xb8ff8a)]
             for k in 0..<12 { let t = Double(k) / 11; c.circ(-24 + 48 * t, -19 + sin(t * PI) * 2.4, 0.9, bl[k % 4].alpha(0.5 + 0.5 * dark)) }
             c.RR(14, -8, 6, 8, 1, Col(0x2a2a2e)); c.circ(17, -5.4, 1.6, Col(0x5a5a5e))
+            if g.holidays {
+                // a little artificial tree under the canopy, lit up
+                c.poly(Col(0x2e5a3a), [-34, 0, -26, -18, -18, 0]); c.R(-26.6, 0, 1.2, 1.4, Col(0x6a4a2e))
+                for q in 0..<9 { let tq = Double(q) / 9; c.circ(-26 + (hashN(Double(q) + seed) - 0.5) * 12 * (1 - tq * 0.9), -1.5 - tq * 15, 1, [Col(0xff4a4a), Col(0xffd040), Col(0x4a8aff), Col(0xffffff)][q % 4]) }
+                c.poly(Col(0xffd040), [-26, -20.4, -25, -18.4, -27, -18.4])
+            }
             c.RR(-20, -6, 9, 6, 1, Col(0x2e6aa5)); c.R(-20, -6, 9, 1.4, Col(0xf4f4f0))
             for k in 0..<4 {
                 let bounce = abs(sin(NOW * 6 + Double(k) * 1.3)) * 1.4
@@ -3969,7 +3977,8 @@ final class Renderer {
             for i in 0..<10 {
                 let t = Double(i) / 9
                 let lx = x - 14 + 34 * t, ly = b - 13 + sin(PI * t) * 3
-                c.circ(lx, ly, 0.7, bulbs[((i + Int(seed)) % 4 + 4) % 4].alpha(0.6 + 0.4 * dark))
+                let bc = bulbs[((i + Int(seed)) % 4 + 4) % 4]
+                c.circ(lx, ly, 2, bc.alpha(0.2 * dark)); c.circ(lx, ly, 1, bc.alpha(0.6 + 0.4 * dark))
             }
             lights.append((x + 3, b - 11, 16))
         }
@@ -4299,7 +4308,7 @@ final class Renderer {
                 var t = 0.0
                 while t < 0.82 {
                     let yy = base - h0 * t, xx = x + sin(t * 40) * 1.6
-                    c.circ(xx, yy, 0.6, lc.alpha(0.7 + 0.3 * sin(NOW * 4 + t * 30)))
+                    c.circ(xx, yy, 1.8, lc.alpha(0.18)); c.circ(xx, yy, 0.9, lc.alpha(0.7 + 0.3 * sin(NOW * 4 + t * 30)))
                     t += 0.035
                 }
                 lights.append((x, base - h0 * 0.4, 18))
@@ -6835,6 +6844,21 @@ final class Renderer {
         c.circ(R - 10, 14, 8, Col(0x1c1410, 0.72)); c.seg(R - 13, 11, R - 7, 17, 1, CREAM); c.seg(R - 7, 11, R - 13, 17, 1, CREAM)
         g.hits.append(Hit(id: 382, x: R - 22, y: 2, w: 24, h: 24))
         g.text("Lot lines: La Paz County parcels", R - 2, H - 30, 2.2, Col(0x1c1410, 0.6), align: 2)
+    }
+
+    /// The fast cutscene over the scene: black bars slide in, the place name big, its line under it, then they slide away.
+    private func quickCutFrame() {
+        g.hits.removeAll(keepingCapacity: true)
+        g.hits.append(Hit(id: -3, x: 0, y: 0, w: W, h: H))
+        let t = g.quickT, q = g.QUICK
+        let a = clampD(min(t * 3, (q - t) * 3), 0, 1)
+        let bar = 26 * a
+        c.R(0, 0, W, bar, Col(0x000000)); c.R(0, H - bar, W, bar, Col(0x000000))
+        let ta = clampD(min((t - 0.25) * 3, (q - t) * 3), 0, 1)
+        c.vfill(0, H * 0.62 - 26, W, 52, [(0, Col(0x000000, 0)), (0.5, Col(0x000000, 0.35 * ta)), (1, Col(0x000000, 0))])
+        g.text(g.quickCap.uppercased(), W / 2 + (1 - ta) * 20, H * 0.62 - 4, 14, CREAM.alpha(ta), bold: true)
+        g.text(g.quickSub, W / 2 - (1 - ta) * 20, H * 0.62 + 10, 5, GOLD.alpha(ta), bold: true)
+        g.text("tap to skip", W - g.safeR - 30, 7 + (1 - a) * 0, 4, CREAM.alpha(0.4 * a))
     }
 
     private func mapOverlay() {
