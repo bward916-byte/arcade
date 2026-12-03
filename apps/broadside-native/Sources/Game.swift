@@ -120,7 +120,7 @@ final class Game {
     // a short push-in of the camera on big moments
     var zoomKick = 0.0
     /// Some mornings a sea fog rolls in and burns off by midday.
-    var fogAmt: Double { return day % 5 == 2 ? clampD(1 - abs(tod - 0.33) / 0.12, 0, 1) : 0 }
+    var fogAmt: Double { return day % 5 == 2 ? clampD(1.4 - abs(tod - 0.33) / 0.1, 0, 1) : 0 }
     var zoomNow = 0.0
     var chestT = 0.0
     var chestX = 0.0

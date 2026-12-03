@@ -743,7 +743,8 @@ extension Game {
         // mist lying on the water and the low ground at dawn
         let fog = fogAmt
         if fog > 0.01 {
-            c.R(-10, -10, W + 20, H + 20, Col(0xdfe6ea, 0.34 * fog))
+            // thicker low down, thinner up in the sky
+            c.vfill(-10, -10, W + 20, H + 20, [(0, Col(0xdfe6ea, 0.22 * fog)), (0.55, Col(0xdfe6ea, 0.5 * fog)), (1, Col(0xdfe6ea, 0.35 * fog))])
         }
         let mist = max(exp(-pow((tod - 0.26) / 0.05, 2)), fog * 2.2)
         if mist > 0.02 {
