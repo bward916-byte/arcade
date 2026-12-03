@@ -1198,6 +1198,40 @@ extension Game {
             let y = fall * (H + 40) - 20
             c.seg(x, y, x - 5, y + 14, 1, Col(0xc8dceb, 0.4))
         }
+        // little crowns where drops hit the ground
+        for i in 0..<Int(30 * rain) {
+            let fi = Double(i)
+            let u = (T * 2.2 + fi * 0.29).truncatingRemainder(dividingBy: 1)
+            let wx = camX - 320 + hashN(fi * 1.7 + floor(T * 2.2 + fi * 0.29)) * 640
+            if wx < 0 || wx > XEND { continue }
+            let X = sx(wx), Y = sy(ground(wx))
+            let a = 0.55 * (1 - u) * rain
+            c.seg(X, Y, X - 2.5 * u * camS - 0.5, Y - 3 * u * camS, 0.8, Col(0xe0f0ff, a))
+            c.seg(X, Y, X + 2.5 * u * camS + 0.5, Y - 3 * u * camS, 0.8, Col(0xe0f0ff, a))
+        }
+        // a wet sheen along the ground line
+        c.R(-10, sy(ground(camX)) - 1, W + 20, 1.2, Col(0xd0e4f0, 0.12 * rain))
+        // in heavy rain, lightning: a flash over everything and a bolt far out at sea
+        if rain > 0.6 {
+            let cyc = (T + 3.7).truncatingRemainder(dividingBy: 11)
+            if cyc < 0.45 {
+                let seed = floor((T + 3.7) / 11)
+                let f = cyc < 0.08 ? 1 : (cyc > 0.18 && cyc < 0.24 ? 0.7 : max(0, 0.4 - cyc))
+                c.R(-10, -10, W + 20, H + 20, Col(0xe8eeff, 0.35 * f * rain))
+                var bx = W * (0.15 + hashN(seed) * 0.7), by = 0.0
+                let bottom = sy(-30)
+                c.pathStroke(Col(0xf4f6ff, 0.9 * f), 2) { p in
+                    p.move(to: CGPoint(x: bx, y: by))
+                    var q = 0.0
+                    while by < bottom {
+                        by += 14 + hashN(seed + q) * 12
+                        bx += (hashN(seed + q + 50) - 0.5) * 22
+                        p.addLine(to: CGPoint(x: bx, y: min(by, bottom)))
+                        q += 1
+                    }
+                }
+            }
+        }
         // rings where it lands on the sea
         for i in 0..<8 {
             let fi = Double(i)
