@@ -685,6 +685,11 @@ final class Renderer {
             // the bluff above the Colorado at Yuma: low hills, the river crossing, palms in the valley
             let hx = W * 0.5 - cam * 0.18
             massif([hx - 500, GY - 8, hx - 360, GY - 26, hx - 220, GY - 20, hx - 80, GY - 34, hx + 60, GY - 26, hx + 220, GY - 38, hx + 380, GY - 22, hx + 500, GY - 8], Col(0x9a8068).shade(1 - dark * 0.6))
+        case .parkerdam:
+            // the river gorge below the dam: steep dark walls on both sides and blue water at the bottom
+            let hx = W * 0.5 - cam * 0.2
+            massif([hx - 480, GY - 6, hx - 380, GY - 60, hx - 300, GY - 52, hx - 220, GY - 78, hx - 120, GY - 62, hx, GY - 70, hx + 120, GY - 56, hx + 220, GY - 82, hx + 340, GY - 58, hx + 480, GY - 6], Col(0x6a4a40).shade(1 - dark * 0.6))
+            c.vfill(0, GY - 8, W, 8, [(0, Col(0x2a7a98).shade(1 - dark * 0.6)), (1, Col(0x1e5a78).shade(1 - dark * 0.6))])
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3687,6 +3692,20 @@ final class Renderer {
                 c.R(x - 10, GY - 37, 20, 0.8, Col(0x6a4a2a).shade(sd))
                 label = true
                 top = 54
+            } else if sp.arg == 32 {
+                // Parker Dam: a concrete arch across the gorge, the gate towers along the top, the road across it, the powerplant below
+                let sd = 1 - dark * 0.4
+                let conc = Col(0xd8d2c4).shade(sd)
+                c.poly(conc, [x - 80, GY - 8, x - 70, GY - 40, x + 70, GY - 40, x + 80, GY - 8])
+                c.poly(conc.shade(0.9), [x - 80, GY - 8, x - 70, GY - 40, x - 60, GY - 40, x - 68, GY - 8])
+                c.R(x - 74, GY - 42, 148, 3, conc.shade(1.05))
+                for q in 0..<5 { let tx = x - 60 + Double(q) * 30; c.R(tx - 5, GY - 62, 10, 20, conc.shade(0.96)); c.R(tx - 6, GY - 64, 12, 2.4, conc.shade(0.85)); c.R(tx - 2, GY - 58, 4, 6, Col(0x3a3a38).shade(sd)) }
+                c.R(x - 70, GY - 46, 140, 1.2, Col(0x6a6a66).shade(sd))
+                c.R(x + 40, GY - 18, 30, 10, Col(0xc8c0b0).shade(sd)); for q in 0..<4 { c.R(x + 43 + Double(q) * 7, GY - 15, 4, 4, GLASS.shade(sd)) }
+                for q in 0..<6 { c.R(x - 60 + Double(q) * 22 + sin(NOW * 3 + Double(q)) * 2, GY - 7, 10, 0.8, Col(0xf4f8fc, 0.6)) }
+                if dark > 0.3 { for q in 0..<5 { lights.append((x - 60 + Double(q) * 30, GY - 46, 14)) } }
+                label = true
+                top = 68
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7437,7 +7456,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
