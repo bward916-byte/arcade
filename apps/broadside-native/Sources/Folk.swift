@@ -138,7 +138,12 @@ extension Game {
         drawFolk(c, 1218, 1, 0.86, 0, false, 0xd9d2c0, 0x5a4632, 0, 0, false, 0xc98b5e)
         // townsfolk about their day; indoors after dark
         if L > 0.25 {
-            let walkers: [(Double, Double, Double, UInt32, UInt32, Int)] = [(1120, 150, 0.11, 0x8b2f2f, 0x3a3d52, 1), (1420, 190, 0.083, 0x2c5f7a, 0x5a4632, 3), (1010, 70, 0.14, 0x6a4c8a, 0x2a2a2e, 0), (330, 190, 0.07, 0xb07a2a, 0x4a5a6e, 1)]
+            var walkers: [(Double, Double, Double, UInt32, UInt32, Int)] = [(1120, 150, 0.11, 0x8b2f2f, 0x3a3d52, 1), (1420, 190, 0.083, 0x2c5f7a, 0x5a4632, 3), (1010, 70, 0.14, 0x6a4c8a, 0x2a2a2e, 0), (330, 190, 0.07, 0xb07a2a, 0x4a5a6e, 1)]
+            // the town fills up as you build it
+            if done.count >= 8 { walkers.append((1260, 120, 0.095, 0x4e6b3a, 0x3a3d52, 2)) }
+            if done.count >= 14 { walkers.append((2400, 200, 0.07, 0xc8a050, 0x4a3d32, 1)) }
+            if done.count >= 20 { walkers.append((900, 110, 0.12, 0x9a3a5a, 0x2a2a2e, 0)) }
+            if done.count >= 26 { walkers.append((2900, 180, 0.08, 0x3a6a8a, 0x4a3d32, 3)) }
             for (i, w) in walkers.enumerated() {
                 let a = T * w.2 + Double(i) * 1.9
                 let wx = w.0 + sin(a) * w.1
