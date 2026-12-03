@@ -737,20 +737,23 @@ extension Game {
         let pulse = 0.6 + 0.4 * sin(T * 6)
         let red = Col(0xff6a4a)
         // the pier end: off screen means an arrow at the left edge
-        let tx2 = sx(-200)
-        if tx2 < 40 {
+        func edgeArrow(_ sub: String) {
             let ay = H * 0.46
             let ax = safeL + 14
             c.RR(ax - 4, ay - 26, 150, 52, 26, Col(0x2a0806, 0.72))
             c.RRStroke(ax - 4, ay - 26, 150, 52, 26, 1.5, red.alpha(pulse))
             c.poly(red.alpha(pulse), [ax + 2, ay, ax + 24, ay - 16, ax + 24, ay + 16])
             c.text("RAIDERS", ax + 34, ay - 3, 14, Col(0xffd0c0), -1, FONTB)
-            let paces = Int(max(0, px + 200) / 10)
-            c.text("Pier · " + String(paces) + " paces", ax + 34, ay + 14, 11.5, CREAM.alpha(0.9), -1)
+            c.text(sub, ax + 34, ay + 14, 11.5, CREAM.alpha(0.9), -1)
+        }
+        let bx = lerp(-1000, -262, smooth(clampD(raidT / RAID_LAND, 0, 1)))
+        if px >= 20 {
+            edgeArrow("Pier · " + String(Int(max(0, px + 200) / 10)) + " paces")
+        } else if raiding && sx(bx) < 70 {
+            edgeArrow("Coming in from the sea")
         } else if raiding {
             // over the boats themselves
-            let bx = lerp(-1000, -262, smooth(clampD(raidT / RAID_LAND, 0, 1)))
-            let mx = clampD(sx(bx), 60, W - 60), my = sy(wave(bx)) - 60 * camS - sin(T * 6) * 5
+            let mx = sx(bx), my = sy(wave(bx)) - 40 * camS - sin(T * 6) * 5
             c.poly(red.alpha(pulse), [mx - 10, my - 12, mx + 10, my - 12, mx, my])
             c.textS("RAIDERS", mx, my - 18, 13, Col(0xffd0c0), 0, FONTB)
         }

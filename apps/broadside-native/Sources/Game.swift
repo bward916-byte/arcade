@@ -497,7 +497,6 @@ final class Game {
         } else if raidIn <= 0 && light < 0.12 {
             raidT = 0; raidDone = false
             say(raidsSeen < 3 ? "RAID! Boats rowing in from the west, toward the pier. Follow the arrow and stand on the pier: you count for 2 defence." : "RAID! Boats coming for the pier.")
-            setBanner("RAIDERS!")
             snd?.bad()
         } else if raidIn <= 0 && light < 0.42 && !raidWarned {
             raidWarned = true
@@ -607,7 +606,9 @@ final class Game {
         let fx: Double = rowPhase > 0 ? rowX : px
         let fy: Double = rowPhase > 0 ? -8 : groundLand(px)
         camS = min(W / 560, H / 330) * 1.25
-        camX = lerp(camX, fx + (face > 0 ? 56 : -24), min(1, dt * 2.5))
+        // on the pier during a raid, the camera looks out to sea where the boats are
+        let look: Double = raiding && !raidDone && px < 20 && rowPhase == 0 ? -110 : (face > 0 ? 56 : -24)
+        camX = lerp(camX, fx + look, min(1, dt * 2.5))
         let wantBase = H * 0.78 - fy * camS
         baseY = lerp(baseY, wantBase, min(1, dt * 4))
 
