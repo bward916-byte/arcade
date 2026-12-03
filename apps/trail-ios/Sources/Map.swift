@@ -168,8 +168,6 @@ final class MapModel: ObservableObject {
             style.addSource(dem)
             let shade = MLNHillshadeStyleLayer(identifier: "terrain", source: dem)
             shade.hillshadeExaggeration = NSExpression(forConstantValue: 0.55)
-            shade.hillshadeShadowColor = NSExpression(forConstantValue: UIColor(white: 0.15, alpha: 1))
-            shade.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor(white: 1, alpha: 1))
             if let land = style.layer(withIdentifier: "land") { style.insertLayer(shade, below: land) } else { style.addLayer(shade) }
         }
         style.layer(withIdentifier: "terrain")?.isVisible = showTerrain
