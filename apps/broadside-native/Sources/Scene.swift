@@ -192,6 +192,18 @@ extension Game {
             c.poly(body, [X - mw, horizon, X - mw * 0.2, horizon - mh * 0.72, X, horizon - mh, X + mw * 0.26, horizon - mh * 0.6, X + mw, horizon])
             c.poly(Col(0xffffff, 0.1 * L), [X, horizon - mh, X - mw * 0.2, horizon - mh * 0.72, X - mw, horizon, X - mw * 0.3, horizon, X - mw * 0.05, horizon - mh * 0.5])
             c.poly(Col(0x000000, 0.08), [X, horizon - mh, X + mw * 0.26, horizon - mh * 0.6, X + mw, horizon, X + mw * 0.2, horizon])
+            // gullies running down from the summit
+            for g in 0..<4 {
+                let fg = Double(g)
+                let gx = X + (fg - 1.5) * mw * 0.12
+                c.seg(X + (fg - 1.5) * mw * 0.03, horizon - mh * (0.92 - fg * 0.04), gx + (fg - 1.5) * mw * 0.1, horizon - mh * 0.18, 1, Col(0x000000, 0.06))
+            }
+            // snow on the tallest peaks, pink at dusk
+            if mh > 118 * camS * 0.6 {
+                let snow = Col.mix(Col.mix(Col(0x3a4458), Col(0xf4f6fa), L), Col(0xffc8b0), exp(-pow((L - 0.35) / 0.18, 2)) * 0.6)
+                let k1 = 0.22
+                c.poly(Col.mix(snow, sky, 0.35), [X, horizon - mh, X - mw * 0.2 * k1 / 0.28, horizon - mh * (1 - k1), X - mw * 0.06, horizon - mh * (1 - k1 * 0.7), X + mw * 0.02, horizon - mh * (1 - k1 * 1.05), X + mw * 0.08, horizon - mh * (1 - k1 * 0.8), X + mw * 0.26 * k1 / 0.4, horizon - mh * (1 - k1)])
+            }
         }
         for layer in 0..<2 {
             let fl = Double(layer)
@@ -209,6 +221,20 @@ extension Game {
                 }
                 p.addLine(to: CGPoint(x: self.W + 10, y: horizon))
                 p.closeSubpath()
+            }
+            // forest along the nearer ridge: rows of rounded crowns
+            if layer == 1 {
+                let crown = Col.mix(col, dn(0x0a120e, 0x2e4a3a, L), 0.4)
+                var x = -10.0
+                var n = 0.0
+                while x <= W + 10 {
+                    let wx = x / camS + par
+                    let hh = 0.55 + 0.3 * sin(wx * 0.004 + fl) + 0.12 * sin(wx * 0.013) + 0.18 * sin(wx * 0.0021 + fl * 2)
+                    let r = (2.5 + hashN(floor(wx / 7)) * 2.5) * camS
+                    c.circ(x, horizon - amp * hh + r * 0.4, r, crown)
+                    x += 7 * camS
+                    n += 1
+                }
             }
         }
         // haze along the horizon
