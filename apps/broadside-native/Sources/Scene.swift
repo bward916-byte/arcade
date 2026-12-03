@@ -178,6 +178,18 @@ extension Game {
                 let r = (20 + 9 * cos(fj * 0.9) + 5 * hashN(fi * 7 + Double(j))) * sc
                 c.ell(x + fj * 26 * sc - r * 0.18, y - abs(cos(fj * 0.7)) * 6 * sc - r * 0.3, r * 0.7, r * 0.45, hi)
             }
+            // moonlight silvering the tops at night; the low sun firing the bellies at dusk
+            if L < 0.35 {
+                let m = (0.35 - L) / 0.35
+                for j in 0..<n {
+                    let fj = Double(j) - Double(n - 1) / 2
+                    let r = (20 + 9 * cos(fj * 0.9) + 5 * hashN(fi * 7 + Double(j))) * sc
+                    c.arcStroke(x + fj * 26 * sc, y - abs(cos(fj * 0.7)) * 6 * sc, r * 0.95, PI * 1.15, PI * 1.85, 1.4, Col(0xc8d4f0, 0.35 * m))
+                }
+            }
+            if dusk > 0.05 {
+                c.ell(x, y + 6 * sc, (24 + Double(n) * 16) * sc, 6 * sc, Col(0xff8a50, 0.45 * dusk))
+            }
         }
     }
 
