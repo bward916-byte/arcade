@@ -7658,6 +7658,11 @@ final class Renderer {
             if big && !inside(clampD(d.lat, 33.50, 33.77), clampD(d.lon, -114.42, -114.09)) { continue }
             let p = mp(d.lat, d.lon)
             let here = a == g.area.rawValue
+            if !big && !inside(d.lat, d.lon) && !here {
+                c.circ(p.0, p.1, 1.6, REDC.alpha(0.6))
+                g.hits.append(Hit(id: 70 + a, x: p.0 - 6, y: p.1 - 6, w: 12, h: 12))
+                continue
+            }
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
@@ -7695,9 +7700,12 @@ final class Renderer {
         let lx = mx0 + mw + 10, lw = x1 - 10 - lx
         let how: String = g.inRig ? "In your " + RIGS[g.rig.rawValue].name.lowercased() : (g.onToy ? "On your " + TOYS[g.toy].name.lowercased() : "On foot: Camel Express dial-a-ride")
         g.text(how, lx, y0 + 24, 4.4, ink.alpha(0.75), align: 1, bold: true)
-        let perCol = (AREAS.count + 1) / 2
+        // three columns now that the trips run as far as Yuma and Havasu
+        let cols = AREAS.count > 24 ? 3 : 2
+        let perCol = (AREAS.count + cols - 1) / cols
         let rowH = (mh - 6) / Double(perCol)
-        let cw = (lw - 4) / 2
+        let cw = (lw - 4 * Double(cols - 1)) / Double(cols)
+        let nameF = cols == 3 ? 3.5 : 4.4, subF = cols == 3 ? 2.5 : 3.2
         for a in AREAS.indices {
             let to = Area(rawValue: a) ?? .main
             let ry = my0 + 8 + Double(a % perCol) * rowH
@@ -7705,13 +7713,13 @@ final class Renderer {
             let t = g.trip(to)
             let here = to == g.area
             c.RR(cx0, ry, cw, rowH - 3, 3, here ? GOLD.alpha(0.35) : (t.ok ? Col(0xffffff, 0.45) : ink.alpha(0.08)))
-            g.text(AREAS[a].name, cx0 + 4, ry + rowH * 0.32, 4.4, ink.alpha(t.ok || here ? 1 : 0.5), align: 1, bold: true)
+            g.text(AREAS[a].name, cx0 + 3, ry + rowH * 0.32, nameF, ink.alpha(t.ok || here ? 1 : 0.5), align: 1, bold: true)
             var sub: String
             if here { sub = "You're here" }
             else if !g.inPast && a == g.rigArea.rawValue && t.ok { sub = "Your camp · " + coinsText(t.cost) }
             else if t.ok { let m = milesBetween(g.area, to); sub = (m == m.rounded() ? "\(Int(m))" : "\(m)") + " mi · " + coinsText(t.cost) }
             else { sub = t.how }
-            g.text(sub, cx0 + 4, ry + rowH * 0.68, 3.2, here ? ink.alpha(0.7) : (t.ok ? Col(0x2f6a3a) : REDC.shade(0.8)), align: 1)
+            g.text(sub, cx0 + 3, ry + rowH * 0.68, subF, here ? ink.alpha(0.7) : (t.ok ? Col(0x2f6a3a) : REDC.shade(0.8)), align: 1)
             if !here { g.hits.append(Hit(id: 70 + a, x: cx0, y: ry, w: cw, h: rowH - 3)) }
         }
 
