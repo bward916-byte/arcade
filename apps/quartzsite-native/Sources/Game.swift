@@ -159,7 +159,7 @@ let AREAS: [AreaDef] = [
         Spot(kind: .camel, x: 5320, name: "CAMEL SCULPTURE", arg: 3),
         Spot(kind: .terribles, x: 360, name: "TERRIBLE'S"),
         Spot(kind: .carls, x: 120, name: "CARL'S JR."),
-        Spot(kind: .solar, x: 1640, name: "SOLAR BILL RV"),
+        Spot(kind: .solar, x: 1640, name: "SOLAR BILL"),
         Spot(kind: .camelkiss, x: 5760, name: "CAMELPALOOZA")
     ]),
     AreaDef(name: "Tyson Wells", sub: "The show grounds on Kuehn Street", w: 3600, arrive: 160, lat: 33.6625, lon: -114.2215, spots: [

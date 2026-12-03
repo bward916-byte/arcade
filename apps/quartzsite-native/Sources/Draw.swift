@@ -2180,23 +2180,33 @@ final class Renderer {
             }
             top = 50
         case .grocery:
-            // Roadrunner Market: a long white block with red lettering and a roadrunner at each end
-            let wall = Col(0xf2eee6)
-            facade(x - 58, GY - 30, 116, 30, wall)
-            let band = Col(0xd9776a).shade(1 - dark * 0.4)
-            c.R(x - 58, GY - 8, 116, 7, band)
-            var sc = x - 58.0
-            while sc < x + 58 { c.poly(wall.shade(1 - dark * 0.45), [sc, GY - 8, sc + 6, GY - 8, sc + 3, GY - 5]); sc += 6 }
-            c.R(x - 60, GY - 39, 120, 10, wall.shade(1 - dark * 0.45))
-            c.R(x - 60, GY - 29.4, 120, 0.8, Col(0x000000, 0.12))
-            g.text("ROADRUNNER MARKET", x, GY - 34.5, 5.4, Col(0xc8281e), bold: true)
-            roadrunnerSign(x - 50, GY - 34, 1, Col(0xc8281e)); roadrunnerSign(x + 50, GY - 34, -1, Col(0xc8281e))
-            g.text("DELI · ICE · BEER · PRODUCE", x - 8, GY - 25.5, 2.8, Col(0x3a3a3e), bold: true)
-            pane(x - 52, GY - 21, 15, 10); pane(x - 33, GY - 21, 15, 10); pane(x - 14, GY - 21, 15, 10)
-            doorway(x + 30, GY - 18, 14, 18, Col(0x6a4a34))
-            c.arcStroke(x + 37, GY - 18, 8, PI, PI * 2, 1.4, wall.shade(0.8))
-            c.R(x + 10, GY - 10, 13, 10, Col(0xf4f4f8).shade(1 - dark * 0.4)); g.text("ICE", x + 16.5, GY - 6, 3, Col(0x3a6ea5), bold: true)
-            if dark > 0.3 { lights.append((x - 30, GY - 16, 30)) }
+            // Roadrunner Market: a long tan stucco front. ROADRUNNER MARKET in big red letters along the top with a
+            // roadrunner at each end, a row of little white signs, and an arcade of arches painted with desert sunsets
+            let sd = 1 - dark * 0.45
+            let wall = Col(0xdcc8a4)
+            facade(x - 60, GY - 38, 120, 38, wall)
+            c.R(x - 62, GY - 39.4, 124, 1.6, wall.shade(sd * 0.82))
+            g.text("ROADRUNNER MARKET", x, GY - 34.2, 5.6, Col(0xc8281e), bold: true)
+            roadrunnerSign(x - 53, GY - 34, 1, Col(0x5a4a3a)); roadrunnerSign(x + 53, GY - 34, -1, Col(0x5a4a3a))
+            let tags = ["BEER WINE", "DELI", "ICE", "SNACKS", "ATM", "LOTTERY", "LIQUOR"]
+            for (q, t) in tags.enumerated() {
+                let tx = x - 51 + Double(q) * 17
+                c.R(tx - 7, GY - 29.6, 14, 4.4, Col(0xf8f6f2).shade(1 - dark * 0.3)); c.R(tx - 7, GY - 25.4, 14, 0.4, Col(0x8a7a6a))
+                g.text(t, tx, GY - 27.4, t.count > 6 ? 1.8 : 2.3, INK, bold: true)
+            }
+            // the arcade: four arches, each painted with a sunset over the mountains
+            for q in 0..<4 {
+                let ax = x - 45 + Double(q) * 30
+                c.vfill(ax - 11, GY - 14, 22, 14, [(0, Col(0xf2c890).shade(sd)), (1, Col(0xe8885a).shade(sd))])
+                c.arcFill(ax, GY - 14, 11, PI, PI * 2, Col(0x8aa8d0).shade(sd))
+                c.arcFill(ax, GY - 14, 8, PI, PI * 2, Col(0xf2c890).shade(sd))
+                c.poly(Col(0x9a6a8a).shade(sd), [ax - 11, GY - 6, ax - 5, GY - 12, ax, GY - 8, ax + 6, GY - 13, ax + 11, GY - 7, ax + 11, GY - 3, ax - 11, GY - 3])
+                c.R(ax - 11, GY - 3, 22, 3, Col(0x6a4a3a).shade(sd))
+                c.arcStroke(ax, GY - 14, 11.4, PI, PI * 2, 1.2, wall.shade(sd * 0.85))
+            }
+            doorway(x - 4, GY - 14, 8, 14, Col(0x5a4a3a))
+            c.R(x + 46, GY - 9, 12, 9, Col(0xf4f4f8).shade(1 - dark * 0.4)); g.text("ICE", x + 52, GY - 5, 2.8, Col(0x3a6ea5), bold: true)
+            if dark > 0.3 { lights.append((x - 30, GY - 16, 30)); lights.append((x + 30, GY - 16, 30)) }
             label = false
             top = 56
         case .tour:
@@ -3031,8 +3041,9 @@ final class Renderer {
                 facade(x - 34, GY - 26, 68, 26, wall)
                 c.R(x - 42, GY - 28, 84, 3, Col(0x5a4030).shade(1 - dark * 0.4))
                 for px2 in [-41.0, -15.0, 14.0, 40.0] { c.R(x + px2, GY - 26, 1.4, 26, Col(0x5a4030).shade(1 - dark * 0.4)) }
-                c.RR(x - 36, GY - 39, 72, 11, 1, Col(0xefe6cf).shade(1 - dark * 0.4))
-                g.text("READER'S OASIS BOOKS", x, GY - 33.5, 4.2, Col(0x3a2a1e), bold: true)
+                c.RR(x - 38, GY - 39, 76, 11, 0.6, Col(0x5a3e2a).shade(1 - dark * 0.4))
+                for q in 0..<3 { c.R(x - 38, GY - 36 + Double(q) * 3, 76, 0.4, Col(0x4a3222).shade(1 - dark * 0.4)) }
+                g.text("READER'S OASIS BOOKS", x, GY - 33.5, 4.2, Col(0xefe6cf), bold: true)
                 doorway(x - 6, GY - 20, 12, 20, Col(0x4a3424))
                 let spines: [Col] = [Col(0xb5452f), Col(0x3a6ea5), Col(0xf2c14e), Col(0x3f8f8a), Col(0x7a4a8a), Col(0xe8dcc4)]
                 for side in [-1.0, 1.0] {
