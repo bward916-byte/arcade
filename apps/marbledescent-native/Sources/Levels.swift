@@ -105,7 +105,7 @@ w 3
 bend -40 8 0.6
 w 6
 goal
-level Toxic Leap|toxic|120
+level Toxic Rapids|toxic|120
 w 5
 run 5 0.3
 bend 40 8 0.6
@@ -115,8 +115,7 @@ spd 11
 surf boost
 run 3 0.1
 surf grass
-kick
-gap 4 0.8
+run 4 0.8
 spd 0
 run 5 0.5
 check
@@ -130,8 +129,7 @@ spd 11
 surf boost
 run 3 0.1
 surf grass
-kick
-gap 5 1
+run 5 1
 spd 0
 w 6
 run 6 0.4
@@ -282,8 +280,7 @@ spd 11
 surf boost
 run 3 0.1
 surf grass
-kick
-gap 4 0.8
+run 4 0.8
 spd 0
 run 5 0.4
 check
@@ -317,15 +314,14 @@ pipe 12 1.2 1.6
 w 5
 run 3 0.2
 check
-warp 5 1
+run 5 1
 run 4 0.3
 check
 spd 11
 surf boost
 run 3 0.1
 surf grass
-kick
-gap 5 0.8
+run 5 0.8
 spd 0
 w 6
 run 5 0.3
@@ -349,19 +345,15 @@ w 7
 run 3 0.1
 check
 run 10 0.5
-bump 1.5 8
-bump -1.6 6
-bump 0.6 4
-bump -0.8 2
 w 5
 run 2 0.1
 check
-mover 4
+run 4 0.1
 run 3 0.2
 check
 bend 60 7 0.6
 run 2 0.1
-mover 4
+run 4 0.1
 run 3 0.2
 pow shield 0
 surf conv
@@ -372,10 +364,6 @@ run 2 0.1
 check
 w 7
 run 10 0.5
-bump -1.5 8
-bump 1.6 6
-bump -0.4 4
-bump 1 2
 w 5
 side 6 0.3 1
 run 2 0.1
@@ -435,8 +423,7 @@ spd 11
 surf boost
 run 3 0.1
 surf grass
-kick
-gap 4 0.8
+run 4 0.8
 spd 0
 w 5
 run 8 0.3
