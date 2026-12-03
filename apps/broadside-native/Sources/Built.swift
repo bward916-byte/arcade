@@ -550,13 +550,48 @@ extension Game {
             let u = min(1.0, fishT / 0.7)
             let cx2 = lerp(fx, tipX, u), cy2 = lerp(fy, tipY + 10 * k, u) - sin(u * PI) * 16 * k
             c.seg(tipX, tipY, cx2, cy2, 0.8, Col(0xf0f0f0, 0.75))
-            c.ell(cx2, cy2 + 4 * k, 2.4 * k, 5 * k, lc(0xbfe0f0))
-            c.poly(lc(0xbfe0f0), [cx2, cy2 + 8 * k, cx2 - 2.6 * k, cy2 + 12 * k, cx2 + 2.6 * k, cy2 + 12 * k])
+            // the burst where it broke the surface
+            if u < 0.5 {
+                let e = u / 0.5
+                c.ellStroke(fx, fy, (4 + e * 18) * k, (1.2 + e * 3) * k, 1.2, Col(0xf0faff, 0.8 * (1 - e)))
+                for d in 0..<6 {
+                    let fd = Double(d) - 2.5
+                    c.circ(fx + fd * 4 * k * e, fy - sin(e * PI) * (8 + abs(fd) * 2) * k, 1.1 * k, Col(0xf0faff, 0.8 * (1 - e)))
+                }
+            }
+            // a fish that wriggles on the line, silver catching the light
+            c.save()
+            c.translate(cx2, cy2 + 4 * k)
+            c.rotate(sin(T * 22) * 0.35)
+            c.ell(0, 0, 2.4 * k, 5 * k, lc(0xbfe0f0))
+            c.ell(-0.6 * k, -0.5 * k, 0.9 * k, 3.2 * k, Col(0xffffff, 0.5 * light + 0.1))
+            c.poly(lc(0x9ac0d8), [0, 4 * k, -2.6 * k, 8 * k, 2.6 * k, 8 * k])
+            c.circ(0, -3.2 * k, 0.55 * k, Col(0x101418))
+            c.restore()
+            // drops shaken off it
+            for d in 0..<4 {
+                let fd = Double(d)
+                let du = (T * 2.5 + fd * 0.25).truncatingRemainder(dividingBy: 1)
+                c.circ(cx2 + (fd - 1.5) * 2 * k, cy2 + 10 * k + du * 22 * k, 0.8 * k, Col(0xe6f6ff, 0.8 * (1 - du)))
+            }
             return
         }
         c.curve(tipX, tipY, (tipX + fx) / 2, (tipY + fy) / 2 + (bite ? 2 : 14) * k, fx, fy, 0.8, Col(0xf0f0f0, 0.75))
+        if !bite {
+            // a slow ring from the float, and a fish shadow nosing round below
+            let u = (T * 0.5).truncatingRemainder(dividingBy: 1)
+            c.ellStroke(fx, fy, (3 + u * 12) * k, (0.8 + u * 2) * k, 0.8, Col(0xf0faff, 0.4 * (1 - u)))
+            let ang = T * 0.9
+            c.save()
+            c.translate(fx + cos(ang) * 14 * k, fy + (10 + sin(ang) * 3) * k)
+            c.scale(sin(ang) > 0 ? -1 : 1, 1)
+            c.ell(0, 0, 6 * k, 1.8 * k, Col(0x06141c, 0.28))
+            c.poly(Col(0x06141c, 0.28), [5 * k, 0, 9 * k, -2 * k, 9 * k, 2 * k])
+            c.restore()
+        }
         c.circ(fx, fy, 2.2 * k, Col(0xd03a2a))
         c.circ(fx, fy - 1.2 * k, 1.3 * k, Col(0xf4f0e6))
+        c.circ(fx - 0.7 * k, fy - 1.6 * k, 0.5 * k, Col(0xffffff, 0.8))
         if bite {
             for i in 0..<3 {
                 let u = (fishT * 1.4 + Double(i) * 0.33).truncatingRemainder(dividingBy: 1)
