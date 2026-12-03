@@ -234,7 +234,8 @@ final class Game {
             Upg(id: "mate7", x: 1300, cost: 60, icon: "mate"), Upg(id: "mate8", x: 1300, cost: 70, icon: "mate"),
             Upg(id: "mate9", x: 1300, cost: 90, icon: "mate"), Upg(id: "mate10", x: 1300, cost: 100, icon: "mate"),
             Upg(id: "provisions", x: 965, cost: 60, icon: "barrel"), Upg(id: "powder", x: 2140, cost: 90, icon: "cannon"),
-            Upg(id: "charts", x: 1222, cost: 80, icon: "chart")
+            Upg(id: "charts", x: 1222, cost: 80, icon: "chart"),
+            Upg(id: "boots", x: 1108, cost: 25, icon: "boots")
         ]
         for id in bldOrder {
             guard let b = bld[id], let u0 = u.first(where: { $0.id == id }) else { continue }
@@ -301,6 +302,7 @@ final class Game {
         let b = boat, m = mates
         switch u.id {
         case "bait": return done.contains("rod")
+        case "boots": return day >= 2
         case "boat1": return b == 0
         case "boat2": return b == 1
         case "boat3": return b == 2
@@ -356,6 +358,7 @@ final class Game {
         if bld[id] != nil { dmg.remove(id) }
         switch id {
         case "rod": say("A proper rod. Faster bites, bigger fish.")
+        case "boots": say("Sea boots from the cobbler. Your feet fly over the cobbles.")
         case "bait": say("A bucket of bait. The fish come to you now.")
         case "fishcart": say("A fish cart. Room for twelve before you must sell.")
         case "cart": crates = 10; say("A cart! Twice the crates, four coins each.")
@@ -530,7 +533,7 @@ final class Game {
         }
         if rowPhase == 0 {
             let d = tx - px
-            let top: Double = abs(d) > 70 && !slowWalk ? 118 : 62
+            let top: Double = (abs(d) > 70 && !slowWalk ? 118 : 62) * (done.contains("boots") ? 1.25 : 1)
             let want = abs(d) > 4 ? sgn(d) * min(top, 20 + abs(d) * 1.4) : 0.0
             speed = lerp(speed, want, min(1, dt * 8))
             if abs(speed) > 2 {

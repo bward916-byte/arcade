@@ -1096,6 +1096,7 @@ extension Game {
         switch u.id {
         case "rod": return "Fishing rod: faster bites, bigger fish"
         case "bait": return "Bait bucket: fish bite sooner"
+        case "boots": return "Sea boots: walk and run a quarter faster"
         case "fishcart": return "Fish cart: carry 12 fish instead of 5"
         case "cart": return "Hand cart: 10 crates a day, 4 coins each"
         case "sack": return "Beachcomber's sack: more finds on the sand"
@@ -1283,6 +1284,18 @@ extension Game {
             c.poly(g, [-u * 0.4, -u * 0.72, 0, -u * 1.02, u * 0.4, -u * 0.72])
             c.seg(u * 0.4, -u * 0.57, u * 1.05, -u * 0.8, 1.2, g)
             c.seg(u * 0.4, -u * 0.57, u * 1.05, -u * 0.34, 1.2, g)
+        case "boots":
+            c.pathFill(g) { p in
+                p.move(to: CGPoint(x: -u * 0.35, y: -u * 0.9))
+                p.addLine(to: CGPoint(x: u * 0.2, y: -u * 0.9))
+                p.addLine(to: CGPoint(x: u * 0.2, y: u * 0.25))
+                p.addLine(to: CGPoint(x: u * 0.85, y: u * 0.4))
+                p.addLine(to: CGPoint(x: u * 0.85, y: u * 0.75))
+                p.addLine(to: CGPoint(x: -u * 0.35, y: u * 0.75))
+                p.closeSubpath()
+            }
+            c.R(-u * 0.45, -u * 0.95, u * 0.75, u * 0.2, g)
+            c.R(-u * 0.35, u * 0.55, u * 1.2, u * 0.12, dark)
         case "dig":
             c.save()
             c.rotate(0.6)
