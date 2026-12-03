@@ -3745,12 +3745,56 @@ final class Renderer {
             c.R(x + 30, b - 7, 0.3, 7, Col(0x8a8a88)); c.R(x + 42, b - 7, 0.3, 7, Col(0x8a8a88)); c.seg(x + 30, b - 6.8, x + 42, b - 6.8, 0.2, Col(0xeeeeee, 0.7))
             for q in 0..<4 { c.R(x + 31.4 + Double(q) * 2.6, b - 6.8, 1.8, 2.6 + Double(q % 2), [Col(0xd9412e), Col(0xf4f4f0), Col(0x3a6ea5), Col(0xf2c14e)][q].shade(1 - dark * 0.5)) }
         }
-        if hashN(seed + 1601) < 0.45 {
+        if hashN(seed + 1601) < 0.55 {
+            // flags on a telescoping pole: plenty of Stars and Stripes, a lot of maple leaves (half the LTVA is
+            // Canadian in January), and the odd team or state flag
             let fx = x - 24
-            c.R(fx - 0.35, b - 16, 0.7, 16, Col(0xc8c8c4).shade(1 - dark * 0.5))
-            let fc = [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4f9a5a), Col(0x8a4aa8)][Int(hashN(seed + 1602) * 5) % 5].shade(1 - dark * 0.5)
+            c.R(fx - 0.35, b - 18, 0.7, 18, Col(0xc8c8c4).shade(1 - dark * 0.5))
+            let kind = hashN(seed + 1602)
+            let sd = 1 - dark * 0.5
             let wv = sin(NOW * 5 + seed) * 0.8
-            c.poly(fc, [fx, b - 16, fx + 3, b - 15.6 + wv, fx + 6, b - 16 + wv * 0.4, fx + 6, b - 12.6 + wv * 0.4, fx + 3, b - 12.4 + wv, fx, b - 12.8])
+            func slice(_ i: Int) -> (Double, Double) { let t = Double(i) / 3; return (fx + t * 6, wv * sin(t * PI) ) }
+            if kind < 0.4 {
+                for i in 0..<3 {
+                    let (sx, dy) = slice(i)
+                    for k in 0..<7 { c.R(sx, b - 18 + Double(k) * 0.6 + dy, 2.05, 0.6, (k % 2 == 0 ? Col(0xc8281e) : Col(0xf4f4f0)).shade(sd)) }
+                }
+                c.R(fx, b - 18, 2.6, 2.4, Col(0x24324a).shade(sd))
+            } else if kind < 0.72 {
+                for i in 0..<3 {
+                    let (sx, dy) = slice(i)
+                    c.R(sx, b - 18 + dy, 2.05, 4.2, (i == 1 ? Col(0xf4f4f0) : Col(0xc8281e)).shade(sd))
+                }
+                let (lx, ldy) = slice(1)
+                c.poly(Col(0xc8281e).shade(sd), [lx + 1, b - 17.2 + ldy, lx + 1.8, b - 16 + ldy, lx + 1.2, b - 15.2 + ldy, lx + 1, b - 14.6 + ldy, lx + 0.8, b - 15.2 + ldy, lx + 0.2, b - 16 + ldy])
+            } else {
+                let fc = [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4f9a5a), Col(0x8a4aa8)][Int(hashN(seed + 1606) * 5) % 5].shade(sd)
+                c.poly(fc, [fx, b - 18, fx + 3, b - 17.6 + wv, fx + 6, b - 18 + wv * 0.4, fx + 6, b - 14.6 + wv * 0.4, fx + 3, b - 14.4 + wv, fx, b - 14.8])
+            }
+        }
+        // an awning rolled out over the door, a mat under it; at night some of them glow with LED strip lights
+        if hashN(seed + 1607) < 0.5 {
+            let ac = [Col(0x8a8f96), Col(0x6a4a3a), Col(0x2e4a6a), Col(0x5a6a4a), Col(0xd8cdb8)][Int(hashN(seed + 1608) * 5) % 5].shade(1 - dark * 0.5)
+            let ax0 = x - 6, ax1 = x + 14
+            c.poly(ac, [ax0, b - 15, ax1, b - 15, ax1 + 2, b - 12.4, ax0 + 2, b - 12.4])
+            for q in 0..<4 { c.R(ax0 + 2 + Double(q) * 5, b - 13.2, 1.2, 0.8, ac.shade(0.8)) }
+            c.seg(ax1 + 1.6, b - 12.4, ax1 + 1.6, b, 0.3, Col(0x9a9a98))
+            c.R(ax0, b - 0.2, ax1 - ax0 + 2, 0.9, [Col(0x3a6a8a), Col(0x8a5a3a), Col(0x4a6a4a)][Int(hashN(seed + 1609) * 3) % 3].shade(1 - dark * 0.5))
+            if dark > 0.45 && hashN(seed + 1610) < 0.6 {
+                let led = [Col(0x4a8aff), Col(0xa04aff), Col(0x4affa0), Col(0xff4a6a), Col(0xffd68a)][Int(hashN(seed + 1614) * 5) % 5]
+                c.R(ax0 + 2, b - 12.6, ax1 - ax0, 0.6, led)
+                c.glow(x + 6, b - 8, 16, led.alpha(0.3 * dark), led.alpha(0))
+            }
+        }
+        // after supper, a fire in a ring of rocks
+        if g.phase == .play && g.hour() >= 17 && g.hour() < 22 && hashN(seed + 1615) < 0.3 {
+            let fx = x - 14
+            for q in 0..<6 { c.ell(fx - 3 + Double(q) * 1.2, b + 0.2, 0.7, 0.5, Col(0x8a8278)) }
+            let fl = sin(NOW * 11 + seed) * 0.4
+            c.poly(Col(0xff8a2a), [fx - 1.8, b, fx - 0.4, b - 3.2 - fl, fx + 0.4, b - 1.6, fx + 1.2, b - 3.8 + fl, fx + 2, b])
+            c.poly(Col(0xffd060), [fx - 0.8, b, fx + 0.2, b - 2 - fl, fx + 1, b])
+            c.glow(fx, b - 2, 18, Col(0xff9a40, 0.35 * dark), Col(0xff9a40, 0))
+            lights.append((fx, b - 2, 14))
         }
         if hashN(seed + 1603) < 0.5 {
             let chair = [Col(0x2f6a8a), Col(0xb5452f), Col(0x3f8f6a)][Int(hashN(seed + 1604) * 3) % 3].shade(1 - dark * 0.5)
