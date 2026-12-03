@@ -1922,6 +1922,8 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "xmascamp" { place(.ltva, 1500); day = 3; dayT = 0.74; clockFreeze = true }
+        if key == "xmasmain" { place(.main, 2600); day = 3; dayT = 0.76; clockFreeze = true }
         if key == "town" { place(.main, 1700); dayT = 0.35; clockFreeze = true; openTown() }
         if key == "potty" { place(.dome, 1000); dayT = 0.35; clockFreeze = true }
         if key == "cone" { place(.dome, 4180); dayT = 0.35; clockFreeze = true }

@@ -3738,6 +3738,18 @@ final class Renderer {
             c.RR(x + 7, GY - 5, 7, 5, 1, Col(0xd8412e)); c.R(x + 7, GY - 5, 7, 1.2, Col(0xf4f4f0))
             top = 30
         }
+        if g.holidays && dark > 0.25 && !g.inPast && (g.area == .main || g.area == .tyson) && ![SpotKind.camel, .parade, .board, .landmark, .gemworld, .lot, .rides, .park, .dogpark].contains(sp.kind) {
+            // the town strung with Christmas lights along the rooflines
+            let ry = GY - max(22, min(36, top - 14))
+            let bulbs = [Col(0xff4a4a), Col(0x4aff7a), Col(0x4a8aff), Col(0xffd040), Col(0xffffff)]
+            for k in 0..<17 {
+                let t = Double(k) / 16
+                let lx = x - 34 + 68 * t, ly = ry + abs(sin(t * PI * 4)) * 1.6
+                let tw = 0.6 + 0.4 * sin(NOW * 3 + Double(k) * 1.7 + sp.x)
+                c.circ(lx, ly, 0.75, bulbs[(k + Int(sp.x)) % 5].alpha(tw))
+            }
+            lights.append((x, ry + 2, 26))
+        }
         if sp.kind == .board && g.phase == .play && !g.inRig {
             g.hits.append(Hit(id: 53, x: x - 22, y: GY - 44, w: 44, h: 46))
             if !g.shown.contains("boardUsed") { tapArrow(x, GY - 40, "Tap here to read"); label = false }
@@ -3900,6 +3912,38 @@ final class Renderer {
                 c.R(ax0 + 2, b - 12.6, ax1 - ax0, 0.6, led)
                 c.glow(x + 6, b - 8, 16, led.alpha(0.3 * dark), led.alpha(0))
             }
+        }
+        if g.holidays && dark > 0.3 && hashN(seed + 1616) < 0.35 {
+            // a little desert Christmas: an ocotillo strung with lights
+            let ox = x + 26
+            let bulbs = [Col(0xff4a4a), Col(0x4aff7a), Col(0xffd040), Col(0x4a8aff)]
+            for w in 0..<5 {
+                let a = (Double(w) - 2) * 0.22
+                c.seg(ox, b, ox + sin(a) * 14, b - cos(a) * 14, 0.4, Col(0x4a5a3a).shade(1 - dark * 0.5))
+                for q in 1..<6 { let f = Double(q) / 6; c.circ(ox + sin(a) * 14 * f, b - cos(a) * 14 * f, 0.5, bulbs[(w + q) % 4].alpha(0.6 + 0.4 * sin(NOW * 3 + Double(w * 6 + q)))) }
+            }
+            lights.append((ox, b - 7, 12))
+        }
+        if g.phase == .play && g.hour() >= 17 && g.hour() < 23 && hashN(seed + 1617) < 0.1 {
+            // a party at somebody's camp: a pop-up canopy hung with lights, music going, folks dancing
+            c.save(); c.translate(x - 4, b); c.scale(0.6, 0.6)
+            let cw = [Col(0xf4f4f0), Col(0x3a6ea5), Col(0xd9412e)][Int(hashN(seed + 1618) * 3) % 3].shade(1 - dark * 0.45)
+            c.poly(cw, [-22, -24, 22, -24, 26, -20, -26, -20]); c.R(-22, -20, 0.8, 20, Col(0xb8b8b4)); c.R(21.2, -20, 0.8, 20, Col(0xb8b8b4))
+            let bl = g.holidays ? [Col(0xff4a4a), Col(0x4aff7a), Col(0xffffff), Col(0xffd040)] : [Col(0xffd68a), Col(0xff8a6a), Col(0x8ad0ff), Col(0xb8ff8a)]
+            for k in 0..<12 { let t = Double(k) / 11; c.circ(-24 + 48 * t, -19 + sin(t * PI) * 2.4, 0.9, bl[k % 4].alpha(0.5 + 0.5 * dark)) }
+            c.RR(14, -8, 6, 8, 1, Col(0x2a2a2e)); c.circ(17, -5.4, 1.6, Col(0x5a5a5e))
+            c.RR(-20, -6, 9, 6, 1, Col(0x2e6aa5)); c.R(-20, -6, 9, 1.4, Col(0xf4f4f0))
+            for k in 0..<4 {
+                let bounce = abs(sin(NOW * 6 + Double(k) * 1.3)) * 1.4
+                person(-12 + Double(k) * 7.5, -bounce, 950 + Int(seed) % 40 + k, k % 2 == 0 ? 1 : -1, NOW * 7 + Double(k), true)
+            }
+            for k in 0..<3 {
+                let t = (NOW * 0.7 + Double(k) * 0.33).truncatingRemainder(dividingBy: 1)
+                let nx = 18 + sin(t * 9) * 3, ny = -12 - t * 22
+                c.circ(nx, ny, 1.1, CREAM.alpha(1 - t)); c.R(nx + 0.8, ny - 4, 0.4, 4, CREAM.alpha(1 - t))
+            }
+            c.restore()
+            if dark > 0.3 { lights.append((x - 4, b - 10, 26)) }
         }
         // after supper, a fire in a ring of rocks
         if g.phase == .play && g.hour() >= 17 && g.hour() < 22 && hashN(seed + 1615) < 0.3 {
@@ -4248,6 +4292,19 @@ final class Renderer {
     /// crown up top) and date palm (feather fronds arching out, a cross-hatched trunk, dates hanging in winter).
     private func palm(_ x: Double, _ base: Double, _ h0: Double, _ seed: Double) {
         if x < -50 || x > W + 50 { return }
+        defer {
+            if g.holidays && dark > 0.3 && !g.inPast && hashN(seed + 3300) < 0.6 {
+                // a palm wrapped in lights for the holidays, the way half of Quartzsite does it
+                let lc = [Col(0xffffff), Col(0x4a8aff), Col(0xff4a4a), Col(0x4aff7a)][Int(hashN(seed + 3301) * 4) % 4]
+                var t = 0.0
+                while t < 0.82 {
+                    let yy = base - h0 * t, xx = x + sin(t * 40) * 1.6
+                    c.circ(xx, yy, 0.6, lc.alpha(0.7 + 0.3 * sin(NOW * 4 + t * 30)))
+                    t += 0.035
+                }
+                lights.append((x, base - h0 * 0.4, 18))
+            }
+        }
         if abs(sunLean) > 0.15 {
             let len = h0 * abs(sunLean) * 1.1 * (sunLean < 0 ? -1 : 1)
             c.poly(Col(0x000000, shadowA * 0.7), [x - 1, base + 0.2, x + 1, base + 0.2, x + len + 0.6, base + 1.4, x + len - 0.6, base + 1.4])
