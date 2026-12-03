@@ -92,7 +92,21 @@ extension Game {
             c.circ(moonX, moonY, 12, Col(0xf0f0e6))
             c.circ(moonX + 5, moonY - 3, 11, dn(0x070d1c, 0x2f6ea8, L))
         }
-        // clouds drifting
+        // clouds drifting: lit tops, shaded flat bases, opaque so lobes merge
+        let skyAt = { (y: Double) -> Col in Col.mix(top, low, clampD(y / (H * 0.75), 0, 1)) }
+        // high thin streaks first
+        for i in 0..<4 {
+            let fi = Double(i)
+            let span = W + 600
+            let cx = (fi * 523 + T * 2.2 - camX * 0.03).truncatingRemainder(dividingBy: span)
+            let x = (cx < 0 ? cx + span : cx) - 300
+            let y = H * (0.06 + 0.05 * Double(i % 3))
+            let col = Col.mix(Col(0x3a4466), Col.mix(Col(0xffffff), Col(0xffc890), dusk), L).alpha(0.16 + 0.1 * L)
+            for j in 0..<4 {
+                let fj = Double(j)
+                c.ell(x + fj * 46, y + sin(fj * 1.7 + fi) * 3, 70 - fj * 9, 3.2, col)
+            }
+        }
         for i in 0..<6 {
             let fi = Double(i)
             let span = W + 400
@@ -100,10 +114,24 @@ extension Game {
             let x = (cx < 0 ? cx + span : cx) - 200
             let y = H * (0.10 + 0.07 * Double(i % 4))
             let sc = 0.7 + 0.25 * Double(i % 3)
-            let col = Col.mix(Col(0x2a3350), Col.mix(Col(0xffffff), Col(0xffd0a0), dusk * 0.7), L).alpha(0.5)
-            for j in 0..<5 {
-                let fj = Double(j)
-                c.ell(x + (fj - 2) * 34 * sc, y - sin(fj * 1.1 + fi) * 8 * sc, 40 * sc, 17 * sc, col)
+            let lit = Col.mix(Col(0x2e3858), Col.mix(Col(0xffffff), Col(0xffd6a6), dusk * 0.8), L)
+            let shade = Col.mix(Col(0x1a2034), Col.mix(Col(0xb6c4d8), Col(0xb07a86), dusk), L)
+            let sky = skyAt(y)
+            let body = Col.mix(sky, Col.mix(shade, lit, 0.55), 0.82)
+            let base = Col.mix(sky, shade, 0.8)
+            let hi = Col.mix(sky, lit, 0.95)
+            let n = 4 + i % 3
+            // flat shaded base
+            c.ell(x, y + 8 * sc, (26 + Double(n) * 17) * sc, 9 * sc, base)
+            for j in 0..<n {
+                let fj = Double(j) - Double(n - 1) / 2
+                let r = (20 + 9 * cos(fj * 0.9) + 5 * hashN(fi * 7 + Double(j))) * sc
+                c.ell(x + fj * 26 * sc, y - abs(cos(fj * 0.7)) * 6 * sc, r * 1.15, r * 0.82, body)
+            }
+            for j in 0..<n {
+                let fj = Double(j) - Double(n - 1) / 2
+                let r = (20 + 9 * cos(fj * 0.9) + 5 * hashN(fi * 7 + Double(j))) * sc
+                c.ell(x + fj * 26 * sc - r * 0.18, y - abs(cos(fj * 0.7)) * 6 * sc - r * 0.3, r * 0.7, r * 0.45, hi)
             }
         }
     }
