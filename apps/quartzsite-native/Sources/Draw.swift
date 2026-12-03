@@ -4348,6 +4348,15 @@ final class Renderer {
             }
             lights.append((x, ry + 2, 26))
         }
+        // after sundown the stores still open light an OPEN sign in the window: red letters in a blue ring, the tube flickering now and then
+        if dark > 0.3 && g.hour() < 21 && !g.inPast && (g.area == .main || g.area == .tyson) && [SpotKind.shop, .pizza, .post, .laundry, .computer, .grocery, .carls, .terribles].contains(sp.kind) && hashN(sp.x + 9400) < 0.8 {
+            let nx = x + (hashN(sp.x + 9410) < 0.5 ? -16 : 12), ny = GY - 13
+            let fl = hashN(floor(NOW * 6) + sp.x) < 0.04 ? 0.35 : 1.0
+            c.RR(nx - 6, ny - 2.6, 12, 5.2, 2.6, Col(0x101418, 0.7))
+            c.glow(nx, ny, 12, Col(0xff3a5a, 0.3 * fl), Col(0xff3a5a, 0))
+            c.ellStroke(nx, ny, 5.6, 2.4, 0.5, Col(0x5ab0ff, 0.9 * fl))
+            g.text("OPEN", nx, ny + 0.6, 2.2, Col(0xff5a6a, fl), bold: true)
+        }
         if sp.kind == .board && g.phase == .play && !g.inRig {
             g.hits.append(Hit(id: 53, x: x - 22, y: GY - 44, w: 44, h: 46))
             if !g.shown.contains("boardUsed") { tapArrow(x, GY - 40, "Tap here to read"); label = false }
