@@ -8353,8 +8353,8 @@ final class Renderer {
         c.RR(x0 + 6, y0 + 3, 190, 14, 7, Col(0x1c1410, 0.82))
         g.text(g.shop == 1 ? "GEM WORLD" : "ON THE TABLES", x0 + 12, y0 + 10, 8, GOLD, align: 1, bold: true)
         g.text("\(Int(g.money)) coins  ·  pack \(g.rocks)/\(g.packCap)", x0 + 98, y0 + 10, 5.4, CREAM.alpha(0.85), align: 1, bold: true)
-        c.circ(x1 - 11, y0 + 10, 6, Col(0xffffff, 0.15))
-        c.seg(x1 - 14, y0 + 7, x1 - 8, y0 + 13, 1, CREAM); c.seg(x1 - 8, y0 + 7, x1 - 14, y0 + 13, 1, CREAM)
+        c.circ(x1 - 11, y0 + 10, 7, Col(0x1c1410, 0.85))
+        c.seg(x1 - 14, y0 + 7, x1 - 8, y0 + 13, 1.2, CREAM); c.seg(x1 - 8, y0 + 7, x1 - 14, y0 + 13, 1.2, CREAM)
         g.hits.append(Hit(id: 89, x: x1 - 22, y: y0, w: 22, h: 22))
         let cols = 3.0
         let cw = (x1 - x0 - 20 - 8 * (cols - 1)) / cols
@@ -8477,9 +8477,9 @@ final class Renderer {
         g.texts.removeAll(keepingCapacity: true)
         // the last sunset: the sky going gold to violet, the sun on the ridge, your rig and a low fire at camp
         c.vfill(0, 0, W, H, [(0, Col(0x2a2048)), (0.45, Col(0x8a3a5a)), (0.72, Col(0xf08a48)), (0.82, Col(0xf8c070)), (1, Col(0x3a2216))])
-        let sunY = H * 0.6
-        c.glow(W * 0.7, sunY, 90, Col(0xfff0b0, 0.5), Col(0xfff0b0, 0))
-        c.circ(W * 0.7, sunY, 16, Col(0xfff4d0))
+        let sunY = H * 0.66
+        c.glow(W * 0.88, sunY, 80, Col(0xfff0b0, 0.5), Col(0xfff0b0, 0))
+        c.circ(W * 0.88, sunY, 13, Col(0xfff4d0))
         c.poly(Col(0x4a2a3a), [0, H, 0, H * 0.78, W * 0.12, H * 0.7, W * 0.24, H * 0.76, W * 0.38, H * 0.66, W * 0.5, H * 0.74, W * 0.62, H * 0.72, W * 0.76, H * 0.68, W * 0.9, H * 0.75, W, H * 0.71, W, H])
         c.R(0, H * 0.84, W, H * 0.16, Col(0x1e1410))
         let gy0 = H * 0.86
@@ -9944,8 +9944,18 @@ final class Renderer {
         let x0 = g.safeL + 16, x1 = W - g.safeR - 16, y0 = 8.0, y1 = H - 8
         let paper = Col(0xeadfc4), ink = Col(0x3a2c1e)
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, paper)
+        c.save(); c.clipRect(x0, y0, x1 - x0, 20)
+        c.RR(x0, y0, x1 - x0, 26, 6, Col(0xd8a03a))
+        c.vfill(x0, y0, x1 - x0, 20, [(0, Col(0xf2c860, 0.9)), (1, Col(0xc8902a, 0.9))])
+        c.restore()
+        c.R(x0, y0 + 19, x1 - x0, 1.2, Col(0x8a5a1a))
+        // a little ribbon medal at the right of the band
+        let mx = x1 - 128.0
+        c.poly(Col(0x2a6a9a), [mx - 4, y0 + 6, mx - 1, y0 + 6, mx - 3, y0 + 20, mx - 6, y0 + 18])
+        c.poly(Col(0xc8402e), [mx + 1, y0 + 6, mx + 4, y0 + 6, mx + 6, y0 + 18, mx + 3, y0 + 20])
+        c.circ(mx, y0 + 8, 5, Col(0xf8e08a)); c.circ(mx, y0 + 8, 3.4, Col(0xd8a03a))
         g.hits.append(Hit(id: -2, x: 0, y: 0, w: W, h: H))
-        g.text("CRED CONTEST: OFFICIAL RULES", x0 + 10, y0 + 10, 7, ink, align: 1, bold: true)
+        g.text("CRED CONTEST: OFFICIAL RULES", x0 + 10, y0 + 10, 7, Col(0x3a2008), align: 1, bold: true)
         g.text("Your best season: \(max(g.bestSeason, g.seasonCred)) cred", x1 - 10, y0 + 10, 4.6, ink.alpha(0.75), align: 2, bold: true)
         let rules: [String] = [
             "Two prizes of 150 US dollars. Contest 1 ends January 31, 2027. Contest 2 runs February 1 to March 31, 2027. Each ends at 11:59 PM Pacific time.",
