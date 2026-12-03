@@ -146,6 +146,22 @@ extension Game {
                 drawFolk(c, wx, v > 0 ? 1 : -1, 0.86, wx * 0.17, abs(v) > 0.12, w.3, w.4, w.5, 0x6a5a42)
             }
         }
+        // after dark, the night watch walks the streets with a lantern
+        if L < 0.45 {
+            let a = T * 0.06
+            let wx = 1300 + sin(a) * 320
+            let v = cos(a)
+            let d: Double = v > 0 ? 1 : -1
+            drawFolk(c, wx, d, 0.88, wx * 0.17, abs(v) > 0.1, 0x3a4a5a, 0x2a2a30, 2, 0x5a4632)
+            let X = sx(wx + d * 5), Y = sy(ground(wx)) - 18 * camS
+            let swing = sin(wx * 0.17 * 2) * 1.5 * camS
+            let fl = 0.85 + 0.15 * sin(T * 13)
+            c.blend(.plusLighter)
+            c.glow(X + swing, Y, 40 * camS * fl, Col(0xffc86a, 0.45 * (0.45 - L) / 0.45 + 0.1), Col(0xffc86a, 0))
+            c.blend(.normal)
+            c.R(X + swing - 1.6 * camS, Y - 2 * camS, 3.2 * camS, 4 * camS, Col(0xffdc8a))
+            c.R(X + swing - 2 * camS, Y - 2.6 * camS, 4 * camS, 0.8 * camS, Col(0x2a2a2a))
+        }
         // the hands you have signed, waiting outside the tavern
         let bands: [UInt32] = [0xa82020, 0x2a5aa8, 0x2f8a3a, 0xc89a20, 0x7a2a8a, 0xe06a20, 0x333333, 0xd0d0d0, 0x1f6a6a, 0x8a2a4a]
         let shirts: [UInt32] = [0xd9d2c0, 0x8b2f2f, 0x2c5f7a, 0x4e6b3a, 0xb07a2a]
