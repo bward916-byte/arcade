@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola, salome, poston, mulemtn, havasu, yuma }
 
 struct RigDef {
     let name: String
@@ -323,6 +323,10 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "Lake Havasu City", sub: "Up AZ 95 past Parker, 80 miles north · the London Bridge and the lake", w: 2600, arrive: 200, lat: 34.4717, lon: -114.3473, spots: [
         Spot(kind: .landmark, x: 900, name: "LONDON BRIDGE", arg: 28),
         Spot(kind: .landmark, x: 1800, name: "THE CHANNEL WALK", arg: 29)
+    ]),
+    AreaDef(name: "Yuma", sub: "Down US 95 past the Kofa, 85 miles south · the old territorial prison on the river", w: 2400, arrive: 200, lat: 32.7275, lon: -114.6156, spots: [
+        Spot(kind: .landmark, x: 800, name: "TERRITORIAL PRISON", arg: 30),
+        Spot(kind: .landmark, x: 1700, name: "THE GUARD TOWER", arg: 31)
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -450,7 +454,7 @@ func niceName(_ s: String) -> String {
 }
 
 /// River bottoms and open valleys, where the near ridge stays low.
-let FLAT_AREAS: Set<Area> = [.havasu, .poston, .cibola, .salome]
+let FLAT_AREAS: Set<Area> = [.yuma, .havasu, .poston, .cibola, .salome]
 
 /// West of the Colorado River: no saguaros grow there.
 let CALIFORNIA_AREAS: Set<Area> = [.midland, .mulemtn, .hauser, .intaglios]
@@ -477,7 +481,7 @@ let PRAISE: [String: String] = [
     "QUARTZSITE MUSEUM": "The Quartzsite Museum in the old Tyson's Well stage station: the Historical Society keeps the town's story here. Go in.",
     "CAMEL CAMP COFFEEHOUSE": "Camel Camp Coffeehouse: a good cup and a friendly porch on Main."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck", "Read the sign leaving Hope", "Read the marker and visit the grave", "Stand at the memorial a while", "Walk across the London Bridge", "Stroll the channel walk"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck", "Read the sign leaving Hope", "Read the marker and visit the grave", "Stand at the memorial a while", "Walk across the London Bridge", "Stroll the channel walk", "Tour the old cell block", "Climb the guard tower"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -659,7 +663,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : area.rawValue))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : (area == .salome ? Area.plomosa.rawValue : (area == .poston ? Area.intaglios.rawValue : (area == .mulemtn ? 0 : (area == .havasu ? Area.intaglios.rawValue : (area == .yuma ? Area.palms.rawValue : area.rawValue)))))))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1343,7 +1347,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2069,6 +2073,7 @@ final class Game {
         if key == "gardens" { place(.main, 1135); dayT = 0.4; clockFreeze = true }
         if key == "carts" { place(.main, 2400); dayT = 0.4; clockFreeze = true; day = 20 }
         if key == "bridge" { place(.havasu, 900); dayT = 0.4; clockFreeze = true }
+        if key == "prison" { place(.yuma, 800); dayT = 0.4; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2944,7 +2949,9 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk", "the Yuma Territorial Prison", "the prison guard tower"][sp.arg], 20)
+            if sp.arg == 30 { hint("prison", "The Yuma Territorial Prison took its first prisoners in 1876 and closed in 1909. Inmates built much of it themselves out of local stone and adobe. The strap-iron cell doors are still there.") }
+            if sp.arg == 31 { hint("tower", "From the guard tower you can see the Colorado River crossing that Yuma grew up around.") }
             if sp.arg == 28 { hint("bridge", "Robert McCulloch bought the 1831 London Bridge when London replaced it, shipped it over stone by numbered stone, and rebuilt it here. It opened in 1971 over a channel dug to make Pittsburg Point an island.") }
             if sp.arg == 29 { hint("channel", "The walk along the Bridgewater Channel runs right under the bridge: shops, boats idling through, and snowbirds on every bench.") }
             if sp.arg == 27 { hint("poston", "From 1942 to 1945, 17,867 people of Japanese ancestry, most of them U.S. citizens, were held at the Poston camps here, on tribal land, over the objections of the Colorado River Indian Tribes. The memorial was built in 1992 on an acre the Tribal Council granted for it.") }

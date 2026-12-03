@@ -681,6 +681,10 @@ final class Renderer {
             massif([hx - 520, GY - 14, hx - 380, GY - 40, hx - 260, GY - 32, hx - 140, GY - 56, hx - 20, GY - 44, hx + 120, GY - 60, hx + 260, GY - 40, hx + 400, GY - 48, hx + 520, GY - 14], Col(0x8a6a70).shade(1 - dark * 0.6))
             c.vfill(0, GY - 16, W, 12, [(0, Col(0x3a7aa8).shade(1 - dark * 0.6)), (1, Col(0x2a5a88).shade(1 - dark * 0.6))])
             for k in 0..<10 { let d2 = Double(k) + 8100; c.R(hx - 400 + hashN(d2) * 800 + sin(NOW * 0.6 + d2) * 4, GY - 12 + hashN(d2 + 1) * 6, 8, 0.6, Col(0xd8e8f4, 0.5)) }
+        case .yuma:
+            // the bluff above the Colorado at Yuma: low hills, the river crossing, palms in the valley
+            let hx = W * 0.5 - cam * 0.18
+            massif([hx - 500, GY - 8, hx - 360, GY - 26, hx - 220, GY - 20, hx - 80, GY - 34, hx + 60, GY - 26, hx + 220, GY - 38, hx + 380, GY - 22, hx + 500, GY - 8], Col(0x9a8068).shade(1 - dark * 0.6))
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3658,6 +3662,31 @@ final class Renderer {
                 for q in 0..<2 { let bx = x - 24 + Double(q) * 44; c.R(bx, GY - 7, 12, 1.4, Col(0x6a4a2a).shade(sd)); c.R(bx, GY - 11, 12, 1, Col(0x6a4a2a).shade(sd)); c.R(bx + 1, GY - 6, 0.8, 6, Col(0x2a2a28)); c.R(bx + 10, GY - 6, 0.8, 6, Col(0x2a2a28)) }
                 label = true
                 top = 40
+            } else if sp.arg == 30 {
+                // the prison: the sally port gate in thick adobe walls, the cell block with strap-iron doors
+                let sd = 1 - dark * 0.4
+                let ad = Col(0xc8a882).shade(sd)
+                c.R(x - 70, GY - 26, 140, 26, ad)
+                c.R(x - 72, GY - 28, 144, 2.4, ad.shade(1.06))
+                c.arch(x - 9, GY - 22, 18, 22, Col(0x2a1e16))
+                for q in 0..<6 { c.R(x - 7 + Double(q) * 2.8, GY - 20, 0.8, 20, Col(0x4a4a46)) }
+                c.R(x - 9, GY - 12, 18, 0.8, Col(0x4a4a46))
+                for q in 0..<4 { let cx = x - 62 + Double(q) * 13; c.R(cx, GY - 18, 8, 12, Col(0x3a2c22)); for r in 0..<3 { c.R(cx + 1 + Double(r) * 2.6, GY - 18, 0.6, 12, Col(0x6a6a66)) }; c.R(cx, GY - 13, 8, 0.6, Col(0x6a6a66)) }
+                c.RR(x + 16, GY - 24, 46, 9, 1, Col(0xefe6cf).shade(1 - dark * 0.3))
+                g.text("YUMA TERRITORIAL PRISON", x + 39, GY - 19.4, 1.9, Col(0x5a3e2a), bold: true)
+                label = false
+                top = 34
+            } else if sp.arg == 31 {
+                // the guard tower on the bluff: a round stone base with a lookout on top
+                let sd = 1 - dark * 0.4
+                c.R(x - 9, GY - 30, 18, 30, Col(0xb89a78).shade(sd))
+                for q in 0..<8 { c.ell(x - 6 + hashN(Double(q) + 4900) * 12, GY - 4 - hashN(Double(q) + 4901) * 24, 2, 1.1, Col(0x9a7e60).shade(sd)) }
+                c.R(x - 12, GY - 32, 24, 3, Col(0x8a6a4a).shade(sd))
+                c.R(x - 10, GY - 42, 1, 10, Col(0x6a4a2a).shade(sd)); c.R(x + 9, GY - 42, 1, 10, Col(0x6a4a2a).shade(sd))
+                c.poly(Col(0x7a5a3a).shade(sd), [x - 14, GY - 42, x, GY - 50, x + 14, GY - 42])
+                c.R(x - 10, GY - 37, 20, 0.8, Col(0x6a4a2a).shade(sd))
+                label = true
+                top = 54
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7408,7 +7437,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
