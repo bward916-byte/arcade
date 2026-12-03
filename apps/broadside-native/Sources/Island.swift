@@ -109,6 +109,14 @@ extension Game {
             let sc: Double = boat >= 5 ? 1.34 : (boat >= 4 ? 1.16 : 1)
             drawAnchoredShip(c, -520, sc, boat >= 5 ? 3 : 2, Col(0x6b4423), Col(0xeadfc4), Col(0x1f4a9c), L)
         }
+        // the trader: sails in at morning, lies at anchor, leaves at dusk
+        if day % 4 == 0 {
+            let inn = smooth((tod - 0.24) / 0.06), out = smooth((tod - 0.74) / 0.06)
+            let tx2 = -760 - (1 - inn) * 600 - out * 600
+            if tod > 0.24 && tod < 0.82 && vis(tx2, 300) {
+                drawAnchoredShip(c, tx2, 1.1, 3, Col(0x7a2a1a), Col(0xf2ead6), Col(0xe8c040), L)
+            }
+        }
         // raiders standing off in the dark
         if raiding && vis(-640, 300) {
             drawAnchoredShip(c, -640, 1.05, 2, Col(0x16110d), Col(0x2a2622), Col(0x101010), L)

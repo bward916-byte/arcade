@@ -108,6 +108,8 @@ final class Game {
     var digs = 0
     // the market's order of the day: so many fish in one sale earns a bonus
     var orderDone = -1
+    /// Every fourth day a trader anchors in the bay for the daylight hours: fish fetch double.
+    var traderIn: Bool { return day % 4 == 0 && tod > 0.24 && tod < 0.8 }
     var orderN: Int { return min(fishCap, 3 + day / 3) }
     var orderBonus: Int { return orderN * 3 }
     // footprints pressed into the sand: position, when, which foot, facing
@@ -424,7 +426,7 @@ final class Game {
     func newWait(_ deep: Bool) -> Double {
         if deep { return rnd(1.2, 3) }
         let night = done.contains("lantern") && light < 0.4
-        return rnd(1.5, 4) * (done.contains("rod") ? 0.6 : 1) * (done.contains("bait") ? 0.7 : 1) * (night ? 0.6 : 1)
+        return rnd(1.5, 4) * (done.contains("rod") ? 0.6 : 1) * (done.contains("bait") ? 0.7 : 1) * (night ? 0.6 : 1) * (rainAmt > 0.3 ? 0.65 : 1)
     }
     func cast(_ deep: Bool) {
         fishing = true; fishPhase = 0; fishT = 0; fishDeep = deep
@@ -440,7 +442,7 @@ final class Game {
         if tod >= 1 {
             tod -= 1; day += 1
             respawnItems(); income(1); raidIn -= 1
-            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : "A new day on the island.")
+            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : "A new day on the island."))
         }
         if logT > 0 { logT -= dt }
         if bannerT > 0 { bannerT -= dt }
@@ -781,7 +783,7 @@ final class Game {
             if !hauled { say("Carry the merchant's crates off the dock into the warehouse — " + (done.contains("cart") ? "4" : "3") + " coins each.") }
             hauled = true
         case "market":
-            let base = Double(fish * 4 + shellV) * (done.contains("deal") ? 1.5 : 1)
+            let base = Double(fish * (traderIn ? 8 : 4) + shellV) * (done.contains("deal") ? 1.5 : 1)
             var g = Int(base.rounded())
             if orderDone != day && fish >= orderN {
                 g += orderBonus
