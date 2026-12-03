@@ -116,6 +116,9 @@ jobs:
             curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/$n.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/$n.pmtiles" || true
           done
           shot offline 33.664,-114.230 11 ""
+          # Real La Paz parcels close up, to see owner names fitted inside them.
+          curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/az_la_paz.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/az_la_paz.pmtiles" || true
+          shot owners 33.6655,-114.2235 16.5 ""
 
       - name: Sign and upload to TestFlight
         id: testflight

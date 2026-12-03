@@ -49,6 +49,23 @@ enum Overlays {
 }
 
 // What a tap on the map shows. For a parcel: its number and owner. For a downloaded layer: the name, a detail line and the layer's title.
+// An owner name drawn inside a parcel.
+final class OwnerLabel: MLNPointAnnotation {
+    var text = ""
+    var size: CGFloat = 11
+    // Assessor records often add "ET AL", "TRUSTEE" and the like; those are left off the map.
+    static func tidy(_ owner: String) -> String {
+        var words = owner.uppercased().split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
+        while let last = words.last, ["ET", "AL", "ETAL", "ET AL", "TR", "TRS", "TRUSTEE", "TRUSTEES", "JT", "JTWROS"].contains(last), words.count > 1 { words.removeLast() }
+        return words.prefix(4).joined(separator: " ")
+    }
+    static func initials(_ owner: String) -> String {
+        let skip: Set<String> = ["&", "AND", "THE", "OF", "ET", "AL", "LLC", "INC", "TR", "TRUST", "TRUSTEE"]
+        let letters = tidy(owner).split(separator: " ").filter { !skip.contains(String($0)) }.compactMap { $0.first(where: \.isLetter) }
+        return String(letters.prefix(3))
+    }
+}
+
 struct ParcelInfo: Equatable {
     let id: String
     let owner: String
@@ -143,12 +160,20 @@ enum Quick {
 final class MapModel: ObservableObject {
     weak var view: MLNMapView?
     // Told where the map is each time it stops moving: west, south, east, north, zoom.
-    var onMove: ((Double, Double, Double, Double, Double) -> Void)?
+    var onMove: ((Double, Double, Double, Double, Double) -> Void)? { didSet { reportPlace() } }
+    // How far in the map is, and whether tiles are still coming in, for the status line.
+    @Published var zoom = 0.0
+    @Published var loading = false
     @Published var basemap = "topo" { didSet { apply() } }
     @Published var showLand = true { didSet { apply() } }
     @Published var landOpacity = 0.45 { didSet { apply() } }
-    @Published var showParcels = true { didSet { apply() } }
+    @Published var showParcels = true { didSet { apply(); labelOwners() } }
     @Published var parcelAreas: [String] = []
+    // Owner names written inside the parcels on screen: whole when they fit, initials when not.
+    @Published var showOwners = UserDefaults.standard.object(forKey: "showOwners") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showOwners, forKey: "showOwners"); labelOwners() }
+    }
+    private var ownerLabels: [OwnerLabel] = []
     @Published var picked: ParcelInfo?
     @Published var showTerrain = false { didSet { apply() } }
     // Downloaded layers found on the phone, and the ones switched off.
@@ -309,6 +334,60 @@ final class MapModel: ObservableObject {
         view?.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
     }
 
+    // Writes owner names inside the parcels on screen, once the map stops moving. A name that fits its parcel
+    // is written whole; otherwise its initials, then smaller initials; a parcel too small for those gets none.
+    func labelOwners() {
+        guard let view else { return }
+        view.removeAnnotations(ownerLabels)
+        ownerLabels = []
+        guard showOwners, showParcels, view.zoomLevel >= 15 else { return }
+        let layers = Set(parcelAreas.map { "parcels-\($0)-fill" })
+        guard !layers.isEmpty else { return }
+        // A parcel cut by a tile edge comes back in pieces; the pieces are joined by parcel number.
+        var boxes: [String: (CGRect, String)] = [:]
+        for feature in view.visibleFeatures(in: view.bounds, styleLayerIdentifiers: layers) {
+            guard let owner = feature.attribute(forKey: "owner") as? String, !owner.isEmpty else { continue }
+            let id = feature.attribute(forKey: "id") as? String ?? owner
+            var points: [CLLocationCoordinate2D] = []
+            if let shape = feature as? MLNPolygonFeature {
+                points = Array(UnsafeBufferPointer(start: shape.coordinates, count: Int(shape.pointCount)))
+            } else if let many = feature as? MLNMultiPolygonFeature {
+                for shape in many.polygons { points += Array(UnsafeBufferPointer(start: shape.coordinates, count: Int(shape.pointCount))) }
+            }
+            guard !points.isEmpty else { continue }
+            let xs = points.map { view.convert($0, toPointTo: view) }
+            let box = CGRect(x: xs.map(\.x).min()!, y: xs.map(\.y).min()!, width: 0, height: 0)
+                .union(CGRect(x: xs.map(\.x).max()!, y: xs.map(\.y).max()!, width: 0, height: 0))
+            boxes[id] = (boxes[id].map { $0.0.union(box) } ?? box, owner)
+            if boxes.count > 400 { break }
+        }
+        for (_, (box, owner)) in boxes {
+            let room = box.intersection(view.bounds.insetBy(dx: -40, dy: -40))
+            guard room.width > 10, room.height > 8 else { continue }
+            let width = room.width * 0.85
+            var label: (String, CGFloat)?
+            for (text, size) in [(OwnerLabel.tidy(owner), 11.0), (OwnerLabel.initials(owner), 11.0), (OwnerLabel.initials(owner), 8.0)] {
+                let measured = (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)])
+                if !text.isEmpty, measured.width <= width, measured.height <= room.height * 0.8 { label = (text, size); break }
+            }
+            guard let label else { continue }
+            let mark = OwnerLabel()
+            mark.coordinate = view.convert(CGPoint(x: room.midX, y: room.midY), toCoordinateFrom: view)
+            mark.text = label.0
+            mark.size = label.1
+            ownerLabels.append(mark)
+        }
+        view.addAnnotations(ownerLabels)
+    }
+
+    // Tells onMove where the map is now, so downloads start without waiting for the first pan.
+    func reportPlace() {
+        guard let view else { return }
+        let b = view.visibleCoordinateBounds
+        zoom = view.zoomLevel
+        onMove?(b.sw.longitude, b.sw.latitude, b.ne.longitude, b.ne.latitude, view.zoomLevel)
+    }
+
     func go(to place: CLLocationCoordinate2D) {
         view?.setCenter(place, zoomLevel: 14, animated: true)
     }
@@ -392,8 +471,35 @@ struct MapBox: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
-            let b = mapView.visibleCoordinateBounds
-            model.onMove?(b.sw.longitude, b.sw.latitude, b.ne.longitude, b.ne.latitude, mapView.zoomLevel)
+            model.reportPlace()
+            model.labelOwners()
+        }
+
+        // Owner names are plain text on the map, not pins: they cannot be tapped and have no bubble.
+        func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+            guard let mark = annotation as? OwnerLabel else { return nil }
+            let view = MLNAnnotationView(reuseIdentifier: nil)
+            let label = UILabel()
+            label.text = mark.text
+            label.font = .systemFont(ofSize: mark.size, weight: .semibold)
+            label.textColor = UIColor(red: 0.55, green: 0.22, blue: 0.0, alpha: 1)
+            label.shadowColor = UIColor.white.withAlphaComponent(0.9)
+            label.shadowOffset = CGSize(width: 0, height: 1)
+            label.sizeToFit()
+            view.frame = label.bounds
+            view.addSubview(label)
+            view.isEnabled = false
+            view.isUserInteractionEnabled = false
+            return view
+        }
+
+        // Each drawn frame says whether every tile on screen has arrived.
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
+            if model.loading == fullyRendered {
+                model.loading = !fullyRendered
+                // Tiles that just arrived may hold parcels that were not on screen to name before.
+                if fullyRendered { model.labelOwners() }
+            }
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
@@ -447,7 +553,7 @@ struct MapBox: UIViewRepresentable {
             mapView.setCenter(place.coordinate, zoomLevel: asked > 0 ? asked : 13, animated: true)
         }
 
-        func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { true }
+        func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { !(annotation is OwnerLabel) }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 

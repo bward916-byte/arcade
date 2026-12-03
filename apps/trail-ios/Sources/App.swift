@@ -46,6 +46,7 @@ struct MainView: View {
                             .opacity(0.85)
                     }
                     .padding(.horizontal, 12)
+                    StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
                     Spacer()
                     if let parcel = map.picked {
                         ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12).padding(.bottom, 8)
@@ -56,6 +57,7 @@ struct MainView: View {
             } else {
                 VStack(spacing: 10) {
                     QuickBar(map: map) { showLayers = true }
+                    StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
                     HStack {
                         Spacer()
                         VStack(spacing: 10) {
@@ -339,6 +341,7 @@ struct LayersSheet: View {
                 }
                 Section {
                     Toggle("Parcel boundaries", isOn: $map.showParcels)
+                    Toggle("Owner names on the map", isOn: $map.showOwners).disabled(!map.showParcels)
                 } header: {
                     Text("Parcels")
                 } footer: {

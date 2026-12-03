@@ -49,6 +49,9 @@ final class ParcelDownloads: ObservableObject {
     }()
     @Published var offered: [OfferedFile] = []
     @Published var busy: String?            // the file being downloaded
+    @Published var progress = 0.0           // how much of it has arrived, 0 to 1
+    @Published var queue = ""               // "2 of 5" when several are going one after another
+    private var watcher: NSKeyValueObservation?
     @Published var note = ""
 
     private var base: URL? {
@@ -91,7 +94,10 @@ final class ParcelDownloads: ObservableObject {
             guard Areas.state(item.area) != nil, let b = item.bounds, b.count == 4, !refused.contains(item.file), !have(item) else { return false }
             return b[0] <= east && b[2] >= west && b[1] <= north && b[3] >= south
         }
-        for item in wanted.prefix(2) {
+        let picked = Array(wanted.prefix(2))
+        defer { queue = "" }
+        for (n, item) in picked.enumerated() {
+            queue = picked.count > 1 ? "\(n + 1) of \(picked.count)" : ""
             await download(item, then: done)
             if !note.isEmpty { refused.insert(item.file); return }
         }
@@ -123,18 +129,42 @@ final class ParcelDownloads: ObservableObject {
 
     // Fetches every file not already on the phone, one after another.
     func downloadAll(_ list: [OfferedFile], then done: () -> Void) async {
-        for item in list where !have(item) {
+        let todo = list.filter { !have($0) }
+        defer { queue = "" }
+        for (n, item) in todo.enumerated() {
+            queue = todo.count > 1 ? "\(n + 1) of \(todo.count)" : ""
             await download(item, then: done)
             if !note.isEmpty { return }
+        }
+    }
+
+    // A download that reports how many bytes have arrived, so the bar can move.
+    private func fetch(_ ask: URLRequest, size: Int) async throws -> (URL, URLResponse) {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<(URL, URLResponse), Error>) in
+            let task = URLSession.shared.downloadTask(with: ask) { temp, response, error in
+                if let error { done.resume(throwing: error); return }
+                guard let temp, let response else { done.resume(throwing: URLError(.badServerResponse)); return }
+                // The system deletes its copy when this returns, so it is moved first.
+                let kept = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                do { try FileManager.default.moveItem(at: temp, to: kept); done.resume(returning: (kept, response)) }
+                catch { done.resume(throwing: error) }
+            }
+            watcher = task.observe(\.countOfBytesReceived) { [weak self] t, _ in
+                let part = size > 0 ? min(1, Double(t.countOfBytesReceived) / Double(size)) : 0
+                Task { @MainActor in self?.progress = part }
+            }
+            task.resume()
         }
     }
 
     func download(_ item: OfferedFile, then done: () -> Void) async {
         guard let ask = request(item.file), busy == nil else { return }
         busy = item.file
+        progress = 0
         note = ""
+        defer { watcher = nil }
         do {
-            let (temp, response) = try await URLSession.shared.download(for: ask)
+            let (temp, response) = try await fetch(ask, size: item.bytes)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let target = docs.appendingPathComponent(item.file)
             try? FileManager.default.removeItem(at: target)
@@ -184,7 +214,7 @@ struct FileRow: View {
             }
             Spacer()
             if downloads.busy == item.file {
-                ProgressView()
+                ProgressView(value: downloads.progress).frame(width: 70)
             } else if downloads.have(item) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             } else {
@@ -250,5 +280,61 @@ struct DownloadSection: View {
                 }
             }
         }
+    }
+}
+
+// One line under the switches: what is downloading and how far along, the map still loading tiles,
+// or a reminder to zoom in when parcels or downloaded layers are on but too far out to draw.
+struct StatusBanner: View {
+    @ObservedObject var downloads: ParcelDownloads
+    @ObservedObject var map: MapModel
+
+    private func title(_ file: String) -> String {
+        let area = file.replacingOccurrences(of: ".pmtiles", with: "")
+        if let state = Areas.state(area) { return Areas.county(area) + ", " + state }
+        return Offline.look(area)?.title ?? area
+    }
+
+    var body: some View {
+        Group {
+            if let file = downloads.busy {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Image(systemName: "arrow.down.circle.fill").foregroundStyle(.blue)
+                        Text("Downloading " + title(file)).lineLimit(1)
+                        Spacer()
+                        Text((downloads.queue.isEmpty ? "" : downloads.queue + "  ·  ") + String(format: "%.0f%%", downloads.progress * 100))
+                            .monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    ProgressView(value: downloads.progress)
+                }
+                .padding(10)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            } else if downloads.note == "Checking..." {
+                pill(Text("Checking for parcel files…"), spinning: true)
+            } else if !downloads.note.isEmpty {
+                Button { downloads.note = "" } label: {
+                    pill(Text(downloads.note + "  (tap to hide)").foregroundColor(.orange), spinning: false)
+                }
+                .buttonStyle(.plain)
+            } else if map.loading {
+                pill(Text("Loading map…"), spinning: true)
+            } else if map.showParcels, !map.parcelAreas.isEmpty, map.zoom >= 9, map.zoom < 13 {
+                pill(Text("Zoom in closer to see parcel lines"), spinning: false)
+            } else if map.offlineLayers.contains(where: { !map.offlineHidden.contains($0) }), map.zoom >= 6, map.zoom < 10 {
+                pill(Text("Zoom in to see downloaded layers"), spinning: false)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .animation(.easeInOut(duration: 0.2), value: downloads.busy)
+    }
+
+    private func pill(_ text: Text, spinning: Bool) -> some View {
+        HStack(spacing: 8) {
+            if spinning { ProgressView().controlSize(.small) }
+            text.lineLimit(2)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(.regularMaterial, in: Capsule())
     }
 }
