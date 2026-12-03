@@ -669,6 +669,20 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.22
             massif([hx - 460, GY + 1, hx - 360, GY - 30, hx - 260, GY - 24, hx - 180, GY - 42, hx - 80, GY - 36, hx + 20, GY - 50, hx + 120, GY - 38, hx + 240, GY - 46, hx + 340, GY - 26, hx + 460, GY + 1], Col(0x8a6e58).shade(1 - dark * 0.6))
             c.R(0, GY - 5, W, 1.6, Col(0x9a8670).shade(1 - dark * 0.5))
+            // the Arizona and California line still runs through Bouse: a short freight now and then, locomotives and a string of cars
+            let tc = (NOW + 12).truncatingRemainder(dividingBy: 80)
+            if tc < 30 {
+                let tx = -260 + tc / 30 * (W + 520)
+                let sd = 1 - dark * 0.55
+                for q in 0..<12 {
+                    let cx = tx - Double(q) * 22
+                    if cx < -30 || cx > W + 30 { continue }
+                    if q < 2 { c.R(cx - 10, GY - 15, 20, 9, Col(0xd8a02a).shade(sd)); c.R(cx - 10, GY - 15, 20, 2, Col(0x2a2a2a).shade(sd)); c.R(cx + 4, GY - 18, 6, 3, Col(0xd8a02a).shade(sd)) }
+                    else { c.R(cx - 10, GY - 14, 20, 8, [Col(0x8a3a2a), Col(0x5a6a7a), Col(0x9a8a6a), Col(0x3a4a5a)][q % 4].shade(sd)) }
+                    for w2 in [-7.0, 7.0] { c.circ(cx + w2, GY - 5.4, 1.4, Col(0x1e1e1e)) }
+                }
+                if dark > 0.3 { c.glow(tx + 10, GY - 12, 26, Col(0xfff2c0, 0.4), Col(0xfff2c0, 0)) }
+            }
         case .swansea:
             // the Buckskin Mountains: steep, rust-red copper country
             let hx = W * 0.5 - cam * 0.22
