@@ -1547,10 +1547,41 @@ extension Game {
     func drawAdvice(_ c: Canvas) {
         let s = advice()
         if s.isEmpty || rowPhase > 0 || logT > 0.4 { return }
-        let w = textW(s, 12.5) + 40
+        // which way the advice points, if the place is not right here
+        let low = s.lowercased()
+        var target: Double? = nil
+        if low.contains("red x") && mapX > 0 { target = mapX }
+        else if low.contains("market") || low.contains("sell") { target = 1000 }
+        else if low.contains("end of the pier") { target = -222 }
+        else if low.contains("rod on the pier") { target = -170 }
+        else if low.contains("shipwright") || low.contains("at the shed") { target = 330 }
+        else if low.contains("fisher's hut") { target = 520 }
+        else if low.contains("watchtower") { target = 2275 }
+        else if low.contains("tavern") { target = 1300 }
+        else if low.contains("valley") { target = 2800 }
+        else if low.contains("row out") { target = -196 }
+        var tail = ""
+        var dir = 0.0
+        if let t = target, abs(t - px) > 40 {
+            dir = t > px ? 1 : -1
+            tail = String(Int(abs(t - px) / 10)) + " paces"
+        }
+        let tw2 = tail.isEmpty ? 0 : textW(tail, 11.5, FONTB) + 26
+        let w = textW(s, 12.5) + 40 + tw2
         let x = W / 2 - w / 2, y = 40.0
         c.RR(x, y, w, 22, 11, Col(0x050c14, 0.5))
         c.poly(GOLD.alpha(0.9), [x + 11, y + 6, x + 18, y + 11, x + 11, y + 16])
         c.text(s, x + 26, y + 15.5, 12.5, CREAM.alpha(0.92), -1)
+        if dir != 0 {
+            let ax = x + w - tw2 + 8, ay = y + 11
+            let bob = sin(T * 5) * 1.5 * dir
+            if dir > 0 {
+                c.poly(GOLD, [ax + bob, ay - 5, ax + 8 + bob, ay, ax + bob, ay + 5])
+                c.text(tail, ax + 13, y + 15.5, 11.5, GOLD, -1, FONTB)
+            } else {
+                c.poly(GOLD, [ax + 8 + bob, ay - 5, ax + bob, ay, ax + 8 + bob, ay + 5])
+                c.text(tail, ax + 13, y + 15.5, 11.5, GOLD, -1, FONTB)
+            }
+        }
     }
 }
