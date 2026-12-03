@@ -366,7 +366,7 @@ final class MapModel: ObservableObject {
             guard room.width > 10, room.height > 8 else { continue }
             let width = room.width * 0.85
             var label: (String, CGFloat)?
-            for (text, size) in [(OwnerLabel.tidy(owner), 11.0), (OwnerLabel.initials(owner), 11.0), (OwnerLabel.initials(owner), 8.0)] {
+            for (text, size) in [(OwnerLabel.tidy(owner), CGFloat(11)), (OwnerLabel.initials(owner), CGFloat(11)), (OwnerLabel.initials(owner), CGFloat(8))] {
                 let measured = (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)])
                 if !text.isEmpty, measured.width <= width, measured.height <= room.height * 0.8 { label = (text, size); break }
             }
