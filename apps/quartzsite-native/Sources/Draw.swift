@@ -199,6 +199,7 @@ final class Renderer {
         let wx = g.phase == .play ? g.weather : 0
         if wx >= 2 { c.R(0, 0, W, GY, Col(0x5a6274, wx == 3 ? 0.5 : 0.28)) }
         clouds(wx, sk.1)
+        if g.phase == .play && wx < 2 && !g.inPast && !g.iceAge && !g.deep { contrails() }
 
         // from here down the world is drawn closer in: bigger people, rigs and plants, less empty sky
         let fullW = W, fullH = H
@@ -8728,6 +8729,33 @@ final class Renderer {
         let fx = x - dir * 12
         c.seg(fx, base - 9 + bob, fx - dir * 1.5, base - 34 + bob, 0.5, Col(0x8a8a88))
         c.poly(hashN(seed + 9207) < 0.5 ? Col(0xd8282e) : Col(0xf28a2a), [fx - dir * 1.5, base - 34 + bob, fx - dir * 8, base - 32.4 + bob + sin(NOW * 6 + seed), fx - dir * 1.5, base - 30.6 + bob])
+    }
+
+    /// Jets high over the desert on the Phoenix to Los Angeles run: a bright speck drawing a white line that slowly spreads and fades.
+    /// Now and then a pair of fighters from the Yuma range crosses lower and faster.
+    private func contrails() {
+        for k in 0..<2 {
+            let d2 = Double(k) * 37 + 9600
+            let period = 70 + hashN(d2) * 40
+            let p = (NOW + hashN(d2 + 1) * period).truncatingRemainder(dividingBy: period) / period
+            let dir = k == 0 ? 1.0 : -1.0
+            let y0 = GY * (0.12 + hashN(d2 + 2) * 0.18)
+            let hx = dir > 0 ? -40 + p * (W + 80) : W + 40 - p * (W + 80)
+            let hy = y0 + p * 10
+            let tail = min(1, p * 3) * W * 0.55
+            for s in 0..<14 {
+                let t = Double(s) / 13
+                let tx = hx - dir * tail * t, ty = hy - 10 * t * min(1, tail / (W * 0.55))
+                c.ell(tx, ty, 2 + t * 5, 0.5 + t * 1.4, Col(0xffffff, (0.5 - t * 0.45) * (1 - dark)))
+            }
+            c.circ(hx, hy, 0.8, Col(0xf4f4f4, 0.9 * (1 - dark * 0.6)))
+            if dark > 0.5 { let bl = sin(NOW * 6) > 0.6; if bl { c.circ(hx, hy, 0.9, Col(0xff5a5a)) } }
+        }
+        let fc = (NOW + 41).truncatingRemainder(dividingBy: 95)
+        if fc < 3 && dark < 0.4 {
+            let fx = -30 + fc / 3 * (W + 60), fy = GY * 0.36
+            for q in 0..<2 { let ox = fx - Double(q) * 9, oy = fy + Double(q) * 4; c.poly(Col(0x5a5e66), [ox + 5, oy, ox - 4, oy - 2, ox - 6, oy, ox - 4, oy + 2]); c.ell(ox - 8, oy, 3, 0.6, Col(0xd8d0c0, 0.4)) }
+        }
     }
 
     private func parade() {

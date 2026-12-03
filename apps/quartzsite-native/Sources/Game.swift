@@ -2108,6 +2108,7 @@ final class Game {
         if key == "neon" { place(.main, 5400); dayT = 0.7; clockFreeze = true }
         if key == "imperial" { place(.imperial, 900); dayT = 0.4; clockFreeze = true }
         if key == "glamis" { place(.glamis, 1800); dayT = 0.4; clockFreeze = true }
+        if key == "jets" { place(.ltva, 1300); dayT = 0.45; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
