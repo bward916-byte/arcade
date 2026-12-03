@@ -261,6 +261,7 @@ final class Renderer {
         c.R(0, GY, W, 1, Col(0xf0d8ac, 0.7))
         washes()
         clutter()
+        if !g.inPast && !g.iceAge && !g.deep && !paved && g.day >= 48 && g.day <= 100 { wildflowers(ar) }
         if g.area == .dome && !g.inPast { goldRoad() }
         if g.area == .palms && !g.inPast { palmTrailhead() }
         if g.area == .ltva && !g.inPast && dark > 0.55 && g.weather < 2 { starParty() }
@@ -8755,6 +8756,25 @@ final class Renderer {
         if fc < 3 && dark < 0.4 {
             let fx = -30 + fc / 3 * (W + 60), fy = GY * 0.36
             for q in 0..<2 { let ox = fx - Double(q) * 9, oy = fy + Double(q) * 4; c.poly(Col(0x5a5e66), [ox + 5, oy, ox - 4, oy - 2, ox - 6, oy, ox - 4, oy + 2]); c.ell(ox - 8, oy, 3, 0.6, Col(0xd8d0c0, 0.4)) }
+        }
+    }
+
+    /// Late February into March, after a wet winter the desert blooms: orange poppies, purple lupine, yellow
+    /// desert dandelions and the brittlebush flowering gold, thickest in the washes.
+    private func wildflowers(_ ar: Area) {
+        let k = min(1, Double(g.day - 48) / 12) * min(1, Double(100 - g.day) / 10)
+        let n = Int(140 * k)
+        let cols = [Col(0xf28a1e), Col(0x8a5ad8), Col(0xf2d23a), Col(0xf4f0e8), Col(0xe85a8a)]
+        for i in 0..<n {
+            let d2 = Double(i) + 9700 + Double(ar.rawValue) * 13
+            let sx = (hashN(d2) * g.WORLD) - cam
+            if sx < -4 || sx > W + 4 { continue }
+            let sy = GY + 1.5 + hashN(d2 + 1) * 14
+            let cc = cols[Int(hashN(d2 + 2) * 5) % 5].shade(1 - dark * 0.6)
+            let sway = sin(NOW * 1.6 + d2) * 0.4
+            c.seg(sx, sy, sx + sway, sy - 2.4, 0.4, Col(0x5a7a3a).shade(1 - dark * 0.6))
+            c.circ(sx + sway, sy - 2.6, 0.9 + hashN(d2 + 3) * 0.5, cc)
+            if hashN(d2 + 4) < 0.4 { c.circ(sx + 1.4 + sway, sy - 1.8, 0.7, cc) }
         }
     }
 
