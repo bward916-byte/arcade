@@ -67,6 +67,7 @@ extension Game {
         drawPad(c)
         drawRaidGuide(c)
         drawHUD(c, L)
+        drawLogPanel(c)
     }
 
     // ---------- sky

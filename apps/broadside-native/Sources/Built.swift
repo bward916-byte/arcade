@@ -770,6 +770,30 @@ extension Game {
         c.blend(.normal)
     }
 
+    /// The captain's log: every milestone, ticked when reached, with its reward.
+    func drawLogPanel(_ c: Canvas) {
+        if !showLog { return }
+        c.R(-10, -10, W + 20, H + 20, Col(0x02060c, 0.55))
+        let rows = milestones.count
+        let w = min(420.0, W - 80), h = 64 + Double(rows) * 24
+        let x = W / 2 - w / 2, y = max(12, H / 2 - h / 2)
+        c.RR(x, y, w, h, 14, Col(0x1a120a, 0.95))
+        c.RRStroke(x, y, w, h, 14, 1.5, GOLD2.alpha(0.8))
+        c.text("CAPTAIN'S LOG", W / 2, y + 28, 17, GOLD, 0, FONTB)
+        for (i, m) in milestones.enumerated() {
+            let ry = y + 54 + Double(i) * 24
+            let got = marks.contains(m.0)
+            c.circ(x + 26, ry - 4, 8, got ? Col(0x3a7a3a) : Col(0x3a2a1a))
+            if got {
+                c.seg(x + 22, ry - 4, x + 25, ry - 1, 2, CREAM)
+                c.seg(x + 25, ry - 1, x + 31, ry - 8, 2, CREAM)
+            }
+            c.text(m.1, x + 44, ry, 13.5, got ? CREAM : CREAM.alpha(0.55), -1, got ? FONTB : FONT)
+            c.text("+" + String(m.2), x + w - 22, ry, 13, got ? GOLD.alpha(0.6) : GOLD, 1, FONTB)
+        }
+        c.text("Tap anywhere to close", W / 2, y + h - 10, 11, CREAM.alpha(0.6), 0)
+    }
+
     /// The tavern dice: they tumble, then land showing the throws.
     func drawDice(_ c: Canvas) {
         if diceT <= 0 { return }
@@ -1116,6 +1140,15 @@ extension Game {
         if shells > 0 { chip("sack", String(shells)) }
         if mates > 0 { chip("mate", String(mates) + "/" + String(shipCrew)) }
 
+        // the book that opens the captain's log
+        let lbx = pad - 4, lby = 38.0
+        logBtn = (lbx, lby, 34, 24)
+        c.RR(lbx, lby, 34, 24, 12, Col(0x08121c, 0.55))
+        c.RRStroke(lbx, lby, 34, 24, 12, 1, GOLD2.alpha(0.55))
+        c.R(lbx + 10, lby + 6, 14, 12, Col(0x8a3a2a))
+        c.R(lbx + 11, lby + 7, 12, 10, Col(0xf0e4c4))
+        c.R(lbx + 16.6, lby + 6, 0.8, 12, Col(0x8a3a2a))
+        c.text(String(marks.count) + "/" + String(milestones.count), lbx + 40, lby + 16.5, 11.5, CREAM.alpha(0.8), -1, FONTB)
         let right = W - max(12.0, safeR)
         let part = L > 0.5 ? (tod < 0.5 ? "Morning" : "Afternoon") : (tod < 0.5 ? "Night" : "Evening")
         c.textS("GULL CAY  ·  DAY " + String(day) + "  ·  " + part, right, 24, 14, CREAM, 1, FONTB)

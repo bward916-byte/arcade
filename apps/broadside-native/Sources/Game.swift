@@ -113,6 +113,8 @@ final class Game {
     var slashT = 0.0
     var strike = false
     var diceT = 0.0
+    var showLog = false
+    var logBtn: (Double, Double, Double, Double) = (0, 0, 0, 0)
     var diceMe = 0
     var diceThem = 0
     // a short push-in of the camera on big moments
@@ -809,6 +811,11 @@ final class Game {
                 say("A dockhand with a dream and empty pockets. Walk with the pad on the left; the button on the right does things. Hold it to pour coins in.")
             }
             return
+        }
+        // the captain's log: open with the book button, close with any tap
+        if showLog { showLog = false; snd?.click(); return }
+        if x >= logBtn.0 - 6 && x <= logBtn.0 + logBtn.2 + 6 && y >= logBtn.1 - 6 && y <= logBtn.1 + logBtn.3 + 6 {
+            showLog = true; snd?.click(); return
         }
         // left side: the walking pad
         if x < W * 0.45 && y > H * 0.3 {
