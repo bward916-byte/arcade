@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse }
 
 struct RigDef {
     let name: String
@@ -286,6 +286,11 @@ let AREAS: [AreaDef] = [
         Spot(kind: .camp, x: 980, name: "YOUR CAMP"),
         Spot(kind: .fire, x: 1500, name: "NEIGHBOR'S FIRE"),
         Spot(kind: .landmark, x: 2200, name: "OLD MIDLAND TOWNSITE", arg: 18)
+    ]),
+    AreaDef(name: "Bouse", sub: "Small town on Highway 72, 27 miles northeast · Monument Row and the old assay office", w: 2200, arrive: 200, lat: 33.9317, lon: -114.0036, spots: [
+        Spot(kind: .landmark, x: 620, name: "MONUMENT ROW", arg: 19),
+        Spot(kind: .landmark, x: 1240, name: "ASSAY OFFICE", arg: 20),
+        Spot(kind: .detect, x: 1800, name: "OLD DIGGINGS")
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -432,7 +437,7 @@ let PRAISE: [String: String] = [
     "QUARTZSITE MUSEUM": "The Quartzsite Museum in the old Tyson's Well stage station: the Historical Society keeps the town's story here. Go in.",
     "CAMEL CAMP COFFEEHOUSE": "Camel Camp Coffeehouse: a good cup and a friendly porch on Main."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -614,7 +619,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : area.rawValue)))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : area.rawValue))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1298,7 +1303,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2013,6 +2018,7 @@ final class Game {
         if key == "fisherman" { place(.plomosa, 2960); dayT = 0.3; clockFreeze = true }
         if key == "mcsnow" { place(.main, 1120); dayT = 0.3; clockFreeze = true }
         if key == "corporal" { place(.main, 1860); dayT = 0.4; clockFreeze = true }
+        if key == "bouse" { place(.bouse, 640); dayT = 0.35; clockFreeze = true }
         if key == "pilot" { place(.main, 1380); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2879,7 +2885,9 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office"][sp.arg], 20)
+            if sp.arg == 19 { hint("bousemon", "Camp Bouse was set up in Butler Valley in September 1943, one of twelve desert camps that hardened troops for World War II. Its tank units trained in secret, mostly at night. Each battalion has a marker here.") }
+            if sp.arg == 20 { hint("bouseassay", "Bouse grew up around mining in the late 1890s. The little assay building dates from 1902: ore samples came here to find out what they were worth.") }
             if sp.arg == 16 { hint("arrow", "Rocks laid out on the desert spell QUARTZSITE with an arrow toward town, and a big N points north. Early airmail pilots flew low from sign to sign.") }
             if sp.arg == 17 { hint("fisherman", "The Bouse Fisherman: a figure with a spear, scraped into the desert floor long ago, with fish nearby. Tribes along the river hold these figures sacred. Stay outside the fence.") }
             if sp.arg == 18 { hint("midland", "Midland was a company town for the gypsum mines in the Little Maria Mountains. When the mine closed in the 1960s the town was hauled away. Slabs and steps are what's left.") }

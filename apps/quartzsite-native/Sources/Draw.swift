@@ -638,6 +638,11 @@ final class Renderer {
     private func background(_ ar: Area, _ haze: Col) {
         let par = 0.72
         switch ar {
+        case .bouse:
+            // the Bouse Hills behind town, low and brown, and the line of the old railroad grade
+            let hx = W * 0.5 - cam * 0.22
+            massif([hx - 460, GY + 1, hx - 360, GY - 30, hx - 260, GY - 24, hx - 180, GY - 42, hx - 80, GY - 36, hx + 20, GY - 50, hx + 120, GY - 38, hx + 240, GY - 46, hx + 340, GY - 26, hx + 460, GY + 1], Col(0x8a6e58).shade(1 - dark * 0.6))
+            c.R(0, GY - 5, W, 1.6, Col(0x9a8670).shade(1 - dark * 0.5))
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3431,6 +3436,33 @@ final class Renderer {
                 for q in 0..<6 { c.ell(x + 51 + sin(Double(q) * 1.7) * 7, GY - 16 - Double(q % 3) * 4, 8, 4, Col(0x7a8a6a).shade(sd)) }
                 label = true
                 top = 26
+            } else if sp.arg == 19 {
+                // Monument Row: a line of stone bases with bronze plaques, and the flag on its pole
+                let sd = 1 - dark * 0.4
+                for q in 0..<6 {
+                    let bx = x - 50 + Double(q) * 17
+                    c.R(bx, GY - 9, 12, 9, Col(0x9a8a78).shade(sd)); c.R(bx - 1, GY - 10, 14, 1.4, Col(0xb0a08c).shade(sd))
+                    c.R(bx + 2, GY - 7.6, 8, 5, Col(0x6a5a3a).shade(sd)); c.R(bx + 3, GY - 6.6, 6, 0.6, Col(0xb89a5a).shade(sd))
+                }
+                c.R(x + 54, GY - 44, 1.2, 44, Col(0xc8c8c4).shade(sd))
+                let wave = sin(NOW * 2.2) * 1.2
+                c.poly(Col(0xb22234), [x + 55, GY - 43, x + 71, GY - 43 + wave, x + 71, GY - 33 + wave, x + 55, GY - 33])
+                for s in 0..<3 { c.R(x + 55, GY - 41.4 + Double(s) * 3.2, 16, 1.4, Col(0xf4f0e8)) }
+                c.R(x + 55, GY - 43, 7, 5.4, Col(0x3c3b6e))
+                label = true
+                top = 48
+            } else if sp.arg == 20 {
+                // the 1902 assay office: a small stone building with a tin roof and a hand-painted sign
+                let sd = 1 - dark * 0.4
+                facade(x - 22, GY - 18, 36, 18, Col(0x9a8068))
+                for q in 0..<12 { c.ell(x - 18 + hashN(Double(q) + 4100) * 28, GY - 3 - hashN(Double(q) + 4101) * 13, 2.2, 1.2, Col(0x7a6450).shade(sd)) }
+                c.poly(Col(0x8a8e90).shade(sd), [x - 25, GY - 18, x - 4, GY - 26, x + 17, GY - 18])
+                doorway(x - 6, GY - 13, 8, 13, Col(0x4a3424)); pane(x + 5, GY - 12, 6, 6)
+                c.RR(x - 20, GY - 34, 32, 8, 1, Col(0xefe6cf).shade(1 - dark * 0.3))
+                g.text("ASSAY OFFICE 1902", x - 4, GY - 29.4, 2.2, Col(0x5a3e2a), bold: true)
+                c.R(x - 18, GY - 26, 0.8, 1, wood); c.R(x + 9, GY - 26, 0.8, 1, wood)
+                label = false
+                top = 38
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7181,7 +7213,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
