@@ -322,10 +322,12 @@ final class GameViewController: UIViewController {
             let gx = Double(p.x / k), gy = Double(p.y / k)
             if game.poolOpen { game.poolTouch(gx, gy, 0); continue }
             if game.mineOpen {
-                // inside the mine: hold the arrows, tap jump; anything else is a tap (EXIT)
-                let b = game.mineButton(gx, gy)
-                if b == 0 { game.tap(gx, gy) } else { mineTouches[t] = b; if b == 3 { game.mineJumpQ = true } }
-                game.mineHeld = Set(mineTouches.values)
+                // inside the mine: touch where you want to go, same as outside; JUMP jumps; EXIT leaves
+                if game.mineIsJump(gx, gy) { game.mineJumpQ = true; continue }
+                let r = game.W - game.safeR - 10
+                if gx > r - 60 && gy < 34 { game.tap(gx, gy); continue }
+                mineTouches[t] = 1
+                game.minePoint(gx, gy)
                 continue
             }
             if game.phase != .play || game.overlay {
@@ -356,12 +358,10 @@ final class GameViewController: UIViewController {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 1); return }
         for t in touches where t === stickTouch { game.pointTo(Double(t.location(in: view).x / k)) }
         if game.mineOpen {
-            for t in touches where mineTouches[t] != nil && mineTouches[t] != 3 {
+            for t in touches where mineTouches[t] != nil {
                 let p = t.location(in: view)
-                let b = game.mineButton(Double(p.x / k), Double(p.y / k))
-                if b != 0 && b != 3 { mineTouches[t] = b }
+                game.minePoint(Double(p.x / k), Double(p.y / k))
             }
-            game.mineHeld = Set(mineTouches.values)
         }
     }
     private func lift(_ touches: Set<UITouch>) {
@@ -369,7 +369,7 @@ final class GameViewController: UIViewController {
         for t in touches {
             if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
-            if mineTouches.removeValue(forKey: t) != nil { game.mineHeld = Set(mineTouches.values) }
+            mineTouches.removeValue(forKey: t)
             if gasTouches.remove(t) != nil { game.input.gas = !gasTouches.isEmpty }
         }
     }

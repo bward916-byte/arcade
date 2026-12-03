@@ -783,7 +783,7 @@ final class Game {
     // inside the Gold Eye: you walk the drift with a lantern, and what's in there is found by walking up to it
     var mineX = 6.0, mineY = 0.0, mineVX = 0.0, mineVY = 0.0, mineGround = true, mineClimb = false, mineFallFrom = 0.0
     var mineGot: Set<Int> = [], mineMax = 0.0, mineFace = 1.0, mineWalkPh = 0.0, mineHurtT = 0.0
-    var mineHeld: Set<Int> = [], mineJumpQ = false, mineBroke = false, mineCrumbleT = 0.0, mineShake = 0.0
+    var mineHeld: Set<Int> = [], mineJumpQ = false, mineGoal: (Double, Double)? = nil, mineBroke = false, mineCrumbleT = 0.0, mineShake = 0.0
     let MINE_S = 1.6
     // The Gold Eye, cut away side on, y down from the portal floor. Four levels, each a little more broken than the last.
     /// Rooms hacked out of the rock: x0, y0, x1, y1.
@@ -1203,17 +1203,11 @@ final class Game {
         rackPool()
         poolOpen = true
     }
-    /// Which mine button is under a touch: 1 left, 2 right, 3 jump, 4 climb up, 5 climb down, 0 none.
-    func mineButton(_ x: Double, _ y: Double) -> Int {
-        func near(_ cx: Double, _ cy: Double, _ r: Double) -> Bool { return (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r }
-        if near(safeL + 30, H - 28, 24) { return 1 }
-        if near(safeL + 80, H - 28, 24) { return 2 }
-        if near(W - safeR - 32, H - 28, 24) { return 3 }
-        if near(W - safeR - 82, H - 46, 17) { return 4 }
-        if near(W - safeR - 82, H - 14, 15) { return 5 }
-        if y > H * 0.5 { return x < W / 2 ? (x < safeL + 55 ? 1 : 2) : 0 }
-        return 0
+    /// Inside the mine you move the same way as outside: touch where you want to go. The one extra is JUMP.
+    func mineIsJump(_ x: Double, _ y: Double) -> Bool {
+        return (x - (W - safeR - 34)) * (x - (W - safeR - 34)) + (y - (H - 26)) * (y - (H - 26)) < 22 * 22
     }
+    func minePoint(_ gx: Double, _ gy: Double) { mineGoal = (mineCamX + gx / MINE_S, mineCamY + gy / MINE_S) }
     private func mineFloorY(_ k: Int, _ x: Double) -> Double? {
         if k == MINE_CRUMBLE && mineBroke { return nil }
         let f = MINE_FLOORS[k]
@@ -1226,7 +1220,21 @@ final class Game {
     }
     private func mineStep(_ dt0: Double) {
         let dt = min(dt0, 1.0 / 30)
-        let left = mineHeld.contains(1), right = mineHeld.contains(2), up = mineHeld.contains(4), down = mineHeld.contains(5)
+        var left = false, right = false, up = false, down = false
+        if let goal = mineGoal {
+            let (tx, ty) = goal
+            let lad = mineLadder.map { MINE_LADDERS[$0] }
+            if mineClimb, let L = lad {
+                // on a ladder: climb toward the touch, and step off at the end if it's off to one side
+                if ty < mineY - 3 && mineY > L[1] { up = true } else if ty > mineY + 3 && mineY < L[2] { down = true }
+                else if abs(tx - mineX) > 10 { mineGoal = (tx, mineY) } else { mineGoal = nil }
+            } else if let L = lad, abs(tx - L[0]) < 30, abs(ty - mineY) > 16, (ty < mineY && mineY > L[1] + 0.5) || (ty > mineY && mineY < L[2] - 0.5) {
+                if abs(L[0] - mineX) > 2 { if L[0] < mineX { left = true } else { right = true } }
+                if ty < mineY { up = true } else { down = true }
+            } else if abs(tx - mineX) > 2.5 {
+                if tx < mineX { left = true } else { right = true }
+            } else if mineGround { mineGoal = nil }
+        }
         let jump = mineJumpQ
         mineJumpQ = false
         mineHurtT = max(0, mineHurtT - dt)
@@ -2653,8 +2661,8 @@ final class Game {
         case .mine:
             health = max(0, health - 12)
             mineX = 6; mineY = 0; mineVX = 0; mineVY = 0; mineGround = true; mineClimb = false; mineGot = []; mineMax = 0; mineFace = 1
-            mineBroke = false; mineCrumbleT = 0; mineHeld = []; mineHurtT = 0
-            mineText = "Hold the arrows to walk, JUMP over rubble, and use the ladders and rope to climb down. Walk out the portal or tap EXIT to leave."
+            mineBroke = false; mineCrumbleT = 0; mineHeld = []; mineHurtT = 0; mineGoal = nil
+            mineText = "Touch where you want to go, same as outside. JUMP over rubble and gaps. Touch above or below a ladder or rope to climb. EXIT or the portal gets you out."
             let r = 1.0
             if r < 0.4 && rocks < packCap { let v = Int(rnd(25, 60)); rockVals.append(v); mineFind = 0; mineText = "A quartz vein in the wall. You chip out a specimen worth about \(v)." }
             else if r < 0.6 && odd < 3 { odd += 1; mineFind = 1; mineText = "An old carbide lantern on a timber ledge. Someone will want that." }

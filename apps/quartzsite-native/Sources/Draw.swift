@@ -6911,7 +6911,7 @@ final class Renderer {
         let pu = g.mineX, pv = g.mineY
         c.glow(pu + 6 * g.mineFace, pv - 16, 70, Col(0xffb050, 0.24 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
         c.save(); c.translate(pu, pv)
-        let moving = g.mineClimb ? (g.mineHeld.contains(4) || g.mineHeld.contains(5)) : (g.mineGround && abs(g.mineVX) > 6)
+        let moving = g.mineClimb ? g.mineGoal != nil : (g.mineGround && abs(g.mineVX) > 6)
         person(0, 0, g.look, g.mineClimb ? 1 : g.mineFace, g.mineWalkPh, moving)
         c.seg(3 * g.mineFace, -12, 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
         c.RR(5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
@@ -6930,19 +6930,16 @@ final class Renderer {
         g.hits.append(Hit(id: 360, x: r - 56, y: 0, w: 62, h: 32))
         if !g.mineText.isEmpty { g.text(g.mineText, W / 2, 40, 4.6, CREAM, bold: true, wrap: W * 0.66, plate: true) }
         if g.mineMax < 2 && pu < 70 { g.text("Real abandoned mines kill people. Stay out of them. This one's only a game.", W / 2, 62, 3.6, CREAM.alpha(0.8), plate: true) }
-        // the buttons: walk left and right, climb up and down a ladder or rope, jump
-        let held = g.mineHeld, canClimb = g.mineLadder != nil
-        func pad(_ cx: Double, _ cy: Double, _ rr: Double, _ on: Bool, _ lit: Bool) {
-            c.circ(cx, cy, rr, Col(0x000000, on ? 0.6 : 0.38)); c.ellStroke(cx, cy, rr, rr, 1.2, Col(0xf4ead0, lit ? (on ? 0.9 : 0.55) : 0.2))
+        // where you're headed, and the one extra button in here: JUMP
+        if let goal = g.mineGoal {
+            let (tx, ty) = goal
+            let sx = (tx - cx0) * S, sy = (ty - cy0) * S
+            c.ellStroke(sx, sy, 5 + sin(NOW * 6), 5 + sin(NOW * 6), 0.9, GOLD.alpha(0.6))
         }
-        let lx = g.safeL + 30, rx = g.safeL + 80, by = H - 28
-        pad(lx, by, 20, held.contains(1), true); c.poly(Col(0xf4ead0, 0.85), [lx - 7, by, lx + 5, by - 7, lx + 5, by + 7])
-        pad(rx, by, 20, held.contains(2), true); c.poly(Col(0xf4ead0, 0.85), [rx + 7, by, rx - 5, by - 7, rx - 5, by + 7])
-        let jx = W - g.safeR - 32
-        pad(jx, by, 21, held.contains(3), true); g.text("JUMP", jx, by, 4.6, CREAM, bold: true)
-        let ux = W - g.safeR - 82
-        pad(ux, H - 46, 13, held.contains(4), canClimb); c.poly(Col(0xf4ead0, canClimb ? 0.85 : 0.25), [ux, H - 52, ux + 6, H - 42, ux - 6, H - 42])
-        pad(ux, H - 14, 11, held.contains(5), canClimb); c.poly(Col(0xf4ead0, canClimb ? 0.85 : 0.25), [ux, H - 9, ux + 5, H - 18, ux - 5, H - 18])
+        let jx = W - g.safeR - 34, jy = H - 26
+        c.circ(jx, jy, 15, Col(0xffffff, g.mineGround ? 0.14 : 0.3))
+        c.arcStroke(jx, jy, 15, 0, PI * 2, 1, Col(0xffffff, 0.45))
+        g.text("JUMP", jx, jy, 4.6, CREAM.alpha(0.85), bold: true)
     }
 
     /// The community board up close: cork, pushpins, flyers with tear-off tabs.
