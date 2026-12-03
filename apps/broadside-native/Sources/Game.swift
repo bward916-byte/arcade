@@ -112,6 +112,9 @@ final class Game {
     var raidHits = 0
     var slashT = 0.0
     var strike = false
+    // a short push-in of the camera on big moments
+    var zoomKick = 0.0
+    var zoomNow = 0.0
     var chestT = 0.0
     var chestX = 0.0
     // the captain's log: milestones that pay a small reward the first time
@@ -141,6 +144,7 @@ final class Game {
             if let m = milestones.first(where: { $0.0 == id }) {
                 coins += m.2
                 setBanner("LOG: " + m.1.uppercased() + "  +" + String(m.2))
+                zoomKick = 1
                 bannerT = 3.5
                 celebrate = 1
                 snd?.good()
@@ -559,6 +563,7 @@ final class Game {
             let was = raidT
             raidT += dt
             if was < RAID_LAND && raidT >= RAID_LAND {
+                zoomKick = 1.2
                 say(px < 20 ? "They're ashore! You stand on the pier with your crew." : "They're ashore at the pier! Get there to fight with your crew.")
                 shake = max(shake, 4)
                 snd?.bad()
@@ -725,7 +730,9 @@ final class Game {
         // the camera keeps your feet at the same height on screen
         let fx: Double = rowPhase > 0 ? rowX : px
         let fy: Double = rowPhase > 0 ? -8 : groundLand(px)
-        camS = min(W / 560, H / 330) * 1.25
+        if zoomKick > 0 { zoomKick = max(0, zoomKick - dt * 0.5) }
+        zoomNow = lerp(zoomNow, smooth(min(1, zoomKick * 2)), min(1, dt * 3))
+        camS = min(W / 560, H / 330) * 1.25 * (1 + 0.14 * zoomNow)
         // on the pier during a raid, the camera looks out to sea where the boats are
         let look: Double = raiding && !raidDone && px < 20 && rowPhase == 0 ? -110 : (face > 0 ? 56 : -24)
         camX = lerp(camX, fx + look, min(1, dt * 2.5))
@@ -892,7 +899,7 @@ final class Game {
             let g = Int(rnd(30, 61)) + digs * 5
             coins += g
             digs += 1
-            chestX = mapX; chestT = 4
+            chestX = mapX; chestT = 4; zoomKick = 1.4
             mapX = -1
             say("The spade hits wood: a sea chest! " + String(g) + " coins inside.")
             setBanner("TREASURE!")
