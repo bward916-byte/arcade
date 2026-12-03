@@ -573,8 +573,36 @@ extension Game {
         c.blend(.plusLighter)
         for lx in [915.0, 1148, 1345, 1622, 2400, 2905, 3210] where vis(lx, 80) {
             let X = sx(lx), Y = sy(ground(lx))
-            c.glow(X, Y - 52 * k, 70 * k, Col(0xffcd78, 0.5 * a), Col(0xffcd78, 0))
-            c.glow(X, Y + 2 * k, 40 * k, Col(0xffcd78, 0.18 * a), Col(0xffcd78, 0))
+            // a living flame: the light breathes a little
+            let fl = 0.9 + 0.1 * sin(T * 11 + lx) * sin(T * 7.3 + lx * 0.3)
+            c.glow(X, Y - 52 * k, 70 * k * fl, Col(0xffcd78, 0.5 * a * fl), Col(0xffcd78, 0))
+            // a flattened pool of light on the ground
+            c.save()
+            c.translate(X, Y + 1 * k)
+            c.scale(1, 0.28)
+            c.glow(0, 0, 60 * k, Col(0xffcd78, 0.32 * a * fl), Col(0xffcd78, 0))
+            c.restore()
+            // moths wheeling round the lamp
+            for m in 0..<3 {
+                let fm = Double(m)
+                let ang = T * (2.4 + fm * 0.7) + fm * 2 + lx
+                let mx = X + cos(ang) * (7 + fm * 3) * k, my = Y - 52 * k + sin(ang * 1.3) * (5 + fm * 2) * k
+                c.circ(mx, my, 0.9 * k, Col(0xfff0d0, 0.8 * a))
+            }
+        }
+        // fireflies over the grass between town and valley
+        if a > 0.3 {
+            for i in 0..<40 {
+                let fi = Double(i)
+                let fx = 640 + hashN(fi + 200) * 2700
+                if !vis(fx, 20) { continue }
+                let bx = fx + sin(T * 0.4 + fi) * 14
+                let by = ground(fx) - 6 - hashN(fi + 300) * 22 + sin(T * 0.7 + fi * 1.3) * 5
+                let blink = max(0, sin(T * (1.2 + hashN(fi) * 1.5) + fi * 3))
+                if blink < 0.2 { continue }
+                c.glow(sx(bx), sy(by), 6 * k, Col(0xd8ff80, 0.6 * blink * a), Col(0xd8ff80, 0))
+                c.circ(sx(bx), sy(by), 0.9 * k, Col(0xf4ffc0, blink * a))
+            }
         }
         if vis(-229, 80) { c.glow(sx(-229), sy(-22) - 38 * k, 60 * k, Col(0xffc864, 0.45 * a), Col(0xffb450, 0)) }
         var marks: [(Double, Col)] = [(-229, Col(0xffc864))]
