@@ -8356,7 +8356,11 @@ final class Renderer {
         c.circ(x0 + w * 0.78, y0 + 30, 9, Col(0xfff0c0))
         c.R(x0, y0 + 26, w, 4, Col(0x8a5a4a))
         saguaro(x0 + 24, y0 + 30, 20, 3, SAGD, false); saguaro(x0 + w - 22, y0 + 30, 14, 6, SAGD, false)
-        g.text("SEASON \(g.year) IS OVER", W / 2, y0 + 15, 9, Col(0x3a1e14), bold: true)
+        c.save(); c.clipRect(x0, y0, w, 30)
+        let rp = (NOW * 0.08).truncatingRemainder(dividingBy: 1)
+        rig(g.rig, x0 - 30 + rp * (w + 60), y0 + 27, 0, 1, 0.2)
+        c.restore()
+        g.text("SEASON \(g.year) IS OVER", W / 2, y0 + 13, 9, Col(0x3a1e14), bold: true)
         let st = g.stats
         let coins = Int(g.money) - st[0]
         let sign: String = coins >= 0 ? "+" : ""
@@ -8374,8 +8378,18 @@ final class Renderer {
         for (k, t) in tiles.enumerated() {
             let tx = x0 + 12 + Double(k % 3) * (tw + 8), ty = y0 + 36 + Double(k / 3) * 30
             c.RR(tx, ty, tw, 26, 4, Col(0xffffff, 0.55))
-            g.text(t.0, tx + tw / 2, ty + 10, 7, Col(0x2f6a3a), bold: true)
-            g.text(t.1, tx + tw / 2, ty + 20, 3.6, ink.alpha(0.75))
+            c.RR(tx, ty, 3, 26, 1.5, [Col(0xd8a03a), Col(0x3b5bdb), Col(0xf2c14e), Col(0x8a6a4a), Col(0x9a5ad0), Col(0xd85a4a)][k])
+            let ix = tx + 10, iy = ty + 13
+            switch k {
+            case 0: coin(ix, iy, 3.4)
+            case 1: c.RR(ix - 2.4, iy - 4, 4.8, 8, 1, Col(0x2a2a30)); c.R(ix - 1.6, iy - 3, 3.2, 5.6, Col(0x3b5bdb))
+            case 2: var sp: [Double] = []; for q in 0..<10 { let a = -PI / 2 + Double(q) * PI / 5, rr = q % 2 == 0 ? 4.0 : 1.8; sp += [ix + cos(a) * rr, iy + sin(a) * rr] }; c.poly(Col(0xf2c14e), sp)
+            case 3: c.poly(Col(0x6a6a66), [ix - 4, iy + 4, ix - 1, iy - 4, ix + 1, iy - 4, ix + 4, iy + 4]); c.R(ix - 0.3, iy - 2, 0.6, 1.6, Col(0xf2c14e)); c.R(ix - 0.3, iy + 1, 0.6, 1.6, Col(0xf2c14e))
+            case 4: c.poly(Col(0x9a6ad8), [ix, iy - 4, ix + 3.4, iy - 1, ix, iy + 4, ix - 3.4, iy - 1])
+            default: c.R(ix - 2.6, iy - 4, 0.8, 8, Col(0x5a4a3a)); c.poly(Col(0xd85a4a), [ix - 1.8, iy - 4, ix + 3.4, iy - 2.6, ix - 1.8, iy - 1.2])
+            }
+            g.text(t.0, tx + tw / 2 + 4, ty + 10, 7, Col(0x2f6a3a), bold: true)
+            g.text(t.1, tx + tw / 2 + 4, ty + 20, 3.6, ink.alpha(0.75))
         }
         let body = "The snowbirds are pulling out and it's getting hot. You're \(g.age). " + (canStay ? "You have a place for the summer and your businesses keep paying." : "With no year-round site or house, it's time to head north until fall.")
         g.text(body, W / 2, y0 + 108, 4.4, ink.alpha(0.85), wrap: w - 30)
@@ -8386,12 +8400,27 @@ final class Renderer {
 
     /// The end of a life in the desert.
     private func endOverlay() {
-        let r = card(g.endTitle.uppercased(), g.endText)
-        // a lone saguaro at sunset on the card
-        c.circ(r.0 + 30, r.1 + r.3 - 22, 9, Col(0xf29a2e, 0.55))
-        saguaro(r.0 + 36, r.1 + r.3 - 8, 26, 5, SAGD, false)
-        saguaro(r.0 + r.2 - 34, r.1 + r.3 - 8, 18, 9, SAGD, false)
-        button(82, "Start a new life", r.0 + r.2 / 2 - 50, r.1 + r.3 - 30, 100, true)
+        g.hits.removeAll(keepingCapacity: true)
+        g.texts.removeAll(keepingCapacity: true)
+        // the last sunset: the sky going gold to violet, the sun on the ridge, your rig and a low fire at camp
+        c.vfill(0, 0, W, H, [(0, Col(0x2a2048)), (0.45, Col(0x8a3a5a)), (0.72, Col(0xf08a48)), (0.82, Col(0xf8c070)), (1, Col(0x3a2216))])
+        let sunY = H * 0.74
+        c.glow(W * 0.7, sunY, 90, Col(0xfff0b0, 0.5), Col(0xfff0b0, 0))
+        c.circ(W * 0.7, sunY, 16, Col(0xfff4d0))
+        c.poly(Col(0x4a2a3a), [0, H, 0, H * 0.78, W * 0.12, H * 0.7, W * 0.24, H * 0.76, W * 0.38, H * 0.66, W * 0.5, H * 0.74, W * 0.62, H * 0.72, W * 0.76, H * 0.68, W * 0.9, H * 0.75, W, H * 0.71, W, H])
+        c.R(0, H * 0.84, W, H * 0.16, Col(0x1e1410))
+        let gy0 = H * 0.86
+        rig(g.rig, W * 0.2, gy0, 0, 1, 0.8)
+        fire(W * 0.2 + 52, gy0)
+        c.glow(W * 0.2 + 52, gy0 - 6, 40, Col(0xffb050, 0.3), Col(0xffb050, 0))
+        for q in 0..<4 { let sx = W * (0.4 + Double(q) * 0.16); saguaro(sx, gy0 + 2, 34 + Double(q % 2) * 10, 30 + Double(q) * 3, Col(0x1a120e), false) }
+        let w = min(260.0, W - g.safeL - g.safeR - 40), h = 120.0
+        let x0 = (W - w) / 2, y0 = H * 0.08
+        c.RR(x0 - 2, y0 - 2, w + 4, h + 4, 9, Col(0x3a2c1e, 0.5))
+        c.RR(x0, y0, w, h, 8, Col(0xeadfc4, 0.96))
+        g.text(g.endTitle.uppercased(), W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
+        g.text(g.endText, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
+        button(82, "Start a new life", W / 2 - 50, y0 + h - 30, 100, true)
     }
 
     /// The Hi Jolly Parade: camels, floats, classic cars and side-by-sides rolling down Main Street.
