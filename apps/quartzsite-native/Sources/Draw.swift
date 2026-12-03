@@ -253,6 +253,12 @@ final class Renderer {
         }
         if ar == .skoolie { river(haze) }
         if g.inPast { pastBackground(ar) } else { background(ar, haze) }
+        // alpenglow: in the last half hour of sun the ranges go rose and gold, then fade to blue
+        let t0 = g.dayT
+        if t0 > 0.56 && t0 < 0.7 {
+            let a = sin((t0 - 0.56) / 0.14 * PI)
+            c.vfill(0, GY - 120, W, 120, [(0, Col(0xff9a7a, 0)), (0.6, Col(0xff8a6a, 0.16 * a)), (1, Col(0xffb07a, 0.1 * a))])
+        }
 
         // the desert floor and the dirt road
         let paved = !g.inPast && (ar == .main || ar == .tyson)
