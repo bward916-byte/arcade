@@ -42,6 +42,7 @@ extension Game {
         drawWeather(c, L)
         drawNightLights(c, L)
         c.restore()
+        drawForeground(c, L)
         let duskAmt = exp(-pow((L - 0.3) / 0.2, 2))
         if duskAmt > 0.02 {
             c.vfill(0, 0, W, H, [(0, Col(0xff7a3a, 0.02 * duskAmt)), (0.6, Col(0xffa050, 0.16 * duskAmt)), (1, Col(0x8a3a5a, 0.12 * duskAmt))])
@@ -522,6 +523,34 @@ extension Game {
                     let fq = Double(q) - 1.5
                     c.circ(X + fq * 3 * k * (1 + e), surf - sin(e * PI) * (5 + abs(fq)) * k, 0.9 * k, Col(0xf0faff, 0.8 * (1 - e)))
                 }
+            }
+        }
+    }
+
+    /// Dark clumps of foliage right in front of the lens, sliding past faster than the world:
+    /// they give the island depth. Only on land, and kept low.
+    func drawForeground(_ c: Canvas, _ L: Double) {
+        let par = 1.45
+        let col = Col.mix(Col(0x02050a), Col(0x0e1a10), L)
+        for i in 0..<9 {
+            let fi = Double(i)
+            let wx = 520 + fi * 360 + hashN(fi) * 120
+            let X = W / 2 + (wx - camX) * camS * par
+            if X < -120 || X > W + 120 { continue }
+            let base = H + 6
+            let tall = (30 + hashN(fi + 5) * 26) * camS
+            let sway = sin(T * 1.1 + fi) * 4
+            c.pathFill(col.alpha(0.88)) { p in
+                p.move(to: CGPoint(x: X - 70, y: base))
+                for b in 0..<9 {
+                    let fb = Double(b) - 4
+                    let bx = X + fb * 14
+                    let h2 = tall * (1 - abs(fb) / 6) * (0.7 + 0.3 * hashN(fi * 9 + fb))
+                    p.addQuadCurve(to: CGPoint(x: bx + sway * (1 - abs(fb) / 6) + fb * 3, y: base - h2), control: CGPoint(x: bx - 6, y: base - h2 * 0.5))
+                    p.addQuadCurve(to: CGPoint(x: bx + 7, y: base), control: CGPoint(x: bx + 4, y: base - h2 * 0.4))
+                }
+                p.addLine(to: CGPoint(x: X + 70, y: base))
+                p.closeSubpath()
             }
         }
     }
