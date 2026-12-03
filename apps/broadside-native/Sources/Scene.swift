@@ -299,6 +299,11 @@ extension Game {
         // haze where the sea meets the sky, and the sky mirrored just below it
         c.vfill(0, y0 - 14, W, 16, [(0, Col.mix(dn(0x1a2238, 0xcfe2ec, L), Col(0xf2b070), exp(-pow((L - 0.3) / 0.2, 2))).alpha(0)), (1, Col.mix(dn(0x1a2238, 0xcfe2ec, L), Col(0xf2b070), exp(-pow((L - 0.3) / 0.2, 2))).alpha(0.45))])
         c.vfill(0, y0, W, 22 * camS, [(0, dn(0x2a3a58, 0xa8cfdc, L).alpha(0.4)), (1, dn(0x2a3a58, 0xa8cfdc, L).alpha(0))])
+        // at sunrise and sunset the bay takes the colour of the sky
+        let duskSea = exp(-pow((L - 0.3) / 0.18, 2))
+        if duskSea > 0.03 {
+            c.vfill(0, y0, W, 90 * camS, [(0, Col(0xff9a5a, 0.32 * duskSea)), (0.5, Col(0xd8607a, 0.14 * duskSea)), (1, Col(0xd8607a, 0))])
+        }
         // glints dancing on the water, thickest in the road of light
         for i in 0..<60 {
             let fi = Double(i)
