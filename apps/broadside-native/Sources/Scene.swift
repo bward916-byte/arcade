@@ -290,6 +290,20 @@ extension Game {
             c.R(xx - len, yy, len * 2, 1, road.alpha(a))
             if near && tw > 0.93 { c.R(xx - 0.5, yy - len * 0.6, 1, len * 1.2 + 1, road.alpha(a * 0.7)) }
         }
+        // whitecaps breaking out on the open water, more of them when the weather turns
+        let wind = 0.35 + rainAmt * 0.65
+        for i in 0..<Int(18 * wind) {
+            let fi = Double(i)
+            let life = (T * (0.35 + hashN(fi) * 0.3) + hashN(fi + 13)).truncatingRemainder(dividingBy: 1)
+            if life > 0.45 { continue }
+            let e = life / 0.45
+            let seed = floor(T * (0.35 + hashN(fi) * 0.3) + hashN(fi + 13))
+            let depth = hashN(fi + seed * 3.3)
+            let xx = hashN(fi * 2.7 + seed) * W
+            let yy = y0 + 4 + depth * depth * 60 * camS
+            let w = (3 + depth * 9) * camS * (0.6 + sin(e * PI) * 0.6)
+            c.ell(xx + e * 6, yy, w, 0.9 * camS * (0.5 + depth), Col(0xf6fbff, 0.5 * sin(e * PI) * (0.4 + 0.6 * L)))
+        }
         // crests rolling in
         for i in 0..<34 {
             let fi = Double(i)
