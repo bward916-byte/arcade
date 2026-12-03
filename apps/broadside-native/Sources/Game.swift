@@ -1013,7 +1013,7 @@ final class Game {
         mode = .island
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
         marks = Set(milestones.map { $0.0 })
-        mapX = -1; chestT = 0; raidHits = 0; slashT = 0
+        mapX = -1; chestT = 0; raidHits = 0; slashT = 0; showLog = false; diceT = 0
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")
         func all(_ level: Int) {
