@@ -110,6 +110,40 @@ final class Game {
     var orderDone = -1
     var dogDug = -1
     var raidHits = 0
+    // the captain's log: milestones that pay a small reward the first time
+    var marks: Set<String> = []
+    var caught = 0
+    var raidsWon = 0
+    var markT = 0.0
+    let milestones: [(String, String, Int)] = [
+        ("catch10", "Ten fish landed", 10), ("catch50", "Fifty fish landed", 25),
+        ("boat1", "Your own rowboat", 15), ("hut", "A business of your own", 15),
+        ("mates3", "Three hands signed on", 20), ("won1", "First raid beaten off", 30),
+        ("gold", "A golden snapper", 10), ("chest", "Buried treasure found", 20),
+        ("boat3", "A sloop of your own", 50), ("won5", "Five raids beaten off", 60)]
+    func checkMarks() {
+        var hit: [String] = []
+        if caught >= 10 { hit.append("catch10") }
+        if caught >= 50 { hit.append("catch50") }
+        if boat >= 1 { hit.append("boat1") }
+        if done.contains("hut") { hit.append("hut") }
+        if mates >= 3 { hit.append("mates3") }
+        if raidsWon >= 1 { hit.append("won1") }
+        if raidsWon >= 5 { hit.append("won5") }
+        if boat >= 3 { hit.append("boat3") }
+        if digs >= 1 { hit.append("chest") }
+        for id in hit where !marks.contains(id) {
+            marks.insert(id)
+            if let m = milestones.first(where: { $0.0 == id }) {
+                coins += m.2
+                setBanner("LOG: " + m.1.uppercased() + "  +" + String(m.2))
+                bannerT = 3.5
+                celebrate = 1
+                snd?.good()
+            }
+            return
+        }
+    }
     var dogDigT = 0.0
     /// Every fourth day a trader anchors in the bay for the daylight hours: fish fetch double.
     var traderIn: Bool { return day % 4 == 0 && tod > 0.24 && tod < 0.8 }
@@ -395,6 +429,7 @@ final class Game {
         if def >= str {
             let g = 8 + str * 3
             coins += g
+            raidsWon += 1
             say("Raiders beaten off — defence " + String(def) + " against " + String(str) + ". " + String(g) + " coins taken from their boats.")
             logT = 11
             setBanner("RAIDERS BEATEN OFF")
@@ -451,6 +486,8 @@ final class Game {
         if bannerT > 0 { bannerT -= dt }
         if capShow > 0 { capShow -= dt }
         if spinT > 0 { spinT -= dt }
+        markT += dt
+        if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
         if coinBump > 0 { coinBump = max(0, coinBump - dt * 3) }
         if lastCoins >= 0 && coins != lastCoins { coinBump = 1 }
@@ -566,9 +603,13 @@ final class Game {
                     snd?.good()
                 } else {
                     fish = min(fishCap, fish + fishV)
+                    caught += fishV
                     capShow = 2.6
                     pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
                     if fishGold {
+                        if !marks.contains("gold") {
+                            marks.insert("gold"); coins += 10
+                        }
                         shellV += 16; shells += 1
                         say("A golden snapper! Worth 16 coins at the market.")
                         burst(fxw, (rowPhase > 0 ? 0 : -22) - 30, 18, Col(0xffd24a))
@@ -858,7 +899,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "marks": Array(marks), "caught": caught, "raidsWon": raidsWon, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -876,6 +917,9 @@ final class Game {
         mapX = d["mapX"] as? Double ?? -1
         digs = d["digs"] as? Int ?? 0
         orderDone = d["orderDone"] as? Int ?? -1
+        marks = Set(d["marks"] as? [String] ?? [])
+        caught = d["caught"] as? Int ?? 0
+        raidsWon = d["raidsWon"] as? Int ?? 0
         tales = d["tales"] as? Int ?? 0
         hauled = d["hauled"] as? Bool ?? false
         dog = d["dog"] as? Bool ?? false
@@ -898,6 +942,7 @@ final class Game {
         if name == "title" { mode = .title; return }
         mode = .island
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
+        marks = Set(milestones.map { $0.0 })
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")
         func all(_ level: Int) {
