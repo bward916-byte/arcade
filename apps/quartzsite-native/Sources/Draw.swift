@@ -2966,6 +2966,58 @@ final class Renderer {
                 label = false
                 top = 44
             }
+        case .cabin where sp.arg == 1:
+            // Joseph Cone's two stone cabins off Dome Rock Road. The small one he lived in: white quartz set around the
+            // doors and window, cans set into the main wall, three doorways for the air, a second roof over the first with
+            // a gap between them for the heat. The bigger one was his workshop and is falling down. A memorial behind it.
+            let sd = 1 - dark * 0.35
+            let stone = Col(0x9a8470), mortar = Col(0xb8a68e)
+            func wall(_ x0: Double, _ w: Double, _ h: Double, _ seed: Double) {
+                c.R(x0, GY - h, w, h, mortar.shade(sd))
+                var ry = GY - h + 0.5, row = 0.0
+                while ry < GY - 0.5 {
+                    var rx = x0 + (row.truncatingRemainder(dividingBy: 2) == 0 ? 0 : -2)
+                    while rx < x0 + w {
+                        let d = seed + rx * 0.7 + ry * 1.3
+                        let sw = 3 + hashN(d) * 3
+                        let bw = min(sw - 0.6, x0 + w - max(x0, rx + 0.3))
+                        if bw > 0.4 { c.RR(max(x0, rx + 0.3), ry, bw, 2.4, 0.8, stone.shade((0.82 + hashN(d + 1) * 0.3) * sd)) }
+                        rx += sw
+                    }
+                    ry += 2.8; row += 1
+                }
+            }
+            func quartzFrame(_ fx: Double, _ fy: Double, _ fw: Double, _ fh: Double) {
+                var q = 0.0
+                while q < fw + 2 { c.ell(fx - 1 + q, fy - 0.8, 1.1, 0.8, Col(0xf4f2ec).shade(sd)); q += 2.2 }
+                var v = 0.0
+                while v < fh { c.ell(fx - 1.2, fy + v, 0.8, 1.1, Col(0xf4f2ec).shade(sd)); c.ell(fx + fw + 1.2, fy + v, 0.8, 1.1, Col(0xeae6dc).shade(sd)); v += 2.2 }
+            }
+            // the house
+            let hx = x - 46
+            wall(hx, 40, 20, 41)
+            c.R(hx - 2, GY - 21.4, 44, 1.6, Col(0x6a5a48).shade(sd))
+            c.R(hx - 1, GY - 25, 42, 1.4, Col(0x8a7a66).shade(sd))
+            for q in 0..<5 { c.R(hx + 2 + Double(q) * 9, GY - 23.6, 1, 2.2, Col(0x6a5a48).shade(sd)) }
+            for (k, dx) in [3.0, 17.0, 31.0].enumerated() {
+                c.R(hx + dx, GY - 14, 6, 14, Col(0x1c1410))
+                quartzFrame(hx + dx, GY - 14, 6, 14)
+                if k == 1 { c.R(hx + dx + 0.6, GY - 10, 4.8, 0.5, Col(0x3a2a1a)) }
+            }
+            c.R(hx + 10.4, GY - 15, 4, 4, Col(0x1c1410)); quartzFrame(hx + 10.4, GY - 15, 4, 4)
+            for q in 0..<7 { c.circ(hx + 25 + Double(q % 4) * 3, GY - 17.6 + Double(q / 4) * 2.6, 0.7, Col(0xa8acb0).shade(sd)) }
+            // the workshop, bigger, roof gone, one corner down
+            let wx = x + 4
+            wall(wx, 48, 22, 77)
+            c.poly(Col(0x2a2018).shade(sd), [wx + 30, GY - 22, wx + 48, GY - 22, wx + 48, GY - 9, wx + 40, GY - 14])
+            for (dx, w) in [(6.0, 7.0), (22.0, 7.0), (38.0, 6.0)] { c.R(wx + dx, GY - 13, w, 13, Col(0x1c1410)) }
+            for q in 0..<9 { let d = Double(q) + 81; c.ell(wx + 44 + hashN(d) * 18, GY - 0.6 - hashN(d + 1) * 2, 1.4 + hashN(d + 2), 1, stone.shade((0.8 + hashN(d + 3) * 0.3) * sd)) }
+            c.seg(wx + 2, GY - 23, wx + 26, GY - 21, 1.2, Col(0x6a4a2e).shade(sd))
+            // the memorial behind it
+            c.R(wx + 60, GY - 8, 1, 8, Col(0x8a7a66).shade(sd)); c.R(wx + 57.5, GY - 6, 6, 1, Col(0x8a7a66).shade(sd))
+            for q in 0..<5 { c.ell(wx + 56 + Double(q) * 2, GY - 0.4, 1, 0.7, Col(0xe8e4dc).shade(sd)) }
+            label = true
+            top = 40
         case .cabin:
             let woodD = Col(0x6a4a2e).shade(1 - dark * 0.35)
             c.R(x - 24, GY - 22, 34, 22, woodD)

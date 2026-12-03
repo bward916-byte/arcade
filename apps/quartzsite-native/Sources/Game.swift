@@ -178,7 +178,7 @@ let AREAS: [AreaDef] = [
         Spot(kind: .pool, x: 3090, name: "RICE RANCH RV PARK"),
         Spot(kind: .beerbelly, x: 545, name: "BEER BELLY'S ADULT DAY CARE")
     ]),
-    AreaDef(name: "Dome Rock", sub: "Free BLM camping west of town · 14-day limit", w: 4240, arrive: 2350, lat: 33.648, lon: -114.33, spots: [
+    AreaDef(name: "Dome Rock", sub: "Free BLM camping west of town · 14-day limit", w: 4520, arrive: 2350, lat: 33.648, lon: -114.33, spots: [
         Spot(kind: .hike, x: 430, name: "DOME ROCK TRAIL", arg: 10),
         Spot(kind: .mine, x: 820, name: "GOLD EYE MINE"),
         Spot(kind: .detect, x: 1220, name: "OLD PLACER DIGGINGS"),
@@ -190,7 +190,8 @@ let AREAS: [AreaDef] = [
         Spot(kind: .mine, x: 2960, name: "NUGGET MINE", arg: 1),
         Spot(kind: .cabin, x: 3300, name: "STONE CABIN"),
         Spot(kind: .detect, x: 3600, name: "NUGGET WASH"),
-        Spot(kind: .rockhound, x: 3900, name: "OLD TAILINGS")
+        Spot(kind: .rockhound, x: 3900, name: "OLD TAILINGS"),
+        Spot(kind: .cabin, x: 4230, name: "JOSEPH CONE'S CABINS", arg: 1)
     ]),
     AreaDef(name: "Ehrenberg", sub: "Public land 10 miles west, toward the river", w: 2200, arrive: 1960, lat: 33.625, lon: -114.39, spots: [
         Spot(kind: .river, x: 260, name: "THE RIVER"),
@@ -1870,6 +1871,7 @@ final class Game {
         if key == "westend" { place(.main, 90); dayT = 0.2; clockFreeze = true }
         if key == "eveltva" { place(.ltva, 1500); dayT = 0.66; clockFreeze = true }
         if key == "pilot" { place(.main, 1090); dayT = 0.35; clockFreeze = true }
+        if key == "cone" { place(.dome, 4180); dayT = 0.35; clockFreeze = true }
         if key == "outpost" { place(.main, 620); dayT = 0.35; clockFreeze = true }
         if key == "gemfront" { place(.main, 830); dayT = 0.3; clockFreeze = true }
         if key == "gemworld" {
@@ -2266,6 +2268,7 @@ final class Game {
         case .circle:
             return on(EV_SKOOL) && !seen.contains(13) ? Offer(label: "Potluck at the circle", cost: 0, earn: 0, dur: 2) : nil
         case .cabin:
+            if sp.arg == 1 { return seen.contains(60) ? nil : Offer(label: "Look around Joseph Cone's cabins", cost: 0, earn: 0, dur: 2) }
             return health > 15 ? Offer(label: "Search the old cabin", cost: 0, earn: 0, dur: 2.2) : nil
         case .camelkiss:
             return on(EV_CAMEL) && !seen.contains(50) ? Offer(label: "Kiss the camel for a photo", cost: 3, earn: 0, dur: 2.2) : nil
@@ -2289,7 +2292,7 @@ final class Game {
             case .gemworld, .vendors, .skoolie: return "Sold out of that today. More tomorrow"
             case .mine: return "Explored enough for one day"
             case .fire: return "They have plenty of wood for tonight"
-            case .cabin: return "You've been through the cabin today"
+            case .cabin: return sp.arg == 1 ? "Look, take pictures, and leave everything where it is" : "You've been through the cabin today"
             case .booth: return "A good day at the booth. Pack up till tomorrow"
             default: return "Picked over for today. Come back tomorrow"
             }
@@ -2772,6 +2775,12 @@ final class Game {
             cred += 2
             float("Fed and welcomed", x, GOLD)
             post("Skooliepalooza", 70)
+        case .cabin where sp.arg == 1:
+            seen.insert(60)
+            cred += 2
+            float("+2 cred", x, GOLD)
+            hint("cone", "Joseph Cone (say Co-nay) lived in the small cabin, with white quartz around the doors and windows, and worked in the bigger one. He turned ironwood bowls and lamp stands on a lathe, and lived here until he died in the 1960s at 75.")
+            post("Joseph Cone's cabins", 20)
         case .cabin:
             health = max(0, health - 6)
             let r = Double.random(in: 0..<1)
