@@ -1016,6 +1016,17 @@ extension Game {
         let right = W - max(12.0, safeR)
         let part = L > 0.5 ? (tod < 0.5 ? "Morning" : "Afternoon") : (tod < 0.5 ? "Night" : "Evening")
         c.textS("GULL CAY  ·  DAY " + String(day) + "  ·  " + part, right, 24, 14, CREAM, 1, FONTB)
+        // a little dial: sky above the line, night below, the sun or moon riding round it
+        let title = "GULL CAY  ·  DAY " + String(day) + "  ·  " + part
+        let dx = right - textW(title, 14, FONTB) - 16, dy = 19.0
+        c.circ(dx, dy + 1, 10, Col(0x000000, 0.3))
+        c.arcFill(dx, dy, 9, PI, 2 * PI, Col(0x6aa8d8))
+        c.arcFill(dx, dy, 9, 0, PI, Col(0x14203a))
+        c.R(dx - 9, dy - 0.4, 18, 0.8, Col(0xffffff, 0.35))
+        c.circStroke(dx, dy, 9, 1, GOLD2.alpha(0.7))
+        let ang = (tod - 0.25) * 2 * PI + PI
+        let isDay = L > 0.5
+        c.circ(dx + cos(ang) * 6, dy + sin(ang) * 6, 2.6, isDay ? Col(0xffd24a) : Col(0xeef0e6))
         if day >= 2 || defence() > 0 {
             // shield against black sail, then how long until they come
             let def = defence(), thr = threat()
