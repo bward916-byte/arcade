@@ -18,6 +18,7 @@ extension Game {
         drawRidge(c, L)
         drawBackSea(c, L)
         drawSeaLife(c, L)
+        drawDolphins(c, L)
         drawOffshore(c, L)
         drawLand(c, L)
         drawPier(c, L)
@@ -448,6 +449,52 @@ extension Game {
                     let fb = Double(b) - 1.5
                     let hb = h * (0.8 + 0.25 * cos(fb))
                     c.curve(X + fb * 1.4 * k, Y, X + fb * 2 * k + sway * k * 0.3, Y - hb * 0.6, X + fb * 3 * k + sway * k, Y - hb, 0.8 * k, dn(0x0c160a, b % 2 == 0 ? 0x5a8a3a : 0x7aa04a, L))
+                }
+            }
+        }
+    }
+
+    /// A pod of dolphins arcing out of the water now and then, off the pier and off the east cove.
+    func drawDolphins(_ c: Canvas, _ L: Double) {
+        if L < 0.2 { return }
+        let k = camS
+        let cyc = 14.0
+        let ph = T.truncatingRemainder(dividingBy: cyc)
+        if ph > 4 { return }
+        let seed = floor(T / cyc)
+        let west = hashN(seed) < 0.6
+        let base = west ? -480 - hashN(seed + 1) * 300 : 3560 + hashN(seed + 1) * 200
+        let dir: Double = hashN(seed + 2) < 0.5 ? -1 : 1
+        for d in 0..<3 {
+            let fd = Double(d)
+            let t = ph - fd * 0.45
+            // each dolphin makes two leaps
+            let leap = t.truncatingRemainder(dividingBy: 1.6)
+            if t < 0 || t > 3.2 || leap > 1.1 { continue }
+            let f = leap / 1.1
+            let wx = base + dir * (t * 40 + fd * 18)
+            if !vis(wx, 30) { continue }
+            let surf = sy(wave(wx))
+            let X = sx(wx), Y = surf - sin(f * PI) * 16 * k
+            let ang = atan2(-cos(f * PI) * 16 * PI, 40 * 1.1) * -1
+            c.save()
+            c.translate(X, Y)
+            c.scale(dir, 1)
+            c.rotate(ang * 0.8)
+            let body = Col.mix(Col(0x1a2430), Col(0x6a7e90), L)
+            c.ell(0, 0, 9 * k, 2.6 * k, body)
+            c.ell(1 * k, 1 * k, 7 * k, 1.2 * k, Col.mix(Col(0x2a3440), Col(0xc8d4dc), L))
+            c.poly(body, [-1 * k, -2 * k, -4 * k, -6 * k, 2 * k, -2.4 * k])
+            c.poly(body, [-8.5 * k, 0, -12 * k, -2.6 * k, -11 * k, 0, -12 * k, 2.6 * k])
+            c.ell(9.5 * k, 0.4 * k, 2 * k, 0.9 * k, body)
+            c.restore()
+            // splash going in and coming out
+            if f < 0.15 || f > 0.85 {
+                let e = f < 0.15 ? f / 0.15 : (f - 0.85) / 0.15
+                c.ellStroke(X, surf + 1, (4 + e * 10) * k, (1 + e * 1.5) * k, 1, Col(0xf0faff, 0.7 * (1 - e)))
+                for q in 0..<4 {
+                    let fq = Double(q) - 1.5
+                    c.circ(X + fq * 3 * k * (1 + e), surf - sin(e * PI) * (5 + abs(fq)) * k, 0.9 * k, Col(0xf0faff, 0.8 * (1 - e)))
                 }
             }
         }
