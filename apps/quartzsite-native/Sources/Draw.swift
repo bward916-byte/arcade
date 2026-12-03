@@ -648,6 +648,13 @@ final class Renderer {
             let hx = W * 0.5 - cam * 0.22
             massif([hx - 460, GY + 1, hx - 380, GY - 52, hx - 300, GY - 40, hx - 220, GY - 74, hx - 120, GY - 58, hx - 40, GY - 82, hx + 60, GY - 60, hx + 160, GY - 70, hx + 260, GY - 44, hx + 360, GY - 56, hx + 460, GY + 1], Col(0x8a4e3a).shade(1 - dark * 0.6))
             massif([hx - 400, GY + 1, hx - 260, GY - 24, hx - 100, GY - 30, hx + 60, GY - 20, hx + 220, GY - 28, hx + 400, GY + 1], Col(0xa8705a).shade(1 - dark * 0.6))
+        case .cibola:
+            // green river-bottom fields under the Trigo Mountains, a line of cottonwoods along the river
+            let hx = W * 0.5 - cam * 0.2
+            massif([hx - 460, GY - 10, hx - 340, GY - 40, hx - 240, GY - 32, hx - 140, GY - 52, hx - 40, GY - 44, hx + 80, GY - 58, hx + 200, GY - 38, hx + 320, GY - 46, hx + 460, GY - 10], Col(0x8a7060).shade(1 - dark * 0.6))
+            c.R(0, GY - 12, W, 12, Col(0x7a8a4a).shade(1 - dark * 0.55))
+            let tx = W * 0.5 - cam * 0.5
+            for k in 0..<14 { let d2 = Double(k); c.ell(tx - 500 + d2 * 76 + hashN(d2 + 7700) * 30, GY - 16 - hashN(d2 + 7701) * 6, 16, 8, Col(0x5a7a42).shade(1 - dark * 0.6)) }
         case .dripping:
             // rough, dark volcanic hills close in on both sides of the wash
             let hx = W * 0.5 - cam * 0.25
@@ -3493,6 +3500,35 @@ final class Renderer {
                 c.seg(x - 46, GY - 6, x + 44, GY - 5, 0.4, Col(0x8a8a86).shade(sd))
                 label = true
                 top = 18
+            } else if sp.arg == 23 {
+                // the farm fields: a flock of sandhill cranes, tall and gray with red crowns, some feeding, two flying in
+                let sd = 1 - dark * 0.4
+                c.R(x - 70, GY - 4, 140, 4, Col(0xb8a868).shade(sd))
+                for q in 0..<9 {
+                    let bx = x - 60 + Double(q) * 14 + hashN(Double(q) + 4500) * 6
+                    let head = hashN(Double(q) + 4501) < 0.4
+                    c.ell(bx, GY - 9, 4.4, 2.6, Col(0x9a9894).shade(sd)); c.R(bx - 1.6, GY - 7, 0.6, 7, Col(0x3a3a38)); c.R(bx + 0.8, GY - 7, 0.6, 7, Col(0x3a3a38))
+                    if head { c.seg(bx + 3, GY - 10, bx + 6, GY - 4, 1, Col(0x9a9894).shade(sd)) } else { c.seg(bx + 3, GY - 10, bx + 5, GY - 17, 1, Col(0x9a9894).shade(sd)); c.circ(bx + 5.2, GY - 17.6, 1.1, Col(0xc83a2a)) }
+                }
+                for q in 0..<2 {
+                    let fx = x - 20 + Double(q) * 30 + sin(NOW * 0.5 + Double(q)) * 8, fy = GY - 46 - Double(q) * 8
+                    let flap = sin(NOW * 5 + Double(q) * 2) * 4
+                    c.seg(fx - 7, fy, fx + 7, fy, 1.2, Col(0x8a8884)); c.seg(fx, fy, fx - 3, fy - flap, 1.4, Col(0x8a8884)); c.seg(fx, fy, fx + 3, fy - flap, 1.4, Col(0x8a8884))
+                }
+                label = true
+                top = 54
+            } else if sp.arg == 24 {
+                // the viewing deck at the end of the trail: a raised wooden platform with rails and a bench
+                let sd = 1 - dark * 0.4
+                let wd = Col(0x8a6a48).shade(sd)
+                c.R(x - 26, GY - 18, 52, 3, wd)
+                for q in 0..<4 { c.R(x - 24 + Double(q) * 16, GY - 15, 2, 15, wd.shade(0.85)) }
+                c.R(x - 26, GY - 28, 52, 1.4, wd); c.R(x - 26, GY - 23, 52, 1, wd)
+                for q in 0..<7 { c.R(x - 26 + Double(q) * 8.6, GY - 28, 1, 10, wd) }
+                c.poly(wd.shade(0.9), [x + 26, GY - 16, x + 46, GY, x + 42, GY, x + 24, GY - 14])
+                c.R(x - 12, GY - 22, 14, 1.6, wd.shade(1.1))
+                label = true
+                top = 32
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
@@ -7243,7 +7279,7 @@ final class Renderer {
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off

@@ -5,7 +5,7 @@ import Foundation
 enum Phase { case title, pick, play }
 enum Life: Int { case nomad = 0, rver = 1 }
 enum RigKind: Int { case tent = 0, minivan, van, skoolie, classB, classC, classA }
-enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea }
+enum Area: Int { case ltva = 0, main, tyson, dome, skoolie, trail, scaddan, roadrunner, hijolly, plomosa, crystal, palms, desertbar, intaglios, tysonwash, dripping, castledome, hauser, midland, bouse, swansea, cibola }
 
 struct RigDef {
     let name: String
@@ -297,6 +297,10 @@ let AREAS: [AreaDef] = [
         Spot(kind: .landmark, x: 1000, name: "SMELTER RUINS", arg: 21),
         Spot(kind: .fire, x: 1500, name: "CAMPERS' FIRE"),
         Spot(kind: .landmark, x: 1980, name: "SWANSEA CEMETERY", arg: 22)
+    ]),
+    AreaDef(name: "Cibola Refuge", sub: "Wildlife refuge on the Colorado River south of Blythe · sandhill cranes in winter", w: 2300, arrive: 200, lat: 33.305, lon: -114.675, spots: [
+        Spot(kind: .landmark, x: 700, name: "FARM FIELDS", arg: 23),
+        Spot(kind: .landmark, x: 1550, name: "NATURE TRAIL DECK", arg: 24)
     ])
 ]
 /// The same desert, a thousand years ago: what's there to see in each place, area by area.
@@ -443,7 +447,7 @@ let PRAISE: [String: String] = [
     "QUARTZSITE MUSEUM": "The Quartzsite Museum in the old Tyson's Well stage station: the Historical Society keeps the town's story here. Go in.",
     "CAMEL CAMP COFFEEHOUSE": "Camel Camp Coffeehouse: a good cup and a friendly porch on Main."
 ]
-let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery"]
+let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck"]
 let CAMELS = 6
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
@@ -625,7 +629,7 @@ final class Game {
     // where everything is
     var area = Area.ltva
     var rigArea = Area.ltva
-    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : area.rawValue)))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
+    var spots: [Spot] { let pa = area == .tysonwash ? 0 : (area == .dripping ? Area.crystal.rawValue : (area == .castledome ? Area.palms.rawValue : (area == .hauser ? Area.intaglios.rawValue : (area == .midland ? 0 : (area == .bouse ? Area.plomosa.rawValue : (area == .swansea ? Area.plomosa.rawValue : (area == .cibola ? Area.intaglios.rawValue : area.rawValue))))))); return deep ? DEEP_SPOTS[pa] : iceAge ? ICE_SPOTS[pa] : (inPast ? PAST_SPOTS[pa] : AREAS[area.rawValue].spots) }
     var iceAge: Bool { return era == 2 }
     var deep: Bool { return era == 3 }
     var notesHere: Int { return fieldNotes.filter { deep ? $0 >= 200 : (iceAge ? ($0 >= 100 && $0 < 200) : $0 < 100) }.count }
@@ -1309,7 +1313,7 @@ final class Game {
         if toyFor(to) { let t = TOYS[toy]; return Trip(ok: true, cost: Int((mi * t.perMile).rounded(.up)), how: "Ride the " + t.name.lowercased()) }
         if rigFor(to) { return Trip(ok: true, cost: max(1, Int((mi * RIGS[rig.rawValue].perMile).rounded(.up))), how: "Drive the " + RIGS[rig.rawValue].name.lowercased()) }
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
-        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
+        if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
@@ -2026,6 +2030,7 @@ final class Game {
         if key == "corporal" { place(.main, 1860); dayT = 0.4; clockFreeze = true }
         if key == "bouse" { place(.bouse, 640); dayT = 0.35; clockFreeze = true }
         if key == "swansea" { place(.swansea, 1000); dayT = 0.4; clockFreeze = true }
+        if key == "cranes" { place(.cibola, 700); dayT = 0.3; clockFreeze = true }
         if key == "pilot" { place(.main, 1380); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
@@ -2892,7 +2897,9 @@ final class Game {
             seen.insert(sp.arg)
             cred += 1
             float("+1 cred", x, GOLD)
-            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery"][sp.arg], 20)
+            post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail"][sp.arg], 20)
+            if sp.arg == 23 { hint("cranes", "Farmers grow crops here in summer and leave grain in the fields for the birds through the winter. Sandhill cranes, geese and ducks crowd in, and mule deer and wild burros wander through. Drive the auto tour route and stay in the car.") }
+            if sp.arg == 24 { hint("cibolatrail", "The nature trail is a one-mile loop through cottonwood, willow and mesquite that ends at a wildlife viewing deck. About 240 kinds of birds turn up on the refuge.") }
             if sp.arg == 21 { hint("swansea", "Swansea boomed after the railroad came: a smelter went up in 1909, and the town took the name of Swansea in Wales, where its ore had been shipped. The post office closed in 1924 and the mines in 1937. Cans, bricks and boards all tell the story, so leave them where they lie.") }
             if sp.arg == 22 { hint("swanseagrave", "Swansea has two cemeteries. Most of the markers are simple: piled rocks and weathered wood crosses.") }
             if sp.arg == 19 { hint("bousemon", "Camp Bouse was set up in Butler Valley in September 1943, one of twelve desert camps that hardened troops for World War II. Its tank units trained in secret, mostly at night. Each battalion has a marker here.") }
