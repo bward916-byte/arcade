@@ -77,19 +77,57 @@ extension Game {
                 c.R(x, y, i % 9 == 0 ? 1.6 : 1, i % 9 == 0 ? 1.6 : 1, Col(0xf0f4ff, na * tw * 0.9))
             }
         }
+        // the milky way and the odd falling star
+        if L < 0.3 {
+            let na = (0.3 - L) / 0.3
+            for i in 0..<24 {
+                let fi = Double(i)
+                let u = fi / 23
+                c.ell(W * (0.15 + u * 0.75), H * (0.42 - u * 0.36) + sin(fi * 1.3) * 6, 46, 14, Col(0xb8c4ff, 0.035 * na))
+            }
+            for i in 0..<60 {
+                let fi = Double(i)
+                let u = hashN(fi + 50)
+                c.R(W * (0.15 + u * 0.75) + (hashN(fi + 70) - 0.5) * 50, H * (0.42 - u * 0.36) + (hashN(fi + 90) - 0.5) * 26, 0.8, 0.8, Col(0xeef0ff, 0.5 * na))
+            }
+            let cyc = T.truncatingRemainder(dividingBy: 9)
+            if cyc < 0.7 {
+                let seed = floor(T / 9)
+                let sx0 = W * (0.2 + hashN(seed) * 0.6), sy0 = H * (0.08 + hashN(seed + 1) * 0.2)
+                let f = cyc / 0.7
+                let hx = sx0 + f * 120, hy = sy0 + f * 50
+                c.seg(hx - 40, hy - 17, hx, hy, 1.3, Col(0xffffff, 0.7 * na * sin(f * PI)))
+                c.circ(hx, hy, 1.4, Col(0xffffff, na * sin(f * PI)))
+            }
+        }
         // sun and moon ride an arc across the sky
         let ang = (tod - 0.25) * 2 * PI
         let sunX = W * 0.5 - cos(ang) * W * 0.42
         let sunY = H * 0.62 - sin(ang) * H * 0.5
         if sunY < H * 0.7 {
-            c.glow(sunX, sunY, 120, Col(0xffe6a8, 0.5 * L + 0.15), Col(0xffe6a8, 0))
-            c.circ(sunX, sunY, 15, Col(0xfff3c8))
+            // low sun swells and reddens
+            let lowSun = clampD((sunY - H * 0.25) / (H * 0.45), 0, 1)
+            let sunCol = Col.mix(Col(0xfff3c8), Col(0xffa060), lowSun)
+            // soft rays turning slowly
+            c.blend(.plusLighter)
+            for r in 0..<10 {
+                let fr = Double(r)
+                let a0 = fr / 10 * 2 * PI + T * 0.03
+                let len = (140 + 60 * sin(T * 0.4 + fr * 1.7)) * (0.7 + 0.3 * L)
+                c.poly(sunCol.alpha(0.05 * L + 0.02), [sunX, sunY, sunX + cos(a0 - 0.06) * len, sunY + sin(a0 - 0.06) * len, sunX + cos(a0 + 0.06) * len, sunY + sin(a0 + 0.06) * len])
+            }
+            c.blend(.normal)
+            c.glow(sunX, sunY, 120 + lowSun * 60, sunCol.alpha(0.5 * L + 0.15), sunCol.alpha(0))
+            c.glow(sunX, sunY, 34, Col(0xffffff, 0.5), Col(0xffffff, 0))
+            c.circ(sunX, sunY, 15 + lowSun * 4, sunCol)
         }
         let moonX = W * 0.5 + cos(ang) * W * 0.42
         let moonY = H * 0.62 + sin(ang) * H * 0.5
         if moonY < H * 0.7 {
             c.glow(moonX, moonY, 70, Col(0xc8dcff, 0.22), Col(0xc8dcff, 0))
             c.circ(moonX, moonY, 12, Col(0xf0f0e6))
+            c.circ(moonX - 4, moonY + 2, 2.2, Col(0xc8c8bc, 0.7))
+            c.circ(moonX - 6.5, moonY - 4, 1.4, Col(0xc8c8bc, 0.6))
             c.circ(moonX + 5, moonY - 3, 11, dn(0x070d1c, 0x2f6ea8, L))
         }
         // clouds drifting: lit tops, shaded flat bases, opaque so lobes merge
