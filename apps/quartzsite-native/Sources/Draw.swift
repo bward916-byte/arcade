@@ -2512,17 +2512,17 @@ final class Renderer {
                 for wx in [-17.0, 9.0, 18.0] { c.circ(tx + wx, GY - 3.6, 3.7, tire); c.circ(tx + wx, GY - 3.6, 1.4, odk) }
                 top = 46
             case 7:
-                // Pilot Travel Center: the big truck stop on Main. A tall price sign, the store, a wide canopy over the
+                // Co-Pilot Travel Center (the game's joke name for the big chain truck stop on Main). A tall price sign, the store, a wide canopy over the
                 // diesel lanes with a rig fueling under it
                 let sd = 1 - dark * 0.45
                 c.R(x - 92, GY - 70, 2.4, 70, Col(0x8a8a88).shade(sd))
                 c.RR(x - 108, GY - 88, 34, 18, 1.5, Col(0xc8281e).shade(1 - dark * 0.3))
-                g.text("PILOT", x - 91, GY - 82, 5.2, Col(0xf2c418), bold: true)
+                g.text("CO-PILOT", x - 91, GY - 82, 4.4, Col(0xf2c418), bold: true)
                 g.text("TRAVEL CENTER", x - 91, GY - 75.6, 2.2, CREAM, bold: true)
                 c.RR(x - 106, GY - 68, 30, 9, 1, Col(0x1c1a1a)); g.text("DIESEL  4.19", x - 91, GY - 63.6, 2.4, Col(0x7aff8a), bold: true)
                 facade(x - 70, GY - 26, 56, 26, Col(0xe8e2d6))
                 c.R(x - 72, GY - 30, 60, 5, Col(0xc8281e).shade(1 - dark * 0.35)); c.R(x - 72, GY - 25.4, 60, 1, Col(0xf2c418).shade(1 - dark * 0.35))
-                g.text("PILOT", x - 42, GY - 27.5, 3.6, Col(0xf2c418), bold: true)
+                g.text("CO-PILOT", x - 42, GY - 27.5, 3.2, Col(0xf2c418), bold: true)
                 pane(x - 64, GY - 19, 14, 11); pane(x - 46, GY - 19, 14, 11); doorway(x - 28, GY - 20, 11, 20, Col(0x4a6a7a))
                 let can = Col(0xf4f4f0).shade(sd)
                 c.R(x - 6, GY - 42, 104, 6, can); c.R(x - 6, GY - 37.4, 104, 1.6, Col(0xc8281e).shade(sd))
@@ -3569,7 +3569,7 @@ final class Renderer {
             label = false
             top = 58
         case .carls:
-            // Carl's Jr.: the burger place by the freeway, a drive-thru lane wrapping round with a car at the window
+            // Carl's Sr. (the game's joke name for the burger chain by the freeway): a drive-thru lane wrapping round with a car at the window
             // the cross street, Main Event Way, runs past Carl's east side: Terrible's is across it, catty-corner
             let ix = x + 72.0, road = Col(0x48484c).shade(1 - dark * 0.5)
             c.poly(road, [ix - 11, GY + 1, ix + 11, GY + 1, ix + 3.4, GY - 15, ix - 3.4, GY - 15])
@@ -3584,7 +3584,7 @@ final class Renderer {
             c.RR(x + 16, GY - 17, 9, 7, 0.8, GLASS.shade(1 - dark * 0.3)); c.R(x + 15, GY - 10, 11, 1, Col(0x8a8f96))
             c.R(x - 3.8, GY - 36, 1.6, 10, Col(0x8a8a88))
             c.RR(x - 17, GY - 49, 28, 14, 2, Col(0xc8281e).shade(1 - dark * 0.3))
-            g.text("CARL'S JR.", x - 3, GY - 42, 3.8, Col(0xf8e8a0), bold: true)
+            g.text("CARL'S SR.", x - 3, GY - 42, 3.8, Col(0xf8e8a0), bold: true)
             c.RR(x + 30, GY - 38, 24, 6, 1, Col(0xf4f4f0).shade(1 - dark * 0.3))
             g.text("DRIVE THRU", x + 42, GY - 35, 2.6, INK, bold: true)
             c.RR(x + 36, GY - 20, 12, 14, 1, Col(0x2a2a2e)); c.R(x + 41.4, GY - 6, 1.2, 6, Col(0x5a5a5a))
@@ -3598,16 +3598,16 @@ final class Renderer {
             label = false
             top = 66
         case .terribles:
-            // Terrible's: the big new travel centre off the exit. A long canopy over rows of pumps, the store with a
+            // Horrible's (the game's joke name for the travel centre chain off the exit). A long canopy over rows of pumps, the store with a
             // coffee counter inside, a line of EV chargers along the side
             let wall = Col(0xe6e0d4)
             facade(x - 104, GY - 30, 70, 30, wall)
             c.R(x - 106, GY - 35, 74, 6, Col(0xc8281e).shade(1 - dark * 0.35))
-            g.text("TERRIBLE'S", x - 69, GY - 32, 4.6, Col(0xf8e8a0), bold: true)
+            g.text("HORRIBLE'S", x - 69, GY - 32, 4.6, Col(0xf8e8a0), bold: true)
             for q in 0..<3 { pane(x - 100 + Double(q) * 16, GY - 21, 13, 12) }
             doorway(x - 50, GY - 20, 11, 20, Col(0x4a6a7a))
             c.RR(x - 100, GY - 27.6, 30, 5, 1, Col(0x1e5a44).shade(1 - dark * 0.3))
-            g.text("STARBUCKS INSIDE", x - 85, GY - 25, 2.3, CREAM, bold: true)
+            g.text("COFFEE · SNACKS", x - 85, GY - 25, 2.3, CREAM, bold: true)
             // the canopy and its islands
             let can = Col(0xf4f4f0).shade(1 - dark * 0.35)
             c.R(x - 26, GY - 40, 132, 6, can); c.R(x - 26, GY - 35.4, 132, 1.4, Col(0xc8281e).shade(1 - dark * 0.35))
@@ -3637,7 +3637,7 @@ final class Renderer {
             // the tall price sign you can read from the freeway
             c.R(x - 122, GY - 70, 2.4, 70, Col(0x8a8a88))
             c.RR(x - 138, GY - 86, 34, 18, 2, Col(0xc8281e).shade(1 - dark * 0.3))
-            g.text("TERRIBLE'S", x - 121, GY - 80, 3.4, Col(0xf8e8a0), bold: true)
+            g.text("HORRIBLE'S", x - 121, GY - 80, 3.4, Col(0xf8e8a0), bold: true)
             g.text("GAS · DIESEL · EV", x - 121, GY - 74, 2.2, CREAM, bold: true)
             c.RR(x - 136, GY - 66, 30, 9, 1, Col(0x1c1a1a)); g.text("3.89  4.29", x - 121, GY - 61.4, 2.8, Col(0x7aff8a), bold: true)
             if dark > 0.3 { lights.append((x - 121, GY - 78, 28)); lights.append((x - 69, GY - 16, 36)) }
@@ -4595,7 +4595,7 @@ final class Renderer {
 
     /// What stops you at each end of a place: boulders, a wire fence, a closed road or a work site.
     /// The west end of Main Street, past Carl's Jr.: the on-ramp up to westbound I-10, the freeway itself with trucks
-    /// on it, and across it the Love's truck stop at Exit 17.
+    /// on it, and across it the truck stop at Exit 17 (Like's, the game's joke name).
     private func mainWestEnd(_ x: Double) {
         if x < -260 || x > W + 60 { return }
         let sd = 1 - dark * 0.5
@@ -4605,7 +4605,7 @@ final class Renderer {
         let tx = x + 6
         c.R(tx - 1, GY - 74, 2, 60, Col(0x8a8a88).shade(sd))
         c.RR(tx - 17, GY - 90, 34, 17, 1.5, Col(0xf2c418).shade(1 - dark * 0.3))
-        g.text("LOVE'S", tx, GY - 84, 5, Col(0xc8281e), bold: true)
+        g.text("LIKE'S", tx, GY - 84, 5, Col(0xc8281e), bold: true)
         g.text("TRAVEL STOP", tx, GY - 77.6, 2.4, Col(0xc8281e), bold: true)
         c.R(tx - 70, GY - 30, 60, 2.6, Col(0xf4f4f0).shade(sd)); c.R(tx - 70, GY - 27.4, 60, 1, Col(0xf2c418).shade(sd))
         for q in 0..<5 { c.R(tx - 66 + Double(q) * 13, GY - 27, 0.9, 10, Col(0xb8b8b4).shade(sd)) }
@@ -6765,8 +6765,8 @@ final class Renderer {
             for i in 1..<pts.count { c.seg(SX(pts[i - 1].0), SY(pts[i - 1].1), SX(pts[i].0), SY(pts[i].1), w * sc, col) }
         }
         c.roundCaps(true)
-        road(TOWN_I10, 60, Col(0x5a5a5e)); road(TOWN_I10, 4, Col(0xb89a6a))
-        road(TOWN_MAIN, 22, Col(0x606064)); road(TOWN_CENTRAL, 18, Col(0x606064))
+        road(TOWN_I10, 80, Col(0x5a5a5e)); road(TOWN_I10, 6, Col(0xb89a6a))
+        road(TOWN_MAIN, 26, Col(0x606064)); road(TOWN_CENTRAL, 20, Col(0x606064))
         road(TOWN_MAIN, 1.2, Col(0xf2c14e, 0.9))
         c.roundCaps(false)
         // the lots

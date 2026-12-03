@@ -131,7 +131,7 @@ let AREAS: [AreaDef] = [
     AreaDef(name: "Main Street", sub: "Quartzsite, in season · west to east along Main", w: 6550, arrive: 180, lat: 33.667, lon: -114.214, spots: [
         Spot(kind: .gemworld, x: 830, name: "GEM WORLD"),
         Spot(kind: .shop, x: 585, name: "QUARTZSITE OUTPOST", arg: 6),
-        Spot(kind: .shop, x: 1068, name: "PILOT TRAVEL CENTER", arg: 7),
+        Spot(kind: .shop, x: 1068, name: "CO-PILOT TRAVEL CENTER", arg: 7),
         Spot(kind: .landmark, x: 1330, name: "HI JOLLY MONUMENT", arg: 0),
         Spot(kind: .lot, x: 1450, name: "USED RIGS"),
         Spot(kind: .shop, x: 1620, name: "BIG MARKET", arg: 0),
@@ -160,8 +160,8 @@ let AREAS: [AreaDef] = [
         Spot(kind: .house, x: 5170, name: "HOUSE FOR SALE"),
         Spot(kind: .camel, x: 5340, name: "CAMEL SCULPTURE", arg: 2),
         Spot(kind: .camel, x: 5470, name: "CAMEL SCULPTURE", arg: 3),
-        Spot(kind: .terribles, x: 360, name: "TERRIBLE'S"),
-        Spot(kind: .carls, x: 120, name: "CARL'S JR."),
+        Spot(kind: .terribles, x: 360, name: "HORRIBLE'S"),
+        Spot(kind: .carls, x: 120, name: "CARL'S SR."),
         Spot(kind: .solar, x: 1790, name: "SOLAR BILL"),
         Spot(kind: .camelkiss, x: 5910, name: "CAMELPALOOZA")
     ]),
@@ -363,6 +363,24 @@ let PREVIEWS: [(String, String)] = [
     ("Crystal Hill", "crystal"), ("Palm Canyon", "palms"), ("The Desert Bar", "desertbar"),
     ("Blythe Intaglios", "intaglios"), ("1026: the desert", "past"), ("1026: river village", "pastriver"),
     ("Ice age: mammoths", "ice"), ("Ice age: hunters' camp", "icecamp"), ("Rock labyrinth", "labyrinth")
+]
+/// A good word for the independent places in town, said once the first time you walk up.
+let PRAISE: [String: String] = [
+    "GEM WORLD": "Gem World: aisles of rough, slabs and beads, wholesale and retail. A rockhound could lose a whole day in here.",
+    "QUARTZSITE OUTPOST": "Quartzsite Outpost: surplus gear, RV odds and ends, and army trucks out front. Worth the browse.",
+    "QUARTZSITE YACHT CLUB": "The Quartzsite Yacht Club: no water for a hundred miles, and the best sense of humor on Main.",
+    "BIG MARKET": "Big Market: food, liquor and a real hardware aisle in one stop. Small store, big help.",
+    "SOLAR BILL": "Solar Bill: the folks who've put panels on half the rigs at La Posa. They know their stuff.",
+    "Q VIEW RV PARK": "Q View RV Park & Propane: friendly hosts, a propane fill, and walking distance to everything on Main.",
+    "HOLIDAY PALMS RV PARK": "Holiday Palms: palms, a pool and shuffleboard. A snowbird classic.",
+    "SILLY AL'S PIZZA": "Silly Al's: big pizzas, bigger wings and a full bar. A Quartzsite institution.",
+    "HAPPY VALLEY PHARMACY": "Happy Valley Pharmacy: the hometown pharmacy that knows the snowbirds by name.",
+    "ROADRUNNER MARKET": "Roadrunner Market: the desert sunsets painted in the arches are worth the stop by themselves.",
+    "MAIN STREET LAUNDROMAT": "Main Street Laundromat & Showers: a hot shower and clean clothes. Bliss after a week of boondocking.",
+    "COYOTE FRESH FOODS": "Coyote Fresh Foods: fresh meat and a good deli, out here in the middle of the desert.",
+    "PATTIE'S RV PARK & PROPANE": "Pattie's: propane for RVs and cars, and some of the friendliest people in town.",
+    "READER'S OASIS": "Reader's Oasis: an eclectic secondhand bookstore, stacked to the rafters. Treasure.",
+    "RICE RANCH RV PARK": "Rice Ranch RV Park: a long-time favorite with a brand-new pool."
 ]
 let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden"]
 let CAMELS = 6
@@ -749,7 +767,7 @@ final class Game {
     var inTown: Bool { return (area == .main || area == .tyson) && !inPast }
     /// Where each Main Street place sits: north (1) or south (-1) of the road, from the real addresses.
     func townSide(_ name: String) -> Double {
-        let south = ["CARL'S JR.", "PILOT TRAVEL CENTER", "BIG MARKET", "Q VIEW RV PARK", "HOLIDAY PALMS RV PARK", "SILLY AL'S PIZZA", "PATTIE'S RV PARK & PROPANE", "HAPPY VALLEY PHARMACY", "CAMEL SCULPTURE", "USED RIGS", "RIDES FOR SALE"]
+        let south = ["CARL'S SR.", "CO-PILOT TRAVEL CENTER", "BIG MARKET", "Q VIEW RV PARK", "HOLIDAY PALMS RV PARK", "SILLY AL'S PIZZA", "PATTIE'S RV PARK & PROPANE", "HAPPY VALLEY PHARMACY", "CAMEL SCULPTURE", "USED RIGS", "RIDES FOR SALE"]
         return south.contains(name) ? -1 : 1
     }
     func openTown() {
@@ -2239,7 +2257,7 @@ final class Game {
         case .carls:
             return seen.contains(45) || hour() < 6 || hour() >= 23 ? nil : Offer(label: inRig ? "Drive-thru burger" : "Burger and fries", cost: 9, earn: 0, dur: 1.4)
         case .terribles:
-            return seen.contains(46) ? nil : Offer(label: "Coffee from the Starbucks inside", cost: 6, earn: 0, dur: 1.2)
+            return seen.contains(46) ? nil : Offer(label: "Coffee to go from the counter", cost: 6, earn: 0, dur: 1.2)
         case .tools:
             if rig == .tent { return nil }
             for u in [UP_LITHIUM, UP_AWNING, UP_RACK] where !upgrades.contains(u) { return Offer(label: UPGRADES[u].0, cost: UPGRADES[u].1, earn: 0, dur: 1.8) }
@@ -3287,6 +3305,7 @@ final class Game {
             if d < bd { bd = d; best = i }
         }
         active = best
+        if best >= 0 && phase == .play && !inPast, let p = PRAISE[spots[best].name] { hint("praise" + spots[best].name, p) }
         if active != ringSpot {
             refund()
             ringSpot = active

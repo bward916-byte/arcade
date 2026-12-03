@@ -6,11 +6,11 @@ let TOWN_LOTS = "-241,199;-242,-76;-257,-78;-250,-111;-294,-94;-412,-46;-410,228
 
 /// Each business on Main and the lot it sits on (index into the lots, or -1), with its spot on the map in metres.
 let TOWN_ANCHORS: [String: (Int, Double, Double)] = [
-    "CARL'S JR.": (1486, -1656, 305),
-    "TERRIBLE'S": (2058, -1558, 219),
+    "CARL'S SR.": (1486, -1656, 305),
+    "HORRIBLE'S": (2058, -1558, 219),
     "QUARTZSITE OUTPOST": (1503, -1501, 210),
     "GEM WORLD": (1492, -1418, 218),
-    "PILOT TRAVEL CENTER": (1479, -1169, 287),
+    "CO-PILOT TRAVEL CENTER": (1479, -1169, 287),
     "QUARTZSITE YACHT CLUB": (2059, -1046, 84),
     "HI JOLLY MONUMENT": (1460, -1140, -55),
     "BIG MARKET": (78, -536, 42),
@@ -27,9 +27,9 @@ let TOWN_ANCHORS: [String: (Int, Double, Double)] = [
     "READER'S OASIS": (686, 1696, -361),
     "TYSON WELLS": (-1, 232, 166),
 ]
-/// Main Street, I-10 and Central Avenue / US 95 as centrelines in the same metres, traced from the gaps between lots.
-let TOWN_MAIN: [(Double, Double)] = [(-2400, 420), (-1970, 379), (-1606, 258), (-1424, 258), (-970, 121), (-606, -30), (-152, -182), (242, -255), (636, -315), (909, -342), (1212, -318), (1515, -273), (1848, -233), (2400, -200)]
-let TOWN_I10: [(Double, Double)] = [(-2900, 700), (-2424, 606), (-1970, 500), (-1606, 394), (-970, 318), (-152, 267), (636, 130), (1818, -55), (2424, -85), (2900, -110)]
+/// Main Street, I-10 and Central Avenue / US 95 as centrelines in the same metres, traced from the gaps between lots (the road right-of-way).
+let TOWN_MAIN: [(Double, Double)] = [(-2400, 395), (-2200, 387), (-2000, 387), (-1850, 296), (-1550, 249), (-1450, 265), (-1300, 235), (-1000, 139), (-600, 7), (-300, -108), (-150, -162), (0, -199), (200, -235), (400, -262), (700, -303), (900, -335), (1050, -342), (1250, -328), (1500, -301), (1750, -270), (2000, -250), (2400, -230)]
+let TOWN_I10: [(Double, Double)] = [(-2900, 700), (-2200, 583), (-2000, 548), (-1700, 478), (-1400, 450), (-1200, 420), (-1000, 371), (-800, 339), (-400, 272), (0, 202), (400, 130), (800, 58), (1000, 14), (1400, -57), (1800, -111), (2000, -141), (2400, -170), (2900, -200)]
 let TOWN_CENTRAL: [(Double, Double)] = [(636, -2400), (636, 2400)]
 
 /// The real town plan, parsed once: lot outlines, the Main Street centreline with distances along it, and how far along
