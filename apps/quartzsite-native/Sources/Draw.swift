@@ -8668,14 +8668,33 @@ final class Renderer {
     // MARK: desert life
 
     /// Burros, javelina, quail, roadrunners and coyotes, drifting through each place at the hours they keep.
+    /// A desert bighorn, small and far off: tan body, white rump and muzzle, a ram's heavy curl or a ewe's short horns.
+    private func bighorn(_ x: Double, _ y: Double, _ seed: Double, _ ram: Bool) {
+        let sd = 1 - dark * 0.55
+        let tan = Col(0xa8885e).shade(sd)
+        let step = sin(NOW * 2 + seed)
+        c.ell(x, y, 4.6, 2.4, tan)
+        c.ell(x - 4, y + 0.2, 1.4, 1.6, Col(0xf0e8dc).shade(sd))
+        for (lx, ph) in [(-3.0, 0.0), (-1.6, 1.0), (2.0, 0.5), (3.4, 1.5)] { c.seg(x + lx, y + 1.6, x + lx + sin(NOW * 2 + seed + ph) * 0.6, y + 5.4, 0.8, tan.shade(0.85)) }
+        let hx = x + 5.2, hy = y - 2.6 + step * 0.3
+        c.seg(x + 3.4, y - 0.8, hx, hy, 1.6, tan)
+        c.ell(hx + 0.8, hy, 1.7, 1.1, tan); c.circ(hx + 2.2, hy + 0.4, 0.6, Col(0xf0e8dc).shade(sd))
+        if ram { c.arcStroke(hx - 0.2, hy - 0.2, 1.6, PI * 0.9, PI * 2.4, 1, Col(0x7a6448).shade(sd)) } else { c.seg(hx, hy - 0.8, hx - 0.8, hy - 2.6, 0.6, Col(0x7a6448).shade(sd)) }
+    }
+
     private func critters(_ ar: Area) {
         if ar == .main || ar == .tyson { ravens(); return }
         let t = g.dayT
         let dusk = (t > 0.55 && t < 0.72) || t < 0.1
         let night = dark > 0.5
         let w = g.WORLD
+        // desert bighorn up on the ledges in the Kofa and Castle Dome country, picking their way along and stopping to look down
+        if (ar == .palms || ar == .crystal || ar == .castledome) && !night {
+            let bx = W * 0.5 - cam * 0.35 + 140
+            for k in 0..<3 { bighorn(bx + Double(k) * 13 + sin(NOW * 0.1 + Double(k)) * 6, GY - 34 - Double(k % 2) * 3, Double(k) * 2.3, k == 0) }
+        }
         // a small herd of wild burros grazing their way along
-        if (ar == .dome || ar == .trail || ar == .scaddan) && !night {
+        if (ar == .dome || ar == .trail || ar == .scaddan || ar == .cibola || ar == .havasu) && !night {
             let hx = g.herdX() - 39
             for k in 0..<4 { burro(hx + Double(k) * 26 - cam, GY + 2 + Double(k % 2), Double(k) * 1.7) }
         }

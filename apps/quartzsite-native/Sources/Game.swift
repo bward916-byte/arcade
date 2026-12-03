@@ -2074,6 +2074,7 @@ final class Game {
         if key == "carts" { place(.main, 2400); dayT = 0.4; clockFreeze = true; day = 20 }
         if key == "bridge" { place(.havasu, 900); dayT = 0.4; clockFreeze = true }
         if key == "prison" { place(.yuma, 800); dayT = 0.4; clockFreeze = true }
+        if key == "bighorn" { place(.palms, 400); dayT = 0.35; clockFreeze = true }
         if key == "pilot" { place(.main, 1550); dayT = 0.35; clockFreeze = true }
         if key == "ghost" { place(.castledome, 700); dayT = 0.3; clockFreeze = true }
         if key == "geodes" { place(.hauser, 1100); dayT = 0.35; clockFreeze = true }
