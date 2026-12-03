@@ -739,7 +739,11 @@ extension Game {
             }
         }
         // mist lying on the water and the low ground at dawn
-        let mist = exp(-pow((tod - 0.26) / 0.05, 2))
+        let fog = fogAmt
+        if fog > 0.01 {
+            c.R(-10, -10, W + 20, H + 20, Col(0xdfe6ea, 0.34 * fog))
+        }
+        let mist = max(exp(-pow((tod - 0.26) / 0.05, 2)), fog * 2.2)
         if mist > 0.02 {
             for b in 0..<5 {
                 let fb = Double(b)

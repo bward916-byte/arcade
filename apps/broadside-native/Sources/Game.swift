@@ -114,6 +114,8 @@ final class Game {
     var strike = false
     // a short push-in of the camera on big moments
     var zoomKick = 0.0
+    /// Some mornings a sea fog rolls in and burns off by midday.
+    var fogAmt: Double { return day % 5 == 2 ? clampD(1 - abs(tod - 0.33) / 0.12, 0, 1) : 0 }
     var zoomNow = 0.0
     var chestT = 0.0
     var chestX = 0.0
@@ -472,7 +474,7 @@ final class Game {
     func newWait(_ deep: Bool) -> Double {
         if deep { return rnd(1.2, 3) }
         let night = done.contains("lantern") && light < 0.4
-        return rnd(1.5, 4) * (done.contains("rod") ? 0.6 : 1) * (done.contains("bait") ? 0.7 : 1) * (night ? 0.6 : 1) * (rainAmt > 0.3 ? 0.65 : 1)
+        return rnd(1.5, 4) * (done.contains("rod") ? 0.6 : 1) * (done.contains("bait") ? 0.7 : 1) * (night ? 0.6 : 1) * (rainAmt > 0.3 ? 0.65 : 1) * (fogAmt > 0.3 ? 0.75 : 1)
     }
     func cast(_ deep: Bool) {
         fishing = true; fishPhase = 0; fishT = 0; fishDeep = deep; strike = false
@@ -490,7 +492,7 @@ final class Game {
         if tod >= 1 {
             tod -= 1; day += 1
             respawnItems(); income(1); raidIn -= 1
-            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : "A new day on the island."))
+            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : (day % 5 == 2 ? "Fog on the water this morning. The fish bite in the grey." : "A new day on the island.")))
         }
         if logT > 0 { logT -= dt }
         if bannerT > 0 { bannerT -= dt }
