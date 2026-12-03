@@ -841,9 +841,15 @@ extension Game {
                 let cx = hw * 0.55
                 c.R(cx - 3, -h - st.rh * 0.5 - 12, 6, 14, self.lc(0x7a6a5a))
                 c.R(cx - 3.8, -h - st.rh * 0.5 - 13.5, 7.6, 2, self.lc(0x5a4c40))
-                for i in 0..<4 {
-                    let a = (self.T * 0.3 + Double(i) * 0.25).truncatingRemainder(dividingBy: 1)
-                    c.circ(cx + a * 10 + sin(self.T + Double(i)) * 2, -h - st.rh * 0.5 - 14 - a * 30, 3 + a * 6, Col(0xe0ddd6, 0.3 * (1 - a)))
+                // smoke that swells, leans downwind and thins, with a lit top to each puff
+                for i in 0..<8 {
+                    let a = (self.T * 0.22 + Double(i) / 8).truncatingRemainder(dividingBy: 1)
+                    let sx2 = cx + a * a * 26 + sin(self.T * 0.8 + Double(i) * 1.7) * 2.5 * a
+                    let sy2 = -h - st.rh * 0.5 - 14 - a * 46
+                    let r = 2.5 + a * 9
+                    let al = 0.34 * (1 - a) * min(1, a * 8)
+                    c.circ(sx2, sy2, r, Col.mix(Col(0x2a2a30), Col(0xb8b4ae), self.light).alpha(al))
+                    c.circ(sx2 - r * 0.25, sy2 - r * 0.3, r * 0.6, Col.mix(Col(0x3a3a44), Col(0xf2f0ea), self.light).alpha(al * 0.8))
                 }
             }
             // door: step, frame, planks, ring handle
