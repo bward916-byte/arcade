@@ -1035,7 +1035,7 @@ final class Game {
         mode = .island
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
         marks = Set(milestones.map { $0.0 })
-        mapX = -1; chestT = 0; raidHits = 0; slashT = 0; showLog = false; diceT = 0
+        mapX = -1; chestT = 0; raidHits = 0; slashT = 0; showLog = false; diceT = 0; whaleT = 0; whaleLuck = false
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")
         func all(_ level: Int) {
@@ -1062,6 +1062,7 @@ final class Game {
         case "night": all(2); px = 1210; tod = 0.9
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
+        case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -440; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
         case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33

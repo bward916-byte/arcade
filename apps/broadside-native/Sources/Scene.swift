@@ -608,7 +608,7 @@ extension Game {
 
     /// A humpback rising beside the boat: the back rolls up, a spout, then the flukes go down.
     func drawWhale(_ c: Canvas, _ L: Double) {
-        if whaleT <= 0 || !vis(whaleX, 120) { return }
+        if whaleT <= 0 || whaleT > 5 || !vis(whaleX, 120) { return }
         let k = camS
         let f = 1 - whaleT / 5
         let X = sx(whaleX), surf = sy(wave(whaleX))
