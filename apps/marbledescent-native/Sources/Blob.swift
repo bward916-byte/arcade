@@ -28,6 +28,7 @@ final class Blob {
     private var jx: Float = 0, jxv: Float = 0          // side-to-side jiggle spring
     private var jz: Float = 0, jzv: Float = 0          // front-to-back jiggle spring
     private var by: Float = 0, byv: Float = 0          // visual bounce height
+    private var wph: Float = 0                          // surface ripple phase
     private var wob: Float = 0                          // surface ripple strength
     private var pvx: Float = 0, pvz: Float = 0
     private var t: Float = 0
@@ -56,8 +57,8 @@ final class Blob {
         float w = sin(p.y * 11.0 + wph) * 0.55 + sin(p.x * 9.0 - wph * 1.3) * 0.3 + sin(p.z * 10.0 + wph * 0.7) * 0.3;
         _geometry.position.xyz += _geometry.normal * (w * wob);
         """]
-        bodyMat.setValue(NSNumber(value: 0), forKey: "wob")
-        bodyMat.setValue(NSNumber(value: 0), forKey: "wph")
+        bodyMat.setValue(NSNumber(value: Float(0)), forKey: "wob")
+        bodyMat.setValue(NSNumber(value: Float(0)), forKey: "wph")
         sph.firstMaterial = bodyMat
         body.geometry = sph
         body.renderingOrder = 2
@@ -156,7 +157,9 @@ final class Blob {
         let base = 0.006 + min(0.02, sp * 0.0018)
         wob += (base - wob) * min(1, dt * 2.5)
         bodyMat.setValue(NSNumber(value: wob), forKey: "wob")
-        bodyMat.setValue(NSNumber(value: t * (6 + min(10, sp))), forKey: "wph")
+        wph += dt * (6 + min(10, sp))
+        if wph > 6283.185 { wph -= 6283.185 }
+        bodyMat.setValue(NSNumber(value: wph), forKey: "wph")
         // stretch along travel, flatten in the air on the way down
         var st = air ? min(0.25, abs(vy) * 0.022) : min(0.22, sp * 0.02)
         if air && vy < 0 { st = -st * 0.5 }
