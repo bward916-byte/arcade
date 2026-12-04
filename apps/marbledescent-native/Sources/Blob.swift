@@ -2,14 +2,7 @@ import SceneKit
 import simd
 import UIKit
 
-struct Skin { let name: String; let color: UIColor; let need: Int }
-let SKINS: [Skin] = [
-    Skin(name: "Coral", color: rgb(255, 106, 92), need: 0),
-    Skin(name: "Mint", color: rgb(60, 206, 150), need: 2),
-    Skin(name: "Sky", color: rgb(76, 160, 255), need: 4),
-    Skin(name: "Sunny", color: rgb(255, 192, 52), need: 6),
-    Skin(name: "Teal", color: rgb(40, 190, 200), need: 8)
-]
+let BLOB_COLOR = rgb(255, 106, 92)
 
 /// A squishy jelly blob: see-through body with a glowing core, springy squash and wobble, and bounces when he lands.
 final class Blob {
@@ -79,12 +72,12 @@ final class Blob {
         root.addChildNode(yawN)
         glow.type = .omni; glow.intensity = 22; glow.attenuationStartDistance = 0.1; glow.attenuationEndDistance = 1.7
         let gn = SCNNode(); gn.light = glow; gn.position = SCNVector3(0, 0.45, 0); root.addChildNode(gn)
-        setSkin(0)
+        setColor()
         root.castsShadow = true
     }
 
-    func setSkin(_ i: Int) {
-        let c = SKINS[max(0, min(SKINS.count - 1, i))].color
+    func setColor() {
+        let c = BLOB_COLOR
         glow.color = c
         bodyMat.diffuse.contents = Tex.mix(c, .white, 0.18)
         bodyMat.emission.contents = Tex.mix(c, .black, 0.7)

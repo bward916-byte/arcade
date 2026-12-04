@@ -76,7 +76,7 @@ final class Hud: SKScene {
     }
 
     // MARK: title
-    func showTitle(cleared: Int, total: Int, skin: Int, level: Int) {
+    func showTitle(cleared: Int, total: Int, level: Int) {
         playL.isHidden = true; panelL.isHidden = true; pauseL.isHidden = true
         titleL.removeAllChildren(); clearButtons("t."); titleL.isHidden = false
         let W = size.width, H = size.height, U = min(W / 390, H / 700)
@@ -92,24 +92,10 @@ final class Hud: SKScene {
         titleL.addChild(line)
         let sub = label("Six worlds. One squishy blob. Don\u{2019}t fall.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
         sub.position = CGPoint(x: W / 2, y: ly - 84 * U); titleL.addChild(shadowed(sub, 2))
-        let by = safeBottom + 250 * U
+        let by = safeBottom + 170 * U
         button("t.play", CGRect(x: W / 2 - 115 * U, y: by, width: 230 * U, height: 74 * U), "\u{25B6}  PLAY", rgb(52, 118, 255), size: 30 * U, into: titleL)
         let lv = label(level == 0 ? "Start at level 1" : "Continue at level \(level + 1)", 14 * U, "AvenirNext-DemiBold", UIColor(white: 0.95, alpha: 1))
         lv.position = CGPoint(x: W / 2, y: by - 18 * U); titleL.addChild(shadowed(lv, 2))
-        // skin card
-        let cr = CGRect(x: W / 2 - 150 * U, y: safeBottom + 120 * U, width: 300 * U, height: 76 * U)
-        titleL.addChild(card(cr, UIColor(red: 0.06, green: 0.08, blue: 0.2, alpha: 0.82)))
-        let sk = SKINS[skin]
-        let dotN = SKShapeNode(circleOfRadius: 22 * U); dotN.fillColor = sk.color; dotN.strokeColor = UIColor(white: 1, alpha: 0.6); dotN.lineWidth = 2
-        dotN.position = CGPoint(x: cr.minX + 44 * U, y: cr.midY); titleL.addChild(dotN)
-        let gl = SKShapeNode(ellipseOf: CGSize(width: 14 * U, height: 8 * U)); gl.fillColor = UIColor(white: 1, alpha: 0.7); gl.strokeColor = .clear
-        gl.position = CGPoint(x: -7 * U, y: 9 * U); dotN.addChild(gl)
-        let nm = label("Blob colour", 19 * U, "AvenirNext-Bold"); nm.horizontalAlignmentMode = .left; nm.position = CGPoint(x: cr.minX + 80 * U, y: cr.midY + 11 * U); titleL.addChild(nm)
-        let nx = SKINS.first { $0.need > cleared }
-        let nt = label(nx.map { "New colour after level \($0.need)" } ?? "All colours unlocked", 12 * U, "AvenirNext-Medium", rgb(160, 180, 236))
-        nt.horizontalAlignmentMode = .left; nt.position = CGPoint(x: cr.minX + 80 * U, y: cr.midY - 13 * U); titleL.addChild(nt)
-        let arrow = label("\u{203A}", 34 * U, "AvenirNext-Bold"); arrow.position = CGPoint(x: cr.maxX - 28 * U, y: cr.midY + 2 * U); titleL.addChild(arrow)
-        buttons.append(("t.skin", cr))
         // legend of power-ups
         let names = [("Slow-mo", rgb(90, 216, 255)), ("Grip", rgb(255, 160, 64)), ("Shield", rgb(141, 255, 176)), ("+10 sec", rgb(255, 216, 74))]
         for (k, it) in names.enumerated() {

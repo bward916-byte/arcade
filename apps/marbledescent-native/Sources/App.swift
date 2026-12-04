@@ -56,7 +56,6 @@ final class GameViewController: UIViewController {
     private let tapH = UIImpactFeedbackGenerator(style: .heavy)
 
     private var cleared: Int { get { UserDefaults.standard.integer(forKey: "md.cleared") } set { UserDefaults.standard.set(newValue, forKey: "md.cleared") } }
-    private var skin: Int { get { UserDefaults.standard.integer(forKey: "md.skin") } set { UserDefaults.standard.set(newValue, forKey: "md.skin") } }
     private var musicOn: Bool { get { !UserDefaults.standard.bool(forKey: "md.musicOff") } set { UserDefaults.standard.set(!newValue, forKey: "md.musicOff"); sound.musicOn = newValue } }
     private var sfxOn: Bool { get { !UserDefaults.standard.bool(forKey: "md.sfxOff") } set { UserDefaults.standard.set(!newValue, forKey: "md.sfxOff"); sound.sfxOn = newValue } }
     private var vibOn: Bool { get { !UserDefaults.standard.bool(forKey: "md.vibOff") } set { UserDefaults.standard.set(!newValue, forKey: "md.vibOff") } }
@@ -88,7 +87,6 @@ final class GameViewController: UIViewController {
         view.addSubview(skv)
         view.isMultipleTouchEnabled = true
         sound.musicOn = musicOn; sound.sfxOn = sfxOn
-        if skin >= SKINS.count || SKINS[skin].need > cleared { skin = 0 }
     }
 
     private var started = false
@@ -134,7 +132,6 @@ final class GameViewController: UIViewController {
         let C = Course(levels[i])
         let g = Game(C)
         let w = World(C)
-        w.blob.setSkin(skin)
         w.setQuality(quality)
         game = g; world = w
         scn.scene = w.scene
@@ -148,7 +145,7 @@ final class GameViewController: UIViewController {
         load(demo)
         game?.time = 1e9; game?.started = true
         hud.hidePause(); hud.hidePanel()
-        hud.showTitle(cleared: cleared, total: levels.count, skin: skin, level: min(cleared, levels.count - 1))
+        hud.showTitle(cleared: cleared, total: levels.count, level: min(cleared, levels.count - 1))
         sound.quiet = true
     }
 
@@ -357,11 +354,6 @@ final class GameViewController: UIViewController {
         switch id {
         case "t.play": score = 0; carry = 0; startLevel(min(cleared, levels.count - 1))
         case "t.restart": score = 0; carry = 0; startLevel(0)
-        case "t.skin":
-            var k = skin
-            repeat { k = (k + 1) % SKINS.count } while SKINS[k].need > cleared
-            skin = k; world?.blob.setSkin(k)
-            hud.showTitle(cleared: cleared, total: levels.count, skin: skin, level: min(cleared, levels.count - 1))
         case "h.pause": setPaused(true)
         case "p.resume": setPaused(false)
         case "p.restart": carry = 0; startLevel(li)
