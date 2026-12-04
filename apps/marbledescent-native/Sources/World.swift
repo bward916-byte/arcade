@@ -1255,7 +1255,7 @@ final class World {
         }
         n.eulerAngles = SCNVector3(0, C.sample(s).hd, 0)
         scene.rootNode.addChildNode(n)
-        n.runAction(.sequence([.wait(duration: 3.5), .removeFromParentNode()]))
+        // left in place: taking the node away while its last particles are still alive can crash the renderer
     }
 
     /// Drops the costliest effects when the phone cannot hold its frame rate. 0 full, 1 no blur or contact shading, 2 lighter shadows too.
