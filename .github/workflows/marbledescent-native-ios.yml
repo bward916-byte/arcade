@@ -68,13 +68,13 @@ jobs:
             N=$((N + 1))
             xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
             xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/shots/out$N.txt" --stderr="$RUNNER_TEMP/shots/err$N.txt" "$UDID" $BID "$@"
-            sleep 9
+            sleep 15
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
           shoot -shot 0 10; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/meadow.png"
           shoot -shot 2 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/river.png"
           shoot -shot 11 46; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/tube.png"
-          shoot -shot 7 24; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/forge.png"
+          shoot -shot 7 12; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/forge.png"
           shoot -shot 3 14; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/ice.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report
