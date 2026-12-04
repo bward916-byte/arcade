@@ -22,6 +22,8 @@ final class Blob {
     private let shine = SCNNode()
     private let bodyMat = SCNMaterial()
     private let coreMat = SCNMaterial()
+    private let glow = SCNLight()
+    private var wetK: Float = 0, dustK: Float = 0, shownWet: Float = -1, shownDust: Float = -1
 
     private var yaw: Float = 0
     private var sq: Float = 0, sqv: Float = 0          // vertical squash spring
@@ -75,12 +77,15 @@ final class Blob {
         squash.addChildNode(tilt)
         yawN.addChildNode(squash)
         root.addChildNode(yawN)
+        glow.type = .omni; glow.intensity = 110; glow.attenuationStartDistance = 0.2; glow.attenuationEndDistance = 2.6
+        let gn = SCNNode(); gn.light = glow; gn.position = SCNVector3(0, 0.45, 0); root.addChildNode(gn)
         setSkin(0)
         root.castsShadow = true
     }
 
     func setSkin(_ i: Int) {
         let c = SKINS[max(0, min(SKINS.count - 1, i))].color
+        glow.color = c
         bodyMat.diffuse.contents = Tex.mix(c, .white, 0.18)
         bodyMat.emission.contents = Tex.mix(c, .black, 0.7)
         coreMat.diffuse.contents = Tex.mix(c, .black, 0.15)
@@ -92,6 +97,21 @@ final class Blob {
         sqv -= min(2.2, impact * 0.14)
         wob = min(0.06, wob + impact * 0.005)
         if impact > 3 && by <= 0.001 { byv = min(4.5, impact * 0.32) }
+    }
+
+    /// Wet and glossy for a few seconds after water; a film of dust builds up on dry desert ground.
+    func surface(wet: Bool, dusty: Bool, _ dt: Float) {
+        wetK = wet ? 1 : max(0, wetK - dt / 5)
+        if wet { dustK = 0 } else if dusty { dustK = min(0.55, dustK + dt / 14) } else { dustK = max(0, dustK - dt / 6) }
+        if abs(wetK - shownWet) > 0.04 {
+            shownWet = wetK
+            bodyMat.roughness.contents = 0.14 - 0.12 * wetK
+            bodyMat.transparency = CGFloat(0.82 + 0.1 * wetK)
+        }
+        if abs(dustK - shownDust) > 0.04 {
+            shownDust = dustK
+            bodyMat.multiply.contents = Tex.mix(.white, rgb(214, 180, 130), CGFloat(dustK))
+        }
     }
 
     func splat() { if splatT <= 0 { splatT = 0.001 } }
