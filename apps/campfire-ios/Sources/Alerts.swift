@@ -47,15 +47,19 @@ struct AlertsView: View {
                 .listRowBackground(Color.clear)
                 if !cams.isEmpty {
                     Section("Traffic cameras") {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 12) {
                             ForEach(cams) { cam in
                                 Button { viewing = cam } label: {
                                     VStack(alignment: .leading, spacing: 4) {
-                                        AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
-                                            if let image = phase.image { image.resizable().scaledToFill() } else { Theme.soft }
-                                        }
-                                        .frame(height: 96).frame(maxWidth: .infinity).clipped().cornerRadius(8)
-                                        Text(cam.label).font(.caption).foregroundColor(.primary).lineLimit(2).multilineTextAlignment(.leading)
+                                        // The box sets the size and the picture fills it, so every camera is the same shape and stays in its column.
+                                        Theme.soft.aspectRatio(16 / 10, contentMode: .fit)
+                                            .overlay {
+                                                AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
+                                                    if let image = phase.image { image.resizable().scaledToFill() }
+                                                }
+                                            }
+                                            .clipped().cornerRadius(8)
+                                        Text(cam.label).font(.caption).foregroundColor(.primary).lineLimit(2).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                     }
                                 }
                                 .buttonStyle(.plain)
