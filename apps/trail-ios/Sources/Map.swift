@@ -204,6 +204,45 @@ final class MapModel: ObservableObject {
         didSet { UserDefaults.standard.set(showOwners, forKey: "showOwners"); labelOwners() }
     }
     private var ownerLabels: [OwnerLabel] = []
+    // While recording: the privately owned parcel the phone is on, and whether to warn about it.
+    @Published var under: ParcelInfo?
+    @Published var landAlerts = UserDefaults.standard.object(forKey: "landAlerts") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(landAlerts, forKey: "landAlerts"); if !landAlerts { under = nil } }
+    }
+    private var warnedParcel = ""
+
+    func clearLand() { under = nil; warnedParcel = "" }
+
+    // Looks at the parcels drawn under the phone's position. It can only see what the map is showing, so it works
+    // while the map is zoomed in on where you are. Parcels owned by a government are not warned about.
+    func checkLand(at place: CLLocationCoordinate2D) {
+        guard landAlerts, showParcels, let view, view.zoomLevel >= 13 else { under = nil; return }
+        let point = view.convert(place, toPointTo: view)
+        guard view.bounds.contains(point) else { under = nil; return }
+        var found: ParcelInfo?
+        for area in parcelAreas {
+            for hit in view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]) {
+                guard let owner = hit.attribute(forKey: "owner") as? String, !owner.isEmpty, !MapModel.looksPublic(owner) else { continue }
+                found = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: owner, area: area)
+                break
+            }
+            if found != nil { break }
+        }
+        if let found, found.area + found.id + found.owner != warnedParcel {
+            warnedParcel = found.area + found.id + found.owner
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        }
+        if found != under { withAnimation(.spring(response: 0.3)) { under = found } }
+    }
+
+    // Owner names that mean public land: the United States, a state, a county, a city and the like.
+    static func looksPublic(_ owner: String) -> Bool {
+        let plain = String(owner.uppercased().map { $0.isLetter || $0.isNumber ? $0 : " " })
+        let text = " " + plain.split(separator: " ").joined(separator: " ") + " "
+        let signs = [" UNITED STATES ", " USA ", " U S A ", " U S ", " BLM ", " BUREAU OF ", " STATE OF ", " COUNTY OF ", " CITY OF ", " TOWN OF ",
+                     " FOREST SERVICE ", " NATIONAL FOREST ", " DEPT OF ", " DEPARTMENT OF ", " SCHOOL DISTRICT ", " STATE LAND "]
+        return signs.contains { text.contains($0) } || text.hasSuffix(" COUNTY ")
+    }
     @Published var picked: ParcelInfo? { didSet { if picked == nil { highlight([]) } } }
     @Published var showTerrain = UserDefaults.standard.bool(forKey: "showTerrain") {
         didSet { UserDefaults.standard.set(showTerrain, forKey: "showTerrain"); apply() }
@@ -498,7 +537,7 @@ final class MapModel: ObservableObject {
     func showSaved(_ coords: [CLLocationCoordinate2D]) {
         line(coords, into: "saved")
         guard coords.count > 1 else { return }
-        view?.setVisibleCoordinates(coords, count: UInt(coords.count), edgePadding: UIEdgeInsets(top: 90, left: 50, bottom: 150, right: 70), animated: true)
+        view?.setVisibleCoordinates(coords, count: UInt(coords.count), edgePadding: UIEdgeInsets(top: 90, left: 50, bottom: 210, right: 70), animated: true)
     }
 
     func showWaypoints(_ list: [Waypoint]) {
@@ -544,8 +583,8 @@ struct MapBox: UIViewRepresentable {
         view.compassViewPosition = .topLeft
         view.compassViewMargins = CGPoint(x: 12, y: 92)
         // The map's logo and credits button sit above the record bar instead of under it.
-        view.logoViewMargins = CGPoint(x: 16, y: 150)
-        view.attributionButtonMargins = CGPoint(x: 16, y: 150)
+        view.logoViewMargins = CGPoint(x: 16, y: 205)
+        view.attributionButtonMargins = CGPoint(x: 16, y: 205)
         let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
         view.addGestureRecognizer(press)
         // A single tap picks a parcel. It waits for the map's own double-tap zoom to give up first.

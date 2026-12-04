@@ -295,6 +295,23 @@ final class Store: ObservableObject {
         return (newTracks, newPins)
     }
 
+    // Made-up tracks for the build machine's photos of the Trips screen. Never saved.
+    static func samples() -> [Track] {
+        let day = 86_400.0
+        return [(0.0, 9.4, "Plomosa Road loop"), (6, 14.2, "Dripping Springs"), (19, 6.1, "Tyson Wash"), (40, 22.8, "Dome Rock ridge")].map { (item: (Double, Double, String)) -> Track in
+            let (ago, miles, name) = item
+            let begun = Date().addingTimeInterval(-ago * day - 7200)
+            let pts = (0..<240).map { i -> TrackPoint in
+                let f = Double(i) / 239
+                return TrackPoint(lat: 33.652 + f * 0.05 + sin(f * 9 + ago) * 0.006, lon: -114.245 + f * 0.06 + cos(f * 7 + ago) * 0.006,
+                                  ele: 270 + sin(f * 6 + ago) * 60 + f * 140 + sin(f * 40) * 6, t: begun.addingTimeInterval(f * miles * 300))
+            }
+            return Track(name: name, started: begun, miles: miles, points: pts,
+                         marks: [Waypoint(name: "Gate", lat: pts[80].lat, lon: pts[80].lon, t: pts[80].t), Waypoint(name: "Camp", lat: pts[180].lat, lon: pts[180].lon, t: pts[180].t)],
+                         maxMph: 24, climb: 310, seconds: miles * 300)
+        }
+    }
+
     // Every track and waypoint in one file: the backup.
     func backupFile() -> URL? {
         let day = DateFormatter()

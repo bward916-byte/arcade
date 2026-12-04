@@ -15,7 +15,8 @@ struct MainView: View {
     @StateObject private var store = Store()
     @StateObject private var downloads = ParcelDownloads()
     @State private var showLayers = false
-    @State private var showSaved = false
+    @State private var tab = 0
+    @State private var tripPath: [UUID] = []
     @State private var fullScreen = false
     @State private var pinName = ""
     @State private var marking = false
@@ -27,95 +28,46 @@ struct MainView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack {
-            MapBox(model: map, store: store).ignoresSafeArea()
-            // A soft fade under the clock and battery so they stay readable over any map.
-            VStack {
-                LinearGradient(colors: [Color.black.opacity(fullScreen ? 0 : 0.28), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 110)
-                Spacer()
+        // Two screens: the map, and Trips for looking back at saved tracks.
+        TabView(selection: $tab) {
+            mapScreen
+                .toolbar(fullScreen ? .hidden : .visible, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
+                .tabItem { Label("Map", systemImage: "map.fill") }
+                .tag(0)
+            TripsScreen(store: store, path: $tripPath, carryOn: { track in
+                tab = 0
+                shownMarks = []
+                map.showSaved([])
+                tracker.start(from: track)
+            }) { track in
+                tab = 0
+                shownMarks = track.marks ?? []
+                map.showSaved(track.points.map { $0.coordinate })
+            } goTo: { pin in
+                tab = 0
+                map.go(to: pin.coordinate)
             }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-
-            if fullScreen {
-                // Nothing but the map: one button to come back, and the distance if a track is recording.
-                VStack {
-                    HStack(alignment: .top) {
-                        if tracker.recording {
-                            Label(String(format: "%.2f mi  ·  %@", tracker.miles, tracker.clock), systemImage: "record.circle")
-                                .font(.footnote.weight(.semibold)).monospacedDigit()
-                                .foregroundStyle(.red)
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(.ultraThinMaterial, in: Capsule())
-                        }
-                        Spacer()
-                        RoundButton(symbol: "arrow.down.right.and.arrow.up.left") { withAnimation(.spring(response: 0.35)) { fullScreen = false } }
-                            .opacity(0.85)
-                    }
-                    .padding(.horizontal, 12)
-                    StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
-                    Spacer()
-                    if let parcel = map.picked {
-                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12).padding(.bottom, 8)
-                    }
-                }
-                .padding(.top, 8)
-                .transition(.opacity)
-            } else {
-                VStack(spacing: 10) {
-                    QuickBar(map: map) { showLayers = true }
-                        // The status line floats below the switches without pushing the buttons down, so nothing jumps when it comes and goes.
-                        .overlay(alignment: .bottom) {
-                            StatusBanner(downloads: downloads, map: map)
-                                .padding(.leading, 12).padding(.trailing, 72)
-                                .alignmentGuide(.bottom) { d in d[.top] - 6 }
-                        }
-                        .zIndex(1)
-                    HStack {
-                        Spacer()
-                        ControlStack(items: [
-                            ("square.3.layers.3d", { showLayers = true }),
-                            ("location.fill", { map.followMe() }),
-                            ("list.bullet", { showSaved = true }),
-                            ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
-                        ])
-                        .padding(.trailing, 12)
-                    }
-                    Spacer()
-                    if let parcel = map.picked {
-                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
-                    }
-                    RecordBar(tracker: tracker, mark: { marking = true }) { finished in
-                        guard let finished else { return }
-                        store.add(track: finished)
-                        shownMarks = finished.marks ?? []
-                        map.showSaved(finished.points.map { $0.coordinate })
-                        // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
-                        if backupAtStop, !savedEmail.isEmpty, MFMailComposeViewController.canSendMail(), let file = store.gpxFile(for: finished) {
-                            mail = MailJob(to: savedEmail, subject: "Track backup, " + finished.name, file: file)
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-                }
-                .padding(.top, 8)
-                .transition(.opacity)
-            }
+            .tabItem { Label("Trips", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
+            .tag(1)
         }
         .statusBarHidden(fullScreen)
         // The screen stays awake while a track records, and the map follows the phone from the start.
         .onChange(of: tracker.recording) { on in
             UIApplication.shared.isIdleTimerDisabled = on
-            if on { map.followMe() }
+            if on { map.followMe() } else { map.clearLand() }
         }
-        .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
+        .onChange(of: tracker.points.count) { _ in
+            map.drawLive(tracker.points.map { $0.coordinate })
+            // (The build machine's photo of the recording panel keeps its sample warning.)
+            if let here = tracker.points.last?.coordinate, UserDefaults.standard.string(forKey: "overlays") != "recording" { map.checkLand(at: here) }
+        }
         // A parcel file opened from Mail or Files ("Open in Trail") is copied into the app and shown.
         .onOpenURL { url in
             // A GPX file (a backup, or a track from another app) comes in as saved tracks.
             if url.pathExtension.lowercased() == "gpx" {
                 let (t, w) = store.importGPX(url)
-                gpxNote = t + w == 0 ? "Nothing new in that file: no tracks, or they are already here." : "Loaded \(t) track\(t == 1 ? "" : "s") and \(w) waypoint\(w == 1 ? "" : "s"). Tap the list button to see them."
+                gpxNote = t + w == 0 ? "Nothing new in that file: no tracks, or they are already here." : "Loaded \(t) track\(t == 1 ? "" : "s") and \(w) waypoint\(w == 1 ? "" : "s"). They are under Trips."
                 return
             }
             guard url.pathExtension.lowercased() == "pmtiles" else { return }
@@ -155,6 +107,14 @@ struct MainView: View {
             if UserDefaults.standard.string(forKey: "overlays") == "recording" {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 tracker.start()
+                withAnimation { map.under = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME") }
+            }
+            // And the Trips screen with made-up tracks: the list, or one trip opened.
+            if let shot = UserDefaults.standard.string(forKey: "overlays"), shot == "trips" || shot == "tripdetail" {
+                let made = Store.samples()
+                store.tracks = made
+                tab = 1
+                if shot == "tripdetail" { tripPath = [made[0].id] }
             }
             if UserDefaults.standard.string(forKey: "overlays") == "card" {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -178,21 +138,6 @@ struct MainView: View {
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showSaved) {
-            SavedSheet(store: store, carryOn: { track in
-                showSaved = false
-                shownMarks = []
-                map.showSaved([])
-                tracker.start(from: track)
-            }) { track in
-                showSaved = false
-                shownMarks = track.marks ?? []
-                map.showSaved(track.points.map { $0.coordinate })
-            } goTo: { pin in
-                showSaved = false
-                map.go(to: pin.coordinate)
-            }
-        }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
             TextField("Name", text: $pinName)
             Button("Save") {
@@ -208,6 +153,85 @@ struct MainView: View {
         }
     }
 
+    private var mapScreen: some View {
+        ZStack {
+            MapBox(model: map, store: store).ignoresSafeArea()
+            // A soft fade under the clock and battery so they stay readable over any map.
+            VStack {
+                LinearGradient(colors: [Color.black.opacity(fullScreen ? 0 : 0.28), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110)
+                Spacer()
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            if fullScreen {
+                // Nothing but the map: one button to come back, and the distance if a track is recording.
+                VStack {
+                    HStack(alignment: .top) {
+                        if tracker.recording {
+                            Label(String(format: "%.2f mi  ·  %@", tracker.miles, tracker.clock), systemImage: "record.circle")
+                                .font(.footnote.weight(.semibold)).monospacedDigit()
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                        Spacer()
+                        RoundButton(symbol: "arrow.down.right.and.arrow.up.left") { withAnimation(.spring(response: 0.35)) { fullScreen = false } }
+                            .opacity(0.85)
+                    }
+                    .padding(.horizontal, 12)
+                    StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
+                    Spacer()
+                    if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
+                    if let parcel = map.picked {
+                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                    }
+                    Color.clear.frame(height: 8)
+                }
+                .padding(.top, 8)
+                .transition(.opacity)
+            } else {
+                VStack(spacing: 10) {
+                    QuickBar(map: map) { showLayers = true }
+                        // The status line floats below the switches without pushing the buttons down, so nothing jumps when it comes and goes.
+                        .overlay(alignment: .bottom) {
+                            StatusBanner(downloads: downloads, map: map)
+                                .padding(.leading, 12).padding(.trailing, 72)
+                                .alignmentGuide(.bottom) { d in d[.top] - 6 }
+                        }
+                        .zIndex(1)
+                    HStack {
+                        Spacer()
+                        ControlStack(items: [
+                            ("square.3.layers.3d", { showLayers = true }),
+                            ("location.fill", { map.followMe() }),
+                            ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
+                        ])
+                        .padding(.trailing, 12)
+                    }
+                    Spacer()
+                    if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
+                    if let parcel = map.picked {
+                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                    }
+                    RecordBar(tracker: tracker, mark: { marking = true }) { finished in
+                        guard let finished else { return }
+                        store.add(track: finished)
+                        shownMarks = finished.marks ?? []
+                        map.showSaved(finished.points.map { $0.coordinate })
+                        // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
+                        if backupAtStop, !savedEmail.isEmpty, MFMailComposeViewController.canSendMail(), let file = store.gpxFile(for: finished) {
+                            mail = MailJob(to: savedEmail, subject: "Track backup, " + finished.name, file: file)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                }
+                .padding(.top, 8)
+                .transition(.opacity)
+            }
+        }
     // Your waypoints, plus the spots marked on the track being recorded or shown.
     private func showPins() { map.showWaypoints(store.waypoints + tracker.marks + shownMarks) }
 }
@@ -346,6 +370,26 @@ struct ParcelCard: View {
     }
 }
 
+// Shown while recording when the phone is on a parcel with a private owner's name.
+struct LandBanner: View {
+    let info: ParcelInfo
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 16, weight: .bold))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("You are on a private parcel").font(.subheadline.weight(.bold))
+                Text(info.owner.capitalized + "  ·  lines are approximate").font(.caption).lineLimit(1).opacity(0.9)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Theme.record.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
 struct RoundButton: View {
     let symbol: String
     let action: () -> Void
@@ -435,13 +479,15 @@ struct LayersSheet: View {
                     Toggle(isOn: $map.showParcels) { IconLabel(title: "Parcel boundaries", symbol: "square.grid.2x2.fill", color: Theme.parcel) }
                     Toggle(isOn: $map.showOwners) { IconLabel(title: "Owner names on the map", symbol: "person.text.rectangle.fill", color: Theme.rust) }
                         .disabled(!map.showParcels)
+                    Toggle(isOn: $map.landAlerts) { IconLabel(title: "Warn me on private parcels", symbol: "exclamationmark.triangle.fill", color: Theme.record) }
+                        .disabled(!map.showParcels)
                 } header: {
                     Text("Parcels")
                 } footer: {
                     if map.parcelAreas.isEmpty {
                         Text("No counties on this phone yet. Zoom the map in on an area and its parcels download by themselves.")
                     } else {
-                        Text("\(map.parcelAreas.count) count\(map.parcelAreas.count == 1 ? "y" : "ies") on this phone. Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary.")
+                        Text("\(map.parcelAreas.count) count\(map.parcelAreas.count == 1 ? "y" : "ies") on this phone. Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary. The warning works while you record with the map zoomed in on where you are.")
                     }
                 }
             }

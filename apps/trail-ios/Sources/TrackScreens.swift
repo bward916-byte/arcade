@@ -1,5 +1,6 @@
 import SwiftUI
 import MessageUI
+import CoreLocation
 import UniformTypeIdentifiers
 
 // The strip along the bottom: record, pause, mark a spot, stop, with the numbers while it runs.
@@ -185,8 +186,10 @@ struct MailSheet: UIViewControllerRepresentable {
     }
 }
 
-struct SavedSheet: View {
+// The Trips screen: this year's totals, every saved track by month, backups and waypoints.
+struct TripsScreen: View {
     @ObservedObject var store: Store
+    @Binding var path: [UUID]
     let carryOn: (Track) -> Void
     let show: (Track) -> Void
     let goTo: (Waypoint) -> Void
@@ -199,36 +202,68 @@ struct SavedSheet: View {
     @State private var importing = false
     @State private var importNote = ""
 
+    // Tracks under the month they were recorded in, newest month first.
+    private var months: [(String, [Track])] {
+        let name = DateFormatter()
+        name.dateFormat = "MMMM yyyy"
+        var out: [(String, [Track])] = []
+        for track in store.tracks.sorted(by: { $0.started > $1.started }) {
+            let month = name.string(from: track.started)
+            if out.last?.0 == month { out[out.count - 1].1.append(track) } else { out.append((month, [track])) }
+        }
+        return out
+    }
+
+    private func seconds(_ t: Track) -> Double {
+        if let s = t.seconds { return s }
+        if let a = t.points.first?.t, let b = t.points.last?.t { return b.timeIntervalSince(a) }
+        return 0
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
-                Section("Tracks") {
-                    if store.tracks.isEmpty {
+                Section {
+                    let year = Calendar.current.component(.year, from: Date())
+                    let mine = store.tracks.filter { Calendar.current.component(.year, from: $0.started) == year }
+                    HStack(spacing: 6) {
+                        Tile(value: String(format: "%.0f", mine.reduce(0) { $0 + $1.miles }), label: "miles")
+                        Tile(value: String(format: "%.0f", mine.reduce(0) { $0 + seconds($1) } / 3600), label: "hours")
+                        Tile(value: "\(mine.count)", label: mine.count == 1 ? "trip" : "trips")
+                    }
+                } header: {
+                    Text("This year")
+                }
+                .listRowSeparator(.hidden)
+                if store.tracks.isEmpty {
+                    Section {
                         VStack(spacing: 8) {
                             Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
                                 .font(.system(size: 34, weight: .semibold)).foregroundStyle(Theme.rust.gradient)
-                            Text("No tracks yet").font(.headline)
+                            Text("No trips yet").font(.headline)
                             Text("Tap the red button on the map to record your route.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 18)
                     }
-                    ForEach(store.tracks) { track in
-                        NavigationLink {
-                            TrackDetail(store: store, id: track.id, carryOn: carryOn, show: show)
-                        } label: {
-                            HStack(spacing: 12) {
-                                RoutePicture(points: track.points, dots: false)
-                                    .frame(width: 52, height: 52)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(track.name).font(.body.weight(.semibold)).lineLimit(1)
-                                    Text(String(format: "%.2f mi  ·  %@", track.miles, track.time)).font(.footnote.weight(.medium)).monospacedDigit()
-                                    Text(track.started.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(months, id: \.0) { month, tracks in
+                    Section(month) {
+                        ForEach(tracks) { track in
+                            NavigationLink(value: track.id) {
+                                HStack(spacing: 12) {
+                                    RoutePicture(points: track.points, dots: false)
+                                        .frame(width: 52, height: 52)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(track.name).font(.body.weight(.semibold)).lineLimit(1)
+                                        Text(String(format: "%.2f mi  ·  %@", track.miles, track.time)).font(.footnote.weight(.medium)).monospacedDigit()
+                                        Text(track.started.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
+                                .padding(.vertical, 2)
                             }
-                            .padding(.vertical, 2)
                         }
+                        .onDelete { rows in for i in rows { store.delete(tracks[i]) } }
                     }
-                    .onDelete { store.removeTracks(at: $0) }
                 }
                 Section {
                     Button { backUp() } label: { Label("Back up all tracks by email", systemImage: "envelope.badge") }
@@ -259,8 +294,10 @@ struct SavedSheet: View {
                     .onDelete { store.removeWaypoints(at: $0) }
                 }
             }
-            .navigationTitle("Saved")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Trips")
+            .navigationDestination(for: UUID.self) { id in
+                TrackDetail(store: store, id: id, carryOn: carryOn, show: show)
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml]) { result in
                 guard case .success(let url) = result else { return }
                 let (t, w) = store.importGPX(url)
@@ -310,14 +347,25 @@ struct TrackDetail: View {
     @State private var deleting = false
     @State private var mail: MailJob?
     @State private var viewing: Waypoint?
+    @State private var touched: Int?        // the point under the finger on the elevation chart
 
     var body: some View {
         if let track = store.tracks.first(where: { $0.id == id }) {
             List {
                 Section {
-                    RoutePicture(points: track.points, dots: true)
+                    RoutePicture(points: track.points, dots: true, spot: touched)
                         .frame(height: 170)
                         .listRowInsets(EdgeInsets())
+                }
+                if ElevationChart.worthShowing(track.points) {
+                    Section {
+                        ElevationChart(points: track.points, touched: $touched)
+                            .frame(height: 150)
+                    } header: {
+                        Text("Elevation")
+                    } footer: {
+                        Text("Slide a finger along the chart: the blue dot above shows where on the route that was.")
+                    }
                 }
                 Section {
                     HStack(spacing: 6) {
@@ -405,6 +453,7 @@ struct TrackDetail: View {
 struct RoutePicture: View {
     let points: [TrackPoint]
     let dots: Bool
+    var spot: Int? = nil        // a point to mark with a blue dot
 
     var body: some View {
         GeometryReader { geo in
@@ -430,13 +479,17 @@ struct RoutePicture: View {
                     Circle().fill(Theme.record).frame(width: 14, height: 14)
                         .overlay(Circle().stroke(.white, lineWidth: 3)).position(last)
                 }
+                if let spot, points.indices.contains(spot), let at = fitted(in: geo.size, inset: 22, only: points[spot]).first {
+                    Circle().fill(Color.blue).frame(width: 16, height: 16)
+                        .overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 2).position(at)
+                }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: dots ? 0 : 12, style: .continuous))
     }
 
     // Lat/lon squeezed into the box, keeping the track's real proportions.
-    private func fitted(in size: CGSize, inset: CGFloat) -> [CGPoint] {
+    private func fitted(in size: CGSize, inset: CGFloat, only: TrackPoint? = nil) -> [CGPoint] {
         let step = max(1, points.count / 400)
         let pts = stride(from: 0, to: points.count, by: step).map { points[$0] }
         guard let minLat = pts.map(\.lat).min(), let maxLat = pts.map(\.lat).max(),
@@ -445,6 +498,79 @@ struct RoutePicture: View {
         let w = max((maxLon - minLon) * squash, 1e-9), h = max(maxLat - minLat, 1e-9)
         let scale = min((size.width - inset * 2) / w, (size.height - inset * 2) / h)
         let ox = (size.width - w * scale) / 2, oy = (size.height - h * scale) / 2
-        return pts.map { CGPoint(x: ox + ($0.lon - minLon) * squash * scale, y: oy + (maxLat - $0.lat) * scale) }
+        return (only.map { [$0] } ?? pts).map { CGPoint(x: ox + ($0.lon - minLon) * squash * scale, y: oy + (maxLat - $0.lat) * scale) }
+    }
+}
+
+// Height along a track: miles across, feet up. A finger on it picks a point, which the route picture marks.
+struct ElevationChart: View {
+    let points: [TrackPoint]
+    @Binding var touched: Int?
+
+    // A track with no heights (some imported files) or a dead-flat one has nothing to draw.
+    static func worthShowing(_ points: [TrackPoint]) -> Bool {
+        guard points.count > 2, let low = points.map(\.ele).min(), let high = points.map(\.ele).max() else { return false }
+        return high - low > 3
+    }
+
+    // Up to 300 samples: each one's place in the track, miles from the start, and feet.
+    private var samples: [(index: Int, miles: Double, feet: Double)] {
+        guard points.count > 1 else { return [] }
+        var miles = [0.0]
+        for i in 1..<points.count {
+            let a = CLLocation(latitude: points[i - 1].lat, longitude: points[i - 1].lon), b = CLLocation(latitude: points[i].lat, longitude: points[i].lon)
+            miles.append(miles[i - 1] + b.distance(from: a) / 1609.344)
+        }
+        let step = max(1, points.count / 300)
+        var picks = Array(stride(from: 0, to: points.count, by: step))
+        if picks.last != points.count - 1 { picks.append(points.count - 1) }
+        return picks.map { (index: $0, miles: miles[$0], feet: points[$0].ele * 3.28084) }
+    }
+
+    var body: some View {
+        let data = samples
+        let total = max(data.last?.miles ?? 0, 0.0001)
+        let low = data.map(\.feet).min() ?? 0, high = max(data.map(\.feet).max() ?? 1, low + 1)
+        let picked = touched.flatMap { t in data.min(by: { abs($0.index - t) < abs($1.index - t) }) }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                if let picked {
+                    Text(String(format: "%.2f mi  ·  %.0f ft", picked.miles, picked.feet)).font(.footnote.weight(.semibold)).monospacedDigit()
+                } else {
+                    Text(String(format: "Low %.0f ft  ·  high %.0f ft", low, high)).font(.footnote.weight(.semibold)).monospacedDigit()
+                }
+                Spacer()
+                Text(String(format: "%.1f mi", total)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            }
+            GeometryReader { geo in
+                let w = geo.size.width, h = geo.size.height
+                let place = { (s: (index: Int, miles: Double, feet: Double)) in
+                    CGPoint(x: CGFloat(s.miles / total) * w, y: h - CGFloat((s.feet - low) / (high - low)) * (h - 6) - 2)
+                }
+                ZStack {
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: h))
+                        for s in data { p.addLine(to: place(s)) }
+                        p.addLine(to: CGPoint(x: w, y: h))
+                        p.closeSubpath()
+                    }
+                    .fill(LinearGradient(colors: [Theme.rust.opacity(0.45), Theme.rust.opacity(0.05)], startPoint: .top, endPoint: .bottom))
+                    Path { p in p.addLines(data.map(place)) }
+                        .stroke(Theme.rust, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    if let picked {
+                        let at = place(picked)
+                        Path { p in p.move(to: CGPoint(x: at.x, y: 0)); p.addLine(to: CGPoint(x: at.x, y: h)) }
+                            .stroke(Color.blue.opacity(0.6), lineWidth: 1)
+                        Circle().fill(Color.blue).frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2)).position(at)
+                    }
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                    let miles = Double(min(max(drag.location.x / w, 0), 1)) * total
+                    touched = data.min(by: { abs($0.miles - miles) < abs($1.miles - miles) })?.index
+                })
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
