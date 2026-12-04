@@ -1,0 +1,50 @@
+run 31  commit 1794a91be8462d0d5c8cfd8a2ae3434dd592f1d4
+compile: success   testflight: success
+parcel store key check: 200
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-04 07:15:30.688  INFO: [ContentDelivery.Uploader.752C4C380] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 53a65a92-435c-48ee-9aef-3ec3a1394be4
+Transferred 4315791 bytes in 3.691 seconds (1.2MB/s, 9.354Mbps)
+==========================================
+2026-12-04 07:15:30.729  WARN: [altool.752C4C380] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/TrailApp.ipa'.
+---- terrain run: app still running?
+10380	0	UIKitApplication:com.brianward.trailapp[fdc6][rb-legacy]
+---- terrain run stderr
+2026-12-04 07:04:55.155 TrailApp[10380:38400] MLNMapView WARNING UIViewController.automaticallyAdjustsScrollViewInsets is deprecated use MLNMapView.automaticallyAdjustContentInset instead.
+---- terrain run log
+Timestamp               Ty Process[PID:TID]
+2026-12-04 07:04:14.673 F  TrailApp[8743:857e] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:14.674 F  TrailApp[8743:857e] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:14.674 F  TrailApp[8743:857e] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:14.674 F  TrailApp[8743:857e] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:14.675 F  TrailApp[8743:857e] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:25.162 E  TrailApp[8743:857e] [com.apple.Metal:Metal Compiler Warning] Warning: Compilation succeeded with: 
+
+program_source:367:32: warning: unused variable 'data' [-Wunused-variable]
+    device const DataInstance& data = dataInstances[instance];
+                               ^
+2026-12-04 07:04:55.427 F  TrailApp[10380:9600] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:55.430 F  TrailApp[10380:9600] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:55.431 F  TrailApp[10380:9600] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:55.433 F  TrailApp[10380:9600] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:55.435 F  TrailApp[10380:9600] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C4] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C4] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C4] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C4] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-04 07:04:56.025 E  TrailApp[10380:962a] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
