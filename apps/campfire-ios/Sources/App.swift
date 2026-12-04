@@ -13,17 +13,27 @@ struct CampfireApp: App {
 // Every screen is rebuilt when the town changes, so each one loads that town's guide, map and colours.
 struct Rooted: View {
     @AppStorage("region") private var region = "quartzsite"
+    @ObservedObject private var current = CurrentTab.shared
     var body: some View {
         VStack(spacing: 0) {
-            RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
-                .background(Theme.page.ignoresSafeArea(edges: .top))
+            // No town switcher on the Tracker screen.
+            if current.tab != "track" {
+                RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
+                    .background(Theme.page.ignoresSafeArea(edges: .top))
+            }
             RootView().id(region)
         }
         .tint(Theme.primary)
     }
 }
 
-// Quartzsite, Yuma or Lake Havasu: sits at the very top of every tab.
+// Which tab is showing, so the town switcher can stay off the Tracker screen.
+final class CurrentTab: ObservableObject {
+    static let shared = CurrentTab()
+    @Published var tab = ""
+}
+
+// Quartzsite, Yuma or Lake Havasu: sits at the very top of every tab but Tracker.
 // While a track is recording the town is locked, so the map and tracker stay put until Stop.
 struct RegionPicker: View {
     @AppStorage("region") private var region = "quartzsite"
@@ -115,7 +125,8 @@ struct RootView: View {
         }
         }
         .environmentObject(guide)
-        .onChange(of: tab) { RootView.lastTab = $0 }
+        .onChange(of: tab) { RootView.lastTab = $0; CurrentTab.shared.tab = $0 }
+        .onAppear { CurrentTab.shared.tab = tab }
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
         .onOpenURL { url in
