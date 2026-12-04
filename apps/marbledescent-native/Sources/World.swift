@@ -518,7 +518,7 @@ final class World {
             let flag = SCNMaterial(); flag.lightingModel = .physicallyBased; flag.roughness.contents = 0.9; flag.isDoubleSided = true
             flag.diffuse.contents = Tex.img(64, 16, opaque: true) { g in
                 for y in 0..<2 { for x in 0..<8 {
-                    g.setFillColor(((x + y) % 2 == 0 ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.1, alpha: 1)).cgColor)
+                    g.setFillColor(((x + y) % 2 == 0 ? rgb(244, 240, 228) : rgb(34, 30, 26)).cgColor)
                     g.fill(CGRect(x: x * 8, y: y * 8, width: 8, height: 8))
                 } }
             }

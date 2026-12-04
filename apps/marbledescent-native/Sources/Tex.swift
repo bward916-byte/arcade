@@ -85,6 +85,7 @@ enum Tex {
     static func img(_ w: Int, _ h: Int, opaque: Bool = false, _ draw: (CGContext) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat()
         f.scale = 1; f.opaque = opaque
+        f.preferredRange = .standard   // always full colour; a grey-only drawing would otherwise become a one-channel image
         return UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { ctx in draw(ctx.cgContext) }
     }
     static func rn(_ k: Int, _ s: Int = 0) -> CGFloat {
