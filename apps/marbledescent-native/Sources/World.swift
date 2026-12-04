@@ -93,6 +93,7 @@ final class World {
     private var camT = SIMD3<Float>(0, 0, 0)
     private var camInit = false
     private var camSp: Float = 0
+    private var camSteep: Float = 0
     private var shownCi = -2
     private var tSec: Float = 0
 
@@ -1159,10 +1160,17 @@ final class World {
         let plunging = b.tube?.type == "plunge"
         camSp += ((plunging ? 14 : sqrt(b.vx * b.vx + b.vz * b.vz)) - camSp) * min(1, dt * 2.5)
         let dist: Float = (title ? 17 : 14.5) + min(3.5, camSp * 0.3)
+        // over a plunge the camera swings almost overhead so the cliff behind never blocks the view, then eases back
+        var steep: Float = plunging ? 1 : 0
+        if !plunging {
+            for zn in C.zones where zn.type == "plunge" && b.s >= zn.s1 && b.s < zn.s1 + 14 { steep = max(steep, 1 - (b.s - zn.s1) / 14) }
+        }
+        camSteep += (steep - camSteep) * min(1, dt * 4)
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
-        let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)
+        let bk = 0.62 + (0.1 - 0.62) * camSteep, upk = 0.82 + (1.02 - 0.82) * camSteep
+        let pos = camT + back * (dist * bk) + SIMD3<Float>(0, dist * upk, 0)
         cam.position = V(pos)
-        cam.look(at: V(camT + SIMD3<Float>(sin(want), 0, cos(want)) * 1.5), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        cam.look(at: V(camT + SIMD3<Float>(sin(want), 0, cos(want)) * (1.5 - camSteep)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         sun.simdPosition = camT - sun.simdWorldFront * 60
         effects(g, dt)
     }
