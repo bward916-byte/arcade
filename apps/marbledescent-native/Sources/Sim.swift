@@ -20,6 +20,7 @@ final class Ball {
     var kind = ""
     var tube: Zone? = nil
     var ts: Float = 0, tsp: Float = 0
+    var tu: Float = 0, tt: Float = 0, ty: Float = 0   // plunge: side offset, time falling, height at the lip
     var grip = false
     var landImpact: Float = 0     // for the squash animation, consumed by the view
     var spawnT: Float = 0
@@ -175,6 +176,27 @@ final class Game {
             if b.dead <= 0 { spawn() }
             return
         }
+        if let zn = b.tube, zn.type == "plunge" {
+            // a long fall along a set arc, then carry on from the landing
+            let T = max(0.5, sqrt(2 * zn.P / 22)), end = zn.s1 + 0.4
+            b.tt += dt
+            let f = min(1, b.tt / T)
+            let cEnd = C.sample(end)
+            let uEnd = max(-(cEnd.w / 2 - 0.8), min(cEnd.w / 2 - 0.8, b.tu))
+            let cur = b.ts + (end - b.ts) * f
+            let q = C.atSmooth(cur, b.tu + (uEnd - b.tu) * f)
+            let yEnd = C.at(end, uEnd).y
+            let y = b.ty + (yEnd - b.ty) * f * f
+            if dt > 0 { b.vx = (q.x - b.x) / dt; b.vz = (q.z - b.z) / dt; b.vy = (y - b.y) / dt }
+            b.x = q.x; b.z = q.z; b.y = y; b.hint = C.idx(cur); b.s = cur; b.refY = y; b.on = false
+            if f >= 1 {
+                b.tube = nil
+                let fr = frameOf(cEnd)
+                b.vx = fr.t0 * 5; b.vz = fr.t1 * 5; b.vy = 0; b.on = true
+                events.append(zn.dir > 0 ? "plungewet" : "plungedry")
+            }
+            return
+        }
         if let zn = b.tube {
             let a = C.atSmooth(b.ts, 0), a2 = C.atSmooth(b.ts + 0.5, 0), sl = (a2.y - a.y) / 0.5
             b.tsp = max(3.5, min(9, b.tsp - sl * GRAV * 0.45 * dt)); b.ts += b.tsp * dt
@@ -200,7 +222,13 @@ final class Game {
         let q = ground(b.x, b.z, b.y, b.hint)
         guard q.i >= 0 else { return }
         let c = C.S[q.i]
-        if c.tube >= 0 && b.y > q.yc - 1.5 && abs(q.u) < 0.75 && q.s < C.zones[c.tube].s0 + 1.5 {
+        if c.tube >= 0 && C.zones[c.tube].type == "plunge" {
+            let zn = C.zones[c.tube]
+            if b.y > C.sample(zn.s0).y - 1.5 {
+                b.tube = zn; b.ts = max(zn.s0, min(zn.s1, q.s)); b.tu = q.u; b.tt = 0; b.ty = b.y; b.on = false
+                events.append("plunge"); return
+            }
+        } else if c.tube >= 0 && b.y > q.yc - 1.5 && abs(q.u) < 0.75 && q.s < C.zones[c.tube].s0 + 1.5 {
             let zn = C.zones[c.tube]; b.tube = zn; b.ts = max(zn.s0, q.s); b.tsp = max(4, sqrt(b.vx * b.vx + b.vz * b.vz)); b.on = false
             events.append("tube"); return
         }

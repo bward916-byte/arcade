@@ -175,6 +175,23 @@ final class World {
             rows.append(r); uvs.append(u); lrows.append(lr)
         }
         mesh.grid(rows, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
+        // steep ground becomes bare rock, textured along the face rather than smeared from above
+        let cm = Mesh()
+        for j in 0..<(tnz - 1) {
+            for i in 0..<(tnx - 1) {
+                let a = rows[j][i], b = rows[j][i + 1], d = rows[j + 1][i], e = rows[j + 1][i + 1]
+                let lo = min(min(a.y, b.y), min(d.y, e.y)), hi = max(max(a.y, b.y), max(d.y, e.y))
+                if hi - lo < tst * 1.15 { continue }
+                var nrm = simd_cross(d - a, b - a)
+                if nrm.y < 0 { nrm = -nrm }
+                let l = simd_length(nrm); if l < 1e-6 { continue }
+                nrm /= l
+                let o = nrm * 0.07, alongX = abs(nrm.x) < abs(nrm.z)
+                func fuv(_ p: SIMD3<Float>) -> CGPoint { return CGPoint(x: CGFloat((alongX ? p.x : p.z) * 0.16), y: CGFloat(p.y * 0.16)) }
+                cm.grid([[a + o, b + o], [d + o, e + o]], [[fuv(a), fuv(b)], [fuv(d), fuv(e)]]) { _, _ in nrm }
+            }
+        }
+        if let n = cm.node(Tex.ground(th.texCliff, tint: th.cliff, rough: 0.95, tiles: 1, relief: 1.5)) { scene.rootNode.addChildNode(n) }
         let kind: String = key == "ice" ? "snow" : key == "desert" ? "sand" : key == "factory" ? "metal" : key == "lava" ? "basalt" : key == "space" ? "tech" : key == "void" ? "crystal" : key == "storm" ? "slate" : key == "toxic" ? "stone" : "grass"
         _ = kind
         let fm = Tex.ground(th.texFloor, tint: th.floor, rough: key == "ice" ? 0.6 : 0.95, tiles: 2)
@@ -615,6 +632,15 @@ final class World {
                 _ = f
             case "tube":
                 buildTube(a, b)
+            case "plunge":
+                if zn.dir > 0 {
+                    let c0 = C.sample(zn.s0 + 0.4), f = frameOf(c0), hw = c0.w / 2 - 0.15
+                    let mid = SIMD3<Float>(c0.x, c0.y - 0.1, c0.z), side = SIMD3<Float>(f.r0, 0, f.r1)
+                    let out = SIMD3<Float>(f.t0, 0, f.t1) * (zn.s1 - zn.s0)
+                    var lip: [SIMD3<Float>] = []
+                    for q in 0...4 { lip.append(mid + side * (hw * (Float(q) / 2 - 1))) }
+                    waterfall(lip, out: out, drop: [Float](repeating: zn.P + 0.1, count: 5), s: zn.s0)
+                }
             default: break
             }
         }
@@ -1130,7 +1156,8 @@ final class World {
         let k = min(1, dt * 5)
         camT += (target - camT) * k
         // speed is eased so a knock, a respawn or the chute never snaps the zoom
-        camSp += (sqrt(b.vx * b.vx + b.vz * b.vz) - camSp) * min(1, dt * 2.5)
+        let plunging = b.tube?.type == "plunge"
+        camSp += ((plunging ? 14 : sqrt(b.vx * b.vx + b.vz * b.vz)) - camSp) * min(1, dt * 2.5)
         let dist: Float = (title ? 17 : 14.5) + min(3.5, camSp * 0.3)
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
         let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)

@@ -119,6 +119,13 @@ final class Course {
                 zones.append(Zone("tube", s0, 0)); tube = id; zone = id
                 for _ in 0..<n { hd += dh / 2; adv(-A(1) / Float(n)); hd += dh / 2 }
                 reset(); zones[id].s1 = sNow()
+            case "plunge":
+                // a sheer drop: the lip holds its height for two steps, then the ground steps down by A(1); A(2) = 1 pours a waterfall over it
+                let id = zones.count, s0 = sNow(), n = max(4, Int((A(0) / DS).rounded()))
+                let zn = Zone("plunge", s0, 0); zn.P = A(1); zn.dir = A(2); zones.append(zn); tube = id; zone = id
+                adv(0); adv(0); adv(-A(1))
+                for _ in 3..<n { adv(0) }
+                reset(); zones[id].s1 = sNow()
             case "check": checks.append(max(0, sNow() - 1))
             case "pow": pows.append(Pow(p.count > 1 ? p[1] : "time", max(1, sNow() - 1.5), A(1)))
             case "ham": hams.append(Ham(sNow() - A(1), A(0)))

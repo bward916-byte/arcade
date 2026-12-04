@@ -40,6 +40,7 @@ final class GameViewController: UIViewController {
     private var stickTouch: UITouch?
     private var stickO = CGPoint.zero, stickC = CGPoint.zero
     private var botDrive = false
+    private var freezeS: Float = -1   // test shots: stop the action once the blob passes this point
     private var lastTick = -1
     private var panelGuard: Float = 0
     // frame-rate watch: lowers effects when rendering runs slow
@@ -114,6 +115,7 @@ final class GameViewController: UIViewController {
             if let g = game { g.resp = s; g.spawn(); g.started = true }
             botDrive = true
             watchFrames = false
+            if let q = args.firstIndex(of: "-freeze"), q + 1 < args.count, let fs = Float(args[q + 1]) { freezeS = fs }
         } else {
             showTitle()
         }
@@ -190,6 +192,7 @@ final class GameViewController: UIViewController {
             w.update(g, dt); w.follow(g, dt, title: true); blobUpdate(g, w, dt)
         case .play:
             if paused { return }
+            if freezeS >= 0 && g.b.s >= freezeS { w.follow(g, dt, title: false); return }
             var ix: Float = 0, iz: Float = 0
             if botDrive {
                 let inp = g.botInput(); ix = inp.0; iz = inp.1
@@ -282,6 +285,9 @@ final class GameViewController: UIViewController {
                 w.blob.cheer()
             case "goal": sound.sfx("goal"); buzz(2); w.confetti(at: g.C.goalS, big: true); w.blob.cheer(loop: true)
             case "crack": sound.sfx("crack")
+            case "plunge": sound.sfx("fell"); buzz(0)
+            case "plungewet": sound.sfx("splash"); sound.sfx("land"); buzz(2); w.blob.landed(11)
+            case "plungedry": sound.sfx("land"); buzz(2); w.blob.landed(11)
             case "tube": sound.sfx("tube")
             case "tubeout": sound.sfx("pop")
             case "shield": sound.sfx("shield"); buzz(1); hud.toast("SHIELD SAVED YOU", rgb(141, 255, 176))
