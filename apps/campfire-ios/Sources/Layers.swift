@@ -6,6 +6,7 @@ struct LayersScreen: View {
     @Binding var placesOn: Set<String>
     @Binding var routesOn: Set<String>
     @Binding var minesOn: Bool
+    @Binding var districtsOn: Bool
     let landHave: Set<String>                 // land layers this town has shapes for
     let routeNote: (RouteLayer) -> String     // the name, with its count once loaded
     let toggleRoute: (String) -> Void
@@ -101,6 +102,12 @@ struct LayersScreen: View {
                         isOn: $minesOn) {
                         Image(systemName: "hammer.fill").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                             .frame(width: 28, height: 28).background(Color(mineColor)).clipShape(Circle())
+                    }
+                    row("Mining districts",
+                        "The historic districts the USGS records name, such as Plomosa or Castle Dome. There are no official outlines, so each dashed line is only drawn around the mines recorded in that district. Tap a mine to see which part of its district it is in.",
+                        isOn: $districtsOn) {
+                        RoundedRectangle(cornerRadius: 5).fill(Color(mineColor).opacity(0.12))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(mineColor), style: StrokeStyle(lineWidth: 2, dash: [3, 4])))
                     }
                 } header: {
                     Text("Mining history")

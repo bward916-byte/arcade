@@ -447,6 +447,7 @@ struct TrackerView: View {
     @State private var locked = false        // touches are ignored until a long press, for a pocket or a bumpy mount
     @State private var unlocking = false
     @AppStorage("layMines") private var minesOn = false
+    @AppStorage("layDistricts") private var districtsOn = false
     @StateObject private var mineStore = MineStore()
     @State private var mine: Mine?
 
@@ -469,7 +470,8 @@ struct TrackerView: View {
                         topo: topo, follow: recorder.recording && !recorder.paused,
                         others: showAll ? shelf.routes.map { $0.coords } : [],
                         onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } },
-                        mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 })
+                        mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 },
+                        districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [])
                     .ignoresSafeArea(edges: .bottom)
                 if !recorder.recording && !shelf.routes.isEmpty { strip }
             }
@@ -480,7 +482,7 @@ struct TrackerView: View {
                 .toolbar(recorder.recording && (wide || locked) ? .hidden : .visible, for: .navigationBar)
                 .toolbar(recorder.recording && (wide || locked) ? .hidden : .visible, for: .tabBar)
                 .overlay { if locked { lockOverlay } }
-                .task(id: minesOn) { if minesOn { await mineStore.load() } }
+                .task(id: minesOn || districtsOn) { if minesOn || districtsOn { await mineStore.load() } }
                 .sheet(item: $mine) { MineSheet(mine: $0) }
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
@@ -501,6 +503,7 @@ struct TrackerView: View {
                             Button { topo = true; satellite = false } label: { Label("Topo map (works offline once saved)", systemImage: "mountain.2") }
                             Divider()
                             Toggle(isOn: $minesOn) { Label("Old mines and prospects", systemImage: "hammer") }
+                            Toggle(isOn: $districtsOn) { Label("Mining districts (approximate)", systemImage: "square.dashed") }
                             Divider()
                             if offline.running {
                                 Button { offline.cancel() } label: { Label("Stop saving the offline map", systemImage: "xmark.circle") }

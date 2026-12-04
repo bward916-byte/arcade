@@ -10,10 +10,21 @@ struct Mine: Identifiable, Hashable {
     let minerals: String
     let status: String      // Past Producer, Prospect, Occurrence, Producer
     let workings: String    // Surface, Underground
+    var district = ""       // "Plomosa district, eastern part", where the records name one
     var summary: String {
         [minerals, status.lowercased(), workings.lowercased()].filter { !$0.isEmpty }.joined(separator: " · ")
     }
     var record: URL? { URL(string: "https://mrdata.usgs.gov/mrds/show-mrds.php?dep_id=" + id) }
+}
+
+// The name of a mining district, set in the middle of its outline.
+final class DistrictLabel: NSObject, MKAnnotation {
+    let coordinate: CLLocationCoordinate2D
+    let name: String
+    let count: Int
+    var title: String? { name + " district" }
+    var subtitle: String? { "Approximate: drawn around the \(count) mines recorded in it" }
+    init(_ name: String, _ count: Int, _ at: CLLocationCoordinate2D) { self.name = name; self.count = count; self.coordinate = at }
 }
 
 final class MineSpot: NSObject, MKAnnotation {
@@ -32,6 +43,8 @@ final class MineSpot: NSObject, MKAnnotation {
 final class MineStore: ObservableObject {
     @Published var mines: [Mine] = []
     @Published var loading = false
+    @Published var districts: [MKPolygon] = []          // approximate outlines, each titled "district"
+    @Published var labels: [DistrictLabel] = []
     private var loaded = false
 
     private var cacheFile: URL {
@@ -52,9 +65,35 @@ final class MineStore: ObservableObject {
         mines = rows.compactMap { r in
             guard r.count >= 7, let name = r[0] as? String, let lat = (r[1] as? NSNumber)?.doubleValue, let lon = (r[2] as? NSNumber)?.doubleValue else { return nil }
             return Mine(id: r[6] as? String ?? "\(lat),\(lon)", name: name, lat: lat, lon: lon,
-                        minerals: r[3] as? String ?? "", status: r[4] as? String ?? "", workings: r[5] as? String ?? "")
+                        minerals: r[3] as? String ?? "", status: r[4] as? String ?? "", workings: r[5] as? String ?? "",
+                        district: r.count > 7 ? (r[7] as? String ?? "") : "")
         }
         loaded = !mines.isEmpty
+        await loadDistricts()
+    }
+
+    private func loadDistricts() async {
+        let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Region.current.file("districts") + ".json")
+        var data = try? Data(contentsOf: file)
+        if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("districts.json")),
+           (response as? HTTPURLResponse)?.statusCode == 200, fresh.count > 2 {
+            try? fresh.write(to: file)
+            data = fresh
+        }
+        guard let data, let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[Any]] else { return }
+        var shapes: [MKPolygon] = [], names: [DistrictLabel] = []
+        for r in rows {
+            guard r.count >= 5, let name = r[0] as? String, let n = (r[1] as? NSNumber)?.intValue,
+                  let lat = (r[2] as? NSNumber)?.doubleValue, let lon = (r[3] as? NSNumber)?.doubleValue, let ring = r[4] as? [[NSNumber]] else { continue }
+            let pts = ring.filter { $0.count > 1 }.map { CLLocationCoordinate2D(latitude: $0[0].doubleValue, longitude: $0[1].doubleValue) }
+            guard pts.count >= 3 else { continue }
+            let shape = MKPolygon(coordinates: pts, count: pts.count)
+            shape.title = "district"
+            shapes.append(shape)
+            names.append(DistrictLabel(name, n, CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+        }
+        districts = shapes
+        labels = names
     }
 }
 
@@ -66,6 +105,7 @@ struct MineSheet: View {
         NavigationStack {
             List {
                 Section {
+                    if !mine.district.isEmpty { LabeledContent("Mining district", value: mine.district) }
                     if !mine.minerals.isEmpty { LabeledContent("Minerals", value: mine.minerals) }
                     if !mine.status.isEmpty { LabeledContent("Record says", value: mine.status) }
                     if !mine.workings.isEmpty { LabeledContent("Workings", value: mine.workings) }

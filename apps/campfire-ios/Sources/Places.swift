@@ -234,6 +234,8 @@ struct CampMap: UIViewRepresentable {
     var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
     var mines: [Mine] = []                                   // old mines and prospects, when that layer is on
     var onMine: (Mine) -> Void = { _ in }
+    var districts: [MKPolygon] = []                          // approximate mining district outlines
+    var districtLabels: [DistrictLabel] = []
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -281,11 +283,14 @@ struct CampMap: UIViewRepresentable {
             map.removeAnnotations(map.annotations.filter { $0 is MineSpot })
             map.addAnnotations(mines.map { MineSpot($0) })
         }
-        let lineKey = landKey + "/" + overlays.map { $0.title ?? "" }.joined(separator: "|")
+        let lineKey = landKey + "/" + overlays.map { $0.title ?? "" }.joined(separator: "|") + "/d\(districts.count)"
         if lineKey != c.lineKey {
             c.lineKey = lineKey
             map.removeOverlays(map.overlays)
             map.addOverlays(land, level: .aboveRoads)      // land underneath, route lines on top
+            map.addOverlays(districts, level: .aboveRoads)
+            map.removeAnnotations(map.annotations.filter { $0 is DistrictLabel })
+            map.addAnnotations(districtLabels)
             map.addOverlays(overlays, level: .aboveRoads)
             c.trackLine = nil
             c.trackHalo = nil
@@ -434,6 +439,18 @@ struct CampMap: UIViewRepresentable {
                 view.displayPriority = .required
                 return view
             }
+            if let label = annotation as? DistrictLabel {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "district") as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: label, reuseIdentifier: "district")
+                view.annotation = label
+                view.markerTintColor = mineColor.withAlphaComponent(0.85)
+                view.glyphImage = UIImage(systemName: "square.dashed")
+                view.titleVisibility = .visible
+                view.subtitleVisibility = .hidden
+                view.displayPriority = .defaultHigh
+                view.canShowCallout = true
+                return view
+            }
             if let spot = annotation as? MineSpot {
                 let view = mapView.dequeueReusableAnnotationView(withIdentifier: "mine") as? MKMarkerAnnotationView
                     ?? MKMarkerAnnotationView(annotation: spot, reuseIdentifier: "mine")
@@ -478,6 +495,14 @@ struct CampMap: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
+            if let shape = overlay as? MKPolygon, shape.title == "district" {
+                let r = MKPolygonRenderer(polygon: shape)
+                r.fillColor = mineColor.withAlphaComponent(0.08)
+                r.strokeColor = mineColor
+                r.lineWidth = 2
+                r.lineDashPattern = [3, 5]
+                return r
+            }
             if let shape = overlay as? MKPolygon, let layer = landLayers.first(where: { $0.id == shape.title }) {
                 let r = MKPolygonRenderer(polygon: shape)
                 r.fillColor = layer.color.withAlphaComponent(layer.fill)
@@ -522,6 +547,7 @@ struct PlacesView: View {
     @State private var on: Set<String> = LayerMemory.load("layPlaces", ["camp", "svc", "food", "med", "see"])   // place kinds showing
     @State private var routes: Set<String> = LayerMemory.load("layRoutes", [])     // route layers showing
     @AppStorage("layMines") private var minesOn = false
+    @AppStorage("layDistricts") private var districtsOn = false
     @StateObject private var mineStore = MineStore()
     @State private var mine: Mine?
     @State private var satellite = false
@@ -543,7 +569,7 @@ struct PlacesView: View {
     private var landKey: String {
         landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",")
     }
-    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) }
+    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) }
 
     private var pins: [Pin] {
         (guide.data?.pins ?? []).filter { on.contains(pinGroup($0.kind).id) }
@@ -571,13 +597,15 @@ struct PlacesView: View {
                             landAnswer = found ?? landStore.answer(spot, accuracy: 0)
                         }
                     },
-                    mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 })
+                    mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 },
+                    districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [])
             .task {
                 await landStore.load()
                 if !routes.isEmpty { await trails.load() }      // layers left on last time
-                if minesOn { await mineStore.load() }
+                if minesOn || districtsOn { await mineStore.load() }
             }
             .onChange(of: minesOn) { on in if on { Task { await mineStore.load() } } }
+            .onChange(of: districtsOn) { on in if on { Task { await mineStore.load() } } }
             .onChange(of: landOn) { LayerMemory.save("layLand", $0) }
             .onChange(of: on) { LayerMemory.save("layPlaces", $0) }
             .onChange(of: routes) { LayerMemory.save("layRoutes", $0) }
@@ -696,7 +724,7 @@ struct PlacesView: View {
             }
             .sheet(isPresented: $listing) { placeList }
             .fullScreenCover(isPresented: $layering) {
-                LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn,
+                LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn, districtsOn: $districtsOn,
                              landHave: Set(landStore.overlays.keys), routeNote: { routeName($0) }, toggleRoute: { toggleRoute($0) },
                              mineCount: mineStore.mines.count)
             }
