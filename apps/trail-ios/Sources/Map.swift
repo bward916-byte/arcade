@@ -128,6 +128,7 @@ enum Offline {
         ("blm_roads_limited", OfflineLook(title: "BLM roads, limited", shape: "line", color: rgb(0.62, 0.30, 0.05), dashed: true)),
         ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
         ("blm_trails_limited", OfflineLook(title: "BLM motor trails, limited", shape: "line", color: rgb(0.05, 0.50, 0.20), dashed: true)),
+        ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
         ("blm_ohv_areas", OfflineLook(title: "BLM OHV areas", shape: "point", color: rgb(0.90, 0.45, 0.00))),
@@ -154,6 +155,7 @@ enum Quick {
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited"], live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
+        QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines"], live: []),
         QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
     ]
 }
