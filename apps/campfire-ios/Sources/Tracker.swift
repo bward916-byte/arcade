@@ -442,6 +442,7 @@ struct TrackerView: View {
     @AppStorage("trackSignInAsked") private var askedSignIn = false
     @State private var newName = ""
     @State private var unreadable = false
+    @State private var bannerGone = TrackerView.bannerDone
 
     private enum AddressPurpose { case send, setup }
 
@@ -539,8 +540,6 @@ struct TrackerView: View {
                                     LabeledContent("Started", value: route.date.formatted(date: .abbreviated, time: .shortened))
                                     LabeledContent("Distance", value: String(format: "%.2f miles", route.miles))
                                     LabeledContent("Time", value: route.clock)
-                                    LabeledContent("Top speed", value: String(format: "%.0f mph", route.maxMph ?? 0))
-                                    LabeledContent("Climbed", value: String(format: "%.0f ft", (route.climb ?? 0) * 3.28084))
                                     LabeledContent("Marked spots", value: "\(route.marks?.count ?? 0)")
                                 }
                             }
@@ -752,9 +751,10 @@ struct TrackerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    // Shown until you sign in: one tap to the sign-in sheet.
+    // Shown for 10 seconds, then it tucks itself into the account button at the top right.
+    private static var bannerDone = false
     @ViewBuilder private var signInBanner: some View {
-        if Site.fullTracking && !account.signedIn {
+        if Site.fullTracking && !account.signedIn && !bannerGone {
             Button { signingIn = true } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "person.crop.circle.badge.plus").font(.title2)
@@ -772,6 +772,13 @@ struct TrackerView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
+            .transition(.scale(scale: 0.05, anchor: .topTrailing).combined(with: .opacity))
+            .task {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                if Task.isCancelled { return }
+                TrackerView.bannerDone = true
+                withAnimation(.easeInOut(duration: 0.6)) { bannerGone = true }
+            }
         }
     }
 
@@ -835,8 +842,7 @@ struct TrackerView: View {
             }
             .buttonStyle(.plain)
             tiles([(String(format: "%.2f", route.miles), "miles"), (route.clock, "time"),
-                   (route.seconds > 0 ? String(format: "%.1f", route.miles / (route.seconds / 3600)) : "0", "avg mph"),
-                   (String(format: "%.0f", route.maxMph ?? 0), "top mph")])
+                   (route.seconds > 0 ? String(format: "%.1f", route.miles / (route.seconds / 3600)) : "0", "avg mph")])
             HStack(spacing: 8) {
                 big("New track", "record.circle", Theme.primary) { toggleRecording(fresh: true) }
                 Button { toggleRecording() } label: {
@@ -878,12 +884,10 @@ struct TrackerView: View {
         }
     }
 
-    // The second line of numbers: top speed, climb and marks.
+    // The second line: marked spots. Top speed and climb are shown on the website.
     private var extras: String {
-        let top = recorder.recording ? recorder.maxMph : (shown?.maxMph ?? 0)
-        let up = (recorder.recording ? recorder.climb : (shown?.climb ?? 0)) * 3.28084
         let n = recorder.recording ? recorder.marks.count : (shown?.marks?.count ?? 0)
-        return String(format: "Top speed %.0f mph  ·  Climbed %.0f ft  ·  ", top, up) + (n == 1 ? "1 mark" : "\(n) marks")
+        return n == 1 ? "1 mark" : "\(n) marks"
     }
 
     private func side(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
