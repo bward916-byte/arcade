@@ -77,9 +77,11 @@ jobs:
           shoot -shot 20 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/forge.png"
           shoot -shot 26 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/ice.png"
           shoot -shot 32 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
+          shoot -shot 5 100 -freeze 115.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/plunge.png"
+          shoot -shot 17 110 -freeze 124.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/cliff.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report
-          sleep 150
+          sleep 270
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
           cp "$DATA/Documents/bot.txt" "$RUNNER_TEMP/shots/bot.txt" || true
           xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "MarbleDescent"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true
