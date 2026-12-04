@@ -1,10 +1,41 @@
 import SwiftUI
 
+// One ADOT traffic camera, as the site's feed lists it.
+struct TrafficCam: Identifiable, Hashable {
+    let url: URL
+    let label: String
+    var id: URL { url }
+}
+
+// The live picture, bigger. It refreshes itself every two minutes.
+struct CamView: View {
+    let cam: TrafficCam
+    @State private var tick = Date()
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                AsyncImage(url: Site.fresh(cam.url, tick)) { phase in
+                    if let image = phase.image { image.resizable().scaledToFit() } else { ProgressView().frame(maxWidth: .infinity, minHeight: 220) }
+                }
+                Text("Live picture from ADOT AZ511.").font(.footnote).foregroundColor(.secondary).padding(.top, 6)
+            }
+            .navigationTitle(cam.label)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() } } }
+            .task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 120_000_000_000); tick = Date() } }
+        }
+    }
+}
+
 // Weather alerts and local news, newest first.
 struct AlertsView: View {
     @State private var posts: [AlertPost] = []
     @State private var loaded = false
     @State private var failed = false
+    @State private var cams: [TrafficCam] = []
+    @State private var camTick = Date()
+    @State private var viewing: TrafficCam?
 
     var body: some View {
         NavigationStack {
@@ -14,6 +45,25 @@ struct AlertsView: View {
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+                if !cams.isEmpty {
+                    Section("Traffic cameras") {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                            ForEach(cams) { cam in
+                                Button { viewing = cam } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
+                                            if let image = phase.image { image.resizable().scaledToFill() } else { Theme.soft }
+                                        }
+                                        .frame(height: 96).frame(maxWidth: .infinity).clipped().cornerRadius(8)
+                                        Text(cam.label).font(.caption).foregroundColor(.primary).lineLimit(2).multilineTextAlignment(.leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
                 if failed {
                     Text("The alerts did not load. Check your signal and pull down to try again.").foregroundColor(.secondary)
                 } else if !loaded {
@@ -49,6 +99,7 @@ struct AlertsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await load() }
             .task { await load() }
+            .sheet(item: $viewing) { CamView(cam: $0) }
         }
     }
 
@@ -60,6 +111,8 @@ struct AlertsView: View {
             failed = posts.isEmpty
         }
         loaded = true
+        cams = await Site.cams()
+        camTick = Date()
     }
 
     // The post's own link, or the first web address in its text.

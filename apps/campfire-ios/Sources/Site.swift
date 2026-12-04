@@ -113,6 +113,24 @@ enum Site {
         return out.sorted { $0.ts > $1.ts }
     }
 
+    // Live traffic cameras near the current town, from the site's ADOT feed. Empty when there are none.
+    static func cams() async -> [TrafficCam] {
+        let url = base.appendingPathComponent("api").appendingPathComponent("feed").appendingPathComponent("cams")
+        guard let (data, _) = try? await URLSession.shared.data(from: url),
+              let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let rows = body["cams"] as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            guard let link = row["url"] as? String, let u = URL(string: link) else { return nil }
+            let road = row["road"] as? String ?? "", loc = row["loc"] as? String ?? ""
+            let label = (!road.isEmpty && !loc.hasPrefix(road) ? road + " · " : "") + loc
+            return TrafficCam(url: u, label: label.isEmpty ? "Traffic camera" : label)
+        }
+    }
+
+    // The same picture address with a time on the end, so a refresh fetches a new picture.
+    static func fresh(_ url: URL, _ at: Date) -> URL {
+        URL(string: url.absoluteString + (url.absoluteString.contains("?") ? "&" : "?") + "t=\(Int(at.timeIntervalSince1970 / 120))") ?? url
+    }
+
     // One photo for a new ad. The site checks it before it shows.
     static func upload(photo: Data) async throws -> String {
         var req = URLRequest(url: base.appendingPathComponent("api").appendingPathComponent("photos"))
