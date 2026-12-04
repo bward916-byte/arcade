@@ -7,6 +7,7 @@ struct RecordBar: View {
     @ObservedObject var tracker: Tracker
     let mark: () -> Void
     let finished: (Track?) -> Void
+    @State private var confirming = false
 
     var body: some View {
         Group {
@@ -31,11 +32,11 @@ struct RecordBar: View {
                         BarButton(title: tracker.paused ? "Resume" : "Pause", symbol: tracker.paused ? "play.fill" : "pause.fill") {
                             if tracker.paused { tracker.resume() } else { tracker.pause() }
                         }
-                        RecordButton(recording: true) { finished(tracker.stop()) }
+                        RecordButton(recording: true) { confirming = true }
                         BarButton(title: "Mark", symbol: "mappin.and.ellipse", action: mark)
                     }
                     if !tracker.elevationText.isEmpty {
-                        Text(tracker.elevationText).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        Label(tracker.elevationText + " elevation", systemImage: "mountain.2.fill").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
             } else {
@@ -52,6 +53,11 @@ struct RecordBar: View {
         }
         .padding(14)
         .glass(corner: 24)
+        // One stray tap must not end a day's track.
+        .confirmationDialog("Finish this track?", isPresented: $confirming, titleVisibility: .visible) {
+            Button("Finish and save") { finished(tracker.stop()) }
+            Button("Keep recording", role: .cancel) {}
+        }
     }
 }
 

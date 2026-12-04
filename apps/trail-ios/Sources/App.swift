@@ -104,6 +104,11 @@ struct MainView: View {
             }
         }
         .statusBarHidden(fullScreen)
+        // The screen stays awake while a track records, and the map follows the phone from the start.
+        .onChange(of: tracker.recording) { on in
+            UIApplication.shared.isIdleTimerDisabled = on
+            if on { map.followMe() }
+        }
         .onChange(of: tracker.points.count) { _ in map.drawLive(tracker.points.map { $0.coordinate }) }
         // A parcel file opened from Mail or Files ("Open in Trail") is copied into the app and shown.
         .onOpenURL { url in
@@ -322,13 +327,11 @@ struct ParcelCard: View {
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
-                HStack(spacing: 10) {
-                    if !info.elevation.isEmpty {
-                        Label(info.elevation, systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    }
-                    if info.layer.isEmpty {
-                        Text("Lines are approximate, not legal boundaries").font(.caption2).foregroundStyle(.tertiary)
-                    }
+                if !info.elevation.isEmpty {
+                    Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                if info.layer.isEmpty {
+                    Text("Lines are approximate, not legal boundaries").font(.caption2).foregroundStyle(.tertiary)
                 }
             }
             Spacer(minLength: 0)
@@ -436,9 +439,9 @@ struct LayersSheet: View {
                     Text("Parcels")
                 } footer: {
                     if map.parcelAreas.isEmpty {
-                        Text("No parcel files yet. In the Files app, copy .pmtiles files into On My iPhone > Trail, then come back here.")
+                        Text("No counties on this phone yet. Zoom the map in on an area and its parcels download by themselves.")
                     } else {
-                        Text("Loaded: " + map.parcelAreas.joined(separator: ", ") + ". Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary.")
+                        Text("\(map.parcelAreas.count) count\(map.parcelAreas.count == 1 ? "y" : "ies") on this phone. Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary.")
                     }
                 }
             }

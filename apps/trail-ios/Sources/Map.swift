@@ -54,6 +54,7 @@ final class OwnerLabel: MLNPointAnnotation {
     var text = ""
     var size: CGFloat = 11
     var angle: CGFloat = 0     // turned to run along the parcel's long side
+    var light = false          // white lettering, for the satellite picture
     // Assessor records often add "ET AL", "TRUSTEE" and the like; those are left off the map.
     static func tidy(_ owner: String) -> String {
         var words = owner.uppercased().split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
@@ -184,21 +185,40 @@ final class MapModel: ObservableObject {
             loading = false
         }
     }
-    @Published var basemap = "topo" { didSet { apply() } }
-    @Published var showLand = true { didSet { apply() } }
-    @Published var landOpacity = 0.45 { didSet { apply() } }
-    @Published var showParcels = true { didSet { apply(); labelOwners() } }
+    // The switches are remembered, so the map opens the way it was left.
+    @Published var basemap = UserDefaults.standard.string(forKey: "basemap") ?? "topo" {
+        didSet { UserDefaults.standard.set(basemap, forKey: "basemap"); apply(); labelOwners() }
+    }
+    @Published var showLand = UserDefaults.standard.object(forKey: "showLand") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showLand, forKey: "showLand"); apply() }
+    }
+    @Published var landOpacity = UserDefaults.standard.object(forKey: "landOpacity") as? Double ?? 0.45 {
+        didSet { UserDefaults.standard.set(landOpacity, forKey: "landOpacity"); apply() }
+    }
+    @Published var showParcels = UserDefaults.standard.object(forKey: "showParcels") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showParcels, forKey: "showParcels"); apply(); labelOwners() }
+    }
     @Published var parcelAreas: [String] = []
     // Owner names written inside the parcels on screen: whole when they fit, initials when not.
     @Published var showOwners = UserDefaults.standard.object(forKey: "showOwners") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showOwners, forKey: "showOwners"); labelOwners() }
     }
     private var ownerLabels: [OwnerLabel] = []
-    @Published var picked: ParcelInfo?
-    @Published var showTerrain = false { didSet { apply() } }
+    @Published var picked: ParcelInfo? { didSet { if picked == nil { highlight([]) } } }
+    @Published var showTerrain = UserDefaults.standard.bool(forKey: "showTerrain") {
+        didSet { UserDefaults.standard.set(showTerrain, forKey: "showTerrain"); apply() }
+    }
     // Downloaded layers found on the phone, and the ones switched off.
     @Published var offlineLayers: [String] = []
-    @Published var offlineHidden: Set<String> = [] { didSet { apply() } }
+    @Published var offlineHidden: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "offlineHidden") ?? []) {
+        didSet { UserDefaults.standard.set(Array(offlineHidden), forKey: "offlineHidden"); apply() }
+    }
+
+    // Outlines the tapped parcel or area in bright blue so it is clear which one the card is about.
+    func highlight(_ shapes: [MLNShape]) {
+        guard let source = view?.style?.source(withIdentifier: "picked") as? MLNShapeSource else { return }
+        source.shape = shapes.isEmpty ? nil : MLNShapeCollection(shapes: shapes)
+    }
     @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
     @Published var pendingPin: CLLocationCoordinate2D?
     private var pins: [MLNPointAnnotation] = []
@@ -363,7 +383,7 @@ final class MapModel: ObservableObject {
         guard let view else { return }
         let fresh = ownerLabelsNow(in: view)
         // Swapping labels makes the map redraw; when nothing changed, leave them, or the redraw would ask for labels again forever.
-        let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)|\(Int(l.angle * 20))" }
+        let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)|\(Int(l.angle * 20))|\(l.light)" }
         if Set(fresh.map(key)) == Set(ownerLabels.map(key)) { return }
         view.removeAnnotations(ownerLabels)
         ownerLabels = fresh
@@ -437,6 +457,7 @@ final class MapModel: ObservableObject {
                 mark.text = text
                 mark.size = size
                 mark.angle = room.angle
+                mark.light = basemap == "imagery"
                 made.append(mark)
                 break
             }
@@ -449,6 +470,8 @@ final class MapModel: ObservableObject {
         guard let view else { return }
         let b = view.visibleCoordinateBounds
         zoom = view.zoomLevel
+        // Remembered so the map opens where it was left.
+        UserDefaults.standard.set([view.centerCoordinate.latitude, view.centerCoordinate.longitude, view.zoomLevel], forKey: "lastView")
         onMove?(b.sw.longitude, b.sw.latitude, b.ne.longitude, b.ne.latitude, view.zoomLevel)
     }
 
@@ -504,10 +527,22 @@ struct MapBox: UIViewRepresentable {
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.delegate = context.coordinator
         view.maximumZoomLevel = 18
-        // Opens on the lower Colorado River desert until the phone reports where it is.
-        view.setCenter(CLLocationCoordinate2D(latitude: 33.66, longitude: -114.23), zoomLevel: 9, animated: false)
+        // Opens where it was left; the first time, on the lower Colorado River desert until the phone reports where it is.
+        if let last = UserDefaults.standard.array(forKey: "lastView") as? [Double], last.count == 3, UserDefaults.standard.string(forKey: "overlays") == nil {
+            view.setCenter(CLLocationCoordinate2D(latitude: last[0], longitude: last[1]), zoomLevel: last[2], animated: false)
+            context.coordinator.centered = true
+        } else {
+            view.setCenter(CLLocationCoordinate2D(latitude: 33.66, longitude: -114.23), zoomLevel: 9, animated: false)
+        }
         view.showsUserLocation = true
+        // The dot for where you are stays the familiar blue.
+        view.tintColor = .systemBlue
+        // A distance scale and the compass sit under the switches, clear of them.
+        view.showsScale = true
+        view.scaleBarPosition = .topLeft
+        view.scaleBarMargins = CGPoint(x: 14, y: 62)
         view.compassViewPosition = .topLeft
+        view.compassViewMargins = CGPoint(x: 12, y: 92)
         // The map's logo and credits button sit above the record bar instead of under it.
         view.logoViewMargins = CGPoint(x: 16, y: 150)
         view.attributionButtonMargins = CGPoint(x: 16, y: 150)
@@ -530,7 +565,7 @@ struct MapBox: UIViewRepresentable {
     final class Coordinator: NSObject, MLNMapViewDelegate, UIGestureRecognizerDelegate {
         let model: MapModel
         let store: Store
-        private var centered = false
+        var centered = false
 
         init(model: MapModel, store: Store) {
             self.model = model
@@ -549,8 +584,8 @@ struct MapBox: UIViewRepresentable {
             let label = UILabel()
             label.text = mark.text
             label.font = .systemFont(ofSize: mark.size, weight: .semibold)
-            label.textColor = UIColor(red: 0.55, green: 0.22, blue: 0.0, alpha: 1)
-            label.shadowColor = UIColor.white.withAlphaComponent(0.9)
+            label.textColor = mark.light ? .white : UIColor(red: 0.55, green: 0.22, blue: 0.0, alpha: 1)
+            label.shadowColor = mark.light ? UIColor.black.withAlphaComponent(0.85) : UIColor.white.withAlphaComponent(0.9)
             label.shadowOffset = CGSize(width: 0, height: 1)
             label.sizeToFit()
             view.frame = label.bounds
@@ -573,6 +608,18 @@ struct MapBox: UIViewRepresentable {
             model.loadParcels()
             addTrack(to: style, id: "saved", width: 4)
             addTrack(to: style, id: "live", width: 5)
+            // The tapped parcel's highlight, drawn over everything but the labels.
+            let picked = MLNShapeSource(identifier: "picked", shape: nil, options: nil)
+            style.addSource(picked)
+            let glow = MLNFillStyleLayer(identifier: "picked-fill", source: picked)
+            glow.fillColor = NSExpression(forConstantValue: UIColor.systemBlue)
+            glow.fillOpacity = NSExpression(forConstantValue: 0.18)
+            style.addLayer(glow)
+            let edge = MLNLineStyleLayer(identifier: "picked-line", source: picked)
+            edge.lineColor = NSExpression(forConstantValue: UIColor.systemBlue)
+            edge.lineWidth = NSExpression(forConstantValue: 3)
+            edge.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(edge)
             model.apply()
             // The build machine starts the app with "-overlays a,b" to photograph layers; nobody else sets this.
             if let list = UserDefaults.standard.string(forKey: "overlays"), !list.isEmpty {
@@ -630,11 +677,13 @@ struct MapBox: UIViewRepresentable {
             // A finger is wider than a line or a dot, so those are looked for in a small box around the tap.
             let box = CGRect(x: point.x - 14, y: point.y - 14, width: 28, height: 28)
             let shown = Offline.looks.filter { model.offlineLayers.contains($0.0) && !model.offlineHidden.contains($0.0) }
+            var lit: [MLNShape] = []
             func layerHit(_ shape: String) -> ParcelInfo? {
                 for (name, look) in shown.reversed() where look.shape == shape {
                     let ids: Set<String> = ["off-\(name)-" + (shape == "point" ? "dot" : shape == "line" ? "line" : "fill")]
                     let found = shape == "area" ? view.visibleFeatures(at: point, styleLayerIdentifiers: ids) : view.visibleFeatures(in: box, styleLayerIdentifiers: ids)
                     if let hit = found.first {
+                        if shape == "area", let s = hit as? MLNShape { lit = [s] }
                         return ParcelInfo(id: hit.attribute(forKey: "name") as? String ?? "", owner: hit.attribute(forKey: "info") as? String ?? "", layer: look.title)
                     }
                 }
@@ -645,10 +694,12 @@ struct MapBox: UIViewRepresentable {
             func show(_ info: ParcelInfo) {
                 var info = info
                 info.spot = spot
-                model.picked = info
+                UISelectionFeedbackGenerator().selectionChanged()
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { model.picked = info }
+                model.highlight(lit)
                 Task { @MainActor in
                     guard let feet = await Elevation.feet(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
-                    self.model.picked?.elevation = String(format: "Elevation %@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
+                    self.model.picked?.elevation = String(format: "%@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
                 }
             }
             // Places win over routes, routes over parcels, parcels over the big areas underneath.
@@ -657,12 +708,25 @@ struct MapBox: UIViewRepresentable {
                 // Each county file is asked in turn, so the card knows which county the parcel is in.
                 for area in model.parcelAreas {
                     if let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]).first {
+                        // A lot cut by a tile edge comes in pieces, so every piece on screen with this number is lit.
+                        let id = hit.attribute(forKey: "id") as? String
+                        let pieces = view.visibleFeatures(in: view.bounds, styleLayerIdentifiers: ["parcels-\(area)-fill"])
+                            .filter { id != nil && !(id!.isEmpty) && $0.attribute(forKey: "id") as? String == id }
+                        var seen = Set<String>()
+                        lit = (pieces.isEmpty ? [hit] : pieces).compactMap { piece -> MLNShape? in
+                            // Stacked copies of one lot would pile the tint up, so each outline is kept once.
+                            let key = "\(piece.coordinate.latitude),\(piece.coordinate.longitude)"
+                            return seen.insert(key).inserted ? piece as? MLNShape : nil
+                        }
                         show(ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "", area: area))
                         return
                     }
                 }
             }
-            show(layerHit("area") ?? ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot"))
+            if let area = layerHit("area") { show(area); return }
+            // A tap on open ground closes a card that is showing; with none showing, it gives the spot's position and height.
+            if model.picked != nil { withAnimation(.spring(response: 0.3)) { model.picked = nil }; return }
+            show(ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot"))
         }
 
         @objc func pressed(_ press: UILongPressGestureRecognizer) {
