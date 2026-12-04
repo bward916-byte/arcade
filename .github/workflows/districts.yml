@@ -1,0 +1,35 @@
+name: Districts probe
+# Looks for a public USGS source of mining district names. Results land on campfire-districts-data.
+on:
+  push:
+    branches: [campfire-districts-probe]
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download
+        run: |
+          mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          curl -sS -L -m 60 https://mrdata.usgs.gov/mrds/ -o index.html -w "index %{http_code}\n" >> log.txt 2>&1 || true
+          grep -oE 'href="[^"]*\.(zip|gz)"' index.html | sort -u >> log.txt || true
+          for f in mrds-rdbms-tab.zip mrds-rdbms.zip; do curl -sS -L -m 600 -o "$f" -w "$f %{http_code} %{size_download}\n" "https://mrdata.usgs.gov/mrds/$f" >> log.txt 2>&1 || true; done
+          for f in *.zip; do unzip -l "$f" >> log.txt 2>&1 || true; mkdir -p x && unzip -o -q "$f" -d x 2>/dev/null || true; done
+          ls -la x >> log.txt 2>&1 || true
+          # keep only the small tables that could name a district
+          mkdir keep; for t in x/*; do case "$(basename "$t" | tr A-Z a-z)" in *district*|*physiog*|*location*|*names*) cp "$t" keep/ ;; esac; done
+          for t in keep/*; do echo "== $t" >> log.txt; head -3 "$t" >> log.txt; wc -l "$t" >> log.txt; done
+          # only Arizona and California rows matter; trim big tables by the deposit ids in range later
+          rm -rf x *.zip index.html
+          cd keep && for t in *; do gzip -9 "$t"; done; ls -la >> ../log.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          find . -size +45M -delete
+          git init -q && git checkout -q -b campfire-districts-data && git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "districts $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/campfire-districts-data
