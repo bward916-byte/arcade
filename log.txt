@@ -1,0 +1,20 @@
+run 97  commit e9418ab951e7fe321510cfee16d67cc37d2d5e3b
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-04 07:32:38.204  INFO: [ContentDelivery.Uploader.741044340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 2b096d2e-df0b-4592-8857-3bca606125ad
+Transferred 3071051 bytes in 0.072 seconds (42.6MB/s, 341.107Mbps)
+==========================================
+2026-12-04 07:32:38.210  WARN: [altool.741044340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/Campfire.ipa'.
