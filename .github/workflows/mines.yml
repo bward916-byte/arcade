@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'probe/mines.py'
       - '.github/workflows/mines.yml'
 
 permissions:
@@ -17,12 +16,12 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Pull the records
+      - name: Download the records
         run: |
           mkdir "$RUNNER_TEMP/out"
-          python3 probe/mines.py "$RUNNER_TEMP/out/mines.geojson" > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
-          gzip -9 "$RUNNER_TEMP/out/mines.geojson" || true
-          tail -5 "$RUNNER_TEMP/out/log.txt"
+          # The USGS's own bulk download of the Mineral Resources Data System (public domain).
+          curl -sS -L -o "$RUNNER_TEMP/out/mrds-csv.zip" -w "%{http_code} %{size_download}\n" https://mrdata.usgs.gov/mrds/mrds-csv.zip > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/out/log.txt"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
