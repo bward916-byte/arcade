@@ -427,7 +427,7 @@ final class World {
         for (r, p) in lip.enumerated() {
             var row: [SIMD3<Float>] = [], uv: [CGPoint] = []
             for q in 0...8 {
-                let k = Float(q) / 8, o = 0.15 + 0.9 * sqrt(k)
+                let k = Float(q) / 8, o = 0.03 + 0.8 * sqrt(k)   // the sheet falls just behind anything riding over it
                 row.append(p + out * o + SIMD3<Float>(0, -drop[r] * k, 0))
                 uv.append(CGPoint(x: CGFloat(Float(r) * 0.25), y: CGFloat(-drop[r] * k * 0.35)))
             }
@@ -439,7 +439,7 @@ final class World {
         let m2 = Mesh(); m2.grid(rows.map { row in row.map { q in q + on } }, uvs) { _, _ in out }
         if let n = m2.node(fallFoamMat()) { n.renderingOrder = 11; n.castsShadow = false; scene.rootNode.addChildNode(n) }
         // mist and splash where it lands, and a frothy lip
-        let mid = lip[lip.count / 2] + out * 1.0 + SIMD3<Float>(0, -drop[lip.count / 2], 0)
+        let mid = lip[lip.count / 2] + out * 0.83 + SIMD3<Float>(0, -drop[lip.count / 2], 0)
         let w = simd_length(lip[lip.count - 1] - lip[0]) + 0.6
         let mistC: UIColor = th.liquidGlow > 0 ? th.water.withAlphaComponent(0.35) : UIColor(white: 1, alpha: 0.4)
         let big = CGFloat(min(3.5, 1 + drop[lip.count / 2] / 7))
