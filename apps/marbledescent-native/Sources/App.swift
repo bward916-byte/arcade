@@ -252,7 +252,7 @@ final class GameViewController: UIViewController {
         if b.landImpact > 0 { w.blob.landed(b.landImpact); b.landImpact = 0 }
         let scale: Float = b.spawnT > 0 ? max(0, 1 - b.spawnT / 0.45) : 1
         if b.dead > 0 {
-            if b.kind != "fell" { w.blob.splat() }
+            w.blob.splat()
             w.blob.update(dt, vx: b.vx, vy: b.vy, vz: b.vz, air: true, scale: 1, fast: true)
             return
         }
@@ -275,7 +275,7 @@ final class GameViewController: UIViewController {
             case "bump": sound.sfx("bump"); buzz(0); w.blob.bumped()
             case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped()
             case "splat", "acid": sound.sfx("splat"); buzz(2)
-            case "fell": sound.sfx("fell"); buzz(1)
+            case "fell": sound.sfx("splat"); buzz(1)
             case "check":
                 sound.sfx("check"); buzz(1); hud.toast("CHECKPOINT", rgb(140, 255, 170))
                 if let s = g.C.checks[safe: g.ci] { w.confetti(at: s, big: false) }

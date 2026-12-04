@@ -145,15 +145,13 @@ run 2 0.1
 pow time 0
 hills 10 1 0.4
 goal
-level Crumble Run|desert|110
+level Dusty Ridge|desert|110
 w 5
 run 5 0.3
 pow shield 0
 check
 w 3
-surf crumble
 run 7 0.5
-surf grass
 w 5
 run 3 0.2
 check
@@ -161,25 +159,19 @@ bend 60 7 0.7
 wind 8 0.6 1
 check
 w 4
-surf crumble
 bend -50 8 0.7
-surf grass
 pow slow 0
 w 6
 run 4 0.3
 check
 w 3
-surf crumble
 run 8 0.6
-surf grass
 w 6
 run 3 0.2
 check
 wind 8 0.5 -1
 w 4
-surf crumble
 bend 60 8 0.8
-surf grass
 w 6
 pow time 0
 run 3 0.2
@@ -236,9 +228,7 @@ ham 2.6 6
 ham 3.2 2.5
 check
 w 3
-surf crumble
 bend 50 7 0.6
-surf grass
 w 5
 surf boost
 run 3 0.1
@@ -380,9 +370,7 @@ tube 12 4 120
 run 4 0.2
 check
 w 3
-surf crumble
 run 6 0.4
-surf grass
 w 6
 run 3 0.2
 check
@@ -426,12 +414,10 @@ tube 12 3 120
 run 3 0.2
 check
 w 3
-surf crumble
 run 6 0.4
-surf grass
 w 5
 run 2 0.1
-acid 8 6
+hills 8 0.6 0.3
 run 2 0.1
 check
 run 5 2.5

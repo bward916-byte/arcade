@@ -82,7 +82,7 @@ final class Game {
     func kill(_ kind: String) {
         if b.dead > 0 { return }
         if shield { shield = false; spawn(); events.append("shield"); return }
-        b.dead = kind == "fell" ? 0.9 : 1.2; b.kind = kind; deaths += 1; events.append(kind)
+        b.dead = kind == "fell" ? 1.0 : 1.2; b.kind = kind; deaths += 1; events.append(kind)
     }
 
     private func stepBall(_ ax: Float, _ az: Float, _ dt: Float) -> String? {
@@ -133,7 +133,7 @@ final class Game {
             if let g = g2.h, b.y <= g, b.y > g - 0.7 {
                 let imp = -b.vy; b.y = g; b.on = true; b.vy = 0
                 if imp > 13 { ev = "splat" } else if imp > 4 { ev = "land"; b.landImpact = imp }
-            } else if b.y < b.refY - 5 { ev = "fell" }
+            } else if b.y < b.refY - 2.9 { ev = "fell" }   // the ground beside the track
         }
         return ev
     }
@@ -172,7 +172,6 @@ final class Game {
         if b.hold && b.dead <= 0 { b.vx = 0; b.vy = 0; b.vz = 0; b.on = true; return }
         if b.dead > 0 {
             b.dead -= dt
-            if b.kind == "fell" { b.vy -= GRAV * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.z += b.vz * dt }
             if b.dead <= 0 { spawn() }
             return
         }

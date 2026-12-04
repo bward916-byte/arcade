@@ -85,7 +85,7 @@ final class World {
 
     // terrain heightfield
     private var tg: [Float] = []
-    private var tx0: Float = 0, tz0: Float = 0, tst: Float = 2.5
+    private var tx0: Float = 0, tz0: Float = 0, tst: Float = 1.25
     private var tnx = 0, tnz = 0
 
     private var camYaw: Float = 0
@@ -140,12 +140,24 @@ final class World {
         for j in 0..<tnz {
             for i in 0..<tnx {
                 let x = tx0 + Float(i) * tst, z = tz0 + Float(j) * tst
-                let (k, d) = nearestCoarse(x, z), c = C.S[k]
-                let near = c.w / 2 + 4
+                // the land hugs the track: a bank just under each edge, sloping to rolling ground, sinking to the valley far away
                 let noise = sin(x * 0.21) * sin(z * 0.17) * 1.3 + sin(x * 0.07 + z * 0.05) * 1.6 + sin(x * 0.5 + z * 0.43) * 0.3
-                var h = c.y - 9 + noise + max(0, d - near) * 0.3
-                h = min(h, c.y - 2.5)
-                if d < near + 2 { h = min(h, c.y - 7.5 + noise * 0.3) }
+                func sm(_ v: Float) -> Float { let t = max(0, min(1, v)); return t * t * (3 - 2 * t) }
+                func land(_ c: Sample, _ d: Float) -> Float {
+                    let e = d - (c.w / 2 + SHO)
+                    return c.y - 0.75 - 2.45 * sm((e - 0.4) / 3) - 5.5 * sm((e - 7) / 16) + noise * 0.6 * sm((e - 2) / 6)
+                }
+                var k = 0, bd: Float = 1e18, low: Float = 1e9
+                var q = 0
+                while q < C.S.count {
+                    let c = C.S[q], dx = c.x - x, dz = c.z - z, d2 = dx * dx + dz * dz
+                    if d2 < bd { bd = d2; k = q }
+                    let reach = c.w / 2 + SHO + 6
+                    if d2 < reach * reach { low = min(low, land(c, sqrt(d2))) }
+                    q += 3
+                }
+                let c = C.S[k]
+                let h = min(low, land(c, sqrt(bd)))
                 tg[j * tnx + i] = h
                 liq[j * tnx + i] = c.y - 9 + th.liquidUp
             }
@@ -784,7 +796,7 @@ final class World {
             k += 1
             let x = x0 + rnf(k, 1) * w, z = z0 + rnf(k, 2) * h
             let (i, d) = nearestCoarse(x, z), c = C.S[i]
-            if d < c.w / 2 + 3.5 || d > 40 { continue }
+            if d < c.w / 2 + 5 || d > 40 { continue }
             let ty = terrainY(x, z)
             if ty > c.y - 2.5 { continue }
             let liqY = c.y - 9 + th.liquidUp
