@@ -865,6 +865,56 @@ extension Game {
     }
 
     // ---------- the round controls: actions that spin, and coin circles you pour into
+    /// A small circle floating over every upgrade and action you can use, with its cost underneath.
+    func drawMarkers(_ c: Canvas) {
+        if rowPhase > 0 || (raiding && !raidDone) { return }
+        let k = camS
+        let active = rings.first?.id ?? ""
+        let wood = Art.shared.image("ring_blank")
+        var list: [(Double, String, String, Upg?)] = []
+        for sp in spots where spotOK(sp.id) { list.append((sp.x, sp.id, sp.id == "row" && boat >= 2 ? "skiff" : sp.id, nil)) }
+        if mapX > 0 { list.append((mapX, "dig", "dig", nil)) }
+        for u in upgs where !done.contains(u.id) && req(u) { list.append((u.x, u.id, u.icon, u)) }
+        for (wx, id, icon, u) in list where vis(wx, 30) {
+            let on = id == active
+            let r = (on ? 12.5 : 11) * k
+            let X = sx(wx), Y = sy(groundLand(wx)) - 84 * k + (on ? sin(T * 4) * 2 * k : 0)
+            c.alpha(on ? 1 : 0.82)
+            c.circ(X, Y + 1.5 * k, r + 1, Col(0x000000, 0.28))
+            if let wd = wood {
+                c.drawImage(wd, X - r * 1.16, Y - r * 1.16, r * 2.32, r * 2.32)
+            } else {
+                c.circ(X, Y, r, Col(0x2a1608, 0.9))
+                c.circStroke(X, Y, r, 1.5, GOLD)
+            }
+            c.save()
+            c.translate(X, Y)
+            c.scale(0.48 * k, 0.48 * k)
+            drawIcon(c, icon)
+            c.restore()
+            if on { c.circStroke(X, Y, r * 1.16 + 2.5 * k, 1.5 * k, GOLD.alpha(0.6 + 0.3 * sin(T * 6))) }
+            if let u = u {
+                let cost = costOf(u), have = paid[u.id] ?? 0
+                if have > 0 {
+                    c.roundCaps(true)
+                    c.arcStroke(X, Y, r * 1.16 + 2.5 * k, -PI / 2, -PI / 2 + 2 * PI * Double(have) / Double(max(1, cost)), 2 * k, Col(0xffd24a))
+                    c.roundCaps(false)
+                }
+                // what is still to pay, with a coin, under the circle
+                let t = String(cost - have)
+                let fs = 9.5 * k
+                let tw = textW(t, fs, FONTB)
+                let py = Y + r * 1.16 + 9 * k
+                let w = tw + 15 * k
+                c.RR(X - w / 2, py - 6.5 * k, w, 13 * k, 6.5 * k, Col(0x050c14, 0.66))
+                c.circ(X - w / 2 + 6.5 * k, py, 3.4 * k, Col(0xffd24a))
+                c.circStroke(X - w / 2 + 6.5 * k, py, 3.4 * k, 0.8, Col(0x8a6a10))
+                c.text(t, X - w / 2 + 12 * k, py + 3.4 * k, fs, coins >= cost - have ? CREAM : Col(0xffb0a0), -1, FONTB)
+            }
+            c.alpha(1)
+        }
+    }
+
     func drawRings(_ c: Canvas, _ L: Double) {
         rings = []
         if rowPhase > 0 && !(rowPhase == 2 && fishing) { return }
@@ -1299,6 +1349,12 @@ extension Game {
         }
         if bannerT > 0 {
             let a = min(1.0, bannerT)
+            // a dark ribbon with gold rules, fading out at both ends
+            let bw = textW(banner, 26, FONTB) + 120
+            let bx0 = W / 2 - bw / 2, bx1 = W / 2 + bw / 2
+            c.linear(bx0, bannerY - 29, bw, 42, bx0, 0, bx1, 0, [(0, Col(0x050c14, 0)), (0.22, Col(0x050c14, 0.62 * a)), (0.78, Col(0x050c14, 0.62 * a)), (1, Col(0x050c14, 0))])
+            c.linear(bx0, bannerY - 29, bw, 1.2, bx0, 0, bx1, 0, [(0, GOLD.alpha(0)), (0.5, GOLD.alpha(0.85 * a)), (1, GOLD.alpha(0))])
+            c.linear(bx0, bannerY + 12, bw, 1.2, bx0, 0, bx1, 0, [(0, GOLD.alpha(0)), (0.5, GOLD.alpha(0.85 * a)), (1, GOLD.alpha(0))])
             c.textS(banner, W / 2, bannerY, 26, GOLD.alpha(a), 0, FONTB)
         }
     }

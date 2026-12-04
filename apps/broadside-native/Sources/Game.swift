@@ -609,6 +609,9 @@ final class Game {
             shellV += it.shell ? 2 : 1
             say(it.shell ? "A pretty shell. Worth a coin or two." : "A corked bottle — a note inside? No. Rum. Empty.")
             snd?.click()
+            for _ in 0..<7 {
+                sparks.append(Spark(x: it.x + rnd(-4, 4), y: groundLand(it.x) - rnd(2, 8), vx: rnd(-22, 22), vy: rnd(-55, -20), life: 0, max: rnd(0.4, 0.8), r: rnd(1, 1.8), c: Col(0xfff4c0), grav: 90))
+            }
         }
 
         // coin piles waiting at buildings

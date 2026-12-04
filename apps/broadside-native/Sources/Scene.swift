@@ -66,6 +66,7 @@ extension Game {
         drawPops(c)
         drawDice(c)
         drawAdvice(c)
+        drawMarkers(c)
         drawRings(c, L)
         drawPad(c)
         drawRaidGuide(c)
