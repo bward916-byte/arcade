@@ -11,14 +11,15 @@ struct PinGroup: Identifiable {
     let kinds: [String]
     let symbol: String
     let color: UIColor
+    var about = ""
 }
 
 let pinGroups: [PinGroup] = [
-    PinGroup(id: "camp", name: "Camping", kinds: ["ltva", "free"], symbol: "tent.fill", color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1)),
-    PinGroup(id: "svc", name: "Services", kinds: ["svc"], symbol: "wrench.fill", color: UIColor(red: 37 / 255, green: 99 / 255, blue: 168 / 255, alpha: 1)),
-    PinGroup(id: "food", name: "Food", kinds: ["food"], symbol: "fork.knife", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1)),
-    PinGroup(id: "med", name: "Medical", kinds: ["med"], symbol: "cross.fill", color: UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1)),
-    PinGroup(id: "see", name: "Sights and trips", kinds: ["see"], symbol: "binoculars.fill", color: UIColor(red: 109 / 255, green: 74 / 255, blue: 168 / 255, alpha: 1))]
+    PinGroup(id: "camp", name: "Camping", kinds: ["ltva", "free"], symbol: "tent.fill", color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), about: "Long-term areas, free 14-day areas and campgrounds."),
+    PinGroup(id: "svc", name: "Services", kinds: ["svc"], symbol: "wrench.fill", color: UIColor(red: 37 / 255, green: 99 / 255, blue: 168 / 255, alpha: 1), about: "Dump stations, water, propane, fuel, repairs, laundry, groceries."),
+    PinGroup(id: "food", name: "Food", kinds: ["food"], symbol: "fork.knife", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), about: "Places to eat."),
+    PinGroup(id: "med", name: "Medical", kinds: ["med"], symbol: "cross.fill", color: UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1), about: "Clinics, hospitals, urgent care, pharmacies."),
+    PinGroup(id: "see", name: "Sights and trips", kinds: ["see"], symbol: "binoculars.fill", color: UIColor(red: 109 / 255, green: 74 / 255, blue: 168 / 255, alpha: 1), about: "Sights, ghost towns, rockhounding spots and day trips.")]
 
 // The picture on a pin. The site names an icon for each kind of place; this is the matching Apple symbol.
 func pinSymbol(_ pin: Pin) -> String {
@@ -38,12 +39,13 @@ struct RouteLayer: Identifiable {
     let id: String
     let name: String
     let color: UIColor
+    var about = ""
 }
 
 let routeLayers: [RouteLayer] = [
-    RouteLayer(id: "blm", name: "BLM routes", color: UIColor(red: 232 / 255, green: 89 / 255, blue: 12 / 255, alpha: 1)),
-    RouteLayer(id: "off", name: "Off-road tracks", color: UIColor(red: 30 / 255, green: 64 / 255, blue: 175 / 255, alpha: 1)),
-    RouteLayer(id: "hike", name: "Hiking trails", color: UIColor(red: 21 / 255, green: 128 / 255, blue: 61 / 255, alpha: 1))]
+    RouteLayer(id: "blm", name: "BLM routes", color: UIColor(red: 232 / 255, green: 89 / 255, blue: 12 / 255, alpha: 1), about: "Roads and trails in BLM's own inventory: orange open to vehicles, pink vehicle trails, purple limited use."),
+    RouteLayer(id: "off", name: "Off-road tracks", color: UIColor(red: 30 / 255, green: 64 / 255, blue: 175 / 255, alpha: 1), about: "Dirt two-tracks mapped by volunteers on OpenStreetMap. More of them than BLM lists, but nobody has checked they are legal."),
+    RouteLayer(id: "hike", name: "Hiking trails", color: UIColor(red: 21 / 255, green: 128 / 255, blue: 61 / 255, alpha: 1), about: "Footpaths from OpenStreetMap.")]
 
 // Line colours by overlay title. BLM routes are split three ways, the same as on the website.
 let routeColors: [String: UIColor] = [
@@ -230,6 +232,8 @@ struct CampMap: UIViewRepresentable {
     var follow = false                                       // keep the map centred on you (while recording)
     var others: [[CLLocationCoordinate2D]] = []              // every saved track, for the all-tracks view
     var onMark: (UUID) -> Void = { _ in }                    // a marked spot was tapped
+    var mines: [Mine] = []                                   // old mines and prospects, when that layer is on
+    var onMine: (Mine) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -270,6 +274,12 @@ struct CampMap: UIViewRepresentable {
             c.pinKey = pinKey
             map.removeAnnotations(map.annotations.filter { $0 is PlaceMark })
             map.addAnnotations(pins.map { PlaceMark($0) })
+        }
+        if mines.count != c.mineCount || mines.first?.id != c.mineFirst {
+            c.mineCount = mines.count
+            c.mineFirst = mines.first?.id
+            map.removeAnnotations(map.annotations.filter { $0 is MineSpot })
+            map.addAnnotations(mines.map { MineSpot($0) })
         }
         let lineKey = landKey + "/" + overlays.map { $0.title ?? "" }.joined(separator: "|")
         if lineKey != c.lineKey {
@@ -372,6 +382,8 @@ struct CampMap: UIViewRepresentable {
         var parent: CampMap
         var pinKey = "", lineKey = ""
         var focusCount = 0, locateCount = 0
+        var mineCount = 0
+        var mineFirst: String?
         var waiting = false          // asked "where am I" and no position has come back yet
         var trackLine: MKPolyline?
         var trackHalo: MKPolyline?
@@ -422,6 +434,26 @@ struct CampMap: UIViewRepresentable {
                 view.displayPriority = .required
                 return view
             }
+            if let spot = annotation as? MineSpot {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "mine") as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: spot, reuseIdentifier: "mine")
+                view.annotation = spot
+                view.markerTintColor = mineColor
+                view.glyphImage = UIImage(systemName: "hammer.fill")
+                view.clusteringIdentifier = "mines"       // hundreds of them: they gather into counts until you zoom in
+                view.displayPriority = .defaultLow
+                view.titleVisibility = .adaptive
+                return view
+            }
+            if let cluster = annotation as? MKClusterAnnotation {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "minecluster") as? MKMarkerAnnotationView
+                    ?? MKMarkerAnnotationView(annotation: cluster, reuseIdentifier: "minecluster")
+                view.annotation = cluster
+                view.markerTintColor = mineColor
+                view.glyphText = "\(cluster.memberAnnotations.count)"
+                view.displayPriority = .defaultLow
+                return view
+            }
             guard let mark = annotation as? PlaceMark else { return nil }
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: "place") as? MKMarkerAnnotationView
                 ?? MKMarkerAnnotationView(annotation: mark, reuseIdentifier: "place")
@@ -436,6 +468,11 @@ struct CampMap: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let mark = view.annotation as? PlaceMark { parent.onPick(mark.pin) }
+            if let spot = view.annotation as? MineSpot { parent.onMine(spot.mine); mapView.deselectAnnotation(spot, animated: false) }
+            if let cluster = view.annotation as? MKClusterAnnotation {
+                mapView.deselectAnnotation(cluster, animated: false)
+                mapView.showAnnotations(cluster.memberAnnotations, animated: true)
+            }
             if let spot = view.annotation as? TrackSpot { parent.onMark(spot.id); mapView.deselectAnnotation(spot, animated: false) }
         }
 
@@ -482,15 +519,18 @@ struct PlacesView: View {
     @EnvironmentObject private var guide: GuideStore
     @StateObject private var trails = TrailStore()
     @State private var picked: Pin?
-    @State private var on: Set<String> = ["camp", "svc", "food", "med", "see"]   // place kinds showing
-    @State private var routes: Set<String> = []                                   // route layers showing
+    @State private var on: Set<String> = LayerMemory.load("layPlaces", ["camp", "svc", "food", "med", "see"])   // place kinds showing
+    @State private var routes: Set<String> = LayerMemory.load("layRoutes", [])     // route layers showing
+    @AppStorage("layMines") private var minesOn = false
+    @StateObject private var mineStore = MineStore()
+    @State private var mine: Mine?
     @State private var satellite = false
     @State private var listing = false
     @State private var focus: Pin?
     @State private var focusCount = 0
     @State private var locateCount = 0
     @StateObject private var landStore = LandStore()
-    @State private var landOn: Set<String> = ["blm", "free", "ltva"]            // land layers showing; BLM land from the start
+    @State private var landOn: Set<String> = LayerMemory.load("layLand", ["blm", "free", "ltva"])   // land layers showing; BLM land from the start
     @State private var layering = false
     @State private var landAnswer: LandAnswer?
     @State private var finding = false
@@ -503,7 +543,7 @@ struct PlacesView: View {
     private var landKey: String {
         landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",")
     }
-    private var layerCount: Int { landOn.count + on.count + routes.count }
+    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) }
 
     private var pins: [Pin] {
         (guide.data?.pins ?? []).filter { on.contains(pinGroup($0.kind).id) }
@@ -530,8 +570,18 @@ struct PlacesView: View {
                             let found = await LandOwner.at(spot)
                             landAnswer = found ?? landStore.answer(spot, accuracy: 0)
                         }
-                    })
-            .task { await landStore.load() }
+                    },
+                    mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 })
+            .task {
+                await landStore.load()
+                if !routes.isEmpty { await trails.load() }      // layers left on last time
+                if minesOn { await mineStore.load() }
+            }
+            .onChange(of: minesOn) { on in if on { Task { await mineStore.load() } } }
+            .onChange(of: landOn) { LayerMemory.save("layLand", $0) }
+            .onChange(of: on) { LayerMemory.save("layPlaces", $0) }
+            .onChange(of: routes) { LayerMemory.save("layRoutes", $0) }
+            .sheet(item: $mine) { MineSheet(mine: $0) }
             .onAppear { askIfSent() }
             .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in askIfSent() }
             .ignoresSafeArea(edges: .bottom)
@@ -645,7 +695,11 @@ struct PlacesView: View {
                 }
             }
             .sheet(isPresented: $listing) { placeList }
-            .sheet(isPresented: $layering) { layerList }
+            .fullScreenCover(isPresented: $layering) {
+                LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn,
+                             landHave: Set(landStore.overlays.keys), routeNote: { routeName($0) }, toggleRoute: { toggleRoute($0) },
+                             mineCount: mineStore.mines.count)
+            }
             .navigationTitle("Places")
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -672,55 +726,6 @@ struct PlacesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { listing = false } } }
         }
-    }
-
-    // Every layer with a plain on/off switch.
-    private var layerList: some View {
-        NavigationStack {
-            List {
-                Section("Land") {
-                    ForEach(landLayers.filter { landStore.overlays[$0.id] != nil }) { layer in
-                        Toggle(isOn: Binding(get: { landOn.contains(layer.id) }, set: { if $0 { landOn.insert(layer.id) } else { landOn.remove(layer.id) } })) {
-                            HStack(spacing: 10) {
-                                RoundedRectangle(cornerRadius: 4).fill(Color(layer.color).opacity(0.45))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(layer.color), lineWidth: 2)).frame(width: 24, height: 18)
-                                Text(layer.name)
-                            }
-                        }
-                    }
-                }
-                Section("Places") {
-                    ForEach(pinGroups) { g in
-                        Toggle(isOn: Binding(get: { on.contains(g.id) }, set: { if $0 { on.insert(g.id) } else { on.remove(g.id) } })) {
-                            HStack(spacing: 10) {
-                                Image(systemName: g.symbol).font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                                    .frame(width: 24, height: 24).background(Color(g.color)).clipShape(Circle())
-                                Text(g.name)
-                            }
-                        }
-                    }
-                }
-                Section {
-                    ForEach(routeLayers) { layer in
-                        Toggle(isOn: Binding(get: { routes.contains(layer.id) }, set: { _ in toggleRoute(layer.id) })) {
-                            HStack(spacing: 10) {
-                                Capsule().fill(Color(layer.color)).frame(width: 24, height: 5)
-                                Text(routeName(layer))
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Trails and routes")
-                } footer: {
-                    Text("A line on the map does not mean a route is open, legal for your vehicle or passable.")
-                }
-            }
-            .tint(Theme.primary)
-            .navigationTitle("Map layers")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { layering = false } } }
-        }
-        .presentationDetents([.medium, .large])
     }
 
     // Another tab's "Am I on BLM land?" button sends people here; this asks straight away.

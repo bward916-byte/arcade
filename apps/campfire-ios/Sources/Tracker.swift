@@ -443,6 +443,12 @@ struct TrackerView: View {
     @State private var newName = ""
     @State private var unreadable = false
     @State private var bannerGone = TrackerView.bannerDone
+    @State private var wide = false          // full screen while recording: the map takes the page
+    @State private var locked = false        // touches are ignored until a long press, for a pocket or a bumpy mount
+    @State private var unlocking = false
+    @AppStorage("layMines") private var minesOn = false
+    @StateObject private var mineStore = MineStore()
+    @State private var mine: Mine?
 
     private enum AddressPurpose { case send, setup }
 
@@ -462,13 +468,20 @@ struct TrackerView: View {
                         marks: recorder.recording ? recorder.marks : (shown?.marks ?? []),
                         topo: topo, follow: recorder.recording && !recorder.paused,
                         others: showAll ? shelf.routes.map { $0.coords } : [],
-                        onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } })
+                        onMark: { id in viewing = (recorder.recording ? recorder.marks : (shown?.marks ?? [])).first { $0.id == id } },
+                        mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 })
                     .ignoresSafeArea(edges: .bottom)
                 if !recorder.recording && !shelf.routes.isEmpty { strip }
             }
-            .onChange(of: recorder.recording) { on in if on { showAll = false }
+            .onChange(of: recorder.recording) { on in
+                if on { showAll = false } else { wide = false; setLock(false) }
             }
-                .safeAreaInset(edge: .top, spacing: 0) { panel }
+                .safeAreaInset(edge: .top, spacing: 0) { if recorder.recording && wide { widePanel } else { panel } }
+                .toolbar(recorder.recording && (wide || locked) ? .hidden : .visible, for: .navigationBar)
+                .toolbar(recorder.recording && (wide || locked) ? .hidden : .visible, for: .tabBar)
+                .overlay { if locked { lockOverlay } }
+                .task(id: minesOn) { if minesOn { await mineStore.load() } }
+                .sheet(item: $mine) { MineSheet(mine: $0) }
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -486,6 +499,8 @@ struct TrackerView: View {
                             Button { topo = false; satellite = false } label: { Label("Street map", systemImage: "map") }
                             Button { topo = false; satellite = true } label: { Label("Satellite", systemImage: "globe.americas") }
                             Button { topo = true; satellite = false } label: { Label("Topo map (works offline once saved)", systemImage: "mountain.2") }
+                            Divider()
+                            Toggle(isOn: $minesOn) { Label("Old mines and prospects", systemImage: "hammer") }
                             Divider()
                             if offline.running {
                                 Button { offline.cancel() } label: { Label("Stop saving the offline map", systemImage: "xmark.circle") }
@@ -809,6 +824,10 @@ struct TrackerView: View {
                 chip("Mark spot", "mappin.and.ellipse") { markWithCamera = false; marking = true }
                 chip("Photo", "camera.fill") { markWithCamera = true; marking = true }
             }
+            HStack(spacing: 8) {
+                chip("Full screen", "arrow.up.left.and.arrow.down.right") { withAnimation { wide = true } }
+                chip("Lock screen", "lock.fill") { setLock(true) }
+            }
             big("Stop and save", "stop.fill", .red) { toggleRecording() }
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
@@ -818,6 +837,49 @@ struct TrackerView: View {
                 }
             }
         }
+    }
+
+    // Full screen while recording: one slim line of numbers over the map, and the way back.
+    private var widePanel: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { moment in
+            HStack(spacing: 10) {
+                Circle().fill(recorder.paused ? Color.orange : Color.red).frame(width: 10, height: 10)
+                Text(String(format: "%.2f mi", recorder.miles)).monospacedDigit()
+                Text(trackClock(Int((recorder.pausedAt ?? moment.date).timeIntervalSince(recorder.started ?? moment.date)))).monospacedDigit()
+                Text(String(format: "%.0f mph", recorder.mph)).monospacedDigit()
+                Spacer(minLength: 0)
+                Button { setLock(true) } label: { Image(systemName: "lock.fill").frame(width: 40, height: 36) }
+                    .accessibilityLabel("Lock the screen")
+                Button { withAnimation { wide = false } } label: { Image(systemName: "arrow.down.right.and.arrow.up.left").frame(width: 40, height: 36) }
+                    .accessibilityLabel("Leave full screen")
+            }
+            .font(.subheadline.weight(.bold))
+            .padding(.horizontal, 14).padding(.vertical, 6)
+            .background(.regularMaterial)
+        }
+    }
+
+    // Locked: nothing on the screen answers a touch except a long press on the bar at the bottom.
+    private var lockOverlay: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.001).ignoresSafeArea()      // swallows every tap and drag
+            VStack(spacing: 4) {
+                Label(unlocking ? "Keep holding…" : "Screen locked", systemImage: unlocking ? "lock.open.fill" : "lock.fill").font(.headline)
+                Text("Press and hold here for two seconds to unlock. Recording carries on.").font(.footnote).multilineTextAlignment(.center)
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 16)
+            .background(Color.black.opacity(unlocking ? 0.85 : 0.7), in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 16).padding(.bottom, 24)
+            .onLongPressGesture(minimumDuration: 2, perform: { setLock(false) }, onPressingChanged: { unlocking = $0 })
+        }
+    }
+
+    // While locked the screen stays on, so a mounted phone keeps showing the map.
+    private func setLock(_ on: Bool) {
+        locked = on
+        unlocking = false
+        UIApplication.shared.isIdleTimerDisabled = on
     }
 
     private var idlePanel: some View {

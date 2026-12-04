@@ -10,17 +10,18 @@ struct LandLayer: Identifiable {
     let color: UIColor
     let fill: CGFloat
     let dashed: Bool
+    var about = ""       // one line for the layer screen
 }
 
 var landLayers: [LandLayer] { [
-    LandLayer(id: "blm", name: "BLM land", color: UIColor(red: 181 / 255, green: 137 / 255, blue: 0, alpha: 1), fill: 0.26, dashed: false),
-    LandLayer(id: "free", name: "Free 14-day camping areas", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), fill: 0.18, dashed: false),
-    LandLayer(id: "ltva", name: Region.current.ltvaLayer, color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), fill: 0.2, dashed: false),
-    LandLayer(id: "crit", name: "CRIT reservation", color: UIColor(red: 156 / 255, green: 54 / 255, blue: 181 / 255, alpha: 1), fill: 0.14, dashed: true),
-    LandLayer(id: "town", name: Region.current.townLayer, color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true),
-    LandLayer(id: "refuge", name: Region.current.refugeLayer, color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false),
-    LandLayer(id: "mil", name: "Military land, no entry", color: UIColor(red: 185 / 255, green: 28 / 255, blue: 28 / 255, alpha: 1), fill: 0.14, dashed: true),
-    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true)].filter { $0.id != "mil" || Region.current.id == "yuma" } }
+    LandLayer(id: "blm", name: "BLM land", color: UIColor(red: 181 / 255, green: 137 / 255, blue: 0, alpha: 1), fill: 0.26, dashed: false, about: "Public land run by the Bureau of Land Management. Camping is generally allowed for up to 14 days unless posted closed."),
+    LandLayer(id: "free", name: "Free 14-day camping areas", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), fill: 0.18, dashed: false, about: "BLM's named free camping areas. Stay up to 14 days in any 28, then move on."),
+    LandLayer(id: "ltva", name: Region.current.ltvaLayer, color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), fill: 0.2, dashed: false, about: "Long Term Visitor Areas. A paid permit lets you stay the season and covers water, dump and trash where offered."),
+    LandLayer(id: "crit", name: "CRIT reservation", color: UIColor(red: 156 / 255, green: 54 / 255, blue: 181 / 255, alpha: 1), fill: 0.14, dashed: true, about: "Colorado River Indian Tribes land. Tribal rules and permits apply; it is not BLM land."),
+    LandLayer(id: "town", name: Region.current.townLayer, color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true, about: "The town boundary. Inside it, town rules on camping and parking apply."),
+    LandLayer(id: "refuge", name: Region.current.refugeLayer, color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false, about: "National wildlife refuge, with its own rules on camping, vehicles and collecting."),
+    LandLayer(id: "mil", name: "Military land, no entry", color: UIColor(red: 185 / 255, green: 28 / 255, blue: 28 / 255, alpha: 1), fill: 0.14, dashed: true, about: "Military ranges. Closed to the public; do not cross the boundary."),
+    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true, about: "Where Arizona ends. Land rules and this map's coverage change across the river.")].filter { $0.id != "mil" || Region.current.id == "yuma" } }
 
 // The answer to "Am I on BLM land?"
 struct LandAnswer: Equatable {

@@ -1,0 +1,128 @@
+import SwiftUI
+
+// The Map tab's layer screen: a full page, one row per layer, with a line on what each one shows and where it comes from.
+struct LayersScreen: View {
+    @Binding var landOn: Set<String>
+    @Binding var placesOn: Set<String>
+    @Binding var routesOn: Set<String>
+    @Binding var minesOn: Bool
+    let landHave: Set<String>                 // land layers this town has shapes for
+    let routeNote: (RouteLayer) -> String     // the name, with its count once loaded
+    let toggleRoute: (String) -> Void
+    let mineCount: Int
+    @Environment(\.dismiss) private var dismiss
+
+    private func row<Swatch: View>(_ name: String, _ about: String, isOn: Binding<Bool>, @ViewBuilder swatch: () -> Swatch) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(alignment: .top, spacing: 12) {
+                swatch().frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.body.weight(.semibold))
+                    Text(about).font(.footnote).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.vertical, 3)
+        }
+    }
+
+    private func preset(_ title: String, _ symbol: String, _ about: String, _ apply: @escaping () -> Void) -> some View {
+        Button(action: apply) {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.title3)
+                Text(title).font(.caption.weight(.bold))
+                Text(about).font(.caption2).foregroundColor(.secondary).multilineTextAlignment(.center).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 78).padding(.horizontal, 4)
+            .background(Theme.soft).clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func setRoutes(_ want: Set<String>) {
+        for layer in routeLayers where routesOn.contains(layer.id) != want.contains(layer.id) { toggleRoute(layer.id) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 8) {
+                        preset("Camping", "tent.fill", "Where you can stay") {
+                            landOn = ["blm", "free", "ltva"]; placesOn = ["camp", "svc"]; setRoutes([]); minesOn = false
+                        }
+                        preset("Off-road", "car.side.fill", "Land and routes") {
+                            landOn = ["blm", "mil", "refuge", "crit"]; placesOn = ["see"]; setRoutes(["blm", "off"]); minesOn = false
+                        }
+                        preset("Exploring", "binoculars.fill", "Sights, trails, mines") {
+                            landOn = ["blm"]; placesOn = ["see"]; setRoutes(["hike", "off"]); minesOn = true
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .listRowBackground(Color.clear)
+                } header: {
+                    Text("Quick picks")
+                } footer: {
+                    Text("A quick pick sets the switches below. Change any of them afterwards.")
+                }
+                Section {
+                    ForEach(landLayers.filter { landHave.contains($0.id) }) { layer in
+                        row(layer.name, layer.about, isOn: Binding(get: { landOn.contains(layer.id) }, set: { if $0 { landOn.insert(layer.id) } else { landOn.remove(layer.id) } })) {
+                            RoundedRectangle(cornerRadius: 5).fill(Color(layer.color).opacity(0.45))
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(layer.color), style: StrokeStyle(lineWidth: 2, dash: layer.dashed ? [4, 3] : [])))
+                        }
+                    }
+                } header: {
+                    Text("Who manages the land")
+                } footer: {
+                    Text("Shaded areas. Press and hold any spot on the map to ask whose land it is.")
+                }
+                Section {
+                    ForEach(routeLayers) { layer in
+                        row(routeNote(layer), layer.about, isOn: Binding(get: { routesOn.contains(layer.id) }, set: { _ in toggleRoute(layer.id) })) {
+                            Capsule().fill(Color(layer.color)).frame(width: 28, height: 6).frame(maxHeight: .infinity)
+                        }
+                    }
+                } header: {
+                    Text("Trails and routes")
+                } footer: {
+                    Text("A line on the map does not mean a route is open, legal for your vehicle or passable.")
+                }
+                Section("Places from the guide") {
+                    ForEach(pinGroups) { g in
+                        row(g.name, g.about, isOn: Binding(get: { placesOn.contains(g.id) }, set: { if $0 { placesOn.insert(g.id) } else { placesOn.remove(g.id) } })) {
+                            Image(systemName: g.symbol).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                                .frame(width: 28, height: 28).background(Color(g.color)).clipShape(Circle())
+                        }
+                    }
+                }
+                Section {
+                    row(mineCount > 0 && minesOn ? "Old mines and prospects \(mineCount)" : "Old mines and prospects",
+                        "Every mine, prospect and mineral find in the US Geological Survey's public records near \(Region.current.name): its name, what was dug and whether it ever produced.",
+                        isOn: $minesOn) {
+                        Image(systemName: "hammer.fill").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 28, height: 28).background(Color(mineColor)).clipShape(Circle())
+                    }
+                } header: {
+                    Text("Mining history")
+                } footer: {
+                    Text("Positions are approximate and many sites are on private land or active claims. Stay out of shafts and tunnels.")
+                }
+            }
+            .tint(Theme.primary)
+            .navigationTitle("Map layers")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.bold) } }
+        }
+    }
+}
+
+let mineColor = UIColor(red: 120 / 255, green: 82 / 255, blue: 45 / 255, alpha: 1)
+
+// The layer choices are kept between visits.
+enum LayerMemory {
+    static func load(_ key: String, _ fallback: Set<String>) -> Set<String> {
+        guard let saved = UserDefaults.standard.stringArray(forKey: key) else { return fallback }
+        return Set(saved)
+    }
+    static func save(_ key: String, _ value: Set<String>) { UserDefaults.standard.set(Array(value), forKey: key) }
+}
