@@ -65,7 +65,7 @@ final class RouteShelf: ObservableObject {
 
     private static func file(_ route: SavedRoute) -> URL { folder.appendingPathComponent(route.id.uuidString + ".json") }
 
-    private static func write(_ route: SavedRoute) {
+    static func write(_ route: SavedRoute) {
         if let data = try? JSONEncoder().encode(route) { try? data.write(to: file(route)) }
     }
 
@@ -243,6 +243,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var marks: [TrackMark] = []
     @Published var maxMph: Double = 0
     @Published var climb: Double = 0             // metres
+    @Published var rescued: SavedRoute?          // a track ended by iOS (location turned off), kept instead of lost
     private var lastHigh: Double?
     private let manager = CLLocationManager()
     private var unsaved = 0
@@ -394,7 +395,8 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         let status = manager.authorizationStatus
         if status == .denied || status == .restricted {
             denied = true
-            if recording { _ = stop() }
+            // Location was switched off mid-track: keep what was recorded so far.
+            if recording, let route = stop() { RouteShelf.write(route); rescued = route }
         }
     }
 
@@ -506,6 +508,9 @@ struct TrackerView: View {
                     .presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $sharing) { ActivitySheet(items: mailFiles) }
+                .onReceive(recorder.$rescued) { route in
+                    if let route { recorder.rescued = nil; shelf.save(route); open(route); push() }
+                }
                 .onReceive(TrackInbox.shared.$url) { url in
                     if let url { TrackInbox.shared.url = nil; take(url) }
                 }
