@@ -16,7 +16,7 @@ jobs:
           mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
           curl -sS -L -m 60 https://mrdata.usgs.gov/mrds/ -o index.html -w "index %{http_code}\n" >> log.txt 2>&1 || true
           grep -oE 'href="[^"]*\.(zip|gz)"' index.html | sort -u >> log.txt || true
-          for f in mrds-rdbms-tab.zip mrds-rdbms.zip; do curl -sS -L -m 600 -o "$f" -w "$f %{http_code} %{size_download}\n" "https://mrdata.usgs.gov/mrds/$f" >> log.txt 2>&1 || true; done
+          for f in rdbms-tab-all.zip; do curl -sS -L -m 600 -o "$f" -w "$f %{http_code} %{size_download}\n" "https://mrdata.usgs.gov/mrds/$f" >> log.txt 2>&1 || true; done
           for f in *.zip; do unzip -l "$f" >> log.txt 2>&1 || true; mkdir -p x && unzip -o -q "$f" -d x 2>/dev/null || true; done
           ls -la x >> log.txt 2>&1 || true
           # keep only the small tables that could name a district
