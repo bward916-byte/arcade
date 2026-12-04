@@ -623,7 +623,7 @@ extension Game {
         if f < 0.55 {
             // the long back rising and rolling
             let u = f / 0.55
-            let rise = sin(u * PI) * 22 * k
+            let rise = sin(u * PI) * 30 * k
             c.save()
             c.translate(X + u * 30 * k, surf + 4 * k)
             c.pathFill(body) { p in

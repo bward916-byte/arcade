@@ -886,17 +886,18 @@ extension Game {
         var step = 0
         let cb = cardBox
         for (wx, id, icon, u) in list {
-            step = wx - lastX < 30 ? 1 - step : 0
+            step = wx - lastX < 34 ? 1 - step : 0
             lastX = wx
             if !vis(wx, 30) { continue }
             let on = id == active
             let r = (on ? 12.5 : 11) * k
-            let X = sx(wx), Y = sy(groundLand(wx)) - (84 + Double(step) * 36) * k + (on ? sin(T * 4) * 2 * k : 0)
-            // not under the card over the action button, nor under the button itself
+            let X = sx(wx)
+            var Y = sy(groundLand(wx)) - (84 + Double(step) * 40) * k + (on ? sin(T * 4) * 2 * k : 0)
+            // never under the card over the action button: step up above it instead
             let m = r * 1.2
             let inX: Bool = X + m > cb.0 && X - m < cb.0 + cb.2
             let inY: Bool = Y + m + 16 * k > cb.1 && Y - m < cb.1 + cb.3
-            if !on && cb.2 > 0 && inX && inY { continue }
+            if !on && cb.2 > 0 && inX && inY { Y = cb.1 - (32 + Double(step) * 40) * k }
             let bdx: Double = X - btnX, bdy: Double = Y - btnY
             let reach: Double = 50 + m
             if !on && bdx * bdx + bdy * bdy < reach * reach { continue }
@@ -1204,6 +1205,7 @@ extension Game {
         switch id {
         case "fish":
             if fishing && fishPhase == 1 && !strike { return ("STRIKE!", "Tap now for a bigger catch") }
+            if !fishing && fish >= fishCap { return ("Hold full", "Sell your catch at the market up in town") }
             return fishing ? ("Fishing", "Tap when the float dips to strike") : ("Fish", "Cast a line off the pier end")
         case "row": return (boat >= 2 ? "Sail to the reef" : "Row out", "Three deep catches, bigger fish")
         case "haul": return ("Haul crates", (done.contains("cart") ? "4" : "3") + " coins each, " + String(crates) + " left today")
@@ -1297,7 +1299,7 @@ extension Game {
             x += w2 + 6
         }
         fishChipX = x + 14
-        if fish > 0 || done.contains("fishcart") || !fishFlies.isEmpty { chip("fish", String(fish) + "/" + String(fishCap), fish >= fishCap ? Col(0xffb49a) : CREAM) }
+        if fish > 0 || done.contains("fishcart") || !fishFlies.isEmpty { chip("fish", String(fish) + "/" + String(fishCap), fish >= fishCap ? Col(0xffb49a) : (orderDone != day && fish >= orderN ? Col(0xffe08a) : CREAM)) }
         for f in fishFlies where f.2 > 0 {
             let u = smooth(f.2 / 0.7)
             let fx = lerp(f.0, fishChipX, u), fy = lerp(f.1, 20, u) - sin(u * PI) * 46
@@ -1762,6 +1764,20 @@ extension Game {
         if b == 2 { return "A sloop is 300 at the shipwright's shed" }
         if mates < shipCrew { return "Your " + shipName + " needs " + String(shipCrew) + " hands: the tavern" }
         if !done.contains("mill") || !done.contains("farm") { return "The east valley has room for a sawmill and a farm" }
+        // nothing pressing: point at the cheapest thing your purse can cover
+        var pick: Upg? = nil
+        for u in upgs where !done.contains(u.id) && req(u) && costOf(u) <= coins && abs(px - u.x) > 60 {
+            if pick == nil || costOf(u) < costOf(pick!) { pick = u }
+        }
+        if let u = pick {
+            let full = describe(u)
+            var nm = full
+            if let cut = full.range(of: ": ") { nm = String(full[full.startIndex..<cut.lowerBound]) }
+            if !nm.isEmpty {
+                adviceX = u.x
+                return "You can afford: " + nm
+            }
+        }
         return ""
     }
     func drawAdvice(_ c: Canvas) {

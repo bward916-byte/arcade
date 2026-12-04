@@ -522,6 +522,12 @@ final class Game {
     func cast(_ deep: Bool) {
         fishing = true; fishPhase = 0; fishT = 0; fishDeep = deep; strike = false
         fishWait = newWait(deep)
+        // the float goes in with a plop
+        let bx: Double = (rowPhase > 0 ? rowX : px) - 62
+        for _ in 0..<6 {
+            sparks.append(Spark(x: bx + rnd(-3, 3), y: 0, vx: rnd(-20, 20), vy: rnd(-70, -25), life: 0, max: rnd(0.3, 0.6), r: rnd(1, 1.8), c: Col(0xe6f6ff), grav: 240))
+        }
+        snd?.noise(0.12, 0.05, 1500, 2)
     }
 
     // ---------- time
@@ -676,6 +682,7 @@ final class Game {
             if fishPhase == 0 && fishT > fishWait {
                 fishPhase = 1; fishT = 0; fishFight = rnd(1.1, 1.4)
                 snd?.splash(); buzz?(false)
+                snd?.tone(1400, 0.07, 0, 0.06); snd?.tone(1800, 0.1, 0, 0.06, 0, 0.08)
             } else if fishPhase == 1 && fishT > fishFight {
                 fishPhase = 2; fishT = 0
                 var v = 1
@@ -697,8 +704,12 @@ final class Game {
                     setBanner("TREASURE MAP")
                     snd?.good()
                 } else {
+                    let before = fish
                     fish = min(fishCap, fish + fishV)
                     caught += fishV
+                    if orderDone != day && before < orderN && fish >= orderN && fish < fishCap {
+                        say("That fills today's order of " + String(orderN) + " fish. Sell at the market for " + String(orderBonus) + " coins extra.")
+                    }
                     capShow = 2.6
                     pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
                     for q in 0..<min(4, fishV) { fishFlies.append((sx(fxw - 30) + rnd(-8, 8), sy(-34) + rnd(-8, 8), -Double(q) * 0.09)) }
@@ -760,7 +771,7 @@ final class Game {
 
         // hauling a crate from the dock to the warehouse
         if haul == 1 {
-            if abs(px - 104) < 9 && abs(speed) < 6 { haul = 2; tx = 62 } else if abs(tx - 104) > 8 { haul = 0 }
+            if abs(px - 104) < 9 && abs(speed) < 6 { haul = 2; tx = 62; snd?.thud() } else if abs(tx - 104) > 8 { haul = 0 }
         } else if haul == 2 {
             if abs(px - 62) < 9 && abs(speed) < 6 {
                 crates -= 1
@@ -768,7 +779,10 @@ final class Game {
                 coins += g
                 pop(px, groundLand(px) - 40, "+" + String(g))
                 flyCoins(px, groundLand(px) - 36, g)
-                snd?.coin()
+                snd?.coin(); snd?.thud()
+                for _ in 0..<8 {
+                    sparks.append(Spark(x: px + rnd(-10, 10), y: groundLand(px) - 1, vx: rnd(-22, 22), vy: rnd(-22, -6), life: 0, max: rnd(0.4, 0.8), r: rnd(1.6, 3), c: Col(0xe8d6aa, 0.6), grav: 30))
+                }
                 haul = 0
                 if crates <= 0 { say("That is the lot for today.") }
             } else if abs(tx - 62) > 8 {
@@ -863,7 +877,7 @@ final class Game {
     func spotOK(_ id: String) -> Bool {
         switch id {
         case "dog": return !dog && fish > 0
-        case "fish": return rowPhase == 0 && (fish < fishCap || fishing)
+        case "fish": return rowPhase == 0
         case "row": return boat >= 1 && !fishing
         case "haul": return crates > 0 && haul == 0
         case "wright": return boat >= 3
@@ -1147,6 +1161,7 @@ final class Game {
         case "oldfig": px = 150; tx = 560; slowWalk = true; done.insert("boat1"); heroOn = false
         case "crew": all(2); px = 1004; tod = 0.4; fish = 6
         case "pier": px = -168
+        case "full": px = -222; fish = 5; face = -1
         case "pier2": px = -112; done.insert("boat1"); done.insert("boat2"); coins = 60
         case "fish": px = -222; fishing = true; fishPhase = 1; fishT = 0.4; fishFight = 99; strike = false; face = -1; coins = 6
         case "beach": px = 300; done.insert("boat1"); done.insert("cart"); coins = 55
