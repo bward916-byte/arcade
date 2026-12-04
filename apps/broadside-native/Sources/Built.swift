@@ -680,6 +680,10 @@ extension Game {
         c.circ(fx, fy, 2.2 * k, Col(0xd03a2a))
         c.circ(fx, fy - 1.2 * k, 1.3 * k, Col(0xf4f0e6))
         c.circ(fx - 0.7 * k, fy - 1.6 * k, 0.5 * k, Col(0xffffff, 0.8))
+        if bite && !strike {
+            let hop = abs(sin(T * 9)) * 5 * k
+            c.textS("!", fx, fy - 14 * k - hop, 22 * k, Col(0xffe08a), 0, FONTB)
+        }
         if bite {
             for i in 0..<3 {
                 let u = (fishT * 1.4 + Double(i) * 0.33).truncatingRemainder(dividingBy: 1)
@@ -874,12 +878,34 @@ extension Game {
         var list: [(Double, String, String, Upg?)] = []
         for sp in spots where spotOK(sp.id) { list.append((sp.x, sp.id, sp.id == "row" && boat >= 2 ? "skiff" : sp.id, nil)) }
         if mapX > 0 { list.append((mapX, "dig", "dig", nil)) }
+        if castawayHere { list.append((215, "castaway", "castaway", nil)) }
         for u in upgs where !done.contains(u.id) && req(u) { list.append((u.x, u.id, u.icon, u)) }
-        for (wx, id, icon, u) in list where vis(wx, 30) {
+        list.sort { $0.0 < $1.0 }
+        // neighbours that would overlap take turns sitting higher
+        var lastX = -1e9
+        var step = 0
+        let cb = cardBox
+        for (wx, id, icon, u) in list {
+            step = wx - lastX < 30 ? 1 - step : 0
+            lastX = wx
+            if !vis(wx, 30) { continue }
             let on = id == active
             let r = (on ? 12.5 : 11) * k
-            let X = sx(wx), Y = sy(groundLand(wx)) - 84 * k + (on ? sin(T * 4) * 2 * k : 0)
-            c.alpha(on ? 1 : 0.82)
+            let X = sx(wx), Y = sy(groundLand(wx)) - (84 + Double(step) * 36) * k + (on ? sin(T * 4) * 2 * k : 0)
+            // not under the card over the action button, nor under the button itself
+            let m = r * 1.2
+            let inX: Bool = X + m > cb.0 && X - m < cb.0 + cb.2
+            let inY: Bool = Y + m + 16 * k > cb.1 && Y - m < cb.1 + cb.3
+            if !on && cb.2 > 0 && inX && inY { continue }
+            let bdx: Double = X - btnX, bdy: Double = Y - btnY
+            let reach: Double = 50 + m
+            if !on && bdx * bdx + bdy * bdy < reach * reach { continue }
+            var can = true
+            if let uu = u { can = coins >= costOf(uu) - (paid[uu.id] ?? 0) }
+            if can && u != nil && !on {
+                c.glow(X, Y, r * 2.1, Col(0xffe08a, 0.3 + 0.16 * sin(T * 3 + wx * 0.1)), Col(0xffe08a, 0))
+            }
+            c.alpha(on ? 1 : (can ? 0.92 : 0.68))
             c.circ(X, Y + 1.5 * k, r + 1, Col(0x000000, 0.28))
             if let wd = wood {
                 c.drawImage(wd, X - r * 1.16, Y - r * 1.16, r * 2.32, r * 2.32)
@@ -917,6 +943,7 @@ extension Game {
 
     func drawRings(_ c: Canvas, _ L: Double) {
         rings = []
+        cardBox = (0, 0, 0, 0)
         if rowPhase > 0 && !(rowPhase == 2 && fishing) { return }
         // one circle at a time: whatever you are standing closest to
         var best: (Double, String, Bool, String)?
@@ -925,7 +952,7 @@ extension Game {
             let d = abs(px - sp.x)
             if d < bestD { bestD = d; best = (sp.x, sp.id, false, sp.id) }
         }
-        for u in upgradesHere() where rowPhase == 0 {
+        for u in upgradesHere() where rowPhase == 0 && !fightOn {
             let d = pour == u.id ? -1 : abs(px - u.x)
             if d < bestD { bestD = d; best = (u.x, u.id, true, u.icon) }
         }
@@ -1035,6 +1062,7 @@ extension Game {
         let ch: Double = line.isEmpty ? 26 : 44
         let cx = min(x + rr, W - 8 - safeR) - cw
         let cy = y - rr - 14 - ch
+        cardBox = (cx, cy, cw, ch)
         c.RR(cx, cy, cw, ch, 10, Col(0x050c14, 0.74))
         c.RRStroke(cx, cy, cw, ch, 10, 1, GOLD2.alpha(0.5))
         c.poly(Col(0x050c14, 0.74), [x - 7, cy + ch, x + 7, cy + ch, x, cy + ch + 7])
@@ -1268,7 +1296,18 @@ extension Game {
             c.text(txt, x + 27, 25, 14, col, -1, FONTB)
             x += w2 + 6
         }
-        if fish > 0 || done.contains("fishcart") { chip("fish", String(fish) + "/" + String(fishCap), fish >= fishCap ? Col(0xffb49a) : CREAM) }
+        fishChipX = x + 14
+        if fish > 0 || done.contains("fishcart") || !fishFlies.isEmpty { chip("fish", String(fish) + "/" + String(fishCap), fish >= fishCap ? Col(0xffb49a) : CREAM) }
+        for f in fishFlies where f.2 > 0 {
+            let u = smooth(f.2 / 0.7)
+            let fx = lerp(f.0, fishChipX, u), fy = lerp(f.1, 20, u) - sin(u * PI) * 46
+            c.save()
+            c.translate(fx, fy)
+            c.rotate(sin(T * 20 + f.0) * 0.4)
+            c.scale(1.5 - 0.7 * u, 1.5 - 0.7 * u)
+            drawIcon(c, "fish")
+            c.restore()
+        }
         if shells > 0 { chip("sack", String(shells)) }
         if mates > 0 { chip("mate", String(mates) + "/" + String(shipCrew)) }
 
@@ -1564,6 +1603,14 @@ extension Game {
             c.R(-0.9, -u * 0.95, 1.8, u * 1.3, Col(0xe8a090))
             c.poly(Col(0xe8a090), [-u * 0.6, -u * 0.8, u * 0.65, -u * 0.8, u * 0.5, u * 0.1, -u * 0.5, u * 0.1])
             c.circ(0, -u * 0.38, u * 0.2, dark)
+        case "castaway":
+            // a hand held up out of the waves
+            c.circ(0, -u * 0.5, u * 0.26, g)
+            c.seg(0, -u * 0.25, 0, u * 0.3, 2.4, g)
+            c.seg(0, -u * 0.1, u * 0.55, -u * 0.75, 1.8, g)
+            c.seg(0, -u * 0.1, -u * 0.5, u * 0.15, 1.8, g)
+            c.curve(-u * 0.9, u * 0.5, -u * 0.45, u * 0.2, 0, u * 0.5, 1.6, g)
+            c.curve(0, u * 0.5, u * 0.45, u * 0.8, u * 0.9, u * 0.5, 1.6, g)
         case "tavern":
             c.R(-u * 0.45, -u * 0.4, u * 0.75, u * 0.9, g)
             c.arcStroke(u * 0.4, 0, u * 0.25, -1.3, 1.3, 1.6, g)
@@ -1705,7 +1752,10 @@ extension Game {
         if !done.contains("rod") { return "A rod on the pier makes the fish bite faster" }
         if b == 0 { return "Save 40 coins for a rowboat at the shipwright's shed" }
         if !done.contains("hut") && !dmg.contains("hut") { return "Build the fisher's hut on the beach: coins every day" }
-        if defence() < threat() && raidIn <= 2 { return "Raiders outgun you: build the watchtower on the headland" }
+        if defence() < threat() && raidIn <= 2 {
+            if !done.contains("tower") { return "Raiders outgun you: build the watchtower on the headland" }
+            return "Raiders outgun you: stand on the pier when they land, and fight"
+        }
         if b == 1 { return "Row out for bigger fish. A skiff is 150 at the shed" }
         if !dmg.isEmpty { return "A building lies burnt: rebuild it for less than it cost" }
         if b == 2 && mates < 6 { return "Buy rounds at the tavern to sign on six hands" }

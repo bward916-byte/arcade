@@ -77,6 +77,7 @@ final class GameViewController: UIViewController {
     }
 
     func setPaused(_ p: Bool) {
+        if p && !paused { game.save() }
         paused = p
         last = 0
         if !p { sound.resume() }

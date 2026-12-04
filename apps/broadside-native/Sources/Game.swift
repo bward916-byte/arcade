@@ -47,7 +47,9 @@ final class Game {
     var dogPh = 0.0
 
     // what has been bought, built, burnt and saved up
-    var done: Set<String> = []
+    var done: Set<String> = [] { didSet { recount() } }
+    var boatN = 0
+    var matesN = 0
     var dmg: Set<String> = []
     var paid: [String: Int] = [:]
     var pile: [String: Int] = [:]
@@ -119,6 +121,11 @@ final class Game {
     var lastWon = false
     var castawayHere: Bool { return day % 6 == 3 && castawayMet != day && boat >= 2 && mates < min(10, shipCrew) && light > 0.35 }
     var adviceX: Double? = nil
+    // where the card over the action button sat last frame, so the floating circles keep clear of it
+    var cardBox: (Double, Double, Double, Double) = (0, 0, 0, 0)
+    // fish that fly up to the hold counter when landed: screen start and how far along
+    var fishFlies: [(Double, Double, Double)] = []
+    var fishChipX = 0.0
     // coins flying up to the purse: world spot and how far along
     var flies: [(Double, Double, Double)] = []
     var whaleX = 0.0
@@ -207,15 +214,15 @@ final class Game {
 
     var light: Double { return clampD(0.5 + 0.9 * sin((tod - 0.23) * 2 * PI), 0, 1) }
     var fishCap: Int { return done.contains("fishcart") ? 12 : 5 }
-    var boat: Int {
-        var n = 0
-        for i in 1...5 where done.contains("boat" + String(i)) { n = i }
-        return n
-    }
-    var mates: Int {
-        var n = 0
-        for i in 1...10 where done.contains("mate" + String(i)) { n = i }
-        return n
+    // counted once whenever something is bought or burnt, not every time they are asked for
+    var boat: Int { return boatN }
+    var mates: Int { return matesN }
+    func recount() {
+        var b = 0, m = 0
+        for i in 1...5 where done.contains("boat" + String(i)) { b = i }
+        for i in 1...10 where done.contains("mate" + String(i)) { m = i }
+        boatN = b
+        matesN = m
     }
     var stage: Int { return boat >= 3 ? 2 : (boat >= 2 ? 1 : 0) }
     var xmax: Double { return done.contains("dock2") ? XEND + 70 : XEND }
@@ -229,6 +236,7 @@ final class Game {
         buildUpgs()
         respawnItems()
         load()
+        recount()
     }
 
     func buildUpgs() {
@@ -359,6 +367,7 @@ final class Game {
         snd?.good()
         buzz?(true)
         burst(u.x, groundLand(u.x) - 30, 18, Col(0xffe082))
+        if bld[u.tier > 0 ? u.base : id] != nil || id.hasPrefix("boat") { zoomKick = max(zoomKick, 0.7) }
         if bld[u.tier > 0 ? u.base : id] != nil {
             born[Int(u.x)] = T
             for _ in 0..<26 {
@@ -482,6 +491,7 @@ final class Game {
             if let id = up.randomElement() {
                 dmg.insert(id); done.remove(id); paid[id] = 0; pile[id] = 0
                 burnt = " A building burns."
+                if px > xmax { px = xmax; tx = px; speed = 0 }
             }
             say("Raided — defence " + String(def) + " against " + String(str) + ". " + String(lost) + " coins stolen." + burnt + " Build defences before the next one: the HUD shows how many days.")
             logT = 11
@@ -555,6 +565,10 @@ final class Game {
             flies.removeAll { $0.2 > 0.75 }
         }
         if chestT > 0 { chestT -= dt }
+        if !fishFlies.isEmpty {
+            for i in fishFlies.indices { fishFlies[i].2 += dt }
+            fishFlies.removeAll { $0.2 > 0.7 }
+        }
         if markT > 1 && mode == .island && bannerT <= 0 { markT = 0; checkMarks() }
         if celebrate > 0 { celebrate = max(0, celebrate - dt * 1.2) }
         if coinBump > 0 { coinBump = max(0, coinBump - dt * 3) }
@@ -596,7 +610,7 @@ final class Game {
                     let sand = px < 600 || px > 3280
                     sparks.append(Spark(x: px - face * 3, y: groundLand(px) - 1, vx: -face * rnd(4, 14), vy: rnd(-12, -4), life: 0, max: rnd(0.4, 0.8), r: rnd(1.4, 2.6), c: sand ? Col(0xe8d6aa, 0.5) : Col(0x968464, 0.5), grav: 10))
                 }
-                if fishing { fishing = false; strikeRun = 0; say("Line in.") }
+                if fishing && fishPhase != 2 { fishing = false; strikeRun = 0; say("Line in.") }
             } else if fishing {
                 face = -1
             }
@@ -651,7 +665,7 @@ final class Game {
             raidT = 0; raidDone = false; raidHits = 0
             say(raidsSeen < 3 ? "RAID! Boats rowing in from the west, toward the pier. Follow the arrow and stand on the pier: you count for 2 defence." : "RAID! Boats coming for the pier.")
             snd?.bad()
-        } else if raidIn <= 0 && light < 0.42 && !raidWarned {
+        } else if raidIn <= 0 && light < 0.42 && tod > 0.5 && !raidWarned {
             raidWarned = true
             say(raidsSeen < 3 ? "Black sails at dusk. They land at the pier after dark. Defence comes from crew, powder, the lighthouse, watchtower, battery and wall." : "Black sails at dusk. They land at the pier after dark.")
         }
@@ -687,6 +701,7 @@ final class Game {
                     caught += fishV
                     capShow = 2.6
                     pop(fxw, (rowPhase > 0 ? 0 : -22) - 40, "+" + String(fishV))
+                    for q in 0..<min(4, fishV) { fishFlies.append((sx(fxw - 30) + rnd(-8, 8), sy(-34) + rnd(-8, 8), -Double(q) * 0.09)) }
                     if fishGold && light < 0.3 {
                         shellV += 12; shells += 1
                         say("A glowing squid, cold and blue in the dark! Worth 12 coins at the market.")
@@ -764,8 +779,10 @@ final class Game {
         // pouring coins into a circle: slow at first, then a stream
         if let id = pour, let u = upgs.first(where: { $0.id == id }) {
             pourT += dt
-            if done.contains(id) || !req(u) {
+            if done.contains(id) {
                 pour = nil
+            } else if !req(u) {
+                refund(id); pour = nil
             } else if abs(px - u.x) > 70 || coins <= 0 {
                 refund(id); pour = nil
             } else {
@@ -853,12 +870,13 @@ final class Game {
         default: return true
         }
     }
+    var fightOn: Bool { return raiding && !raidDone && raidT >= RAID_LAND && px < 20 && rowPhase == 0 }
     func prompts() -> [Spot] {
         if rowPhase > 0 { return rowPhase == 2 && fishing ? [Spot(id: "fish", x: px, near: 999)] : [] }
         var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
         if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
         if castawayHere && abs(px - 215) < 28 { list.append(Spot(id: "castaway", x: 215, near: 28)) }
-        if raiding && !raidDone && raidT >= RAID_LAND && px < 20 { return [Spot(id: "fight", x: px - 1, near: 999)] }
+        if fightOn { return [Spot(id: "fight", x: px, near: 999)] }
         return list
     }
 
@@ -1065,7 +1083,7 @@ final class Game {
     // ---------- keeping the game
     func save() {
         let d: [String: Any] = ["coins": coins, "fish": fish, "shells": shells, "shellV": shellV, "day": day, "tod": tod, "px": px,
-                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "castawayMet": castawayMet, "marks": Array(marks), "caught": caught, "raidsWon": raidsWon, "tales": tales, "hauled": hauled, "dog": dog,
+                                "crates": crates, "raidIn": raidIn, "raidsSeen": raidsSeen, "mapX": mapX, "digs": digs, "orderDone": orderDone, "castawayMet": castawayMet, "dogDug": dogDug, "marks": Array(marks), "caught": caught, "raidsWon": raidsWon, "tales": tales, "hauled": hauled, "dog": dog,
                                 "done": Array(done), "dmg": Array(dmg), "paid": paid, "pile": pile, "lvl": lvlOf, "goods": goods]
         UserDefaults.standard.set(d, forKey: "bs.island.v2")
     }
@@ -1084,6 +1102,7 @@ final class Game {
         digs = d["digs"] as? Int ?? 0
         orderDone = d["orderDone"] as? Int ?? -1
         castawayMet = d["castawayMet"] as? Int ?? -1
+        dogDug = d["dogDug"] as? Int ?? -1
         marks = Set(d["marks"] as? [String] ?? [])
         caught = d["caught"] as? Int ?? 0
         raidsWon = d["raidsWon"] as? Int ?? 0
@@ -1114,7 +1133,7 @@ final class Game {
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
         marks = Set(milestones.map { $0.0 })
         fishing = false; fishPhase = 0; rowPhase = 0; haul = 0; pour = nil; padId = nil; padDX = 0; actId = nil; raidDone = false; raidWarned = false
-        mapX = -1; chestT = 0; raidHits = 0; slashT = 0; showLog = false; diceT = 0; whaleT = 0; whaleLuck = false
+        mapX = -1; chestT = 0; castawayMet = -1; fishFlies = []; flies = []; raidHits = 0; slashT = 0; showLog = false; diceT = 0; whaleT = 0; whaleLuck = false
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")
         func all(_ level: Int) {
@@ -1128,7 +1147,8 @@ final class Game {
         case "oldfig": px = 150; tx = 560; slowWalk = true; done.insert("boat1"); heroOn = false
         case "crew": all(2); px = 1004; tod = 0.4; fish = 6
         case "pier": px = -168
-        case "fish": px = -222; fishing = true; fishPhase = 1; fishT = 0.4; face = -1; coins = 6
+        case "pier2": px = -112; done.insert("boat1"); done.insert("boat2"); coins = 60
+        case "fish": px = -222; fishing = true; fishPhase = 1; fishT = 0.4; fishFight = 99; strike = false; face = -1; coins = 6
         case "beach": px = 300; done.insert("boat1"); done.insert("cart"); coins = 55
         case "town": px = 1004; tod = 0.4; fish = 4; done.insert("boat1"); done.insert("boat2")
         case "fort": all(1); px = 2180; tod = 0.42
@@ -1141,7 +1161,7 @@ final class Game {
         case "night": all(2); px = 1210; tod = 0.9
         case "raid": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 13; raidDone = false
         case "raidfar": all(1); px = 700; tod = 0.86; raidIn = 0; pile = [:]; raidT = 4; raidDone = false
-        case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 12; whaleX = -310; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
+        case "whale": done.insert("boat1"); px = -196; rowPhase = 2; rowX = -380; rowN = 0; whaleT = 10.5; whaleX = -310; whaleLuck = true; fishing = true; fishDeep = true; fishPhase = 0; fishWait = 30
         case "castaway": done.insert("boat1"); done.insert("boat2"); day = 9; px = 236; tod = 0.42
         case "feast": all(2); px = 1250; tod = 0.9; day = 21; raidIn = 3
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
