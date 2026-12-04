@@ -12,6 +12,7 @@ jobs:
     steps:
       - name: Download
         run: |
+          set +e; shopt -s nullglob
           mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
           curl -sS -L -m 60 https://mrdata.usgs.gov/mrds/ -o index.html -w "index %{http_code}\n" >> log.txt 2>&1 || true
           grep -oE 'href="[^"]*\.(zip|gz)"' index.html | sort -u >> log.txt || true
@@ -22,8 +23,9 @@ jobs:
           mkdir keep; for t in x/*; do case "$(basename "$t" | tr A-Z a-z)" in *district*|*physiog*|*location*|*names*) cp "$t" keep/ ;; esac; done
           for t in keep/*; do echo "== $t" >> log.txt; head -3 "$t" >> log.txt; wc -l "$t" >> log.txt; done
           # only Arizona and California rows matter; trim big tables by the deposit ids in range later
+          grep -il "district" x/* >> log.txt; for t in x/*; do echo "## $t $(head -1 "$t" | cut -c1-300)" >> log.txt; done
           rm -rf x *.zip index.html
-          cd keep && for t in *; do gzip -9 "$t"; done; ls -la >> ../log.txt
+          cd keep; for t in *; do gzip -9 "$t"; done; ls -la >> ../log.txt; cat ../log.txt; true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
