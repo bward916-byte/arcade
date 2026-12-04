@@ -1,0 +1,33 @@
+name: Mines data
+
+# Pulls the public USGS mine and prospect records. The file lands on the trail-mines-data branch.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'probe/mines.py'
+      - '.github/workflows/mines.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the records
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 probe/mines.py "$RUNNER_TEMP/out/mines.geojson" > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
+          gzip -9 "$RUNNER_TEMP/out/mines.geojson" || true
+          tail -5 "$RUNNER_TEMP/out/log.txt"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q && git checkout -q -b trail-mines-data && git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "mines $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/trail-mines-data
