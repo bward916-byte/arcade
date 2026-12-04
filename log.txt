@@ -1,0 +1,186 @@
+index 200
+href="mrds-csv.zip"
+href="mrds-trim.zip"
+href="rdbms-tab-all.zip"
+href="rdbms-tab.zip"
+rdbms-tab-all.zip 200 123559542
+Archive:  rdbms-tab-all.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+  2855272  2019-03-06 17:12   Dups.txt
+ 20391293  2019-03-06 17:12   Land_status.txt
+ 14816709  2019-03-06 17:13   Ownership.txt
+  2107600  2019-03-06 17:13   Model.txt
+  7873123  2019-03-06 17:12   Districts.txt
+      114  2019-03-06 17:19   Accession.txt
+ 58190940  2019-03-06 17:12   Deposits.txt
+ 20026677  2019-03-06 17:18   Rocks.txt
+  4012396  2019-03-06 17:19   Structure.txt
+  2831404  2019-03-06 17:18   Resource_detail.txt
+   954645  2019-03-06 17:12   Groupings.txt
+ 23895443  2019-03-06 17:14   Plss_coordinates.txt
+  4095345  2019-03-06 17:12   Holdings.txt
+ 42727045  2019-03-06 17:14   Physiography.txt
+ 63910846  2019-03-06 17:10   Comments.txt
+ 13704807  2019-03-06 17:13   Orebody.txt
+  5005162  2019-03-06 17:14   Production.txt
+ 41434037  2019-03-06 17:08   MRDS.txt
+  4709574  2019-03-06 17:10   Analytical_data.txt
+122471915  2019-03-06 17:17   Reference.txt
+  1749279  2019-03-06 17:18   Resources.txt
+ 45747686  2019-03-06 17:12   Coords.txt
+  2720551  2019-03-06 17:13   Ore_control.txt
+  1819240  2019-03-06 17:19   Tectonic.txt
+ 15168580  2019-03-06 17:09   Ages.txt
+ 48097092  2019-03-06 17:18   Reporter.txt
+ 48489499  2019-03-06 17:13   Other_dbs.txt
+  1309127  2019-03-06 17:11   Conc_proc.txt
+  2039333  2019-03-06 17:09   Alteration.txt
+ 34725271  2019-03-06 17:12   Location.txt
+     3763  2019-03-06 17:19   About.txt
+ 41285210  2019-03-06 17:13   Names.txt
+ 65107793  2019-03-06 17:11   Commodity.txt
+  7191476  2019-03-06 17:19   Workings.txt
+ 22094392  2019-03-06 17:13   Materials.txt
+    81352  2019-03-06 17:12   Datadxny.txt
+  5069738  2019-03-06 17:14   Production_detail.txt
+   142041  2018-02-02 22:05   mrds.met
+ 10384735  2019-03-06 17:08   Place.txt
+    11996  2019-03-06 17:21   schema.ini
+---------                     -------
+809252501                     40 files
+total 790372
+drwxr-xr-x 2 runner runner      4096 Dec  4 07:12 .
+drwxr-xr-x 3 runner runner      4096 Dec  4 07:12 ..
+-rw-rw-r-- 1 runner runner      3763 Mar  6  2019 About.txt
+-rw-rw-r-- 1 runner runner       114 Mar  6  2019 Accession.txt
+-rw-rw-r-- 1 runner runner  15168580 Mar  6  2019 Ages.txt
+-rw-rw-r-- 1 runner runner   2039333 Mar  6  2019 Alteration.txt
+-rw-rw-r-- 1 runner runner   4709574 Mar  6  2019 Analytical_data.txt
+-rw-rw-r-- 1 runner runner  63910846 Mar  6  2019 Comments.txt
+-rw-rw-r-- 1 runner runner  65107793 Mar  6  2019 Commodity.txt
+-rw-rw-r-- 1 runner runner   1309127 Mar  6  2019 Conc_proc.txt
+-rw-rw-r-- 1 runner runner  45747686 Mar  6  2019 Coords.txt
+-rw-rw-r-- 1 runner runner     81352 Mar  6  2019 Datadxny.txt
+-rw-rw-r-- 1 runner runner  58190940 Mar  6  2019 Deposits.txt
+-rw-rw-r-- 1 runner runner   7873123 Mar  6  2019 Districts.txt
+-rw-rw-r-- 1 runner runner   2855272 Mar  6  2019 Dups.txt
+-rw-rw-r-- 1 runner runner    954645 Mar  6  2019 Groupings.txt
+-rw-rw-r-- 1 runner runner   4095345 Mar  6  2019 Holdings.txt
+-rw-rw-r-- 1 runner runner  20391293 Mar  6  2019 Land_status.txt
+-rw-rw-r-- 1 runner runner  34725271 Mar  6  2019 Location.txt
+-rw-rw-r-- 1 runner runner  41434037 Mar  6  2019 MRDS.txt
+-rw-rw-r-- 1 runner runner  22094392 Mar  6  2019 Materials.txt
+-rw-rw-r-- 1 runner runner   2107600 Mar  6  2019 Model.txt
+-rw-rw-r-- 1 runner runner  41285210 Mar  6  2019 Names.txt
+-rw-rw-r-- 1 runner runner   2720551 Mar  6  2019 Ore_control.txt
+-rw-rw-r-- 1 runner runner  13704807 Mar  6  2019 Orebody.txt
+-rw-rw-r-- 1 runner runner  48489499 Mar  6  2019 Other_dbs.txt
+-rw-rw-r-- 1 runner runner  14816709 Mar  6  2019 Ownership.txt
+-rw-rw-r-- 1 runner runner  42727045 Mar  6  2019 Physiography.txt
+-rw-rw-r-- 1 runner runner  10384735 Mar  6  2019 Place.txt
+-rw-rw-r-- 1 runner runner  23895443 Mar  6  2019 Plss_coordinates.txt
+-rw-rw-r-- 1 runner runner   5005162 Mar  6  2019 Production.txt
+-rw-rw-r-- 1 runner runner   5069738 Mar  6  2019 Production_detail.txt
+-rw-rw-r-- 1 runner runner 122471915 Mar  6  2019 Reference.txt
+-rw-rw-r-- 1 runner runner  48097092 Mar  6  2019 Reporter.txt
+-rw-rw-r-- 1 runner runner   2831404 Mar  6  2019 Resource_detail.txt
+-rw-rw-r-- 1 runner runner   1749279 Mar  6  2019 Resources.txt
+-rw-rw-r-- 1 runner runner  20026677 Mar  6  2019 Rocks.txt
+-rw-rw-r-- 1 runner runner   4012396 Mar  6  2019 Structure.txt
+-rw-rw-r-- 1 runner runner   1819240 Mar  6  2019 Tectonic.txt
+-rw-rw-r-- 1 runner runner   7191476 Mar  6  2019 Workings.txt
+-rw-r--r-- 1 runner runner    142041 Feb  2  2018 mrds.met
+-rw-rw-r-- 1 runner runner     11996 Mar  6  2019 schema.ini
+== keep/Districts.txt
+i	dep_id	line	district	inserted_by	insert_date	updated_by	update_date
+1	"10181911"	1	"Sudbury"	"MAS migration"	"29-OCT-02"	"USGS"	"03-OCT-02"
+2	"10182845"	1	"Dominican Republic"	"MAS migration"	"29-OCT-02"	"USGS"	"03-OCT-02"
+75958 keep/Districts.txt
+== keep/Location.txt
+i	dep_id	line	region	country	state_prov	county	lu_code	inserted_by	insert_date	updated_by	update_date
+1	"10061340"	1	"CR"	"Cuba"	"Granma"	""	11053	"MRDS migration"	"29-OCT-02"	"USGS"	"03-OCT-02"
+2	"10060624"	1	"SA"	"Brazil"	"Roraima*"	""	12646	"MRDS migration"	"29-OCT-02"	"USGS"	"03-OCT-02"
+308149 keep/Location.txt
+== keep/Names.txt
+i	dep_id	line	name	status	inserted_by	insert_date	updated_by	update_date
+1	"10021666"	2	"Rewat Rawat Hills"	"Previous"	"MRDS migration"	"29-OCT-02"	"USGS"	"29-OCT-02"
+2	"10021666"	3	"Rajasthan Tungsten"	"Previous"	"MRDS migration"	"29-OCT-02"	"USGS"	"29-OCT-02"
+430802 keep/Names.txt
+== keep/Physiography.txt
+i	dep_id	line	p_code	phys_div	phys_prov	phys_sect	phys_det	pd_code	pp_code	ps_code	inserted_by	insert_date	updated_by	update_date
+1	"10000274"	1	10436	"Intermontane Plateaus"	"Basin And Range Province"	"Sonoran Desert"	"x"	"020"	"193"	"1133"	"MRDS migration"	"29-OCT-2002 00:00:00"	"USGS"	"03-OCT-2002 00:00:00"
+2	"10003927"	1	10375	"Interior Highlands"	"Ozark Plateaus"	"Springfield-Salem Plateaus"	"Ozark Plateau"	"016"	"167"	"1079"	"MRDS migration"	"29-OCT-2002 00:00:00"	"USGS"	"03-OCT-2002 00:00:00"
+241399 keep/Physiography.txt
+x/Alteration.txt
+x/Analytical_data.txt
+x/Comments.txt
+x/Conc_proc.txt
+x/Coords.txt
+x/Datadxny.txt
+x/Deposits.txt
+x/Districts.txt
+x/Land_status.txt
+x/Location.txt
+x/MRDS.txt
+x/Names.txt
+x/Ore_control.txt
+x/Orebody.txt
+x/Ownership.txt
+x/Production.txt
+x/Reference.txt
+x/Reporter.txt
+x/Resources.txt
+x/Rocks.txt
+x/Structure.txt
+x/Tectonic.txt
+x/Workings.txt
+x/mrds.met
+x/schema.ini
+## x/About.txt i	table	field	description
+## x/Accession.txt i	xmin	ymin	xmax	ymax	onlink	when
+## x/Ages.txt i	dep_id	rock_line	age_line	age_tp	chron_age	plus_minus	method	media	age_young_ba	age_young_cd	age_young	age_old_ba	age_old_cd	age_old	inserted_by	insert_date	updated_by	update_date
+## x/Alteration.txt i	dep_id	line	alt_type	alterat	alterat_text	inserted_by	insert_date	updated_by	update_date
+## x/Analytical_data.txt i	dep_id	line	anl_data	inserted_by	insert_date	updated_by	update_date
+## x/Comments.txt i	dep_id	line	ctg	cmt_txt	inserted_by	insert_date	updated_by	update_date
+## x/Commodity.txt i	dep_id	line	commod	code	commod_tp	commod_group	import	inserted_by	insert_date	updated_by	update_date
+## x/Conc_proc.txt i	dep_id	line	conc_proc	conc_proc_text	inserted_by	insert_date	updated_by	update_date
+## x/Coords.txt i	dep_id	line	lat_dec	lon_dec	datum	wgs84_lat	wgs84_lon	pnt_ref	loc_prec	rel_pos	elev	elev_u	inserted_by	insert_date	updated_by	update_date
+## x/Datadxny.txt i	id	tblorder	tblname	number	label	category	short_desc	description	link	origin	sqltype	dbftype	width	prec	units
+## x/Deposits.txt i	dep_id	rec_tp	dev_st	dep_tp	plant_tp	plant_ident	oper_tp	min_meth	mill_meth	yfp_ba	yr_fst_prd	ylp_ba	yr_lst_prd	disc_meth	dy_ba	disc_yr	prod_yrs	discr	mas_id	mrds_id	sig	prod_size	site_commod_type	deposit_size	min_area_name	inserted_by	insert_date	updated_by	update_date
+## x/Districts.txt i	dep_id	line	district	inserted_by	insert_date	updated_by	update_date
+## x/Dups.txt i	dep_id	dep_id_dup	rel_type	notes
+## x/Groupings.txt i	dep_id	rec	group_name	inserted_by	insert_date	updated_by	update_date
+## x/Holdings.txt i	dep_id	line	holding_tp	inserted_by	insert_date	updated_by	update_date
+## x/Land_status.txt i	dep_id	line	land_st	admin_area	inserted_by	insert_date	updated_by	update_date
+## x/Location.txt i	dep_id	line	region	country	state_prov	county	lu_code	inserted_by	insert_date	updated_by	update_date
+## x/MRDS.txt i	dep_id	name	dev_stat	url	code_list	longitude	latitude
+## x/Materials.txt i	dep_id	rec	ore_gangue	material	inserted_by	insert_date	updated_by	update_date
+## x/Model.txt i	dep_id	rec	model_name	mod_cd	usgs_num	bc_num	mk3_num	inserted_by	insert_date	updated_by	update_date
+## x/Names.txt i	dep_id	line	name	status	inserted_by	insert_date	updated_by	update_date
+## x/Ore_control.txt i	dep_id	line	ore_ctrl	ore_ctrl_text	inserted_by	insert_date	updated_by	update_date
+## x/Orebody.txt i	dep_id	line	orebody_name	form	area	area_u	len	len_u	wid	wid_u	depth_top	depth_top_u	depth_bot	depth_bot_u	thick	thick_u	strike	dip	plunge	plunge_dir	mas_matrix	inserted_by	insert_date	updated_by	update_date
+## x/Other_dbs.txt i	dep_id	line	code	db_name	agency	rec_id	note	inserted_by	insert_date	updated_by	update_date
+## x/Ownership.txt i	dep_id	rec	owner_name	owner_tp	pct	home_off_loc	info_yr	beg_yr	end_yr	company_id	inserted_by	insert_date	updated_by	update_date
+## x/Physiography.txt i	dep_id	line	p_code	phys_div	phys_prov	phys_sect	phys_det	pd_code	pp_code	ps_code	inserted_by	insert_date	updated_by	update_date
+## x/Place.txt dep_id	fips	quad	huc
+## x/Plss_coordinates.txt i	dep_id	line	lu_code	state	state_cd	meridian	township	range	section	sect_fract	inserted_by	insert_date	updated_by	update_date
+## x/Production.txt i	dep_id	yr_ba	yr	rec	cum_per	entry_tp	mined	units	item	acc	best_rec	work_cmt	inserted_by	insert_date	updated_by	update_date
+## x/Production_detail.txt i	dep_id	yr	rec	line	code	commod	commod_group	import	item	pct	amt	units	grd	grd_units	inserted_by	insert_date	updated_by	update_date
+## x/Reference.txt i	dep_id	line	ctg	refs	inserted_by	insert_date	updated_by	update_date	pages	ref_url
+## x/Reporter.txt i	dep_id	line	reporter	rpr_tp	rpt_date	affil	rpr_comment	inserted_by	insert_date	updated_by	update_date
+## x/Resource_detail.txt i	dep_id	yr	line	rec	code	commod	commod_group	import	item	grd	grd_units	inserted_by	insert_date	updated_by	update_date
+## x/Resources.txt i	dep_id	yr	line	res_nm	res_tp	proved	probable	reserves	meas	indic	demo	infer	tot_resources	tot_endowment	units	best_rec	remrk	inserted_by	insert_date	updated_by	update_date
+## x/Rocks.txt i	dep_id	rock_line	rock_cls	rocku	first_ord_nm	second_ord_nm	third_ord_nm	fourth_ord_nm	low_name	rock_desc	rock_text	inserted_by	insert_date	updated_by	update_date
+## x/Structure.txt i	dep_id	line	struct_type	struct	struct_text	inserted_by	insert_date	updated_by	update_date
+## x/Tectonic.txt i	dep_id	line	tect_set	tect_set_text	inserted_by	insert_date	updated_by	update_date
+## x/Workings.txt i	dep_id	line	wrk_tp	wrk_name	area	area_u	len	len_u	wid	wid_u	height	height_u	ovr_len	ovr_len_u	ovr_wid	ovr_wid_u	depth	depth_u	add_info	inserted_by	insert_date	updated_by	update_date
+## x/mrds.met Metadata:
+## x/schema.ini [Ages.txt]
+total 12600
+drwxr-xr-x 2 runner runner    4096 Dec  4 07:12 .
+drwxr-xr-x 3 runner runner    4096 Dec  4 07:12 ..
+-rw-r--r-- 1 runner runner 1225026 Dec  4 07:12 Districts.txt.gz
+-rw-r--r-- 1 runner runner 3685682 Dec  4 07:12 Location.txt.gz
+-rw-r--r-- 1 runner runner 6215981 Dec  4 07:12 Names.txt.gz
+-rw-r--r-- 1 runner runner 1760457 Dec  4 07:12 Physiography.txt.gz
