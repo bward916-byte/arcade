@@ -126,7 +126,7 @@ final class GameViewController: UIViewController {
     func background() { if screen == .play && !paused { setPaused(true) } }
     func foreground() { sound.resume() }
 
-    private func themeIndex(_ t: String) -> Int { return ["meadow": 0, "ice": 1, "toxic": 2, "desert": 0, "factory": 2, "lava": 2, "storm": 1, "space": 1, "void": 2][t] ?? 0 }
+    private func themeIndex(_ t: String) -> Int { return ["meadow": 0, "forest": 1, "desert": 0, "coast": 0, "ice": 1, "lava": 2][t] ?? 0 }
 
     private func load(_ i: Int) {
         let C = Course(levels[i])
@@ -142,7 +142,7 @@ final class GameViewController: UIViewController {
 
     private func showTitle() {
         screen = .title; paused = false
-        let demo = levels.firstIndex { $0.name == "The Gauntlet" } ?? 0
+        let demo = levels.firstIndex { $0.name == "Cascade Falls" } ?? 0
         load(demo)
         game?.time = 1e9; game?.started = true
         hud.hidePause(); hud.hidePanel()
@@ -226,7 +226,7 @@ final class GameViewController: UIViewController {
                     hud.showPanel("YOU MADE IT DOWN!", ["All \(levels.count) worlds cleared", "Final score \(score)", "Falls this level \(g.deaths)"], rgb(255, 216, 74))
                 } else {
                     screen = .clear
-                    let used = g.el, bk = "md.best.\(li)"
+                    let used = g.el, bk = "md.best2.\(li)"
                     let best = UserDefaults.standard.object(forKey: bk) as? Float
                     let fresh = best == nil || used < best!
                     if fresh { UserDefaults.standard.set(used, forKey: bk) }

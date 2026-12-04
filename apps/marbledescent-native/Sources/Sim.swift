@@ -200,7 +200,7 @@ final class Game {
         let q = ground(b.x, b.z, b.y, b.hint)
         guard q.i >= 0 else { return }
         let c = C.S[q.i]
-        if c.tube >= 0 && b.y > q.yc - 1.5 {
+        if c.tube >= 0 && b.y > q.yc - 1.5 && abs(q.u) < 0.75 && q.s < C.zones[c.tube].s0 + 1.5 {
             let zn = C.zones[c.tube]; b.tube = zn; b.ts = max(zn.s0, q.s); b.tsp = max(4, sqrt(b.vx * b.vx + b.vz * b.vz)); b.on = false
             events.append("tube"); return
         }

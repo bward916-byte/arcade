@@ -176,8 +176,8 @@ final class World {
         }
         mesh.grid(rows, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
         let kind: String = key == "ice" ? "snow" : key == "desert" ? "sand" : key == "factory" ? "metal" : key == "lava" ? "basalt" : key == "space" ? "tech" : key == "void" ? "crystal" : key == "storm" ? "slate" : key == "toxic" ? "stone" : "grass"
-        let fm = pbr(Tex.surface(key + "-floor", th.floor, th.floor2, kind), rough: 0.9)
-        fm.diffuse.contentsTransform = SCNMatrix4MakeScale(1, 1, 1)
+        _ = kind
+        let fm = Tex.ground(th.texFloor, tint: th.floor, rough: key == "ice" ? 0.6 : 0.95, tiles: 2)
         if let n = mesh.node(fm) { scene.rootNode.addChildNode(n) }
         lmesh.grid(lrows, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
         let lm = pbr(th.liquid, rough: th.liquidGlow > 0 ? 0.35 : 0.06)
@@ -221,7 +221,7 @@ final class World {
     private func material(_ k: String) -> SCNMaterial {
         let topKind: String = key == "ice" ? "snow" : key == "desert" ? "sand" : key == "factory" ? "metal" : key == "lava" ? "basalt" : key == "space" ? "tech" : key == "void" ? "crystal" : key == "storm" ? "slate" : key == "toxic" ? "stone" : "grass"
         switch k {
-        case "ice": let m = pbr(Tex.surface("ice2", rgb(150, 196, 236), rgb(200, 228, 250), "snow"), rough: 0.08); m.metalness.contents = 0.05; return m
+        case "ice": return Tex.ground("ice", tint: rgb(170, 210, 232), rough: 0.12, tiles: 0.5, relief: 0.5)
         case "conv", "side":
             let m = pbr(Tex.stripes(rgb(36, 38, 46), rgb(255, 190, 60), chevron: false), rough: 0.55)
             scrollMats.append((m, 0, k == "conv" ? -0.6 : 0.6)); return m
@@ -229,12 +229,12 @@ final class World {
             let m = pbr(Tex.stripes(rgb(60, 40, 10), rgb(255, 214, 60), chevron: true), rough: 0.4)
             m.emission.contents = Tex.stripes(UIColor.black, rgb(255, 170, 30), chevron: true); m.emission.intensity = 1.2
             scrollMats.append((m, 0, 1.2)); return m
-        case "pipe": return pbr(Tex.surface("pipe", rgb(150, 176, 210), rgb(190, 210, 236), "tech"), rough: 0.35, metal: 0.45)
-        case "riverbed", "stream": return pbr(Tex.surface("bed", rgb(96, 110, 120), rgb(130, 140, 140), "stone"), rough: 0.7)
+        case "pipe": return Tex.ground("planks", tint: rgb(150, 110, 70), rough: 0.75, tiles: 0.5)
+        case "riverbed", "stream": return Tex.ground("bed", tint: rgb(110, 118, 116), rough: 0.6, tiles: 0.5)
         case "crumble": return pbr(Tex.surface("crumble", rgb(196, 160, 120), rgb(160, 120, 90), "stone"), rough: 0.9)
         case "acidbed": return pbr(Tex.surface("acb", rgb(60, 50, 60), rgb(90, 70, 90), "stone"), rough: 0.6)
         case "goal": let m = pbr(Tex.stripes(rgb(255, 214, 70), rgb(255, 245, 190), chevron: false), rough: 0.3, metal: 0.3); m.emission.contents = rgb(255, 190, 40); m.emission.intensity = 0.4; goalMat = m; return m
-        default: return pbr(Tex.surface(key, th.top, th.top2, topKind), rough: key == "space" || key == "factory" ? 0.45 : 0.85, metal: key == "factory" ? 0.3 : 0)
+        default: _ = topKind; return Tex.ground(th.texTop, tint: th.top, rough: 0.9, tiles: 0.5)
         }
     }
 
@@ -285,7 +285,7 @@ final class World {
     private var cliffMat: SCNMaterial? = nil
     private func buildCliffs(_ a: Int, _ b: Int) {
         if cliffMat == nil {
-            let m = pbr(Tex.rock(key, th.cliff, th.cliff2), rough: 0.95)
+            let m = Tex.ground(th.texCliff, tint: th.cliff, rough: 0.95, tiles: 0.7, relief: 1.4)
             cliffMat = m
             let holder = SCNNode(); holder.name = "cliffs"; scene.rootNode.addChildNode(holder)
         }
@@ -643,7 +643,7 @@ final class World {
     private func propNode(_ k: Int) -> SCNNode {
         let n = SCNNode(), v = rnf(k, 7)
         func add(_ g: SCNGeometry, _ m: SCNMaterial, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1)) { let c = SCNNode(geometry: g); c.geometry?.firstMaterial = m; c.position = p; c.scale = s; n.addChildNode(c) }
-        let rockM = pbr(Tex.rock(key, th.cliff, th.cliff2), rough: 0.95)
+        let rockM = Tex.ground(th.texCliff, tint: th.cliff, rough: 0.95, tiles: 1, relief: 1.4)
         if v < 0.25 {
             let r = 0.5 + rnf(k, 3) * 1.1, g = SCNSphere(radius: CGFloat(r)); g.segmentCount = 7
             add(g, rockM, SCNVector3(0, r * 0.35, 0), SCNVector3(1.3, 0.75, 1.0))
@@ -714,6 +714,8 @@ final class World {
         var blades = 6, bw: Float = 0.035, glow = false, flowers = false, density: Float = 0.6
         switch key {
         case "meadow": flowers = true
+        case "forest": base = c4(26, 60, 22); tip = c4(96, 140, 60); hMax = 0.5
+        case "coast": base = c4(120, 124, 60); tip = c4(206, 200, 120); hMin = 0.28; hMax = 0.55; density = 0.3
         case "desert": base = c4(140, 108, 60); tip = c4(232, 206, 140); hMax = 0.38
         case "ice": base = c4(170, 200, 230); tip = c4(250, 252, 255); hMin = 0.1; hMax = 0.24
         case "storm": base = c4(40, 62, 46); tip = c4(110, 140, 110)
@@ -852,21 +854,17 @@ final class World {
         camera.fieldOfView = 50
         camera.zNear = 0.2; camera.zFar = 800
         camera.wantsHDR = true
-        camera.bloomIntensity = th.liquidGlow > 0.5 ? 1.0 : 0.55
-        camera.bloomThreshold = key == "ice" || key == "meadow" || key == "desert" ? 1.15 : 0.9
+        camera.bloomIntensity = th.liquidGlow > 0.5 ? 0.9 : 0.35
+        camera.bloomThreshold = key == "lava" ? 0.95 : 1.25
         camera.bloomBlurRadius = 14
-        camera.vignettingIntensity = 0.55
+        camera.vignettingIntensity = 0.25
         camera.vignettingPower = 0.7
-        camera.saturation = 1.04
+        camera.saturation = 1.0
         camera.contrast = 0.06
         camera.wantsExposureAdaptation = false
         if ProcessInfo.processInfo.physicalMemory > 3_500_000_000 {
             camera.screenSpaceAmbientOcclusionIntensity = 0.8
             camera.screenSpaceAmbientOcclusionRadius = 0.6
-            camera.wantsDepthOfField = true
-            camera.focusDistance = 15
-            camera.fStop = 0.35
-            camera.focalBlurSampleCount = 12
         }
         cam.camera = camera
         scene.rootNode.addChildNode(cam)
@@ -880,7 +878,7 @@ final class World {
         case "ice": w.birthRate = 140; w.particleLifeSpan = 4; w.particleSize = 0.07; w.particleColor = UIColor(white: 1, alpha: 0.9); w.particleVelocity = 1.5; w.emittingDirection = SCNVector3(0.2, -1, 0); w.spreadingAngle = 25
         case "lava": w.birthRate = 70; w.particleLifeSpan = 3; w.particleSize = 0.08; w.particleColor = rgb(255, 150, 60); w.particleVelocity = 1.4; w.emittingDirection = SCNVector3(0, 1, 0); w.spreadingAngle = 40; w.blendMode = .additive
         case "toxic": w.birthRate = 50; w.particleLifeSpan = 4; w.particleSize = 0.09; w.particleColor = rgb(150, 255, 100, 0.7); w.particleVelocity = 0.6; w.emittingDirection = SCNVector3(0, 1, 0); w.spreadingAngle = 60; w.blendMode = .additive
-        case "meadow": w.birthRate = 25; w.particleLifeSpan = 5; w.particleSize = 0.05; w.particleColor = rgb(255, 250, 220, 0.8); w.particleVelocity = 0.4; w.spreadingAngle = 90; w.blendMode = .additive
+        case "meadow", "forest": w.birthRate = 25; w.particleLifeSpan = 5; w.particleSize = 0.05; w.particleColor = rgb(255, 250, 220, 0.8); w.particleVelocity = 0.4; w.spreadingAngle = 90; w.blendMode = .additive
         case "void", "space": w.birthRate = 40; w.particleLifeSpan = 4; w.particleSize = 0.06; w.particleColor = key == "void" ? rgb(255, 150, 240) : rgb(150, 220, 255); w.particleVelocity = 0.4; w.spreadingAngle = 90; w.blendMode = .additive
         default: use = false
         }
@@ -911,7 +909,9 @@ final class World {
         var dc = rgb(150, 210, 100, 0.85), ds: CGFloat = 0.08, add = false, soft = false
         switch key {
         case "ice": dc = UIColor(white: 1, alpha: 0.9); ds = 0.1
-        case "desert": dc = rgb(222, 190, 130, 0.8); ds = 0.16; soft = true
+        case "desert", "coast": dc = rgb(222, 190, 130, 0.8); ds = 0.16; soft = true
+        case "forest": dc = rgb(120, 92, 60, 0.8); ds = 0.12; soft = true
+        case "meadow": dc = rgb(150, 118, 80, 0.8); ds = 0.12; soft = true
         case "lava": dc = rgb(255, 140, 50); ds = 0.07; add = true
         case "toxic": dc = rgb(140, 255, 90, 0.8); ds = 0.07; add = true
         case "factory": dc = rgb(255, 200, 90); ds = 0.05; add = true
@@ -985,7 +985,7 @@ final class World {
     /// Drops the costliest effects when the phone cannot hold its frame rate. 0 full, 1 no blur or contact shading, 2 lighter shadows too.
     func setQuality(_ q: Int) {
         guard let c = cam.camera else { return }
-        if q >= 1 { c.wantsDepthOfField = false; c.screenSpaceAmbientOcclusionIntensity = 0 }
+        if q >= 1 { c.screenSpaceAmbientOcclusionIntensity = 0 }
         if q >= 2, let l = sun.light { l.shadowMapSize = CGSize(width: 1024, height: 1024); l.shadowSampleCount = 4 }
     }
 
@@ -1054,7 +1054,6 @@ final class World {
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
         let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)
         cam.position = V(pos)
-        cam.camera?.focusDistance = CGFloat(dist * 1.03)
         cam.look(at: V(camT + SIMD3<Float>(sin(want), 0, cos(want)) * 1.5), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         sun.simdPosition = camT - sun.simdWorldFront * 60
         effects(g, dt)

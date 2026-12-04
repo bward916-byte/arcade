@@ -90,7 +90,7 @@ final class Hud: SKScene {
         titleL.addChild(shadowed(a, 5)); titleL.addChild(shadowed(b, 5))
         let line = SKShapeNode(rect: CGRect(x: W / 2 - 120 * U, y: ly - 62 * U, width: 240 * U, height: 2 * U)); line.fillColor = UIColor(white: 1, alpha: 0.5); line.strokeColor = .clear
         titleL.addChild(line)
-        let sub = label("Thirteen worlds. One squishy blob. Don\u{2019}t fall.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
+        let sub = label("Six worlds. One squishy blob. Don\u{2019}t fall.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
         sub.position = CGPoint(x: W / 2, y: ly - 84 * U); titleL.addChild(shadowed(sub, 2))
         let by = safeBottom + 250 * U
         button("t.play", CGRect(x: W / 2 - 115 * U, y: by, width: 230 * U, height: 74 * U), "\u{25B6}  PLAY", rgb(52, 118, 255), size: 30 * U, into: titleL)

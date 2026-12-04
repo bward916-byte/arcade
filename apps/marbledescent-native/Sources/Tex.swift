@@ -16,6 +16,7 @@ struct Theme {
     let clouds: Bool
     let rain: Bool
     let lightI: CGFloat
+    let texTop: String, texFloor: String, texCliff: String
 }
 
 func rgb(_ r: Int, _ g: Int, _ b: Int, _ a: CGFloat = 1) -> UIColor {
@@ -23,46 +24,63 @@ func rgb(_ r: Int, _ g: Int, _ b: Int, _ a: CGFloat = 1) -> UIColor {
 }
 
 let THEMES: [String: Theme] = [
-    "meadow": Theme(top: rgb(104, 182, 72), top2: rgb(146, 206, 90), cliff: rgb(150, 112, 76), cliff2: rgb(98, 70, 48),
-                    floor: rgb(84, 150, 62), floor2: rgb(120, 176, 80), skyTop: rgb(70, 132, 214), skyHor: rgb(255, 228, 186), skyLow: rgb(238, 226, 206),
-                    fog: rgb(214, 228, 240), sun: rgb(255, 238, 205), sunI: 1450, liquid: rgb(52, 140, 210), liquidGlow: 0, liquidUp: -0.6,
-                    water: rgb(64, 160, 225), props: "trees", stars: false, clouds: true, rain: false, lightI: 1.05),
-    "ice": Theme(top: rgb(196, 216, 236), top2: rgb(170, 198, 228), cliff: rgb(110, 132, 166), cliff2: rgb(60, 78, 110),
-                 floor: rgb(206, 222, 240), floor2: rgb(176, 200, 228), skyTop: rgb(70, 124, 200), skyHor: rgb(196, 220, 244), skyLow: rgb(180, 204, 230),
-                 fog: rgb(176, 198, 226), sun: rgb(240, 246, 255), sunI: 950, liquid: rgb(120, 190, 236), liquidGlow: 0, liquidUp: -0.4,
-                 water: rgb(110, 196, 240), props: "pines", stars: false, clouds: true, rain: false, lightI: 0.85),
-    "toxic": Theme(top: rgb(122, 96, 160), top2: rgb(150, 120, 186), cliff: rgb(78, 62, 96), cliff2: rgb(40, 30, 52),
-                   floor: rgb(56, 70, 40), floor2: rgb(80, 96, 50), skyTop: rgb(26, 40, 20), skyHor: rgb(120, 170, 70), skyLow: rgb(60, 90, 40),
-                   fog: rgb(70, 100, 50), sun: rgb(200, 255, 170), sunI: 1000, liquid: rgb(110, 255, 70), liquidGlow: 0.9, liquidUp: 0.6,
-                   water: rgb(110, 255, 80), props: "mushrooms", stars: false, clouds: false, rain: false, lightI: 0.9),
-    "desert": Theme(top: rgb(222, 180, 112), top2: rgb(236, 200, 140), cliff: rgb(190, 120, 70), cliff2: rgb(140, 80, 44),
-                    floor: rgb(226, 186, 120), floor2: rgb(240, 206, 150), skyTop: rgb(80, 140, 210), skyHor: rgb(255, 220, 160), skyLow: rgb(240, 210, 160),
-                    fog: rgb(240, 220, 186), sun: rgb(255, 236, 200), sunI: 1600, liquid: rgb(60, 150, 200), liquidGlow: 0, liquidUp: -3,
-                    water: rgb(70, 170, 220), props: "cacti", stars: false, clouds: false, rain: false, lightI: 1.3),
-    "factory": Theme(top: rgb(120, 136, 128), top2: rgb(150, 166, 156), cliff: rgb(64, 74, 70), cliff2: rgb(30, 36, 34),
-                     floor: rgb(46, 54, 52), floor2: rgb(70, 82, 76), skyTop: rgb(14, 28, 24), skyHor: rgb(70, 110, 90), skyLow: rgb(30, 46, 40),
-                     fog: rgb(40, 60, 52), sun: rgb(210, 255, 230), sunI: 1100, liquid: rgb(60, 230, 200), liquidGlow: 0.6, liquidUp: -0.2,
-                     water: rgb(70, 220, 210), props: "pipes", stars: false, clouds: false, rain: false, lightI: 1.0),
-    "lava": Theme(top: rgb(92, 74, 66), top2: rgb(120, 96, 84), cliff: rgb(56, 40, 36), cliff2: rgb(24, 16, 14),
-                  floor: rgb(40, 26, 22), floor2: rgb(70, 40, 30), skyTop: rgb(30, 6, 2), skyHor: rgb(190, 70, 20), skyLow: rgb(120, 30, 8),
-                  fog: rgb(110, 36, 12), sun: rgb(255, 190, 140), sunI: 1100, liquid: rgb(255, 96, 20), liquidGlow: 1.6, liquidUp: 0.9,
-                  water: rgb(255, 120, 30), props: "obsidian", stars: false, clouds: false, rain: false, lightI: 0.9),
-    "storm": Theme(top: rgb(108, 114, 158), top2: rgb(134, 140, 180), cliff: rgb(60, 64, 90), cliff2: rgb(30, 32, 48),
-                   floor: rgb(40, 44, 60), floor2: rgb(60, 66, 86), skyTop: rgb(12, 14, 36), skyHor: rgb(90, 100, 150), skyLow: rgb(40, 46, 70),
-                   fog: rgb(46, 52, 84), sun: rgb(190, 205, 255), sunI: 900, liquid: rgb(40, 60, 100), liquidGlow: 0, liquidUp: 0.8,
-                   water: rgb(80, 110, 170), props: "ruins", stars: false, clouds: false, rain: true, lightI: 0.85),
-    "space": Theme(top: rgb(92, 168, 196), top2: rgb(130, 196, 220), cliff: rgb(44, 64, 100), cliff2: rgb(18, 26, 50),
-                   floor: rgb(16, 22, 50), floor2: rgb(30, 44, 90), skyTop: rgb(4, 6, 20), skyHor: rgb(40, 60, 140), skyLow: rgb(10, 14, 40),
-                   fog: rgb(16, 22, 56), sun: rgb(200, 220, 255), sunI: 1200, liquid: rgb(80, 200, 255), liquidGlow: 0.8, liquidUp: -0.3,
-                   water: rgb(90, 210, 255), props: "antennas", stars: true, clouds: false, rain: false, lightI: 1.0),
-    "void": Theme(top: rgb(176, 84, 160), top2: rgb(206, 120, 190), cliff: rgb(60, 22, 70), cliff2: rgb(24, 6, 30),
-                  floor: rgb(30, 8, 40), floor2: rgb(60, 20, 70), skyTop: rgb(6, 0, 14), skyHor: rgb(110, 30, 120), skyLow: rgb(30, 6, 40),
-                  fog: rgb(50, 12, 60), sun: rgb(255, 200, 250), sunI: 1000, liquid: rgb(255, 90, 230), liquidGlow: 1.0, liquidUp: 0.5,
-                  water: rgb(255, 110, 230), props: "crystals", stars: true, clouds: false, rain: false, lightI: 0.9)
+    "meadow": Theme(top: rgb(132, 100, 68), top2: rgb(158, 124, 86), cliff: rgb(124, 92, 62), cliff2: rgb(64, 44, 30),
+                    floor: rgb(70, 112, 36), floor2: rgb(110, 150, 54), skyTop: rgb(74, 134, 206), skyHor: rgb(214, 228, 240), skyLow: rgb(200, 214, 224),
+                    fog: rgb(204, 220, 234), sun: rgb(255, 240, 214), sunI: 1500, liquid: rgb(46, 110, 150), liquidGlow: 0, liquidUp: -0.6,
+                    water: rgb(70, 150, 200), props: "trees", stars: false, clouds: true, rain: false, lightI: 1.0,
+                    texTop: "dirt", texFloor: "grass", texCliff: "earth"),
+    "forest": Theme(top: rgb(84, 62, 42), top2: rgb(104, 78, 52), cliff: rgb(104, 98, 88), cliff2: rgb(50, 46, 42),
+                    floor: rgb(42, 70, 28), floor2: rgb(72, 104, 40), skyTop: rgb(92, 128, 168), skyHor: rgb(196, 208, 204), skyLow: rgb(160, 176, 168),
+                    fog: rgb(168, 186, 178), sun: rgb(255, 232, 196), sunI: 1150, liquid: rgb(36, 74, 84), liquidGlow: 0, liquidUp: -0.8,
+                    water: rgb(60, 120, 140), props: "pines", stars: false, clouds: true, rain: false, lightI: 0.85,
+                    texTop: "forest", texFloor: "moss", texCliff: "rock"),
+    "desert": Theme(top: rgb(198, 146, 100), top2: rgb(214, 168, 124), cliff: rgb(168, 88, 48), cliff2: rgb(110, 52, 30),
+                    floor: rgb(214, 178, 124), floor2: rgb(236, 204, 152), skyTop: rgb(84, 142, 210), skyHor: rgb(244, 224, 190), skyLow: rgb(232, 208, 170),
+                    fog: rgb(236, 218, 190), sun: rgb(255, 238, 206), sunI: 1650, liquid: rgb(60, 150, 200), liquidGlow: 0, liquidUp: -3,
+                    water: rgb(70, 170, 220), props: "cacti", stars: false, clouds: false, rain: false, lightI: 1.2,
+                    texTop: "slab", texFloor: "sand", texCliff: "sandstone"),
+    "coast": Theme(top: rgb(150, 110, 70), top2: rgb(176, 136, 92), cliff: rgb(124, 92, 62), cliff2: rgb(70, 52, 36),
+                   floor: rgb(214, 186, 132), floor2: rgb(236, 208, 158), skyTop: rgb(66, 140, 214), skyHor: rgb(206, 230, 244), skyLow: rgb(170, 208, 226),
+                   fog: rgb(196, 222, 238), sun: rgb(255, 244, 224), sunI: 1550, liquid: rgb(26, 128, 160), liquidGlow: 0, liquidUp: 2.6,
+                   water: rgb(60, 170, 200), props: "trees", stars: false, clouds: true, rain: false, lightI: 1.1,
+                   texTop: "planks", texFloor: "sand", texCliff: "earth"),
+    "ice": Theme(top: rgb(134, 126, 112), top2: rgb(164, 156, 140), cliff: rgb(104, 98, 88), cliff2: rgb(56, 54, 52),
+                 floor: rgb(214, 226, 240), floor2: rgb(240, 246, 252), skyTop: rgb(84, 130, 194), skyHor: rgb(206, 222, 238), skyLow: rgb(190, 206, 224),
+                 fog: rgb(196, 212, 230), sun: rgb(246, 248, 255), sunI: 1000, liquid: rgb(70, 130, 170), liquidGlow: 0, liquidUp: -0.4,
+                 water: rgb(110, 180, 220), props: "pines", stars: false, clouds: true, rain: false, lightI: 0.85,
+                 texTop: "rock", texFloor: "snow", texCliff: "rock"),
+    "lava": Theme(top: rgb(56, 50, 50), top2: rgb(74, 66, 64), cliff: rgb(40, 34, 34), cliff2: rgb(18, 14, 14),
+                  floor: rgb(50, 46, 46), floor2: rgb(70, 62, 60), skyTop: rgb(40, 34, 40), skyHor: rgb(170, 96, 60), skyLow: rgb(110, 60, 40),
+                  fog: rgb(96, 62, 50), sun: rgb(255, 206, 160), sunI: 1150, liquid: rgb(255, 96, 20), liquidGlow: 1.5, liquidUp: 0.4,
+                  water: rgb(255, 120, 30), props: "obsidian", stars: false, clouds: false, rain: false, lightI: 0.9,
+                  texTop: "basalt", texFloor: "ash", texCliff: "basalt")
 ]
 
 enum Tex {
     static var cache: [String: UIImage] = [:]
+
+    /// A bundled texture: "t_" colour maps and "n_" surface-relief maps.
+    static func file(_ name: String) -> UIImage? {
+        if let c = cache["f:" + name] { return c }
+        guard let p = Bundle.main.path(forResource: name, ofType: "jpg"), let im = UIImage(contentsOfFile: p) else { return nil }
+        cache["f:" + name] = im
+        return im
+    }
+
+    /// A lit ground material from a bundled texture pair; tiles is how many times it repeats per mesh UV unit.
+    static func ground(_ name: String, tint: UIColor, rough: CGFloat = 0.9, tiles: Float = 1, relief: CGFloat = 1) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = file("t_" + name) ?? tint
+        m.roughness.contents = rough
+        m.metalness.contents = 0
+        let tr = SCNMatrix4MakeScale(tiles, tiles, 1)
+        for pr in [m.diffuse, m.normal] {
+            pr.wrapS = .repeat; pr.wrapT = .repeat; pr.mipFilter = .linear; pr.maxAnisotropy = 8; pr.contentsTransform = tr
+        }
+        if let n = file("n_" + name) { m.normal.contents = n; m.normal.intensity = relief }
+        return m
+    }
 
     static func img(_ w: Int, _ h: Int, opaque: Bool = false, _ draw: (CGContext) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat()

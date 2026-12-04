@@ -8,7 +8,7 @@ let SKINS: [Skin] = [
     Skin(name: "Mint", color: rgb(60, 206, 150), need: 2),
     Skin(name: "Sky", color: rgb(76, 160, 255), need: 4),
     Skin(name: "Sunny", color: rgb(255, 192, 52), need: 6),
-    Skin(name: "Plum", color: rgb(170, 110, 255), need: 8)
+    Skin(name: "Teal", color: rgb(40, 190, 200), need: 8)
 ]
 
 /// A squishy jelly blob: see-through body with a glowing core, springy squash and wobble, and bounces when he lands.
