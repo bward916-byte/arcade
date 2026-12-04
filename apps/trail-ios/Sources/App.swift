@@ -232,6 +232,8 @@ struct MainView: View {
                 .transition(.opacity)
             }
         }
+    }
+
     // Your waypoints, plus the spots marked on the track being recorded or shown.
     private func showPins() { map.showWaypoints(store.waypoints + tracker.marks + shownMarks) }
 }
