@@ -233,7 +233,7 @@ final class World {
         case "riverbed", "stream": return Tex.ground("bed", tint: rgb(110, 118, 116), rough: 0.6, tiles: 0.5)
         case "crumble": return pbr(Tex.surface("crumble", rgb(196, 160, 120), rgb(160, 120, 90), "stone"), rough: 0.9)
         case "acidbed": return pbr(Tex.surface("acb", rgb(60, 50, 60), rgb(90, 70, 90), "stone"), rough: 0.6)
-        case "goal": let m = pbr(Tex.stripes(rgb(255, 214, 70), rgb(255, 245, 190), chevron: false), rough: 0.3, metal: 0.3); m.emission.contents = rgb(255, 190, 40); m.emission.intensity = 0.4; goalMat = m; return m
+        case "goal": let m = pbr(Tex.stripes(rgb(236, 232, 220), rgb(60, 56, 52), chevron: false), rough: 0.8); goalMat = m; return m
         default: _ = topKind; return Tex.ground(th.texTop, tint: th.top, rough: 0.9, tiles: 0.5)
         }
     }
@@ -330,11 +330,13 @@ final class World {
     private func waterMat(_ scroll: (Float, Float)) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
-        m.diffuse.contents = th.water
-        m.roughness.contents = 0.05
+        m.diffuse.contents = Tex.mix(th.water, .black, 0.25)
+        m.roughness.contents = 0.04
         m.metalness.contents = 0.0
-        m.transparency = 0.82
-        m.normal.contents = Tex.waterNormal(); m.normal.wrapS = .repeat; m.normal.wrapT = .repeat; m.normal.intensity = 0.8
+        m.transparency = 0.72
+        m.fresnelExponent = 3
+        m.normal.contents = Tex.waterNormal(); m.normal.wrapS = .repeat; m.normal.wrapT = .repeat; m.normal.intensity = 1.0
+        m.normal.mipFilter = .linear
         if key == "toxic" || key == "lava" || key == "void" || key == "space" { m.emission.contents = th.water; m.emission.intensity = 0.5 }
         m.writesToDepthBuffer = false
         waterMats.append((m, scroll.0, scroll.1))
@@ -437,7 +439,7 @@ final class World {
             let foam = SCNMaterial()
             foam.lightingModel = .constant
             foam.diffuse.contents = Tex.foam(); foam.diffuse.wrapS = .repeat; foam.diffuse.wrapT = .repeat
-            foam.transparency = 0.75; foam.isDoubleSided = true
+            foam.transparency = 0.6; foam.isDoubleSided = true; foam.diffuse.mipFilter = .linear
             foam.blendMode = .alpha; foam.writesToDepthBuffer = false
             scrollMats.append((foam, zn.type == "river" ? -0.62 * zn.dir : 0, zn.type == "river" ? 0 : -0.85))
             if let n = fm.node(foam) { n.renderingOrder = 7; n.castsShadow = false; scene.rootNode.addChildNode(n) }
@@ -477,8 +479,8 @@ final class World {
 
     // MARK: items
     private func gateMat(_ on: Bool) -> SCNMaterial {
-        let m = pbr(on ? rgb(120, 255, 150) : rgb(70, 90, 110), rough: 0.3)
-        m.emission.contents = on ? rgb(80, 255, 120) : rgb(20, 30, 40)
+        let m = pbr(on ? rgb(56, 150, 70) : rgb(176, 48, 40), rough: 0.8)
+        m.emission.contents = on ? rgb(20, 70, 30) : rgb(50, 10, 8)
         return m
     }
 
@@ -488,14 +490,14 @@ final class World {
         for s in C.checks {
             let c = C.sample(s), f = frameOf(c), hw = c.w / 2
             let g = SCNNode()
-            let post = pbr(rgb(230, 230, 236), rough: 0.35, metal: 0.4)
+            let post = Tex.ground("bark", tint: rgb(96, 72, 52), rough: 0.9, tiles: 1)
             for sd: Float in [-1, 1] {
-                let p = SCNNode(geometry: SCNCylinder(radius: 0.08, height: 2.0)); p.geometry?.firstMaterial = post
+                let p = SCNNode(geometry: SCNCylinder(radius: 0.1, height: 2.3)); p.geometry?.firstMaterial = post
                 p.position = SCNVector3(sd * (hw + 0.25), 1.0, 0); g.addChildNode(p)
             }
-            let bar = SCNNode(geometry: SCNBox(width: CGFloat(c.w + 0.7), height: 0.28, length: 0.12, chamferRadius: 0.06))
+            let bar = SCNNode(geometry: SCNBox(width: CGFloat(c.w + 0.5), height: 0.5, length: 0.04, chamferRadius: 0))
             let bm = gateMat(false); checkMats.append(bm); bar.geometry?.firstMaterial = bm
-            bar.position = SCNVector3(0, 2.0, 0); g.addChildNode(bar)
+            bar.position = SCNVector3(0, 1.9, 0); g.addChildNode(bar)
             let line = SCNNode(geometry: SCNBox(width: CGFloat(c.w), height: 0.02, length: 0.18, chamferRadius: 0)); line.geometry?.firstMaterial = bm
             line.position = SCNVector3(0, 0.02, 0); g.addChildNode(line)
             g.position = SCNVector3(c.x, c.y, c.z); g.eulerAngles = SCNVector3(0, c.hd, 0)
@@ -505,25 +507,38 @@ final class World {
         // goal arch and beam
         if C.goalS < 1e8 {
             let c = C.sample(C.goalS + 1.5), hw = c.w / 2
-            let am = pbr(rgb(255, 214, 70), rough: 0.2, metal: 0.8); am.emission.contents = rgb(255, 170, 30); am.emission.intensity = 0.6
             let holder = SCNNode(); holder.position = SCNVector3(c.x, c.y, c.z); holder.eulerAngles = SCNVector3(0, c.hd, 0)
-            let ring = SCNNode(geometry: SCNTorus(ringRadius: CGFloat(hw + 0.5), pipeRadius: 0.14)); ring.geometry?.firstMaterial = am
-            ring.eulerAngles = SCNVector3(Float.pi / 2, 0, 0); holder.addChildNode(ring)
+            let wood = Tex.ground("bark", tint: rgb(96, 72, 52), rough: 0.9, tiles: 1)
+            for sd: Float in [-1, 1] {
+                let p = SCNNode(geometry: SCNCylinder(radius: 0.14, height: 3.4)); p.geometry?.firstMaterial = wood
+                p.position = SCNVector3(sd * (hw + 0.35), 1.7, 0); holder.addChildNode(p)
+            }
+            let top = SCNNode(geometry: SCNCylinder(radius: 0.12, height: CGFloat(c.w + 1.3))); top.geometry?.firstMaterial = wood
+            top.eulerAngles = SCNVector3(0, 0, Float.pi / 2); top.position = SCNVector3(0, 3.3, 0); holder.addChildNode(top)
+            let flag = SCNMaterial(); flag.lightingModel = .physicallyBased; flag.roughness.contents = 0.9; flag.isDoubleSided = true
+            flag.diffuse.contents = Tex.img(64, 16, opaque: true) { g in
+                for y in 0..<2 { for x in 0..<8 {
+                    g.setFillColor(((x + y) % 2 == 0 ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.1, alpha: 1)).cgColor)
+                    g.fill(CGRect(x: x * 8, y: y * 8, width: 8, height: 8))
+                } }
+            }
+            flag.diffuse.magnificationFilter = .nearest
+            let banner = SCNNode(geometry: SCNBox(width: CGFloat(c.w + 0.5), height: 0.7, length: 0.04, chamferRadius: 0)); banner.geometry?.firstMaterial = flag
+            banner.position = SCNVector3(0, 2.8, 0); holder.addChildNode(banner)
             let beam = SCNNode(geometry: SCNCylinder(radius: CGFloat(hw), height: 14))
             let bmm = SCNMaterial(); bmm.lightingModel = .constant
             bmm.diffuse.contents = Tex.img(4, 64) { g in
                 let cs = CGColorSpaceCreateDeviceRGB()
-                let gr = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.85, blue: 0.3, alpha: 0).cgColor, UIColor(red: 1, green: 0.85, blue: 0.3, alpha: 0.35).cgColor] as CFArray, locations: [0, 1])!
+                let gr = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.85, blue: 0.3, alpha: 0).cgColor, UIColor(red: 1, green: 0.9, blue: 0.6, alpha: 0.14).cgColor] as CFArray, locations: [0, 1])!
                 g.drawLinearGradient(gr, start: .zero, end: CGPoint(x: 0, y: 64), options: [])
             }
             bmm.blendMode = .add; bmm.writesToDepthBuffer = false; bmm.isDoubleSided = true
             beam.geometry?.firstMaterial = bmm
             beam.position = SCNVector3(0, 7, 1.5)
             holder.addChildNode(beam)
-            let gl = SCNLight(); gl.type = .omni; gl.color = rgb(255, 200, 90); gl.intensity = 900; gl.attenuationEndDistance = 9
+            let gl = SCNLight(); gl.type = .omni; gl.color = rgb(255, 200, 90); gl.intensity = 250; gl.attenuationEndDistance = 9
             let gn = SCNNode(); gn.light = gl; gn.position = SCNVector3(0, 1.5, 1.5); holder.addChildNode(gn)
             scene.rootNode.addChildNode(holder)
-            spinners.append((ring, 0))
         }
         // power-ups
         for pw in C.pows {
@@ -640,67 +655,129 @@ final class World {
     }
 
     // MARK: props, mountains, sky
-    private func propNode(_ k: Int) -> SCNNode {
+    private var propMats: [String: SCNMaterial] = [:]
+    /// Shared scenery materials, so the flattened scenery batches well.
+    private func pm(_ name: String, _ tint: UIColor, _ mul: UIColor? = nil, tiles: Float = 1, rough: CGFloat = 0.9) -> SCNMaterial {
+        let k = name + (mul?.description ?? "")
+        if let m = propMats[k] { return m }
+        let m = Tex.ground(name, tint: tint, rough: rough, tiles: tiles, relief: 1.3)
+        if let c = mul { m.multiply.contents = c }
+        propMats[k] = m
+        return m
+    }
+
+    /// A lumpy closed shape: boulders, bushes and clumps of leaves.
+    private func lump(_ seed: Int, _ r: Float, _ sq: SIMD3<Float>, bump: Float, _ m: SCNMaterial) -> SCNNode {
+        let R = 9, Cn = 14
+        var rows: [[SIMD3<Float>]] = [], uvs: [[CGPoint]] = []
+        let p1 = rnf(seed, 41) * 6.28, p2 = rnf(seed, 42) * 6.28, p3 = rnf(seed, 43) * 6.28
+        for a in 0...R {
+            let la = Float(a) / Float(R) * .pi
+            var row: [SIMD3<Float>] = [], uv: [CGPoint] = []
+            for b in 0...Cn {
+                let lo = Float(b % Cn) / Float(Cn) * 2 * .pi
+                let d = SIMD3<Float>(sin(la) * cos(lo), cos(la), sin(la) * sin(lo))
+                let w1 = sin(d.x * 3.1 + p1) * sin(d.y * 2.7 + p2)
+                let w2 = 0.6 * sin(d.z * 4.3 + p3) * sin(d.x * 5.2 + p2)
+                let w3 = 0.35 * sin(d.y * 7.1 + p1 + d.z * 6.3)
+                let rad = r * (1 + bump * (w1 + w2 + w3))
+                row.append(d * rad * sq)
+                uv.append(CGPoint(x: CGFloat(Float(b) / Float(Cn) * 2), y: CGFloat(Float(a) / Float(R))))
+            }
+            rows.append(row); uvs.append(uv)
+        }
+        let me = Mesh()
+        me.grid(rows, uvs) { a, b in
+            let q = min(R - 1, max(1, a))
+            return rows[q][b] + rows[q][b + 1]
+        }
+        return me.node(m) ?? SCNNode()
+    }
+
+    private func propNode(_ k: Int, small: Bool) -> SCNNode {
         let n = SCNNode(), v = rnf(k, 7)
-        func add(_ g: SCNGeometry, _ m: SCNMaterial, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1)) { let c = SCNNode(geometry: g); c.geometry?.firstMaterial = m; c.position = p; c.scale = s; n.addChildNode(c) }
-        let rockM = Tex.ground(th.texCliff, tint: th.cliff, rough: 0.95, tiles: 1, relief: 1.4)
-        if v < 0.25 {
-            let r = 0.5 + rnf(k, 3) * 1.1, g = SCNSphere(radius: CGFloat(r)); g.segmentCount = 7
-            add(g, rockM, SCNVector3(0, r * 0.35, 0), SCNVector3(1.3, 0.75, 1.0))
+        func add(_ g: SCNGeometry, _ m: SCNMaterial, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1), _ e: SCNVector3 = SCNVector3(0, 0, 0)) {
+            let c = SCNNode(geometry: g); c.geometry?.firstMaterial = m; c.position = p; c.scale = s; c.eulerAngles = e; n.addChildNode(c)
+        }
+        func put(_ c: SCNNode, _ p: SCNVector3) { c.position = p; n.addChildNode(c) }
+        let rockM = pm(th.texCliff, th.cliff)
+        let leafTint: UIColor? = key == "forest" ? rgb(170, 190, 150) : (key == "coast" ? rgb(230, 240, 190) : nil)
+        let leaves = pm("leaves", rgb(64, 116, 40), leafTint, tiles: 2)
+        let leaves2 = pm("leaves", rgb(64, 116, 40), rgb(190, 205, 160), tiles: 2)
+        let bark = pm("bark", rgb(96, 72, 52))
+        if small || v < 0.22 {
+            // boulders, and bushes where anything grows
+            let bush = th.props != "obsidian" && key != "ice" && key != "desert" && rnf(k, 8) < 0.45
+            if bush {
+                let r = 0.35 + rnf(k, 3) * 0.4
+                put(lump(k, r, SIMD3<Float>(1.2, 0.8, 1.1), bump: 0.16, leaves), SCNVector3(0, r * 0.45, 0))
+                put(lump(k + 7, r * 0.7, SIMD3<Float>(1, 0.8, 1), bump: 0.16, leaves2), SCNVector3(r * 0.8, r * 0.3, r * 0.3))
+            } else {
+                let r = (small ? 0.3 : 0.5) + rnf(k, 3) * (small ? 0.5 : 1.1)
+                put(lump(k, r, SIMD3<Float>(1.25, 0.7, 1.0), bump: 0.12, rockM), SCNVector3(0, r * 0.3, 0))
+                if rnf(k, 9) < 0.5 { put(lump(k + 3, r * 0.5, SIMD3<Float>(1.1, 0.7, 1.2), bump: 0.12, rockM), SCNVector3(r * 1.1, r * 0.15, r * 0.4)) }
+            }
             return n
         }
-        switch th.props {
+        var kind = th.props
+        if key == "coast" { kind = "palms" }
+        switch kind {
         case "trees":
-            let h = 1.4 + v * 1.6
-            add(SCNCylinder(radius: 0.14, height: CGFloat(h)), pbr(rgb(110, 76, 48)), SCNVector3(0, h / 2, 0))
-            let leaf = [pbr(rgb(64, 146, 58), rough: 0.8), pbr(rgb(86, 170, 70), rough: 0.8), pbr(rgb(52, 128, 50), rough: 0.8)]
-            for (q, o) in [(0, SIMD3<Float>(0, 0, 0)), (1, SIMD3<Float>(-0.45, -0.3, 0.2)), (2, SIMD3<Float>(0.45, -0.25, -0.2)), (1, SIMD3<Float>(0.1, 0.45, 0.1))] {
-                let g = SCNSphere(radius: 0.75); g.segmentCount = 12
-                add(g, leaf[q], SCNVector3(o.x, h + o.y, o.z))
+            let h = 1.8 + v * 1.8
+            add(SCNCone(topRadius: 0.09, bottomRadius: 0.2, height: CGFloat(h)), bark, SCNVector3(0, h / 2, 0))
+            let offs: [SIMD3<Float>] = [SIMD3<Float>(0, 0.25, 0), SIMD3<Float>(-0.6, -0.15, 0.25), SIMD3<Float>(0.6, -0.1, -0.25), SIMD3<Float>(0.1, -0.2, 0.65), SIMD3<Float>(-0.15, -0.2, -0.65), SIMD3<Float>(0.05, 0.75, 0.05)]
+            for (q, o) in offs.enumerated() {
+                let r = 0.62 + rnf(k * 5 + q, 3) * 0.3
+                put(lump(k * 5 + q, r, SIMD3<Float>(1, 0.85, 1), bump: 0.14, q % 2 == 0 ? leaves : leaves2), SCNVector3(o.x, h + o.y, o.z))
             }
         case "pines":
-            let h = 2 + v * 2
-            add(SCNCylinder(radius: 0.13, height: 0.8), pbr(rgb(100, 70, 46)), SCNVector3(0, 0.4, 0))
-            for q in 0..<3 {
-                let r = Float(1.0 - Double(q) * 0.25), y = 0.6 + Float(q) * h * 0.28
-                add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r), height: CGFloat(h * 0.5)), pbr(rgb(40, 100, 70), rough: 0.85), SCNVector3(0, y + h * 0.25, 0))
-                add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r * 0.55), height: CGFloat(h * 0.22)), pbr(UIColor.white, rough: 0.6), SCNVector3(0, y + h * 0.42, 0))
+            let h = 2.6 + v * 2.4
+            add(SCNCone(topRadius: 0.06, bottomRadius: 0.17, height: CGFloat(h * 0.5)), bark, SCNVector3(0, h * 0.25, 0))
+            let ndTint: UIColor? = key == "ice" ? rgb(215, 232, 240) : nil
+            let nd = pm("needles", rgb(36, 76, 44), ndTint, tiles: 2)
+            let snowM = pm("snow", UIColor.white)
+            for q in 0..<5 {
+                let f = Float(q) / 4
+                let r = 1.15 * (1 - f * 0.78), y = h * (0.22 + f * 0.62), ch = h * 0.34
+                add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r), height: CGFloat(ch)), nd, SCNVector3(0, y + ch / 2, 0))
+                if key == "ice" { add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r * 0.62), height: CGFloat(ch * 0.62)), snowM, SCNVector3(0, y + ch * 0.72, 0)) }
             }
         case "cacti":
-            let h = 1.6 + v * 1.8, gm = pbr(rgb(64, 150, 76), rough: 0.7)
-            add(SCNCapsule(capRadius: 0.22, height: CGFloat(h)), gm, SCNVector3(0, h / 2, 0))
-            add(SCNCapsule(capRadius: 0.14, height: 0.9), gm, SCNVector3(0.42, h * 0.55, 0))
-            add(SCNCapsule(capRadius: 0.14, height: 0.4), gm, SCNVector3(0.26, h * 0.4, 0), SCNVector3(1, 1, 1))
-            if v > 0.6 { add(SCNCapsule(capRadius: 0.13, height: 0.8), gm, SCNVector3(-0.4, h * 0.65, 0)) }
-        case "mushrooms":
-            let h = 0.8 + v * 1.6
-            add(SCNCylinder(radius: 0.14, height: CGFloat(h)), pbr(rgb(220, 210, 190)), SCNVector3(0, h / 2, 0))
-            let cm = pbr(rgb(160, 60, 200), rough: 0.5); cm.emission.contents = rgb(120, 255, 80); cm.emission.intensity = 0.25
-            add(SCNSphere(radius: 0.7), cm, SCNVector3(0, h, 0), SCNVector3(1, 0.45, 1))
-        case "pipes":
-            let h = 2 + v * 4, mm = pbr(rgb(120, 130, 126), rough: 0.35, metal: 0.8)
-            add(SCNCylinder(radius: 0.5, height: CGFloat(h)), mm, SCNVector3(0, h / 2, 0))
-            let rm = pbr(rgb(60, 255, 160)); rm.emission.contents = rgb(60, 255, 160); rm.emission.intensity = 1.2
-            add(SCNTorus(ringRadius: 0.52, pipeRadius: 0.06), rm, SCNVector3(0, h * 0.7, 0))
-            add(SCNCylinder(radius: 0.18, height: 2.2), mm, SCNVector3(0.8, h * 0.4, 0), SCNVector3(1, 1, 1))
+            let h = 2.0 + v * 2.2, gm = pm("cactus", rgb(64, 120, 70), nil, tiles: 1, rough: 0.7)
+            add(SCNCapsule(capRadius: 0.26, height: CGFloat(h)), gm, SCNVector3(0, h / 2, 0))
+            let arms = v > 0.75 ? 2 : (v > 0.4 ? 1 : 0)
+            for a in 0..<arms {
+                let sd: Float = a == 0 ? 1 : -1
+                let ay = h * (a == 0 ? 0.45 : 0.58), ah = h * (a == 0 ? 0.38 : 0.28)
+                add(SCNCapsule(capRadius: 0.17, height: 0.75), gm, SCNVector3(sd * 0.42, ay, 0), SCNVector3(1, 1, 1), SCNVector3(0, 0, Float.pi / 2))
+                add(SCNCapsule(capRadius: 0.17, height: CGFloat(ah + 0.34)), gm, SCNVector3(sd * 0.72, ay + ah / 2, 0))
+            }
+        case "palms":
+            let h = 2.6 + v * 1.8
+            let lean = (rnf(k, 11) - 0.5) * 0.9
+            for q in 0..<6 {
+                let f = Float(q) / 6
+                let tr = CGFloat(0.13 - f * 0.03), br = CGFloat(0.16 - f * 0.03)
+                add(SCNCone(topRadius: tr, bottomRadius: br, height: CGFloat(h / 6 + 0.04)), bark, SCNVector3(lean * f * f, h * (f + 1.0 / 12), 0))
+            }
+            for q in 0..<8 {
+                let a = Float(q) / 8 * 2 * .pi + rnf(k, 12)
+                let fr = SCNNode(geometry: SCNCapsule(capRadius: 0.16, height: 1.9)); fr.geometry?.firstMaterial = leaves
+                fr.scale = SCNVector3(1.5, 1, 0.12)
+                let piv = SCNNode(); piv.position = SCNVector3(lean * 0.7, h, 0); piv.eulerAngles = SCNVector3(0, a, 0)
+                let droop: Float = -Float.pi / 2 - 0.45 - rnf(k + q, 13) * 0.25
+                fr.eulerAngles = SCNVector3(0, 0, droop); fr.position = SCNVector3(0.8, -0.18, 0)
+                piv.addChildNode(fr); n.addChildNode(piv)
+            }
         case "obsidian":
-            let h = 1.5 + v * 3, om = pbr(rgb(30, 24, 28), rough: 0.15, metal: 0.3); om.emission.contents = rgb(120, 30, 0); om.emission.intensity = 0.4
-            add(SCNPyramid(width: 0.9, height: CGFloat(h), length: 0.8), om, SCNVector3(0, 0, 0))
-            add(SCNPyramid(width: 0.5, height: CGFloat(h * 0.6), length: 0.5), om, SCNVector3(0.5, 0, 0.3))
-        case "ruins":
-            let h = 1.2 + v * 2.6, sm = pbr(rgb(130, 134, 150), rough: 0.9)
-            add(SCNCylinder(radius: 0.3, height: CGFloat(h)), sm, SCNVector3(0, h / 2, 0))
-            add(SCNBox(width: 0.8, height: 0.25, length: 0.8, chamferRadius: 0.04), sm, SCNVector3(0, h + 0.12, 0))
-        case "antennas":
-            let h = 2 + v * 3, mm = pbr(rgb(170, 180, 200), rough: 0.3, metal: 0.8)
-            add(SCNCylinder(radius: 0.06, height: CGFloat(h)), mm, SCNVector3(0, h / 2, 0))
-            add(SCNCone(topRadius: 0.6, bottomRadius: 0.05, height: 0.3), mm, SCNVector3(0, h, 0))
-            let lm = SCNMaterial(); lm.lightingModel = .constant; lm.diffuse.contents = rgb(255, 60, 60); lm.emission.contents = rgb(255, 60, 60)
-            add(SCNSphere(radius: 0.08), lm, SCNVector3(0, h + 0.25, 0))
-        case "crystals":
-            let h = 1.2 + v * 2.5, cm = pbr(rgb(255, 120, 230), rough: 0.1, metal: 0.2); cm.emission.contents = rgb(255, 80, 220); cm.emission.intensity = 0.8; cm.transparency = 0.9
-            add(SCNPyramid(width: 0.5, height: CGFloat(h), length: 0.5), cm, SCNVector3(0, 0, 0))
-            add(SCNPyramid(width: 0.35, height: CGFloat(h * 0.6), length: 0.35), cm, SCNVector3(0.35, 0, 0.2))
+            // basalt columns
+            let cols = 4 + Int(v * 4), bm = pm("basalt", rgb(56, 50, 50), nil, tiles: 1, rough: 0.6)
+            for q in 0..<cols {
+                let hh = 0.8 + rnf(k * 3 + q, 4) * 2.6
+                let g = SCNCylinder(radius: 0.34, height: CGFloat(hh)); g.radialSegmentCount = 6
+                let a = Float(q) * 2.4, rr = 0.6 * sqrt(Float(q))
+                add(g, bm, SCNVector3(cos(a) * rr, hh / 2 - 0.2, sin(a) * rr))
+            }
         default: break
         }
         return n
@@ -794,16 +871,18 @@ final class World {
         let holder = SCNNode()
         var placed = 0, k = 0
         let x0 = tx0, z0 = tz0, w = Float(tnx - 1) * tst, h = Float(tnz - 1) * tst
-        while placed < 150 && k < 2500 {
+        while placed < 230 && k < 4000 {
             k += 1
             let x = x0 + rnf(k, 1) * w, z = z0 + rnf(k, 2) * h
             let (i, d) = nearestCoarse(x, z), c = C.S[i]
-            if d < c.w / 2 + 5 || d > 40 { continue }
+            let small = d < c.w / 2 + 5.5
+            if d < c.w / 2 + SHO + 1.6 || d > 42 { continue }
+            if small && rnf(k, 14) > 0.5 { continue }
             let ty = terrainY(x, z)
-            if ty > c.y - 2.5 { continue }
+            if !small && ty > c.y - 2.5 { continue }
             let liqY = c.y - 9 + th.liquidUp
             if ty < liqY + 0.1 && th.liquidUp > -2.5 { continue }
-            let n = propNode(k)
+            let n = propNode(k, small: small)
             n.position = SCNVector3(x, ty - 0.05, z)
             n.eulerAngles = SCNVector3(0, rnf(k, 5) * 6.28, 0)
             let sc = 0.8 + rnf(k, 6) * 0.6
@@ -818,7 +897,8 @@ final class World {
         var cx: Float = 0, cz: Float = 0, ymin: Float = 1e9
         for c in C.S { cx += c.x; cz += c.z; ymin = min(ymin, c.y) }
         cx /= Float(C.S.count); cz /= Float(C.S.count)
-        let mm = pbr(Tex.mix(th.cliff2, th.fog, 0.35), rough: 1)
+        let mm = Tex.ground(th.texCliff, tint: th.cliff2, rough: 1, tiles: 5, relief: 1.5)
+        mm.multiply.contents = Tex.mix(.white, th.fog, 0.35)
         let snow = pbr(key == "lava" ? rgb(255, 110, 40) : key == "void" ? rgb(255, 120, 230) : UIColor.white, rough: 0.7)
         if key == "lava" || key == "void" { snow.emission.contents = snow.diffuse.contents; snow.emission.intensity = 0.8 }
         for q in 0..<18 {
@@ -827,6 +907,7 @@ final class World {
             let m = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: CGFloat(br), height: CGFloat(hh))); m.geometry?.firstMaterial = mm
             m.position = SCNVector3(cx + cos(an) * rad, ymin - 30 + hh / 2, cz + sin(an) * rad)
             scene.rootNode.addChildNode(m)
+            if key == "desert" || key == "coast" || key == "forest" { continue }
             let cap = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: CGFloat(br * 0.25), height: CGFloat(hh * 0.25))); cap.geometry?.firstMaterial = snow
             cap.position = SCNVector3(0, hh * 0.38, 0); m.addChildNode(cap)
         }
@@ -1025,8 +1106,8 @@ final class World {
             shownCi = g.ci
             for (k, m) in checkMats.enumerated() {
                 let on = k <= g.ci
-                m.diffuse.contents = on ? rgb(120, 255, 150) : rgb(70, 90, 110)
-                m.emission.contents = on ? rgb(80, 255, 120) : rgb(20, 30, 40)
+                m.diffuse.contents = on ? rgb(56, 150, 70) : rgb(176, 48, 40)
+                m.emission.contents = on ? rgb(20, 70, 30) : rgb(50, 10, 8)
             }
         }
         goalMat.emission.intensity = CGFloat(0.35 + 0.25 * sin(tSec * 4))

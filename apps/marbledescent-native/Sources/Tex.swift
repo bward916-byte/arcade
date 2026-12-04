@@ -60,9 +60,9 @@ enum Tex {
     static var cache: [String: UIImage] = [:]
 
     /// A bundled texture: "t_" colour maps and "n_" surface-relief maps.
-    static func file(_ name: String) -> UIImage? {
+    static func file(_ name: String, _ ext: String = "jpg") -> UIImage? {
         if let c = cache["f:" + name] { return c }
-        guard let p = Bundle.main.path(forResource: name, ofType: "jpg"), let im = UIImage(contentsOfFile: p) else { return nil }
+        guard let p = Bundle.main.path(forResource: name, ofType: ext), let im = UIImage(contentsOfFile: p) else { return nil }
         cache["f:" + name] = im
         return im
     }
@@ -218,6 +218,7 @@ enum Tex {
 
     /// A tiling normal map of gentle ripples, for water.
     static func waterNormal() -> UIImage {
+        if let f = file("n_water") { return f }
         if let c = cache["wn"] { return c }
         let N = 128
         var px = [UInt8](repeating: 255, count: N * N * 4)
@@ -247,6 +248,7 @@ enum Tex {
     /// Tiling clumps of white froth with soft alpha, drifted over rivers and streams.
     static func foam() -> UIImage {
         if let c = cache["fo"] { return c }
+        if let f = file("foam", "png") { cache["fo"] = f; return f }
         let N = 256, S = CGFloat(N)
         let im = img(N, N) { g in
             let cs = CGColorSpaceCreateDeviceRGB()
@@ -331,6 +333,7 @@ enum Tex {
     static func sky(_ key: String, _ th: Theme) -> UIImage {
         let ck = "sky-" + key
         if let c = cache[ck] { return c }
+        if let f = file("sky_" + key) { return f }
         let W = 1024, H = 512, w = CGFloat(W), h = CGFloat(H)
         let im = img(W, H, opaque: true) { g in
             let cs = CGColorSpaceCreateDeviceRGB()
