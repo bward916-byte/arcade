@@ -200,12 +200,13 @@ bend 60 7 0.5
 side 6 0.3 1
 run 2 0.1
 check
-run 5 2.5
-run 4 0.2
+pipe 10 1.6 1.4
+run 3 0.2
 w 4
 bend -70 6 0.7
 check
-run 5 2.5
+run 2 0.1
+tube 12 3 -90
 w 6
 run 4 0.2
 pow time 0
@@ -226,10 +227,7 @@ run 5 0.3
 wind 6 0.4 -1
 check
 pow slow 0
-run 2 0.1
-run 4 0.15
-run 2 0.1
-run 4 0.15
+stream 8 0.8
 run 2 0.1
 check
 w 4
@@ -248,9 +246,7 @@ surf grass
 check
 bend -60 7 0.8
 pow shield 0
-run 2 0.1
-run 5 0.15
-run 2 0.1
+hills 9 0.8 0.35
 check
 wind 8 0.6 1
 w 4
@@ -314,8 +310,7 @@ pipe 12 1.2 1.6
 w 5
 run 3 0.2
 check
-run 5 1
-run 4 0.3
+hills 9 1.2 0.4
 check
 spd 11
 surf boost
@@ -348,13 +343,11 @@ run 10 0.5
 w 5
 run 2 0.1
 check
-run 4 0.1
+pipe 8 0.8 1.2
 run 3 0.2
 check
 bend 60 7 0.6
-run 2 0.1
-run 4 0.1
-run 3 0.2
+hills 9 0.8 0.3
 pow shield 0
 surf conv
 run 6 0.6
@@ -428,10 +421,9 @@ spd 0
 w 5
 run 8 0.3
 check
-run 4 0.15
-run 1 0.1
-run 4 0.15
 run 2 0.1
+tube 12 3 120
+run 3 0.2
 check
 w 3
 surf crumble

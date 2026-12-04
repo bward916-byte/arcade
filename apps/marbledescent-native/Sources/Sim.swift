@@ -6,7 +6,6 @@ struct Hit {
     var h: Float? = nil
     var i: Int = -1
     var s: Float = 0, u: Float = 0, yc: Float = 0
-    var plat: Zone? = nil
 }
 
 final class Ball {
@@ -21,8 +20,6 @@ final class Ball {
     var kind = ""
     var tube: Zone? = nil
     var ts: Float = 0, tsp: Float = 0
-    var warpT: Float = 0
-    var warpTo: Warp? = nil
     var grip = false
     var landImpact: Float = 0     // for the squash animation, consumed by the view
     var spawnT: Float = 0
@@ -69,18 +66,13 @@ final class Game {
         let c = S[i], f = frameOf(c), dx = x - c.x, dz = z - c.z
         let al = dx * f.t0 + dz * f.t1, u = dx * f.r0 + dz * f.r1
         let j = al >= 0 ? i + 1 : i - 1
-        func ok(_ k: Int) -> Bool { return k >= 0 && k < S.count && S[k].gap == c.gap }
+        func ok(_ k: Int) -> Bool { return k >= 0 && k < S.count }
         var yc = c.y
         if ok(j) { yc = c.y + (S[j].y - c.y) * min(1, abs(al) / DS) }
         else { let k2 = al >= 0 ? i - 1 : i + 1; if ok(k2) { yc = c.y + (c.y - S[k2].y) * min(1, abs(al) / DS) } }
         let s = Float(i) * DS + al, au = abs(u), hw = c.w / 2
-        var r = Hit(h: nil, i: i, s: s, u: u, yc: yc, plat: nil)
-        if c.zone >= 0 {
-            let zn = C.zones[c.zone]
-            if zn.type == "mover" && abs(s - zn.ps) < 1 && au < hw { r.h = zn.y; r.plat = zn; return r }
-            if zn.type == "lift" && s >= zn.s0 && s <= zn.s1 + 0.2 && au < hw { r.h = zn.ly; r.plat = zn; return r }
-        }
-        if c.gap || c.tube >= 0 { return r }
+        var r = Hit(h: nil, i: i, s: s, u: u, yc: yc)
+        if c.tube >= 0 { return r }
         if c.surf == .crumble, s.isFinite, let st = crumble[Int(floor(s))], st.gone { return r }
         if au <= hw { r.h = yc + C.prof(c, au) - (c.river ? 0.12 : 0) }
         else if au <= hw + SHO { let e = (au - hw) / SHO; r.h = yc + C.prof(c, hw) - SHO * (1 - sqrt(max(0, 1 - e * e))) }
@@ -109,7 +101,7 @@ final class Game {
                 return 0
             }
             let hx = d1(H(b.x + e, b.z), H(b.x - e, b.z)), hz = d1(H(b.x, b.z + e), H(b.x, b.z - e))
-            if q.i >= 0 && q.plat == nil {
+            if q.i >= 0 {
                 let c = C.S[q.i], f = frameOf(c)
                 if c.surf == .ice { fr = 0.05; ctl = 0.28 }
                 if b.grip { fr = c.surf == .ice ? 1.4 : 2.6; ctl = 1.3 }
@@ -146,11 +138,6 @@ final class Game {
         return ev
     }
 
-    static func kf(_ u: Float) -> Float {
-        func sm(_ x: Float) -> Float { return x * x * (3 - 2 * x) }
-        return u < 0.3 ? 0 : u < 0.5 ? sm((u - 0.3) / 0.2) : u < 0.8 ? 1 : 1 - sm((u - 0.8) / 0.2)
-    }
-    static func spikeU(_ zn: Zone, _ t: Float) -> Float { let v = (t / zn.P + zn.ph).truncatingRemainder(dividingBy: 1); return v < 0 ? v + 1 : v }
     static func acidK(_ zn: Zone, _ t: Float) -> Float {
         let u = (t / zn.P).truncatingRemainder(dividingBy: 1)
         return u < 0.5 ? 0 : u < 0.6 ? (u - 0.5) / 0.1 : u < 0.9 ? 1 : (1 - u) / 0.1
@@ -158,10 +145,6 @@ final class Game {
 
     // Moving parts that run on the title screen too.
     func tickWorld(_ dt: Float) {
-        for zn in C.zones {
-            if zn.type == "mover" { let u = (t / zn.P).truncatingRemainder(dividingBy: 1), np = zn.s0 + 1 + (zn.s1 - zn.s0 - 2) * Game.kf(u); zn.dps = np - zn.ps; zn.ps = np }
-            if zn.type == "lift" { let u = (t / zn.P).truncatingRemainder(dividingBy: 1), ny = zn.top + (zn.bot - zn.top) * Game.kf(u); zn.dly = ny - zn.ly; zn.ly = ny }
-        }
         for h in C.hams {
             let c = C.sample(h.s), hw = c.w / 2, nu = hw * 0.95 * sin(2 * .pi * t / h.P)
             h.du = nu - h.u; h.u = nu; h.cd -= dt
@@ -172,7 +155,6 @@ final class Game {
             else { s2.crT -= dt; if s2.crT <= 0 { s2.gone = true; s2.goneT = 3.2 } }
             crumble[k] = s2
         }
-        for bp in C.bumps { bp.hit = max(0, bp.hit - dt) }
     }
 
     func update(_ dt0: Float, _ ix: Float, _ iz: Float) {
@@ -209,19 +191,6 @@ final class Game {
             }
             return
         }
-        if let w = b.warpTo {
-            b.warpT -= dt
-            if b.warpT <= 0 {
-                let p = C.at(w.s1, 0), c = C.sample(w.s1), f = frameOf(c)
-                b.x = p.x; b.z = p.z; b.y = p.y + 0.1; b.on = false; b.vy = 4.2; b.vx = f.t0 * 2.6; b.vz = f.t1 * 2.6; b.hint = C.idx(w.s1)
-                b.warpTo = nil; events.append("warpout")
-            }
-            return
-        }
-        if b.on {
-            let q = ground(b.x, b.z, b.y, b.hint)
-            if let pl = q.plat, pl.type == "mover", q.i >= 0 { let f = frameOf(C.S[q.i]); b.x += f.t0 * pl.dps; b.z += f.t1 * pl.dps }
-        }
         b.grip = grip > 0
         for _ in 0..<2 {
             if let ev = stepBall(ix * ACC, iz * ACC, dt / 2) {
@@ -236,12 +205,6 @@ final class Game {
             let zn = C.zones[c.tube]; b.tube = zn; b.ts = max(zn.s0, q.s); b.tsp = max(4, sqrt(b.vx * b.vx + b.vz * b.vz)); b.on = false
             events.append("tube"); return
         }
-        if b.on {
-            for w in C.warps {
-                let p = C.at(w.s0, 0)
-                if hypot(p.x - b.x, p.z - b.z) < 0.55 { b.warpTo = w; b.warpT = 0.6; events.append("warp"); return }
-            }
-        }
         if b.on && c.surf == .crumble && q.s.isFinite { let k = Int(floor(q.s)); if crumble[k] == nil { crumble[k] = Crumb(crT: 0.55, gone: false, goneT: 0); events.append("crack") } }
         for pw in C.pows where !pw.got {
             let p = C.at(pw.s, pw.u)
@@ -249,13 +212,6 @@ final class Game {
                 pw.got = true
                 if pw.type == "slow" { slow = 4 } else if pw.type == "grip" { grip = 9 } else if pw.type == "time" { time += 10 } else { shield = true }
                 events.append("pow:" + pw.type)
-            }
-        }
-        for bp in C.bumps {
-            let p = C.at(bp.s, bp.u), dx = b.x - p.x, dz = b.z - p.z, d = hypot(dx, dz)
-            if d < 0.6 && abs(b.y - p.y) < 0.8 {
-                let nx: Float = d > 1e-3 ? dx / d : 1, nz: Float = d > 1e-3 ? dz / d : 0
-                b.vx = nx * 4.6; b.vz = nz * 4.6; b.x = p.x + nx * 0.62; b.z = p.z + nz * 0.62; bp.hit = 0.3; events.append("bumper")
             }
         }
         for h in C.hams {
@@ -268,7 +224,6 @@ final class Game {
         if b.on && c.hz >= 0 {
             let zn = C.zones[c.hz]
             if q.s >= zn.s0 && q.s <= zn.s1 && abs(q.u) < c.w / 2 {
-                if zn.type == "spikes" && Game.spikeU(zn, t) > 0.55 { kill("splat"); return }
                 if zn.type == "acid" && Game.acidK(zn, t) > 0.6 { kill("acid"); return }
             }
         }
@@ -286,22 +241,14 @@ final class Game {
         var hold = false, minA: Float = 9
         for zn in C.zones {
             let ahead = zn.s0 - s
-            if zn.type == "mover" {
-                if ahead > 0 && ahead < 1.6 && zn.ps - zn.s0 - 1 > 0.1 { sp = 0 }
-                if s >= zn.s0 - 0.2 && s <= zn.s1 && b.on && ground(b.x, b.z, b.y, b.hint).plat === zn && zn.ps < zn.s1 - 1 - 0.1 { sp = 0 }
-            }
-            if zn.type == "lift" {
-                if ahead > 0 && ahead < 1.6 && abs(zn.ly - zn.top) > 0.1 { sp = 0 }
-                if s >= zn.s0 - 0.1 && s <= zn.s1 && abs(zn.ly - zn.bot) > 0.1 { sp = 0 }
-            }
-            if zn.type == "spikes" || zn.type == "acid" {
+            if zn.type == "acid" {
                 if ahead < -0.3 || ahead > 2 { zn.botGo = false }
                 let u = (t / zn.P).truncatingRemainder(dividingBy: 1)
-                let okGo = zn.type == "spikes" ? Game.spikeU(zn, t) < 0.1 : (u > 0.9 && u < 0.97)
+                let okGo = u > 0.9 && u < 0.97
                 if ahead > -0.05 && ahead < 2.2 && !zn.botGo {
                     if okGo && ahead < 0.95 { zn.botGo = true } else if ahead > 0.95 { sp = min(sp, 1.5) } else { hold = true; minA = min(minA, ahead) }
                 }
-                if zn.botGo || (s >= zn.s0 && s <= zn.s1) { sp = max(sp, zn.type == "spikes" ? 6.5 : 5) }
+                if zn.botGo || (s >= zn.s0 && s <= zn.s1) { sp = max(sp, 5) }
             }
         }
         for h in C.hams {

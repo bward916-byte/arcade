@@ -66,12 +66,8 @@ final class World {
     private var fallMats: [SCNMaterial] = []
     private var scrollMats: [(SCNMaterial, Float, Float)] = []
     private var powNodes: [(Pow, SCNNode)] = []
-    private var bumpNodes: [(Bump, SCNNode, SCNMaterial)] = []
     private var hamNodes: [(Ham, SCNNode)] = []
-    private var spikeNodes: [(Zone, SCNNode, SCNMaterial)] = []
     private var acidNodes: [(Zone, SCNNode)] = []
-    private var moverNodes: [(Zone, SCNNode)] = []
-    private var liftNodes: [(Zone, SCNNode)] = []
     private var crumbleNodes: [Int: SCNNode] = [:]
     private var checkMats: [SCNMaterial] = []
     private var spinners: [(SCNNode, Float)] = []
@@ -96,6 +92,8 @@ final class World {
     var yaw: Float { return camYaw }
     private var camT = SIMD3<Float>(0, 0, 0)
     private var camInit = false
+    private var camSp: Float = 0
+    private var shownCi = -2
     private var tSec: Float = 0
 
     init(_ C: Course) {
@@ -180,12 +178,12 @@ final class World {
 
     // MARK: track
     private func kind(_ c: Sample, _ i: Int) -> String? {
-        if c.gap || c.tube >= 0 { return nil }
+        if c.tube >= 0 { return nil }
         if Float(i) * DS >= C.goalS { return "goal" }
         if c.surf == .crumble { return "crumble" }
         if c.river { return "riverbed" }
         if c.water { return "stream" }
-        if c.hz >= 0 { return C.zones[c.hz].type == "spikes" ? "spikes" : "acidbed" }
+        if c.hz >= 0 { return "acidbed" }
         if c.surf == .ice { return "ice" }
         if c.surf == .conv { return c.flowS != 0 ? "side" : "conv" }
         if c.surf == .boost { return "boost" }
@@ -222,7 +220,6 @@ final class World {
         case "pipe": return pbr(Tex.surface("pipe", rgb(150, 176, 210), rgb(190, 210, 236), "tech"), rough: 0.35, metal: 0.45)
         case "riverbed", "stream": return pbr(Tex.surface("bed", rgb(96, 110, 120), rgb(130, 140, 140), "stone"), rough: 0.7)
         case "crumble": return pbr(Tex.surface("crumble", rgb(196, 160, 120), rgb(160, 120, 90), "stone"), rough: 0.9)
-        case "spikes": let m = pbr(Tex.surface("spk", rgb(70, 74, 86), rgb(96, 100, 112), "metal"), rough: 0.4, metal: 0.6); return m
         case "acidbed": return pbr(Tex.surface("acb", rgb(60, 50, 60), rgb(90, 70, 90), "stone"), rough: 0.6)
         case "goal": let m = pbr(Tex.stripes(rgb(255, 214, 70), rgb(255, 245, 190), chevron: false), rough: 0.3, metal: 0.3); m.emission.contents = rgb(255, 190, 40); m.emission.intensity = 0.4; goalMat = m; return m
         default: return pbr(Tex.surface(key, th.top, th.top2, topKind), rough: key == "space" || key == "factory" ? 0.45 : 0.85, metal: key == "factory" ? 0.3 : 0)
@@ -542,21 +539,6 @@ final class World {
             powNodes.append((pw, n))
             spinners.append((ring, 2))
         }
-        // bumpers
-        for bp in C.bumps {
-            let p = C.at(bp.s, bp.u)
-            let n = SCNNode()
-            let base = SCNNode(geometry: SCNCylinder(radius: 0.32, height: 0.32)); base.geometry?.firstMaterial = pbr(rgb(110, 90, 170), rough: 0.3, metal: 0.6)
-            base.position = SCNVector3(0, 0.16, 0); n.addChildNode(base)
-            let top = SCNNode(geometry: SCNCylinder(radius: 0.3, height: 0.06))
-            let tm = pbr(rgb(255, 80, 200), rough: 0.25); tm.emission.contents = rgb(255, 60, 190); tm.emission.intensity = 0.5
-            top.geometry?.firstMaterial = tm; top.position = SCNVector3(0, 0.34, 0); n.addChildNode(top)
-            let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.32, pipeRadius: 0.04)); ring.geometry?.firstMaterial = pbr(UIColor.white, rough: 0.2, metal: 0.8)
-            ring.position = SCNVector3(0, 0.2, 0); n.addChildNode(ring)
-            n.position = SCNVector3(p.x, p.y, p.z)
-            scene.rootNode.addChildNode(n)
-            bumpNodes.append((bp, n, tm))
-        }
         // hammers: a gantry and a swinging pendulum
         for h in C.hams {
             let c = C.sample(h.s), hw = c.w / 2
@@ -573,34 +555,10 @@ final class World {
             scene.rootNode.addChildNode(holder)
             hamNodes.append((h, piv))
         }
-        // spikes, acid, wind, movers, lifts, tubes
+        // acid, wind, tubes
         for zn in C.zones {
             let a = C.idx(zn.s0), b = C.idx(zn.s1)
             switch zn.type {
-            case "spikes":
-                let holder = SCNNode(); let sm = pbr(rgb(230, 232, 240), rough: 0.25, metal: 0.9)
-                let plate = pbr(rgb(60, 60, 70), rough: 0.5, metal: 0.6)
-                var r = a
-                while r <= b {
-                    let c = S[r], hw = c.w / 2
-                    var u = -hw + 0.35
-                    while u < hw - 0.2 {
-                        let p = pt(c, u, c.y)
-                        let cone = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.09, height: 0.42)); cone.geometry?.firstMaterial = sm
-                        cone.position = SCNVector3(p.x, p.y - 0.25, p.z); holder.addChildNode(cone)
-                        u += 0.55
-                    }
-                    r += 2
-                }
-                _ = plate
-                let warn = SCNMaterial(); warn.lightingModel = .constant; warn.diffuse.contents = rgb(255, 60, 40); warn.transparency = 0
-                let glow = SCNNode()
-                let mid = S[(a + b) / 2]
-                let gp = SCNNode(geometry: SCNBox(width: CGFloat(mid.w), height: 0.02, length: CGFloat(zn.s1 - zn.s0), chamferRadius: 0)); gp.geometry?.firstMaterial = warn
-                gp.position = SCNVector3(mid.x, mid.y + 0.03, mid.z); gp.eulerAngles = SCNVector3(0, mid.hd, 0); glow.addChildNode(gp)
-                scene.rootNode.addChildNode(glow)
-                scene.rootNode.addChildNode(holder)
-                spikeNodes.append((zn, holder, warn))
             case "acid":
                 let mid = S[(a + b) / 2]
                 let slab = SCNNode(geometry: SCNBox(width: CGFloat(mid.w + 1.4), height: 0.5, length: CGFloat(zn.s1 - zn.s0 + 0.5), chamferRadius: 0.2))
@@ -628,44 +586,9 @@ final class World {
                 let blades = SCNNode(geometry: SCNBox(width: 1.4, height: 0.12, length: 0.05, chamferRadius: 0.02)); blades.geometry?.firstMaterial = pbr(UIColor(white: 0.9, alpha: 1), rough: 0.3)
                 blades.position = SCNVector3(0, 0.15, 0); fan.addChildNode(blades); spinners.append((blades, 14))
                 _ = f
-            case "mover":
-                let c = S[a], n = SCNNode(geometry: SCNBox(width: CGFloat(c.w), height: 0.45, length: 2, chamferRadius: 0.1))
-                let m = pbr(Tex.stripes(rgb(150, 160, 176), rgb(255, 196, 50), chevron: false), rough: 0.4, metal: 0.5)
-                n.geometry?.firstMaterial = m; n.castsShadow = true
-                n.eulerAngles = SCNVector3(0, c.hd, 0)
-                scene.rootNode.addChildNode(n); moverNodes.append((zn, n))
-            case "lift":
-                let c = S[min(S.count - 1, a + 2)], n = SCNNode(geometry: SCNBox(width: CGFloat(c.w), height: 0.4, length: CGFloat(zn.s1 - zn.s0), chamferRadius: 0.08))
-                n.geometry?.firstMaterial = pbr(Tex.stripes(rgb(120, 140, 130), rgb(255, 210, 60), chevron: false), rough: 0.45, metal: 0.5)
-                n.eulerAngles = SCNVector3(0, c.hd, 0); n.castsShadow = true
-                scene.rootNode.addChildNode(n); liftNodes.append((zn, n))
-                let rail = pbr(rgb(90, 96, 110), rough: 0.35, metal: 0.8)
-                let midS = (zn.s0 + zn.s1) / 2
-                for sd: Float in [-1, 1] {
-                    let p = C.at(midS, sd * (c.w / 2 + 0.25))
-                    let ty = terrainY(p.x, p.z), h = zn.top + 1.5 - ty
-                    let post = SCNNode(geometry: SCNBox(width: 0.18, height: CGFloat(h), length: 0.18, chamferRadius: 0.02)); post.geometry?.firstMaterial = rail
-                    post.position = SCNVector3(p.x, ty + h / 2, p.z); scene.rootNode.addChildNode(post)
-                }
             case "tube":
                 buildTube(a, b)
             default: break
-            }
-        }
-        // warp portals
-        for w in C.warps {
-            for s in [w.s0, w.s1] {
-                let c = C.sample(s), p = C.at(s, 0)
-                let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.62, pipeRadius: 0.08))
-                let m = pbr(rgb(180, 120, 255), rough: 0.2, metal: 0.6); m.emission.contents = rgb(170, 100, 255); m.emission.intensity = 1.0
-                ring.geometry?.firstMaterial = m
-                let holder = SCNNode(); holder.position = SCNVector3(p.x, p.y + 0.7, p.z); holder.eulerAngles = SCNVector3(0, c.hd, 0)
-                ring.eulerAngles = SCNVector3(Float.pi / 2, 0, 0); holder.addChildNode(ring)
-                let disc = SCNNode(geometry: SCNCylinder(radius: 0.55, height: 0.02))
-                let dm = SCNMaterial(); dm.lightingModel = .constant; dm.diffuse.contents = rgb(120, 60, 220); dm.blendMode = .add; dm.writesToDepthBuffer = false
-                disc.geometry?.firstMaterial = dm; disc.eulerAngles = SCNVector3(Float.pi / 2, 0, 0); holder.addChildNode(disc)
-                scene.rootNode.addChildNode(holder)
-                spinners.append((ring, 3))
             }
         }
         if let cm = cliffMat, let n = cliffMesh.node(cm) { n.castsShadow = true; scene.rootNode.addChildNode(n) }
@@ -799,7 +722,7 @@ final class World {
             ix += [i0, i0 + 1, i0 + 2]
         }
         for (i, c) in C.S.enumerated() {
-            if c.gap || c.tube >= 0 || c.zone >= 0 || c.water || c.river || c.surf != .grass { continue }
+            if c.tube >= 0 || c.zone >= 0 || c.water || c.river || c.surf != .grass { continue }
             let hw = c.w / 2
             for side: Float in [-1, 1] {
                 let k = i * 2 + (side > 0 ? 1 : 0)
@@ -1001,7 +924,7 @@ final class World {
     private func effects(_ g: Game, _ dt: Float) {
         let b = g.b, sp = hypot(b.vx, b.vz)
         let c = C.S[safe: b.hint]
-        let alive = b.dead <= 0 && b.tube == nil && b.warpTo == nil
+        let alive = b.dead <= 0 && b.tube == nil
         let wet = alive && b.on && (c?.water ?? false)
         trailN.position = SCNVector3(b.x, b.y + 0.08, b.z)
         dust.birthRate = alive && b.on && !wet && sp > 1.2 ? CGFloat(min(70, sp * 7)) : 0
@@ -1047,6 +970,13 @@ final class World {
         n.runAction(.sequence([.wait(duration: 3.5), .removeFromParentNode()]))
     }
 
+    /// Drops the costliest effects when the phone cannot hold its frame rate. 0 full, 1 no blur or contact shading, 2 lighter shadows too.
+    func setQuality(_ q: Int) {
+        guard let c = cam.camera else { return }
+        if q >= 1 { c.wantsDepthOfField = false; c.screenSpaceAmbientOcclusionIntensity = 0 }
+        if q >= 2, let l = sun.light { l.shadowMapSize = CGSize(width: 1024, height: 1024); l.shadowSampleCount = 4 }
+    }
+
     // MARK: per frame
     func update(_ g: Game, _ dt: Float) {
         tSec += dt
@@ -1062,29 +992,10 @@ final class World {
             let p = C.at(pw.s, pw.u)
             n.position = SCNVector3(p.x, p.y + 0.62 + sin(tSec * 2.6 + pw.s) * 0.1, p.z)
         }
-        for (bp, n, m) in bumpNodes {
-            let k = bp.hit / 0.3
-            n.scale = SCNVector3(1 + k * 0.25, 1 - k * 0.15, 1 + k * 0.25)
-            m.emission.intensity = CGFloat(0.5 + k * 3)
-        }
         for (h, piv) in hamNodes { piv.eulerAngles = SCNVector3(0, 0, asin(max(-0.99, min(0.99, h.u / 3.0)))) }
-        for (zn, holder, warn) in spikeNodes {
-            let u = Game.spikeU(zn, g.t)
-            let up: Float = u > 0.55 ? min(1, (u - 0.55) * 14) * min(1, (1 - u) * 14) : 0
-            holder.position = SCNVector3(0, up * 0.42, 0)
-            warn.transparency = (u > 0.36 && u <= 0.55) ? CGFloat(0.35 + 0.3 * sin(tSec * 30)) : (up > 0 ? 0.15 : 0)
-        }
         for (zn, slab) in acidNodes {
             let k = Game.acidK(zn, g.t), mid = C.sample((zn.s0 + zn.s1) / 2)
             slab.position.y = mid.y - 0.85 + k * 0.85
-        }
-        for (zn, n) in moverNodes {
-            let p = C.at(zn.ps, 0)
-            n.position = SCNVector3(p.x, zn.y - 0.225, p.z)
-        }
-        for (zn, n) in liftNodes {
-            let p = C.at((zn.s0 + zn.s1) / 2, 0)
-            n.position = SCNVector3(p.x, zn.ly - 0.2, p.z)
         }
         for (k, n) in crumbleNodes {
             if let st = g.crumble[k] {
@@ -1098,10 +1009,13 @@ final class World {
                 }
             } else { n.position = SCNVector3(0, 0, 0); n.opacity = 1 }
         }
-        for (k, m) in checkMats.enumerated() {
-            let on = k <= g.ci
-            m.diffuse.contents = on ? rgb(120, 255, 150) : rgb(70, 90, 110)
-            m.emission.contents = on ? rgb(80, 255, 120) : rgb(20, 30, 40)
+        if g.ci != shownCi {
+            shownCi = g.ci
+            for (k, m) in checkMats.enumerated() {
+                let on = k <= g.ci
+                m.diffuse.contents = on ? rgb(120, 255, 150) : rgb(70, 90, 110)
+                m.emission.contents = on ? rgb(80, 255, 120) : rgb(20, 30, 40)
+            }
         }
         goalMat.emission.intensity = CGFloat(0.35 + 0.25 * sin(tSec * 4))
     }
@@ -1122,8 +1036,9 @@ final class World {
         want = camYaw
         let k = min(1, dt * 5)
         camT += (target - camT) * k
-        let sp = sqrt(b.vx * b.vx + b.vz * b.vz)
-        let dist: Float = (title ? 17 : 14.5) + min(3.5, sp * 0.3)
+        // speed is eased so a knock, a respawn or the chute never snaps the zoom
+        camSp += (sqrt(b.vx * b.vx + b.vz * b.vz) - camSp) * min(1, dt * 2.5)
+        let dist: Float = (title ? 17 : 14.5) + min(3.5, camSp * 0.3)
         let back = SIMD3<Float>(-sin(want), 0, -cos(want))
         let pos = camT + back * (dist * 0.62) + SIMD3<Float>(0, dist * 0.82, 0)
         cam.position = V(pos)

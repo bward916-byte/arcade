@@ -93,7 +93,10 @@ final class Blob {
         if impact > 3 && by <= 0.001 { byv = min(4.5, impact * 0.32) }
     }
 
-    func splat() { splatT = 0.001 }
+    func splat() { if splatT <= 0 { splatT = 0.001 } }
+
+    /// A knock against a wall or a hammer: a quick shudder through the jelly.
+    func bumped() { wob = min(0.07, wob + 0.03); sqv += 0.8 }
 
     /// Happy bounces; loop keeps bouncing (level clear).
     func cheer(loop: Bool = false) { cheerT = 1; cheerLoop = loop; if by <= 0.001 { byv = 5 } }

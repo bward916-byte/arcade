@@ -23,9 +23,13 @@ final class Sound {
     var theme = 0
     var slowmo = false
     var rush = 0.0
+    var roll = 0.0
     var quiet = false
     private var rushNow = 0.0
     private var low = 0.0
+    private var rollNow = 0.0
+    private var rlow = 0.0
+    private var rng: UInt32 = 0x9E3779B9
     private var sampleNo = 0, nextStep = 0, step = 0
     private var echo = [Float](repeating: 0, count: 13230)
     private var ei = 0
@@ -59,6 +63,12 @@ final class Sound {
         do { try engine.start(); running = true } catch { running = false }
     }
     func resume() { if running && !engine.isRunning { try? engine.start() } }
+
+    /// Cheap white noise for the audio thread.
+    @inline(__always) private func noise() -> Double {
+        rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5
+        return Double(rng) / 2147483648.0 - 1
+    }
 
     func tone(_ f: Double, _ dur: Double, _ wave: Int, _ vol: Double, _ f2: Double = 0, delay: Double = 0, music: Bool = false, pad: Bool = false, pan: Double = 0) {
         lock.lock()
@@ -96,7 +106,7 @@ final class Sound {
                 case 1: x = 4 * abs(ph - 0.5) - 1
                 case 2: x = ph < 0.5 ? 0.6 : -0.6
                 case 3: x = (2 * ph - 1) * 0.6
-                default: x = Double.random(in: -1...1)
+                default: x = noise()
                 }
                 let s = x * env * (v.music ? (musicOn ? 1 : 0) : (sfxOn ? 1 : 0))
                 l += s * (1 - max(0, v.pan)); r += s * (1 + min(0, v.pan))
@@ -106,8 +116,14 @@ final class Sound {
             }
             rushNow += (rush - rushNow) * 0.0004
             if rushNow > 0.001 && sfxOn {
-                low += (Double.random(in: -1...1) - low) * 0.08
+                low += (noise() - low) * 0.08
                 l += low * rushNow * 0.22; r += low * rushNow * 0.2
+            }
+            rollNow += (roll - rollNow) * 0.001
+            if rollNow > 0.002 && sfxOn && !quiet {
+                rlow += (noise() - rlow) * (0.02 + rollNow * 0.05)
+                let rs = rlow * rollNow * 0.6
+                l += rs; r += rs
             }
             let e = Double(echo[ei])
             echo[ei] = Float(wet * 0.35 + e * 0.38)
@@ -146,8 +162,6 @@ final class Sound {
         case "over": tone(220, 0.8, 3, 0.12, 55)
         case "tube": tone(300, 0.5, 0, 0.12, 900)
         case "pop": tone(700, 0.08, 0, 0.12, 300)
-        case "warp": tone(900, 0.25, 0, 0.12, 150); tone(200, 0.25, 0, 0.12, 1000, delay: 0.26)
-        case "bumper": tone(1200, 0.07, 2, 0.07, 1800); tone(600, 0.14, 1, 0.12)
         case "splash": tone(520, 0.12, 1, 0.1, 140); tone(1, 0.15, 4, 0.05)
         case "shield": tone(500, 0.2, 0, 0.14, 1200)
         case "tap": tone(880, 0.05, 0, 0.08)

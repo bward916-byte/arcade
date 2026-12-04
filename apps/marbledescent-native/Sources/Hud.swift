@@ -23,6 +23,8 @@ final class Hud: SKScene {
     private var bannerN = SKNode()
     private var bannerT: CGFloat = 0
     private var lastTimer = ""
+    private var lastScore = -1, lastFalls = -1, lastCheck = "-"
+    private var timerHot = false
 
     override init(size: CGSize) {
         super.init(size: size)
@@ -155,6 +157,7 @@ final class Hud: SKScene {
         hintLbl = label("Drag anywhere to roll", 18 * U, "AvenirNext-Bold"); hintLbl.position = CGPoint(x: W / 2, y: safeBottom + 120 * U)
         hintN = shadowed(hintLbl, 2); playL.addChild(hintN)
         chips = []; chipBars = []; chipKey = "-"
+        lastTimer = ""; lastScore = -1; lastFalls = -1; lastCheck = "-"; timerHot = false
         banner(levelNo, name)
     }
 
@@ -172,10 +175,12 @@ final class Hud: SKScene {
     func updatePlay(time: Float, score: Int, falls: Int, slow: Float, grip: Float, shield: Bool, started: Bool, check: Int, checks: Int) {
         let t = String(format: "%.1f", max(0, time))
         if t != lastTimer { timerLbl.text = t; lastTimer = t }
-        timerLbl.fontColor = time < 10 ? UIColor(red: 1, green: 0.35 + 0.3 * CGFloat(abs(sin(Double(time) * 6))), blue: 0.3, alpha: 1) : .white
-        scoreLbl.text = "Score \(score)"
-        fallsLbl.text = "Falls \(falls)"
-        checkLbl.text = checks > 0 ? "Checkpoint \(max(0, check))/\(checks)" : ""
+        if time < 10 { timerHot = true; timerLbl.fontColor = UIColor(red: 1, green: 0.35 + 0.3 * CGFloat(abs(sin(Double(time) * 6))), blue: 0.3, alpha: 1) }
+        else if timerHot { timerHot = false; timerLbl.fontColor = .white }
+        if score != lastScore { lastScore = score; scoreLbl.text = "Score \(score)" }
+        if falls != lastFalls { lastFalls = falls; fallsLbl.text = "Falls \(falls)" }
+        let ck = checks > 0 ? "Checkpoint \(max(0, check))/\(checks)" : ""
+        if ck != lastCheck { lastCheck = ck; checkLbl.text = ck }
         hintN.isHidden = started
         let W = size.width, H = size.height, U = min(W / 390, H / 700)
         var act: [(UIColor, CGFloat)] = []

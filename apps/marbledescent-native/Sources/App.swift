@@ -24,6 +24,7 @@ enum Screen { case title, play, clear, over, win }
 
 final class GameViewController: UIViewController {
     private let scn = SCNView()
+    private let skv = SKView()
     private var hud: Hud!
     private let sound = Sound()
     private var world: World?
@@ -41,6 +42,13 @@ final class GameViewController: UIViewController {
     private var botDrive = false
     private var lastTick = -1
     private var panelGuard: Float = 0
+    // frame-rate watch: lowers effects when rendering runs slow
+    private let frameLock = NSLock()
+    private var lastRender: TimeInterval = 0
+    private var renderDt: Double = 1.0 / 60
+    private var slowT: Float = 0
+    private var quality = 0
+    private var watchFrames = true
 
     private let tapL = UIImpactFeedbackGenerator(style: .light)
     private let tapM = UIImpactFeedbackGenerator(style: .medium)
@@ -68,7 +76,15 @@ final class GameViewController: UIViewController {
         scn.isPlaying = true
         scn.backgroundColor = .black
         scn.isUserInteractionEnabled = false
+        scn.delegate = self
         view.addSubview(scn)
+        // the 2D layer sits in its own view so it can be changed from the main thread
+        skv.frame = view.bounds
+        skv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        skv.allowsTransparency = true
+        skv.backgroundColor = .clear
+        skv.isUserInteractionEnabled = false
+        view.addSubview(skv)
         view.isMultipleTouchEnabled = true
         sound.musicOn = musicOn; sound.sfxOn = sfxOn
         if skin >= SKINS.count || SKINS[skin].need > cleared { skin = 0 }
@@ -83,7 +99,7 @@ final class GameViewController: UIViewController {
         hud = Hud(size: view.bounds.size)
         hud.safeTop = max(12, view.safeAreaInsets.top)
         hud.safeBottom = max(12, view.safeAreaInsets.bottom)
-        scn.overlaySKScene = hud
+        skv.presentScene(hud)
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-bot-report") {
             DispatchQueue.global().async {
@@ -97,6 +113,7 @@ final class GameViewController: UIViewController {
             startLevel(max(0, min(levels.count - 1, lv)))
             if let g = game { g.resp = s; g.spawn(); g.started = true }
             botDrive = true
+            watchFrames = false
         } else {
             showTitle()
         }
@@ -116,6 +133,7 @@ final class GameViewController: UIViewController {
         let g = Game(C)
         let w = World(C)
         w.blob.setSkin(skin)
+        w.setQuality(quality)
         game = g; world = w
         scn.scene = w.scene
         scn.pointOfView = w.cam
@@ -135,7 +153,7 @@ final class GameViewController: UIViewController {
     private func startLevel(_ i: Int) {
         li = i
         load(i)
-        if let g = game { g.time = levels[i].time + carry; startTime = g.time }
+        if let g = game { g.time = levels[i].time + carry }
         screen = .play; paused = false
         hud.hidePause(); hud.hidePanel()
         hud.showPlay(levelNo: i + 1, name: levels[i].name)
@@ -161,6 +179,8 @@ final class GameViewController: UIViewController {
         dt = max(0.001, min(1.0 / 30, dt))
         guard let g = game, let w = world else { return }
         if panelGuard > 0 { panelGuard -= dt }
+        watchQuality(dt)
+        sound.roll = 0
         switch screen {
         case .title:
             let inp = g.botInput()
@@ -183,8 +203,9 @@ final class GameViewController: UIViewController {
             g.update(dt, ix, iz)
             consume(g, w, quiet: false)
             w.update(g, dt); w.follow(g, dt, title: false); blobUpdate(g, w, dt)
-            hud.updatePlay(time: g.time, score: score, falls: g.deaths, slow: g.slow, grip: g.grip, shield: g.shield, started: g.started, check: g.ci + 1, checks: g.C.checks.count)
+            hud.updatePlay(time: g.time, score: score, falls: g.deaths, slow: g.slow, grip: g.grip, shield: g.shield, started: g.started && !(g.b.hold && g.b.spawnT <= 0 && g.b.dead <= 0), check: g.ci + 1, checks: g.C.checks.count)
             sound.slowmo = g.slow > 0
+            if g.b.on && g.b.dead <= 0 && g.b.tube == nil { sound.roll = Double(min(1, hypot(g.b.vx, g.b.vz) / 9)) }
             var rush: Double = 0
             for zn in g.C.zones where zn.type == "river" {
                 let p = g.C.at((zn.s0 + zn.s1) / 2, 0)
@@ -205,7 +226,7 @@ final class GameViewController: UIViewController {
                     hud.showPanel("YOU MADE IT DOWN!", ["All \(levels.count) worlds cleared", "Final score \(score)", "Falls this level \(g.deaths)"], rgb(255, 216, 74))
                 } else {
                     screen = .clear
-                    let used = max(0, startTime - g.time), bk = "md.best.\(li)"
+                    let used = g.el, bk = "md.best.\(li)"
                     let best = UserDefaults.standard.object(forKey: bk) as? Float
                     let fresh = best == nil || used < best!
                     if fresh { UserDefaults.standard.set(used, forKey: bk) }
@@ -236,21 +257,23 @@ final class GameViewController: UIViewController {
             return
         }
         if b.spawnT > 0.4 { w.blob.reset() }
-        let warp = b.warpTo != nil
         let sp = sqrt(b.vx * b.vx + b.vz * b.vz)
-        w.blob.update(dt, vx: b.vx, vy: b.vy, vz: b.vz, air: !b.on, scale: warp ? max(0.05, b.warpT / 0.6) : scale, fast: sp > 6.5 || b.tube != nil || (!b.on && b.vy < -6), look: w.yaw)
+        w.blob.update(dt, vx: b.vx, vy: b.vy, vz: b.vz, air: !b.on, scale: scale, fast: sp > 6.5 || b.tube != nil || (!b.on && b.vy < -6), look: w.yaw)
     }
 
     private func consume(_ g: Game, _ w: World, quiet: Bool) {
+        if let c = g.C.S[safe: g.b.hint] {
+            if !c.water { inWater = false }
+            else if g.b.on && g.b.dead <= 0 && !inWater { inWater = true; if !quiet { sound.sfx("splash") } }
+        }
         if g.events.isEmpty { return }
         let evs = g.events; g.events.removeAll()
         if quiet { return }
         for e in evs {
             switch e {
             case "land": sound.sfx("land"); buzz(0)
-            case "bump": sound.sfx("bump"); buzz(0)
-            case "clack": sound.sfx("clack"); buzz(1)
-            case "bumper": sound.sfx("bumper"); buzz(0); score += 50
+            case "bump": sound.sfx("bump"); buzz(0); w.blob.bumped()
+            case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped()
             case "splat", "acid": sound.sfx("splat"); buzz(2)
             case "fell": sound.sfx("fell"); buzz(1)
             case "check":
@@ -260,8 +283,7 @@ final class GameViewController: UIViewController {
             case "goal": sound.sfx("goal"); buzz(2); w.confetti(at: g.C.goalS, big: true); w.blob.cheer(loop: true)
             case "crack": sound.sfx("crack")
             case "tube": sound.sfx("tube")
-            case "tubeout", "warpout": sound.sfx("pop")
-            case "warp": sound.sfx("warp")
+            case "tubeout": sound.sfx("pop")
             case "shield": sound.sfx("shield"); buzz(1); hud.toast("SHIELD SAVED YOU", rgb(141, 255, 176))
             case "over": sound.sfx("over")
             default:
@@ -273,11 +295,21 @@ final class GameViewController: UIViewController {
                 }
             }
         }
-        if let c = g.C.S[safe: g.b.hint], c.water, g.b.on, !inWater { inWater = true; sound.sfx("splash") }
-        else if let c = g.C.S[safe: g.b.hint], !c.water { inWater = false }
     }
     private var inWater = false
-    private var startTime: Float = 0
+
+    // MARK: quality
+    private func watchQuality(_ dt: Float) {
+        if !watchFrames || quality >= 2 { return }
+        frameLock.lock(); let rd = renderDt; frameLock.unlock()
+        if rd > 1.0 / 48 { slowT += dt } else { slowT = max(0, slowT - dt * 0.5) }
+        if slowT < 3 { return }
+        slowT = 0
+        quality += 1
+        world?.setQuality(quality)
+        if quality >= 2 { scn.antialiasingMode = .multisampling2X }
+        frameLock.lock(); renderDt = 1.0 / 60; frameLock.unlock()
+    }
 
     // MARK: touches
     private func hudPoint(_ t: UITouch) -> CGPoint { let p = t.location(in: view); return CGPoint(x: p.x, y: view.bounds.height - p.y) }
@@ -333,6 +365,17 @@ final class GameViewController: UIViewController {
         case "p.quit": carry = 0; score = 0; showTitle()
         default: break
         }
+    }
+}
+
+extension GameViewController: SCNSceneRendererDelegate {
+    // runs on the render thread; only measures how long frames really take
+    func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+        frameLock.lock()
+        let d = time - lastRender
+        if lastRender > 0 && d > 0 && d < 0.5 { renderDt += (d - renderDt) * 0.05 }
+        lastRender = time
+        frameLock.unlock()
     }
 }
 
