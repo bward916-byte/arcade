@@ -3917,7 +3917,7 @@ function makeSite(loc, day) {
       if (r() < .2 && loot.length < 2) { const id = ['wood', 'scrap', 'parts'][Math.floor(r() * 3)], e = loot.find(o => o.id === id); if (e) e.n++; else loot.push({ id, n: 1 }); }
       props.push({ f: room.f, x, t: pt }); spots.push({ id: 's' + (sid++), f: room.f, x, type: 'search', uses: 1, left: 1, lootList: loot, dur: 3 + r() * 2 });
     }
-    { const nh = 1 + (w > 420 && r() < .5 ? 1 : 0), hk = HIDE_KINDS[loc.id] || ['closet']; for (let i = 0; i < nh * 4 && hides.filter(o => o.f === room.f && o.x > room.x0 && o.x < room.x1).length < nh; i++) { const hx = room.x0 + 60 + r() * (w - 120), kind = hk[Math.floor(r() * hk.length)]; if (w > 160 && !spots.some(s => s.f === room.f && Math.abs(s.x - hx) < 52) && !hides.some(o => o.f === room.f && Math.abs(o.x - hx) < 100) && !(room.f === 0 && hx < x0 + 120)) hides.push({ f: room.f, x: hx, kind: (Math.round(hx) * 7 + room.f * 13) % 5 < 2 ? 'shadow' : kind }); } }   /* two in five are no more than a dark corner */
+    { const nh = 1 + (w > 420 && r() < .5 ? 1 : 0), hk = HIDE_KINDS[loc.id] || ['closet']; for (let i = 0; i < nh * 4 && hides.filter(o => o.f === room.f && o.x > room.x0 && o.x < room.x1).length < nh; i++) { const hx = room.x0 + 60 + r() * (w - 120), kind = hk[Math.floor(r() * hk.length)]; if (w > 160 && !spots.some(s => s.f === room.f && Math.abs(s.x - hx) < 52) && !hides.some(o => o.f === room.f && Math.abs(o.x - hx) < 100) && !(room.f === 0 && hx < x0 + 120) && !stairs.some(q => !q.ladder && Math.min(q.a, q.b) === room.f && Math.abs(q.x - hx) < STAIR_W + 60)) hides.push({ f: room.f, x: hx, kind: (Math.round(hx) * 7 + room.f * 13) % 5 < 2 ? 'shadow' : kind }); } }   /* two in five are no more than a dark corner */
     if (r() < .5) props.push({ f: room.f, x: room.x0 + 40 + r() * (w - 80), t: 'rubble' });
   }
   if (!hides.length) hides.push({ f: 0, x: x0 + 200, kind: (HIDE_KINDS[loc.id] || ['closet'])[0] });
@@ -4160,7 +4160,7 @@ function scTapWorld(wx, wy) {
   if (p.hidden) { p.hidden = false; p.visible = true; }
   p.task = null; SC.leaving = false; if (siteLink(w) != null && wx < w.x0 - 6) { const ex = w.spots.find(q => q.type === 'exit'); if (ex) { scUseSpot(ex); if (p.task) return; } }
   const dbl = isDoubleTap(wx, wy);
-  let path = w.path(p.x, p.f, wx, bf); if (!path) { scMsg('lock', 1); path = w.pathFar(p.x, p.f, wx, bf); } if (path) { p.path = path; p.run = dbl; if (dbl) SC.sneak = false; AUDIO.sfx('tap'); }
+  let path = w.path(p.x, p.f, wx, bf); if (!path) { scMsg('lock', 2.2); path = w.pathFar(p.x, p.f, wx, bf); } if (path) { p.path = path; p.run = dbl; if (dbl) SC.sneak = false; AUDIO.sfx('tap'); }
 }
 function scUseSpot(s) {
   const p = SC.player, w = SC.world; if (SC.done) return;
@@ -4169,7 +4169,7 @@ function scUseSpot(s) {
   p.path = path; p.task = { spot: s, t: 0 }; AUDIO.sfx('tap');
 }
 function scUseHide(h) {
-  const p = SC.player, w = SC.world; const path = w.path(p.x, p.f, h.x, h.f); if (!path) return; p.path = path; p.task = { hide: h, t: 0 }; AUDIO.sfx('tap');
+  const p = SC.player, w = SC.world; const path = w.path(p.x, p.f, h.x, h.f); if (!path) { scMsg('lock', 2.2); return; } p.path = path; p.task = { hide: h, t: 0 }; AUDIO.sfx('tap');
 }
 const MELEE = { bat: { dmg: 2, reach: 60, kb: 42 }, knife: { dmg: 1, reach: 42, kb: 26 }, crowbar: { dmg: 2, reach: 54, kb: 38 }, shovel: { dmg: 2, reach: 66, kb: 44 }, rifle: { dmg: 1, reach: 52, kb: 34 }, pistol: { dmg: 1, reach: 38, kb: 24 } }, FIST = { dmg: 0, reach: 36, kb: 28 };
 const HIT_AT = { jab: .42, slash: .5, stab: .55, short: .5, butt: .45, chop: .6, swing: .62, upper: .58 };   // how far through each kind of blow the weapon actually arrives
@@ -4353,7 +4353,7 @@ function scUpdate(dt) {
         else if (d > 480 || !sameF && d > 300) { z.lostT += dt; if (z.lostT > 5) { z.state = 'idle'; z.alert = 0; z.t = 0; break; } } else z.lostT = 0;
         if (sameF && d < 30 && !p.hidden) {
           z.facing = dx < 0 ? -1 : 1; z.path = null; raiderSwing(z, dt);
-          if (z.attackT >= 1) { z.attackT = 1e-4; if (Math.random() < .4) z.kb = -z.facing * 24; p.health -= gearHit(p, 11, 'blow'); p.hurtT = .3; hitSpark(p.x - z.facing * 4, w.fy2y(p.f) - 56, z.wpn === 'bat', true); bleed(w, p.x, p.f, z.facing, false); p.wounded = true; AUDIO.sfx('hurt'); if (Math.random() < .25 && !p.infected) { p.infected = true; scMsg('infected', 2); } if (p.health <= 0) { p.health = 0; endScavenge(false, true); return; } }
+          if (z.attackT >= 1) { z.attackT = 1e-4; if (Math.random() < .4) z.kb = -z.facing * 24; p.health -= gearHit(p, 11, 'blow'); p.hurtT = .3; hitSpark(p.x - z.facing * 4, w.fy2y(p.f) - 56, z.wpn === 'bat', true); bleed(w, p.x, p.f, z.facing, false); p.wounded = true; AUDIO.sfx('hurt'); if (Math.random() < .25 && !p.infected && !PREVIEW) { p.infected = true; scMsg('infected', 2); } if (p.health <= 0) { p.health = 0; endScavenge(false, true); return; } }
         } else {
           if (d > 120 || !sameF) z.sizeT = 0;
           if (sameF && d < 80 && !p.hidden && (z.sizeT = (z.sizeT || 0) + dt) < .6) { z.facing = dx < 0 ? -1 : 1; z.path = null; z.pose = 'zombieGuard'; z.attackT = 0; }   // squares up first
@@ -4786,7 +4786,7 @@ function dialogUp() { if (UI.modal) return !(DEMO.on && UI.modal.kind === 'craft
 function handleTaps() {
   while (IN.taps.length) {
     const t = IN.taps.shift(); let hit = null;
-    if (FX.note && !UI.modal && !DEMO.on && FX.note.t > .5 && FX.note.t < 7.2) { FX.note.t = 7.2; continue; }   // a tap puts the card away
+    if (FX.note && !UI.modal && !DEMO.on && FX.note.t > .5 && FX.note.t < 7.2) { FX.note.t = 7.2; if (G.phase === 'day' || G.phase === 'title') continue; }   // a tap puts the card away; out on a trip the same tap still does what it was aimed at
     for (let i = UI.hits.length - 1; i >= 0; i--) { const h = UI.hits[i]; if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { hit = h; break; } }
     if (hit) { hit.fn(t); continue; }
     if (UI.modal) { if (['loot', 'craft', 'map', 'survivor', 'inv', 'help', 'confirm'].includes(UI.modal.kind)) UI.modal = null; continue; }
@@ -5118,7 +5118,7 @@ function drawScavHud(dt) { drawSay(SC.world, dt);
   { const st = SC.world && SC.world.sit; if (st && st.type === 'wounded' && !st.done && st.nearT > _T - .25 && !UI.peek && !UI.modal) { const has = packCount(SC.pack, 'bandage') > 0, sx = w2sx(st.x), sy = w2sy(SC.world.fy2y(st.f) - 118); spotBubble(sx, sy, 'bandage', { hl: has, size: 46, disabled: !has }); UI.btn(sx - 28, sy - 28, 56, 56, () => sitGive(true)); } }   // he is hurt: a bandage if you have one to spare, and only if you choose to
   const w = SC.world, p = SC.player;
   // hotspot bubbles
-  if (!SC.done) {
+  if (!SC.done) { const placed = [], clear = (sx, sy) => { for (let k = 0; k < 4 && placed.some(q => Math.abs(q[0] - sx) < 50 && Math.abs(q[1] - sy) < 46); k++) sy -= 50; placed.push([sx, sy]); return Math.max(30, sy); };   /* icons that would overlap are stacked upward instead */
     for (const s of w.spots) {
       let icon = null, opts = {};
       if (s.type === 'search' && (s.left > 0 || (s.lootList && s.lootList.length))) icon = 'search';
@@ -5126,13 +5126,13 @@ function drawScavHud(dt) { drawSay(SC.world, dt);
       else if (s.type === 'exit') { icon = 'exit'; opts.hl = true; }
       if (!icon) continue;
       if (!(Math.abs(p.x - s.x) < 150 && Math.abs(p.fy - s.f) < .5) && !(p.task && p.task.spot === s)) continue;
-      const sx = w2sx(s.x), sy = w2sy(w.fy2y(s.f) - (s.body ? 58 : 95)); if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+      const sx = w2sx(s.x); let sy = w2sy(w.fy2y(s.f) - (s.body ? 58 : 95)); if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue; sy = clear(sx, sy);
       const working = p.task && p.task.spot === s && !(p.path && p.path.length) && s.type === 'search';
       spotBubble(sx, sy, icon, Object.assign(opts, { progress: working ? clamp(p.task.t / s.dur, 0, 1) : undefined }));
-      UI.btn(sx - 36, sy - 36, 72, 72, () => scUseSpot(s));
+      UI.btn(sx - 30, sy - 27, 60, 58, () => scUseSpot(s));
       if (w.sit && w.sit.door === s && !s.room.open && !w.sit.done) { const ex = sx - (s.dir || 1) * 58; spotBubble(ex, sy, 'eye', { hl: true }); UI.btn(ex - 26, sy - 26, 52, 52, () => { const path = w.path(p.x, p.f, s.x - s.dir * 30, s.f); if (!path) return; if (p.hidden) { p.hidden = false; p.visible = true; } p.path = path; p.task = { peek: true, t: 0 }; AUDIO.sfx('tap'); }); }
     }
-    for (const h of w.hides) { if (!(Math.abs(p.x - h.x) < 150 && Math.abs(p.fy - h.f) < .5)) continue; const sx = w2sx(h.x), sy = w2sy(w.fy2y(h.f) - 125); spotBubble(sx, sy, 'hideSpot', { size: 38, color: '#7cc4bc' }); UI.btn(sx - 22, sy - 22, 44, 44, () => scUseHide(h)); }
+    for (const h of w.hides) { if (!(Math.abs(p.x - h.x) < 150 && Math.abs(p.fy - h.f) < .5)) continue; let sx = w2sx(h.x); const sy = Math.max(118, w2sy(w.fy2y(h.f) - 125)), dir = sx > W / 2 ? -1 : 1; for (let k = 0; k < 4 && placed.some(q => Math.abs(q[0] - sx) < 50 && Math.abs(q[1] - sy) < 46); k++) sx += dir * 52; placed.push([sx, sy]); spotBubble(sx, sy, 'hideSpot', { size: 38, color: '#7cc4bc' }); UI.btn(sx - 22, sy - 22, 44, 44, () => scUseHide(h)); }
     if (w.sit && !w.sit.done && !w.sit.room.open && w.sit.say && Math.abs(p.fy - w.sit.f) < .5 && Math.abs(p.x - w.sit.door.x) < 330) { const st = w.sit, ln = st.lines[(st.say - 1) % st.lines.length], words = ln.replace(/"/g, '').split(' '), frag = '…' + words.slice(0, Math.min(words.length, 3)).join(' ').replace(/[.,?]$/, '') + '…', ph = (st.t % 1.7) / 1.7; ctx.save(); ctx.globalAlpha = clamp(Math.sin(ph * Math.PI) * 1.2, 0, .8); ctx.font = 'italic 13px Georgia, serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const tx = w2sx(st.door.x + (st.door.dir || 1) * 46), ty = w2sy(w.fy2y(st.f) - 118) - ph * 8; ctx.strokeText(frag, tx, ty); ctx.fillStyle = '#a9c4f0'; ctx.fillText(frag, tx, ty); ctx.restore(); }   // a few words through the door, when you are close enough
     // zombie state markers
     for (const z of SC.zombies) { if (!z.alive || z.takenT != null) continue; if (z.state === 'chase' || z.state === 'look' || z.alert > .15) { const sx = w2sx(z.x), sy = w2sy(w.fy2y(z.fy) - (z.dog ? 56 : 100)), col = z.state === 'chase' ? RED : GOLD; drawIcon(z.state === 'chase' ? 'alert' : 'eye', sx, sy, 22, col); if (z.state !== 'chase') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, 16, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(z.alert, 0, 1)); ctx.stroke(); } } }   // how close he is to seeing you
