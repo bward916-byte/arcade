@@ -764,7 +764,7 @@ final class Game {
     /// The gamepad in the bottom-left corner: -1, 0 or 1 across and up/down. Outside only left and right do anything;
     /// in the mine up and down climb ladders and ropes.
     var padX = 0, padY = 0
-    var padC: (x: Double, y: Double) { return (safeL + 36, H - 31) }
+    var padC: (x: Double, y: Double) { return (safeL + 36, mineOpen ? H - 31 : H - 24) }
     /// Which way a finger on the pad points, or nil when it's not on the pad. `full` adds up and down.
     func padDir(_ gx: Double, _ gy: Double, full: Bool, moving: Bool = false) -> (Int, Int)? {
         let dx = gx - padC.x, dy = gy - padC.y

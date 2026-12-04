@@ -7323,13 +7323,13 @@ final class Renderer {
     /// The gamepad in the bottom-left corner. Outside it is left and right; in the mine up and down climb too.
     private func pad(full: Bool) {
         let (cx, cy) = g.padC, a = 15.5, b = 14.0
-        if full { c.circ(cx, cy, 30, Col(0x000000, 0.18)) } else { c.RR(cx - a - b / 2 - 2, cy - b / 2 - 2, 2 * a + b + 4, b + 4, (b + 4) / 2, Col(0x000000, 0.18)) }
+        if full { c.circ(cx, cy, 30, Col(0x000000, 0.18)) } else { c.RR(cx - a - b / 2 - 2, cy - b / 2 - 2, 2 * a + b + 4, b + 4, (b + 4) / 2, Col(0x000000, 0.3)) }
         var dirs: [(Int, Int)] = [(-1, 0), (1, 0)]
         if full { dirs += [(0, -1), (0, 1)] }
         for (dx, dy) in dirs {
             let on = g.padX == dx && g.padY == dy && (dx != 0 || dy != 0)
             let x = cx + Double(dx) * a, y = cy + Double(dy) * a
-            c.RR(x - b / 2, y - b / 2, b, b, 4, Col(0xffffff, on ? 0.38 : 0.16))
+            c.RR(x - b / 2, y - b / 2, b, b, 4, Col(0xffffff, on ? 0.42 : (full ? 0.16 : 0.22)))
             let s = 4.0, fx = Double(dx), fy = Double(dy)
             // a small arrow pointing out from the middle
             c.poly(CREAM.alpha(on ? 1 : 0.8), [x + fx * s, y + fy * s, x - fx * s * 0.6 + fy * s, y - fy * s * 0.6 + fx * s, x - fx * s * 0.6 - fy * s, y - fy * s * 0.6 - fx * s])
