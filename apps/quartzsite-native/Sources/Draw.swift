@@ -7905,8 +7905,12 @@ final class Renderer {
             let gl = g.goals()
             let doneN = gl.filter { $0.1 }.count
             g.text("GOALS  ·  \(doneN) of \(gl.count) done", x0 + 8, y0 + 46, 4, Col(0x3b5bdb), align: 1, bold: true)
+            let pbx = x0 + 70, pbw = pw - 78
+            c.RR(pbx, y0 + 44.6, pbw, 3, 1.5, Col(0xd8d8dc))
+            if doneN > 0 { c.RR(pbx, y0 + 44.6, max(3, pbw * Double(doneN) / Double(max(1, gl.count))), 3, 1.5, Col(0x3fb06a)) }
             for (i, item) in gl.enumerated() {
                 let gy = y0 + 54 + Double(i) * 9
+                c.RR(x0 + 5, gy - 4, pw - 10, 8, 2.5, item.1 ? Col(0xdff3e4) : Col(0xffffff))
                 c.RR(x0 + 8, gy - 3, 6, 6, 1.4, item.1 ? Col(0x3fb06a) : Col(0xd8d8dc))
                 if item.1 { c.seg(x0 + 9.4, gy, x0 + 10.6, gy + 1.4, 0.7, CREAM); c.seg(x0 + 10.6, gy + 1.4, x0 + 12.8, gy - 1.6, 0.7, CREAM) }
                 g.text(item.0, x0 + 18, gy, 3.6, item.1 ? Col(0x8a8a8e) : Col(0x1c1c1e), align: 1, bold: !item.1)
@@ -10033,8 +10037,21 @@ final class Renderer {
         for (k, pv) in PREVIEWS.enumerated() {
             let bx = x0 + 10 + Double(k % cols) * cw
             let by = y0 + 21 + Double(k / cols) * rh
-            c.RR(bx + 1, by + 1, cw - 2, rh - 2.4, 4, pv.1.hasPrefix("past") ? Col(0xd8c9a0) : Col(0xf4ecd8))
-            g.text(pv.0, bx + 8, by + rh / 2 - 0.4, 4.8, ink, align: 1, bold: true)
+            let old = pv.1.hasPrefix("past")
+            c.RR(bx + 1, by + 2, cw - 2, rh - 2.4, 4, Col(0x000000, 0.12))
+            c.RR(bx + 1, by + 1, cw - 2, rh - 2.4, 4, old ? Col(0xd8c9a0) : Col(0xf4ecd8))
+            let tx0 = bx + 3.5, ty0 = by + 3, tw0 = 15.0, th0 = rh - 6.4
+            let mood = Int(hashN(Double(k) * 3.7 + 11) * 3)
+            let sky: [(Double, Col)] = old ? [(0, Col(0xc8a878)), (1, Col(0xe8d0a0))] : (mood == 0 ? [(0, Col(0x5aa8e0)), (1, Col(0xbfe0f4))] : (mood == 1 ? [(0, Col(0x6a3a6a)), (1, Col(0xf2a05a))] : [(0, Col(0x141a3a)), (1, Col(0x3a3a6a))]))
+            c.save(); c.clipRect(tx0, ty0, tw0, th0)
+            c.vfill(tx0, ty0, tw0, th0, sky)
+            c.circ(tx0 + tw0 * 0.72, ty0 + th0 * (mood == 1 && !old ? 0.62 : 0.32), 1.8, mood == 2 && !old ? Col(0xf4f0e0) : Col(0xfff0b0))
+            let hk = hashN(Double(k) + 31)
+            c.poly(old ? Col(0x9a7a58) : Col(0x8a5a4a), [tx0, ty0 + th0, tx0, ty0 + th0 * 0.7, tx0 + tw0 * (0.2 + hk * 0.2), ty0 + th0 * 0.42, tx0 + tw0 * 0.55, ty0 + th0 * 0.68, tx0 + tw0 * 0.8, ty0 + th0 * 0.5, tx0 + tw0, ty0 + th0 * 0.66, tx0 + tw0, ty0 + th0])
+            c.R(tx0, ty0 + th0 * 0.78, tw0, th0 * 0.22, old ? Col(0xb89a6a) : Col(0xd8b078))
+            c.R(tx0 + 3, ty0 + th0 * 0.5, 1, th0 * 0.32, Col(0x2a4a2a)); c.R(tx0 + 2, ty0 + th0 * 0.6, 3, 0.8, Col(0x2a4a2a))
+            c.restore()
+            g.text(pv.0, bx + 22, by + rh / 2 - 0.4, 4.4, ink, align: 1, bold: true)
             g.hits.append(Hit(id: 200 + k, x: bx, y: by, w: cw, h: rh))
         }
         g.text("tap outside the list to close", x0 + 10, y1 - 5, 3.4, ink.alpha(0.55), align: 1)
@@ -10070,9 +10087,30 @@ final class Renderer {
             "Sponsor: Brian Ward, Blythe, California. Apple is not a sponsor of this contest and is not involved in it in any way."
         ]
         var ry = y0 + 24
+        let discs = [Col(0xd8a03a), Col(0x3b5bdb), Col(0x3f8f6a), Col(0x8a5ad0), Col(0xc8402e), Col(0x6a5a48)]
         for (i, line) in rules.enumerated() {
-            g.text("\(i + 1).", x0 + 10, ry, 4, ink, align: 1, bold: true)
-            g.text(line, x0 + 20, ry, 4, ink, align: 1, wrap: x1 - x0 - 34)
+            let bh = i == 1 ? 18.0 : 15.0
+            c.RR(x0 + 5, ry - bh / 2, x1 - x0 - 10, bh, 3.5, Col(0xffffff, i % 2 == 0 ? 0.5 : 0.28))
+            c.RR(x0 + 5, ry - bh / 2, 2.4, bh, 1.2, discs[i])
+            c.circ(x0 + 15, ry, 4.6, discs[i])
+            g.text("\(i + 1)", x0 + 15, ry, 4.6, CREAM, bold: true)
+            g.text(line, x0 + 24, ry, 4, ink, align: 1, wrap: x1 - x0 - 56)
+            let ix = x1 - 17, iy = ry
+            switch i {
+            case 0:
+                c.poly(discs[i], [ix - 4, iy - 4.5, ix + 4, iy - 4.5, ix + 2.6, iy + 0.5, ix - 2.6, iy + 0.5]); c.R(ix - 0.8, iy + 0.5, 1.6, 2.4, discs[i]); c.R(ix - 3, iy + 2.9, 6, 1.4, discs[i])
+                c.arcStroke(ix - 4, iy - 2.4, 1.8, PI * 0.5, PI * 1.5, 0.8, discs[i]); c.arcStroke(ix + 4, iy - 2.4, 1.8, -PI * 0.5, PI * 0.5, 0.8, discs[i])
+            case 1:
+                var sp: [Double] = []; for q in 0..<10 { let a = -PI / 2 + Double(q) * PI / 5, rr = q % 2 == 0 ? 5.0 : 2.2; sp += [ix + cos(a) * rr, iy + sin(a) * rr] }; c.poly(Col(0xf2c14e), sp)
+            case 2:
+                c.RR(ix - 6.5, iy - 3.4, 13, 6.8, 1.4, discs[i]); g.text("FREE", ix, iy + 0.2, 3.2, CREAM, bold: true)
+            case 3:
+                c.circ(ix, iy + 0.6, 4.6, discs[i]); c.circ(ix, iy + 0.6, 3.4, CREAM); c.R(ix - 1, iy - 5.4, 2, 1.6, discs[i]); c.seg(ix, iy + 0.6, ix, iy - 2, 0.7, discs[i]); c.seg(ix, iy + 0.6, ix + 1.8, iy + 1.4, 0.7, discs[i])
+            case 4:
+                c.RR(ix - 6, iy - 3.8, 12, 7.6, 1, discs[i]); c.seg(ix - 6, iy - 3.4, ix, iy + 0.8, 0.8, CREAM); c.seg(ix + 6, iy - 3.4, ix, iy + 0.8, 0.8, CREAM)
+            default:
+                c.RR(ix - 1.4, iy - 5, 2.8, 10, 1.4, Col(0x4a7a3a)); c.RR(ix - 5, iy - 2.6, 2, 4, 1, Col(0x4a7a3a)); c.R(ix - 5, iy + 0.4, 4, 1.6, Col(0x4a7a3a)); c.RR(ix + 3, iy - 3.6, 2, 4.4, 1, Col(0x4a7a3a)); c.R(ix + 1, iy - 0.4, 4, 1.6, Col(0x4a7a3a))
+            }
             ry += i == 1 ? 21 : 17
         }
         c.RR(x1 - 92, y1 - 22, 82, 15, 7.5, Col(0x3b5bdb))
