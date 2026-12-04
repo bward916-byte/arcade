@@ -117,7 +117,7 @@ final class Game {
     /// Now and then a castaway washes up on the beach and will sign on for nothing.
     var castawayMet = -1
     var lastWon = false
-    var castawayHere: Bool { return day % 6 == 3 && castawayMet != day && boat >= 2 && mates < 10 && light > 0.35 }
+    var castawayHere: Bool { return day % 6 == 3 && castawayMet != day && boat >= 2 && mates < min(10, shipCrew) && light > 0.35 }
     var adviceX: Double? = nil
     // coins flying up to the purse: world spot and how far along
     var flies: [(Double, Double, Double)] = []
@@ -190,6 +190,9 @@ final class Game {
 
     var log = ""
     var logT = 0.0
+    // the wrapped message, kept so it is not measured again every frame
+    var logWrapKey = ""
+    var logWrap: [String] = []
     var banner = ""
     var bannerT = 0.0
     var sparks: [Spark] = []
@@ -450,7 +453,7 @@ final class Game {
         }
     }
     /// Standing on the pier when they land puts you in the fight.
-    func youDef() -> Int { return px < 20 ? 2 + min(3, raidHits / 4) : 0 }
+    func youDef() -> Int { return px < 20 && rowPhase == 0 ? 2 + min(3, raidHits / 4) : 0 }
     func resolveRaid() {
         raidsSeen += 1
         let str = threat(), def = defence() + youDef()
@@ -512,7 +515,7 @@ final class Game {
         if tod >= 1 {
             tod -= 1; day += 1
             respawnItems(); income(1); raidIn -= 1
-            say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : (day % 5 == 2 ? "Fog on the water this morning. The fish bite in the grey." : (day % 7 == 0 ? "Feast day! Fireworks over the town tonight." : "A new day on the island."))))
+            if !raiding { say(raidIn <= 0 ? "Black sails sighted off the headland. They will come tonight." : (day % 4 == 0 ? "A trader is beating into the bay. Today fish sell for double at the market." : (day % 5 == 2 ? "Fog on the water this morning. The fish bite in the grey." : (day % 7 == 0 ? "Feast day! Fireworks over the town tonight." : "A new day on the island.")))) }
         }
         if logT > 0 { logT -= dt }
         if bannerT > 0 { bannerT -= dt }
@@ -625,7 +628,7 @@ final class Game {
             }
             if !raidDone && raidT > RAID_END { raidDone = true; resolveRaid() }
             if raidT > RAID_GONE { raidT = -1; raidWarned = false }
-        } else if raidIn <= 0 && light < 0.12 {
+        } else if raidIn <= 0 && light < 0.12 && tod > 0.5 {
             raidT = 0; raidDone = false; raidHits = 0
             say(raidsSeen < 3 ? "RAID! Boats rowing in from the west, toward the pier. Follow the arrow and stand on the pier: you count for 2 defence." : "RAID! Boats coming for the pier.")
             snd?.bad()
@@ -673,6 +676,7 @@ final class Game {
                     } else if fishGold {
                         if !marks.contains("gold") {
                             marks.insert("gold"); coins += 10
+                            setBanner("LOG: A GOLDEN SNAPPER  +10"); bannerT = 3.5
                         }
                         shellV += 16; shells += 1
                         say("A golden snapper! Worth 16 coins at the market.")
@@ -920,13 +924,15 @@ final class Game {
             if fishing { say("Wait for the float to dip, then strike. Walk away to reel in."); return }
             if fish >= fishCap { say("Hold full. Sell at the market first."); capShow = 2.6; return }
             cast(false)
-            tx = px
+            padId = nil; padDX = 0
+            tx = px; speed = 0
             say("Line out.")
         case "row":
             if fish >= fishCap { say("Hold full. Sell at the market first."); return }
             rowPhase = 1; rowX = px; rowN = 0
             say(boat >= 2 ? "Sail up. Out to the reef." : "Oars out. Past the breakers.")
         case "haul":
+            padId = nil; padDX = 0
             haul = 1; tx = 104
             if !hauled { say("Carry the merchant's crates off the dock into the warehouse — " + (done.contains("cart") ? "4" : "3") + " coins each.") }
             hauled = true
@@ -959,6 +965,7 @@ final class Game {
             save()
         case "fight":
             raidHits += 1
+            face = -1
             slashT = 0.22
             for _ in 0..<8 {
                 sparks.append(Spark(x: px - face * 10, y: groundLand(px) - 26, vx: rnd(-80, 80), vy: rnd(-90, -10), life: 0, max: rnd(0.2, 0.45), r: rnd(1, 2), c: Col(0xfff0b0), grav: 200))
@@ -1056,7 +1063,9 @@ final class Game {
         px = clampD(d["px"] as? Double ?? -150, XMIN, xmax)
         tx = px
         dogX = px - 24
+        let left = crates
         respawnItems()
+        crates = min(crates, max(0, left))
     }
 
     /// Jump straight to a part of the game, for the build's screenshots.
@@ -1065,6 +1074,7 @@ final class Game {
         mode = .island
         done = []; dmg = []; paid = [:]; pile = [:]; lvlOf = [:]
         marks = Set(milestones.map { $0.0 })
+        fishing = false; fishPhase = 0; rowPhase = 0; haul = 0; pour = nil; padId = nil; padDX = 0; actId = nil; raidDone = false; raidWarned = false
         mapX = -1; chestT = 0; raidHits = 0; slashT = 0; showLog = false; diceT = 0; whaleT = 0; whaleLuck = false
         coins = 34; fish = 2; day = 3; tod = 0.34; raidIn = 4; raidT = -1; dog = false
         done.insert("rod")

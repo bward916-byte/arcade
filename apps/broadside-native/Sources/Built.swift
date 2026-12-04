@@ -1228,14 +1228,14 @@ extension Game {
             c.save(); c.translate(bx + 13, by + 11); c.scale(0.62, 0.62); drawIcon(c, "fish"); c.restore()
             c.text(t, bx + 24, by + 15.5, 12, GOLD, -1, FONTB)
         }
-        if bannerT > 0 {
-            let a = min(1.0, bannerT)
-            c.textS(banner, W / 2, H * 0.3, 26, GOLD.alpha(a), 0, FONTB)
-        }
+        var bannerY = H * 0.3
+        if raiding && !raidDone { bannerY = max(bannerY, 58 + (raidsSeen < 3 ? 70 : 52) + 30) }
         if logT > 0 && !log.isEmpty {
             let a = min(1.0, logT)
             let maxW = min(W - 2 * pad - 60, 520.0)
-            let lines = wrapText(log, maxW - 32, 14)
+            let key = log + "|" + String(Int(maxW))
+            if key != logWrapKey { logWrapKey = key; logWrap = wrapText(log, maxW - 32, 14) }
+            let lines = logWrap
             var widest = 0.0
             for ln in lines { widest = max(widest, textW(ln, 14)) }
             let w = widest + 36
@@ -1246,6 +1246,11 @@ extension Game {
             for (i, ln) in lines.enumerated() {
                 c.text(ln, W / 2, y0 + 20 + Double(i) * 18, 14, CREAM.alpha(a))
             }
+            bannerY = max(bannerY, y0 + h + 30)
+        }
+        if bannerT > 0 {
+            let a = min(1.0, bannerT)
+            c.textS(banner, W / 2, bannerY, 26, GOLD.alpha(a), 0, FONTB)
         }
     }
 
@@ -1629,7 +1634,9 @@ extension Game {
         }
         let tw2 = tail.isEmpty ? 0 : textW(tail, 11.5, FONTB) + 26
         let w = textW(s, 12.5) + 40 + tw2
-        let x = W / 2 - w / 2, y = 40.0
+        let x = W / 2 - w / 2
+        let edge = max(12.0, safeL)
+        let y: Double = (x < edge + 90 || x + w > W - max(12.0, safeR) - 180) ? 62.0 : 40.0
         c.RR(x, y, w, 22, 11, Col(0x050c14, 0.5))
         c.poly(GOLD.alpha(0.9), [x + 11, y + 6, x + 18, y + 11, x + 11, y + 16])
         c.text(s, x + 26, y + 15.5, 12.5, CREAM.alpha(0.92), -1)
