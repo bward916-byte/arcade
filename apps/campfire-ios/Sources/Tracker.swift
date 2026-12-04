@@ -509,6 +509,10 @@ struct TrackerView: View {
                     .presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $sharing) { ActivitySheet(items: mailFiles) }
+                // Tapping the Tracker tab centres the map on where you are, unless a saved track is on show.
+                .onReceive(CurrentTab.shared.$tab) { tab in
+                    if tab == "track", !recorder.recording, shown == nil, !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-demo-") }) { locateCount += 1 }
+                }
                 .onReceive(recorder.$rescued) { route in
                     if let route { recorder.rescued = nil; shelf.save(route); open(route); push() }
                 }
