@@ -91,6 +91,7 @@ final class GameViewController: UIViewController {
     private var gasTouches = Set<UITouch>()
     private var holdTouch: UITouch?
     private var mineTouches: [UITouch: Int] = [:]
+    private var padTouch: UITouch?
     private let tapLight = UIImpactFeedbackGenerator(style: .light)
     private let tapDone = UINotificationFeedbackGenerator()
     private let saveKey = "quartzsite.native.save5"
@@ -315,6 +316,11 @@ final class GameViewController: UIViewController {
         game.input.stick = 0; game.input.hold = false
         mineTouches.removeAll(); game.mineHeld = []
         gasTouches.removeAll(); game.input.gas = false
+        padTouch = nil; setPad(0, 0)
+    }
+    private func setPad(_ x: Int, _ y: Int) {
+        game.padX = x; game.padY = y
+        game.input.stick = game.mineOpen ? 0 : Double(x)
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
@@ -322,12 +328,11 @@ final class GameViewController: UIViewController {
             let gx = Double(p.x / k), gy = Double(p.y / k)
             if game.poolOpen { game.poolTouch(gx, gy, 0); continue }
             if game.mineOpen {
-                // inside the mine: touch where you want to go, same as outside; JUMP jumps; EXIT leaves
+                // inside the mine: the pad walks and climbs; JUMP jumps; EXIT leaves
                 if game.mineIsJump(gx, gy) { game.mineJumpQ = true; continue }
                 let r = game.W - game.safeR - 10
                 if gx > r - 60 && gy < 34 { game.tap(gx, gy); continue }
-                mineTouches[t] = 1
-                game.minePoint(gx, gy)
+                if padTouch == nil, let d = game.padDir(gx, gy, full: true) { padTouch = t; setPad(d.0, d.1) }
                 continue
             }
             if game.phase != .play || game.overlay {
@@ -343,25 +348,22 @@ final class GameViewController: UIViewController {
                 game.tap(gx, gy)
                 continue
             }
-            // the HOLD button does things; a touch anywhere else is where you want to go
+            // the HOLD button does things; the pad in the bottom-left corner walks
             let hbx = game.W - game.safeR - 34, hby = game.H - 24
             let onHold = (gx - hbx) * (gx - hbx) + (gy - hby) * (gy - hby) < 20 * 20
             if onHold {
                 if holdTouch == nil { holdTouch = t; game.input.hold = true }
-            } else if stickTouch == nil {
-                stickTouch = t
-                game.pointTo(gx)
+            } else if padTouch == nil, let d = game.padDir(gx, gy, full: false) {
+                padTouch = t; setPad(d.0, 0)
             }
         }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         if game.poolOpen, let t = touches.first { let p = t.location(in: view); game.poolTouch(Double(p.x / k), Double(p.y / k), 1); return }
-        for t in touches where t === stickTouch { game.pointTo(Double(t.location(in: view).x / k)) }
-        if game.mineOpen {
-            for t in touches where mineTouches[t] != nil {
-                let p = t.location(in: view)
-                game.minePoint(Double(p.x / k), Double(p.y / k))
-            }
+        // slide a thumb across the pad to change direction
+        for t in touches where t === padTouch {
+            let p = t.location(in: view)
+            if let d = game.padDir(Double(p.x / k), Double(p.y / k), full: game.mineOpen, moving: true) { setPad(d.0, game.mineOpen ? d.1 : 0) }
         }
     }
     private func lift(_ touches: Set<UITouch>) {
@@ -369,6 +371,7 @@ final class GameViewController: UIViewController {
         for t in touches {
             if t === stickTouch { stickTouch = nil; game.input.stick = 0 }
             if t === holdTouch { holdTouch = nil; game.input.hold = false }
+            if t === padTouch { padTouch = nil; setPad(0, 0) }
             mineTouches.removeValue(forKey: t)
             if gasTouches.remove(t) != nil { game.input.gas = !gasTouches.isEmpty }
         }

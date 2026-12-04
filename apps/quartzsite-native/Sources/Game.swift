@@ -761,6 +761,18 @@ final class Game {
     var moveTarget: Double? = nil
     var wantRide = false
     func pointTo(_ gx: Double) { moveTarget = clampD(cam + gx / ZOOM, 30, WORLD - 30) }
+    /// The gamepad in the bottom-left corner: -1, 0 or 1 across and up/down. Outside only left and right do anything;
+    /// in the mine up and down climb ladders and ropes.
+    var padX = 0, padY = 0
+    var padC: (x: Double, y: Double) { return (safeL + 36, H - 31) }
+    /// Which way a finger on the pad points, or nil when it's not on the pad. `full` adds up and down.
+    func padDir(_ gx: Double, _ gy: Double, full: Bool, moving: Bool = false) -> (Int, Int)? {
+        let dx = gx - padC.x, dy = gy - padC.y
+        if !moving && dx * dx + dy * dy > 34 * 34 { return nil }
+        if dx * dx + dy * dy < 4 * 4 { return (0, 0) }
+        if full && abs(dy) > abs(dx) { return (0, dy < 0 ? -1 : 1) }
+        return (dx < 0 ? -1 : 1, 0)
+    }
     var rigX = 1150.0
     var rigFace = 1.0
     var inRig = false
@@ -1275,7 +1287,7 @@ final class Game {
         cineShots = [0, 1, 2, 3]
         cineCaps = ["I-10, Arizona. Exit 17.", "Every winter, the desert fills up.", "Snowbirds, nomads, skoolies and rockhounds.", "Your first winter · " + dateText(1)]
         cineT = 0
-        hint("start", "Tap anywhere to walk there. Stand by a glowing spot and hold the HOLD button to fill its ring. Let go early and your money comes back. Tap your " + (life == .nomad ? "bike" : "side-by-side") + " to ride; it's much faster than walking. Tap MAP to go somewhere else.")
+        hint("start", "Walk with the pad in the bottom-left corner. Stand by a glowing spot and hold the HOLD button to fill its ring. Let go early and your money comes back. Tap your " + (life == .nomad ? "bike" : "side-by-side") + " to ride; it's much faster than walking. Tap MAP to go somewhere else.")
     }
 
     func toggleRig() {
@@ -1420,7 +1432,7 @@ final class Game {
         rackPool()
         poolOpen = true
     }
-    /// Inside the mine you move the same way as outside: touch where you want to go. The one extra is JUMP.
+    /// Inside the mine you move with the same pad as outside, plus up and down on ladders and ropes, and JUMP.
     func mineIsJump(_ x: Double, _ y: Double) -> Bool {
         return (x - (W - safeR - 34)) * (x - (W - safeR - 34)) + (y - (H - 26)) * (y - (H - 26)) < 22 * 22
     }
@@ -1451,6 +1463,11 @@ final class Game {
             } else if abs(tx - mineX) > 2.5 {
                 if tx < mineX { left = true } else { right = true }
             } else if mineGround { mineGoal = nil }
+        }
+        // the pad wins over any old touch goal
+        if padX != 0 || padY != 0 {
+            mineGoal = nil
+            left = padX < 0; right = padX > 0; up = padY < 0; down = padY > 0
         }
         let jump = mineJumpQ
         mineJumpQ = false
@@ -2970,7 +2987,7 @@ final class Game {
             health = max(0, health - 12)
             mineX = 6; mineY = 0; mineVX = 0; mineVY = 0; mineGround = true; mineClimb = false; mineGot = []; mineMax = 0; mineFace = 1
             mineBroke = false; mineCrumbleT = 0; mineHeld = []; mineHurtT = 0; mineGoal = nil
-            mineText = "Touch where you want to go, same as outside. JUMP over rubble and gaps. Touch above or below a ladder or rope to climb. EXIT or the portal gets you out."
+            mineText = "Walk with the pad, same as outside. JUMP over rubble and gaps. Up and down on the pad climb ladders and ropes. EXIT or the portal gets you out."
             let r = 1.0
             if r < 0.4 && rocks < packCap { let v = Int(rnd(25, 60)); rockVals.append(v); mineFind = 0; mineText = "A quartz vein in the wall. You chip out a specimen worth about \(v)." }
             else if r < 0.6 && odd < 3 { odd += 1; mineFind = 1; mineText = "An old carbide lantern on a timber ledge. Someone will want that." }
