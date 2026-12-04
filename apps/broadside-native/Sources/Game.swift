@@ -628,7 +628,7 @@ final class Game {
             shells += 1
             shellV += it.shell ? 2 : 1
             say(it.shell ? "A pretty shell. Worth a coin or two." : "A corked bottle — a note inside? No. Rum. Empty.")
-            snd?.click()
+            snd?.click(); buzz?(false)
             for _ in 0..<7 {
                 sparks.append(Spark(x: it.x + rnd(-4, 4), y: groundLand(it.x) - rnd(2, 8), vx: rnd(-22, 22), vy: rnd(-55, -20), life: 0, max: rnd(0.4, 0.8), r: rnd(1, 1.8), c: Col(0xfff4c0), grav: 90))
             }
@@ -641,7 +641,7 @@ final class Game {
             coins += g
             pop(b.x, groundLand(b.x) - 60, "+" + String(g))
             for q in 0..<min(10, g) { flies.append((b.x + rnd(-12, 12), groundLand(b.x) - 40 - rnd(0, 20), -Double(q) * 0.06)) }
-            snd?.coin()
+            snd?.coin(); buzz?(false)
         }
 
         // raids come at night
@@ -737,6 +737,9 @@ final class Game {
                     if rowPhase > 0 { rowPhase = 3 }
                 } else if rowPhase > 0 && rowN >= 3 {
                     fishing = false
+                } else if rowPhase == 0 && abs(speed) > 2 {
+                    // already walking off with the catch: no new cast
+                    fishing = false
                 } else {
                     cast(fishDeep)
                 }
@@ -779,7 +782,7 @@ final class Game {
                 coins += g
                 pop(px, groundLand(px) - 40, "+" + String(g))
                 flyCoins(px, groundLand(px) - 36, g)
-                snd?.coin(); snd?.thud()
+                snd?.coin(); snd?.thud(); buzz?(false)
                 for _ in 0..<8 {
                     sparks.append(Spark(x: px + rnd(-10, 10), y: groundLand(px) - 1, vx: rnd(-22, 22), vy: rnd(-22, -6), life: 0, max: rnd(0.4, 0.8), r: rnd(1.6, 3), c: Col(0xe8d6aa, 0.6), grav: 30))
                 }

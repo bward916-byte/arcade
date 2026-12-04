@@ -37,6 +37,7 @@ extension Game {
         if dog { drawDog(c, L) }
         if rowPhase == 0 { drawPerson(c, L) }
         drawFishing(c, L)
+        drawJumpers(c, L)
         drawRaidBoats(c, L)
         drawFrontSea(c, L)
         drawEastSea(c, L)
@@ -552,6 +553,43 @@ extension Game {
                     let fq = Double(q) - 1.5
                     c.circ(X + fq * 3 * k * (1 + e), surf - sin(e * PI) * (5 + abs(fq)) * k, 0.9 * k, Col(0xf0faff, 0.8 * (1 - e)))
                 }
+            }
+        }
+    }
+
+    /// Small fish leaping off the pier end, where you cast: more of them with bait out, in rain and in fog.
+    func drawJumpers(_ c: Canvas, _ L: Double) {
+        if raiding { return }
+        let k = camS
+        var lively = 1.0
+        if done.contains("bait") { lively += 0.6 }
+        if rainAmt > 0.3 || fogAmt > 0.3 { lively += 0.6 }
+        for j in 0..<2 {
+            let fj = Double(j)
+            let cyc = (6.5 + fj * 2.3) / lively
+            let tt = T + fj * 3.1
+            let ph = tt.truncatingRemainder(dividingBy: cyc)
+            if ph > 0.8 { continue }
+            let seed = floor(tt / cyc) + fj * 17
+            let wx0 = -440 + hashN(seed) * 180
+            if !vis(wx0, 30) { continue }
+            let dir: Double = hashN(seed + 1) < 0.5 ? -1 : 1
+            let f = ph / 0.8
+            let wx = wx0 + dir * f * 16
+            let surf = sy(wave(wx))
+            let X = sx(wx), Y = surf - sin(f * PI) * 11 * k
+            c.save()
+            c.translate(X, Y)
+            c.scale(dir, 1)
+            c.rotate(-cos(f * PI) * 0.9)
+            let body = Col.mix(Col(0x3a4a5a), Col(0xd4e8f2), L)
+            c.ell(0, 0, 3.6 * k, 1.3 * k, body)
+            c.poly(body, [-3 * k, 0, -5.4 * k, -1.6 * k, -5.4 * k, 1.6 * k])
+            c.ell(0.4 * k, -0.4 * k, 2 * k, 0.4 * k, Col(0xffffff, 0.2 + 0.5 * L))
+            c.restore()
+            if f < 0.2 || f > 0.8 {
+                let e = f < 0.2 ? f / 0.2 : (f - 0.8) / 0.2
+                c.ellStroke(X, surf + 1, (2 + e * 7) * k, (0.6 + e * 1.2) * k, 1, Col(0xf0faff, 0.7 * (1 - e)))
             }
         }
     }
