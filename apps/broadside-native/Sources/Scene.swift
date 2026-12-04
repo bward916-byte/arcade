@@ -32,6 +32,7 @@ extension Game {
         drawScenery(c, L)
         drawBuildings(c, L)
         drawFolkAll(c, L)
+        drawRaiders(c, L)
         drawThings(c, L)
         if dog { drawDog(c, L) }
         if rowPhase == 0 { drawPerson(c, L) }

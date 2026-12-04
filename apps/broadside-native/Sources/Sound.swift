@@ -118,6 +118,16 @@ final class Sound {
     func thud() { noise(0.1, 0.3, 380, 1.5); tone(130, 0.12, 3, 0.07, 70) }
     func splash() { noise(0.3, 0.14, 1800, 2); noise(0.2, 0.1, 600, 1.5) }
     func thunder() { noise(1.8, 0.6, 120, 1) }
+    /// A footfall: 0 hollow on the pier planks, 1 a tap on the cobbles, 2 soft on sand and turf.
+    func step(_ kind: Int) {
+        if kind == 0 {
+            noise(0.05, 0.06, 420, 2); tone(140, 0.05, 0, 0.025, 90)
+        } else if kind == 1 {
+            noise(0.03, 0.04, 2600, 2)
+        } else {
+            noise(0.06, 0.028, 900, 1)
+        }
+    }
     func gull() { tone(1500, 0.18, 0, 0.03, 1100); tone(1600, 0.22, 0, 0.03, 1050, 0.24) }
 
     /// A note that swells in and fades: pads, strings, the wash of the sea.

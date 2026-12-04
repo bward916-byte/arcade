@@ -615,7 +615,7 @@ extension Game {
         let ox: Double = out ? rowX : px
         let oy: Double = out ? wave(rowX) - 16 : groundLand(px) - 25
         let hx = sx(ox - 12), hy = sy(oy)
-        let tipX = sx(ox - 38), tipY = sy(oy - 20)
+        let tipX = sx(ox - 38), tipY = sy(oy - 20) + (fishPhase == 1 ? (5 + sin(T * 30) * 1.5) * k : 0)
         c.curve(hx, hy, (hx + tipX) / 2, hy - 14 * k, tipX, tipY, 1.6 * k, lc(0x8a5a2a))
         let fwx = ox - 62
         let bite = fishPhase == 1
@@ -867,7 +867,7 @@ extension Game {
     // ---------- the round controls: actions that spin, and coin circles you pour into
     func drawRings(_ c: Canvas, _ L: Double) {
         rings = []
-        if rowPhase > 0 { return }
+        if rowPhase > 0 && !(rowPhase == 2 && fishing) { return }
         // one circle at a time: whatever you are standing closest to
         var best: (Double, String, Bool, String)?
         var bestD = 1e9
@@ -875,7 +875,7 @@ extension Game {
             let d = abs(px - sp.x)
             if d < bestD { bestD = d; best = (sp.x, sp.id, false, sp.id) }
         }
-        for u in upgradesHere() {
+        for u in upgradesHere() where rowPhase == 0 {
             let d = pour == u.id ? -1 : abs(px - u.x)
             if d < bestD { bestD = d; best = (u.x, u.id, true, u.icon) }
         }
@@ -997,6 +997,55 @@ extension Game {
             c.text(price, pxr, cy + 18, 13, coins >= (Int(price) ?? 0) ? CREAM : Col(0xe89a8a), -1, FONTB)
         }
         if !line.isEmpty { c.text(line, cx + 12, cy + 36, 12, CREAM.alpha(0.92), -1) }
+    }
+
+    /// Raiders who have come up over the pier end: they press forward with cutlass and torch,
+    /// reel when you strike, and one goes into the water with every fourth blow.
+    func drawRaiders(_ c: Canvas, _ L: Double) {
+        if !raiding || raidDone || raidT < RAID_LAND { return }
+        let left = 3 - min(2, raidHits / 4)
+        let climb = smooth((raidT - RAID_LAND) / 1.2)
+        let cloth = lc(0x3a3430), dark = lc(0x24201c), skin = lc(0xb88860), sash = lc(0x8a1e1e), black = lc(0x101010)
+        for i in 0..<left {
+            let fi = Double(i)
+            let hit: Double = slashT > 0 && i == left - 1 ? 1 : 0
+            let wx = -238 + fi * 11 + sin(T * 5 + fi * 2) * 1.5 - hit * 5
+            if !vis(wx, 40) { continue }
+            let lunge = sin(T * 7 + fi * 1.7)
+            c.save()
+            c.translate(sx(wx), sy(-22 + (1 - climb) * 18))
+            c.scale(camS * 0.88, camS * 0.88)
+            c.rotate(-hit * 0.22)
+            c.ell(0, 0.6, 9, 1.8, Col(0x000000, 0.2))
+            c.roundCaps(true)
+            c.seg(-1, -20, -4 - lunge, 0, 4.2, dark)
+            c.seg(1, -20, 5 + lunge, 0, 4.2, cloth)
+            c.roundCaps(false)
+            c.R(-4.2, -36, 8.6, 17, cloth)
+            c.R(-4.2, -22.5, 8.6, 2.2, sash)
+            c.R(-1.2, -39, 2.6, 4, skin.shade(0.85))
+            c.circ(0.5, -42.4, 3.7, skin)
+            c.dome(0.3, -43, 4, black)
+            c.seg(-3.4, -43.4, -7, -40.6, 1.4, black)
+            c.circ(2.6, -42.6, 0.5, Col(0x100806))
+            if i == 0 {
+                // a torch held high in the back hand
+                c.seg(-2, -33, -6, -41, 2.6, cloth)
+                c.seg(-6, -41, -7, -49, 1.4, lc(0x5a3a1e))
+                let fl = 0.8 + 0.2 * sin(T * 17)
+                c.glow(-7, -52, 30 * fl, Col(0xffa030, 0.6), Col(0xffa030, 0))
+                c.ell(-7, -52, 2.2, 3.6 * fl, Col(0xffc040))
+                c.ell(-7, -51.4, 1.1, 2 * fl, Col(0xfff0b0))
+            }
+            // the cutlass arm, cutting down and back
+            let a = -0.9 + lunge * 0.7
+            let hx = 2 + cos(a) * 9, hy = -33 + sin(a) * 9
+            c.roundCaps(true)
+            c.seg(1, -33, hx, hy, 3, cloth)
+            c.roundCaps(false)
+            c.seg(hx, hy, hx + cos(a - 0.5) * 12, hy + sin(a - 0.5) * 12, 1.6, Col(0xd8dce0, 0.55 + 0.45 * L))
+            c.restore()
+        }
     }
 
     /// During a raid (and the dusk before it): where they are, and how the fight stands.
@@ -1146,7 +1195,7 @@ extension Game {
             c.ell(x, y, 4.5 * max(0.3, spin), 4.5, Col(0xffd24a))
             c.ellStroke(x, y, 4.5 * max(0.3, spin), 4.5, 1, Col(0x8a6a10))
         }
-        let s = String(coins)
+        let s = String(Int(shownCoins.rounded()))
         let tw = textW(s, 15, FONTB)
         c.RR(pad - 4, 8, tw + 40, 24, 12, Col(0x08121c, 0.55))
         c.RRStroke(pad - 4, 8, tw + 40, 24, 12, 1, GOLD2.alpha(0.55))
@@ -1158,7 +1207,7 @@ extension Game {
         }
         c.text(s, pad + 24, 25 - coinBump * 2, 15 + coinBump * 2, coinBump > 0.5 ? Col(0xffe08a) : CREAM, -1, FONTB)
         var x = pad + tw + 46
-        func chip(_ icon: String, _ txt: String) {
+        func chip(_ icon: String, _ txt: String, _ col: Col = CREAM) {
             let w2 = textW(txt, 14, FONTB) + 36
             c.RR(x, 8, w2, 24, 12, Col(0x08121c, 0.55))
             c.save()
@@ -1166,10 +1215,10 @@ extension Game {
             c.scale(0.72, 0.72)
             drawIcon(c, icon)
             c.restore()
-            c.text(txt, x + 27, 25, 14, CREAM, -1, FONTB)
+            c.text(txt, x + 27, 25, 14, col, -1, FONTB)
             x += w2 + 6
         }
-        if fish > 0 || done.contains("fishcart") { chip("fish", String(fish) + "/" + String(fishCap)) }
+        if fish > 0 || done.contains("fishcart") { chip("fish", String(fish) + "/" + String(fishCap), fish >= fishCap ? Col(0xffb49a) : CREAM) }
         if shells > 0 { chip("sack", String(shells)) }
         if mates > 0 { chip("mate", String(mates) + "/" + String(shipCrew)) }
 

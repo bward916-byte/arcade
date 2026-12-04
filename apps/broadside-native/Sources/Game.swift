@@ -178,6 +178,11 @@ final class Game {
     var prints: [(Double, Double, Int, Double)] = []
     var lastStep = 0
     var coinBump = 0.0
+    // the purse counts up to what you hold rather than jumping
+    var shownCoins = 0.0
+    // strikes landed one after another; three running lands a bigger catch
+    var strikeRun = 0
+    var stepAcc = 0.0
     var lastCoins = -1
     var padDX = 0.0
     var actId: Int?
@@ -460,6 +465,7 @@ final class Game {
         if def >= str {
             let g = 8 + str * 3
             coins += g
+            flyCoins(-236, -30, 10)
             raidsWon += 1
             lastWon = true
             say("Raiders beaten off — defence " + String(def) + " against " + String(str) + ". " + String(g) + " coins taken from their boats.")
@@ -492,6 +498,10 @@ final class Game {
         let n = done.contains("sack") ? 7 : 4
         for _ in 0..<n { items.append(Item(x: rnd(80, 560), shell: chance(0.67), pick: false)) }
         crates = done.contains("cart") ? 10 : 5
+    }
+    /// Coins that fly from a spot in the world up to the purse.
+    func flyCoins(_ wx: Double, _ wy: Double, _ n: Int) {
+        for q in 0..<min(10, max(1, n)) { flies.append((wx + rnd(-12, 12), wy - rnd(0, 20), -Double(q) * 0.06)) }
     }
     func pop(_ x: Double, _ y: Double, _ s: String) { pops.append(Pop(x: x, y: y, txt: s, t: 0)) }
     func newWait(_ deep: Bool) -> Double {
@@ -550,6 +560,7 @@ final class Game {
         if coinBump > 0 { coinBump = max(0, coinBump - dt * 3) }
         if lastCoins >= 0 && coins != lastCoins { coinBump = 1 }
         lastCoins = coins
+        shownCoins = abs(Double(coins) - shownCoins) < 0.6 ? Double(coins) : lerp(shownCoins, Double(coins), min(1, dt * 9))
         if shake > 0 { shake = max(0, shake - dt * 6) }
         if raidFlash > 0 { raidFlash -= dt }
         if light > 0.5 && chance(dt * 0.08) { snd?.gull() }
@@ -568,6 +579,11 @@ final class Game {
                 px = clampD(px + speed * dt, XMIN, xmax)
                 face = sgn(speed)
                 walkPh += dt * abs(speed) * 0.17
+                stepAcc += dt * abs(speed)
+                if stepAcc > (abs(speed) > 84 ? 34.0 : 17.0) {
+                    stepAcc = 0
+                    snd?.step(px < 60 ? 0 : (px > 900 && px < 1700 ? 1 : 2))
+                }
                 let step = Int(walkPh / 2.2)
                 if step != lastStep {
                     lastStep = step
@@ -580,7 +596,7 @@ final class Game {
                     let sand = px < 600 || px > 3280
                     sparks.append(Spark(x: px - face * 3, y: groundLand(px) - 1, vx: -face * rnd(4, 14), vy: rnd(-12, -4), life: 0, max: rnd(0.4, 0.8), r: rnd(1.4, 2.6), c: sand ? Col(0xe8d6aa, 0.5) : Col(0x968464, 0.5), grav: 10))
                 }
-                if fishing { fishing = false; say("Line in.") }
+                if fishing { fishing = false; strikeRun = 0; say("Line in.") }
             } else if fishing {
                 face = -1
             }
@@ -649,7 +665,7 @@ final class Game {
                 if fishDeep { v = Int(rnd(2, 4)) + (done.contains("nets") ? 1 : 0) }
                 if done.contains("rod") && chance(0.5) { v += 1 }
                 if done.contains("lantern") && light < 0.4 { v += 1 }
-                if strike { v += 1 }
+                if strike { v += strikeRun >= 3 ? 2 : 1 } else { strikeRun = 0 }
                 if whaleLuck && fishDeep { v += 2; whaleLuck = false }
                 fishV = v
                 fishGold = chance(fishDeep ? 0.12 : 0.05)
@@ -733,6 +749,7 @@ final class Game {
                 let g = done.contains("cart") ? 4 : 3
                 coins += g
                 pop(px, groundLand(px) - 40, "+" + String(g))
+                flyCoins(px, groundLand(px) - 36, g)
                 snd?.coin()
                 haul = 0
                 if crates <= 0 { say("That is the lot for today.") }
@@ -834,7 +851,7 @@ final class Game {
         }
     }
     func prompts() -> [Spot] {
-        if rowPhase > 0 { return [] }
+        if rowPhase > 0 { return rowPhase == 2 && fishing ? [Spot(id: "fish", x: px, near: 999)] : [] }
         var list = spots.filter { abs(px - $0.x) < $0.near && spotOK($0.id) }
         if mapX > 0 && abs(px - mapX) < 26 { list.append(Spot(id: "dig", x: mapX, near: 26)) }
         if castawayHere && abs(px - 215) < 28 { list.append(Spot(id: "castaway", x: 215, near: 28)) }
@@ -869,7 +886,7 @@ final class Game {
             padDX = clampD((x - padCX) / 60, -1, 1)
             return
         }
-        if rowPhase > 0 { return }
+        if rowPhase > 0 && rowPhase != 2 { return }
         // right side: the action button
         let dx = x - btnX, dy = y - btnY
         guard dx * dx + dy * dy <= 70 * 70, let r = rings.first else { return }
@@ -912,16 +929,24 @@ final class Game {
             say("He eats the fish in two bites and decides you are his captain.")
             snd?.good()
         case "fish":
+            if rowPhase > 0 && !fishing { return }
             if fishing && fishPhase == 1 && !strike {
                 // struck on the bite: a cleaner hook and a bigger fish
                 strike = true
+                strikeRun += 1
                 fishT = fishFight
-                pop(px - 40, groundLand(px) - 50, "STRIKE!")
-                snd?.good(); buzz?(true)
+                let bx: Double = rowPhase > 0 ? rowX : px
+                let by: Double = rowPhase > 0 ? -8 : groundLand(px)
+                pop(bx - 40, by - 50, strikeRun >= 2 ? "STRIKE ×" + String(strikeRun) : "STRIKE!")
+                for _ in 0..<10 {
+                    sparks.append(Spark(x: bx - 62 + rnd(-4, 4), y: 0, vx: rnd(-36, 36), vy: rnd(-110, -40), life: 0, max: rnd(0.4, 0.8), r: rnd(1.2, 2.2), c: Col(0xe6f6ff), grav: 240))
+                }
+                zoomKick = max(zoomKick, 0.3)
+                snd?.good(); snd?.splash(); buzz?(true)
                 return
             }
             if fishing && fishPhase == 2 { return }
-            if fishing { say("Wait for the float to dip, then strike. Walk away to reel in."); return }
+            if fishing { say(rowPhase > 0 ? "Wait for the float to dip, then strike." : "Wait for the float to dip, then strike. Walk away to reel in."); return }
             if fish >= fishCap { say("Hold full. Sell at the market first."); capShow = 2.6; return }
             cast(false)
             padId = nil; padDX = 0
@@ -950,6 +975,8 @@ final class Game {
                 fish = 0; shells = 0; shellV = 0; capShow = 2.6
                 snd?.coin(); buzz?(false)
                 burst(px, groundLand(px) - 40, 12, Col(0xffd24a))
+                flyCoins(px, groundLand(px) - 36, g)
+                pop(px, groundLand(px) - 56, "+" + String(g))
                 save()
             } else {
                 say("Nothing to sell. The merchant shoos you off.")
@@ -972,7 +999,13 @@ final class Game {
             }
             shake = max(shake, 1.5)
             snd?.whoosh(); snd?.clang()
-            if raidHits % 4 == 0 && raidHits <= 12 { pop(px, groundLand(px) - 50, "+1 defence") }
+            if raidHits % 4 == 0 && raidHits <= 12 {
+                pop(px, groundLand(px) - 50, "+1 defence")
+                for _ in 0..<16 {
+                    sparks.append(Spark(x: -244 + rnd(-6, 6), y: 0, vx: rnd(-50, 50), vy: rnd(-150, -60), life: 0, max: rnd(0.5, 1.0), r: rnd(1.4, 2.8), c: Col(0xe6f6ff), grav: 260))
+                }
+                snd?.splash()
+            }
         case "dig":
             let g = Int(rnd(30, 61)) + digs * 5
             coins += g
@@ -984,6 +1017,7 @@ final class Game {
             setBanner("TREASURE!")
             burst(px, groundLand(px) - 10, 26, Col(0xffd24a))
             pop(px, groundLand(px) - 50, "+" + String(g))
+            flyCoins(chestX, groundLand(chestX) - 16, 10)
             shake = max(shake, 3)
             snd?.coin(); snd?.good(); buzz?(true)
             save()
@@ -998,6 +1032,7 @@ final class Game {
             diceT = 2.2; diceMe = me; diceThem = them
             if me > them {
                 coins += 5
+                flyCoins(px, groundLand(px) - 70, 5)
                 say("Dice: you throw " + String(me) + ", the old salt " + String(them) + ". Five coins to you.")
                 snd?.coin()
             } else if me < them {
@@ -1062,6 +1097,7 @@ final class Game {
         for (id, n) in paid where n > 0 && !done.contains(id) { coins += n; paid[id] = 0 }
         px = clampD(d["px"] as? Double ?? -150, XMIN, xmax)
         tx = px
+        shownCoins = Double(coins)
         dogX = px - 24
         let left = crates
         respawnItems()
@@ -1118,6 +1154,7 @@ final class Game {
         }
         if name != "walk" && name != "run" && name != "oldfig" { tx = px }
         dogX = px - 24
+        shownCoins = Double(coins)
         respawnItems()
         snapCam()
     }

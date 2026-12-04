@@ -171,11 +171,16 @@ extension Game {
         let bands: [UInt32] = [0xa82020, 0x2a5aa8, 0x2f8a3a, 0xc89a20, 0x7a2a8a, 0xe06a20, 0x333333, 0xd0d0d0, 0x1f6a6a, 0x8a2a4a]
         let shirts: [UInt32] = [0xd9d2c0, 0x8b2f2f, 0x2c5f7a, 0x4e6b3a, 0xb07a2a]
         // in a raid they are down on the pier with you, facing the sea
-        let atPier = raiding && !raidDone
+        let atPier = raiding && (!raidDone || lastWon)
+        let cheer = raiding && raidDone && lastWon
         for i in 0..<min(10, mates) {
             let wx = atPier ? -200 + Double(i) * 13 : 1284 + Double(i) * 12.5
             let fd: Double = atPier ? -1 : (i % 2 == 0 ? -1 : 1)
-            let busy = atPier && raidT >= RAID_LAND
+            let busy = atPier && !cheer && raidT >= RAID_LAND
+            // beaten them off: the crew jump and cheer on the pier
+            c.save()
+            if cheer { c.translate(0, -abs(sin(T * 7 + Double(i) * 1.3)) * 5 * k) }
+            defer { c.restore() }
             drawFolk(c, wx + (busy ? sin(T * 9 + Double(i)) * 1.5 : 0), fd, 0.88, T * 3 + Double(i), busy, shirts[i % 5], 0x3a3d52, 2, bands[i], false, i % 3 == 1 ? 0xa86b43 : 0xe0b088)
         }
         // workers where you have built
