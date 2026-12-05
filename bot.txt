@@ -1,0 +1,36 @@
+L1 Practice Slope len=64 clear t=21.2 deaths=0
+L2 First Turns len=74 clear t=21.6 deaths=0
+L3 Rolling Hills len=99 clear t=30.0 deaths=0
+L4 Clover Run len=122 clear t=37.8 deaths=0
+L5 Brook Crossing len=117 clear t=32.8 deaths=0
+L6 Cascade Falls len=237 clear t=70.4 deaths=0
+L7 Pine Trail len=120 clear t=37.5 deaths=0
+L8 Mossy Hollow len=124 clear t=37.8 deaths=0
+L9 Fern Gully len=147 clear t=43.3 deaths=0
+L10 Timber Chute len=129 clear t=38.0 deaths=0
+L11 Creekside len=134 clear t=40.6 deaths=0
+L12 Old Growth len=317 clear t=88.7 deaths=0
+L13 Dusty Ridge len=150 clear t=43.6 deaths=0
+L14 Red Rock len=180 clear t=56.0 deaths=0
+L15 Dry Wash len=174 clear t=53.1 deaths=0
+L16 Slot Canyon len=154 clear t=47.6 deaths=0
+L17 Mesa Drop len=190 clear t=55.9 deaths=0
+L18 Cactus Flats len=356 clear t=110.6 deaths=0
+L19 Boardwalk len=182 clear t=58.2 deaths=0
+L20 Tide Pools len=168 clear t=46.2 deaths=0
+L21 Driftwood len=201 clear t=57.1 deaths=0
+L22 Sea Cliff len=166 clear t=52.6 deaths=0
+L23 Lighthouse Run len=181 clear t=52.7 deaths=0
+L24 Breakwater len=411 clear t=118.1 deaths=0
+L25 First Snow len=166 clear t=47.1 deaths=0
+L26 Frozen Creek len=167 clear t=50.5 deaths=0
+L27 Thin Ice len=188 clear t=58.8 deaths=0
+L28 Glacier Run len=202 clear t=58.6 deaths=0
+L29 White Pass len=176 clear t=53.6 deaths=0
+L30 Summit Drop len=414 clear t=126.9 deaths=0
+L31 Black Sand len=173 clear t=53.2 deaths=0
+L32 Cinder Path len=206 clear t=59.0 deaths=0
+L33 Ember Creek len=210 clear t=62.3 deaths=0
+L34 The Forge len=219 clear t=65.4 deaths=0
+L35 Caldera len=221 clear t=66.0 deaths=0
+L36 Final Descent len=492 clear t=144.1 deaths=0

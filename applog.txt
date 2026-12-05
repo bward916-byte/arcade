@@ -1,0 +1,13 @@
+2026-12-05 03:57:10.809 A  MarbleDescent[16046:d036] (Metal) Metal Compiling Shader
+2026-12-05 03:57:10.839 A  MarbleDescent[16046:d036] (Metal) Metal Compiling Shader
+2026-12-05 03:57:11.055 A  MarbleDescent[16046:d027] (Metal) Metal Compiling Shader
+2026-12-05 03:57:20.445 A  MarbleDescent[16046:d036] (Metal) Metal Compiling Shader
+2026-12-05 03:57:20.734 A  MarbleDescent[16046:d027] (Metal) Metal Compiling Shader
+2026-12-05 03:57:20.782 A  MarbleDescent[16046:d036] (Metal) Metal Compiling Shader
+2026-12-05 03:57:20.969 A  MarbleDescent[16046:e676] (Metal) Metal Compiling Shader
+2026-12-05 03:58:05.622 A  MarbleDescent[16046:d037] (Metal) Metal Compiling Shader
+2026-12-05 03:58:05.894 A  MarbleDescent[16046:d034] (Metal) Metal Compiling Shader
+2026-12-05 03:58:06.066 A  MarbleDescent[16046:d02d] (Metal) Metal Compiling Shader
+2026-12-05 03:58:06.281 A  MarbleDescent[16046:d02d] (Metal) Metal Compiling Shader
+2026-12-05 03:58:06.313 A  MarbleDescent[16046:d02d] (Metal) Metal Compiling Shader
+2026-12-05 03:58:06.487 A  MarbleDescent[16046:e676] (Metal) Metal Compiling Shader
