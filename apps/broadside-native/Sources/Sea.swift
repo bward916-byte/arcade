@@ -36,10 +36,10 @@ struct Splash {
 }
 
 let PORTS: [Port] = [
-    Port(name: "Gull Cay", mx: 0.16, my: 0.62, days: 0, risk: 0, pay: [:]),
-    Port(name: "Tortuga Cay", mx: 0.42, my: 0.3, days: 2, risk: 0.35, pay: ["salt fish": 6, "timber": 5, "grain": 7, "iron": 9]),
-    Port(name: "Timber Key", mx: 0.66, my: 0.68, days: 3, risk: 0.55, pay: ["salt fish": 9, "timber": 3, "grain": 9, "iron": 12]),
-    Port(name: "Ironrock", mx: 0.86, my: 0.34, days: 4, risk: 0.8, pay: ["salt fish": 12, "timber": 10, "grain": 12, "iron": 6])
+    Port(name: "Gull Cay", mx: 0.15, my: 0.5, days: 0, risk: 0, pay: [:]),
+    Port(name: "Tortuga Cay", mx: 0.4, my: 0.24, days: 2, risk: 0.35, pay: ["salt fish": 6, "timber": 5, "grain": 7, "iron": 9]),
+    Port(name: "Timber Key", mx: 0.64, my: 0.5, days: 3, risk: 0.55, pay: ["salt fish": 9, "timber": 3, "grain": 9, "iron": 12]),
+    Port(name: "Ironrock", mx: 0.86, my: 0.26, days: 4, risk: 0.8, pay: ["salt fish": 12, "timber": 10, "grain": 12, "iron": 6])
 ]
 let GOODS_ORDER: [String] = ["salt fish", "timber", "grain", "iron"]
 
@@ -222,7 +222,7 @@ extension Game {
     func fireFoe() {
         let th = 40.0 * PI / 180
         for _ in 0..<2 {
-            let target = sea.myX + rnd(-85, 85)
+            let target = sea.myX + rnd(-110, 110)
             let dist = max(60, sea.foeX - 30 - target)
             let v = (dist * 220 / sin(2 * th)).squareRoot()
             sea.balls.append(Ball(x: sea.foeX - 30, y: -16, vx: -cos(th) * v, vy: -sin(th) * v, mine: false))
@@ -265,7 +265,7 @@ extension Game {
             } else {
                 let hit = abs(b.x - sea.myX) < 48
                 if hit {
-                    sea.hull -= Double(sea.foeGuns) * 0.3
+                    sea.hull -= Double(sea.foeGuns) * 0.2
                     shake = 6
                     snd?.thud()
                     buzz?(true)
@@ -697,7 +697,7 @@ extension Game {
         }
         c.R(qx - 10, y0 - 14 * k, W - qx + 20, 14 * k + 4, dn(0x14100c, 0x8a7a66, L))
         for i in 0..<10 { c.R(qx + Double(i) * 44 * k, y0 - 2, 5 * k, 30 * k, dn(0x0a0806, 0x4a3420, L)) }
-        drawMyShip(c, camX - 150, 0.85, L)
+        drawMyShip(c, camX - 60, 0.85, L)
         drawWater(c, L, true)
         // fireworks to welcome you in
         if sea.portT < 9 {
@@ -723,7 +723,7 @@ extension Game {
         }
         // what the cargo fetched
         let rows = max(1, sea.sold.count)
-        let pw = 290.0, ph2 = 96 + Double(rows) * 20
+        let pw = 290.0, ph2 = 126 + Double(rows) * 20
         let x = max(12.0, safeL) + 4, y = 46.0
         c.RR(x, y, pw, ph2, 12, Col(0x1a120a, 0.9))
         c.RRStroke(x, y, pw, ph2, 12, 1.5, GOLD2)
@@ -840,7 +840,7 @@ extension Game {
 
         // ---------- what sits on top, per stage
         if mode == .voyage {
-            let bw = min(360.0, W * 0.44), bx = W / 2 - bw / 2, by = 16.0
+            let bw = min(360.0, W * 0.44), bx = W / 2 - bw / 2, by = 48.0
             c.RR(bx - 10, by - 8, bw + 20, 30, 15, Col(0x08121c, 0.55))
             c.RR(bx, by + 4, bw, 6, 3, Col(0x000000, 0.4))
             c.RR(bx, by + 4, max(6, bw * clampD(sea.prog, 0, 1)), 6, 3, GOLD)
