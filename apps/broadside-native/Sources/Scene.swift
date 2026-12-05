@@ -12,6 +12,10 @@ extension Game {
             drawTitle(c, L)
             return
         }
+        if mode != .island {
+            drawSea(c, L)
+            return
+        }
         c.save()
         if shake > 0 { c.translate(rnd(-shake, shake), rnd(-shake, shake)) }
         drawRainbow(c, L)
@@ -65,7 +69,6 @@ extension Game {
         c.linear(0, 0, W * 0.12, H, 0, 0, W * 0.12, 0, [(0, Col(0x02060c, 0.26)), (1, Col(0x02060c, 0))])
         c.linear(W * 0.88, 0, W * 0.12, H, W * 0.88, 0, W, 0, [(0, Col(0x02060c, 0)), (1, Col(0x02060c, 0.26))])
         drawPops(c)
-        drawDice(c)
         drawAdvice(c)
         drawMarkers(c)
         drawRings(c, L)

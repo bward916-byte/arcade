@@ -1,6 +1,6 @@
 import Foundation
 
-enum Mode { case title, island }
+enum Mode { case title, island, chart, voyage, battle, board, duel, port }
 
 /// Broadside, native. This build is the whole home island: the pier, beach, town, headland and east valley,
 /// with fishing, rowing, hauling, selling, the coin-pour upgrades, paid buildings with three levels,
@@ -15,6 +15,7 @@ final class Game {
     var buzz: ((Bool) -> Void)?
     var T = 0.0
     var mode: Mode = .title
+    let sea = SeaState()
 
     // the world
     var tod = 0.3
@@ -533,8 +534,10 @@ final class Game {
     // ---------- time
     func update(_ dt: Double) {
         T += dt
-        snd?.music(T, mode == .title ? "title" : (raiding ? "raid" : (light < 0.3 ? "night" : "isle")))
+        let fightMood = raiding || mode == .battle || mode == .board || mode == .duel
+        snd?.music(T, mode == .title ? "title" : (fightMood ? "raid" : (light < 0.3 ? "night" : "isle")))
         if mode == .title { return }
+        if mode != .island { seaUpdate(dt); return }
         let todWas = tod
         tod += dt / DAY_LEN
         if todWas < 0.25 && tod >= 0.25 && mode == .island && !raiding { setBanner("DAY " + String(day)); bannerT = 2.5 }
@@ -919,6 +922,7 @@ final class Game {
             }
             return
         }
+        if mode != .island { seaTouch(x, y, id); return }
         // the captain's log: open with the book button, close with any tap
         if showLog { showLog = false; snd?.click(); return }
         if x >= logBtn.0 - 6 && x <= logBtn.0 + logBtn.2 + 6 && y >= logBtn.1 - 6 && y <= logBtn.1 + logBtn.3 + 6 {
@@ -951,6 +955,7 @@ final class Game {
         if id == padId { padDX = clampD((x - padCX) / 60, -1, 1) }
     }
     func touchUp(_ x: Double, _ y: Double, _ id: Int) {
+        if mode != .island && mode != .title { seaTouchUp(id) }
         if id == padId {
             padId = nil
             padDX = 0
@@ -1066,27 +1071,8 @@ final class Game {
             snd?.coin(); snd?.good(); buzz?(true)
             save()
         case "tavern":
-            // dice with the old salts: five coins a throw, two dice each, high total wins
-            if coins < 5 {
-                say(tales_[tales % tales_.count])
-                tales += 1
-                return
-            }
-            let me = Int(rnd(1, 7)) + Int(rnd(1, 7)), them = Int(rnd(1, 7)) + Int(rnd(1, 7))
-            diceT = 2.2; diceMe = me; diceThem = them
-            if me > them {
-                coins += 5
-                flyCoins(px, groundLand(px) - 70, 5)
-                say("Dice: you throw " + String(me) + ", the old salt " + String(them) + ". Five coins to you.")
-                snd?.coin()
-            } else if me < them {
-                coins -= 5
-                say("Dice: you throw " + String(me) + ", the old salt " + String(them) + ". He pockets five of yours.")
-                snd?.bad()
-            } else {
-                say("Dice: both throw " + String(me) + ". A push. " + tales_[tales % tales_.count])
-                tales += 1
-            }
+            say(tales_[tales % tales_.count])
+            tales += 1
         case "look":
             // the lookout is useful: what is coming, and when
             let tr = (4 - day % 4) % 4
@@ -1097,7 +1083,7 @@ final class Game {
             if mates < shipCrew {
                 say("A " + shipName + " needs " + String(shipCrew) + " hands. You have " + String(mates) + ". Buy rounds at the tavern.")
             } else {
-                say("Your crew is aboard and the " + shipName + " is ready. The open sea comes in the next build.")
+                openChart()
             }
         default: break
         }
@@ -1191,6 +1177,7 @@ final class Game {
         case "log": px = 1004; tod = 0.42; marks = ["catch10", "boat1", "hut", "gold"]; showLog = true
         case "fog": px = -120; day = 7; tod = 0.33
         case "watch": all(2); px = 1250; tod = 0.92
+        case "seachart", "seavoyage", "seabattle", "seaboard", "seaduel", "seaport": seaDemo(name)
         case "trader": px = -170; day = 4; tod = 0.45; fish = 3
         case "fightpier": all(1); px = -120; tod = 0.86; raidIn = 0; pile = [:]; raidT = 15; raidDone = false; raidHits = 6; slashT = 0.12; chestT = 0
         case "chest": px = 230; chestX = 196; chestT = 60; tod = 0.4

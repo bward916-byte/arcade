@@ -1213,7 +1213,7 @@ extension Game {
             let g = Int((Double(fish * (traderIn ? 8 : 4) + shellV) * (done.contains("deal") ? 1.5 : 1)).rounded())
             let order = orderDone == day ? "" : (fish >= orderN ? " + order bonus " + String(orderBonus) : ". Today's order: " + String(orderN) + " fish for +" + String(orderBonus))
             return ("Sell", (g > 0 ? "Your catch and finds for " + String(g) + " coins" : "Nothing to sell yet") + order)
-        case "tavern": return ("Dice", coins >= 5 ? "Five coins a throw against the old salts" : "Hear a tale from the old salts")
+        case "tavern": return ("Tavern", "Hear a tale from the old salts")
         case "look": return ("Lookout", "See what's coming: raiders, traders")
         case "dig": return ("Dig", "X marks the spot: a sea chest")
         case "castaway": return ("Castaway", "Give water and bread: a free hand for your crew")
