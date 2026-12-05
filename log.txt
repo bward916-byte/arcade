@@ -1,0 +1,20 @@
+run 52  commit 6966c55182b28bd4a4c3d69a9ad6f5f3bf3ecc30
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-05 06:08:44.276  INFO: [ContentDelivery.Uploader.71B070340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 31e572d8-1714-4ed4-8065-b81e04833d6f
+Transferred 7561316 bytes in 0.898 seconds (8.4MB/s, 67.388Mbps)
+==========================================
+2026-12-05 06:08:44.284  WARN: [altool.71B070340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/Broadside.ipa'.
