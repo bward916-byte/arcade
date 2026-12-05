@@ -1252,11 +1252,11 @@ extension Game {
         case "deal": return "Merchant's deal: everything sells for half as much again"
         case "nets": return "Nets: one more fish on every deep catch"
         case "lantern": return "Lantern: better fishing after dark"
-        case "hook": return "Salvage hook: for wrecks out at sea"
+        case "hook": return "Salvage hook: reef fishing drags up salvage worth 8"
         case "light": return "Lighthouse: +2 defence"
-        case "provisions": return "Provisions: full holds for a voyage"
+        case "provisions": return "Provisions: a fed crew, +2 defence"
         case "powder": return "Powder and shot: +1 defence, harder-hitting guns"
-        case "charts": return "Charts: a shorter voyage"
+        case "charts": return "Charts: twice the treasure maps, richer chests"
         default:
             if u.id.hasPrefix("mate") { return "Sign on a hand: crew for your ship, and defence" }
             return ""

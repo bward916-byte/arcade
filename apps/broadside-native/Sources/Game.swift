@@ -398,7 +398,7 @@ final class Game {
         case "deal": say("The merchant shakes your hand. Better prices from now on.")
         case "nets": say("Nets. Every deep catch comes up heavier.")
         case "lantern": say("A fishing lantern. The night sea glitters with fish.")
-        case "hook": say("A salvage hook, ready for the reef wrecks.")
+        case "hook": say("A salvage hook. Fishing out at the reef now drags up wreck salvage too.")
         case "mate1": say("Quiet Jack drinks your rum and swears he will sail with you. 1 of 6.")
         case "mate2": say("Red Meg laughs and signs on. 2 of 6.")
         case "mate3": say("Dutch Pieter nods once. 3 of 6.")
@@ -418,9 +418,9 @@ final class Game {
         case "wall": say("A palisade guards the east cove. Defence +2.")
         case "dock2": say("An east dock for traders. 8 coins a day.")
         case "light": say("The lamp is lit on the rock. Raiders lose the dark: +2 defence.")
-        case "provisions": say("Salt pork, water and rum stowed. Full holds for the voyage.")
+        case "provisions": say("Salt pork, water and rum stowed. A fed crew fights harder: +2 defence.")
         case "powder": say("Powder and shot from the old fort. Your guns hit harder.")
-        case "charts": say("Charts from the old salts. A shorter road to Tortuga Cay.")
+        case "charts": say("Charts from the old salts. Treasure maps turn up twice as often, and the chests are richer.")
         default: break
         }
         save()
@@ -453,7 +453,7 @@ final class Game {
 
     // ---------- the island's economy
     func defence() -> Int {
-        var d = mates / 2 + (done.contains("powder") ? 1 : 0) + (done.contains("light") ? 2 : 0)
+        var d = mates / 2 + (done.contains("powder") ? 1 : 0) + (done.contains("light") ? 2 : 0) + (done.contains("provisions") ? 2 : 0)
         for id in bldOrder where done.contains(id) && !dmg.contains(id) { d += (bld[id]?.def ?? 0) * lvl(id) }
         return d
     }
@@ -693,7 +693,7 @@ final class Game {
                 if whaleLuck && fishDeep { v += 2; whaleLuck = false }
                 fishV = v
                 fishGold = chance(fishDeep ? 0.12 : 0.05)
-                fishBottle = !fishGold && mapX < 0 && day >= 2 && chance(fishDeep ? 0.08 : 0.04)
+                fishBottle = !fishGold && mapX < 0 && day >= 2 && chance((fishDeep ? 0.08 : 0.04) * (done.contains("charts") ? 2 : 1))
             } else if fishPhase == 2 && fishT > 0.7 {
                 let fxw: Double = rowPhase > 0 ? rowX : px
                 if fishBottle {
@@ -707,6 +707,12 @@ final class Game {
                     let before = fish
                     fish = min(fishCap, fish + fishV)
                     caught += fishV
+                    if fishDeep && done.contains("hook") && chance(0.25) {
+                        // the salvage hook drags something up off the reef wrecks
+                        shellV += 8; shells += 1
+                        pop(fxw, -70, "SALVAGE +8")
+                        say("The hook drags up salvage from a reef wreck: worth 8 coins at the market.")
+                    }
                     if orderDone != day && before < orderN && fish >= orderN && fish < fishCap {
                         say("That fills today's order of " + String(orderN) + " fish. Sell at the market for " + String(orderBonus) + " coins extra.")
                     }
@@ -1045,7 +1051,7 @@ final class Game {
                 snd?.splash()
             }
         case "dig":
-            let g = Int(rnd(30, 61)) + digs * 5
+            let g = Int(rnd(30, 61)) + digs * 5 + (done.contains("charts") ? 20 : 0)
             coins += g
             digs += 1
             chestX = mapX; chestT = 4; zoomKick = 1.4
