@@ -234,6 +234,9 @@ struct GuideView: View {
                 if search.isEmpty && section == "photos" {
                     AlbumSection()
                 }
+                if search.isEmpty && (section == "services" || section == "start") {
+                    HelpersSection(short: section == "start")
+                }
                 if search.isEmpty && section == "areamap", let data = guide.data {
                     AreaMapSection(data: data)
                 }

@@ -39,8 +39,8 @@ struct Region: Identifiable {
                soft: Color(red: 222 / 255, green: 238 / 255, blue: 234 / 255), page: Color(red: 236 / 255, green: 232 / 255, blue: 225 / 255),
                centre: CLLocationCoordinate2D(latitude: 33.655, longitude: -114.215), span: 0.28, box: (33.2, 34.25, -114.75, -113.85),
                sections: [
-                Category(id: "start", name: "Start here"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
-                Category(id: "services", name: "Services"), Category(id: "rocks", name: "Rockhounding"),
+                Category(id: "start", name: "Start here"), Category(id: "services", name: "Services"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
+                Category(id: "rocks", name: "Rockhounding"),
                 Category(id: "mines", name: "Mines and ghost towns"), Category(id: "trips", name: "Day trips"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Around town")],
                areas: ["plomosa": "Plomosa Road", "hijolly": "Hi Jolly", "domerock": "Dome Rock", "scaddan": "Scaddan Wash",
                        "lpnorth": "La Posa North", "lpwest": "La Posa West", "lptyson": "La Posa Tyson Wash", "lpsouth": "La Posa South",
@@ -65,7 +65,7 @@ struct Region: Identifiable {
                soft: Color(red: 224 / 255, green: 238 / 255, blue: 226 / 255), page: Color(red: 236 / 255, green: 233 / 255, blue: 224 / 255),
                centre: CLLocationCoordinate2D(latitude: 32.72, longitude: -114.55), span: 0.6, box: (32.3, 33.5, -115.3, -113.8),
                sections: [
-                Category(id: "start", name: "Start here"), Category(id: "camping", name: "Camping"), Category(id: "services", name: "Services"),
+                Category(id: "start", name: "Start here"), Category(id: "services", name: "Services"), Category(id: "camping", name: "Camping"),
                 Category(id: "town", name: "Around town"), Category(id: "trips", name: "Day trips"), Category(id: "casinos", name: "Casinos"),
                 Category(id: "rocks", name: "Rockhounding"), Category(id: "mines", name: "Mines and ghost towns"), Category(id: "wash", name: "Washes"),
                 Category(id: "photos", name: "Yuma Now")],
@@ -91,8 +91,8 @@ struct Region: Identifiable {
                soft: Color(red: 220 / 255, green: 236 / 255, blue: 241 / 255), page: Color(red: 233 / 255, green: 236 / 255, blue: 236 / 255),
                centre: CLLocationCoordinate2D(latitude: 34.48, longitude: -114.30), span: 0.45, box: (34.0, 34.95, -114.75, -113.9),
                sections: [
-                Category(id: "start", name: "Start here"), Category(id: "camping", name: "Camping"), Category(id: "trips", name: "Day trips"),
-                Category(id: "services", name: "Services"), Category(id: "town", name: "Around town"), Category(id: "rocks", name: "Rockhounding"),
+                Category(id: "start", name: "Start here"), Category(id: "services", name: "Services"), Category(id: "camping", name: "Camping"), Category(id: "trips", name: "Day trips"),
+                Category(id: "town", name: "Around town"), Category(id: "rocks", name: "Rockhounding"),
                 Category(id: "mines", name: "Mines and ghost towns"), Category(id: "wash", name: "Washes"), Category(id: "photos", name: "Havasu Now")],
                areas: ["heights": "Havasu Heights", "lonetree": "Lone Tree", "craggy": "Craggy Wash", "hroad": "Havasu Road",
                        "standard": "Standard Wash", "scenic": "Scenic View", "steps": "The Steps", "statepark": "Lake Havasu State Park",

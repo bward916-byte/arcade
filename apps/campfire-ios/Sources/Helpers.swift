@@ -1,0 +1,81 @@
+import SwiftUI
+
+// Camp Helpers: services that campers and locals post on the town's website (deliveries, repairs, rides, pet care).
+struct Helper: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let price: String
+    let text: String
+    let kind: String
+    let phone: String
+    let ts: Double
+    var kindName: String {
+        ["delivery": "Delivery", "repairs": "Repairs", "rides": "Rides", "pets": "Pet care", "cleaning": "Cleaning"][kind] ?? "Service"
+    }
+    var dial: String { phone.filter { $0.isNumber || $0 == "+" } }
+}
+
+extension Site {
+    // The services showing on the town's site right now, newest first. Empty when there are none or no signal.
+    static func helpers() async -> [Helper] {
+        let url = base.appendingPathComponent("api").appendingPathComponent("docs").appendingPathComponent("listings")
+        guard let (data, _) = try? await URLSession.shared.data(from: url),
+              let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row -> Helper? in
+            let d = (row["data"] as? [String: Any]) ?? row
+            guard let id = row["id"] as? String, (d["cat"] as? String) == "services", let title = d["title"] as? String, !title.isEmpty,
+                  (d["sold"] as? Bool) != true, (d["pending"] as? Bool) != true, ((d["flag"] as? String) ?? "").isEmpty else { return nil }
+            return Helper(id: id, title: title, price: d["price"] as? String ?? "", text: d["text"] as? String ?? "",
+                          kind: d["kind"] as? String ?? "", phone: d["phone"] as? String ?? "", ts: (d["ts"] as? NSNumber)?.doubleValue ?? 0)
+        }
+        .sorted { $0.ts > $1.ts }
+    }
+}
+
+// The box at the top of Services (and a short one on Start here).
+struct HelpersSection: View {
+    var short = false
+    @State private var helpers: [Helper] = []
+    @State private var loaded = false
+    @Environment(\.openURL) private var openURL
+
+    private var postLink: URL { URL(string: Site.base.absoluteString + "/?post=service") ?? Site.base }
+
+    var body: some View {
+        Section {
+            if helpers.isEmpty {
+                Text(loaded ? "Nobody listed yet. Deliver water, fix rigs, give rides or walk dogs? Post it free."
+                            : "Campers and locals who come to your site.")
+                    .font(.subheadline).foregroundColor(.secondary)
+            }
+            ForEach(helpers.prefix(short ? 2 : 12)) { helper in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(helper.title).font(.subheadline.weight(.semibold))
+                    Text([helper.kindName, helper.price].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(.secondary)
+                    if !short && !helper.text.isEmpty { Text(helper.text).font(.subheadline) }
+                    HStack(spacing: 10) {
+                        if !helper.dial.isEmpty {
+                            if let call = URL(string: "tel:" + helper.dial) { Button { openURL(call) } label: { Label("Call", systemImage: "phone.fill") }.buttonStyle(.borderedProminent) }
+                            if let text = URL(string: "sms:" + helper.dial) { Button { openURL(text) } label: { Label("Text", systemImage: "message.fill") }.buttonStyle(.bordered) }
+                        }
+                        if let page = URL(string: Site.base.absoluteString + "/?l=" + helper.id) {
+                            Button { openURL(page) } label: { Label(helper.dial.isEmpty ? "Message" : "More", systemImage: "arrow.up.right.square") }.buttonStyle(.bordered)
+                        }
+                    }
+                    .font(.footnote.weight(.semibold)).tint(Theme.primary)
+                }
+                .padding(.vertical, 4)
+            }
+            Button { openURL(postLink) } label: { Label("Post your service", systemImage: "plus.circle.fill").font(.subheadline.weight(.semibold)) }
+                .tint(Theme.primary)
+        } header: {
+            Text("Camp Helpers")
+        } footer: {
+            Text(short ? "More under Services." : "These are campers and locals, not businesses this guide has checked. Agree on the price before the work starts.")
+        }
+        .task {
+            helpers = await Site.helpers()
+            loaded = true
+        }
+    }
+}
