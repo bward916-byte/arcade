@@ -25,6 +25,9 @@ final class Sound {
     var rush = 0.0
     var roll = 0.0
     var quiet = false
+    /// Which world's air to play: 0 meadow, 1 forest, 2 desert, 3 coast, 4 ice, 5 lava.
+    var ambience = 0
+    private var wA = 0.0, wB = 0.0, rum = 0.0, ambT = 0.0, nextCall = 2.0
     private var rushNow = 0.0
     private var low = 0.0
     private var rollNow = 0.0
@@ -124,6 +127,35 @@ final class Sound {
                 rlow += (noise() - rlow) * (0.02 + rollNow * 0.05)
                 let rs = rlow * rollNow * 0.6
                 l += rs; r += rs
+            }
+            if sfxOn {
+                // the air of the place: wind in gusts, surf on the coast, a low rumble by the lava, and birds
+                ambT += dt
+                let k = min(5, max(0, ambience))
+                wA += (noise() - wA) * 0.06; wB += (wA - wB) * 0.25
+                let gust: Double = 0.5 + 0.5 * sin(ambT * 0.31) * sin(ambT * 0.13 + 1.3)
+                let amt: [Double] = [0.16, 0.14, 0.3, 0.2, 0.42, 0.12]
+                var a: Double = wB * (0.25 + 0.75 * gust) * amt[k]
+                if k == 3 { let sw = max(0, sin(ambT * 0.5)); a += wB * sw * sw * sw * 0.55 }
+                if k == 5 { rum += (noise() - rum) * 0.004; a += rum * 1.6; if rng & 0x3FFF == 0 { a += noise() * 0.25 } }
+                l += a; r += a * 0.85
+                if ambT >= nextCall {
+                    nextCall = ambT + 1.2 + Double(rng % 5000) / 1000
+                    let pan: Double = Double(rng % 200) / 100 - 1
+                    if k == 0 || k == 1 {
+                        let f0: Double = 2400 + Double(rng % 1900), n: Int = 2 + Int(rng % 4)
+                        for q in 0..<n where voices.count < 48 {
+                            let up = q % 2 == 0
+                            let fa: Double = up ? f0 : f0 * 1.18, fb: Double = up ? f0 * 1.25 : f0 * 0.9
+                            voices.append(Voice(wave: 0, f: fa, f2: fb, dur: 0.08, vol: 0.035, t: -Double(q) * 0.11, pan: pan))
+                        }
+                    } else if k == 3 {
+                        for q in 0..<2 where voices.count < 48 {
+                            voices.append(Voice(wave: 1, f: 1250, f2: 820, dur: 0.3, vol: 0.03, t: -Double(q) * 0.36, pan: pan))
+                        }
+                        nextCall += 3
+                    }
+                }
             }
             let e = Double(echo[ei])
             echo[ei] = Float(wet * 0.35 + e * 0.38)

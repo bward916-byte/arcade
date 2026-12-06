@@ -11,7 +11,7 @@ let STEP: Float = 0.35
 let MAXV: Float = 11
 let ACC: Float = 13
 
-enum Surf: Int { case grass = 0, ice, conv, crumble, boost }
+enum Surf: Int { case grass = 0, ice, conv, crumble, boost, mud, slick }
 
 struct Sample {
     var x: Float, y: Float, z: Float, hd: Float, w: Float
@@ -36,6 +36,12 @@ final class Pow { let type: String; let s: Float; let u: Float; var got = false
     init(_ t: String, _ s: Float, _ u: Float) { type = t; self.s = s; self.u = u } }
 final class Ham { let s: Float; let P: Float; var cd: Float = 0; var u: Float = 0; var du: Float = 0
     init(_ s: Float, _ P: Float) { self.s = s; self.P = P } }
+
+/// Something solid on the track to steer around: a boulder, or one piece of a fallen log.
+final class Obs { let s: Float; let u: Float; let r: Float; let log: Bool; var x: Float = 0, y: Float = 0, z: Float = 0
+    init(_ s: Float, _ u: Float, _ r: Float, _ log: Bool) { self.s = s; self.u = u; self.r = r; self.log = log } }
+/// A fallen log for drawing: it lies across the track from one edge to just past the middle.
+struct LogSpan { let s: Float; let side: Float; let hw: Float }
 
 struct LevelDef { var name: String; var theme: String; var time: Float; var ops: [[String]] }
 
@@ -64,6 +70,8 @@ final class Course {
     var checks: [Float] = []
     var pows: [Pow] = []
     var hams: [Ham] = []
+    var obs: [Obs] = []
+    var logs: [LogSpan] = []
     var len: Float = 0
     var goalS: Float = 1e9
 
@@ -97,7 +105,7 @@ final class Course {
             case "spd": spd = A(0)
             case "surf":
                 let n = p.count > 1 ? p[1] : "grass"
-                surf = n == "ice" ? .ice : n == "conv" ? .conv : n == "crumble" ? .crumble : n == "boost" ? .boost : .grass
+                surf = n == "ice" ? .ice : n == "conv" ? .conv : n == "crumble" ? .crumble : n == "boost" ? .boost : n == "mud" ? .mud : n == "slick" ? .slick : .grass
             case "run": run(A(0), A(1))
             case "bend":
                 let L = abs(A(0)) * .pi / 180 * A(1), n = max(1, Int((L / DS).rounded())), dh = A(0) * .pi / 180 / Float(n)
@@ -126,6 +134,12 @@ final class Course {
                 adv(0); adv(0); adv(-A(1))
                 for _ in 3..<n { adv(0) }
                 reset(); zones[id].s1 = sNow()
+            case "rock": obs.append(Obs(sNow(), A(0), A(1), false))
+            case "log":
+                let hw = w / 2, sd: Float = A(0) < 0 ? -1 : 1
+                var u = hw + 0.3
+                while u > -0.1 { obs.append(Obs(sNow(), sd * u, 0.3, true)); u -= 0.5 }
+                logs.append(LogSpan(s: sNow(), side: sd, hw: hw))
             case "check": checks.append(max(0, sNow() - 1))
             case "pow": pows.append(Pow(p.count > 1 ? p[1] : "time", max(1, sNow() - 1.5), A(1)))
             case "ham": hams.append(Ham(sNow() - A(1), A(0)))
@@ -139,6 +153,7 @@ final class Course {
             }
         }
         len = sNow()
+        for o in obs { let p = at(o.s, o.u); o.x = p.x; o.y = p.y; o.z = p.z }
         for (k, zn) in zones.enumerated() {
             if zn.type == "goal" { goalS = zn.s0 }
             if zn.type == "acid" {

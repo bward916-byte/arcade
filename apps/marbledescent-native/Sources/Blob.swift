@@ -93,17 +93,27 @@ final class Blob {
     }
 
     /// Wet and glossy for a few seconds after water; a film of dust builds up on dry desert ground.
-    func surface(wet: Bool, dusty: Bool, _ dt: Float) {
+    /// What the ground rubs off on the blob in this world: dust, snow or ash.
+    var dirt = rgb(150, 116, 80)
+    private var mudK: Float = 0
+
+    /// The blob shines when wet, picks up the ground it rolls over, cakes in mud, and washes clean in water.
+    func surface(wet: Bool, dusty: Bool, muddy: Bool, _ dt: Float) {
         wetK = wet ? 1 : max(0, wetK - dt / 5)
-        if wet { dustK = 0 } else if dusty { dustK = min(0.55, dustK + dt / 14) } else { dustK = max(0, dustK - dt / 6) }
+        if wet { dustK = max(0, dustK - dt * 2); mudK = max(0, mudK - dt * 1.5) }
+        else {
+            if dusty { dustK = min(0.6, dustK + dt / 16) } else { dustK = max(0, dustK - dt / 20) }
+            if muddy { mudK = min(0.8, mudK + dt / 2.5) } else { mudK = max(0, mudK - dt / 25) }
+        }
         if abs(wetK - shownWet) > 0.04 {
             shownWet = wetK
             bodyMat.roughness.contents = 0.14 - 0.12 * wetK
             bodyMat.transparency = CGFloat(0.82 + 0.1 * wetK)
         }
-        if abs(dustK - shownDust) > 0.04 {
-            shownDust = dustK
-            bodyMat.multiply.contents = Tex.mix(.white, rgb(214, 180, 130), CGFloat(dustK))
+        if abs(dustK + mudK * 2 - shownDust) > 0.04 {
+            shownDust = dustK + mudK * 2
+            let c = Tex.mix(Tex.mix(.white, dirt, CGFloat(dustK)), rgb(96, 70, 46), CGFloat(mudK))
+            bodyMat.multiply.contents = c
         }
     }
 

@@ -40,6 +40,15 @@ final class Mesh {
         for tr in tris { idx.append(base + Int32(tr.0)); idx.append(base + Int32(tr.1)); idx.append(base + Int32(tr.2)) }
     }
 
+    /// An upright cut-out card seen from both sides. c is the middle of its foot, rt half its width, up its full height.
+    func card(_ c: SIMD3<Float>, _ rt: SIMD3<Float>, _ up: SIMD3<Float>, _ nrm: SIMD3<Float>, v0: CGFloat = 1, v1: CGFloat = 0) {
+        let base = Int32(v.count)
+        let ps = [c - rt, c + rt, c - rt + up, c + rt + up]
+        let uv = [CGPoint(x: 0, y: v0), CGPoint(x: 1, y: v0), CGPoint(x: 0, y: v1), CGPoint(x: 1, y: v1)]
+        for k in 0..<4 { v.append(SCNVector3(ps[k].x, ps[k].y, ps[k].z)); n.append(SCNVector3(nrm.x, nrm.y, nrm.z)); t.append(uv[k]) }
+        for q: Int32 in [0, 1, 2, 1, 3, 2, 0, 2, 1, 1, 2, 3] { idx.append(base + q) }
+    }
+
     func node(_ m: SCNMaterial) -> SCNNode? {
         if idx.isEmpty { return nil }
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v), SCNGeometrySource(normals: n), SCNGeometrySource(textureCoordinates: t)],
@@ -80,6 +89,10 @@ final class World {
     private var spray = SCNParticleSystem()
     private var sparkle = SCNParticleSystem()
     private var rings: [(SCNNode, Float)] = []
+    private var prints: [(SCNNode, Float)] = []
+    private var printK = 0
+    private var printAt = SIMD3<Float>(0, -999, 0)
+    private var wetLeft: Float = 0
     private var ringT: Float = 0
     private var ringK = 0
 
@@ -113,6 +126,7 @@ final class World {
         buildLife()
         buildSky()
         scene.rootNode.addChildNode(blob.root)
+        blob.dirt = key == "ice" ? rgb(236, 242, 250) : key == "lava" ? rgb(92, 84, 82) : key == "desert" || key == "coast" ? rgb(214, 180, 130) : rgb(150, 116, 80)
         buildFX()
     }
 
@@ -145,10 +159,15 @@ final class World {
                 let x = tx0 + Float(i) * tst, z = tz0 + Float(j) * tst
                 // the land hugs the track: a bank just under each edge, sloping to rolling ground, sinking to the valley far away
                 let noise = sin(x * 0.21) * sin(z * 0.17) * 1.3 + sin(x * 0.07 + z * 0.05) * 1.6 + sin(x * 0.5 + z * 0.43) * 0.3
+                // broken ground: sharp ridges and gullies away from the path
+                let ridge: Float = 1 - abs(sin(x * 0.19 + z * 0.11 + sin(z * 0.07) * 1.5))
+                let gully: Float = abs(sin(x * 0.43 - z * 0.37))
+                let grit: Float = sin(x * 1.3 + z * 0.9)
+                let rough: Float = ridge * 2.6 - gully * 1.1 + grit * 0.18
                 func sm(_ v: Float) -> Float { let t = max(0, min(1, v)); return t * t * (3 - 2 * t) }
                 func land(_ c: Sample, _ d: Float) -> Float {
                     let e = d - (c.w / 2 + SHO)
-                    return c.y - 0.75 - 2.45 * sm((e - 0.4) / 3) - 5.5 * sm((e - 7) / 16) + noise * 0.6 * sm((e - 2) / 6)
+                    return c.y - 0.75 - 2.45 * sm((e - 0.4) / 3) - 5.5 * sm((e - 7) / 16) + noise * 0.6 * sm((e - 2) / 6) + rough * sm((e - 3.5) / 7)
                 }
                 var k = 0, bd: Float = 1e18, low: Float = 1e9, lowY: Float = 1e9
                 var q = 0
@@ -218,6 +237,8 @@ final class World {
         if c.water { return "stream" }
         if c.hz >= 0 { return "acidbed" }
         if c.surf == .ice { return "ice" }
+        if c.surf == .mud { return "mud" }
+        if c.surf == .slick { return "slick" }
         if c.surf == .conv { return c.flowS != 0 ? "side" : "conv" }
         if c.surf == .boost { return "boost" }
         if c.prof == 1 { return "pipe" }
@@ -250,6 +271,10 @@ final class World {
             let m = pbr(Tex.stripes(rgb(60, 40, 10), rgb(255, 214, 60), chevron: true), rough: 0.4)
             m.emission.contents = Tex.stripes(UIColor.black, rgb(255, 170, 30), chevron: true); m.emission.intensity = 1.2
             scrollMats.append((m, 0, 1.2)); return m
+        case "mud":
+            let m = Tex.ground("dirt", tint: rgb(70, 50, 34), rough: 0.22, tiles: 0.5, relief: 1.6); m.multiply.contents = rgb(120, 92, 66); return m
+        case "slick":
+            let m = Tex.ground("rock", tint: rgb(90, 96, 100), rough: 0.05, tiles: 0.5, relief: 0.8); m.multiply.contents = rgb(150, 160, 168); return m
         case "pipe": return Tex.ground("planks", tint: rgb(150, 110, 70), rough: 0.75, tiles: 0.5)
         case "riverbed", "stream": return Tex.ground("bed", tint: rgb(110, 118, 116), rough: 0.22, tiles: 0.5)
         case "crumble": return pbr(Tex.surface("crumble", rgb(196, 160, 120), rgb(160, 120, 90), "stone"), rough: 0.9)
@@ -276,9 +301,14 @@ final class World {
             for r in i...end {
                 let c = S[r]; if kind(c, r) == nil && r != i { break }
                 var row: [SIMD3<Float>] = [], uv: [CGPoint] = []
-                for u in cols(c) {
-                    row.append(pt(c, u, hAt(c, u)))
-                    let s = Float(r) * DS
+                let cu = cols(c), s = Float(r) * DS
+                for (ci, u) in cu.enumerated() {
+                    // the outer lip is uneven, like a worn path edge
+                    let e: Float = ci < 3 ? Float(3 - ci) / 3 : (ci > cu.count - 4 ? Float(ci - (cu.count - 4)) / 3 : 0)
+                    let sgn: Float = u < 0 ? -1 : 1
+                    let w1: Float = 0.14 * sin(s * 1.7 + sgn * 1.3), w2: Float = 0.1 * sin(s * 4.3 + sgn * 0.6), w3: Float = 0.06 * sin(s * 9.1)
+                    let wob: Float = e * (0.16 + w1 + w2 + w3)
+                    row.append(pt(c, u + sgn * wob, hAt(c, u) - wob * 0.25))
                     uv.append(sideways ? CGPoint(x: CGFloat(s * 0.5), y: CGFloat(u * 0.5)) : CGPoint(x: CGFloat(u * 0.5), y: CGFloat(-s * 0.5)))
                 }
                 rows.append(row); uvs.append(uv)
@@ -351,11 +381,11 @@ final class World {
     private func waterMat(_ scroll: (Float, Float)) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
-        m.diffuse.contents = Tex.mix(th.water, .black, 0.25)
-        m.roughness.contents = 0.04
+        m.diffuse.contents = Tex.mix(th.water, .black, 0.18)
+        m.roughness.contents = 0.03
         m.metalness.contents = 0.0
-        m.transparency = 0.72
-        m.fresnelExponent = 3
+        m.transparency = 0.5
+        m.fresnelExponent = 2.2
         m.normal.contents = Tex.waterNormal(); m.normal.wrapS = .repeat; m.normal.wrapT = .repeat; m.normal.intensity = 1.0
         m.normal.mipFilter = .linear
         if key == "toxic" || key == "lava" || key == "void" || key == "space" { m.emission.contents = th.water; m.emission.intensity = 0.5 }
@@ -726,8 +756,8 @@ final class World {
     }
 
     /// A lumpy closed shape: boulders, bushes and clumps of leaves.
-    private func lump(_ seed: Int, _ r: Float, _ sq: SIMD3<Float>, bump: Float, _ m: SCNMaterial) -> SCNNode {
-        let R = 9, Cn = 14
+    private func lump(_ seed: Int, _ r: Float, _ sq: SIMD3<Float>, bump: Float, _ m: SCNMaterial, coarse: Bool = false) -> SCNNode {
+        let R = coarse ? 5 : 9, Cn = coarse ? 8 : 14
         var rows: [[SIMD3<Float>]] = [], uvs: [[CGPoint]] = []
         let p1 = rnf(seed, 41) * 6.28, p2 = rnf(seed, 42) * 6.28, p3 = rnf(seed, 43) * 6.28
         for a in 0...R {
@@ -753,98 +783,319 @@ final class World {
         return me.node(m) ?? SCNNode()
     }
 
-    private func propNode(_ k: Int, small: Bool) -> SCNNode {
-        let n = SCNNode(), v = rnf(k, 7)
-        func add(_ g: SCNGeometry, _ m: SCNMaterial, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1), _ e: SCNVector3 = SCNVector3(0, 0, 0)) {
-            let c = SCNNode(geometry: g); c.geometry?.firstMaterial = m; c.position = p; c.scale = s; c.eulerAngles = e; n.addChildNode(c)
+    // Photo cut-out foliage: every card of one kind shares a mesh, already placed in the world.
+    private var cardMeshes: [String: Mesh] = [:]
+    private func cards(_ name: String) -> Mesh { if let m = cardMeshes[name] { return m }; let m = Mesh(); cardMeshes[name] = m; return m }
+    private func cardMat(_ name: String) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = Tex.file("c_" + name, "png") ?? rgb(70, 120, 50)
+        m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 4
+        m.roughness.contents = 0.9; m.metalness.contents = 0
+        m.blendMode = .replace
+        var tint: UIColor? = nil
+        switch (name, key) {
+        case ("pine", "ice"): tint = rgb(214, 228, 236)
+        case ("dead", "lava"): tint = rgb(70, 62, 60)
+        case ("dead", "ice"): tint = rgb(190, 196, 204)
+        case ("leaf", "forest"): tint = rgb(190, 205, 170)
+        case ("grass", "coast"): tint = rgb(236, 228, 170)
+        default: break
         }
+        if let c = tint { m.multiply.contents = c }
+        var mods: [SCNShaderModifierEntryPoint: String] = [.surface: "if (_surface.diffuse.a < 0.5) { discard_fragment(); }\n_surface.diffuse.rgb /= max(_surface.diffuse.a, 0.5);\n_surface.diffuse.a = 1.0;"]
+        if name != "litter" {
+            mods[.geometry] = "float t = scn_frame.time;\n_geometry.position.x += sin(t * 1.3 + _geometry.position.y * 0.9 + _geometry.position.z * 0.4) * 0.035;\n_geometry.position.z += cos(t * 1.1 + _geometry.position.x * 0.5) * 0.025;"
+        }
+        m.shaderModifiers = mods
+        return m
+    }
+    /// Cut-out cards crossed through one stem: a bush, a fern, a tuft.
+    private func crossed(_ name: String, _ base: SIMD3<Float>, w: Float, h: Float, n: Int, rot: Float) {
+        let me = cards(name)
+        for q in 0..<n {
+            let a = rot + Float(q) * .pi / Float(n)
+            me.card(base, SIMD3<Float>(cos(a), 0, sin(a)) * (w / 2), SIMD3<Float>(0, h, 0), SIMD3<Float>(0, 1, 0))
+        }
+    }
+    /// A tapering branch or trunk from a to b.
+    private func limb(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ r0: Float, _ r1: Float, _ m: SCNMaterial) -> SCNNode {
+        let d = b - a, l = max(1e-4, simd_length(d))
+        let g = SCNCone(topRadius: CGFloat(r1), bottomRadius: CGFloat(r0), height: CGFloat(l)); g.radialSegmentCount = 8; g.firstMaterial = m
+        let c = SCNNode(geometry: g)
+        c.simdPosition = (a + b) / 2
+        let u = d / l
+        if u.y > -0.999 { c.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 1, 0), to: u) }
+        return c
+    }
+    private lazy var ghostMat: SCNMaterial = {
+        // seen by the sun only: gives cut-out foliage a solid shadow
+        let m = SCNMaterial(); m.lightingModel = .constant; m.colorBufferWriteMask = []; m.writesToDepthBuffer = false
+        return m
+    }()
+
+    /// One piece of scenery at a spot on the ground. Solid parts go in solid, shadow stand-ins in shade, foliage straight into the card meshes.
+    private func addProp(_ k: Int, small: Bool, at pos: SIMD3<Float>, yaw: Float, sc: Float, solid: SCNNode, shade: SCNNode) {
+        let n = SCNNode(), sh = SCNNode(), v = rnf(k, 7)
+        let cy = cos(yaw), sy = sin(yaw)
+        func rotv(_ p: SIMD3<Float>) -> SIMD3<Float> { return SIMD3<Float>(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy) }
+        func W(_ p: SIMD3<Float>) -> SIMD3<Float> { return pos + rotv(p) * sc }
         func put(_ c: SCNNode, _ p: SCNVector3) { c.position = p; n.addChildNode(c) }
+        func shadeBall(_ p: SIMD3<Float>, _ r: Float) {
+            let g = SCNSphere(radius: CGFloat(r)); g.segmentCount = 10; g.firstMaterial = ghostMat
+            let c = SCNNode(geometry: g); c.simdPosition = p; sh.addChildNode(c)
+        }
+        defer {
+            for q in [n, sh] { q.simdPosition = pos; q.eulerAngles = SCNVector3(0, yaw, 0); q.scale = SCNVector3(sc, sc, sc) }
+            if !n.childNodes.isEmpty { solid.addChildNode(n) }
+            if !sh.childNodes.isEmpty { shade.addChildNode(sh) }
+        }
         let rockM = pm(th.texCliff, th.cliff)
-        let leafTint: UIColor? = key == "forest" ? rgb(170, 190, 150) : (key == "coast" ? rgb(230, 240, 190) : nil)
-        let leaves = pm("leaves", rgb(64, 116, 40), leafTint, tiles: 2)
-        let leaves2 = pm("leaves", rgb(64, 116, 40), rgb(190, 205, 160), tiles: 2)
         let bark = pm("bark", rgb(96, 72, 52))
+        func boulder(_ r: Float) {
+            put(lump(k, r, SIMD3<Float>(1.25, 0.75, 1.0), bump: 0.17, rockM), SCNVector3(0, r * 0.3, 0))
+            if rnf(k, 9) < 0.5 { put(lump(k + 3, r * 0.5, SIMD3<Float>(1.1, 0.7, 1.2), bump: 0.17, rockM), SCNVector3(r * 1.1, r * 0.15, r * 0.4)) }
+            if key == "ice" { put(lump(k + 5, r * 0.8, SIMD3<Float>(1.2, 0.4, 1.0), bump: 0.1, pm("snow", UIColor.white)), SCNVector3(0, r * 0.72, 0)) }
+        }
         if small || v < 0.22 {
-            // boulders, and bushes where anything grows
-            if (key == "forest" || key == "meadow" || key == "coast") && rnf(k, 15) < 0.14 {
-                let len = 1.6 + rnf(k, 3) * 1.2
-                add(SCNCylinder(radius: 0.17, height: CGFloat(len)), bark, SCNVector3(0, 0.14, 0), SCNVector3(1, 1, 1), SCNVector3(0, 0, Float.pi / 2))
-                return n
+            let green = key == "forest" || key == "meadow" || key == "coast"
+            if green && rnf(k, 15) < 0.12 {
+                // a fallen trunk
+                let len = 1.6 + rnf(k, 3) * 1.4
+                n.addChildNode(limb(SIMD3<Float>(-len / 2, 0.15, 0), SIMD3<Float>(len / 2, 0.19, 0), 0.19, 0.15, bark))
+                return
             }
-            let bush = th.props != "obsidian" && key != "ice" && key != "desert" && rnf(k, 8) < (key == "forest" ? 0.7 : 0.45)
-            if bush {
-                let r = 0.35 + rnf(k, 3) * 0.4
-                put(lump(k, r, SIMD3<Float>(1.2, 0.8, 1.1), bump: 0.16, leaves), SCNVector3(0, r * 0.45, 0))
-                put(lump(k + 7, r * 0.7, SIMD3<Float>(1, 0.8, 1), bump: 0.16, leaves2), SCNVector3(r * 0.8, r * 0.3, r * 0.3))
+            let r8 = rnf(k, 8)
+            if green && r8 < (key == "forest" ? 0.7 : 0.5) {
+                if key == "forest" && r8 < 0.35 { crossed("fern", W(.zero), w: 1.25 * sc, h: 1.0 * sc, n: 3, rot: yaw) }
+                else {
+                    let r = 0.9 + rnf(k, 3) * 0.6
+                    crossed("leaf", W(SIMD3<Float>(0, -0.15, 0)), w: r * 1.25 * sc, h: r * sc, n: 3, rot: yaw)
+                    crossed("leaf", W(SIMD3<Float>(r * 0.45, -0.2, r * 0.2)), w: r * 0.9 * sc, h: r * 0.75 * sc, n: 2, rot: yaw + 0.7)
+                    shadeBall(SIMD3<Float>(0, r * 0.35, 0), r * 0.5)
+                }
+            } else if key == "desert" && r8 < 0.5 {
+                crossed(r8 < 0.36 ? "sage" : "dead", W(.zero), w: (1.1 + v) * sc, h: (0.8 + v * 0.5) * sc, n: 3, rot: yaw)
+            } else if (key == "lava" || key == "ice") && r8 < 0.22 {
+                crossed("dead", W(.zero), w: 1.1 * sc, h: 1.1 * sc, n: 3, rot: yaw)
             } else {
-                let r = (small ? 0.3 : 0.5) + rnf(k, 3) * (small ? 0.5 : 1.1)
-                put(lump(k, r, SIMD3<Float>(1.25, 0.7, 1.0), bump: 0.12, rockM), SCNVector3(0, r * 0.3, 0))
-                if rnf(k, 9) < 0.5 { put(lump(k + 3, r * 0.5, SIMD3<Float>(1.1, 0.7, 1.2), bump: 0.12, rockM), SCNVector3(r * 1.1, r * 0.15, r * 0.4)) }
+                boulder((small ? 0.3 : 0.5) + rnf(k, 3) * (small ? 0.5 : 1.1))
             }
-            return n
+            return
+        }
+        if rnf(k, 31) < 0.14 {
+            // a rock outcrop standing out of the hillside
+            let r = 1.5 + rnf(k, 32) * 1.8
+            put(lump(k, r, SIMD3<Float>(1.2, 1.15, 1.0), bump: 0.22, rockM), SCNVector3(0, r * 0.35, 0))
+            put(lump(k + 1, r * 0.6, SIMD3<Float>(1.1, 0.9, 1.2), bump: 0.22, rockM), SCNVector3(r * 0.9, r * 0.1, r * 0.5))
+            put(lump(k + 2, r * 0.45, SIMD3<Float>(1.3, 0.8, 1.0), bump: 0.2, rockM), SCNVector3(-r * 0.8, 0.05, -r * 0.6))
+            if key == "ice" { put(lump(k + 5, r * 0.85, SIMD3<Float>(1.2, 0.35, 1.0), bump: 0.1, pm("snow", UIColor.white)), SCNVector3(0, r * 1.15, 0)) }
+            return
         }
         var kind = th.props
         if key == "coast" { kind = "palms" }
         switch kind {
         case "trees":
-            let h = 1.8 + v * 1.8
-            add(SCNCone(topRadius: 0.09, bottomRadius: 0.2, height: CGFloat(h)), bark, SCNVector3(0, h / 2, 0))
-            let offs: [SIMD3<Float>] = [SIMD3<Float>(0, 0.25, 0), SIMD3<Float>(-0.6, -0.15, 0.25), SIMD3<Float>(0.6, -0.1, -0.25), SIMD3<Float>(0.1, -0.2, 0.65), SIMD3<Float>(-0.15, -0.2, -0.65), SIMD3<Float>(0.05, 0.75, 0.05)]
-            for (q, o) in offs.enumerated() {
-                let r = 0.62 + rnf(k * 5 + q, 3) * 0.3
-                put(lump(k * 5 + q, r, SIMD3<Float>(1, 0.85, 1), bump: 0.14, q % 2 == 0 ? leaves : leaves2), SCNVector3(o.x, h + o.y, o.z))
-            }
-        case "pines":
-            let h = 2.6 + v * 2.4
-            add(SCNCone(topRadius: 0.06, bottomRadius: 0.17, height: CGFloat(h * 0.5)), bark, SCNVector3(0, h * 0.25, 0))
-            let ndTint: UIColor? = key == "ice" ? rgb(215, 232, 240) : nil
-            let nd = pm("needles", rgb(36, 76, 44), ndTint, tiles: 2)
-            let snowM = pm("snow", UIColor.white)
+            let h: Float = 2.3 + v * 2.2
+            let tx: Float = (rnf(k, 21) - 0.5) * 0.7, tz: Float = (rnf(k, 22) - 0.5) * 0.7
+            let mx: Float = (rnf(k, 23) - 0.5) * 0.35, mz: Float = (rnf(k, 24) - 0.5) * 0.35
+            let top = SIMD3<Float>(tx, h, tz)
+            let mid = top * 0.5 + SIMD3<Float>(mx, 0, mz)
+            n.addChildNode(limb(SIMD3<Float>(0, -0.2, 0), mid, 0.27, 0.17, bark))
+            n.addChildNode(limb(mid, top, 0.17, 0.08, bark))
+            var tips: [SIMD3<Float>] = [top + SIMD3<Float>(0, 0.45, 0)]
             for q in 0..<5 {
-                let f = Float(q) / 4
-                let r = 1.15 * (1 - f * 0.78), y = h * (0.22 + f * 0.62), ch = h * 0.34
-                add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r), height: CGFloat(ch)), nd, SCNVector3(0, y + ch / 2, 0))
-                if key == "ice" { add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r * 0.62), height: CGFloat(ch * 0.62)), snowM, SCNVector3(0, y + ch * 0.72, 0)) }
+                let a: Float = Float(q) / 5 * 2 * Float.pi + rnf(k, 25) * 6
+                let along: Float = 0.15 + 0.75 * rnf(k * 7 + q, 26), rise: Float = 0.5 + rnf(k * 7 + q, 27) * 0.45, reach: Float = 0.95 + rnf(k * 7 + q, 28) * 0.7
+                let from = mid + (top - mid) * along
+                let tip = from + SIMD3<Float>(cos(a), rise, sin(a)) * reach
+                n.addChildNode(limb(from, tip, 0.075, 0.03, bark)); tips.append(tip)
             }
+            let cc = top - SIMD3<Float>(0, 0.2, 0), me = cards("leaf")
+            for (q, tp) in tips.enumerated() {
+                for j in 0..<3 {
+                    let s0 = k * 31 + q * 5 + j
+                    let ox: Float = rnf(s0, 1) - 0.5, oy: Float = rnf(s0, 2) - 0.35, oz: Float = rnf(s0, 3) - 0.5
+                    let o = tp + SIMD3<Float>(ox, oy, oz) * 0.8
+                    let sz: Float = (1.25 + rnf(s0, 4) * 0.75) * sc, a: Float = rnf(s0, 5) * Float.pi + yaw
+                    let out = simd_normalize(rotv(o - cc) + SIMD3<Float>(0, 0.9, 0))
+                    for t2 in 0..<2 {
+                        let aa: Float = a + Float(t2) * Float.pi / 2
+                        let rt = SIMD3<Float>(cos(aa), 0, sin(aa)) * (sz / 2)
+                        let up = SIMD3<Float>(-sin(aa) * 0.3, 1, cos(aa) * 0.3) * sz
+                        me.card(W(o) - up / 2, rt, up, out)
+                    }
+                }
+            }
+            shadeBall(top + SIMD3<Float>(0, 0.1, 0), 1.45)
+        case "pines":
+            let h: Float = 3.4 + v * 3.2
+            n.addChildNode(limb(SIMD3<Float>(0, -0.2, 0), SIMD3<Float>(0, h, 0), 0.2, 0.03, bark))
+            let me = cards("pine"), tiers = 7
+            for q in 0..<tiers {
+                let f = Float(q) / Float(tiers - 1)
+                let y: Float = h * (0.24 + 0.68 * f), rad: Float = (1.55 * (1 - f * 0.78) + 0.25) * sc, nb = f < 0.7 ? 6 : 4
+                for j in 0..<nb {
+                    let a0: Float = Float(j) / Float(nb) * 2 * Float.pi
+                    let a: Float = a0 + Float(q) * 0.9 + rnf(k + q, 29) + yaw
+                    let out = SIMD3<Float>(cos(a), 0, sin(a))
+                    let droop: Float = (0.28 + rnf(k * 3 + j + q, 30) * 0.2) * rad
+                    let up = out * rad + SIMD3<Float>(0, -droop, 0)
+                    me.card(W(SIMD3<Float>(0, y, 0)), SIMD3<Float>(-sin(a), 0, cos(a)) * (rad * 0.42), up, simd_normalize(out * 0.45 + SIMD3<Float>(0, 1, 0)))
+                }
+            }
+            crossed("pine", W(SIMD3<Float>(0, h - 0.75, 0)), w: 0.8 * sc, h: 1.15 * sc, n: 2, rot: yaw)
+            let cg = SCNCone(topRadius: 0, bottomRadius: 1.25, height: CGFloat(h * 0.75)); cg.radialSegmentCount = 8; cg.firstMaterial = ghostMat
+            let cn = SCNNode(geometry: cg); cn.position = SCNVector3(0, h * 0.6, 0); sh.addChildNode(cn)
         case "cacti":
             let h = 2.0 + v * 2.2, gm = pm("cactus", rgb(64, 120, 70), nil, tiles: 1, rough: 0.7)
-            add(SCNCapsule(capRadius: 0.26, height: CGFloat(h)), gm, SCNVector3(0, h / 2, 0))
+            func capsule(_ r: CGFloat, _ hh: CGFloat, _ p: SCNVector3, _ e: SCNVector3 = SCNVector3(0, 0, 0)) {
+                let g = SCNCapsule(capRadius: r, height: hh); g.firstMaterial = gm
+                let c = SCNNode(geometry: g); c.position = p; c.eulerAngles = e; n.addChildNode(c)
+            }
+            capsule(0.26, CGFloat(h), SCNVector3(0, h / 2, 0))
             let arms = v > 0.75 ? 2 : (v > 0.4 ? 1 : 0)
             for a in 0..<arms {
                 let sd: Float = a == 0 ? 1 : -1
                 let ay = h * (a == 0 ? 0.45 : 0.58), ah = h * (a == 0 ? 0.38 : 0.28)
-                add(SCNCapsule(capRadius: 0.17, height: 0.75), gm, SCNVector3(sd * 0.42, ay, 0), SCNVector3(1, 1, 1), SCNVector3(0, 0, Float.pi / 2))
-                add(SCNCapsule(capRadius: 0.17, height: CGFloat(ah + 0.34)), gm, SCNVector3(sd * 0.72, ay + ah / 2, 0))
+                capsule(0.17, 0.75, SCNVector3(sd * 0.42, ay, 0), SCNVector3(0, 0, Float.pi / 2))
+                capsule(0.17, CGFloat(ah + 0.34), SCNVector3(sd * 0.72, ay + ah / 2, 0))
             }
         case "palms":
-            let h = 2.6 + v * 1.8
-            let lean = (rnf(k, 11) - 0.5) * 0.9
-            for q in 0..<6 {
-                let f = Float(q) / 6
-                let tr = CGFloat(0.13 - f * 0.03), br = CGFloat(0.16 - f * 0.03)
-                add(SCNCone(topRadius: tr, bottomRadius: br, height: CGFloat(h / 6 + 0.04)), bark, SCNVector3(lean * f * f, h * (f + 1.0 / 12), 0))
+            let h: Float = 2.8 + v * 2.0
+            let lean: Float = (rnf(k, 11) - 0.5) * 1.0
+            var prev = SIMD3<Float>(0, -0.2, 0)
+            for q in 1...6 {
+                let f: Float = Float(q) / 6, p = SIMD3<Float>(lean * f * f, h * f, 0)
+                let rb: Float = 0.17 - f * 0.05
+                n.addChildNode(limb(prev, p, rb, rb - 0.01, bark)); prev = p
             }
-            for q in 0..<8 {
-                let a = Float(q) / 8 * 2 * .pi + rnf(k, 12)
-                let fr = SCNNode(geometry: SCNCapsule(capRadius: 0.16, height: 1.9)); fr.geometry?.firstMaterial = leaves
-                fr.scale = SCNVector3(1.5, 1, 0.12)
-                let piv = SCNNode(); piv.position = SCNVector3(lean * 0.7, h, 0); piv.eulerAngles = SCNVector3(0, a, 0)
-                let droop: Float = -Float.pi / 2 - 0.45 - rnf(k + q, 13) * 0.25
-                fr.eulerAngles = SCNVector3(0, 0, droop); fr.position = SCNVector3(0.8, -0.18, 0)
-                piv.addChildNode(fr); n.addChildNode(piv)
+            let crown = SIMD3<Float>(lean, h, 0), me = cards("frond")
+            for q in 0..<10 {
+                let a: Float = Float(q) / 10 * 2 * Float.pi + rnf(k, 12) * 6 + yaw
+                let out = SIMD3<Float>(cos(a), 0, sin(a)), side = SIMD3<Float>(-sin(a), 0, cos(a)) * (0.48 * sc)
+                let lift: Float = 0.2 + rnf(k + q, 13) * 0.5, sag: Float = -0.35 - lift * 0.5
+                let a1 = (out * 1.05 + SIMD3<Float>(0, lift, 0)) * sc
+                let a2 = (out + SIMD3<Float>(0, sag, 0)) * sc
+                let nr = simd_normalize(out * 0.4 + SIMD3<Float>(0, 1, 0))
+                me.card(W(crown), side, a1, nr, v0: 1, v1: 0.5)
+                me.card(W(crown) + a1, side, a2, nr, v0: 0.5, v1: 0)
             }
+            shadeBall(crown, 1.3)
         case "obsidian":
             // basalt columns
             let cols = 4 + Int(v * 4), bm = pm("basalt", rgb(56, 50, 50), nil, tiles: 1, rough: 0.6)
             for q in 0..<cols {
                 let hh = 0.8 + rnf(k * 3 + q, 4) * 2.6
-                let g = SCNCylinder(radius: 0.34, height: CGFloat(hh)); g.radialSegmentCount = 6
+                let g = SCNCylinder(radius: 0.34, height: CGFloat(hh)); g.radialSegmentCount = 6; g.firstMaterial = bm
                 let a = Float(q) * 2.4, rr = 0.6 * sqrt(Float(q))
-                add(g, bm, SCNVector3(cos(a) * rr, hh / 2 - 0.2, sin(a) * rr))
+                let c = SCNNode(geometry: g); c.position = SCNVector3(cos(a) * rr, hh / 2 - 0.2, sin(a) * rr); n.addChildNode(c)
             }
         default: break
         }
-        return n
+    }
+
+    /// Stones and roots along both track edges, loose ground litter, and the boulders and fallen logs that block the way.
+    private func buildClutter(_ solid: SCNNode) {
+        let S = C.S
+        let rockM = pm(th.texCliff, th.cliff), bark = pm("bark", rgb(96, 72, 52))
+        let pale = pm("bark", rgb(150, 140, 126), rgb(226, 218, 204)), bone = pbr(rgb(236, 230, 214), rough: 0.6)
+        let snowM = pm("snow", UIColor.white)
+        var i = 10, k = 5000
+        while i < S.count - 10 {
+            let c = S[i]; k += 1
+            let here = i
+            i += 3 + Int(rnf(k, 1) * 5)
+            if c.tube >= 0 || c.river || Float(here) * DS >= C.goalS - 1 { continue }
+            for sd in [Float(-1), Float(1)] {
+                k += 1
+                if rnf(k, 2) < 0.3 { continue }
+                let hw: Float = c.w / 2, u: Float = sd * (hw + SHO * 0.85 + rnf(k, 3) * 0.5)
+                let p = pt(c, u, 0), ty = max(terrainY(p.x, p.z), c.y - 0.95)
+                let r: Float = 0.1 + rnf(k, 4) * rnf(k, 5) * 0.32
+                let n = lump(k, r, SIMD3<Float>(1.2, 0.75, 1), bump: 0.18, rockM, coarse: true)
+                n.position = SCNVector3(p.x, ty + r * 0.2, p.z); n.eulerAngles = SCNVector3(0, rnf(k, 6) * 6.28, 0)
+                solid.addChildNode(n)
+                if (key == "forest" || key == "meadow") && rnf(k, 7) < 0.09 {
+                    // a root reaching out from under the bank
+                    let a = pt(c, sd * (hw + 0.15), c.y - 0.1), far = pt(c, sd * (hw + 1.5 + rnf(k, 8)), 0)
+                    solid.addChildNode(limb(a, SIMD3<Float>(far.x, terrainY(far.x, far.z) - 0.05, far.z), 0.08, 0.03, bark))
+                }
+            }
+        }
+        let want = min(1500, Int(C.len * 1.7))
+        var placed = 0
+        k = 9000
+        while placed < want && k < 9000 + want * 6 {
+            k += 1
+            let ii = 10 + Int(rnf(k, 1) * Float(max(1, S.count - 20))), c = S[min(S.count - 1, ii)]
+            if c.tube >= 0 { continue }
+            let sd: Float = rnf(k, 2) < 0.5 ? -1 : 1
+            let off: Float = 0.45 + rnf(k, 3) * rnf(k, 4) * 6.5
+            let u: Float = sd * (c.w / 2 + SHO + off)
+            let p = pt(c, u, 0), near = nearestCoarse(p.x, p.z)
+            if near.1 < C.S[near.0].w / 2 + SHO + 0.3 { continue }
+            let ty = terrainY(p.x, p.z)
+            if th.liquidUp > -2.5 && ty < c.y - 9 + th.liquidUp + 0.12 { continue }
+            let slope: Float = abs(terrainY(p.x + 0.4, p.z) - ty) + abs(terrainY(p.x, p.z + 0.4) - ty)
+            let t: Float = rnf(k, 7), rot: Float = rnf(k, 8) * 6.28, pos = SIMD3<Float>(p.x, ty, p.z), z: Float = 0.75 + rnf(k, 9) * 0.6
+            var what = "pebble"
+            switch key {
+            case "meadow": what = t < 0.45 ? "grass" : t < 0.6 ? "litter" : t < 0.8 ? "pebble" : t < 0.9 ? "twig" : "leaf"
+            case "forest": what = t < 0.36 ? "fern" : t < 0.66 ? "litter" : t < 0.8 ? "pebble" : t < 0.95 ? "twig" : "grass"
+            case "desert": what = t < 0.3 ? "sage" : t < 0.45 ? "dead" : t < 0.8 ? "pebble" : t < 0.88 ? "bones" : "twig"
+            case "coast": what = t < 0.42 ? "grass" : t < 0.7 ? "pebble" : t < 0.95 ? "drift" : "dead"
+            case "ice": what = t < 0.5 ? "pebble" : t < 0.75 ? "dead" : "snow"
+            default: what = t < 0.6 ? "pebble" : t < 0.9 ? "dead" : "twig"
+            }
+            switch what {
+            case "grass": crossed("grass", pos - SIMD3<Float>(0, 0.04, 0), w: 0.8 * z, h: 0.75 * z, n: 3, rot: rot)
+            case "fern": crossed("fern", pos - SIMD3<Float>(0, 0.04, 0), w: 1.0 * z, h: 0.8 * z, n: 3, rot: rot)
+            case "leaf": crossed("leaf", pos - SIMD3<Float>(0, 0.12, 0), w: 0.9 * z, h: 0.7 * z, n: 3, rot: rot)
+            case "sage": crossed("sage", pos - SIMD3<Float>(0, 0.03, 0), w: 1.0 * z, h: 0.72 * z, n: 3, rot: rot)
+            case "dead": crossed("dead", pos - SIMD3<Float>(0, 0.03, 0), w: 0.9 * z, h: 0.85 * z, n: 2, rot: rot)
+            case "litter":
+                if slope > 0.22 { continue }
+                let rt = SIMD3<Float>(cos(rot), 0, sin(rot)) * (0.55 * z), fw = SIMD3<Float>(-sin(rot), 0, cos(rot)) * (1.1 * z)
+                cards("litter").card(pos + SIMD3<Float>(0, 0.05, 0) - fw / 2, rt, fw, SIMD3<Float>(0, 1, 0))
+            case "twig", "drift":
+                let base: Float = what == "drift" ? 0.9 : 0.5
+                let len: Float = base + rnf(k, 10) * 0.8, d = SIMD3<Float>(cos(rot), 0, sin(rot)) * len
+                let e = pos + d, r0: Float = what == "drift" ? 0.07 : 0.035
+                solid.addChildNode(limb(pos + SIMD3<Float>(0, r0, 0), SIMD3<Float>(e.x, terrainY(e.x, e.z) + r0, e.z), r0, r0 * 0.6, what == "drift" ? pale : bark))
+            case "bones":
+                for q in 0..<4 {
+                    let a: Float = rot + Float(q) * 0.5, d = SIMD3<Float>(cos(a), 0, sin(a)) * 0.38
+                    solid.addChildNode(limb(pos + SIMD3<Float>(0, 0.03, 0), pos + d + SIMD3<Float>(0, 0.1, 0), 0.03, 0.018, bone))
+                }
+            case "snow":
+                let r: Float = 0.3 + rnf(k, 10) * 0.4
+                let n = lump(k, r, SIMD3<Float>(1.3, 0.42, 1.1), bump: 0.1, snowM, coarse: true); n.position = SCNVector3(pos.x, pos.y + r * 0.1, pos.z); solid.addChildNode(n)
+            default:
+                let r: Float = 0.05 + rnf(k, 10) * rnf(k, 11) * 0.2
+                let n = lump(k, r, SIMD3<Float>(1.2, 0.7, 1), bump: 0.16, rockM, coarse: true); n.position = SCNVector3(pos.x, pos.y + r * 0.25, pos.z)
+                n.eulerAngles = SCNVector3(0, rot, 0); solid.addChildNode(n)
+            }
+            placed += 1
+        }
+        // things in the way
+        for (q, o) in C.obs.enumerated() where !o.log {
+            let n = lump(700 + q, o.r * 1.06, SIMD3<Float>(1, 0.86, 1), bump: 0.15, rockM)
+            n.position = SCNVector3(o.x, o.y + o.r * 0.3, o.z); n.eulerAngles = SCNVector3(0, rnf(q, 3) * 6.28, 0)
+            solid.addChildNode(n)
+        }
+        for (q, lg) in C.logs.enumerated() {
+            let c = C.sample(lg.s), L: Float = lg.hw + 0.95
+            let uc: Float = lg.side * (lg.hw + 0.6 - L / 2)
+            let piv = SCNNode(); piv.simdPosition = pt(c, uc, c.y + 0.24); piv.eulerAngles = SCNVector3(0, c.hd, 0)
+            piv.addChildNode(limb(SIMD3<Float>(-L / 2, 0, 0), SIMD3<Float>(L / 2, 0, 0), 0.31, 0.27, bark))
+            for j in 0..<3 {
+                let x: Float = (rnf(q * 3 + j, 4) - 0.5) * L * 0.7, a: Float = rnf(q * 3 + j, 5) * 2 - 1
+                let top: Float = 0.6 + rnf(q + j, 6) * 0.3
+                piv.addChildNode(limb(SIMD3<Float>(x, 0.15, 0), SIMD3<Float>(x + a * 0.3, top, a * 0.45), 0.07, 0.03, bark))
+            }
+            solid.addChildNode(piv)
+        }
     }
 
     // MARK: grass tufts, flowers and crystals along the track edges
@@ -947,10 +1198,10 @@ final class World {
     }
 
     private func buildProps() {
-        let holder = SCNNode()
+        let holder = SCNNode(), shade = SCNNode()
         var placed = 0, k = 0
         let x0 = tx0, z0 = tz0, w = Float(tnx - 1) * tst, h = Float(tnz - 1) * tst
-        let wantProps = min(key == "forest" ? 900 : 620, max(230, C.S.count / (key == "forest" ? 2 : 3)))
+        let wantProps = min(key == "forest" ? 900 : 640, max(230, C.S.count / (key == "forest" ? 3 : 4)))
         while placed < wantProps && k < wantProps * 18 {
             k += 1
             let x = x0 + rnf(k, 1) * w, z = z0 + rnf(k, 2) * h
@@ -962,34 +1213,18 @@ final class World {
             if !small && ty > c.y - 2.5 { continue }
             let liqY = c.y - 9 + th.liquidUp
             if ty < liqY + 0.1 && th.liquidUp > -2.5 { continue }
-            let n = propNode(k, small: small)
-            n.position = SCNVector3(x, ty - 0.05, z)
-            n.eulerAngles = SCNVector3(0, rnf(k, 5) * 6.28, 0)
-            let sc = 0.8 + rnf(k, 6) * 0.6
-            n.scale = SCNVector3(sc, sc, sc)
-            holder.addChildNode(n)
+            addProp(k, small: small, at: SIMD3<Float>(x, ty - 0.05, z), yaw: rnf(k, 5) * 6.28, sc: 0.8 + rnf(k, 6) * 0.6, solid: holder, shade: shade)
             placed += 1
         }
+        buildClutter(holder)
         let flat = holder.flattenedClone()
         flat.castsShadow = true
         scene.rootNode.addChildNode(flat)
-        // distant mountains
-        var cx: Float = 0, cz: Float = 0, ymin: Float = 1e9
-        for c in C.S { cx += c.x; cz += c.z; ymin = min(ymin, c.y) }
-        cx /= Float(C.S.count); cz /= Float(C.S.count)
-        let mm = Tex.ground(th.texCliff, tint: th.cliff2, rough: 1, tiles: 5, relief: 1.5)
-        mm.multiply.contents = Tex.mix(.white, th.fog, 0.35)
-        let snow = pbr(key == "lava" ? rgb(255, 110, 40) : key == "void" ? rgb(255, 120, 230) : UIColor.white, rough: 0.7)
-        if key == "lava" || key == "void" { snow.emission.contents = snow.diffuse.contents; snow.emission.intensity = 0.8 }
-        for q in 0..<18 {
-            let an = Float(q) / 18 * 2 * .pi + rnf(q, 9) * 0.3, rad: Float = 170 + rnf(q, 3) * 90
-            let hh = 50 + rnf(q, 4) * 70, br = 40 + rnf(q, 5) * 40
-            let m = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: CGFloat(br), height: CGFloat(hh))); m.geometry?.firstMaterial = mm
-            m.position = SCNVector3(cx + cos(an) * rad, ymin - 30 + hh / 2, cz + sin(an) * rad)
-            scene.rootNode.addChildNode(m)
-            if key == "desert" || key == "coast" || key == "forest" { continue }
-            let cap = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: CGFloat(br * 0.25), height: CGFloat(hh * 0.25))); cap.geometry?.firstMaterial = snow
-            cap.position = SCNVector3(0, hh * 0.38, 0); m.addChildNode(cap)
+        let ghost = shade.flattenedClone()
+        ghost.castsShadow = true; ghost.renderingOrder = -5
+        scene.rootNode.addChildNode(ghost)
+        for (name, me) in cardMeshes {
+            if let n = me.node(cardMat(name)) { n.castsShadow = false; scene.rootNode.addChildNode(n) }
         }
     }
 
@@ -999,17 +1234,17 @@ final class World {
         scene.lightingEnvironment.contents = sky
         scene.lightingEnvironment.intensity = th.lightI
         scene.fogColor = th.fog
-        scene.fogStartDistance = 38
-        scene.fogEndDistance = 210
-        scene.fogDensityExponent = 1.4
-        let l = SCNLight(); l.type = .directional; l.color = th.sun; l.intensity = th.sunI
-        l.castsShadow = true; l.shadowMode = .forward; l.shadowSampleCount = 8; l.shadowRadius = 2.5
-        l.shadowColor = UIColor(white: 0, alpha: 0.5); l.shadowMapSize = CGSize(width: 2048, height: 2048)
-        l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 16; l.zNear = 1; l.zFar = 140
+        scene.fogStartDistance = 26
+        scene.fogEndDistance = 185
+        scene.fogDensityExponent = 1.25
+        let l = SCNLight(); l.type = .directional; l.color = Tex.mix(th.sun, rgb(255, 208, 150), key == "ice" ? 0.2 : 0.45); l.intensity = th.sunI * 1.08
+        l.castsShadow = true; l.shadowMode = .forward; l.shadowSampleCount = 12; l.shadowRadius = 4
+        l.shadowColor = UIColor(red: 0.04, green: 0.06, blue: 0.14, alpha: 0.5); l.shadowMapSize = CGSize(width: 2048, height: 2048)
+        l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 18; l.zNear = 1; l.zFar = 160
         sun.light = l
-        sun.eulerAngles = SCNVector3(-0.95, 0.55, 0)
+        sun.eulerAngles = SCNVector3(-0.62, 0.7, 0)
         scene.rootNode.addChildNode(sun)
-        let amb = SCNLight(); amb.type = .ambient; amb.color = Tex.mix(th.skyHor, th.skyTop, 0.5); amb.intensity = 180
+        let amb = SCNLight(); amb.type = .ambient; amb.color = Tex.mix(th.skyHor, th.skyTop, 0.5); amb.intensity = 140
         let an = SCNNode(); an.light = amb; scene.rootNode.addChildNode(an)
         let camera = SCNCamera()
         camera.fieldOfView = 50
@@ -1207,6 +1442,14 @@ final class World {
             n.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0); n.renderingOrder = 8; n.castsShadow = false; n.isHidden = true
             scene.rootNode.addChildNode(n); rings.append((n, 9))
         }
+        // damp patches the blob leaves behind after water or mud
+        let pmt = SCNMaterial(); pmt.lightingModel = .constant; pmt.diffuse.contents = Tex.dot(); pmt.multiply.contents = key == "ice" ? rgb(60, 80, 110) : rgb(20, 14, 8)
+        pmt.blendMode = .alpha; pmt.writesToDepthBuffer = false
+        for _ in 0..<26 {
+            let n = SCNNode(geometry: SCNPlane(width: 0.62, height: 0.62)); n.geometry?.firstMaterial = pmt
+            n.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0); n.renderingOrder = 7; n.castsShadow = false; n.isHidden = true
+            scene.rootNode.addChildNode(n); prints.append((n, 99))
+        }
     }
 
     private func effects(_ g: Game, _ dt: Float) {
@@ -1215,7 +1458,7 @@ final class World {
         let alive = b.dead <= 0 && b.tube == nil
         let wet = alive && b.on && (c?.water ?? false)
         trailN.position = SCNVector3(b.x, b.y + 0.08, b.z)
-        dust.birthRate = alive && b.on && !wet && sp > 1.2 ? CGFloat(min(70, sp * 7)) : 0
+        dust.birthRate = alive && b.on && !wet && c?.surf != .mud && sp > 1.2 ? CGFloat(min(70, sp * 7)) : 0
         spray.birthRate = wet && sp > 0.4 ? CGFloat(20 + min(60, sp * 9)) : 0
         sparkle.birthRate = alive && sp > 7 ? CGFloat(min(80, (sp - 7) * 25)) : 0
         ringT -= dt
@@ -1224,6 +1467,22 @@ final class World {
             let y = c.river ? c.y - 0.005 : b.y + 0.07
             ringK = (ringK + 1) % rings.count
             rings[ringK].0.position = SCNVector3(b.x, y, b.z); rings[ringK].1 = 0
+        }
+        let mud = alive && b.on && (c?.surf == .mud)
+        if wet || mud { wetLeft = 4.5 } else { wetLeft = max(0, wetLeft - dt) }
+        let here = SIMD3<Float>(b.x, b.y, b.z)
+        if alive && b.on && !wet && wetLeft > 0 && simd_distance(here, printAt) > 0.42 {
+            printAt = here
+            printK = (printK + 1) % prints.count
+            prints[printK].0.position = SCNVector3(b.x, b.y + 0.035, b.z); prints[printK].1 = 0
+            let sc = 0.45 + 0.55 * wetLeft / 4.5
+            prints[printK].0.scale = SCNVector3(sc, sc, sc)
+        }
+        for k in prints.indices {
+            prints[k].1 += dt
+            let a = prints[k].1 / 5, n = prints[k].0
+            if a >= 1 { n.isHidden = true; continue }
+            n.isHidden = false; n.opacity = CGFloat((1 - a) * 0.42)
         }
         for k in rings.indices {
             rings[k].1 += dt
@@ -1351,7 +1610,7 @@ final class World {
             let sc = 1 / (1 + hgt * 0.3)
             blobShadow.scale = SCNVector3(sc, sc, sc); blobShadow.opacity = CGFloat(sc)
         }
-        blob.surface(wet: b.on && (C.S[safe: b.hint]?.water ?? false), dusty: key == "desert" && b.on && !riding, dt)
+        blob.surface(wet: b.on && (C.S[safe: b.hint]?.water ?? false), dusty: b.on && !riding && hypot(b.vx, b.vz) > 1, muddy: b.on && C.S[safe: b.hint]?.surf == .mud, dt)
         effects(g, dt)
     }
 }

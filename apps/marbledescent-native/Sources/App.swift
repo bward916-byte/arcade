@@ -137,6 +137,7 @@ final class GameViewController: UIViewController {
         scn.scene = w.scene
         scn.pointOfView = w.cam
         sound.theme = themeIndex(levels[i].theme)
+        sound.ambience = ["meadow": 0, "forest": 1, "desert": 2, "coast": 3, "ice": 4, "lava": 5][levels[i].theme] ?? 0
     }
 
     private func showTitle() {

@@ -105,6 +105,8 @@ final class Game {
             if q.i >= 0 {
                 let c = C.S[q.i], f = frameOf(c)
                 if c.surf == .ice { fr = 0.05; ctl = 0.28 }
+                if c.surf == .slick { fr = 0.12; ctl = 0.5 }
+                if c.surf == .mud { fr = 3.5 }
                 if b.grip { fr = c.surf == .ice ? 1.4 : 2.6; ctl = 1.3 }
                 if c.surf == .boost { b.vx += f.t0 * 26 * dt; b.vz += f.t1 * 26 * dt }
                 if c.wind != 0 { b.vx += f.r0 * c.wind * 9 * dt; b.vz += f.r1 * c.wind * 9 * dt }
@@ -125,6 +127,15 @@ final class Game {
         if b.vx != 0 && gq(nx + (b.vx > 0 ? BR : -BR), b.z) > lim { if abs(b.vx) > 1.5 { ev = "bump" }; b.vx *= -0.45; nx = b.x }
         if b.vz != 0 && gq(nx, nz + (b.vz > 0 ? BR : -BR)) > lim { if abs(b.vz) > 1.5 { ev = "bump" }; b.vz *= -0.45; nz = b.z }
         b.x = nx; b.z = nz
+        for o in C.obs where abs(o.s - b.s) <= 4 {
+            let dx = b.x - o.x, dz = b.z - o.z, d = hypot(dx, dz), m = o.r + BR
+            if d < m && d > 1e-5 && abs(b.y - o.y) < 1.2 {
+                let n0 = dx / d, n1 = dz / d
+                b.x = o.x + n0 * m; b.z = o.z + n1 * m
+                let vn = b.vx * n0 + b.vz * n1
+                if vn < 0 { b.vx -= 1.4 * vn * n0; b.vz -= 1.4 * vn * n1; if vn < -1.5 { ev = "bump" } }
+            }
+        }
         let g2 = ground(b.x, b.z, b.y, b.hint)
         if g2.i >= 0 { b.hint = g2.i; b.refY = g2.yc; b.s = g2.s; b.u = g2.u }
         if b.on {
@@ -300,7 +311,7 @@ func runBotReport() -> String {
         let C = Course(d), G = Game(C)
         G.time = 1e9
         var t: Float = 0
-        while G.mode == .play && t < 400 {
+        while G.mode == .play && t < 1200 {
             let inp = G.botInput(); G.update(1.0 / 60, inp.0, inp.1); t += 1.0 / 60
         }
         out += String(format: "L%d %@ len=%.0f %@ t=%.1f deaths=%d\n", i + 1, d.name, C.len, G.mode == .clear ? "clear" : "FAIL", t, G.deaths)
