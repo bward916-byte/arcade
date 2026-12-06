@@ -70,7 +70,7 @@ final class Blob {
         squash.addChildNode(tilt)
         yawN.addChildNode(squash)
         root.addChildNode(yawN)
-        glow.type = .omni; glow.intensity = 22; glow.attenuationStartDistance = 0.1; glow.attenuationEndDistance = 1.7
+        glow.type = .omni; glow.intensity = 10; glow.attenuationStartDistance = 0.1; glow.attenuationEndDistance = 1.7
         let gn = SCNNode(); gn.light = glow; gn.position = SCNVector3(0, 0.45, 0); root.addChildNode(gn)
         setColor()
         root.castsShadow = true

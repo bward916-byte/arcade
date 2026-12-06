@@ -306,15 +306,21 @@ final class Game {
 
 /// Runs every level with the bot, as fast as possible; used by the build's self-test.
 func runBotReport() -> String {
-    var out = ""
-    for (i, d) in parseLevels(LEVEL_TEXT).enumerated() {
+    let defs = parseLevels(LEVEL_TEXT)
+    var lines = [String](repeating: "", count: defs.count)
+    let lock = NSLock()
+    // every level is independent, so they run side by side
+    DispatchQueue.concurrentPerform(iterations: defs.count) { i in
+        let d = defs[i]
         let C = Course(d), G = Game(C)
         G.time = 1e9
         var t: Float = 0
         while G.mode == .play && t < 1200 {
             let inp = G.botInput(); G.update(1.0 / 60, inp.0, inp.1); t += 1.0 / 60
+            if G.events.count > 64 { G.events.removeAll() }
         }
-        out += String(format: "L%d %@ len=%.0f %@ t=%.1f deaths=%d\n", i + 1, d.name, C.len, G.mode == .clear ? "clear" : "FAIL", t, G.deaths)
+        let line = String(format: "L%d %@ len=%.0f %@ t=%.1f deaths=%d\n", i + 1, d.name, C.len, G.mode == .clear ? "clear" : "FAIL", t, G.deaths)
+        lock.lock(); lines[i] = line; lock.unlock()
     }
-    return out
+    return lines.joined()
 }

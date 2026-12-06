@@ -218,6 +218,7 @@ final class World {
         let kind: String = key == "ice" ? "snow" : key == "desert" ? "sand" : key == "factory" ? "metal" : key == "lava" ? "basalt" : key == "space" ? "tech" : key == "void" ? "crystal" : key == "storm" ? "slate" : key == "toxic" ? "stone" : "grass"
         _ = kind
         let fm = Tex.ground(th.texFloor, tint: th.floor, rough: key == "ice" ? 0.6 : 0.95, tiles: 2)
+        if key == "desert" || key == "coast" { fm.multiply.contents = rgb(222, 200, 164) }
         if let n = mesh.node(fm) { scene.rootNode.addChildNode(n) }
         lmesh.grid(lrows, uvs) { _, _ in SIMD3<Float>(0, 1, 0) }
         let lm = pbr(th.liquid, rough: th.liquidGlow > 0 ? 0.35 : 0.06)
