@@ -1358,8 +1358,28 @@ function buildQuick() {
     { cap: 'Overheard: they mean to raid the house tonight. Now you know', dur: 11, setup() { sit('plotters', 'hardware'); const st = DEMO.keep; if (st) { SC.player.x = st.door.x - st.door.dir * 30; UI.peek = { t: 0 }; } }, tick() {} },
     { cap: 'Someone hurt behind the door: pass a bandage through the gap', dur: 12, setup() { sit('wounded', 'pharmacy'); const st = DEMO.keep; if (st) { SC.player.x = st.door.x - st.door.dir * 30; SC.pack.push({ id: 'bandage', n: 1 }); UI.peek = { t: 0 }; } }, tick(t) { if (t > 9.8 && !DEMO.k2) { DEMO.k2 = true; sitGive(false); } } },
   ];
-  for (const l of LOCATIONS) L.push({ cap: 'Area: ' + l.name, dur: 2.6, setup() { at(l.id); }, tick() { whole(); } });
-  for (const l of LOCATIONS) L.push({ cap: 'Inside: ' + l.name, dur: 2.6, setup() { at(l.id); SC.sneak = false; SC.zombies.forEach(z => z.alive = false); const p = SC.player; p.path = SC.world.pathFar(p.x, p.f, p.x + 420, p.f); }, tick() {} });
+  // the short cut: the best two minutes, in the order a game goes
+  const pickCap = (k, cap, dur) => Object.assign({}, L[k], { cap, dur: dur || L[k].dur });
+  const walk = { cap: 'The night every wire on earth burned out. You are a long way from home', dur: 13,
+    setup() { PREVIEW = false; SC.active = false; newGame('storm'); UI.modal = null; FX.note = null; cam.lock = false; TR.x = TR.player.x = 3330; TR.tx = 2300; TR.run = false; },
+    tick() { FX.note = null; if (TR.journey && !TR.journey.hold) TR.tx = Math.min(TR.tx == null ? TR.x : TR.tx, TR.x - 300); } };
+  const raid = { cap: 'And some nights they come for the house. Hold the boards', dur: 15,
+    setup() { fresh(); cam.lock = false; G.inv.bat = 2; const w = G.world, bar = w.barricades.find(b => b.id === 'frontdoor') || w.barricades[0]; bar.level = Math.max(bar.level, 2); bar.hp = 2; startRaid({ strength: 2, bar, guards: [G.survivors[0], G.survivors[1]], wakers: [], sleepers: G.survivors.slice(2), live: true }); },
+    tick() { const R = G.raid; if (G.phase !== 'raid' || !R) { UI.modal = null; return; } for (const z of R.zs) if (z.alive && !z.flee && z.atB) { raidTap(z); break; } } };
+  const last = { cap: 'Five ways the world ends. Keep them alive through each one', dur: 5, setup: L[3].setup, tick: L[3].tick };
+  const show = [walk,
+    pickCap(0, 'By day: search the house, dig out the rubble, cook what you find', 5),
+    pickCap(2, 'Build: a stove, beds, traps, weapons', 4),
+    pickCap(5, 'By night someone goes out. Keep low, keep moving', 7),
+    pickCap(6, 'Search in the dark, take what you can carry, hide when they come', 8),
+    pickCap(16, 'Put an eye to the gap. A hostage. Go in, or back away', 8),
+    pickCap(17, 'Going in', 9),
+    pickCap(8, 'Sometimes there is no way round a fight', 7),
+    pickCap(10, 'Lock on, let the ring close, fire', 8),
+    pickCap(12, 'Or come up behind them, quietly', 4),
+    pickCap(13, 'Get seen by an armed guard and the whole post wakes', 6),
+    raid, last];
+  L.length = 0; for (const q of show) L.push(q);
   return L;
 }
 function demoStart(list) { DEMO.on = true; DEMO.list = list || DEMO.q || (DEMO.q = buildQuick()); DEMO.speed = DEMO.speed || 1; DEMO.i = -1; DEMO.t = 0; DEMO.k2 = false; demoNext(); }
