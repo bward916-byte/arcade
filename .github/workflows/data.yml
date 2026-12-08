@@ -17,22 +17,11 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Place names
-        run: |
-          mkdir "$RUNNER_TEMP/out"
-          python3 probe/data.py "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
-          tail -3 "$RUNNER_TEMP/out/log.txt"
       - name: Mining claims
         run: |
-          cd "$RUNNER_TEMP"
-          L="$RUNNER_TEMP/out/claims-log.txt"
-          # BLM's own published download of mining claims that are not closed (public domain).
-          curl -sS -L -o claims.zip -w "%{http_code} %{size_download} %{content_type}\n" "https://gbp-blm-egis.hub.arcgis.com/api/download/v1/items/abec5ef96dc8495d9c29a01b30cc04ee/shapefile?layers=0" > "$L" 2>&1 || true
-          head -c 600 claims.zip | strings | head -5 >> "$L" || true
-          sudo apt-get install -y -qq gdal-bin > /dev/null 2>&1 || true
-          mkdir shp && (cd shp && unzip -o -q ../claims.zip >> "$L" 2>&1 || true) && ls -la shp >> "$L"
-          for f in shp/*.shp; do ogrinfo -so -al "$f" >> "$L" 2>&1 || true; ogrinfo -al -q -limit 3 -geom=SUMMARY "$f" >> "$L" 2>&1 || true; done
-          tail -40 "$L"
+          mkdir "$RUNNER_TEMP/out"
+          python3 -u probe/data.py "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
+          tail -5 "$RUNNER_TEMP/out/log.txt"; ls -la "$RUNNER_TEMP/out"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
