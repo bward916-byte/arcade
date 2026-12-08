@@ -15,6 +15,8 @@ def probe(name, url):
         except Exception:
             out.append(f"  http {status}, not json: {text[:160].strip()!r}"); return "\n".join(out)
         if "error" in d: out.append(f"  ERROR {json.dumps(d['error'])[:200]}"); return "\n".join(out)
+        if d.get("features") is not None:
+            out.append(f"  {len(d['features'])} features: " + json.dumps([f.get("attributes") for f in d["features"][:40]])[:3000])
         if "services" in d or "folders" in d:
             out.append("  folders: " + ", ".join(d.get("folders", [])[:60]))
             out.append("  services: " + ", ".join(f"{s['name']}({s['type'][:3]})" for s in d.get("services", [])[:120]))
