@@ -138,6 +138,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
         manager.headingFilter = 5
         manager.startUpdatingHeading()
+        LiveStatus.begin(started: started, miles: miles)
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
 
@@ -151,6 +152,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.stopUpdatingLocation()
         manager.stopUpdatingHeading()
         heading = nil
+        LiveStatus.clear()
         manager.allowsBackgroundLocationUpdates = false
         timer?.invalidate()
         timer = nil
@@ -189,6 +191,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         paused = true
         pausedAt = Date()
         mph = 0
+        LiveStatus.update(started: started, miles: miles, paused: true, clock: clock, now: true)
         writeDraft()
     }
 
@@ -199,6 +202,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         pausedAt = nil
         joining = true
         manager.startUpdatingLocation()
+        LiveStatus.update(started: started, miles: miles, paused: false, clock: clock, now: true)
     }
 
     // Marks where you are now: a gate, a camp, a turn worth remembering. Kept with the track and as a waypoint.
@@ -250,6 +254,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
             points.append(TrackPoint(lat: place.coordinate.latitude, lon: place.coordinate.longitude, ele: place.altitude, t: place.timestamp))
             elevationText = String(format: "%.0f ft", place.altitude * 3.28084)
         }
+        LiveStatus.update(started: started, miles: miles, paused: false, clock: clock)
         if unsaved >= 25 { writeDraft() }
     }
 

@@ -13,11 +13,13 @@ targets:
     platform: iOS
     sources:
       - Sources
+      - Shared
       - Assets.xcassets
       - Resources
     dependencies:
       - package: MapLibre
         product: MapLibre
+      - target: TrailLive
     info:
       path: Info.plist
       properties:
@@ -31,6 +33,8 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        # Miles and time on the lock screen while a track records.
+        NSSupportsLiveActivities: true
         # Lets parcel files be copied into the app's folder with the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
@@ -80,6 +84,33 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+  # The lock screen status while recording.
+  TrailLive:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - Live
+      - Shared
+    info:
+      path: Live/Info.plist
+      properties:
+        CFBundleDisplayName: Trail
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brianward.trailapp.live
+        DEVELOPMENT_TEAM: 55NAZA6UKE
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 schemes:
   TrailApp:
     build:
