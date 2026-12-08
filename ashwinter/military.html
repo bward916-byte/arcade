@@ -5602,7 +5602,51 @@ function drawHaven() { const w = Math.min(W - 24, 560), h = Math.min(H - 16, 250
   const bw = (w - 48) / 2; textButton(x + 16, y + h - 58, bw, 44, 'Bring them', () => winGame(), { primary: true, icon: 'people' }); textButton(x + 32 + bw, y + h - 58, bw, 44, 'Not yet', () => { UI.modal = null; }, { icon: 'close' }); }
 function winGame() { { const d = STORE('ashwinter_camps') || {}; d[camp()] = 1; STORE('ashwinter_camps', d); } const p = TR.player; for (const s of TR.pack) G.inv[s.id] = (G.inv[s.id] || 0) + s.n; TR.active = false; SC.active = false; TR.done = true; cam.lock = false; UI.modal = null;
   if (p) { p.hasPack = false; p.visible = true; p.hidden = false; p.task = null; p.path = null; p.x = 140; p.fy = 1; p.f = 1; }
-  G.flags.won = G.day; G.day++; G.hour = 6; G.plan = {}; placeForDawn(); G.phase = 'win'; homeCam(); AUDIO.sfx('reveal'); save(); }
+  G.flags.won = G.day; G.day++; G.hour = 6; G.plan = {}; placeForDawn(); homeCam(); save(); OUTRO.t = 0; OUTRO.snd = 0; OUTRO.n = Math.max(1, G.survivors.filter(q => q.alive).length); G.phase = 'outro'; }
+// ----- THE ENDING: the walk out, the shut door, the wait, the light -----
+const OUTRO = { t: 0, snd: 0, n: 1 };
+function drawOutro(dt) { const O = OUTRO; O.t += dt; const t = O.t, sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, fade = (x, a, b, e = .8) => clamp(Math.min((x - a) / e, (b - x) / e), 0, 1);
+  const cue = (at, name) => { if (t >= at && O.snd < at) { O.snd = at; AUDIO.sfx(name); } };
+  const say = (s2, a, y, col) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; const sz = Math.max(15, Math.min(24, W / 34)); ctx.font = `400 ${sz}px Oswald, Impact, sans-serif`; const tw = ctx.measureText(s2).width; ctx.fillRect(W / 2 - tw / 2 - 14, y - sz * .8, tw + 28, sz * 1.6); txt(s2, W / 2, y, sz, col || '#efe8dc', 'center', '400'); ctx.globalAlpha = 1; };
+  const walker = (x, y, hgt, ph, col) => { const sw = Math.sin(ph) * hgt * .16; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, hgt * .13); ctx.beginPath(); ctx.moveTo(x, y - hgt * .5); ctx.lineTo(x + sw, y); ctx.moveTo(x, y - hgt * .5); ctx.lineTo(x - sw, y); ctx.stroke(); ctx.lineWidth = Math.max(2.4, hgt * .2); ctx.beginPath(); ctx.moveTo(x, y - hgt * .5); ctx.lineTo(x + hgt * .04, y - hgt * .86); ctx.stroke(); ctx.beginPath(); ctx.arc(x + hgt * .06, y - hgt * .95, hgt * .1, 0, TAU); ctx.fill(); };
+  ctx.fillStyle = '#030406'; ctx.fillRect(0, 0, W, H);
+  if (IN.taps.length) { IN.taps.length = 0; if (t > 1.5) O.t = t < 9 ? 9 : t < 21 ? 21 : t < 30 ? 30 : 40; }
+  if (t < 9.6) {   // ---- the road: a red light a long way off
+    const a = fade(t, 0, 9.6, 1), hz = H * .72; ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#05070d'); g.addColorStop(1, '#101826'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
+    { const r = mulberry(11); ctx.fillStyle = '#c8d2e6'; for (let i = 0; i < 70; i++) { ctx.globalAlpha = a * (.15 + r() * .5); ctx.fillRect(r() * W, r() * hz * .9, 1.2, 1.2); } ctx.globalAlpha = a; }
+    if (isStorm()) drawAurora(.5 * a, hz);
+    ctx.fillStyle = '#080a0e'; ctx.beginPath(); ctx.moveTo(0, hz); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, hz - H * .1 * Math.exp(-Math.pow((x - W * .78) / (W * .2), 2)) - Math.sin(x * .013) * 4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    const mx = W * .78, my = hz - H * .1, mh = H * .26; ctx.strokeStyle = '#0d1016'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx - mh * .09, my); ctx.lineTo(mx, my - mh); ctx.lineTo(mx + mh * .09, my); for (let i = 1; i < 6; i++) { const u = i / 6, hw = mh * .09 * (1 - u); ctx.moveTo(mx - hw, my - mh * u); ctx.lineTo(mx + hw, my - mh * u); } ctx.stroke();
+    const blink = Math.pow(Math.max(0, Math.sin(t * 1.9)), 6); if (blink > .02) { const rg = ctx.createRadialGradient(mx, my - mh, 0, mx, my - mh, 34); rg.addColorStop(0, `rgba(255,70,50,${(.9 * blink).toFixed(3)})`); rg.addColorStop(1, 'rgba(255,70,50,0)'); ctx.fillStyle = rg; ctx.fillRect(mx - 36, my - mh - 36, 72, 72); }
+    for (let i = 0; i < O.n; i++) { const wx = W * (.06 + t * .034) - i * 16; walker(wx, hz + 3 - Math.sin(wx * .013) * 4 + i % 2, Math.max(13, H * .045) * (i === 2 ? .8 : 1), t * 5 + i * 1.7, '#06070a'); }
+    ctx.globalAlpha = 1; say(O.n > 1 ? 'Four miles in the dark. Nobody speaks.' : 'Four miles in the dark, alone.', fade(t, .8, 4.6), H * .16); say('One red light, where the voice said it would be.', fade(t, 4.9, 9.2), H * .16); }
+  else if (t < 30.6) {   // ---- the door: shut, dark, and no answer
+    const a = fade(t, 9.6, 30.6, .9), open = sm((t - 23.2) / 5.5), dw = Math.min(W * .2, H * .42), dh = dw * 1.9, dx = W / 2 - dw / 2, dy = H * .86 - dh; ctx.save(); ctx.globalAlpha = a;
+    for (const k of [12.6, 13.1, 13.6, 19.2, 19.7, 20.2]) if (t > k && t < k + .12) ctx.translate(rnd(-3, 3), rnd(-2, 2));
+    ctx.fillStyle = '#0c0d10'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#121418'; for (let y = 0; y < H; y += Math.max(26, H * .09)) ctx.fillRect(0, y, W, 1.5); for (let x = (W / 2) % 90; x < W; x += 90) ctx.fillRect(x, 0, 1.5, H);
+    ctx.fillStyle = '#07080a'; ctx.fillRect(0, H * .86, W, H * .14);
+    if (open > 0) { const lg = ctx.createRadialGradient(W / 2, dy + dh * .5, 4, W / 2, dy + dh * .5, W * .7); lg.addColorStop(0, `rgba(255,214,150,${(.55 * open).toFixed(3)})`); lg.addColorStop(.35, `rgba(255,170,90,${(.2 * open).toFixed(3)})`); lg.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(255,206,140,${(.3 * open).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(dx, dy + dh); ctx.lineTo(dx + dw * open, dy + dh); ctx.lineTo(dx + dw * open + dw * 1.6, H); ctx.lineTo(dx - dw * 1.2, H); ctx.fill(); }
+    ctx.fillStyle = '#1a1c21'; ctx.fillRect(dx - 8, dy - 8, dw + 16, dh + 8);
+    if (open > 0) { const ig = ctx.createLinearGradient(dx, 0, dx + dw, 0); ig.addColorStop(0, '#ffe2ae'); ig.addColorStop(1, '#f2b872'); ctx.fillStyle = ig; ctx.fillRect(dx, dy, dw * open, dh);
+      if (open > .45) { ctx.globalAlpha = a * sm((open - .45) / .4); walker(dx + dw * .42, dy + dh, dh * .78, 0, '#1a120c'); ctx.globalAlpha = a; } }
+    ctx.fillStyle = '#23262c'; ctx.fillRect(dx + dw * open, dy, dw * (1 - open), dh); ctx.strokeStyle = '#30343b'; ctx.lineWidth = 2; ctx.strokeRect(dx + dw * open + 5, dy + 6, Math.max(0, dw * (1 - open) - 10), dh * .44); ctx.strokeRect(dx + dw * open + 5, dy + dh * .5, Math.max(0, dw * (1 - open) - 10), dh * .44);
+    ctx.fillStyle = '#0a0b0d'; ctx.fillRect(dx + dw * open + dw * (1 - open) * .32, dy + dh * .2, dw * (1 - open) * .36, 5);   // the slot
+    if (t > 21.4 && t < 23.4 && open <= 0) { ctx.fillStyle = `rgba(255,214,150,${(.9 * fade(t, 21.4, 23.4, .3)).toFixed(3)})`; ctx.fillRect(dx + dw * .32, dy + dh * .2, dw * .36, 5); }   // somebody looks out
+    const lamp = t > 16 && t < 18.2 ? (Math.sin(t * 31) > .2 ? .5 : 0) : 0; if (lamp) { ctx.fillStyle = `rgba(255,220,170,${lamp})`; ctx.beginPath(); ctx.arc(W / 2, dy - 26, 5, 0, TAU); ctx.fill(); }   // the lamp over the door stutters, and dies
+    for (let i = 0; i < O.n; i++) { const off = (i - (O.n - 1) / 2) * dw * .5; walker(W / 2 + off - dw * .1, H * .97 + (i % 2) * 4, dh * .5 * (i === 2 ? .82 : 1), i, '#050608'); }
+    ctx.restore();
+    cue(12.6, 'thud'); cue(13.1, 'thud'); cue(13.6, 'thud'); cue(16.1, 'creak'); cue(19.2, 'thud'); cue(19.7, 'thud'); cue(20.2, 'thud'); cue(21.5, 'crack'); cue(23.2, 'open'); cue(24.6, 'reveal');
+    say('A steel door. No light in it. No sound behind it.', fade(t, 10.2, 12.4), H * .14); say('Knock three times. Then wait.', fade(t, 12.5, 15.6), H * .14); say('Nothing.', fade(t, 15.9, 18.9), H * .14); say('Again.', fade(t, 19, 21.2), H * .14); say('A slot scrapes open. Eyes. It shuts.', fade(t, 21.4, 23.3, .3), H * .14);
+    say('"We heard you every night. Come in out of the cold."', fade(t, 25.2, 30.2), H * .14, '#ffe6b8'); }
+  else if (t < 40) {   // ---- the lights
+    const a = fade(t, 30.6, 41, 1.2), hz = H * .76; ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#060912'); g.addColorStop(1, '#172334'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz); if (isStorm()) drawAurora(.7 * a, hz);
+    ctx.fillStyle = '#07090c'; ctx.fillRect(0, hz, W, H - hz); const bw = Math.min(W * .34, 300), bh = bw * .3, bx = W / 2 - bw / 2, by = hz - bh; ctx.fillStyle = '#0d1014'; ctx.fillRect(bx, by, bw, bh);
+    const lit = sm((t - 31.2) / 4); for (let i = 0; i < 5; i++) { const on = lit * 5 > i ? Math.min(1, lit * 5 - i) : 0; if (!on) continue; const wx = bx + bw * (.1 + i * .18), wg = ctx.createRadialGradient(wx + bw * .04, by + bh * .5, 1, wx + bw * .04, by + bh * .5, bw * .2); wg.addColorStop(0, `rgba(255,200,120,${(.4 * on).toFixed(3)})`); wg.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = wg; ctx.fillRect(wx - bw * .2, by - bh, bw * .5, bh * 3); ctx.fillStyle = `rgba(255,214,150,${on.toFixed(3)})`; ctx.fillRect(wx, by + bh * .3, bw * .08, bh * .38); }
+    const mh = H * .4; ctx.strokeStyle = '#0d1014'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(W / 2 - mh * .08, by); ctx.lineTo(W / 2, by - mh); ctx.lineTo(W / 2 + mh * .08, by); ctx.stroke(); const bl = Math.pow(Math.max(0, Math.sin(t * 1.9)), 6); ctx.fillStyle = `rgba(255,70,50,${bl.toFixed(3)})`; ctx.beginPath(); ctx.arc(W / 2, by - mh, 4, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; const names = G.survivors.filter(q => q.alive).map(q => q.name).join(', '); say(names + (O.n > 1 ? ' are inside.' : ' is inside.'), fade(t, 32.4, 36.4), H * .9); say('Day ' + (G.day - 1) + '. The lights stay on.', fade(t, 36.6, 40), H * .9, GOLD); }
+  else { G.phase = 'win'; }
+  if (t > 1.5 && t < 40) { ctx.globalAlpha = .35; txt('tap to skip ahead', W - 14, H - 12, 11, '#9a968c', 'right', '400'); ctx.globalAlpha = 1; } }
 function drawEnd(win) {
   ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H);
   txt(win ? 'THE RELAY TOOK YOU IN' : 'NO ONE LEFT', W / 2, H * .4, Math.min(64, W / (win ? 14 : 9)), win ? GOLD : RED, 'center', '700');
@@ -5838,7 +5882,7 @@ function updateHome(dt) {
         case 'door': sp.room.open = true; s.task = null; AUDIO.sfx('done'); if (!G.inv.crowbar && Math.random() < .3) { G.inv.lockpick--; homeMsg('lockpick snapped', 'lockpick', RED); } break;
         case 'bed': s.task = null; s.morale = clamp(s.morale + 5, 0, 100); break;
         case 'radio': s.task = null; G.flags.radioToday = true; for (const o of G.survivors) if (o.alive) o.morale = clamp(o.morale + 10, 0, 100); s.say = 'heart'; s.sayT = 2; if (!G.flags.heardRadio && G.day >= 2) { G.flags.heardRadio = true; homeMsg('Voices on the radio · you are not alone', 'radio', GOLD); }
-          G.flags.signal = Math.min(SIGNAL_MAX, (G.flags.signal || 0) + 1); if (G.flags.signal === 3) homeMsg('Radio: a relay station is taking people in', 'radio', GOLD);
+          G.flags.signal = Math.min(SIGNAL_MAX, (G.flags.signal || 0) + 1); { const line = { 1: 'Radio: static. Under it, a voice, counting', 2: 'Radio: the voice again · numbers · then a scream of static', 3: 'Radio: a relay station is taking people in', 4: 'Radio: "Come at night. Knock three times. Then wait."' }[G.flags.signal]; if (line) { homeMsg(line, 'radio', GOLD); AUDIO.sfx('radio'); } }
           if (G.flags.signal >= SIGNAL_MAX && !G.flags.relay) { G.flags.relay = true; homeMsg('Radio: the relay station lies past the police post', 'radio', GOLD); AUDIO.sfx('reveal'); } save(); break;
         case 'collector': { const n = G.collectorWater; G.collectorWater = 0; G.inv.water = (G.inv.water || 0) + n; floatIcon(s.x, w.fy2y(s.fy) - 60, 'water', n); s.task = null; AUDIO.sfx('pick'); break; }
         case 'fire': { const useWood = (G.inv.wood || 0) >= 2; if (useWood) G.inv.wood -= 2; else if ((G.inv.fuel || 0) >= 1) G.inv.fuel -= 1; else { s.task = null; break; } G.flags.fire = Math.min(18, fireLeft() + (useWood ? 4 : 6) + (G.flags.flue ? 2 : 0)); floatIcon(s.x, w.fy2y(s.fy) - 60, 'fire', useWood ? 4 : 6); s.task = null; AUDIO.sfx('done'); break; }
@@ -6135,6 +6179,7 @@ function frame(now) {
   switch (G.phase) {
     case 'title': _T += dt; drawTitle(); break;
     case 'intro': _T += dt; drawIntro(dt); break;
+    case 'outro': _T += dt; drawOutro(dt); break;
     case 'day': case 'plan': case 'dawn': case 'event': case 'win': case 'lose': case 'raid': { keepInView(dt);
       if (G.phase === 'day' && !dialogUp()) updateHome(dt); else if (G.phase === 'raid') updateRaid(dt); else _T += dt;
       if (G.phase === 'raid' && !G.raid) break;
