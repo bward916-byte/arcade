@@ -4178,6 +4178,7 @@ function scTapWorld(wx, wy) {
   let bf = 0; for (let f = 0; f < w.nFloors; f++) if (wy <= w.fy2y(f) + 12) bf = f;   // the floor whose room the tap is in
   { const c = climbTap(w, p, wx, wy); if (c) { wx = c.x; bf = c.f; } }
   if (p.hidden) { p.hidden = false; p.visible = true; }
+  SC.lock = null;   // a tap to walk puts the gun down
   p.task = null; SC.leaving = false; if (siteLink(w) != null && wx < w.x0 - 6) { const ex = w.spots.find(q => q.type === 'exit'); if (ex) { scUseSpot(ex); if (p.task) return; } }
   const dbl = isDoubleTap(wx, wy);
   let path = w.path(p.x, p.f, wx, bf); if (!path) { scMsg('lock', 2.2); path = w.pathFar(p.x, p.f, wx, bf); } if (path) { p.path = path; p.run = dbl; if (dbl) SC.sneak = false; AUDIO.sfx('tap'); }
