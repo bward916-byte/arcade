@@ -3877,15 +3877,15 @@ function dogUpdate(z, dt, p, w) {
 }
 function drawDog(a) {   // lean, low, wrong in the eyes
   const dead = !a.alive, S = a.scale || 1, F = a.facing || 1, y = a.y, ph = a.runPh || 0, run = a.moving ? 1 : 0, chase = a.state === 'chase', lg = a.lunge > 0 ? 7 : 0;
-  ctx.save(); ctx.translate(a.x + F * lg, y); if (a.hurtT > 0) ctx.translate(rnd(-1.5, 1.5), 0); ctx.scale(F * S, S); if (dead) { ctx.translate(0, -5); ctx.rotate(1.45); ctx.translate(0, 12); }
+  ctx.save(); ctx.translate(a.x + F * lg, y); if (a.hurtT > 0) ctx.translate(rnd(-1.5, 1.5), 0); ctx.scale(F * S, S); 
   ctx.fillStyle = 'rgba(0,0,0,.28)'; if (!dead) { ctx.beginPath(); ctx.ellipse(0, 0, 24, 3.5, 0, 0, TAU); ctx.fill(); }
-  const col = a.coat || '#3a3028', dk = '#1c1612', bob = run ? Math.sin(ph * 2) * 1.5 : Math.sin(_T * 2 + a.x) * .5, by = -22 + bob;
+  const col = a.coat || '#3a3028', dk = '#1c1612', bob = dead ? 0 : run ? Math.sin(ph * 2) * 1.5 : Math.sin(_T * 2 + a.x) * .5, by = dead ? -8 : -22 + bob;   // a dead one lies on the floor
   ctx.strokeStyle = dk; ctx.lineCap = 'round'; ctx.lineWidth = 3.4;
-  for (const [hx, o, far] of [[-15, 0, 1], [13, 3.1, 1], [-13, 3.1, 0], [15, 0, 0]]) { const sw = dead ? .5 : run ? Math.sin(ph + o) * (chase ? .9 : .5) : 0, kx = hx + Math.sin(sw) * 9, ky = by + 6 + 9, fx = hx + Math.sin(sw) * 16 + (run ? Math.cos(ph + o) * 2 : 0), fy = Math.min(0, -1 - (run ? Math.max(0, Math.cos(ph + o)) * 5 : 0)); ctx.strokeStyle = far ? dk : col; ctx.beginPath(); ctx.moveTo(hx, by + 5); ctx.lineTo(kx, ky - 4); ctx.lineTo(fx, fy); ctx.stroke(); }
+  for (const [hx, o, far] of [[-15, 0, 1], [13, 3.1, 1], [-13, 3.1, 0], [15, 0, 0]]) { const sw = dead ? .5 : run ? Math.sin(ph + o) * (chase ? .9 : .5) : 0, kx = hx + Math.sin(sw) * 9, ky = dead ? by + 10 : by + 6 + 9, fx = hx + (dead ? 12 : Math.sin(sw) * 16) + (run ? Math.cos(ph + o) * 2 : 0), fy = Math.min(0, -1 - (run ? Math.max(0, Math.cos(ph + o)) * 5 : 0)); ctx.strokeStyle = far ? dk : col; ctx.beginPath(); ctx.moveTo(hx, by + 5); ctx.lineTo(kx, ky - 4); ctx.lineTo(fx, fy); ctx.stroke(); }
   ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, by, 20, 7.5, -.05, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-13, by + .5, 8, 7, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(12, by - 1.5, 9, 8.5, 0, 0, TAU); ctx.fill();   // barrel, haunch, chest
   ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-4 + i * 4, by - 2); ctx.lineTo(-5 + i * 4, by + 5); ctx.stroke(); }   // ribs showing
   ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-20, by - 2); ctx.quadraticCurveTo(-29, by - (chase ? 10 : 2), -31, by + (chase ? -14 : 6) + Math.sin(_T * 9 + a.x) * (chase ? 2 : .5)); ctx.stroke();   // tail up when it comes for you
-  const hx = 23, hy = by - (chase ? 5 : 8) + (run ? Math.sin(ph * 2 + 1) : 0); ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(15, by - 3); ctx.lineTo(hx - 3, hy + 2); ctx.stroke();
+  const hx = 23, hy = dead ? by + 2 : by - (chase ? 5 : 8) + (run ? Math.sin(ph * 2 + 1) : 0); ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(15, by - 3); ctx.lineTo(hx - 3, hy + 2); ctx.stroke();
   ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(hx, hy, 6.5, 5.6, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(hx + 3, hy - 3.5); ctx.lineTo(hx + 14, hy - .5); ctx.lineTo(hx + 13, hy + 2); ctx.lineTo(hx + 3, hy + 1.5); ctx.fill();   // skull and muzzle
   const jaw = dead ? .1 : chase ? .35 + .25 * Math.abs(Math.sin(_T * 11 + a.x)) : .08; ctx.save(); ctx.translate(hx + 3, hy + 2); ctx.rotate(jaw); ctx.fillStyle = dk; ctx.fillRect(0, 0, 10, 2.4); ctx.fillStyle = '#e8e2d4'; for (let i = 0; i < 3; i++) ctx.fillRect(3 + i * 2.4, -1.2, 1, 1.6); ctx.restore();
   ctx.fillStyle = '#e8e2d4'; ctx.fillRect(hx + 9, hy + .8, 1.2, 1.8); ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(hx - 3, hy - 4); ctx.lineTo(hx - 5, hy - 12); ctx.lineTo(hx + 1, hy - 5); ctx.fill(); ctx.beginPath(); ctx.arc(hx + 14, hy - .3, 1.5, 0, TAU); ctx.fill();   // fang, torn ear, nose
@@ -3942,6 +3942,9 @@ function makeSite(loc, day) {
   }
   if (!hides.length) hides.push({ f: 0, x: x0 + 200, kind: (HIDE_KINDS[loc.id] || ['closet'])[0] });
   for (const q of props) if (q.t === 'car' && q.f > 0) q.t = 'crates';   /* nobody parks a car upstairs */
+  for (let i = hides.length - 1; i >= 0; i--) { const h = hides[i], clash = x => props.some(q => q.f === h.f && Math.abs(q.x - x) < (q.t === 'car' ? 130 : 66)) || spots.some(q => q.f === h.f && Math.abs(q.x - x) < 52) || hides.some(o => o !== h && o.f === h.f && Math.abs(o.x - x) < 90); if (!clash(h.x)) continue;   /* a hiding place stands clear of the furniture, or it is not there */
+    const room = rooms.find(q => q.f === h.f && h.x > q.x0 && h.x < q.x1); let nx = null; if (room) for (let d = 30; d < 400 && nx == null; d += 30) for (const sg of [-1, 1]) { const x = h.x + sg * d; if (x > room.x0 + 60 && x < room.x1 - 60 && !clash(x)) { nx = x; break; } }
+    if (nx != null) h.x = nx; else if (hides.length > 1) hides.splice(i, 1); }
   for (const c of props.filter(q => q.t === 'car')) for (let i = props.length - 1; i >= 0; i--) { const q = props[i]; if (q.t === 'rubble' && !q.id && q.f === c.f && Math.abs(q.x - c.x) < 130) props.splice(i, 1); }   /* nor on top of a rubble pile */
   { const cars = props.filter(q => q.t === 'car').sort((a, b) => a.f - b.f || a.x - b.x);   /* two cars never stand in the same space: the second is rolled along, or left out if there is no room */
     for (let i = 1; i < cars.length; i++) { const a = cars[i - 1], c = cars[i]; if (a.gone || a.f !== c.f || c.x - a.x >= 205) { if (a.gone && i > 1 && cars[i - 2].f === c.f && c.x - cars[i - 2].x < 205) c.gone = true; continue; } const room = rooms.find(q => q.f === c.f && c.x >= q.x0 && c.x <= q.x1), nx = a.x + 205, sp = spots.find(q => q.f === c.f && q.x === c.x && q.type === 'search');
@@ -4165,7 +4168,8 @@ function scNoise(x, f, radius, shot) { if (weatherNow() === 'rain' && !shot) rad
 // throw something: it clatters down the corridor and whatever hears it goes to look
 function scThrow() {
   const p = SC.player, w = SC.world; if (SC.done || p.hidden || (SC.throwCd || 0) > 0) return;
-  let tx = null; for (const d of [280, 220, 160, 100]) { const x = clamp(p.x + p.facing * d, w.x0 + 20, w.x1 - 20); if (w.passable(p.x, x, p.f)) { tx = x; break; } } if (tx == null) { scMsg('lock', 1); return; }
+  let tx = null, far = 0; for (const dir of [p.facing, -p.facing]) { for (const d of [320, 260, 200, 140, 100]) { const x = clamp(p.x + dir * d, w.x0 + 20, w.x1 - 20); if (Math.abs(x - p.x) > far && w.passable(p.x, x, p.f)) { tx = x; far = Math.abs(x - p.x); break; } } if (far >= 200) break; }   // the way you face if there is room, the other way if there is a wall in front
+  if (tx == null) { scMsg('lock', 1); return; } p.facing = tx < p.x ? -1 : 1; if (p.mc) rigFace(p, p.facing);
   SC.proj = { x0: p.x, x1: tx, f: p.f, t: 0 }; SC.throwCd = 6; p.attackT = .3; p.attackKind = 'shove'; p.attackHit = true; AUDIO.sfx('tap');
 }
 // a tap on a ladder or on a flight of stairs means "take it": the walker goes to its other end
