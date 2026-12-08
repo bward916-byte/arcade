@@ -77,6 +77,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var climb = 0.0               // metres
     @Published var marks: [Waypoint] = []
     @Published var note = ""
+    @Published var heading: Double?          // which way the top of the phone points, degrees from north
     private let manager = CLLocationManager()
     private var started = Date()
     private var pausedAt: Date?
@@ -135,6 +136,8 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
         manager.startUpdatingLocation()
+        manager.headingFilter = 5
+        manager.startUpdatingHeading()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
 
@@ -146,6 +149,8 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         pausedAt = nil
         mph = 0
         manager.stopUpdatingLocation()
+        manager.stopUpdatingHeading()
+        heading = nil
         manager.allowsBackgroundLocationUpdates = false
         timer?.invalidate()
         timer = nil
@@ -161,6 +166,20 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         let done = snapshot(kept, seconds: seconds)
         marks = []
         return done
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading new: CLHeading) {
+        heading = new.trueHeading >= 0 ? new.trueHeading : new.magneticHeading
+    }
+
+    // Straight-line distance and compass direction from where you are back to where this track began.
+    var backToStart: (miles: Double, bearing: Double)? {
+        guard points.count > 1, let a = points.first, let b = points.last else { return nil }
+        let here = CLLocation(latitude: b.lat, longitude: b.lon), start = CLLocation(latitude: a.lat, longitude: a.lon)
+        let lat1 = b.lat * .pi / 180, lat2 = a.lat * .pi / 180, dLon = (a.lon - b.lon) * .pi / 180
+        let y = sin(dLon) * cos(lat2), x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+        let bearing = (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        return (start.distance(from: here) / 1609.344, bearing)
     }
 
     // Lunch stop: the clock and the miles wait until Resume.

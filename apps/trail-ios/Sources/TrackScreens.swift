@@ -36,8 +36,12 @@ struct RecordBar: View {
                         RecordButton(recording: true) { confirming = true }
                         BarButton(title: "Mark", symbol: "mappin.and.ellipse", action: mark)
                     }
-                    if !tracker.elevationText.isEmpty {
-                        Label(tracker.elevationText + " elevation", systemImage: "mountain.2.fill").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    HStack(spacing: 10) {
+                        if let back = tracker.backToStart { BackToStart(miles: back.miles, bearing: back.bearing, heading: tracker.heading) }
+                        Spacer(minLength: 0)
+                        if !tracker.elevationText.isEmpty {
+                            Label(tracker.elevationText, systemImage: "mountain.2.fill").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
                     }
                 }
             } else {
@@ -58,6 +62,31 @@ struct RecordBar: View {
         .confirmationDialog("Finish this track?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Finish and save") { finished(tracker.stop()) }
             Button("Keep recording", role: .cancel) {}
+        }
+    }
+}
+
+// Which way and how far it is back to where the track began. The arrow turns with the phone when the compass is working;
+// without it the arrow is drawn as on a map, north up.
+struct BackToStart: View {
+    let miles: Double
+    let bearing: Double
+    let heading: Double?
+
+    var body: some View {
+        let compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Int((bearing + 22.5) / 45) % 8]
+        let far = miles < 0.19 ? String(format: "%.0f ft", miles * 5280) : String(format: "%.1f mi", miles)
+        HStack(spacing: 8) {
+            Image(systemName: "location.north.fill").font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .rotationEffect(.degrees(bearing - (heading ?? 0)))
+                .frame(width: 30, height: 30)
+                .background(Color(red: 0.13, green: 0.65, blue: 0.25), in: Circle())
+                .animation(.easeOut(duration: 0.25), value: heading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Back to start").font(.caption2).foregroundStyle(.secondary)
+                Text(far + " " + compass).font(.subheadline.weight(.bold)).monospacedDigit()
+            }
         }
     }
 }

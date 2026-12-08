@@ -112,12 +112,15 @@ struct OfflineLook {
     let shape: String       // "area", "line" or "point"
     let color: UIColor
     var dashed = false
+    var fill = 0.2          // how strong an area's tint is
 }
 
 enum Offline {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
     // Listed in drawing order: areas at the bottom, then routes, then places on top.
     static let looks: [(String, OfflineLook)] = [
+        // Claims overlap each other a great deal, so their tint is faint.
+        ("claims", OfflineLook(title: "Mining claims (active)", shape: "area", color: rgb(0.78, 0.58, 0.05), fill: 0.07)),
         ("tribal_lands", OfflineLook(title: "Tribal lands", shape: "area", color: rgb(0.10, 0.50, 0.55))),
         ("military", OfflineLook(title: "Military land", shape: "area", color: rgb(0.30, 0.30, 0.33))),
         ("blm_monuments", OfflineLook(title: "Monuments and conservation areas", shape: "area", color: rgb(0.45, 0.30, 0.70))),
@@ -129,6 +132,8 @@ enum Offline {
         ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
         ("blm_trails_limited", OfflineLook(title: "BLM motor trails, limited", shape: "line", color: rgb(0.05, 0.50, 0.20), dashed: true)),
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
+        ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
+        ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
         ("blm_ohv_areas", OfflineLook(title: "BLM OHV areas", shape: "point", color: rgb(0.90, 0.45, 0.00))),
@@ -155,7 +160,9 @@ enum Quick {
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited"], live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
-        QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines"], live: []),
+        QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims"], live: []),
+        QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic"], live: []),
+        QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs"], live: []),
         QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
     ]
 }
@@ -212,6 +219,44 @@ final class MapModel: ObservableObject {
         didSet { UserDefaults.standard.set(landAlerts, forKey: "landAlerts"); if !landAlerts { under = nil } }
     }
     private var warnedParcel = ""
+
+    // "You are on": who manages the land under the phone, asked of the BLM's land status map. It needs a signal.
+    @Published var standing = ""
+    @Published var standingKind = ""
+    private var standingAt: CLLocation?
+    private var standingAsked = Date.distantPast
+
+    static let landNames: [String: String] = [
+        "BLM": "BLM land", "USFS": "National forest", "NPS": "National Park Service land", "FWS": "Wildlife refuge", "BIA": "Tribal land",
+        "NTVALL": "Alaska Native land", "NTVPIC": "Alaska Native land", "USBR": "Bureau of Reclamation land", "ST": "State land",
+        "LG": "Local government land", "PVT": "Private or unlisted land", "UND": "Private or unlisted land",
+        "ARMY": "Military land", "NAVY": "Military land", "USAF": "Military land", "USMC": "Military land", "DOD": "Military land",
+        "USACE": "Army Corps of Engineers land"]
+
+    func whereAmI(_ place: CLLocation) {
+        // Asked again only after moving a little, or after a few minutes.
+        if let last = standingAt, place.distance(from: last) < 120, Date().timeIntervalSince(standingAsked) < 300 { return }
+        if Date().timeIntervalSince(standingAsked) < 8 { return }
+        standingAt = place
+        standingAsked = Date()
+        let c = place.coordinate
+        let url = URL(string: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json")!
+        Task { @MainActor [weak self] in
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            guard let (data, _) = try? await URLSession.shared.data(for: request),
+                  let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let found = answer["features"] as? [[String: Any]] else {
+                // No signal: an old answer from somewhere else would be wrong, so the line goes away.
+                self?.standing = ""
+                self?.standingAsked = .distantPast
+                return
+            }
+            let code = (found.first?["attributes"] as? [String: Any])?["ADMIN_AGENCY_CODE"] as? String ?? "UND"
+            self?.standing = MapModel.landNames[code] ?? "Other federal land"
+            self?.standingKind = code
+        }
+    }
 
     func clearLand() { under = nil; warnedParcel = "" }
 
@@ -355,14 +400,14 @@ final class MapModel: ObservableObject {
                 let fill = MLNFillStyleLayer(identifier: id + "-fill", source: source)
                 fill.sourceLayerIdentifier = "data"
                 fill.fillColor = NSExpression(forConstantValue: look.color)
-                fill.fillOpacity = NSExpression(forConstantValue: 0.2)
+                fill.fillOpacity = NSExpression(forConstantValue: look.fill)
                 made.append(fill)
             }
             if look.shape == "area" || look.shape == "line" {
                 let line = MLNLineStyleLayer(identifier: id + "-line", source: source)
                 line.sourceLayerIdentifier = "data"
                 line.lineColor = NSExpression(forConstantValue: look.color)
-                line.lineWidth = NSExpression(forConstantValue: look.shape == "line" ? 2.4 : 1.5)
+                line.lineWidth = NSExpression(forConstantValue: look.shape == "line" ? 2.4 : name == "claims" ? 0.8 : 1.5)
                 if look.dashed { line.lineDashPattern = NSExpression(forConstantValue: [2, 1.5]) }
                 made.append(line)
             }
@@ -702,6 +747,7 @@ struct MapBox: UIViewRepresentable {
 
         // The first fix moves the map to the phone; after that the map stays where the person leaves it.
         func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
+            if let place = userLocation?.location, place.horizontalAccuracy >= 0 { model.whereAmI(place) }
             guard !centered, let place = userLocation?.location else { return }
             centered = true
             let asked = UserDefaults.standard.double(forKey: "startzoom")

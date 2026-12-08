@@ -107,6 +107,8 @@ struct MainView: View {
             if UserDefaults.standard.string(forKey: "overlays") == "recording" {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 tracker.start()
+                // Two made-up points so the panel shows the way back to the start.
+                tracker.points = [TrackPoint(lat: 33.690, lon: -114.262, ele: 270, t: Date().addingTimeInterval(-1800)), TrackPoint(lat: 33.664, lon: -114.230, ele: 290, t: Date())]
                 withAnimation { map.under = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME") }
             }
             // And the Trips screen with made-up tracks: the list, or one trip opened.
@@ -183,6 +185,7 @@ struct MainView: View {
                     .padding(.horizontal, 12)
                     StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
                     Spacer()
+                    StandingLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
@@ -211,6 +214,7 @@ struct MainView: View {
                         .padding(.trailing, 12)
                     }
                     Spacer()
+                    StandingLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
@@ -369,6 +373,38 @@ struct ParcelCard: View {
         .padding(14)
         .glass()
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+// "You are on BLM land": who manages the ground under the phone, in a small line above the record bar.
+struct StandingLine: View {
+    @ObservedObject var map: MapModel
+
+    private var color: Color {
+        switch map.standingKind {
+        case "BLM": return Color(red: 0.80, green: 0.60, blue: 0.10)
+        case "USFS": return Color(red: 0.15, green: 0.55, blue: 0.25)
+        case "ST": return Color(red: 0.20, green: 0.45, blue: 0.85)
+        case "PVT", "UND": return Theme.record
+        default: return Color(red: 0.45, green: 0.35, blue: 0.60)
+        }
+    }
+
+    var body: some View {
+        if !map.standing.isEmpty {
+            HStack {
+                HStack(spacing: 6) {
+                    Circle().fill(color).frame(width: 9, height: 9)
+                    Text("You are on ").foregroundColor(.secondary) + Text(map.standing).fontWeight(.bold)
+                }
+                .font(.footnote)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(false)
+        }
     }
 }
 
