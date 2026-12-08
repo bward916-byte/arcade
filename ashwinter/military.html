@@ -1905,7 +1905,7 @@ const LOCATIONS = [
   { id: 'market', w: 760, plan: [2], roof: 'awning', day: 1, name: 'Corner Market', x: .22, y: .30, danger: 1, floors: 1, loot: ['canned', 'canned', 'water', 'canned', 'canned', 'scrap', 'wood'], locked: 1 },
   { id: 'flats', w: 700, plan: [2, 2, 2], roof: 'burnt', day: 1, name: 'Burnt Flats', x: .40, y: .20, danger: 2, floors: 3, loot: ['scrap', 'wood', 'wood', 'canned', 'water', 'bandage', 'scrap', 'books'], locked: 1 },
   { id: 'hardware', w: 1300, plan: [3, 2], roof: 'shed', day: 2, name: 'Hardware Store', x: .62, y: .28, danger: 2, floors: 2, loot: ['scrap', 'parts', 'parts', 'wood', 'fuel', 'crowbar', 'shovel', 'cutters', 'rifle', 'ammo'], locked: 2 },
-  { id: 'pharmacy', w: 600, plan: [2], roof: 'sign', day: 3, name: 'Pharmacy', x: .78, y: .42, danger: 3, floors: 1, loot: ['meds', 'meds', 'bandage', 'bandage', 'water', 'scrap'], locked: 1 },
+  { id: 'pharmacy', w: 980, plan: [3], roof: 'sign', day: 3, name: 'Pharmacy', x: .78, y: .42, danger: 3, floors: 1, loot: ['meds', 'meds', 'bandage', 'bandage', 'water', 'scrap'], locked: 1 },
   { id: 'farm', w: 1250, plan: [3, 2], roof: 'farm', rural: true, day: 4, name: 'Country House', x: .17, y: .86, danger: 1, floors: 2, loot: ['canned', 'canned', 'water', 'wood', 'wood', 'fuel', 'scrap', 'shovel', 'rifle', 'ammo'], locked: 1 },
   { id: 'military', w: 2100, roof: 'mil', day: 16, name: 'Military Post', x: .9, y: .57, danger: 5, floors: 3, loot: ['ammo', 'rifle', 'pistol', 'meds', 'canned'], locked: 2 },
   { id: 'kennel', w: 1440, roof: 'sign', name: 'Dog Pound', x: .44, y: .42, danger: 4, floors: 1, loot: ['meds', 'canned', 'ammo', 'bandage'], locked: 1 },
@@ -1969,8 +1969,8 @@ const NEW_AREAS = [
     sig: ['mixer', 'mixer'], pal: ['#4e4a56', '#56525a', '#4a5256'], props: ['desk', 'cabinet', 'garshelf', 'sofa'], dress: ['mixer', 'filing', 'chair', 'lamp', 'papers', 'fusebox', 'pipes', 'cooler', 'plant', 'bulb', 'rug'], deco: ['wires', 'poster', 'clock', 'map', 'stain', 'frame'], mat: 'panel', hides: ['under', 'closet', 'shadow'] },
   { id: 'cannery', name: 'Fish Cannery', w: 1700, plan: [4], floors: 1, roof: 'shed', rural: true, x: .02, y: 1.08, danger: 4, locked: 2, loot: ['canned', 'canned', 'canned', 'canned', 'canned', 'scrap', 'fuel', 'parts'], roads: [['boathouse'], ['greenhouse']],
     sig: ['conveyor', 'conveyor', 'pallet'], pal: ['#4e5a5c', '#565c58', '#4a5456'], props: ['crates', 'garshelf', 'bench', 'crates'], dress: ['conveyor', 'pallet', 'pallet', 'barrel', 'barrel', 'hooks', 'bucket', 'trolley', 'fusebox', 'bulb', 'tile'], deco: ['stencil', 'wires', 'stain', 'stain', 'window'], mat: 'tile', hides: ['crate', 'behind', 'shadow'] },
-  { id: 'tower', name: 'Kestrel Tower', w: 820, plan: [3, 3, 3, 3], floors: 4, roof: 'block', x: .58, y: .36, danger: 3, locked: 2, loot: ['canned', 'water', 'wood', 'scrap', 'bandage', 'books', 'canned', 'water'], roads: [['hardware'], ['museum']],
-    pal: ['#5e5650', '#525a5e', '#5a5448', '#5e5a62'], props: ['sofa', 'dresser', 'bedframe', 'cabinet', 'table', 'tub'], dress: ['tv', 'mattress', 'lamp', 'rug', 'chair', 'boxes', 'bottles', 'coats', 'radiator', 'plant', 'cobweb', 'bulb'], deco: ['frame', 'window', 'peel', 'soot', 'stain', 'window'], mat: 'paper', hides: ['closet', 'under', 'curtain', 'shadow'] },
+  { id: 'tower', ruin: true, name: 'Kestrel Tower', w: 980, plan: [3, 3, 3, 3, 2, 2], floors: 6, roof: 'block', x: .58, y: .36, danger: 3, locked: 2, loot: ['canned', 'water', 'wood', 'scrap', 'bandage', 'books', 'canned', 'water'], roads: [['hardware'], ['museum']],
+    pal: ['#5e5650', '#525a5e', '#5a5448', '#5e5a62'], props: ['sofa', 'dresser', 'bedframe', 'cabinet', 'table', 'tub'], dress: ['tv', 'mattress', 'lamp', 'rug', 'chair', 'boxes', 'bottles', 'coats', 'radiator', 'plant', 'cobweb', 'bulb'], deco: ['breach', 'frame', 'breach', 'peel', 'soot', 'window', 'breach', 'stain'], mat: 'paper', hides: ['closet', 'under', 'curtain', 'shadow'] },
   { id: 'toyshop', name: 'Pemberton Toys', w: 800, plan: [3], floors: 1, roof: 'awning', x: .12, y: .40, danger: 1, locked: 1, glass: 3, loot: ['books', 'scrap', 'wood', 'canned', 'parts', 'water'], roads: [['bakery'], ['market']],
     sig: ['rockinghorse', 'dollhouse'], pal: ['#6a5a62', '#5a666a', '#6a6452'], props: ['storeshelf', 'counter', 'crates', 'shelf'], dress: ['rockinghorse', 'dollhouse', 'boxes', 'boxes', 'till', 'rack', 'papers', 'rug', 'bulb', 'chair'], deco: ['poster', 'poster', 'window', 'stain', 'peel'], mat: 'paper', hides: ['under', 'behind', 'curtain'] },
   { id: 'barber', name: "Sal's Barber Shop", w: 620, plan: [2], floors: 1, roof: 'awning', x: .36, y: .14, danger: 1, locked: 1, glass: 2, loot: ['bandage', 'scrap', 'water', 'water', 'books', 'parts'], roads: [['flats'], ['postoffice']],
@@ -2103,7 +2103,7 @@ class World {
   // waypoints from (x,f) to (tx,tf) or null
   path(x, f, tx, tf, depth = 0) {
     tx = clamp(tx, this.x0 + 20, this.x1 - 20);
-    if (depth > 4) return null;
+    if (depth > 7) return null;
     if (f === tf) { if (!this.roomAt(tx, tf) || !this.roomAt(tx, tf).open || !this.passable(x, tx, f)) return null; return [{ x: tx, fy: tf }]; }
     const up = tf > f; let best = null, bd = 1e9;
     for (const s of this.stairsFor(f)) { if (s.fix && this === G.world && G.flags && G.flags.stairsOut) continue;   // the flight is down: no way up it
@@ -3766,6 +3766,13 @@ function drawDeco(world, d) {
       if (d.s < .45) { ctx.fillStyle = 'rgba(10,10,14,.75)'; ctx.beginPath(); ctx.moveTo(x - 22, wy + 30); ctx.lineTo(x - 10, wy + 38); ctx.lineTo(x - 16, wy + 46); ctx.lineTo(x - 4, wy + 58); ctx.lineTo(x - 22, wy + 58); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,230,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 10, wy + 38); ctx.lineTo(x - 2, wy + 33); ctx.moveTo(x - 16, wy + 46); ctx.lineTo(x - 6, wy + 49); ctx.stroke(); }   // broken pane
       if (d.s > .7) { ctx.fillStyle = '#6a5236'; ctx.save(); ctx.translate(x, wy + 29); for (const a of [-.3, .25]) { ctx.save(); ctx.rotate(a); ctx.fillRect(-32, -4, 64, 8); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-32, 2, 64, 2); ctx.fillStyle = '#6a5236'; ctx.restore(); } ctx.restore(); }   // boarded up
       ctx.fillStyle = '#2e2620'; ctx.fillRect(x - 30, wy + 60, 60, 5); break; }
+    case 'breach': { const { B } = PA; ctx.save(); ctx.translate(x, fy - 78); const n = 11, pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, rad = 30 + rs() * 22; pts.push([Math.cos(a) * rad * 1.15, Math.sin(a) * rad * .85]); }   // a shell hole in the outer wall: night sky, torn brick, bent rod
+      ctx.fillStyle = '#3a2f2a'; ctx.beginPath(); for (const [px, py] of pts) ctx.lineTo(px * 1.16, py * 1.16); ctx.closePath(); ctx.fill();
+      const g = ctx.createLinearGradient(0, -50, 0, 46); g.addColorStop(0, '#0b1220'); g.addColorStop(1, '#1d2a3c'); ctx.fillStyle = g; ctx.beginPath(); for (const [px, py] of pts) ctx.lineTo(px, py); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(230,236,255,.75)'; for (let i = 0; i < 5; i++) ctx.fillRect(-22 + rs() * 44, -20 + rs() * 30, 1.2, 1.2);
+      for (let i = 0; i < n; i += 2) { const [px, py] = pts[i]; B(px * 1.02 - 6, py * 1.02 - 3, 12, 6, i % 4 ? '#6e4a3a' : '#5a3c30'); }
+      ctx.strokeStyle = '#2a2624'; ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const [px, py] = pts[1 + i * 3]; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px * .6, py * .6 + 8, px * .45 + rs() * 8, py * .4 + 12); ctx.stroke(); }
+      ctx.restore(); break; }
     case 'poster': { ctx.save(); ctx.translate(x, fy - 92); ctx.rotate((d.s - .5) * .15); ctx.fillStyle = '#b7ad94'; ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(14, -18); ctx.lineTo(14, 8); ctx.lineTo(6, 18); ctx.lineTo(-14, 18); ctx.fill(); ctx.fillStyle = '#4a3a30'; ctx.fillRect(-10, -13, 20, 6); for (let i = 0; i < 3; i++) ctx.fillRect(-10, -3 + i * 5, 14 + rs() * 6, 1.5); ctx.globalAlpha = 1; ctx.restore(); break; }
     case 'graffiti': { ctx.strokeStyle = ['rgba(160,60,50,.55)', 'rgba(210,205,190,.35)', 'rgba(70,120,150,.5)'][d.n % 3]; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); let gx = x - 34, gy = fy - 70 - rs() * 10; ctx.moveTo(gx, gy); for (let i = 0; i < 12; i++) { gx += 6; gy = fy - 70 + (rs() - .5) * 26; ctx.lineTo(gx, gy); } ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 36, fy - 52); ctx.lineTo(x + 38, fy - 56); ctx.stroke(); ctx.fillStyle = ctx.strokeStyle; ctx.fillRect(x + 20, fy - 54, 1.5, 10); break; }
     case 'wires': { const sw = Math.sin(_T * 1.2 + x) * 3; ctx.strokeStyle = '#141210'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, ceil); ctx.quadraticCurveTo(x + 6, ceil + 26, x + sw, ceil + 44 + d.n * 2); ctx.stroke(); ctx.fillStyle = '#2a2622'; ctx.fillRect(x + sw - 3, ceil + 44 + d.n * 2, 6, 6); ctx.fillStyle = 'rgba(200,200,180,.25)'; circ(x + sw, ceil + 54 + d.n * 2, 4); ctx.fill(); break; }   // a dead bulb on its flex
@@ -3917,6 +3924,9 @@ function makeSite(loc, day) {
     { const fr = rooms.filter(o => o.f === f); if (fr.every(o => o.locked)) { delete fr[Math.floor(fr.length / 2)].locked; lockedLeft++; } }
     if (f < nF - 1) { const mid = rooms.filter(o => o.f === f && !o.locked); const rm = mid[Math.floor(r() * mid.length)]; const rw = rm.x1 - rm.x0, sx = rw > 2 * STAIR_W + 60 ? rm.x0 + STAIR_W + 30 + r() * (rw - 2 * STAIR_W - 60) : (rm.x0 + rm.x1) / 2; stairs.push({ x: sx, a: f, b: f + 1 }); }
   }
+  if (loc.ruin) { const base = stairs.slice(); for (const st of base) { if (st.a % 2 === 1) st.ladder = true;   /* a ruin: half the stairs are gone and somebody has roped ladders up through the holes */
+      const ok = rooms.filter(o => o.f === st.a && !o.locked && rooms.some(u => u.f === st.b && !u.locked && u.x0 < o.x1 - 60 && u.x1 > o.x0 + 60)); let bx = null, bd = 0; for (const o of ok) for (let x = o.x0 + 50; x < o.x1 - 50; x += 20) { const up = rooms.find(u => u.f === st.b && x > u.x0 + 40 && x < u.x1 - 40); if (!up || up.locked) continue; const d = Math.min(...stairs.map(q => (q.a === st.a || q.b === st.a || q.a === st.b) ? Math.abs(q.x - x) : 1e9)); if (d > bd) { bd = d; bx = x; } }
+      if (bx != null && bd > STAIR_W + 90) stairs.push({ x: bx, a: st.a, b: st.b, ladder: true }); } }
   // ensure stairs land in unlocked room on upper floor
   for (const s of stairs) { const up = rooms.find(o => o.f === s.b && s.x + STAIR_W >= o.x0 && s.x + STAIR_W <= o.x1); if (up && up.locked) { delete up.locked; } }
   const exitRoom = rooms.find(o => o.f === 0 && o.x0 === x0); if (exitRoom.locked) delete exitRoom.locked;
@@ -4400,6 +4410,7 @@ function scUpdate(dt) {
     if (p.hidden) SC.lights = [{ x: p.x, y: ly + 8, r: 80, c: '200,210,230', a: .08 }];   /* hidden: the torch is off */
     else SC.lights.push({ cone: 1, x: p.x + p.facing * 14, y: ly + 4, dir: p.facing, len: p.onStair ? 200 : beamReach(w, p.x, Math.round(p.fy), p.facing, (SC.sneak ? 190 : 400) * (G.flags.batteries ? 1.45 : 1)), c: '255,232,190', a: SC.sneak ? .3 : .5 });
     for (const l of siteWindowLights(w)) SC.lights.push(l);
+    for (const d of w.dress || []) if (d.t === 'candles' && Math.abs(d.x - cam.x) < 900) SC.lights.push({ x: d.x, y: w.fy2y(d.f) - 46, r: 150, c: '255,196,120', a: .42 + .05 * Math.sin(_T * 7 + d.x) });   /* candles light the room they stand in */
     if (p.attackKind === 'shoot' && p.attackT > .22) SC.lights.push({ x: p.x + p.facing * 30, y: ly - 6, r: 300, c: '255,220,150', a: .95 }); }
   for (const z of SC.zombies) if (z.alive && z.armed && z.takenT == null) { const gy = w.fy2y(z.fy) - 54; for (const [o, rr0, al] of [[45, 70, .35], [130, 110, .3], [230, 130, .2], [330, 120, .1]]) SC.lights.push({ x: z.x + z.facing * o, y: gy, r: rr0, c: '205,222,255', a: al }); if (z.flashT > 0) SC.lights.push({ x: z.x + z.facing * 30, y: gy - 4, r: 280, c: '255,220,150', a: .9 }); SC.lights.push({ cone: 1, x: z.x + z.facing * 16, y: gy + 6, dir: z.facing, len: z.onStair ? 200 : beamReach(w, z.x, Math.round(z.fy == null ? z.f : z.fy), z.facing, 360), c: '205,222,255', a: .45 }); }
   for (let i = (SC.gtr || []).length - 1; i >= 0; i--) if ((SC.gtr[i].t -= dt) <= 0) SC.gtr.splice(i, 1);
