@@ -2,7 +2,7 @@
 import json, sys, urllib.request, urllib.parse, concurrent.futures as cf
 
 def get(url, timeout=45):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "TrailLog-layer-build/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.read(600000).decode("utf-8", "replace")
 
@@ -15,6 +15,7 @@ def probe(name, url):
         except Exception:
             out.append(f"  http {status}, not json: {text[:160].strip()!r}"); return "\n".join(out)
         if "error" in d: out.append(f"  ERROR {json.dumps(d['error'])[:200]}"); return "\n".join(out)
+        if "count" in d: out.append(f"  count: {d['count']}")
         if d.get("features") is not None:
             out.append(f"  {len(d['features'])} features: " + json.dumps([f.get("attributes") for f in d["features"][:40]])[:3000])
         if "services" in d or "folders" in d:
