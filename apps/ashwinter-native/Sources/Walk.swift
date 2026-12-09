@@ -8,7 +8,7 @@ let WALK_CAPS: [(CGFloat, String)] = [(120, "The car died on the ring road. So d
 extension GameScene {
   func sky(_ camp: String, to parent: SKNode) {   // what moves in the sky of each ending
     switch camp {
-    case "storm": for i in 0..<10 { let b = box(W * CGFloat(i) / 10, H * 0.42, W / 10 + 2, H * 0.52, fill: hex(i % 3 == 0 ? "e6466e" : "5affaa", 0.10), to: parent); b.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 1.4 + Double(i % 4) * 0.4), .fadeAlpha(to: 1, duration: 1.7 + Double(i % 3) * 0.3)]))) }
+    case "storm": for i in 0..<10 { let b = box(W * CGFloat(i) / 10, H * 0.42, W / 10, H * 0.52, fill: hex(i % 3 == 0 ? "e6466e" : "5affaa", 0.10), to: parent); b.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 1.4 + Double(i % 4) * 0.4), .fadeAlpha(to: 1, duration: 1.7 + Double(i % 3) * 0.3)]))) }
     case "heat": for (k, rr) in [0.30, 0.22, 0.15].enumerated() { let s = SKShapeNode(circleOfRadius: H * CGFloat(rr)); s.fillColor = hex(["ffd98a", "ffe9b0", "fff6d8"][k], k == 2 ? 1 : 0.35); s.strokeColor = .clear; s.position = CGPoint(x: W * 0.5, y: H * 0.62); parent.addChild(s); s.run(.repeatForever(.sequence([.scale(to: 1.04, duration: 2.2), .scale(to: 1, duration: 2.2)]))) }
     case "outbreak": for i in 0..<14 { let d = SKShapeNode(circleOfRadius: 3 + CGFloat(seeded(i)) * 5); d.fillColor = .clear; d.strokeColor = hex("96dc78", 0.5); d.lineWidth = 1.2; let x = CGFloat(seeded(i * 5 + 1)) * W; d.position = CGPoint(x: x, y: -10); parent.addChild(d); let dur = 9 + seeded(i + 30) * 8
         d.run(.sequence([.wait(forDuration: seeded(i + 60) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x + 30, y: H + 10), duration: dur), .move(to: CGPoint(x: x, y: -10), duration: 0)]))])) }
@@ -36,7 +36,7 @@ extension GameScene {
       switch k % 4 {
       case 0: n.run(.repeatForever(.sequence([.moveBy(x: 1.6, y: 0, duration: 0.05), .moveBy(x: -1.6, y: 0, duration: 0.05)])))   // shaking
       case 1: n.run(.repeatForever(.sequence([.moveBy(x: 46, y: 0, duration: 1.6), .wait(forDuration: 0.5), .moveBy(x: -46, y: 0, duration: 1.6), .wait(forDuration: 0.8)])))   // pacing
-      case 2: n.yScale = 0.72; n.childNode(withName: "armL")?.zRotation = -1.2; n.childNode(withName: "armR")?.zRotation = 1.2   // sat on the kerb, head in hands
+      case 2: n.yScale = 0.72; n.childNode(withName: "armL")?.zRotation = 2.75; n.childNode(withName: "armR")?.zRotation = -2.75   // sat on the kerb, head in hands
       default: n.childNode(withName: "armR")?.zRotation = 2.6; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
     let hxp = WALK_LEN - 60; box(hxp, gy, 150, 120, fill: hex("1c1a18"), stroke: hex("0a0a0a"), to: road); box(hxp + 20, gy, 26, 50, fill: hex("3a2c22"), to: road); box(hxp + 80, gy + 60, 34, 30, fill: hex("11161c"), to: road)
     let rf = SKShapeNode(); let p = CGMutablePath(); p.move(to: CGPoint(x: hxp - 12, y: gy + 120)); p.addLine(to: CGPoint(x: hxp + 75, y: gy + 160)); p.addLine(to: CGPoint(x: hxp + 162, y: gy + 120)); p.closeSubpath(); rf.path = p; rf.fillColor = hex("141110"); rf.strokeColor = .clear; road.addChild(rf)

@@ -29,9 +29,20 @@ let CAMPAIGNS: [Campaign] = [
 ]
 func campaign(_ id: String) -> Campaign { return CAMPAIGNS.first { $0.id == id } ?? CAMPAIGNS[4] }
 
-let ITEM_NAMES: [String: String] = ["wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack"]
+let ITEM_NAMES: [String: String] = ["wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
 let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
+struct Gear { let id: String; let name: String; let slot: String; let warm: Double; let armor: Double; let quiet: Bool; let mask: Bool; let note: String }
+let GEAR: [Gear] = [
+  Gear(id: "parka", name: "Parka", slot: "coat", warm: 0.35, armor: 0, quiet: false, mask: false, note: "much warmer"),
+  Gear(id: "fancycoat", name: "Good wool coat", slot: "coat", warm: 0.2, armor: 0, quiet: false, mask: false, note: "warmer · lifts the wearer every morning"),
+  Gear(id: "woolhat", name: "Wool hat", slot: "head", warm: 0.15, armor: 0, quiet: false, mask: false, note: "a little warmer"),
+  Gear(id: "helmet", name: "Helmet", slot: "head", warm: 0, armor: 0.15, quiet: false, mask: false, note: "blows hurt less"),
+  Gear(id: "vest", name: "Bulletproof vest", slot: "vest", warm: 0, armor: 0.35, quiet: false, mask: false, note: "blows hurt much less"),
+  Gear(id: "boots", name: "Soft boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "harder to hear"),
+  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever")
+]
+func gearDef(_ id: String) -> Gear? { return GEAR.first { $0.id == id } }
 struct Need { let id: String; let name: String; let at: [String]; let gives: String }
 let NEEDS: [Need] = [
   Need(id: "filter", name: "Water filter", at: ["waterworks", "hardware", "pharmacy", "general", "hospital", "boathouse", "station"], gives: "one water every morning"),
@@ -70,7 +81,7 @@ struct Survivor: Codable {
   var name: String; var trait: String; var quirk: String; var coat: String
   var health = 100.0; var hunger = 70.0; var fatigue = 85.0; var morale = 70.0
   var alive = true; var sick = false; var rad = 0.0
-  var job = "sleep"; var dest = ""
+  var job = "sleep"; var dest = ""; var gear: [String]? = nil
   var x = 0.5; var floor = 1; var tx = 0.5; var tfloor = 1; var busy = 0.0; var doing = ""; var spot = ""
 }
 struct ReportLine: Codable { var text: String; var tone: Int }   // 0 plain, 1 good, 2 bad, 3 gold
@@ -145,7 +156,21 @@ final class Game {
   }
   var insulation: Double { return Double(s.boards.reduce(0, +)) / 9.0 }
   func indoorTemp(_ hour: Double, noFire: Bool = false) -> Double { if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation }; return outdoorTemp(hour) + 5 + 4 * insulation + (!noFire && s.fire > 0 ? 16 : 0) }
-  func coldOf(_ v: Survivor, _ t: Double) -> Double { return clamp((6 - t) / 10, 0, 1.4) * (v.quirk == "frail" ? 1.6 : 1) }
+  func worn(_ v: Survivor) -> [Gear] { return (v.gear ?? []).compactMap { gearDef($0) } }
+  func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
+  func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
+  func masked(_ v: Survivor) -> Bool { return worn(v).contains { $0.mask } }
+  func quiet(_ v: Survivor) -> Bool { return worn(v).contains { $0.quiet } }
+  func wear(_ i: Int, _ id: String) { guard let gd = gearDef(id), has(id) else { return }; var gr = s.survivors[i].gear ?? []; for old in gr where gearDef(old)?.slot == gd.slot { add(old) }; gr.removeAll { gearDef($0)?.slot == gd.slot }; gr.append(id); add(id, -1); s.survivors[i].gear = gr }
+  func takeOff(_ i: Int, _ id: String) { var gr = s.survivors[i].gear ?? []; if gr.contains(id) { gr.removeAll { $0 == id }; add(id); s.survivors[i].gear = gr } }
+  func gearFind(_ p: Place) -> String? {   // one good piece of clothing in a place, the first time it is searched
+    if s.visited.contains(p.id) && s.left[p.id] != nil { return nil }
+    var k = s.day; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }; if seeded(k) > 0.4 { return nil }
+    let owned = Set(s.inv.keys).union(s.survivors.flatMap { $0.gear ?? [] })
+    let pool = (p.danger >= 4 ? ["vest", "helmet", "gasmask"] : ["parka", "woolhat", "boots", "fancycoat", "gasmask"]).filter { !owned.contains($0) }
+    return pool.isEmpty ? nil : pool[Int(seeded(k + 7) * Double(pool.count)) % pool.count]
+  }
+  func coldOf(_ v: Survivor, _ t: Double) -> Double { return clamp((6 - t) / 10, 0, 1.4) * (v.quirk == "frail" ? 1.6 : 1) * (1 - warmth(v)) }
   func heatOf(_ v: Survivor, _ t: Double) -> Double { return clamp((t - 31) / 9, 0, 1.4) * (v.quirk == "frail" ? 1.5 : 1) }
 
   // ----- the day: needs drift while the clock runs (dh = game hours)
@@ -189,14 +214,16 @@ final class Game {
         if pl.got.isEmpty { line(v.name + " came back from the " + p.name + " with nothing", 0) } else { var c: [String: Int] = [:]; for g in pl.got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
         s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
       } else {
+      let piece = gearFind(p)
       if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
+      if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? pc).lowercased(), 3) }
       let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
       let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0
       let base: [Double] = [0.0, 0.07, 0.16, 0.28, 0.4, 0.52]; var risk: Double = base[min(5, p.danger)]; risk += min(0.12, Double(day) / 150); risk -= best * 0.02; if v.trait == "quiet" { risk -= 0.08 }
       if rnd() < risk {
-        let dmg = 12 + rnd() * 26 - best * 1.5; s.survivors[i].health = clamp(v.health - max(6, dmg), 0, 100)
+        let dmg = (12 + rnd() * 26 - best * 1.5) * (1 - armor(v)); s.survivors[i].health = clamp(v.health - max(6, dmg), 0, 100)
         if best >= 3 && rnd() < 0.5 { s.kills += 1; line(v.name + " was set on at the " + p.name + " and fought clear", 2) }
         else { let keep = got.count / 2; pool = Array(got.suffix(got.count - keep)) + pool; got = Array(got.prefix(keep)); line(v.name + " was set on at the " + p.name + " and dropped half the pack running", 2) }
       } else if p.danger <= 3 && rnd() < 0.22 { let gift = ["canned", "water", "bandage"].randomElement() ?? "canned"; got.append(gift); line("Someone sheltering at the " + p.name + " shared what they had", 1) }
@@ -241,6 +268,7 @@ final class Game {
   var activeNeed: Need? { return NEEDS.first { s.flags["need_" + $0.id] == 1 } }
   func needsDawn() {
     if s.flags["need_filter"] == 2 { add("water", 1) }
+    for i in alive where (s.survivors[i].gear ?? []).contains("fancycoat") { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
     let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty }
@@ -283,7 +311,7 @@ final class Game {
       for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 15, 0, 100); line(s.survivors[i].name + " took the medicine · the fever broke", 1) }
       let ill = al.filter { s.survivors[$0].sick }, well = al.filter { !s.survivors[$0].sick }
       if !ill.isEmpty && !well.isEmpty && rnd() < 0.2 { let i = well.randomElement()!; s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
-      else if let i = scav, s.survivors[i].alive, !s.survivors[i].sick, s.day > 2, rnd() < 0.1 { s.survivors[i].sick = true; line(s.survivors[i].name + " came back with the fever", 2) }
+      else if let i = scav, s.survivors[i].alive, !s.survivors[i].sick, !masked(s.survivors[i]), s.day > 2, rnd() < 0.1 { s.survivors[i].sick = true; line(s.survivors[i].name + " came back with the fever", 2) }
     } else { for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; line(s.survivors[i].name + " took the medicine · the fever broke", 1) } }
     if s.camp == "impact" { let p = impPhase, d = s.day + 1
       if d == 5 { line("The fires are burning out. Now the ground has started to move.", 3) }
@@ -292,7 +320,7 @@ final class Game {
       if p == 2 && rnd() < 0.5 { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1; line("An aftershock · boards shaken loose", 2) } else { line("An aftershock in the night", 2) }; for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale - 3, 0, 100) } } }
     if s.camp == "ash" { let hot = s.weather == "storm" ? 2.0 : (s.weather == "snow" ? 1.0 : 0.0)
       if hot > 0 && s.flags["radNote"] == nil { s.flags["radNote"] = 1; line("The ash that falls with the snow is hot. A night out in it is a dose.", 3) }
-      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? 10 + hot * 7 : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100)
+      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * (masked(s.survivors[i]) ? 0.4 : 1) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100)
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }

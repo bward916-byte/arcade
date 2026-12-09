@@ -11,7 +11,7 @@ final class Scav {
   var px: CGFloat = 50; var pfloor = 0; var tx: CGFloat = 50; var tfloor = 0; var goal = -1; var searching: CGFloat = 0; var climb: CGFloat = 0
   var hidden = false; var sneak = false; var facing: CGFloat = 1; var hitCool: CGFloat = 0
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
-  var lines: [ReportLine] = []; var seen = false
+  var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   init(place: Place, who: Int) { self.place = place; self.who = who }
 }
 let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here for my sister's things.\"", "\"Don't go upstairs. Please.\"", "\"Is it like this everywhere?\"", "\"I haven't slept since it happened.\"", "\"There's nothing left in the back. I looked.\""]
@@ -22,13 +22,16 @@ extension GameScene {
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
+    sc.quiet = g.quiet(v); sc.armor = g.armor(v)
     sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
     if g.s.left[p.id] == nil { g.s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
+    let piece = g.gearFind(p)
     var pool = g.s.left[p.id] ?? []; let nSpots = min(3 * sc.floors + 2, max(1, (pool.count + 2) / 3))
     for n in 0..<nSpots { let sp = ScavSpot(); sp.floor = n % sc.floors; sp.x = 150 + (sc.width - 230) * ((CGFloat(n / sc.floors) + 0.25 + 0.5 * r()) / CGFloat((nSpots - 1) / sc.floors + 1))
       for _ in 0..<3 where !pool.isEmpty { sp.items.append(pool.removeFirst()) }; sc.spots.append(sp) }
     sc.rest = pool
+    if let pc = piece, let far = sc.spots.max(by: { $0.x + CGFloat($0.floor) * 400 < $1.x + CGFloat($1.floor) * 400 }) { far.items.insert(pc, at: 0) }
     for f in 0..<sc.floors { let h = ScavSpot(); h.hide = true; h.floor = f; h.x = sc.width * (0.35 + 0.4 * r()); sc.spots.append(h) }
     let dg = p.danger; var peace: CGFloat = dg <= 2 ? 0.88 : (dg == 3 ? 0.75 : (dg == 4 ? 0.5 : 0.2)); peace = max(0, peace - min(0.25, CGFloat(g.s.day - 1) / 80))
     var n = dg + (sc.width > 1500 ? 1 : 0); if g.s.camp == "storm" { n = Int((CGFloat(n) * CGFloat(clamp(Double(g.s.day - 2) / 7, 0, 1))).rounded()) }
@@ -48,6 +51,21 @@ extension GameScene {
     box(-400, scavY(0) - 300, sc.width + 800, 300, fill: hex("0d0c0b"), to: b)
     for f in 0..<sc.floors { box(0, scavY(f), sc.width, FH, fill: hex(f % 2 == 0 ? "25262a" : "2a2826"), stroke: hex("050505"), to: b); box(0, scavY(f), sc.width, 5, fill: hex("121110"), to: b)
       var x: CGFloat = 260; var kk = f * 7; while x < sc.width - 80 { box(x, scavY(f) + 5, 3, FH - 5, fill: hex("17171a"), to: b); let ww = 40 + CGFloat(seeded(kk + 40)) * 30; box(x + 60, scavY(f) + 44, ww, 30, fill: hex("11161c"), stroke: hex("0a0a0a"), to: b); kk += 1; x += 250 + CGFloat(seeded(kk)) * 120 } }
+    var dk = 0; for u in sc.place.id.unicodeScalars { dk = (dk * 31 + Int(u.value)) % 9973 }
+    let wall = [("2c2a30", "26282c"), ("2e2a24", "292622"), ("24292c", "202528"), ("2c2622", "26221e")][dk % 4]
+    for f in 0..<sc.floors { box(0, scavY(f) + 5, sc.width, FH * 0.34, fill: hex(f % 2 == 0 ? wall.0 : wall.1, 0.55), to: b); box(0, scavY(f) + 5 + FH * 0.34, sc.width, 2, fill: UIColor(white: 0, alpha: 0.3), to: b)
+      var x: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
+      while x < sc.width - 70 { let kind = Int(seeded(k) * 7); let y0 = scavY(f) + 5
+        switch kind {
+        case 0: box(x, y0, 50, 64, fill: hex("3a3026"), stroke: hex("120f0c"), to: b); for s in 1...3 { box(x + 2, y0 + CGFloat(s) * 16, 46, 2, fill: hex("120f0c"), to: b); for c in 0..<4 { if seeded(k + s * 5 + c) > 0.45 { box(x + 5 + CGFloat(c) * 11, y0 + CGFloat(s) * 16 - 11, 7, 10, fill: hex(["6a4a3a", "4a5a4a", "5a5a6a"][(k + c) % 3]), to: b) } } }   // shelving, half emptied
+        case 1: box(x, y0 + 22, 62, 4, fill: hex("4a3c2c"), to: b); box(x + 4, y0, 4, 22, fill: hex("3a2e22"), to: b); box(x + 54, y0, 4, 22, fill: hex("3a2e22"), to: b)   // a table
+        case 2: box(x, y0, 68, 12, fill: hex("3c3a40"), stroke: hex("121214"), r: 2, to: b); box(x, y0 + 12, 68, 8, fill: hex("5a5650"), r: 3, to: b); box(x, y0 + 12, 16, 12, fill: hex("8a8478"), r: 3, to: b)   // a bed
+        case 3: for c in 0..<3 { box(x + CGFloat(c % 2) * 24, y0 + CGFloat(c / 2) * 22, 22, 22, fill: hex("4c3e2a"), stroke: hex("161208"), to: b) }   // crates
+        case 4: let br = SKShapeNode(ellipseOf: CGSize(width: 24, height: 34)); br.fillColor = hex("3a3e44"); br.strokeColor = hex("101214"); br.position = CGPoint(x: x + 12, y: y0 + 17); b.addChild(br)   // a drum
+        case 5: box(x, y0 + 50, 30, 38, fill: hex(["5a3a34", "3a4a5a", "56563a"][k % 3], 0.7), stroke: hex("0c0c0c"), to: b)   // a poster
+        default: for c in 0..<5 { let rb = SKShapeNode(circleOfRadius: 3 + CGFloat(seeded(k + c)) * 5); rb.fillColor = hex("38342e"); rb.strokeColor = .clear; rb.position = CGPoint(x: x + CGFloat(c) * 9, y: y0 + 3); b.addChild(rb) } }   // rubble
+        k += 1; x += 130 + CGFloat(seeded(k + 50)) * 150 } }
+    text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
     box(-6, scavY(0), 8, 64, fill: hex("5a4630"), to: b); text("door", 4, scavY(0) + 76, 10, GOLD, font: FONTR, to: b)
     for (f, lx) in sc.ladders.enumerated() { box(lx - 9, scavY(f) + 5, 2, FH, fill: hex("7a6a50"), to: b); box(lx + 7, scavY(f) + 5, 2, FH, fill: hex("7a6a50"), to: b); var y = scavY(f) + 14; while y < scavY(f + 1) { box(lx - 9, y, 18, 2, fill: hex("7a6a50"), to: b); y += 13 } }
     for sp in sc.spots { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
@@ -109,8 +127,8 @@ extension GameScene {
     for q in sc.npcs where q.alive { if q.stun > 0 { q.stun -= d; continue }
       let same = q.floor == sc.pfloor && sc.climb <= 0, dx = sc.px - q.x, dist = abs(dx)
       if !q.hostile { if same && dist < 46 && !q.met { q.met = true; say(FOLK_LINES[Int(q.x0) % FOLK_LINES.count]); if Int(q.x) % 3 == 0 && sc.pack.count < sc.cap { let gift = ["canned", "water", "bandage"][Int(q.x1) % 3]; sc.pack.append(gift); sc.lines.append(ReportLine(text: "Someone sheltering at the " + sc.place.name + " shared what they had", tone: 1)) } }; continue }
-      let facingMe = (dx > 0) == (q.dir > 0), range: CGFloat = sc.sneak ? 105 : 200
-      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 118 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(7 + sc.place.danger * 2), 0, 100); Sound.shared.thud(); say("Hit · get clear or hit back"); hudT = 1 } } }
+      let facingMe = (dx > 0) == (q.dir > 0), range: CGFloat = (sc.sneak ? 105 : 200) * (sc.quiet ? 0.78 : 1)
+      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 118 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(7 + sc.place.danger * 2) * (1 - sc.armor), 0, 100); Sound.shared.thud(); say("Hit · get clear or hit back"); hudT = 1 } } }
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
       else { q.x += q.dir * 38 * d; if q.x < q.x0 { q.dir = 1 }; if q.x > q.x1 { q.dir = -1 }
         if same && !sc.hidden && dist < range && (facingMe || dist < 46) { q.alert += d * (sc.sneak ? 1.1 : 2.6) } else if same && !sc.hidden && moving && !sc.sneak && dist < 250 { q.alert += d * 0.5 } else { q.alert = max(0, q.alert - d * 0.4) }
