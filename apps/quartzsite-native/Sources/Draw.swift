@@ -140,7 +140,7 @@ final class Renderer {
             if g.phase != .play || g.weather < 2 {
                 // Orion stands over the winter desert, red Betelgeuse at the shoulder and blue Rigel at the foot; Sirius follows below
                 let ox = W * 0.3, oy = GY * 0.3, oa = (dark - 0.3) * 1.3
-                let orion: [(Double, Double, Double, Int)] = [(-6, -10, 1.3, 0xffb090), (6, -9, 1.0, 0xdfe8ff), (-2, -1, 0.9, 0xffffff), (0, 0, 0.9, 0xffffff), (2, 1, 0.9, 0xffffff), (-5, 10, 1.0, 0xdfe8ff), (7, 9, 1.3, 0xbcd4ff), (0.6, 4.6, 0.6, 0xffd0e0)]
+                let orion: [(Double, Double, Double, UInt32)] = [(-6, -10, 1.3, 0xffb090), (6, -9, 1.0, 0xdfe8ff), (-2, -1, 0.9, 0xffffff), (0, 0, 0.9, 0xffffff), (2, 1, 0.9, 0xffffff), (-5, 10, 1.0, 0xdfe8ff), (7, 9, 1.3, 0xbcd4ff), (0.6, 4.6, 0.6, 0xffd0e0)]
                 for st in orion { c.circ(ox + st.0, oy + st.1, st.2 * 0.6, Col(st.3, oa)) }
                 c.circ(ox + 26, oy + 24, 1, Col(0xe8f2ff, oa)); c.glow(ox + 26, oy + 24, 5, Col(0xcfe0ff, 0.3 * oa), Col(0xcfe0ff, 0))
                 // a satellite crossing, steady and silent
@@ -634,7 +634,37 @@ final class Renderer {
             }
             if !g.onToy && g.phase == .play { g.hits.append(Hit(id: 76, x: dx - cam - 12, y: GY - 10, w: 24, h: 22)) }
         }
-        if !g.inRig && !g.onToy { person(g.px - cam, GY + 6 + g.ground(g.px), g.look, g.face, g.walk, abs(g.vx) > 4) }
+        if !g.inRig && !g.onToy {
+            let ux = g.px - cam, uy = GY + 6 + g.ground(g.px)
+            let going = abs(g.vx) > 4
+            if !g.inPast && g.area != .main && g.area != .tyson {
+                // boot prints in the dust behind you, fading out
+                let step = 7.0
+                let k0 = floor(g.px / step)
+                for q in 1..<7 {
+                    let wx = (k0 - g.face * Double(q)) * step
+                    let fy = GY + 6.6 + g.ground(wx) + (Int(abs(k0) + Double(q)) % 2 == 0 ? 0.5 : -0.3)
+                    c.ell(wx - cam, fy, 1.1, 0.45, Col(0x7a5a3a, 0.3 - Double(q) * 0.04))
+                }
+            }
+            if going {
+                // each step kicks up a little dust at the heel
+                let kick = abs(sin(g.walk))
+                for q in 0..<3 {
+                    let dq = Double(q)
+                    c.circ(ux - g.face * (3 + dq * 2.4), uy - 0.4 - dq * 0.7 * kick, 0.9 + dq * 0.6, Col(0xe8d0a8, (0.26 - dq * 0.07) * kick))
+                }
+            }
+            if dark > 0.5 {
+                // a headlamp after dark: a soft cone on the ground ahead of you
+                let hk = min(1, (dark - 0.5) * 3)
+                c.poly(Col(0xfff2c0, 0.1 * hk), [ux + g.face * 1.5, uy - 19.5, ux + g.face * 34, uy - 4, ux + g.face * 34, uy + 1.5, ux + g.face * 8, uy + 1.5])
+                c.ell(ux + g.face * 24, uy + 0.6, 12, 1.8, Col(0xfff2c0, 0.16 * hk))
+                lights.append((ux + g.face * 16, uy - 4, 15))
+            }
+            person(ux, uy, g.look, g.face, g.walk, going)
+            if dark > 0.5 { c.circ(ux + g.face * 1.6, uy - 19.6, 0.7, Col(0xfffbe0)) }
+        }
     }
 
     /// The extras on your own rig: a roof rack, a Starlink dish, and the awning rolled out when you're parked.
