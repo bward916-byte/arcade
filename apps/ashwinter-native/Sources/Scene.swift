@@ -52,6 +52,7 @@ final class GameScene: SKScene {
     backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(ui); Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
     if a.contains("-bot-report") { let t = Game.botReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
+    if a.contains("-auto-report") { let t = autoReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("auto.txt"), atomically: true, encoding: .utf8) }; shotMode = true; return }
     if let i = a.firstIndex(of: "-shot"), i + 2 < a.count { shotMode = true; shot(a[i + 1], a[i + 2]); return }
     go(.title)
   }

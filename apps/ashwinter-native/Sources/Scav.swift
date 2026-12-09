@@ -55,7 +55,8 @@ extension GameScene {
     let wall = [("2c2a30", "26282c"), ("2e2a24", "292622"), ("24292c", "202528"), ("2c2622", "26221e")][dk % 4]
     for f in 0..<sc.floors { box(0, scavY(f) + 5, sc.width, FH * 0.34, fill: hex(f % 2 == 0 ? wall.0 : wall.1, 0.55), to: b); box(0, scavY(f) + 5 + FH * 0.34, sc.width, 2, fill: UIColor(white: 0, alpha: 0.3), to: b)
       var x: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
-      while x < sc.width - 70 { let kind = Int(seeded(k) * 7); let y0 = scavY(f) + 5
+      while x < sc.width - 70 { if sc.spots.contains(where: { $0.floor == f && abs($0.x - (x + 30)) < 64 }) || sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (x + 30)) < 50 }) { k += 1; x += 60; continue }
+        let kind = Int(seeded(k) * 7); let y0 = scavY(f) + 5
         switch kind {
         case 0: box(x, y0, 50, 64, fill: hex("3a3026"), stroke: hex("120f0c"), to: b); for s in 1...3 { box(x + 2, y0 + CGFloat(s) * 16, 46, 2, fill: hex("120f0c"), to: b); for c in 0..<4 { if seeded(k + s * 5 + c) > 0.45 { box(x + 5 + CGFloat(c) * 11, y0 + CGFloat(s) * 16 - 11, 7, 10, fill: hex(["6a4a3a", "4a5a4a", "5a5a6a"][(k + c) % 3]), to: b) } } }   // shelving, half emptied
         case 1: box(x, y0 + 22, 62, 4, fill: hex("4a3c2c"), to: b); box(x + 4, y0, 4, 22, fill: hex("3a2e22"), to: b); box(x + 54, y0, 4, 22, fill: hex("3a2e22"), to: b)   // a table
