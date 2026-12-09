@@ -27,9 +27,9 @@ extension GameScene {
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
     if g.s.left[p.id] == nil { g.s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
     let piece = g.gearFind(p)
-    var pool = g.s.left[p.id] ?? []; let nSpots = min(3 * sc.floors + 2, max(1, (pool.count + 2) / 3))
+    var pool = g.s.left[p.id] ?? []; let nSpots = min(3 * sc.floors + 3, max(1, (pool.count + 1) / 2))
     for n in 0..<nSpots { let sp = ScavSpot(); sp.floor = n % sc.floors; sp.x = 150 + (sc.width - 230) * ((CGFloat(n / sc.floors) + 0.25 + 0.5 * r()) / CGFloat((nSpots - 1) / sc.floors + 1))
-      for _ in 0..<3 where !pool.isEmpty { sp.items.append(pool.removeFirst()) }; sc.spots.append(sp) }
+      for _ in 0..<2 where !pool.isEmpty { sp.items.append(pool.removeFirst()) }; sc.spots.append(sp) }
     sc.rest = pool
     if let pc = piece, let far = sc.spots.max(by: { $0.x + CGFloat($0.floor) * 400 < $1.x + CGFloat($1.floor) * 400 }) { far.items.insert(pc, at: 0) }
     for f in 0..<sc.floors { let h = ScavSpot(); h.hide = true; h.floor = f; h.x = sc.width * (0.35 + 0.4 * r()); sc.spots.append(h) }
@@ -123,16 +123,16 @@ extension GameScene {
       var gx = sc.tx; if sc.pfloor != sc.tfloor { gx = sc.ladders[sc.tfloor > sc.pfloor ? sc.pfloor : sc.pfloor - 1] }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px)) }
       else if sc.pfloor != sc.tfloor { sc.climb = 0.5 }
-      else if sc.goal >= 0 { let s2 = sc.spots[sc.goal]; if s2.hide { sc.hidden = true; sc.goal = -1; hudT = 1 } else if s2.items.isEmpty { say("Empty"); sc.goal = -1 } else { sc.searching = sc.sneak ? 2.2 : 1.6 } } }
+      else if sc.goal >= 0 { let s2 = sc.spots[sc.goal]; if s2.hide { sc.hidden = true; sc.goal = -1; hudT = 1 } else if s2.items.isEmpty { say("Empty"); sc.goal = -1 } else { sc.searching = sc.sneak ? 2.8 : 2.2 } } }
     let moving = abs(sc.px - sc.tx) > 2 || sc.pfloor != sc.tfloor
     for q in sc.npcs where q.alive { if q.stun > 0 { q.stun -= d; continue }
       let same = q.floor == sc.pfloor && sc.climb <= 0, dx = sc.px - q.x, dist = abs(dx)
       if !q.hostile { if same && dist < 46 && !q.met { q.met = true; say(FOLK_LINES[Int(q.x0) % FOLK_LINES.count]); if Int(q.x) % 3 == 0 && sc.pack.count < sc.cap { let gift = ["canned", "water", "bandage"][Int(q.x1) % 3]; sc.pack.append(gift); sc.lines.append(ReportLine(text: "Someone sheltering at the " + sc.place.name + " shared what they had", tone: 1)) } }; continue }
       let facingMe = (dx > 0) == (q.dir > 0), range: CGFloat = (sc.sneak ? 105 : 200) * (sc.quiet ? 0.78 : 1)
-      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 118 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(7 + sc.place.danger * 2) * (1 - sc.armor), 0, 100); Sound.shared.thud(); say("Hit · get clear or hit back"); hudT = 1 } } }
+      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 132 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(9 + sc.place.danger * 3) * (1 - sc.armor), 0, 100); Sound.shared.thud(); say("Hit · get clear or hit back"); hudT = 1 } } }
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
       else { q.x += q.dir * 38 * d; if q.x < q.x0 { q.dir = 1 }; if q.x > q.x1 { q.dir = -1 }
-        if same && !sc.hidden && dist < range && (facingMe || dist < 46) { q.alert += d * (sc.sneak ? 1.1 : 2.6) } else if same && !sc.hidden && moving && !sc.sneak && dist < 250 { q.alert += d * 0.5 } else { q.alert = max(0, q.alert - d * 0.4) }
+        if same && !sc.hidden && dist < range && (facingMe || dist < 46) { q.alert += d * (sc.sneak ? 1.1 : 3.2) } else if same && !sc.hidden && moving && !sc.sneak && dist < 250 { q.alert += d * 0.5 } else { q.alert = max(0, q.alert - d * 0.4) }
         if q.alert >= 1 { q.chase = true; q.cool = 0.5; Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
     layoutScav(clock)
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }

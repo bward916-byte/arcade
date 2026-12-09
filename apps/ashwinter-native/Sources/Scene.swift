@@ -265,9 +265,9 @@ final class GameScene: SKScene {
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
   func drawWardrobe() { guard let g = game else { return }; let v = g.s.survivors[sel], r = panel("WARDROBE", v.name); var y = r.maxY - 14; var any = false
-    for gd in GEAR { let on = (v.gear ?? []).contains(gd.id), have = g.has(gd.id); if !on && !have { continue }; any = true; y -= 40
-      box(r.minX + 16, y, r.width - 32, 34, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); text(gd.name, r.minX + 28, y + 17, 15, INK, align: .left); text(gd.note, r.minX + 190, y + 17, 12, DIM, align: .left, font: FONTR)
-      button(r.maxX - 126, y + 3, 100, 28, on ? "Take off" : "Wear", primary: !on, size: 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
+    for gd in GEAR { let on = (v.gear ?? []).contains(gd.id), have = g.has(gd.id); if !on && !have { continue }; any = true; y -= 35
+      box(r.minX + 16, y, r.width - 32, 30, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); text(gd.name, r.minX + 28, y + 15, 15, INK, align: .left); text(gd.note, r.minX + 190, y + 15, 12, DIM, align: .left, font: FONTR)
+      button(r.maxX - 126, y + 2, 100, 26, on ? "Take off" : "Wear", primary: !on, size: 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX, r.midY, 14, DIM, font: FONTR, width: r.width - 120) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }

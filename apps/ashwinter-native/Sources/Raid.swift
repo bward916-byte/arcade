@@ -2,7 +2,7 @@ import SpriteKit
 import UIKit
 
 // A raid, played: they come at the door and the window; whoever is on guard has to be in the right place.
-final class Raider { var x = 0.0; var side = -1.0; var hp = 2; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
+final class Raider { var x = 0.0; var side = -1.0; var hp = 3; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
 final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false }
 
 extension GameScene {
@@ -40,7 +40,7 @@ extension GameScene {
       var target: Raider? = nil; for q in r.raiders where (q.state == 1 || q.state == 2) && q.delay <= 0 && abs(q.x - v.x) < 0.08 { target = q; break }
       guard let q = target else { continue }
       let c = (r.gcool[gi] ?? 0) - dt; r.gcool[gi] = c; if c > 0 { continue }
-      r.gcool[gi] = 0.8; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud()
+      r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud()
       if q.hp <= 0 { q.state = 4; r.downed += 1; say(v.name + " put one down") } else if rnd() < 0.5 { q.state = 3; say("One of them runs") } ; hudT = 1 }
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
@@ -48,7 +48,7 @@ extension GameScene {
       case 1: if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock() } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.state = 2 }
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
-        if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.1; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 7, 0, 100); Sound.shared.thud(); hudT = 1 } } }
+        if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); hudT = 1 } } }
         else { q.x += (0.5 > q.x ? 1 : -1) * 0.07 * dt; q.steal += dt; if q.steal >= 3 { r.took += 2; q.state = 3; say("They are taking things"); hudT = 1 } }
       case 3: q.x += q.side * 0.2 * dt
       default: break } }
