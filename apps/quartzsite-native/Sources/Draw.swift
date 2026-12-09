@@ -2494,10 +2494,21 @@ final class Renderer {
     }
 
     private func canopy(_ x: Double, _ half: Double, _ top: Col, _ trim: Col) {
+        // pooled shade under it, weights on the legs, a striped top with a lit ridge, a scalloped valance
+        c.ell(x, GY + 0.6, half * 0.95, 1.6, Col(0x000000, 0.14))
         c.seg(x - half + 3, GY, x - half + 3, GY - 27, 1, Col(0xdddddd))
         c.seg(x + half - 3, GY, x + half - 3, GY - 27, 1, Col(0xdddddd))
+        c.RR(x - half + 1.8, GY - 2, 2.4, 2, 0.5, Col(0x8a8a88)); c.RR(x + half - 4.2, GY - 2, 2.4, 2, 0.5, Col(0x8a8a88))
         c.poly(top, [x - half, GY - 27, x - half + 9, GY - 37, x + half - 9, GY - 37, x + half, GY - 27])
+        for q in stride(from: 1, to: 9, by: 2) {
+            let u0 = Double(q) / 9, u1 = Double(q + 1) / 9
+            c.poly(top.shade(0.86), [x - half + 2 * half * u0, GY - 27, x - half + 9 + (2 * half - 18) * u0, GY - 37, x - half + 9 + (2 * half - 18) * u1, GY - 37, x - half + 2 * half * u1, GY - 27])
+        }
+        c.R(x - half + 9, GY - 37.4, half * 2 - 18, 0.8, top.shade(1.2))
         c.R(x - half, GY - 27, half * 2, 3, trim)
+        var scx = x - half + 1.5
+        while scx < x + half - 0.5 { c.arcFill(scx, GY - 24.1, 1.5, 0, PI, trim); scx += 3 }
+        c.R(x - half, GY - 24.3, half * 2, 0.4, Col(0x000000, 0.12))
     }
     private func gem(_ x: Double, _ y: Double, _ r: Double, _ col: Col) {
         c.poly(col, [x - r, y, x - r * 0.4, y - r * 1.3, x + r * 0.5, y - r * 1.1, x + r, y])
@@ -9157,6 +9168,12 @@ final class Renderer {
             }
             c.RR(x - 14, GY - 30, 28, 6, 1, Col(0xf2c14e))
             g.text("KETTLE CORN", x, GY - 27, 2.8, Col(0x7a2f1e), bold: true)
+            // bags tied and lined up on the counter, a chalkboard out front
+            for bx0 in [-12.6, -9.8, 7.8, 10.6] {
+                c.RR(x + bx0, GY - 12.6, 2.2, 3.6, 0.5, Col(0xfff2c0).shade(1 - dark * 0.4)); c.R(x + bx0 + 0.6, GY - 13.4, 1, 0.9, Col(0xd9412e))
+            }
+            c.poly(Col(0x5a3a22), [x + 22, GY, x + 24.6, GY - 8.4, x + 27.2, GY]); c.poly(Col(0x24322a), [x + 22.9, GY - 0.8, x + 24.6, GY - 6.8, x + 26.3, GY - 0.8])
+            c.R(x + 23.8, GY - 4.4, 1.6, 0.3, Col(0xf4f1ea, 0.8)); c.R(x + 23.4, GY - 2.8, 2.4, 0.3, Col(0xf4f1ea, 0.8))
         case 1:
             let body = Col(0xf4f1ea).shade(1 - dark * 0.4)
             c.RR(x - 24, GY - 24, 48, 20, 3, body)
@@ -9166,6 +9183,22 @@ final class Renderer {
             c.circ(x - 14, GY - 2, 3, TIRE); c.circ(x + 14, GY - 2, 3, TIRE)
             c.RR(x - 12, GY - 33, 24, 7, 1, Col(0x3f8f6a))
             g.text("TACOS", x, GY - 29.5, 3.4, CREAM, bold: true)
+            // hubcaps, a striped awning, a counter with salsa bottles, the menu, a roof vent steaming, the window lit at night
+            c.circ(x - 14, GY - 2, 1.2, HUB); c.circ(x + 14, GY - 2, 1.2, HUB)
+            for q in 0..<4 {
+                let ax = x - 14 + Double(q) * 7
+                c.poly(Col(0xf4f1ea), [ax, GY - 21, ax + 3, GY - 21, ax + 3.4, GY - 25, ax - 0.4, GY - 25])
+            }
+            c.R(x - 15, GY - 12.4, 26, 1, Col(0xc8c4bc).shade(1 - dark * 0.4))
+            for q in 0..<3 { c.R(x + 4 + Double(q) * 1.8, GY - 14.6, 1, 2.2, [Col(0xc8281e), Col(0x4f9a5a), Col(0xf2c14e)][q]) }
+            c.RR(x + 13.4, GY - 21.4, 8.4, 10, 0.8, Col(0x24322a))
+            for q in 0..<4 { c.R(x + 14.6, GY - 19.6 + Double(q) * 2.1, 6 - Double(q % 2) * 1.8, 0.4, Col(0xf4f1ea, 0.8)) }
+            c.R(x + 17.6, GY - 27, 2.4, 3, Col(0x8a8a88))
+            for k in 0..<3 {
+                let st = (NOW * 0.7 + Double(k) / 3).truncatingRemainder(dividingBy: 1)
+                c.circ(x + 18.8 + sin(st * 5) * 1.5, GY - 28 - st * 12, 1.2 + st * 2.4, Col(0xffffff, (1 - st) * 0.35))
+            }
+            if dark > 0.3 { c.glow(x - 2, GY - 16, 18, Col(0xffd890, 0.4 * dark), Col(0xffd890, 0)) }
             person(x + 2, GY - 11, 801, -1, 0, false)
         default:
             let iron = Col(0x2a2a2e)
@@ -9179,6 +9212,15 @@ final class Renderer {
             }
             c.RR(x - 30, GY - 30, 22, 7, 1, Col(0x7a2f1e))
             g.text("BBQ", x - 19, GY - 26.5, 3.4, CREAM, bold: true)
+            // a firebox door with coals showing under it, a thermometer on the lid, a hubcap, split wood stacked alongside
+            c.circ(x + 14, GY - 3, 1.2, HUB)
+            c.RR(x - 12, GY - 11.4, 6, 4.6, 0.8, Col(0x3a3a3e)); c.R(x - 7.2, GY - 9.8, 0.6, 1.6, Col(0xc8c4bc))
+            c.RR(x - 11.4, GY - 7.4, 4.8, 0.9, 0.4, Col(0xff7a2a, 0.6 + 0.3 * sin(NOW * 4)))
+            c.circ(x + 1, GY - 10.6, 1.1, Col(0xe8e8e0)); c.seg(x + 1, GY - 10.6, x + 1.6, GY - 11.2, 0.25, Col(0xc8281e))
+            for q in 0..<4 {
+                let wx0 = x + 20 + Double(q % 2) * 0.8
+                c.RR(wx0, GY - 2 - Double(q) * 1.7, 7, 1.6, 0.8, Col(0x7a5232).shade(1 - dark * 0.4)); c.circ(wx0 + 0.5, GY - 1.2 - Double(q) * 1.7, 0.6, Col(0xc8a070).shade(1 - dark * 0.4))
+            }
             person(x - 22, GY + 3, 802, 1, 0, false)
         }
     }
