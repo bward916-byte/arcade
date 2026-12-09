@@ -5682,14 +5682,33 @@ function drawOutro(dt) { const O = OUTRO; O.t += dt; const t = O.t, sm = v => { 
     ctx.globalAlpha = 1; const names = G.survivors.filter(q => q.alive).map(q => q.name).join(', '); say(names + (O.n > 1 ? ' are inside.' : ' is inside.'), fade(t, 32.4, 36.4), H * .9); say('Day ' + (G.day - 1) + '. The lights stay on.', fade(t, 36.6, 40), H * .9, GOLD); }
   else { G.phase = 'win'; }
   if (t > 1.5 && t < 40) { ctx.globalAlpha = .35; txt('tap to skip ahead', W - 14, H - 12, 11, '#9a968c', 'right', '400'); ctx.globalAlpha = 1; } }
-function drawEnd(win) {
+const LOSE = { t: 0, key: null };
+// the house goes dark: the last window gutters out, the snow comes down, and then the count
+function drawLose() { const key = G.day + ':' + camp(); if (LOSE.key !== key) { LOSE.key = key; LOSE.t = 0; runRecord(false); try { AUDIO.sfx('bad'); } catch (_) {} } LOSE.t += 1 / 60; const t = LOSE.t, hz = H * .8, fade = (x, a, b, e = .8) => clamp(Math.min((x - a) / e, (b - x) / e), 0, 1), sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+  ctx.fillStyle = `rgba(2,3,5,${clamp(t / 1.6, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, W, H); if (t < 1.2) return;
+  const a = clamp((t - 1.2) / 1.2, 0, 1); ctx.globalAlpha = a; { const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#04060b'); g.addColorStop(1, '#0f1622'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz); }
+  ctx.fillStyle = '#05060a'; { const r = mulberry(8); let x = -60; while (x < W + 80) { const w = 40 + r() * 90, h = H * (.12 + r() * .26); ctx.fillRect(x, hz - h, w, h + 2); x += w + r() * 24; } }
+  const snow = sm((t - 6) / 14); ctx.fillStyle = '#080a0e'; ctx.fillRect(0, hz, W, H - hz); ctx.fillStyle = `rgba(196,206,220,${(.5 * snow).toFixed(3)})`; ctx.fillRect(0, hz, W, 4 + snow * 8);
+  const hw = Math.min(W * .26, 230), hh = hw * .6, hx = W / 2 - hw / 2, hy = hz - hh; ctx.fillStyle = '#030406'; ctx.fillRect(hx, hy, hw, hh + 3); ctx.beginPath(); ctx.moveTo(hx - 12, hy); ctx.lineTo(hx + hw * .5, hy - hh * .5); ctx.lineTo(hx + hw + 12, hy); ctx.fill(); ctx.fillRect(hx + hw * .72, hy - hh * .52, hw * .09, hh * .4);
+  ctx.fillStyle = `rgba(206,214,226,${(.75 * snow).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(hx - 12, hy); ctx.lineTo(hx + hw * .5, hy - hh * .5); ctx.lineTo(hx + hw + 12, hy); ctx.lineTo(hx + hw + 4, hy - 3 - snow * 3); ctx.lineTo(hx + hw * .5, hy - hh * .5 + 5 + snow * 4); ctx.lineTo(hx - 4, hy - 3 - snow * 3); ctx.fill();
+  const lit = t < 5 ? .9 + .1 * Math.sin(t * 9) : t < 7.4 ? (Math.sin(t * 23) > -.2 ? 1 : .15) * (1 - (t - 5) / 2.4) : 0; if (lit > .01) { const wg = ctx.createRadialGradient(hx + hw * .32, hy + hh * .45, 2, hx + hw * .32, hy + hh * .45, hw * .7); wg.addColorStop(0, `rgba(255,190,110,${(.3 * lit).toFixed(3)})`); wg.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = wg; ctx.fillRect(hx - hw * .4, hy - hh * .4, hw * 1.5, hh * 1.8); ctx.fillStyle = `rgba(255,206,140,${lit.toFixed(3)})`; ctx.fillRect(hx + hw * .24, hy + hh * .28, hw * .16, hh * .3); }
+  ctx.fillStyle = '#030406'; ctx.fillRect(hx + hw * .315, hy + hh * .28, 2, hh * .3); ctx.fillRect(hx + hw * .24, hy + hh * .42, hw * .16, 2);
+  if (t < 6.5) { ctx.fillStyle = `rgba(120,118,122,${(.14 * clamp((6.5 - t) / 2, 0, 1)).toFixed(3)})`; for (let q = 0; q < 6; q++) { const up = (t * 9 + q * 19) % 110; ctx.beginPath(); ctx.arc(hx + hw * .765 + up * .3, hy - hh * .52 - up, 5 + up * .12, 0, TAU); ctx.fill(); } }   // the chimney stops
+  { const r = mulberry(41); ctx.fillStyle = '#c8d0dc'; for (let i = 0; i < 120; i++) { const sp = 20 + r() * 34, x = (r() * W + Math.sin(t * .7 + i) * 20 + t * 9) % W, y = (r() * H + t * sp) % H, sz = 1 + r() * 2; ctx.globalAlpha = a * (.12 + r() * .4) * clamp((t - 2) / 3, 0, 1); ctx.fillRect(x, y, sz, sz); } }
+  ctx.globalAlpha = 1; if (IN.taps.length && t > 2 && t < 9.5) { IN.taps.length = 0; LOSE.t = 9.5; }
+  const say = (s2, al, y, sz, col) => { if (al <= 0) return; ctx.globalAlpha = al; txt(s2, W / 2, y, sz, col || '#d9d3c8', 'center', '400'); ctx.globalAlpha = 1; };
+  say('The stove went cold.', fade(t, 2.6, 5.2), H * .16, 20); say('Nobody came.', fade(t, 5.4, 8), H * .16, 20);
+  const e = clamp((t - 8.4) / 1.2, 0, 1); if (e > 0) { const dead = G.survivors.map(q => q.name).join(', '), places = LOCATIONS.filter(l => l.id !== 'home' && !l.out && G.flags['v_' + l.id]).length;
+    ctx.globalAlpha = e; txt('NO ONE LEFT', W / 2, H * .17, Math.min(58, W / 11), RED, 'center', '700'); txt(dead, W / 2, H * .17 + Math.min(42, H * .1), 15, '#b9b3a8', 'center', '400');
+    const cells = [['DAYS', G.day - 1], ['PLACES FOUND', places], ['LOST', G.survivors.length]], cw = Math.min(150, (W - 40) / 3), x0 = W / 2 - cw * 1.5, cy = H * .17 + Math.min(42, H * .1) + 22; cells.forEach(([lab, v], i) => { const cx = x0 + cw * (i + .5); ctx.fillStyle = 'rgba(10,11,14,.6)'; rr(cx - cw / 2 + 5, cy, cw - 10, 44, 8); ctx.fill(); txt(String(v), cx, cy + 16, 20, '#efe8dc', 'center', '700'); txt(lab, cx, cy + 34, 10.5, '#8d887f', 'center', '600'); });
+    ctx.globalAlpha = 1; if (e >= 1) { textButton(W / 2 - 215, H - 62, 205, 46, 'TRY AGAIN', () => { const c = camp(); clearSave(); G.phase = 'title'; UI.campPick = true; }, { primary: true, icon: 'play' }); textButton(W / 2 + 10, H - 62, 205, 46, 'TITLE', () => { clearSave(); G.phase = 'title'; }, {}); } } }
+function drawEnd(win) { if (!win) return drawLose();
   ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H);
-  txt(win ? 'THE RELAY TOOK YOU IN' : 'NO ONE LEFT', W / 2, H * .4, Math.min(64, W / (win ? 14 : 9)), win ? GOLD : RED, 'center', '700');
+  txt('THE RELAY TOOK YOU IN', W / 2, H * .34, Math.min(64, W / 14), GOLD, 'center', '700');
   const alive = G.survivors.filter(s => s.alive).map(s => s.name).join(', ');
-  txt(win ? alive + ' made it to the lights.' : 'The house is quiet now.', W / 2, H * .4 + 60, 20, INK);
-  txt('Days survived: ' + (G.day - 1), W / 2, H * .4 + 95, 16, DIM);
-  if (win) { textButton(W / 2 - 210, H * .68, 200, 48, 'KEEP GOING', () => { G.phase = 'day'; }, { primary: true, icon: 'play' }); textButton(W / 2 + 10, H * .68, 200, 48, 'TITLE', () => { G.phase = 'title'; }, {}); return; }
-  textButton(W / 2 - 100, H * .68, 200, 48, 'TITLE', () => { clearSave(); G.phase = 'title'; }, { primary: true });
+  txt(alive + ' made it to the lights.', W / 2, H * .34 + 50, 20, INK);
+  txt('Days survived: ' + (G.day - 1), W / 2, H * .34 + 80, 16, DIM);
+  textButton(W / 2 - 210, Math.max(H * .68, H * .34 + 104), 200, 48, 'KEEP GOING', () => { G.phase = 'day'; }, { primary: true, icon: 'play' }); textButton(W / 2 + 10, Math.max(H * .68, H * .34 + 104), 200, 48, 'TITLE', () => { G.phase = 'title'; }, {});
 }
 
 // ---- 70_game.js ----
