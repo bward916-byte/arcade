@@ -5588,24 +5588,32 @@ function drawIntro(dt) {
 }
 function drawTitle() {
   if ((AUTO_MISSION || location.hash === '#military') && !UI.autoDone) { UI.autoDone = true; startMission(); return; }
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#15161c'); g.addColorStop(1, '#3a2a28'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // skyline
-  const r = mulberry(3); ctx.fillStyle = '#0c0c10'; let x = -50; while (x < W + 100) { const w = 40 + r() * 100, h = 80 + r() * 260; ctx.fillRect(x, H - h, w, h); x += w + r() * 30; }
-  ctx.fillStyle = 'rgba(255,120,40,.12)'; circ(W * .3, H * .9, 260); ctx.fill();
-  // walkers
-  if (!UI.titleZ) { UI.titleZ = []; for (let i = 0; i < 6; i++) UI.titleZ.push({ x: W * .15 + i * W * .14, y: H - 10, facing: i % 2 ? 1 : -1, walkPhase: i, zombie: true, coat: ['#2a2826', '#3a3030', '#2a3a30'][i % 3], scale: 1.1, t: i * 1.7, name: 'tz' + i }); }
-  for (const z of UI.titleZ) { z.t += 1 / 60; z._tw = z._tw || flatWorld(z.y, -1e5, 1e5); const c = rigInput(z, z._tw, z.facing * .3, 1 / 60, zombieExt(z, z.t)); z.x = c.x; if (z.x < W * .05) z.facing = 1; if (z.x > W * .95) z.facing = -1; drawPerson(z, 'zombie', _T); }
-  txt('ASHWINTER', W / 2, H * .3, Math.min(96, W / 7), INK, 'center', '700'); txt('what is left of the city', W / 2, H * .3 + Math.min(70, W / 10), 20, DIM, 'center', '400');
-  const has = !!loadSave();
-  const shortT = H < 470 && has;   /* a phone on its side: the two main buttons go side by side so nothing sits on top of Continue */
-  textButton(shortT ? W / 2 - 225 : W / 2 - 110, H * .58, 220, 50, 'NEW GAME', () => { UI.campPick = true; }, { primary: !has, icon: 'play' });
-  if (has) textButton(shortT ? W / 2 + 5 : W / 2 - 110, H * .58 + (shortT ? 0 : 64), 220, 50, 'CONTINUE', () => continueGame(), { primary: true, icon: 'home' });
-  const by0 = Math.min(H * .58 + (has && !shortT ? 128 : 64), H - 56);
-  textButton(W / 2 - 201, by0, 94, 46, 'DEMO', () => demoStart(), {});
-  textButton(W / 2 - 98, by0, 94, 46, 'AREAS', () => { UI.areaPick = true; }, {});
-  textButton(W / 2 + 5, by0, 94, 46, 'STEALTH', () => startMission(), {});
-  textButton(W / 2 + 108, by0, 94, 46, 'REVIEW', () => reviewGo(0), { primary: true });
-  if (H > 470) txt('3 survivors · a district in ruins · be home by 5 AM', W / 2, H - 22, 13, DIM, 'center', '400');
+  UI.titleT = (UI.titleT || 0) + 1 / 60; const t = UI.titleT, hz = H * .8;
+  { const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#0b0e16'); g.addColorStop(.55, '#1c1c28'); g.addColorStop(1, '#5a3626'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  { const r = mulberry(21); ctx.fillStyle = '#d6dcec'; for (let i = 0; i < 90; i++) { const tw = .7 + .3 * Math.sin(t * (1 + r() * 2.5) + i); ctx.globalAlpha = (.12 + r() * .4) * tw; ctx.fillRect(r() * W, r() * hz * .6, 1.3, 1.3); } ctx.globalAlpha = 1; }
+  // the far city: two rows of dark blocks, a few of them burning
+  for (const [seed, k, col, top] of [[3, .55, '#15161d', .34], [8, 1, '#0b0c10', .46]]) { const r = mulberry(seed); let x = -80; ctx.fillStyle = col; while (x < W + 100) { const w = 36 + r() * 90, h = H * (top * (.35 + r() * .65)), burn = r() < .28, ph = r() * 9; ctx.fillRect(x, hz - h, w, h + 4); if (k === 1 && burn) { const fl = .5 + .5 * Math.sin(t * 6 + ph); const fg = ctx.createRadialGradient(x + w / 2, hz - h, 2, x + w / 2, hz - h, 70); fg.addColorStop(0, `rgba(255,140,50,${(.34 + .14 * fl).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,140,50,0)'); ctx.fillStyle = fg; ctx.fillRect(x - 60, hz - h - 80, w + 120, 150); ctx.fillStyle = 'rgba(40,36,36,.35)'; for (let q = 0; q < 5; q++) { const up = (t * 14 + q * 22) % 110; ctx.beginPath(); ctx.arc(x + w / 2 + Math.sin(up * .05 + q) * 10 + up * .25, hz - h - up, 9 + up * .16, 0, TAU); ctx.fill(); } ctx.fillStyle = col; } x += w + r() * 26; } }
+  ctx.fillStyle = '#07080a'; ctx.fillRect(0, hz, W, H - hz); { const g = ctx.createLinearGradient(0, hz, 0, hz + 30); g.addColorStop(0, 'rgba(255,150,80,.10)'); g.addColorStop(1, 'rgba(255,150,80,0)'); ctx.fillStyle = g; ctx.fillRect(0, hz, W, 30); }
+  // the house: one window lit, the stove going
+  { const hw = Math.min(W * .2, 190), hh = hw * .62, hx = W * .06, hy = hz - hh; ctx.fillStyle = '#060709'; ctx.fillRect(hx, hy, hw, hh + 3); ctx.beginPath(); ctx.moveTo(hx - 10, hy); ctx.lineTo(hx + hw * .5, hy - hh * .5); ctx.lineTo(hx + hw + 10, hy); ctx.fill(); ctx.fillRect(hx + hw * .72, hy - hh * .52, hw * .09, hh * .4);
+    const fl = .82 + .18 * Math.sin(t * 9) * Math.sin(t * 5.3), wg = ctx.createRadialGradient(hx + hw * .32, hy + hh * .45, 2, hx + hw * .32, hy + hh * .45, hw * .7); wg.addColorStop(0, `rgba(255,190,110,${(.3 * fl).toFixed(3)})`); wg.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = wg; ctx.fillRect(hx - hw * .4, hy - hh * .4, hw * 1.5, hh * 1.8);
+    ctx.fillStyle = `rgba(255,206,140,${(.95 * fl).toFixed(3)})`; ctx.fillRect(hx + hw * .24, hy + hh * .28, hw * .16, hh * .3); ctx.fillStyle = '#060709'; ctx.fillRect(hx + hw * .315, hy + hh * .28, 2, hh * .3); ctx.fillRect(hx + hw * .24, hy + hh * .42, hw * .16, 2);
+    ctx.fillStyle = 'rgba(120,118,122,.16)'; for (let q = 0; q < 7; q++) { const up = (t * 11 + q * 17) % 120; ctx.beginPath(); ctx.arc(hx + hw * .765 + up * .32 + Math.sin(up * .06 + q) * 6, hy - hh * .52 - up, 5 + up * .13, 0, TAU); ctx.fill(); }
+    // somebody coming home with a full pack
+    const fx = W * 1.05 - ((t * 16) % (W * 1.15)); if (fx > hx + hw + 14) { ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1); silFigure(0, hz + 2, Math.max(34, H * .15), t * 3.4, '#040506', { pack: true, hat: true, breath: 0 }, t); ctx.restore(); } }
+  // ash coming down
+  { const r = mulberry(77); ctx.fillStyle = '#b9b4ac'; for (let i = 0; i < 70; i++) { const sp = 12 + r() * 26, x0 = r() * W, y0 = r() * H, sz = .8 + r() * 1.8, x = (x0 + Math.sin(t * .6 + i) * 18 + t * 6) % W, y = (y0 + t * sp) % H; ctx.globalAlpha = .1 + r() * .3; ctx.fillRect(x, y, sz, sz); } ctx.globalAlpha = 1; }
+  { const vg = ctx.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .45, H * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+  const has = loadSave(), short = H < 470, ts = Math.min(short ? 58 : 84, W / 9), ty = H * (short ? .2 : .24);
+  ctx.save(); ctx.shadowColor = 'rgba(255,150,70,.35)'; ctx.shadowBlur = 26; try { ctx.letterSpacing = Math.round(ts * .16) + 'px'; } catch (_) {} txt('ASHWINTER', W / 2 + ts * .08, ty, ts, '#efe8dc', 'center', '700'); ctx.restore(); try { ctx.letterSpacing = '0px'; } catch (_) {}
+  ctx.fillStyle = 'rgba(201,168,106,.7)'; ctx.fillRect(W / 2 - 60, ty + ts * .62, 120, 1.5); txt('what is left of the city', W / 2, ty + ts * .62 + 20, short ? 15 : 18, '#a9a297', 'center', '400');
+  const bw = 250, bh = short ? 46 : 52, by = ty + ts * .62 + (short ? 44 : 58), camp = has && CAMPAIGNS.find(c => c.id === ((has.flags && has.flags.camp) || 'ash'));
+  if (has) { const alive = (has.survivors || []).filter(q => q.alive !== false).length; textButton(W / 2 - bw - 6, by, bw, bh, 'CONTINUE', () => continueGame(), { primary: true, icon: 'home' }); txt((camp ? camp.name.charAt(0) + camp.name.slice(1).toLowerCase() : 'Saved game') + ' · Day ' + has.day + ' · ' + alive + ' alive', W / 2 - bw / 2 - 6, by + bh + 13, 12, '#c9a86a', 'center', '400'); textButton(W / 2 + 6, by, bw, bh, 'NEW GAME', () => { UI.campPick = true; }, { icon: 'play' }); }
+  else textButton(W / 2 - bw / 2, by, bw, bh, 'NEW GAME', () => { UI.campPick = true; }, { primary: true, icon: 'play' });
+  // the builder's tools, kept small and out of the way
+  { const labs = [['DEMO', () => demoStart()], ['AREAS', () => { UI.areaPick = true; }], ['STEALTH', () => startMission()], ['REVIEW', () => reviewGo(0)]], sw = 84, sh = 30, x0 = W - 14 - labs.length * (sw + 6), y0 = H - sh - 10; labs.forEach(([lab, fn], i) => { const x = x0 + i * (sw + 6); ctx.fillStyle = 'rgba(20,21,25,.72)'; rr(x, y0, sw, sh, 6); ctx.fill(); ctx.strokeStyle = 'rgba(120,122,128,.5)'; ctx.lineWidth = 1; rr(x, y0, sw, sh, 6); ctx.stroke(); txt(lab, x + sw / 2, y0 + sh / 2 + 1, 12.5, '#b4b0a8', 'center', '600'); UI.btn(x, y0 - 6, sw, sh + 12, fn); }); }
+  if (!short) txt('five ways the world ends · one house to hold', 16, H - 20, 12, '#7d786f', 'left', '400');
+  if (t < 1.2) { ctx.fillStyle = `rgba(0,0,0,${(1 - t / 1.2).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
   if (UI.areaPick) { const allA = LOCATIONS.filter(l => !l.haven), w = Math.min(W - 20, allA.length > 13 ? 900 : 560), cols = allA.length > 13 ? 4 : 2, perPg = cols * Math.max(2, Math.floor((H - 16 - 86) / 50)), pages = Math.ceil(allA.length / perPg), pg = (UI.areaPage || 0) % pages, listA = allA.slice(pg * perPg, pg * perPg + perPg), rows = Math.ceil(listA.length / cols), h = Math.min(H - 16, 86 + rows * 50), x = (W - w) / 2, y = (H - h) / 2; UI.hits = []; UI.btn(0, 0, W, H, () => { UI.areaPick = false; }); panel(x, y, w, h, 'PREVIEW AN AREA'); UI.btn(x, y, w, h, () => { });
     txt('walk it unhurt, with no clock · nothing is saved', x + w / 2, y + 56, 12, DIM);
     if (pages > 1) textButton(x + 14, y + 8, 150, 34, 'More ' + (pg + 1) + '/' + pages, () => { UI.areaPage = (pg + 1) % pages; AUDIO.sfx('tap'); }, { icon: 'arrow' });
@@ -5619,18 +5627,20 @@ function drawHaven() { const w = Math.min(W - 24, 560), h = Math.min(H - 16, 250
 function winGame() { { const d = STORE('ashwinter_camps') || {}; d[camp()] = 1; STORE('ashwinter_camps', d); } const p = TR.player; for (const s of TR.pack) G.inv[s.id] = (G.inv[s.id] || 0) + s.n; TR.active = false; SC.active = false; TR.done = true; cam.lock = false; UI.modal = null;
   if (p) { p.hasPack = false; p.visible = true; p.hidden = false; p.task = null; p.path = null; p.x = 140; p.fy = 1; p.f = 1; }
   G.flags.won = G.day; G.day++; G.hour = 6; G.plan = {}; placeForDawn(); homeCam(); save(); OUTRO.t = 0; OUTRO.snd = 0; OUTRO.n = Math.max(1, G.survivors.filter(q => q.alive).length); G.phase = 'outro'; }
-// ----- THE ENDING: the walk out, the shut door, the wait, the light -----
-const OUTRO = { t: 0, snd: 0, n: 1 };
-function drawOutro(dt) { const O = OUTRO; O.t += dt; const t = O.t, sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, fade = (x, a, b, e = .8) => clamp(Math.min((x - a) / e, (b - x) / e), 0, 1);
-  const cue = (at, name) => { if (t >= at && O.snd < at) { O.snd = at; AUDIO.sfx(name); } };
-  const say = (s2, a, y, col) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; const sz = Math.max(15, Math.min(24, W / 34)); ctx.font = `400 ${sz}px Oswald, Impact, sans-serif`; const tw = ctx.measureText(s2).width; ctx.fillRect(W / 2 - tw / 2 - 14, y - sz * .8, tw + 28, sz * 1.6); txt(s2, W / 2, y, sz, col || '#efe8dc', 'center', '400'); ctx.globalAlpha = 1; };
-  const walker = (x, y, hgt, ph, col, o = {}) => { const st = Math.sin(ph) * hgt * .15, kn = Math.abs(Math.cos(ph)) * hgt * .05, hip = y - hgt * .47, sh = y - hgt * .82, bob = Math.abs(Math.sin(ph)) * hgt * .012; ctx.save(); ctx.translate(0, -bob); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+// a figure seen only as a dark shape: coat, pack, cap, breath
+function silFigure(x, y, hgt, ph, col, o = {}, t = 0) { const st = Math.sin(ph) * hgt * .15, kn = Math.abs(Math.cos(ph)) * hgt * .05, hip = y - hgt * .47, sh = y - hgt * .82, bob = Math.abs(Math.sin(ph)) * hgt * .012; ctx.save(); ctx.translate(0, -bob); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.lineWidth = hgt * .085; for (const sg of [1, -1]) { ctx.beginPath(); ctx.moveTo(x + sg * hgt * .035, hip); ctx.lineTo(x + sg * st * .55 + hgt * .02, hip + hgt * .24 - kn * (sg > 0 ? 1 : 0)); ctx.lineTo(x + sg * st, y + bob); ctx.lineTo(x + sg * st + hgt * .06, y + bob); ctx.stroke(); }   // legs and boots
     ctx.beginPath(); ctx.moveTo(x - hgt * .1, sh); ctx.quadraticCurveTo(x, sh - hgt * .035, x + hgt * .11, sh); ctx.lineTo(x + hgt * .125, hip + hgt * .1); ctx.lineTo(x - hgt * .12, hip + hgt * .1); ctx.closePath(); ctx.fill();   // a long coat
     if (o.pack) { ctx.beginPath(); ctx.ellipse(x - hgt * .14, sh + hgt * .16, hgt * .07, hgt * .13, 0, 0, TAU); ctx.fill(); }
     ctx.lineWidth = hgt * .06; const as = o.knock ? 0 : -st * .7; ctx.beginPath(); ctx.moveTo(x + hgt * .08, sh + hgt * .03); if (o.knock) { ctx.lineTo(x + hgt * .2, sh + hgt * .02); ctx.lineTo(x + hgt * .27, sh - hgt * .08 + Math.sin(o.knock) * hgt * .04); } else { ctx.lineTo(x + hgt * .08 + as * .5, sh + hgt * .2); ctx.lineTo(x + hgt * .06 + as, sh + hgt * .36); } ctx.stroke();
     ctx.lineWidth = hgt * .05; ctx.beginPath(); ctx.moveTo(x + hgt * .01, sh); ctx.lineTo(x + hgt * .02, sh - hgt * .06); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + hgt * .025, sh - hgt * .115, hgt * .062, hgt * .072, 0, 0, TAU); ctx.fill(); if (o.hat) { ctx.fillRect(x - hgt * .05, sh - hgt * .185, hgt * .15, hgt * .035); }
-    ctx.restore(); if (o.breath != null) { const bt = (t * .45 + o.breath) % 1; ctx.fillStyle = `rgba(210,220,235,${(.16 * (1 - bt)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x + hgt * .1 + bt * hgt * .12, sh - hgt * .1 - bt * hgt * .12, hgt * (.03 + bt * .07), hgt * (.025 + bt * .05), 0, 0, TAU); ctx.fill(); } };
+    ctx.restore(); if (o.breath != null) { const bt = (t * .45 + o.breath) % 1; ctx.fillStyle = `rgba(210,220,235,${(.16 * (1 - bt)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x + hgt * .1 + bt * hgt * .12, sh - hgt * .1 - bt * hgt * .12, hgt * (.03 + bt * .07), hgt * (.025 + bt * .05), 0, 0, TAU); ctx.fill(); } }
+// ----- THE ENDING: the walk out, the shut door, the wait, the light -----
+const OUTRO = { t: 0, snd: 0, n: 1 };
+function drawOutro(dt) { const O = OUTRO; O.t += dt; const t = O.t, sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, fade = (x, a, b, e = .8) => clamp(Math.min((x - a) / e, (b - x) / e), 0, 1);
+  const cue = (at, name) => { if (t >= at && O.snd < at) { O.snd = at; AUDIO.sfx(name); } };
+  const say = (s2, a, y, col) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; const sz = Math.max(15, Math.min(24, W / 34)); ctx.font = `400 ${sz}px Oswald, Impact, sans-serif`; const tw = ctx.measureText(s2).width; ctx.fillRect(W / 2 - tw / 2 - 14, y - sz * .8, tw + 28, sz * 1.6); txt(s2, W / 2, y, sz, col || '#efe8dc', 'center', '400'); ctx.globalAlpha = 1; };
+  const walker = (x, y, hgt, ph, col, o) => silFigure(x, y, hgt, ph, col, o, t);
   ctx.fillStyle = '#030406'; ctx.fillRect(0, 0, W, H);
   if (IN.taps.length) { IN.taps.length = 0; if (t > 1.5) O.t = t < 9 ? 9 : t < 21 ? 21 : t < 30 ? 30 : 40; }
   if (t < 9.6) {   // ---- the road: a red light a long way off
