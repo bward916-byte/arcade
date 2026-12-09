@@ -224,10 +224,8 @@ final class Renderer {
             let mx = W * 0.72, my = GY * 0.24
             c.glow(mx, my, 26, Col(0xdfe6ff, 0.3), Col(0xdfe6ff, 0))
             c.ellStroke(mx, my, 13, 13, 0.4, Col(0xffffff, 0.1))
-            c.circ(mx, my, 5, Col(0xeef0fa))
-            c.ell(mx - 1.4, my - 1, 1.7, 1.3, Col(0xc4cade)); c.ell(mx + 0.6, my + 1.6, 1.3, 1, Col(0xc8cee0)); c.circ(mx - 2.2, my + 1.8, 0.6, Col(0xbcc2d6)); c.circ(mx + 1.6, my - 2.4, 0.5, Col(0xc4cade))
             let ph = abs(sin(Double(g.day) * 0.105))
-            if ph < 0.92 { c.circ(mx + 2 + ph * 8, my - 1 - ph * 1.5, 4.6 + ph * 1.2, sk.0) }
+            moonDisc(mx, my, 5, ph > 0.92 ? 1 : ph)
         }
 
         // clouds: a few on clear days, a grey ceiling when it rains
@@ -7579,6 +7577,17 @@ final class Renderer {
         c.dome(hx - 0.2, hy - 0.5, 2.1, hair)
     }
 
+    /// The moon at a given phase: the dark side barely there, the lit side a true crescent, half or gibbous shape.
+    private func moonDisc(_ mx: Double, _ my: Double, _ r: Double, _ lit: Double) {
+        c.circ(mx, my, r, Col(0x4a5478, 0.55))
+        let k = 1 - 2 * clampD(lit, 0.12, 1)
+        var pts: [Double] = []
+        for q in 0...16 { let a = -PI / 2 + PI * Double(q) / 16; pts.append(mx + cos(a) * r); pts.append(my + sin(a) * r) }
+        for q in 0...16 { let a = PI / 2 - PI * Double(q) / 16; pts.append(mx + cos(a) * r * k); pts.append(my + sin(a) * r) }
+        c.poly(Col(0xeef0fa), pts)
+        c.ell(mx + r * 0.3, my - r * 0.2, r * 0.3, r * 0.24, Col(0xc4cade, 0.8)); c.ell(mx + r * 0.5, my + r * 0.36, r * 0.2, r * 0.16, Col(0xc8cee0, 0.8)); c.circ(mx + r * 0.1, my + r * 0.5, r * 0.1, Col(0xbcc2d6, 0.8))
+    }
+
     /// A desert rock with a lit top.
     private func rock(_ x: Double, _ base: Double, _ r: Double) {
         let col = Col(0x8a6a54).shade(1 - dark * 0.4)
@@ -8043,7 +8052,10 @@ final class Renderer {
         c.R(0, 0, W, H, Col(0x0c0a08, 0.55))
         let x0 = g.safeL + 14, x1 = W - g.safeR - 14, y0 = 8.0, y1 = H - 8
         let paper = Col(0xeadfc4), ink = Col(0x3a2c1e)
+        c.RR(x0 + 1.5, y0 + 3, x1 - x0, y1 - y0, 6, Col(0x000000, 0.35))
+        c.RR(x0 - 1.2, y0 - 1.2, x1 - x0 + 2.4, y1 - y0 + 2.4, 7, Col(0x8a6a3a))
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, paper)
+        c.vfill(x0 + 3, y0 + 3, x1 - x0 - 6, 30, [(0, Col(0xfff8e4, 0.55)), (1, Col(0xfff8e4, 0))])
         g.text("WHERE TO?", x0 + 10, y0 + 10, 8, ink, align: 1, bold: true)
         g.text(dateText(g.day + (g.dayT > 0.66 && g.hour() < 7 ? 1 : 0)) + "  ·  age \(g.age)  ·  season \(g.year)", x0 + 10, y0 + 18.4, 3.6, ink.alpha(0.7), align: 1, bold: true)
         // close
@@ -8071,6 +8083,37 @@ final class Renderer {
             c.seg(mx0 + 2, my0 + mh / 2, mx0 + mw - 2, my0 + mh / 2, 0.4, ink.alpha(0.25))
             for q in 0..<4 { g.hits.append(Hit(id: 300 + q, x: mx0 + Double(q % 2) * mw / 2, y: my0 + Double(q / 2) * mh / 2, w: mw / 2, h: mh / 2)) }
         }
+        // a hand-drawn desert map: hatched ranges, dry washes, fold creases, a coffee ring, a compass rose and a scale bar
+        c.save(); c.clipRect(mx0, my0, mw, mh)
+        for q in 0..<9 {
+            let hd = Double(q) + (big ? Double(g.mapQuad) * 17 : 0)
+            let hx = mx0 + hashN(hd + 6100) * mw, hy = my0 + hashN(hd + 6110) * mh
+            let hw = 10 + hashN(hd + 6120) * 12
+            c.ell(hx, hy, hw, hw * 0.38, Col(0xc8a878, 0.4))
+            for k in 0..<5 {
+                let kx = hx - hw * 0.6 + Double(k) * hw * 0.3
+                c.seg(kx, hy - hw * 0.16, kx + 2, hy + hw * 0.14, 0.3, Col(0x8a6a44, 0.4))
+            }
+        }
+        for q in 0..<5 {
+            let wd = Double(q)
+            let wy = my0 + mh * (0.12 + wd * 0.19)
+            c.curve(mx0, wy, mx0 + mw * 0.5, wy + (hashN(wd + 6130) - 0.5) * 24, mx0 + mw, wy + (hashN(wd + 6140) - 0.5) * 16, 0.4, Col(0x8ab0c8, 0.4))
+        }
+        c.R(mx0 + mw / 3, my0, 0.5, mh, Col(0x3a2c1e, 0.07)); c.R(mx0 + mw * 2 / 3, my0, 0.5, mh, Col(0x3a2c1e, 0.07))
+        c.R(mx0 + mw / 3 + 0.5, my0, 1.2, mh, Col(0xffffff, 0.12)); c.R(mx0 + mw * 2 / 3 + 0.5, my0, 1.2, mh, Col(0xffffff, 0.12))
+        c.ellStroke(mx0 + mw * 0.8, my0 + mh * 0.78, 9, 7.4, 0.9, Col(0x8a5a2a, 0.12))
+        c.restore()
+        let cpx = mx0 + mw - 11, cpy = my0 + 13
+        c.circ(cpx, cpy, 7, Col(0xeadfc4, 0.75)); c.ellStroke(cpx, cpy, 7, 7, 0.4, ink.alpha(0.5))
+        c.poly(ink.alpha(0.35), [cpx - 6, cpy, cpx, cpy - 1.2, cpx + 6, cpy, cpx, cpy + 1.2])
+        c.poly(Col(0xb5452f), [cpx, cpy - 6, cpx + 1.6, cpy, cpx - 1.6, cpy]); c.poly(ink.alpha(0.6), [cpx, cpy + 6, cpx + 1.6, cpy, cpx - 1.6, cpy])
+        c.circ(cpx, cpy, 0.8, paper)
+        g.text("N", cpx, cpy - 9.4, 3, ink.alpha(0.7), bold: true)
+        let mile = mw / ((lonB - lonA) * 57.6)
+        let sbx = mx0 + mw - 6 - mile * 5, sby = my0 + mh - 4.5
+        c.R(sbx, sby, mile * 5, 0.5, ink.alpha(0.6)); c.R(sbx, sby - 1.3, 0.5, 1.8, ink.alpha(0.6)); c.R(sbx + mile * 5 - 0.5, sby - 1.3, 0.5, 1.8, ink.alpha(0.6)); c.R(sbx + mile * 2.5, sby - 0.8, 0.4, 1.3, ink.alpha(0.6))
+        g.text("5 miles", sbx + mile * 2.5, sby - 3.4, 2.6, ink.alpha(0.6))
         func inside(_ lat: Double, _ lon: Double) -> Bool { return lon >= lonA && lon <= lonB && lat >= latA && lat <= latB }
         func mp(_ lat: Double, _ lon: Double) -> (Double, Double) {
             // places off the sketch sit on its edge, pointing the way
@@ -8107,8 +8150,11 @@ final class Renderer {
                 continue
             }
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
+            c.ell(p.0 + 0.7, p.1 + 2.5, 2.6, 0.9, Col(0x000000, 0.18))
+            c.circ(p.0, p.1, 3.1, ink.alpha(0.6))
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
+            c.circ(p.0 - 0.9, p.1 - 0.9, 0.6, Col(0xffffff, 0.45))
             let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1), (5, -5, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
