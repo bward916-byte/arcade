@@ -1589,7 +1589,7 @@ function initInput() {
       if (IN.moved > 8 && !UI.modal && !cam.lock) { IN.dragging = true; cam.panT = 5; cam.tx -= dx / cam.z; cam.x = cam.tx; cam.ty -= dy / cam.z; cam.y = cam.ty; clampCam(); }
     } else if (IN.ptrs.size === 2) {
       const [a, b] = [...IN.ptrs.values()]; const d = dist(a.x, a.y, b.x, b.y);
-      if (IN.pinchD > 0 && !UI.modal && !cam.lock) { UI.focus = null; const k = d / IN.pinchD; zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, cam.z * k); }
+      if (IN.pinchD > 0 && !UI.modal && !cam.lock) { UI.focus = null; UI.pinched = true; const k = d / IN.pinchD; zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, cam.z * k); }
       IN.pinchD = d; IN.dragging = true;
     }
   });
@@ -1601,7 +1601,7 @@ function initInput() {
     AUDIO.unlock();   // sound starts on the way up, so starting it can never make the very first tap too slow to count
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('wheel', e => { e.preventDefault(); if (!UI.modal) zoomAt(e.clientX, e.clientY, cam.z * (e.deltaY < 0 ? 1.1 : 0.9)); else if (UI.modal.kind === 'loot' || UI.modal.kind === 'craft') UI.modal.scroll = Math.max(0, (UI.modal.scroll || 0) + e.deltaY); }, { passive: false });
+  el.addEventListener('wheel', e => { e.preventDefault(); UI.pinched = true; if (!UI.modal) zoomAt(e.clientX, e.clientY, cam.z * (e.deltaY < 0 ? 1.1 : 0.9)); else if (UI.modal.kind === 'loot' || UI.modal.kind === 'craft') UI.modal.scroll = Math.max(0, (UI.modal.scroll || 0) + e.deltaY); }, { passive: false });
   window.addEventListener('keydown', e => { if (e.key === 'Escape') UI.escape(); });
 }
 function zoomAt(sx, sy, nz) {
@@ -1903,7 +1903,7 @@ const TRAIT_DESC = { handy: 'crafts fast', runner: 'carries more, runs fast', me
 // scavenge locations
 const LOCATIONS = [
   { id: 'market', w: 760, plan: [2], roof: 'awning', day: 1, name: 'Corner Market', x: .22, y: .30, danger: 1, floors: 1, loot: ['canned', 'canned', 'water', 'canned', 'canned', 'scrap', 'wood'], locked: 1 },
-  { id: 'flats', w: 700, plan: [2, 2, 2], roof: 'burnt', day: 1, name: 'Burnt Flats', x: .40, y: .20, danger: 2, floors: 3, loot: ['scrap', 'wood', 'wood', 'canned', 'water', 'bandage', 'scrap', 'books'], locked: 1 },
+  { id: 'flats', ruin: true, w: 760, plan: [2, 2, 2, 2], roof: 'burnt', day: 1, name: 'Burnt Flats', x: .40, y: .20, danger: 2, floors: 4, loot: ['scrap', 'wood', 'wood', 'canned', 'water', 'bandage', 'scrap', 'books'], locked: 1 },
   { id: 'hardware', w: 1300, plan: [3, 2], roof: 'shed', day: 2, name: 'Hardware Store', x: .62, y: .28, danger: 2, floors: 2, loot: ['scrap', 'parts', 'parts', 'wood', 'fuel', 'crowbar', 'shovel', 'cutters', 'rifle', 'ammo'], locked: 2 },
   { id: 'pharmacy', w: 980, plan: [3], roof: 'sign', day: 3, name: 'Pharmacy', x: .78, y: .42, danger: 3, floors: 1, loot: ['meds', 'meds', 'bandage', 'bandage', 'water', 'scrap'], locked: 1 },
   { id: 'farm', w: 1250, plan: [3, 2], roof: 'farm', rural: true, day: 4, name: 'Country House', x: .17, y: .86, danger: 1, floors: 2, loot: ['canned', 'canned', 'water', 'wood', 'wood', 'fuel', 'scrap', 'shovel', 'rifle', 'ammo'], locked: 1 },
@@ -1933,7 +1933,7 @@ const NEW_AREAS = [
     sig: ['hosereel', 'hosereel'], pal: ['#6a4a44', '#5a5a5c', '#66524a'], props: ['car', 'garshelf', 'crates', 'cabinet', 'bedframe'], dress: ['hosereel', 'hosereel', 'lockers', 'lockers', 'extinguisher', 'extinguisher', 'jerry', 'bucket', 'bunk', 'coats', 'bulb', 'chair'], deco: ['board', 'stain', 'window', 'wires', 'stain'], mat: 'block', hides: ['closet', 'behind', 'shadow'] },
   { id: 'cinema', name: 'Rialto Cinema', w: 1300, plan: [3, 2], floors: 2, roof: 'plain', x: .40, y: .72, danger: 3, locked: 1, loot: ['canned', 'water', 'water', 'parts', 'scrap', 'books', 'wood'], roads: [['school'], ['hospital', { why: 'Collapsed underpass', need: 'shovel' }]],
     sig: ['seats', 'seats', 'seats', 'projector'], pal: ['#5a3f46', '#4a4450', '#5e4a3e'], props: ['counter', 'cabinet', 'crates', 'sofa'], dress: ['seats', 'seats', 'seats', 'projector', 'vending', 'papers', 'bottles', 'rug', 'curtain', 'bulb', 'cobweb'], deco: ['poster', 'poster', 'frame', 'peel', 'stain', 'wires'], mat: 'paper', hides: ['curtain', 'shadow', 'under'] },
-  { id: 'bank', alarm: true, name: 'Savings Bank', w: 950, plan: [3], floors: 1, roof: 'plain', x: .66, y: .80, danger: 4, locked: 2, loot: ['ammo', 'pistol', 'meds', 'parts', 'scrap', 'books'], roads: [['station'], ['hospital', { why: 'Bridge out' }]],
+  { id: 'bank', sig: ['vault', 'atm', 'safe', 'filing', 'till', 'pigeonholes'], alarm: true, name: 'Savings Bank', w: 950, plan: [3], floors: 1, roof: 'plain', x: .66, y: .80, danger: 4, locked: 2, loot: ['ammo', 'pistol', 'meds', 'parts', 'scrap', 'books'], roads: [['station'], ['hospital', { why: 'Bridge out' }]],
     sig: ['vault'], pal: ['#5c5a50', '#4e5458'], props: ['desk', 'cabinet', 'counter', 'crates'], dress: ['vault', 'filing', 'filing', 'papers', 'papers', 'chair', 'plant', 'lamp', 'rug', 'cooler', 'bulb'], deco: ['clock', 'frame', 'window', 'board', 'stain'], mat: 'panel', hides: ['under', 'behind', 'shadow'] },
   { id: 'depot', name: 'Rail Depot', w: 1700, plan: [4], floors: 1, roof: 'shed', x: .93, y: .26, danger: 4, locked: 2, loot: ['scrap', 'scrap', 'parts', 'parts', 'fuel', 'wood', 'wood', 'ammo', 'rifle'], roads: [['firehouse'], ['pharmacy', { why: 'Derailed train', need: 'crowbar' }]],
     sig: ['pallet', 'pallet', 'pallet'], pal: ['#4e4a44', '#565a5c', '#5a5044'], props: ['crates', 'garshelf', 'crates', 'bench'], dress: ['pallet', 'pallet', 'pallet', 'barrel', 'sacks', 'lumber', 'jerry', 'pipes', 'bulb', 'fusebox', 'ammo', 'boxes'], deco: ['stencil', 'stain', 'wires', 'graffiti', 'stain', 'window'], mat: 'block', hides: ['crate', 'crate', 'shadow', 'behind'] },
@@ -1941,7 +1941,7 @@ const NEW_AREAS = [
     sig: ['pump', 'pump'], pal: ['#4a5a5e', '#52585a', '#465256'], props: ['garshelf', 'crates', 'bench', 'cabinet'], dress: ['pump', 'pump', 'pipes', 'pipes', 'barrel', 'bucket', 'bucket', 'fusebox', 'bulb', 'tile', 'jerry'], deco: ['wires', 'stain', 'stain', 'stain', 'window', 'stencil'], mat: 'block', hides: ['behind', 'shadow', 'crate'] },
   { id: 'greenhouse', name: 'Garden Centre', w: 1300, plan: [4], floors: 1, roof: 'glass', rural: true, x: .05, y: .93, danger: 1, locked: 1, loot: ['canned', 'canned', 'water', 'water', 'wood', 'shovel', 'fuel', 'scrap'], roads: [['farm']],
     sig: ['planter', 'planter', 'planter', 'vine'], pal: ['#56624e', '#5e6456', '#4e5a4a'], props: ['storeshelf', 'crates', 'bench', 'counter'], dress: ['planter', 'planter', 'planter', 'vine', 'vine', 'sacks', 'sacks', 'bucket', 'barrow2', 'plant', 'plant', 'till', 'trolley'], deco: ['sign', 'window', 'window', 'stain', 'peel'], mat: 'tile', hides: ['under', 'behind', 'crate'] }
-  ,{ id: 'bakery', name: "Hale's Bakery", w: 850, plan: [3], floors: 1, roof: 'awning', x: .10, y: .30, danger: 1, locked: 1, glass: 3, loot: ['canned', 'canned', 'water', 'fuel', 'wood', 'scrap'], roads: [['market']],
+  ,{ id: 'bakery', sig: ['oven', 'mixer', 'sacks', 'till', 'bottlecrates', 'showcase'], name: "Hale's Bakery", w: 850, plan: [3], floors: 1, roof: 'awning', x: .10, y: .30, danger: 1, locked: 1, glass: 3, loot: ['canned', 'canned', 'water', 'fuel', 'wood', 'scrap'], roads: [['market']],
     sig: ['oven', 'oven'], pal: ['#7a6a54', '#6a5e52'], props: ['counter', 'storeshelf', 'table', 'cabinet'], dress: ['oven', 'sacks', 'sacks', 'till', 'rack', 'bucket', 'papers', 'bulb', 'tile', 'chair'], deco: ['poster', 'window', 'stain', 'clock', 'wires'], mat: 'tile', hides: ['under', 'behind', 'shadow'] },
   { id: 'laundry', name: 'Coin Laundry', w: 900, plan: [2], floors: 1, roof: 'plain', x: .34, y: .32, danger: 1, locked: 1, loot: ['bandage', 'water', 'water', 'scrap', 'parts', 'canned'], roads: [['flats'], ['market']],
     sig: ['washers', 'washers'], pal: ['#5e6a72', '#6a6e68'], props: ['counter', 'cabinet', 'crates', 'table'], dress: ['washers', 'trolley', 'bucket', 'chair', 'vending', 'papers', 'coats', 'bulb', 'tile', 'pipes'], deco: ['poster', 'window', 'stain', 'wires', 'stain'], mat: 'tile', hides: ['under', 'curtain', 'shadow'] },
@@ -1949,7 +1949,7 @@ const NEW_AREAS = [
     sig: ['examtable'], pal: ['#6a7672', '#72766a'], props: ['medcab', 'counter', 'cabinet', 'desk'], dress: ['examtable', 'crate', 'crate', 'bowl', 'ivstand', 'filing', 'chair', 'papers', 'cooler', 'bulb', 'tile'], deco: ['cage', 'cross', 'poster', 'window', 'stain'], mat: 'tile', hides: ['under', 'closet', 'curtain'] },
   { id: 'motel', name: 'Starlite Motel', w: 1500, plan: [5, 5], floors: 2, roof: 'plain', x: .20, y: .70, danger: 2, locked: 2, loot: ['canned', 'water', 'books', 'bandage', 'scrap', 'wood', 'water'], roads: [['school'], ['farm']],
     sig: ['icemachine'], pal: ['#6a5a66', '#5a6266', '#665e52'], props: ['bedframe', 'dresser', 'sofa', 'cabinet', 'tub'], dress: ['tv', 'lamp', 'mattress', 'rug', 'chair', 'coats', 'bottles', 'radiator', 'icemachine', 'vending', 'bulb', 'cobweb'], deco: ['frame', 'window', 'peel', 'stain', 'frame'], mat: 'paper', hides: ['closet', 'under', 'curtain', 'shadow'] },
-  { id: 'gunshop', alarm: true, name: 'Gun & Tackle', w: 800, plan: [3], floors: 1, roof: 'plain', x: .88, y: .42, danger: 5, locked: 2, glass: 3, loot: ['ammo', 'ammo', 'rifle', 'pistol', 'bat', 'scrap', 'parts'], roads: [['pharmacy', { why: 'Shuttered street', need: 'crowbar' }]],
+  { id: 'gunshop', sig: ['guncase', 'guncase', 'ammo', 'showcase', 'armour', 'till'], alarm: true, name: 'Gun & Tackle', w: 800, plan: [3], floors: 1, roof: 'plain', x: .88, y: .42, danger: 5, locked: 2, glass: 3, loot: ['ammo', 'ammo', 'rifle', 'pistol', 'bat', 'scrap', 'parts'], roads: [['pharmacy', { why: 'Shuttered street', need: 'crowbar' }]],
     sig: ['guncase', 'guncase'], pal: ['#5a5446', '#4e524a'], props: ['counter', 'garshelf', 'crates', 'cabinet'], dress: ['guncase', 'ammo', 'ammo', 'till', 'boxes', 'sandbags', 'papers', 'bulb', 'extinguisher'], deco: ['board', 'poster', 'stencil', 'stain', 'wires'], mat: 'panel', hides: ['behind', 'crate', 'shadow'] },
   { id: 'exchange', name: 'Telephone Exchange', w: 1200, plan: [3, 2], floors: 2, roof: 'mast', x: .63, y: .14, danger: 3, locked: 1, loot: ['parts', 'parts', 'parts', 'scrap', 'scrap', 'cutters', 'books'], roads: [['library'], ['hardware']],
     sig: ['switchboard', 'switchboard'], pal: ['#565e62', '#5e5a52', '#4e565a'], props: ['desk', 'cabinet', 'garshelf', 'bench'], dress: ['switchboard', 'filing', 'filing', 'chair', 'papers', 'fusebox', 'pipes', 'lamp', 'bulb', 'radiator'], deco: ['wires', 'wires', 'clock', 'map', 'stain', 'window'], mat: 'panel', hides: ['behind', 'under', 'shadow'] },
@@ -1971,7 +1971,7 @@ const NEW_AREAS = [
     sig: ['conveyor', 'conveyor', 'pallet'], pal: ['#4e5a5c', '#565c58', '#4a5456'], props: ['crates', 'garshelf', 'bench', 'crates'], dress: ['conveyor', 'pallet', 'pallet', 'barrel', 'barrel', 'hooks', 'bucket', 'trolley', 'fusebox', 'bulb', 'tile'], deco: ['stencil', 'wires', 'stain', 'stain', 'window'], mat: 'tile', hides: ['crate', 'behind', 'shadow'] },
   { id: 'tower', ruin: true, name: 'Kestrel Tower', w: 980, plan: [3, 3, 3, 3, 2, 2], floors: 6, roof: 'block', x: .58, y: .36, danger: 3, locked: 2, loot: ['canned', 'water', 'wood', 'scrap', 'bandage', 'books', 'canned', 'water'], roads: [['hardware'], ['museum']],
     pal: ['#5e5650', '#525a5e', '#5a5448', '#5e5a62'], props: ['sofa', 'dresser', 'bedframe', 'cabinet', 'table', 'tub'], dress: ['tv', 'mattress', 'lamp', 'rug', 'chair', 'boxes', 'bottles', 'coats', 'radiator', 'plant', 'cobweb', 'bulb'], deco: ['breach', 'frame', 'breach', 'peel', 'soot', 'window', 'breach', 'stain'], mat: 'paper', hides: ['closet', 'under', 'curtain', 'shadow'] },
-  { id: 'toyshop', name: 'Pemberton Toys', w: 800, plan: [3], floors: 1, roof: 'awning', x: .12, y: .40, danger: 1, locked: 1, glass: 3, loot: ['books', 'scrap', 'wood', 'canned', 'parts', 'water'], roads: [['bakery'], ['market']],
+  { id: 'toyshop', sig: ['rockinghorse', 'dollhouse', 'pram', 'showcase', 'till', 'arcadecab'], name: 'Pemberton Toys', w: 800, plan: [3], floors: 1, roof: 'awning', x: .12, y: .40, danger: 1, locked: 1, glass: 3, loot: ['books', 'scrap', 'wood', 'canned', 'parts', 'water'], roads: [['bakery'], ['market']],
     sig: ['rockinghorse', 'dollhouse'], pal: ['#6a5a62', '#5a666a', '#6a6452'], props: ['storeshelf', 'counter', 'crates', 'shelf'], dress: ['rockinghorse', 'dollhouse', 'boxes', 'boxes', 'till', 'rack', 'papers', 'rug', 'bulb', 'chair'], deco: ['poster', 'poster', 'window', 'stain', 'peel'], mat: 'paper', hides: ['under', 'behind', 'curtain'] },
   { id: 'barber', name: "Sal's Barber Shop", w: 620, plan: [2], floors: 1, roof: 'awning', x: .36, y: .14, danger: 1, locked: 1, glass: 2, loot: ['bandage', 'scrap', 'water', 'water', 'books', 'parts'], roads: [['flats'], ['postoffice']],
     sig: ['barberchair', 'barberchair'], pal: ['#5e6a6e', '#6a625a'], props: ['counter', 'cabinet', 'sink', 'shelf'], dress: ['barberchair', 'coats', 'bottles', 'papers', 'broom', 'chair', 'radiator', 'bulb', 'tile'], deco: ['frame', 'poster', 'clock', 'window', 'stain'], mat: 'tile', hides: ['under', 'curtain', 'shadow'] },
@@ -1985,7 +1985,7 @@ const NEW_AREAS = [
     sig: ['press', 'press', 'paperroll', 'paperroll'], pal: ['#4e4e52', '#56524a', '#4a5256'], props: ['bench', 'garshelf', 'desk', 'crates'], dress: ['press', 'paperroll', 'paperroll', 'papers', 'papers', 'barrel', 'trolley', 'filing', 'fusebox', 'bulb', 'pipes'], deco: ['stencil', 'wires', 'board', 'stain', 'window', 'clock'], mat: 'block', hides: ['behind', 'crate', 'shadow'] },
   { id: 'dairy', name: 'Meadow Dairy', w: 1200, plan: [3], floors: 1, roof: 'farm', rural: true, x: .10, y: .82, danger: 2, locked: 1, loot: ['canned', 'canned', 'water', 'water', 'fuel', 'scrap', 'wood'], roads: [['farm'], ['motel']],
     sig: ['milktank', 'bottlecrates', 'bottlecrates'], pal: ['#5e6660', '#66665a', '#566060'], props: ['fridge', 'crates', 'counter', 'garshelf'], dress: ['milktank', 'bottlecrates', 'churn', 'churn', 'churn', 'bucket', 'hay', 'trolley', 'pipes', 'bulb', 'tile'], deco: ['window', 'stain', 'peel', 'wires', 'clock'], mat: 'tile', hides: ['behind', 'crate', 'under'] },
-  { id: 'pawn', alarm: true, name: 'Pawnbroker', w: 820, plan: [3], floors: 1, roof: 'awning', x: .74, y: .62, danger: 4, locked: 2, glass: 3, loot: ['pistol', 'ammo', 'parts', 'scrap', 'books', 'bat', 'meds'], roads: [['garage'], ['police', { why: 'Roll shutter', need: 'crowbar' }]],
+  { id: 'pawn', sig: ['showcase', 'safe', 'guncase', 'till', 'tv', 'jukebox'], alarm: true, name: 'Pawnbroker', w: 820, plan: [3], floors: 1, roof: 'awning', x: .74, y: .62, danger: 4, locked: 2, glass: 3, loot: ['pistol', 'ammo', 'parts', 'scrap', 'books', 'bat', 'meds'], roads: [['garage'], ['police', { why: 'Roll shutter', need: 'crowbar' }]],
     sig: ['grille', 'safe'], pal: ['#52483e', '#484c50'], props: ['counter', 'cabinet', 'shelf', 'crates'], dress: ['grille', 'safe', 'tv', 'tv', 'boxes', 'lamp', 'globe', 'papers', 'till', 'bulb', 'rug'], deco: ['frame', 'clock', 'clock', 'board', 'stain', 'wires'], mat: 'panel', hides: ['under', 'behind', 'shadow'] },
   { id: 'scrapyard', name: "Breaker's Yard", w: 1500, plan: [4], floors: 1, roof: 'shed', rural: true, x: .92, y: .74, danger: 3, locked: 1, glass: 5, loot: ['scrap', 'scrap', 'scrap', 'scrap', 'parts', 'parts', 'fuel', 'cutters'], roads: [['police'], ['radiostation']],
     sig: ['carstack', 'carstack', 'enginehoist'], pal: ['#4e4a44', '#525456', '#56503e'], props: ['car', 'crates', 'bench', 'garshelf'], dress: ['carstack', 'enginehoist', 'tyres', 'tyres', 'tyres', 'barrel', 'jerry', 'pipes', 'bucket', 'bulb', 'paint'], deco: ['tires', 'tires', 'graffiti', 'stain', 'wires', 'stencil'], mat: 'block', hides: ['crate', 'behind', 'shadow'] },
@@ -4007,6 +4007,7 @@ function packRemove(pack, id, n = 1) { for (let i = pack.length - 1; i >= 0 && n
 
 // ---- start / end ----
 function startScavenge(loc, surv, pack, cap) {
+  UI.pinched = false;
   { const been = !!((G.flags.sites || {})[loc.id]); titleCard(loc.name.toUpperCase(), (been ? 'You know this place' : 'First time inside') + '  ·  ' + DANGER[loc.danger || 0], DANGER_COL[loc.danger || 0]); }   // every place is introduced by name as you step in
   const linked = TR.active && TR.site && TR.dest === loc && !PREVIEW, { world, zombies, people } = linked ? TR.site : makeSite(loc, G.day);
   const p = surv; p.x = linked ? TR.x - TR.siteOff : world.x0 + 40; p.fy = 0; p.f = 0; p.facing = 1; p.path = null; p.moving = false; p.task = null; p.hidden = false; p.visible = true; p.attackT = 0; p.pose = 'idle'; p.hasPack = true;
@@ -4015,7 +4016,7 @@ function startScavenge(loc, surv, pack, cap) {
     { const sb = streetBounds(); cam.bounds = { x0: sb.x0 - TR.siteOff, x1: sb.x1 - TR.siteOff, y0: sb.y0 - 14, y1: sb.y1 - 14 }; } cam.z = cam.tz = c.z; cam.x = cam.tx = c.x - TR.siteOff; cam.y = cam.ty = c.y - 14; clampCam(); scMsg('exit'); return; }
   siteLoad(loc, world); FX.float = []; initFx();
   fitCam({ x0: world.x0 - 60, x1: world.x1 + 60, y0: world.fy2y(world.nFloors - 1) - FLOOR_H - 60, y1: world.groundY + 230 });
-  cam.z = cam.tz = clamp(Math.max(cam.z, H / 420), cam.minZ, cam.maxZ); cam.x = cam.tx = p.x + 200; cam.y = cam.ty = world.groundY - 80; clampCam();
+  cam.z = cam.tz = clamp(Math.max(cam.z, H < 430 ? H / 318 : H / 420), cam.minZ, cam.maxZ); cam.x = cam.tx = p.x + 200; cam.y = cam.ty = world.groundY - 80; clampCam();   /* on a phone: one storey fills the screen above the buttons */
   scMsg('exit');
 }
 function beamReach(w, x, f, dir, len) { if (w.x0 != null) len = Math.min(len, Math.max(30, dir < 0 ? x - w.x0 + 4 : w.x1 - x + 4)); for (let q = 40; q < len; q += 24) { let ok = true; try { ok = w.passable(x, x + dir * q, f); } catch (_) {} if (!ok) return q + 10; } return len; }   /* a torch beam stops at a shut door or a wall */
@@ -4447,7 +4448,7 @@ function scUpdate(dt) {
   for (const h of w.hides) SC.lights.push({ x: h.x, y: w.fy2y(h.f) - 90, r: 60, c: '120,160,200', a: .15 });
   // camera follow
   if (cam.panT > 0 && !(SC.aim && SC.aim.target)) { cam.panT -= dt; if (p.path && p.path.length) cam.panT = Math.min(cam.panT, 1.2); }   // looking around: the view stays where it was dragged for a few seconds
-  else { if ((p.path && p.path.length) || Math.abs(cam.x - p.x) > 130 || (SC.aim && SC.aim.target)) cam.tx = p.x + p.facing * 40; else cam.tx = cam.x; cam.ty = w.fy2y(p.fy) - 60; cam.x = lerp(cam.x, cam.tx, Math.min(1, dt * 4)); cam.y = lerp(cam.y, cam.ty, Math.min(1, dt * 4)); clampCam(); }
+  else { if ((p.path && p.path.length) || Math.abs(cam.x - p.x) > 130 || (SC.aim && SC.aim.target)) cam.tx = p.x + p.facing * 40; else cam.tx = cam.x; cam.ty = w.fy2y(p.fy) - (H < 430 ? 50 : 60); if (H < 430 && !UI.pinched && cam.z < H / 318 - .01 && !(TR.active && TR.site)) cam.z = cam.tz = lerp(cam.z, clamp(H / 318, cam.minZ, cam.maxZ), Math.min(1, dt * 1.5)); cam.x = lerp(cam.x, cam.tx, Math.min(1, dt * 4)); cam.y = lerp(cam.y, cam.ty, Math.min(1, dt * 4)); clampCam(); }
 }
 function endScavenge(timeout, died) {
   if (SC.done) return; siteSave(); SC.done = true; const p = SC.player;
