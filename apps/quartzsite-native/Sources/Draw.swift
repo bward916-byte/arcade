@@ -118,6 +118,13 @@ final class Renderer {
         let seed = Double(ar.rawValue) * 3.1
         let sk = skyAt(t)
         c.vfill(0, 0, W, GY + 1, [(0, sk.0), (1, sk.1)])
+        // a band of colour along the horizon at sunrise and sunset; by day a pale one where the dust hangs
+        let hzK = max(clampD(1 - abs(t - 0.02) / 0.1, 0, 1), clampD(1 - abs(t - 0.64) / 0.1, 0, 1))
+        if hzK > 0 {
+            c.vfill(0, GY - 70, W, 71, [(0, Col(0xffa860, 0)), (0.7, Col(0xff9a50, 0.26 * hzK)), (1, Col(0xffd08a, 0.4 * hzK))])
+        } else if dark < 0.2 {
+            c.vfill(0, GY - 30, W, 31, [(0, Col(0xfff4dc, 0)), (1, Col(0xfff4dc, 0.22))])
+        }
 
         // stars
         if dark > 0.3 {
@@ -298,6 +305,14 @@ final class Renderer {
         let dirt = paved ? Col(0xd2b488) : (ar == .trail ? Col(0xd4b282) : Col(0xdcbc8c))
         c.vfill(0, GY, W, H - GY, [(0, dirt), (1, Col(0xb48a5a))])
         c.R(0, GY, W, 1, Col(0xf0d8ac, 0.7))
+        // cloud shadows sliding slowly over the flats on a fair day
+        if dark < 0.25 && wx < 2 {
+            for q in 0..<3 {
+                let cd = Double(q)
+                let csx = (hashN(cd + 7900) * (W + 300) + NOW * (3 + cd)).truncatingRemainder(dividingBy: W + 300) - 150
+                c.ell(csx, GY + 6 + cd * 9, 70 + cd * 20, 5 + cd * 2, Col(0x3a2c40, 0.07))
+            }
+        }
         washes()
         clutter()
         if !g.inPast && !g.iceAge && !g.deep && !paved && g.day >= 48 && g.day <= 100 { wildflowers(ar) }
@@ -526,6 +541,7 @@ final class Renderer {
         if dark > 0.15 {
             for l in lights {
                 c.glow(l.0, l.1, l.2, Col(0xffb050, 0.5 * dark), Col(0xffb050, 0))
+                c.glow(l.0, l.1, l.2 * 0.42, Col(0xffe0a0, 0.26 * dark), Col(0xffe0a0, 0))
             }
         }
 
@@ -543,6 +559,11 @@ final class Renderer {
         // back to screen units; move the labels and tap targets drawn in the world to where they landed
         c.restore()
         W = fullW; H = fullH
+        // the frame falls off a little toward its edges, like a lens
+        c.linear(0, 0, 44, H, 0, 0, 44, 0, [(0, Col(0x000000, 0.14)), (1, Col(0x000000, 0))])
+        c.linear(W - 44, 0, 44, H, W - 44, 0, W, 0, [(0, Col(0x000000, 0)), (1, Col(0x000000, 0.14))])
+        c.vfill(0, 0, W, 22, [(0, Col(0x000000, 0.12)), (1, Col(0x000000, 0))])
+        c.vfill(0, H - 20, W, 20, [(0, Col(0x000000, 0)), (1, Col(0x000000, 0.16))])
         for i in text0..<g.texts.count {
             g.texts[i].x *= ZOOM
             g.texts[i].y = gys + (g.texts[i].y - GY) * ZOOM
