@@ -90,7 +90,7 @@ extension GameScene {
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
     let w = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0; var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }
-    q.hp -= dmg; q.stun = 0.7; q.chase = true; q.x += (q.x > sc.px ? 14 : -14)
+    q.hp -= dmg; q.stun = 0.7; Sound.shared.thud(); q.chase = true; q.x += (q.x > sc.px ? 14 : -14)
     if q.hp <= 0 { q.alive = false; sc.kills += 1; say(w >= 3 ? "One blow. They are down" : "They are down"); sc.lines.append(ReportLine(text: "Someone came at " + g.s.survivors[sc.who].name + " and did not get up", tone: 2)) } else { say("Hit") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
@@ -98,7 +98,7 @@ extension GameScene {
     sc.time -= d; sc.hitCool -= d
     if sc.climb > 0 { sc.climb -= d; if sc.climb <= 0 { sc.pfloor += sc.tfloor > sc.pfloor ? 1 : -1 } }
     else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
-        say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
+        if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
     else { let sp: CGFloat = (sc.sneak ? 62 : 150) * d
       var gx = sc.tx; if sc.pfloor != sc.tfloor { gx = sc.ladders[sc.tfloor > sc.pfloor ? sc.pfloor : sc.pfloor - 1] }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px)) }
@@ -109,11 +109,11 @@ extension GameScene {
       let same = q.floor == sc.pfloor && sc.climb <= 0, dx = sc.px - q.x, dist = abs(dx)
       if !q.hostile { if same && dist < 46 && !q.met { q.met = true; say(FOLK_LINES[Int(q.x0) % FOLK_LINES.count]); if Int(q.x) % 3 == 0 && sc.pack.count < sc.cap { let gift = ["canned", "water", "bandage"][Int(q.x1) % 3]; sc.pack.append(gift); sc.lines.append(ReportLine(text: "Someone sheltering at the " + sc.place.name + " shared what they had", tone: 1)) } }; continue }
       let facingMe = (dx > 0) == (q.dir > 0), range: CGFloat = sc.sneak ? 105 : 200
-      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 118 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(7 + sc.place.danger * 2), 0, 100); say("Hit · get clear or hit back"); hudT = 1 } } }
+      if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 118 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.0; sc.health = clamp(sc.health - Double(7 + sc.place.danger * 2), 0, 100); Sound.shared.thud(); say("Hit · get clear or hit back"); hudT = 1 } } }
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
       else { q.x += q.dir * 38 * d; if q.x < q.x0 { q.dir = 1 }; if q.x > q.x1 { q.dir = -1 }
         if same && !sc.hidden && dist < range && (facingMe || dist < 46) { q.alert += d * (sc.sneak ? 1.1 : 2.6) } else if same && !sc.hidden && moving && !sc.sneak && dist < 250 { q.alert += d * 0.5 } else { q.alert = max(0, q.alert - d * 0.4) }
-        if q.alert >= 1 { q.chase = true; q.cool = 0.5; if !sc.seen { sc.seen = true }; hudT = 1 } } }
+        if q.alert >= 1 { q.chase = true; q.cool = 0.5; Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
     layoutScav(clock)
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
     if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
@@ -123,5 +123,5 @@ extension GameScene {
     var got = sc.pack; if collapsed { back += got; got = []; sc.health = 8; sc.lines.append(ReportLine(text: nm + " was beaten down at the " + sc.place.name + " and crawled home with nothing", tone: 2)) }
     g.s.left[sc.place.id] = back
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines)
-    scav = nil; msgT = 0; g.endDay(played); sel = g.alive.first ?? 0; go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn) }
+    scav = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
 }

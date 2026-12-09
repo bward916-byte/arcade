@@ -156,7 +156,8 @@ final class Game {
 
   // ----- the night, resolved: who went out, the cold, what this ending asks, who came to the door
   func line(_ t: String, _ tone: Int = 0) { s.report.append(ReportLine(text: t, tone: tone)) }
-  func endDay(_ played: Played? = nil) {
+  var pendingRaid: (Int, [Int])? = nil   // a raid waiting to be played: how many, and who is on guard
+  func endDay(_ played: Played? = nil, live: Bool = false) {
     s.report = []; let day = s.day
     var scav: Int? = nil; var guards: [Int] = []
     for i in alive { let j = s.survivors[i].job; if j == "scav" && scav == nil && s.survivors[i].dest != "" { scav = i } else if j == "guard" { guards.append(i) } }
@@ -202,7 +203,13 @@ final class Game {
     if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
     campNight(scav)
-    raid(guards)
+    let st = raidStrength()
+    if st > 0 && live && !guards.isEmpty { pendingRaid = (st, guards); return }
+    if st > 0 { raid(st, guards) }
+    finishNight()
+  }
+  func finishNight() {
+    let day = s.day
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
@@ -235,18 +242,21 @@ final class Game {
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
-  func raid(_ guards: [Int]) {
-    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return }
+  func raidStrength() -> Int {
+    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }
     let chance = min(0.8, 0.18 + day * 0.035) * (s.lastRaid == s.day - 1 ? 0.4 : 1)
-    if rnd() > chance { return }
+    if rnd() > chance { return 0 }
     s.lastRaid = s.day; let n = alive.count
-    let strength = Double(min(1 + Int(rnd() * 3), min(2 + s.day / 5, n + (n > 1 ? 2 : 1))))
+    return min(1 + Int(rnd() * 3), min(2 + s.day / 5, n + (n > 1 ? 2 : 1)))
+  }
+  func raidLoss(_ take: Int) -> Int { var took = 0; for _ in 0..<take { let ks = ["canned", "meal", "water", "wood", "meds", "bandage", "parts", "scrap", "fuel", "raw"].filter { has($0) }; if let k = ks.randomElement() { add(k, -1); took += 1 } }; return took }
+  func raid(_ st: Int, _ guards: [Int]) {
+    let strength = Double(st)
     var def = Double(s.boards.reduce(0, +)) * 0.45 + (s.built.contains("trap") ? 1 : 0)
     let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0
     for _ in guards { def += 1.3 + best * 0.2 }
     if def >= strength { line("They tried the house in the night and were driven off", 1); if let g = guards.randomElement(), rnd() < 0.3 { s.survivors[g].health = clamp(s.survivors[g].health - 10, 0, 100); line(s.survivors[g].name + " was hurt holding the door", 2) }; if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement(), rnd() < 0.5 { s.boards[b] -= 1 } }
-    else { let take = Int(((strength - def) * 3).rounded(.up)); var took = 0
-      for _ in 0..<take { let ks = ["canned", "meal", "water", "wood", "meds", "bandage", "parts", "scrap", "fuel", "raw"].filter { has($0) }; if let k = ks.randomElement() { add(k, -1); took += 1 } }
+    else { let took = raidLoss(Int(((strength - def) * 3).rounded(.up)))
       line("Raiders got into the house" + (took > 0 ? " · \(took) things taken" : " and found nothing"), 2)
       if let v = alive.randomElement() { s.survivors[v].health = clamp(s.survivors[v].health - (12 + rnd() * 18), 0, 100); line(s.survivors[v].name + " was hurt", 2) }
       for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale - 8, 0, 100) }

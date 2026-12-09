@@ -1,0 +1,68 @@
+import SpriteKit
+import UIKit
+
+// A raid, played: they come at the door and the window; whoever is on guard has to be in the right place.
+final class Raider { var x = 0.0; var side = -1.0; var hp = 2; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
+final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false }
+
+extension GameScene {
+  func afterNight() { guard let g = game else { return }
+    if g.pendingRaid != nil && !shotMode { startRaid(); return }
+    sel = g.alive.first ?? 0; Sound.shared.dawn(); go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn) }
+  func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
+    let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]
+    for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 2.6 + 1; r.raiders.append(q) }
+    for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
+    g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
+  }
+  func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
+    box(0, 0, W, H, fill: hex("04060c", 0.38), to: world)
+    for q in r.raiders { let n = person("2a1c1a", "a88868", ""); n.isHidden = true; figs.addChild(n); q.node = n }
+    drawRaidHud(); layoutRaid(0); _ = g }
+  func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
+    box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); let left = r.raiders.filter { $0.state < 3 }.count
+    text("RAID", L, H - 20, 18, RED, align: .left, font: FONTB); text("\(left) at the house · door boards \(g.s.boards[0]) · window boards \(g.s.boards[1])", L + 70, H - 20, 13, INK, align: .left, font: FONTR)
+    box(0, 0, W, 58, fill: UIColor(white: 0, alpha: 0.62)); var x = L
+    for gi in r.guards { let v = g.s.survivors[gi]; button(x, 8, 96, 42, v.name + " \(Int(v.health))", on: gi == r.sel, size: 13) { r.sel = gi; self.hudT = 1 }; x += 104 }
+    button(R - 250, 8, 120, 42, "TO THE DOOR", primary: true, size: 13) { g.s.survivors[r.sel].tx = 0.06; Sound.shared.tap() }
+    button(R - 122, 8, 122, 42, "TO THE WINDOW", primary: true, size: 13) { g.s.survivors[r.sel].tx = 0.94; Sound.shared.tap() }
+    if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
+  }
+  func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t)
+    for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
+      n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
+      let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw } }
+  func updateRaid(_ dt: Double) { guard let r = raidS, let g = game else { return }
+    if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
+    r.t += dt; let best = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0
+    for gi in r.guards where g.s.survivors[gi].alive { var v = g.s.survivors[gi]; if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(0.2 * dt, abs(v.tx - v.x)) }; g.s.survivors[gi] = v
+      if v.health <= 10 { continue }
+      var target: Raider? = nil; for q in r.raiders where (q.state == 1 || q.state == 2) && q.delay <= 0 && abs(q.x - v.x) < 0.08 { target = q; break }
+      guard let q = target else { continue }
+      let c = (r.gcool[gi] ?? 0) - dt; r.gcool[gi] = c; if c > 0 { continue }
+      r.gcool[gi] = 0.8; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud()
+      if q.hp <= 0 { q.state = 4; r.downed += 1; say(v.name + " put one down") } else if rnd() < 0.5 { q.state = 3; say("One of them runs") } ; hudT = 1 }
+    for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
+      switch q.state {
+      case 0: q.x += (door > q.x ? 1 : -1) * 0.13 * dt; if abs(q.x - door) < 0.01 { q.state = 1; Sound.shared.knock() }
+      case 1: if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock() } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.state = 2 }
+      case 2:
+        var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
+        if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.1; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 7, 0, 100); Sound.shared.thud(); hudT = 1 } } }
+        else { q.x += (0.5 > q.x ? 1 : -1) * 0.07 * dt; q.steal += dt; if q.steal >= 3 { r.took += 2; q.state = 3; say("They are taking things"); hudT = 1 } }
+      case 3: q.x += q.side * 0.2 * dt
+      default: break } }
+    if r.t > 45 { for q in r.raiders where q.state < 3 { q.state = 3 } }
+    layoutRaid(clock); hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawRaidHud() }
+    let active = r.raiders.contains { $0.state < 3 || ($0.state == 3 && abs($0.x - 0.5) < 0.7) }
+    if !active && !r.over { r.over = true; finishRaid() }
+  }
+  func finishRaid() { guard let r = raidS, let g = game else { return }
+    let took = g.raidLoss(r.took); g.s.kills += r.downed
+    if took > 0 { g.line("Raiders got into the house · \(took) things taken", 2); for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - 8, 0, 100) } } else { g.line("They came for the house in the night and were driven off", 1) }
+    if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0) }
+    for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
+    for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
+    raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn)
+  }
+}

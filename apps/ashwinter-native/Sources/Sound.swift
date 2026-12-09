@@ -1,0 +1,64 @@
+import AVFoundation
+import Foundation
+
+// Every sound is made in code: short voices mixed on the audio thread.
+final class Sound {
+  static let shared = Sound()
+  private struct Voice { var wave: Int; var f: Double; var f2: Double; var dur: Double; var vol: Double; var t = 0.0; var phase = 0.0 }
+  private let engine = AVAudioEngine()
+  private var node: AVAudioSourceNode?
+  private var voices: [Voice] = []
+  private let lock = NSLock()
+  private let rate = 44100.0
+  private var running = false
+  private var rng: UInt32 = 0x9E3779B9
+  var on = true
+  func start() {
+    if running { return }
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.ambient, options: [.mixWithOthers]); try? session.setActive(true)
+    guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+    let src = AVAudioSourceNode(format: fmt) { [weak self] _, _, frameCount, abl -> OSStatus in
+      let list = UnsafeMutableAudioBufferListPointer(abl)
+      guard let me = self, list.count > 0, let rl = list[0].mData else { return noErr }
+      let L = rl.assumingMemoryBound(to: Float.self); var R = L
+      if list.count > 1, let rr = list[1].mData { R = rr.assumingMemoryBound(to: Float.self) }
+      me.render(L, R, Int(frameCount)); return noErr
+    }
+    node = src; engine.attach(src); engine.connect(src, to: engine.mainMixerNode, format: fmt); engine.mainMixerNode.outputVolume = 0.9
+    do { try engine.start(); running = true } catch { running = false }
+  }
+  private func render(_ L: UnsafeMutablePointer<Float>, _ R: UnsafeMutablePointer<Float>, _ n: Int) {
+    lock.lock(); var vs = voices; let taken = vs.count; lock.unlock()
+    let dt = 1.0 / rate
+    for i in 0..<n {
+      var s = 0.0
+      for k in vs.indices {
+        if vs[k].t >= vs[k].dur { continue }
+        let u = vs[k].t / vs[k].dur, f = vs[k].f + (vs[k].f2 - vs[k].f) * u
+        vs[k].phase += f * dt; let p = vs[k].phase - floor(vs[k].phase)
+        var w = 0.0
+        switch vs[k].wave {
+        case 1: w = 4 * abs(p - 0.5) - 1
+        case 2: w = p < 0.5 ? 0.6 : -0.6
+        case 3: w = 2 * p - 1
+        case 4: rng = rng &* 1664525 &+ 1013904223; w = Double(rng >> 8) / 8388608.0 - 1.0
+        default: w = sin(p * 2 * Double.pi)
+        }
+        let env = min(1, vs[k].t / 0.008) * (1 - u) * (1 - u)
+        s += w * env * vs[k].vol; vs[k].t += dt
+      }
+      let o = Float(max(-1, min(1, s))); L[i] = o; R[i] = o
+    }
+    lock.lock(); let fresh = Array(voices.dropFirst(taken)); voices = vs.filter { $0.t < $0.dur } + fresh; lock.unlock()
+  }
+  private func add(_ wave: Int, _ f: Double, _ f2: Double, _ dur: Double, _ vol: Double) { if !on { return }; start(); lock.lock(); if voices.count < 24 { voices.append(Voice(wave: wave, f: f, f2: f2, dur: dur, vol: vol)) }; lock.unlock() }
+  func tap() { add(1, 520, 420, 0.05, 0.12) }
+  func found() { add(1, 520, 660, 0.12, 0.16); add(0, 780, 990, 0.2, 0.1) }
+  func thud() { add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }
+  func knock() { add(0, 110, 70, 0.14, 0.5); add(4, 200, 200, 0.05, 0.2) }
+  func seen() { add(3, 62, 46, 0.9, 0.22); add(0, 124, 92, 0.9, 0.2) }
+  func dawn() { add(0, 220, 220, 1.4, 0.1); add(0, 330, 330, 1.6, 0.08); add(0, 440, 440, 1.8, 0.06) }
+  func bad() { add(0, 180, 110, 0.5, 0.2) }
+  func step() { add(4, 100, 100, 0.03, 0.05) }
+}
