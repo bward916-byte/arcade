@@ -334,6 +334,28 @@ final class Renderer {
             c.R(0, GY + 6, W, 11, Col(0x5a5450))
             var lx = -((cam).truncatingRemainder(dividingBy: 30))
             while lx < W { c.R(lx, GY + 11.2, 12, 0.8, Col(0xf2c14e, 0.8)); lx += 30 }
+            // old asphalt: a concrete curb, white edge lines, patches, tar-sealed cracks, oil spots, a manhole here and there
+            c.R(0, GY + 5.2, W, 0.9, Col(0xb8b0a4)); c.R(0, GY + 17, W, 0.7, Col(0x3a3632, 0.5))
+            c.R(0, GY + 6.7, W, 0.4, Col(0xf4f0e8, 0.55)); c.R(0, GY + 16.1, W, 0.4, Col(0xf4f0e8, 0.55))
+            var pn = floor(cam / 55) - 1
+            while pn * 55 < cam + W + 55 {
+                let px1 = pn * 55 + hashN(pn + 7700) * 40 - cam
+                let pk = hashN(pn + 7710)
+                if pk < 0.3 {
+                    c.R(px1, GY + 7.4 + hashN(pn + 7720) * 5, 9 + hashN(pn + 7730) * 8, 3.4, Col(0x4a4541, 0.7))
+                } else if pk < 0.65 {
+                    var qx = px1, qy = GY + 7.5 + hashN(pn + 7720) * 7
+                    for q in 0..<5 {
+                        let ex = qx + 2.6, ey = qy + (hashN(pn * 5 + Double(q) + 7740) - 0.5) * 2.2
+                        c.seg(qx, qy, ex, ey, 0.35, Col(0x2a2624, 0.75)); qx = ex; qy = ey
+                    }
+                } else if pk < 0.8 {
+                    c.ell(px1, GY + 13.6, 3.2, 1, Col(0x2a2624, 0.35))
+                } else if pk > 0.95 {
+                    c.ell(px1, GY + 9, 2.6, 1, Col(0x3a3632)); c.ellStroke(px1, GY + 9, 2.6, 1, 0.3, Col(0x8a8580))
+                }
+                pn += 1
+            }
         } else if g.inPast {
             // no road yet: just a foot trail worn into the desert
             c.R(0, GY + 9, W, 2.4, Col(0xe6cba0, 0.45))
@@ -345,6 +367,16 @@ final class Renderer {
             c.R(0, GY + 7, W, 9, Col(0xe6cba0, 0.55))
             c.R(0, GY + 10, W, 0.8, Col(0xa98558, 0.5))
             c.R(0, GY + 13, W, 0.8, Col(0xa98558, 0.4))
+            // a graded dirt road: a low berm on each edge, tyre tread pressed into the ruts, washboard across it
+            c.R(0, GY + 6.6, W, 0.6, Col(0xf0dcb4, 0.5)); c.R(0, GY + 16, W, 0.6, Col(0x9a7a50, 0.35))
+            var tr = -(cam.truncatingRemainder(dividingBy: 3))
+            while tr < W {
+                c.R(tr, GY + 9.9, 1.3, 0.35, Col(0x7a5a38, 0.35)); c.R(tr + 1.5, GY + 10.4, 1.3, 0.35, Col(0x7a5a38, 0.3))
+                c.R(tr, GY + 12.9, 1.3, 0.35, Col(0x7a5a38, 0.3)); c.R(tr + 1.5, GY + 13.4, 1.3, 0.35, Col(0x7a5a38, 0.25))
+                tr += 3
+            }
+            var wb = -(cam.truncatingRemainder(dividingBy: 7))
+            while wb < W { c.R(wb, GY + 7.4, 0.5, 8.2, Col(0x8a6a44, 0.1)); wb += 7 }
         }
         if ar == .trail && g.phase == .play {
             var pts: [Double] = [0, GY + 3]
@@ -360,6 +392,25 @@ final class Renderer {
             while r0 * 90 < cam + W + 40 {
                 if hashN(r0 + 2100 + seed) < 0.55 { rock(r0 * 90 + hashN(r0 + 2110) * 60 - cam, GY + 2 + hashN(r0 + 2120) * 3, 1.6 + hashN(r0 + 2130) * 2.6) }
                 r0 += 1
+            }
+            if ar != .trail {
+                // bunches of dry winter grass, stirring a little in the air
+                var tn = floor(cam / 23) - 1
+                while tn * 23 < cam + W + 23 {
+                    if hashN(tn + 7800 + seed) < 0.6 {
+                        let tx0 = tn * 23 + hashN(tn + 7810) * 23 - cam
+                        let far = hashN(tn + 7820) < 0.4
+                        let ty0 = far ? GY + 2 + hashN(tn + 7830) * 3.6 : GY + 18 + hashN(tn + 7830) * max(1, H - GY - 21)
+                        let tk = far ? 0.8 : 1.25
+                        let tc = (hashN(tn + 7840) < 0.5 ? Col(0xc8b070) : Col(0xa89a5a)).shade(1 - dark * 0.45)
+                        c.ell(tx0, ty0 + 0.2, 1.8 * tk, 0.4, Col(0x000000, 0.12))
+                        for q in 0..<6 {
+                            let dq = Double(q) - 2.5
+                            c.seg(tx0 + dq * 0.4 * tk, ty0, tx0 + dq * 1.1 * tk + sin(NOW * 1.6 + tn) * 0.3, ty0 - (2.6 - abs(dq) * 0.5) * tk, 0.3, tc)
+                        }
+                    }
+                    tn += 1
+                }
             }
         }
         // the desert floor is strewn with rock everywhere: gravel, fist-sized stones, a few as big as a bowling ball,
