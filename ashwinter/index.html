@@ -5978,8 +5978,15 @@ function drawLanterns(world, hour) {
 }
 
 // ---------- night ----------
+// a title card: two black bars close in, a few words, and they open again. It never blocks a tap.
+function titleCard(title, sub, col) { if (HEADLESS || DEMO.on || PREVIEW || REVIEW.on) return; UI.card = { t: 0, title, sub: sub || '', col: col || '#efe8dc' }; }
+function drawCard(dt) { const C = UI.card; if (!C) return; C.t += dt; const D = 3, t = C.t; if (t > D || G.phase === 'title' || G.phase === 'lose' || G.phase === 'outro') { UI.card = null; return; }
+  const k = clamp(Math.min(t / .45, (D - t) / .6), 0, 1), e = k * k * (3 - 2 * k), bar = H * .2 * e; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar); ctx.fillStyle = `rgba(0,0,0,${(.74 * e).toFixed(3)})`; ctx.fillRect(0, bar, W, H - bar * 2);
+  const a = clamp(Math.min((t - .25) / .5, (D - .35 - t) / .5), 0, 1); if (a <= 0) return; const ts = Math.min(60, W / 11); ctx.save(); ctx.globalAlpha = a; try { ctx.letterSpacing = Math.round(ts * .14) + 'px'; } catch (_) {} txt(C.title, W / 2 + ts * .07, H * .46, ts, C.col, 'center', '700'); try { ctx.letterSpacing = '0px'; } catch (_) {}
+  const lw = 70 * clamp((t - .4) / .6, 0, 1); ctx.fillStyle = 'rgba(201,168,106,.8)'; ctx.fillRect(W / 2 - lw, H * .46 + ts * .6, lw * 2, 1.5); if (C.sub) txt(C.sub, W / 2, H * .46 + ts * .6 + 20, Math.min(17, W / 40), '#b9b3a8', 'center', '400'); ctx.restore(); }
 function beginNight() {
   UI.modal = null; const scavName = Object.keys(G.plan).find(n => G.plan[n] === 'scav');
+  { const gs = Object.keys(G.plan).filter(n => G.plan[n] === 'guard'), where = scavName && G.planLoc ? scavName + ' goes out to the ' + G.planLoc.name : 'Nobody goes out', watch = gs.length ? gs.join(' and ') + ' on guard' : 'nobody on guard'; titleCard('NIGHT ' + G.day, where + '  ·  ' + watch, '#c9d2e6'); }
   if (scavName) { const s = G.survivors.find(v => v.name === scavName); startTravel(s); }
   else { resolveNight(null); }
 }
@@ -6181,6 +6188,7 @@ function breach(b, sleepers, guards, line) {
 function afterDawn() {
   UI.modal = null;
   if (!G.survivors.some(s => s.alive)) { G.phase = 'lose'; return; }
+  { const n = G.survivors.filter(s => s.alive).length, wx = weatherNow(), T = Math.round(outdoorTemp(8)); titleCard('DAY ' + G.day, (wx ? wx.charAt(0).toUpperCase() + wx.slice(1) : 'Clear') + '  ·  ' + T + '° outside  ·  ' + n + (n === 1 ? ' of you left' : ' of you'), '#efe0c0'); }
   if (G.event) { G.phase = 'event'; UI.modal = { kind: 'event' }; G.visitor = G.event.who ? { name: 'visitor' + G.day, x: G.world.x0 - 46, fy: 1, f: 1, facing: 1, pose: 'idle', alive: true, hunger: 20, fatigue: 30, health: 60, morale: 20, cold: 1, scale: G.event.id === 'kids' ? .8 : 1 } : null; if (G.visitor) { const w = G.world; cam.z = cam.tz = clamp(H / 300, cam.minZ, 1.9); cam.x = cam.tx = w.x0 + 150; cam.y = cam.ty = w.fy2y(1) + 10; } return; }
   G.phase = 'day';
 }
@@ -6282,6 +6290,7 @@ function frame(now) {
     }
   }
   soundTick(dt);
+  drawCard(dt);
   drawDemoBar();
   handleTaps();
   // orientation hint
