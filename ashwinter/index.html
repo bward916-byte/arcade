@@ -2044,7 +2044,7 @@ const NEW_AREAS = [
   { id: 'freighter', name: 'MV Halden', w: 1900, plan: [4, 4, 2], floors: 3, roof: 'ship', rural: true, x: .10, y: 1.16, danger: 3, locked: 2, loot: ['canned', 'canned', 'canned', 'fuel', 'fuel', 'fuel', 'parts', 'parts', 'scrap', 'water', 'rifle'], roads: [['cannery'], ['lighthouse']],
     sig: ['container', 'container', 'container', 'container', 'shipengine', 'shipengine'], pal: ['#4a5258', '#52564e', '#465056', '#585448'], props: ['crates', 'garshelf', 'bedframe', 'bench', 'cabinet'], dress: ['container', 'shipengine', 'barrel', 'barrel', 'jerry', 'pipes', 'pipes', 'bunk', 'lockers', 'coats', 'fusebox', 'bucket', 'bulb'], deco: ['stencil', 'wires', 'stain', 'stain', 'map'], mat: 'block', hides: ['crate', 'behind', 'shadow'] }
 ];
-const BUILD = 'Dec 9 · 9:46 AM';
+const BUILD = 'Dec 9 · 10:06 AM';
 const REVIEW = { on: false, i: 0, extras: false, saving: 0, live: 0 }, STORE = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (_) { return null; } }, DROPPED = STORE('ashwinter_drop') || [];
 for (const a of NEW_AREAS) { if (DROPPED.includes(a.id)) a.off = true; LOCATIONS.splice(LOCATIONS.length - 1, 0, a); for (const [to, o] of a.roads) if (to === 'home' || LOCATIONS.some(l => l.id === to) || NEW_AREAS.some(l => l.id === to)) ROADS.push(o ? [a.id, to, o] : [a.id, to]); }
 for (let i = ROADS.length - 1; i >= 0; i--) if (![ROADS[i][0], ROADS[i][1]].every(id => id === 'home' || LOCATIONS.some(l => l.id === id))) ROADS.splice(i, 1);   // a road to a place that has been taken out goes with it
@@ -2649,7 +2649,7 @@ function drawMoon(sky) { const mx = W * .78, my = H * .18, mg = ctx.createRadial
   ctx.fillStyle = '#d9dde6'; circ(mx, my, 15); ctx.fill(); ctx.fillStyle = 'rgba(120,128,146,.45)'; for (const [dx, dy, r] of [[-4, -3, 3.2], [5, 2, 2.4], [-1, 6, 2], [6, -6, 1.6], [-8, 3, 1.4]]) { circ(mx + dx, my + dy, r); ctx.fill(); } ctx.save(); circ(mx, my, 15.5); ctx.clip(); ctx.fillStyle = 'rgba(14,16,26,.9)'; circ(mx - 11, my - 6, 15); ctx.fill(); ctx.restore(); }   // a waning moon with its seas showing
 function drawStars() { ctx.fillStyle = '#e6ebf5'; const r = mulberry(7); for (let i = 0; i < 130; i++) { const x = r() * W, y = r() * H * .6, sz = r() < .1 ? 1.9 : r() < .4 ? 1.3 : .9, tw = .55 + .45 * Math.sin(_T * (.6 + r() * 2.2) + i); ctx.globalAlpha = (.2 + r() * .6) * tw * (1 - y / (H * .7)); ctx.fillRect(x, y, sz, sz); } ctx.globalAlpha = 1; }
 // far off the city is still burning, and now and then something in it goes up
-function drawFarWar(gy, dt) { if (isStorm()) return;
+function drawFarWar(gy, dt) { if (camp() !== 'ash') return;
   const b = FX.boom || (FX.boom = { next: 6 + Math.random() * 14, list: [] }), vx = cam.x - W / cam.z, vw = 2 * W / cam.z;
   { const g = ctx.createLinearGradient(0, gy - 190, 0, gy + 14); g.addColorStop(0, 'rgba(255,110,40,0)'); g.addColorStop(1, `rgba(255,110,40,${(.1 + .025 * Math.sin(_T * .7)).toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(vx, gy - 190, vw, 204); }
   if ((b.next -= dt) <= 0) { b.next = 14 + Math.random() * 30; b.list.push({ o: (Math.random() - .5) * W / cam.z * 1.1, t: 0, s: .6 + Math.random() * .9, snd: false }); }
@@ -2661,7 +2661,7 @@ function drawFarWar(gy, dt) { if (isStorm()) return;
   if (EXTRAS.clouds) drawClouds(gy, vx, vw); if (EXTRAS.haze) drawHaze(gy, vx, vw); drawSkyWar(gy, dt, vx, vw, b); if (EXTRAS.sky) drawSkyExtras(gy, dt, vx, vw); if (EXTRAS.flares) drawFlare(gy, dt, vx, vw);
 }
 // the war overhead: a helicopter working its searchlight along the rooftops, a jet going over low and what it drops, tracer going up, and in a storm the lightning
-function drawSkyWar(gy, dt, vx, vw, boom) { if (isStorm()) return; const S = FX.sky || (FX.sky = { heli: null, heliIn: 10 + Math.random() * 20, jet: null, jetIn: 25 + Math.random() * 40, tr: null, trIn: 8 + Math.random() * 20, bolt: null, boltIn: 4 + Math.random() * 8 }), cx = vx + vw / 2, skyH = Math.max(220, gy - (cam.y - H / 2 / cam.z)), snd = fn => { try { fn(); } catch (_) {} };
+function drawSkyWar(gy, dt, vx, vw, boom) { if (camp() !== 'ash' && !isOut()) return; const S = FX.sky || (FX.sky = { heli: null, heliIn: 10 + Math.random() * 20, jet: null, jetIn: 25 + Math.random() * 40, tr: null, trIn: 8 + Math.random() * 20, bolt: null, boltIn: 4 + Math.random() * 8 }), cx = vx + vw / 2, skyH = Math.max(220, gy - (cam.y - H / 2 / cam.z)), snd = fn => { try { fn(); } catch (_) {} };
   // tracer
   if (!S.tr && (S.trIn -= dt) <= 0) S.tr = { o: (Math.random() - .5) * vw * .7, t: 0, dir: Math.random() < .5 ? -1 : 1, n: 7 + Math.floor(Math.random() * 6) };
   if (S.tr) { const q = S.tr; q.t += dt; ctx.save(); ctx.globalCompositeOperation = 'lighter'; let live = false; for (let i = 0; i < q.n; i++) { const tt = q.t - i * .11; if (tt < 0) { live = true; continue; } if (tt > 2.4) continue; live = true; const x = cx + q.o + q.dir * tt * 120, y = gy - 30 - tt * 210 + tt * tt * 26, a = clamp(1.2 - tt / 2.4, 0, 1); ctx.strokeStyle = `rgba(255,170,90,${(a * .85).toFixed(2)})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - q.dir * 7, y + 11); ctx.stroke(); if (!q['s' + i] && tt > 0) { q['s' + i] = 1; if (i % 2 === 0) snd(() => AUDIO.noise(.04, .025, 700)); } }
@@ -2800,7 +2800,7 @@ function drawScene(world, hour, actors, opts = {}) {
   const groundTop = gy + 14;
   ctx.fillStyle = mix('#3a3733', '#15161a', 1 - sky.light); ctx.fillRect(-3000, groundTop, 7000, 1200);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-3000, groundTop, 7000, 6);
-  { const sn = clamp((G.day - 1) * .07 + (weatherNow() === 'clear' ? 0 : .35), 0, .85); if (sn > 0) { ctx.fillStyle = `rgba(214,222,232,${sn.toFixed(2)})`; ctx.fillRect(-3000, groundTop - 2, 7000, 7); const r = mulberry(11); for (let i = 0; i < 40; i++) { const x = -1500 + r() * 4500, wd = 60 + r() * 160; ctx.beginPath(); ctx.ellipse(x, groundTop + 2, wd, 4 + r() * 5, 0, Math.PI, 0); ctx.fill(); } } }
+  { const sn = snowCover(); if (sn > 0) { ctx.fillStyle = `rgba(214,222,232,${sn.toFixed(2)})`; ctx.fillRect(-3000, groundTop - 2, 7000, 7); const r = mulberry(11); for (let i = 0; i < 40; i++) { const x = -1500 + r() * 4500, wd = 60 + r() * 160; ctx.beginPath(); ctx.ellipse(x, groundTop + 2, wd, 4 + r() * 5, 0, Math.PI, 0); ctx.fill(); } } }
   // road markings & debris
   ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let x = -2800; x < 4000; x += 160) ctx.fillRect(x, groundTop + 40, 70, 4);
   drawRoadDetail(gy, cam.x - W / cam.z, cam.x + W / cam.z);
@@ -2822,7 +2822,7 @@ function drawScene(world, hour, actors, opts = {}) {
   FX.shake = Math.max(0, (FX.shake || 0) - (opts.dt || 0) * 14);
 }
 // ----- the city burns: glows on the horizon, drums with fires in them, wrecks alight -----
-function drawFarFires(gy) { if (isStorm() && !(TR.journey && TR.journey.glow > 0) && G.day < 4) return;   // nothing is burning yet on the first nights of the storm, except what the aeroplane lit
+function drawFarFires(gy) { if ((isStorm() || isOut()) && !(TR.journey && TR.journey.glow > 0) && G.day < 4) return;   // nothing is burning yet on the first nights of the storm, except what the aeroplane lit
   const r = mulberry(99), t = _T;
   for (let i = 0; i < 7; i++) { const x = cam.x * .45 - 1900 + i * 620 + r() * 300, y = gy - 30 - r() * 130, sz = .8 + r() * .9, sp = 2 + r() * 3, fl = .78 + .22 * Math.sin(t * sp + i * 1.7) * Math.sin(t * 1.3 + i), rad = (60 + r() * 90);
     ctx.save(); ctx.fillStyle = 'rgba(26,22,22,.34)'; for (let k = 0; k < 6; k++) { const u = ((t * .11 + k / 6 + i * .37) % 1); ctx.globalAlpha = .5 * (1 - u); ctx.beginPath(); ctx.arc(x + Math.sin(u * 5 + i + k) * 14 * u + u * 40, y - 12 - u * 150, (8 + u * 30) * sz, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;                    // the smoke standing over it, leaning with the wind
@@ -5365,17 +5365,52 @@ function drawScavEnd() {
 // ===== CAMPAIGNS: five ways the world ends, easiest first. Each has its own town (a set of the places, laid out its own way), its own rules and its own opening =====
 const CAMPAIGNS = [
   { id: 'storm', name: 'SOLAR STORM', sub: 'The night every wire on Earth burned out', l1: 'No power. No phones. No pumps.', l2: 'You start alone, on foot.', open: true },
-  { id: 'heat', name: 'RUNAWAY HEAT', sub: 'The summer that did not end', l1: 'Live by night. Hide from the sun.', l2: 'Water is everything.' },
-  { id: 'outbreak', name: 'OUTBREAK', sub: 'It was in the house before anyone knew', l1: 'The sickness is among your own.', l2: 'The army has sealed the roads.' },
-  { id: 'impact', name: 'ASTEROID IMPACT', sub: 'Fire, then the shaking, then the dark', l1: 'The rules change as the sky does.', l2: '' },
+  { id: 'heat', name: 'RUNAWAY HEAT', sub: 'The summer that did not end', l1: 'Live by night. Hide from the sun.', l2: 'Water is everything.', open: true },
+  { id: 'outbreak', name: 'OUTBREAK', sub: 'It was in the house before anyone knew', l1: 'The sickness is among your own.', l2: 'The army has sealed the roads.', open: true },
+  { id: 'impact', name: 'ASTEROID IMPACT', sub: 'Fire, then the shaking, then the dark', l1: 'Fire, then the shaking, then the dark.', l2: 'The rules change as the sky does.', open: true },
   { id: 'ash', name: 'ASHWINTER', sub: 'After the bomb', l1: 'Cold, raiders, and the dead.', l2: 'The hardest winter there is.', open: true }
 ];
 const ROADS_ALL = ROADS.slice(), BASE_POS = {}; for (const l of LOCATIONS) BASE_POS[l.id] = [l.x, l.y];
 // Harrow Vale: seventeen places and the way out, nearest the house first
 const CAMP_TOWN = { storm: { town: 'Harrow Vale',   // twelve places: enough to learn the town, few enough to know every one
   places: { market: [.20, .34], diner: [.20, .70], garage: [.34, .50], flats: [.34, .86], library: [.48, .28], hardware: [.48, .64], greenhouse: [.52, .90], pharmacy: [.63, .44], exchange: [.76, .60], police: [.86, .34], hospital: [.90, .70], relay: [.96, .92] },
-  roads: [['home', 'market'], ['home', 'diner'], ['market', 'garage'], ['diner', 'garage'], ['diner', 'flats'], ['garage', 'library'], ['garage', 'hardware'], ['flats', 'hardware'], ['flats', 'greenhouse'], ['library', 'pharmacy', { why: 'Shutters down', need: 'crowbar' }], ['hardware', 'pharmacy'], ['greenhouse', 'exchange'], ['pharmacy', 'exchange'], ['exchange', 'police', { why: 'Roadblock', odd: true }], ['exchange', 'hospital'], ['police', 'hospital', { why: 'Collapsed', need: 'shovel' }], ['hospital', 'relay', { why: 'No bearing', flag: 'relay' }]] } };
-const camp = () => (G && G.flags && G.flags.camp) || 'ash', isStorm = () => camp() === 'storm';
+  roads: [['home', 'market'], ['home', 'diner'], ['market', 'garage'], ['diner', 'garage'], ['diner', 'flats'], ['garage', 'library'], ['garage', 'hardware'], ['flats', 'hardware'], ['flats', 'greenhouse'], ['library', 'pharmacy', { why: 'Shutters down', need: 'crowbar' }], ['hardware', 'pharmacy'], ['greenhouse', 'exchange'], ['pharmacy', 'exchange'], ['exchange', 'police', { why: 'Roadblock', odd: true }], ['exchange', 'hospital'], ['police', 'hospital', { why: 'Collapsed', need: 'shovel' }], ['hospital', 'relay', { why: 'No bearing', flag: 'relay' }]] },
+  heat: { town: 'Sable Flats',   // a dry town on a plain: water, shade and cold rooms are what it is searched for
+  places: { market: [.20, .32], garage: [.20, .72], station: [.34, .52], motel: [.36, .88], dairy: [.48, .26], greenhouse: [.50, .66], coldstore: [.62, .40], brewery: [.64, .84], vet: [.76, .60], waterworks: [.86, .30], substation: [.90, .72], relay: [.96, .92] },
+  roads: [['home', 'market'], ['home', 'garage'], ['market', 'station'], ['garage', 'station'], ['garage', 'motel'], ['station', 'dairy'], ['station', 'greenhouse'], ['motel', 'greenhouse'], ['motel', 'brewery'], ['dairy', 'coldstore', { why: 'Chained gate', need: 'crowbar' }], ['greenhouse', 'coldstore'], ['greenhouse', 'brewery'], ['coldstore', 'vet'], ['brewery', 'vet'], ['vet', 'waterworks', { why: 'Brush fire', odd: true }], ['vet', 'substation'], ['waterworks', 'substation', { why: 'Fenced off', need: 'cutters' }], ['substation', 'relay', { why: 'No bearing', flag: 'relay' }]] },
+  outbreak: { town: 'Marlow Cross',   // a market town under quarantine: medicine, and the army between you and most of it
+  places: { market: [.20, .30], bakery: [.20, .70], postoffice: [.34, .50], church: [.36, .88], school: [.48, .26], dentist: [.50, .66], hardware: [.62, .86], pharmacy: [.64, .42], police: [.76, .64], general: [.86, .30], military: [.90, .74], relay: [.96, .92] },
+  roads: [['home', 'market'], ['home', 'bakery'], ['market', 'postoffice'], ['bakery', 'postoffice'], ['bakery', 'church'], ['postoffice', 'school'], ['postoffice', 'dentist'], ['church', 'dentist'], ['church', 'hardware'], ['school', 'pharmacy', { why: 'Checkpoint', odd: true }], ['dentist', 'pharmacy'], ['dentist', 'hardware'], ['pharmacy', 'police'], ['hardware', 'police'], ['pharmacy', 'general', { why: 'Cordon', odd: true }], ['police', 'general', { why: 'Wire', need: 'cutters' }], ['police', 'military'], ['military', 'relay', { why: 'No bearing', flag: 'relay' }]] },
+  impact: { town: 'Port Halden',   // a harbour town under the strike: the sea front first, then inland to the shelter
+  places: { boathouse: [.20, .30], tavern: [.20, .70], cannery: [.34, .50], lighthouse: [.34, .88], museum: [.48, .28], scrapyard: [.50, .68], freighter: [.60, .90], depot: [.64, .44], firehouse: [.76, .62], construction: [.86, .30], bunker: [.90, .72], relay: [.96, .92] },
+  roads: [['home', 'boathouse'], ['home', 'tavern'], ['boathouse', 'cannery'], ['tavern', 'cannery'], ['tavern', 'lighthouse'], ['cannery', 'museum'], ['cannery', 'scrapyard'], ['lighthouse', 'scrapyard'], ['lighthouse', 'freighter'], ['museum', 'depot'], ['scrapyard', 'depot'], ['scrapyard', 'freighter'], ['depot', 'firehouse'], ['depot', 'construction', { why: 'Rubble', need: 'shovel' }], ['firehouse', 'construction'], ['firehouse', 'bunker', { why: 'Blast door', need: 'crowbar' }], ['construction', 'bunker'], ['bunker', 'relay', { why: 'No bearing', flag: 'relay' }]] } };
+const camp = () => (G && G.flags && G.flags.camp) || 'ash', isStorm = () => camp() === 'storm', isHeat = () => camp() === 'heat', isOut = () => camp() === 'outbreak', isImp = () => camp() === 'impact', impPhase = () => !isImp() ? 0 : G.day < 5 ? 1 : G.day < 10 ? 2 : 3, heatOf = T => clamp((T - 31) / 9, 0, 1.4);
+const CAMP_BRIEF = { heat: 'The heat does not break at night any more. Stay in through the day and keep the boards up for shade. Everyone drinks every night: find water before anything else.', outbreak: 'Teo has the fever. It passes between people under one roof, and medicine is the only thing that stops it. The army shuts some roads every other day.', impact: 'The strike was over the horizon. First the fires. Then the ground will move, and after that the dust will close the sky. Use these warm days.' };
+const CAMP_SHOTS = { heat: ['The summer did not end. Then the next one came early.', 'The reservoirs went first. After that, the grid.', 'By day the streets belong to the sun.', 'Whoever is left comes out after dark, looking for water.'],
+  outbreak: ['It was a cough on a train. Then a ward. Then a city.', 'They closed the roads on the ninth day.', 'By then it was already in the house.', 'Nobody is coming in. Nobody is let out.'],
+  impact: ['They saw it nine days out. There was nothing to send.', 'It came down past the horizon, a little after noon.', 'First the light. Then the wind, with the fire in it.', 'The ground has not started yet. It will.'] };
+const EPI = { heat: ['The rain came in the ninth week, at night, without thunder.', 'People stood out in it with every pan and bucket they owned.'], outbreak: ['The cordon came down in the spring. No one gave the order.', 'There was a list at the relay. They read every name on it aloud.'], impact: ['The sky stayed the colour of slate for two years.', 'The first green thing came up through the ash by the harbour wall.'] };
+function campNight(alive, scavS, line) { const F = G.flags;   /* what each ending asks of the house overnight */
+  if (isHeat()) { const need = Math.ceil(alive.length * .5 + (G.day > 8 ? .5 : 0)), have = Math.min(need, G.inv.water || 0); G.inv.water = (G.inv.water || 0) - have;
+    if (have < need) { for (const s of alive) { s.health = clamp(s.health - 10 * (need - have) / need, 0, 100); s.morale = clamp(s.morale - 8, 0, 100); } line('rain', have ? 'Not enough water to go round' : 'No water · everyone is drying out', RED); } else line('rain', 'Water drunk: ' + need, '#9cc7e6'); }
+  if (isOut()) { for (const s of alive) if (s.sick && (G.inv.meds || 0) > 0) { G.inv.meds--; s.sick = false; s.health = clamp(s.health + 15, 0, 100); line('hurt', s.name + ' took the medicine · the fever broke', '#9c9'); }
+    const ill = alive.filter(s => s.sick), well = alive.filter(s => !s.sick);
+    if (ill.length && well.length && Math.random() < .2) { const s = pick(well); s.sick = true; line('infected', s.name + ' has caught the fever', GREEN); }
+    else if (scavS && scavS.alive && !scavS.sick && G.day > 2 && Math.random() < .1) { scavS.sick = true; line('infected', scavS.name + ' came back with the fever', GREEN); } }
+  if (isImp()) { const p = impPhase(), d = G.day + 1;
+    if (d === 5 && !F.imp2) { F.imp2 = 1; FX.note = { head: 'THE GROUND', text: 'The fires are burning out. Now the ground has started to move. Boards will work loose in the night: look at them every morning.', where: '', t: 0 }; }
+    if (d === 10 && !F.imp3) { F.imp3 = 1; FX.note = { head: 'THE DARK', text: 'The dust has closed over the sky. It gets colder every day from here. Wood and a stove are what matter now.', where: '', t: 0 }; }
+    if (p === 1 && Math.random() < .5) { for (const s of alive) s.fatigue = clamp(s.fatigue - 6, 0, 100); line('fire', 'Smoke in the house all night · nobody slept well', '#f08a3a'); }
+    if (p === 2 && Math.random() < .5) { const bs = G.world.barricades.filter(b => b.level > 0); if (bs.length) { pick(bs).level--; line('board', 'An aftershock · boards shaken loose', RED); } else line('hurt', 'An aftershock in the night', RED); for (const s of alive) s.morale = clamp(s.morale - 3, 0, 100); } } }
+function campTint() { const c = camp(); if (c === 'ash' || c === 'storm' || !G.world) return; const lt = skyLightNow(); let col = 'rgba(120,170,110,.05)'; if (c === 'heat') col = `rgba(255,150,50,${(.04 + .09 * lt).toFixed(3)})`; else if (c === 'impact') { const p = impPhase(); col = p === 1 ? `rgba(255,70,20,${(.09 + .03 * Math.sin(_T * .7)).toFixed(3)})` : p === 2 ? 'rgba(150,110,70,.07)' : 'rgba(8,8,16,.16)'; } ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); }   /* the colour of the air: each ending has its own */
+function drawCampIntro(dt) { const I = INTRO; I.t += dt; const t = I.t, c = I.camp, L = CAMP_SHOTS[c], per = 4.2, n = L.length, i = Math.min(n - 1, Math.floor(t / per)), u = t - i * per, a = clamp(Math.min(u / .7, (per - u) / .7), 0, 1), C = CAMPAIGNS.find(q => q.id === c), hz = H * .84;
+  if (!I.snd) { I.snd = 1; try { AUDIO.tone(52, 3.2, 'sine', .08, 40); } catch (_) {} }
+  ctx.fillStyle = '#020204'; ctx.fillRect(0, 0, W, H); { const z = 1.04 + t * .01; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); campArt(c, 0, 0, W, H, _T); ctx.restore(); }
+  ctx.fillStyle = '#050506'; ctx.fillRect(0, hz, W, H - hz); for (let k = 0; k < 3; k++) { const dir = k % 2 ? 1 : -1, x = ((W * (.2 + .3 * k) + dir * t * (9 + k * 3)) % (W + 80) + W + 80) % (W + 80) - 40; silFigure(x, hz + 2, H * (.17 + .02 * k), t * (2.2 + k * .3) + k, '#050506', {}, t); }
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(0, 0, W, H);
+  if (t < n * per) { const sz = Math.min(26, W / 28); ctx.font = `600 ${sz}px Oswald, Impact, sans-serif`; const ls = capLines(L[i], W * .8); ctx.globalAlpha = a; ls.forEach((ln, k) => txt(ln, W / 2, H * .42 + (k - (ls.length - 1) / 2) * sz * 1.35, sz, '#efe8dc', 'center', '600')); ctx.globalAlpha = 1; }
+  else { const b = clamp((t - n * per) / .9, 0, 1); ctx.globalAlpha = b; txt(C.name, W / 2, H * .4, Math.min(56, W / 10), INK, 'center', '700'); txt('campaign ' + ['one', 'two', 'three', 'four', 'five'][CAMPAIGNS.indexOf(C)] + '  ·  ' + C.sub.toLowerCase(), W / 2, H * .4 + Math.min(52, W / 12), Math.min(18, W / 42), DIM, 'center', '400'); ctx.globalAlpha = 1; if (t > n * per + 3.6) { newGame(c); return; } }
+  { const bar = H * .07; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar); } txt('tap to skip', W - 16, H - 14, 12, 'rgba(255,255,255,.4)', 'right', '400'); UI.btn(0, 0, W, H, () => newGame(c)); }
 function applyCamp() { const T = CAMP_TOWN[camp()]; ROADS.length = 0; for (const l of LOCATIONS) { const b = BASE_POS[l.id]; l.x = b[0]; l.y = b[1]; l.out = false; }
   if (!T) { ROADS.push(...ROADS_ALL); return; } for (const l of LOCATIONS) { const p = T.places[l.id]; if (p) { l.x = p[0]; l.y = p[1]; } else l.out = true; } ROADS.push(...T.roads); }
 function runRecord(won) { const d = STORE('ashwinter_records') || {}, c = camp(), r = d[c] || { best: 0, won: 0, runs: 0 }, days = Math.max(0, G.day - 1); if (G.flags.recorded === (won ? 'w' : 'l')) return; G.flags.recorded = won ? 'w' : 'l'; r.runs++; r.best = Math.max(r.best, days); if (won) r.won = r.won ? Math.min(r.won, days) : days; d[c] = r; STORE('ashwinter_records', d); }   // the best you have done in each campaign, kept on this device
@@ -5599,7 +5634,7 @@ function journeyHome() { const p = TR.player; TR.journey = null; TR.active = fal
 const INTRO = { t: 0 };
 function startIntro(c) { for (const k in INTRO) delete INTRO[k]; G.phase = 'intro'; INTRO.t = 0; INTRO.snd = 0; INTRO.camp = c || 'ash'; }
 function drawIntro(dt) {
-  if (INTRO.camp === 'storm') return drawStormIntro(dt);
+  if (INTRO.camp === 'storm') return drawStormIntro(dt); if (CAMP_SHOTS[INTRO.camp]) return drawCampIntro(dt);
   const I = INTRO; I.t += dt; const t = I.t, tb = t - 3.2, hz = H * .74, bx = W * .66, heat = tb > 0 ? Math.exp(-tb / 2.6) : 0, k = clamp(tb / 7, 0, 1), sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   const fade = (x, a, b) => clamp(Math.min((x - a) / .6, (b - x) / .6), 0, 1), hx = h => '#' + h.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''), lp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
   ctx.save(); if (tb > 1.5 && tb < 3.6) { const sh = 9 * (1 - (tb - 1.5) / 2.1); ctx.translate(rnd(-sh, sh), rnd(-sh, sh)); }
@@ -5735,7 +5770,7 @@ function drawOutro(dt) { const O = OUTRO; O.t += dt; const t = O.t, sm = v => { 
     const lit = sm((t - 31.2) / 4); for (let i = 0; i < 5; i++) { const on = lit * 5 > i ? Math.min(1, lit * 5 - i) : 0; if (!on) continue; const wx = bx + bw * (.1 + i * .18), wg = ctx.createRadialGradient(wx + bw * .04, by + bh * .5, 1, wx + bw * .04, by + bh * .5, bw * .2); wg.addColorStop(0, `rgba(255,200,120,${(.4 * on).toFixed(3)})`); wg.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = wg; ctx.fillRect(wx - bw * .2, by - bh, bw * .5, bh * 3); ctx.fillStyle = `rgba(255,214,150,${on.toFixed(3)})`; ctx.fillRect(wx, by + bh * .3, bw * .08, bh * .38); }
     const mh = H * .4; ctx.strokeStyle = '#0d1014'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(W / 2 - mh * .08, by); ctx.lineTo(W / 2, by - mh); ctx.lineTo(W / 2 + mh * .08, by); ctx.stroke(); const bl = Math.pow(Math.max(0, Math.sin(t * 1.9)), 6); ctx.fillStyle = `rgba(255,70,50,${bl.toFixed(3)})`; ctx.beginPath(); ctx.arc(W / 2, by - mh, 4, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1; const names = G.survivors.filter(q => q.alive).map(q => q.name).join(', '); say(names + (O.n > 1 ? ' are inside.' : ' is inside.'), fade(t, 32.4, 36.4), H * .9); say('Day ' + (G.day - 1) + '. The lights stay on.', fade(t, 36.6, 40), H * .9, GOLD); }
-  else if (t < 47) { const a = fade(t, 40, 47, 1), epi = isStorm() ? ['Six weeks later the first substation came back.', 'One street of lamps. People stood under them and said nothing.'] : ['The snow stayed grey until spring, and spring came late.', 'By then there were forty at the relay, and a list of names on the wall.']; ctx.fillStyle = '#030406'; ctx.fillRect(0, 0, W, H); say(epi[0], a * fade(t, 40.3, 43.6), H * .44); say(epi[1], a * fade(t, 43.2, 46.8), H * .56, '#c9c3b8'); }
+  else if (t < 47) { const a = fade(t, 40, 47, 1), epi = EPI[camp()] ? EPI[camp()] : isStorm() ? ['Six weeks later the first substation came back.', 'One street of lamps. People stood under them and said nothing.'] : ['The snow stayed grey until spring, and spring came late.', 'By then there were forty at the relay, and a list of names on the wall.']; ctx.fillStyle = '#030406'; ctx.fillRect(0, 0, W, H); say(epi[0], a * fade(t, 40.3, 43.6), H * .44); say(epi[1], a * fade(t, 43.2, 46.8), H * .56, '#c9c3b8'); }
   else { G.phase = 'win'; }
   if (t > 1.5 && t < 47) { ctx.globalAlpha = .35; txt('tap to skip ahead', W - 14, H - 12, 11, '#9a968c', 'right', '400'); ctx.globalAlpha = 1; } }
 const LOSE = { t: 0, key: null };
@@ -5774,22 +5809,22 @@ const SHELTERS = [{ name: 'Row house', ins: 0, bar: 0 }, { name: 'Fire station',
 // a better shelter is not handed out by the calendar: someone has to come across it on an outing
 const SHELTER_AT = { hardware: 1, school: 2, police: 3, hospital: 4 };
 const SIGNAL_MAX = 5;   // days at the radio before the voice gives a place
-const snowCover = () => isStorm() ? 0 : clamp((G.day - 1) * .07 + (weatherNow() === 'clear' ? 0 : .35), 0, .85);
+const snowCover = () => camp() !== 'ash' && impPhase() !== 3 ? 0 : clamp((G.day - (isImp() ? 10 : 1)) * .07 + (weatherNow() === 'clear' ? 0 : .35), 0, .85);
 const homeTier = () => (G.flags && G.flags.home) || 0;
 // ----- weather and cold: it gets colder every day; the stove (wood or fuel) is the only heat -----
-function rollWeather(day) { const r = mulberry(day * 97 + 13)(); if (isStorm()) return day < 2 ? 'clear' : EXTRAS.rain && r < .2 ? 'rain' : EXTRAS.fog && r < .32 ? 'fog' : 'clear'; return day < 2 ? 'clear' : EXTRAS.rain && r > .14 && r <= .26 ? 'rain' : EXTRAS.fog && r > .26 && r < .4 ? 'fog' : r < .4 ? 'clear' : r < .8 ? 'snow' : 'storm'; }
+function rollWeather(day) { const r = mulberry(day * 97 + 13)(); if (isHeat()) return r < .12 ? 'fog' : 'clear'; if (isImp()) { const p = day < 5 ? 1 : day < 10 ? 2 : 3; return p === 1 ? (r < .5 ? 'fog' : 'clear') : p === 2 ? (r < .4 ? 'rain' : r < .6 ? 'fog' : 'clear') : r < .45 ? 'snow' : r < .75 ? 'storm' : 'clear'; } if (isStorm() || isOut()) return day < 2 ? 'clear' : EXTRAS.rain && r < .2 ? 'rain' : EXTRAS.fog && r < .32 ? 'fog' : 'clear'; return day < 2 ? 'clear' : EXTRAS.rain && r > .14 && r <= .26 ? 'rain' : EXTRAS.fog && r > .26 && r < .4 ? 'fog' : r < .4 ? 'clear' : r < .8 ? 'snow' : 'storm'; }
 function weatherNow() { return (G.flags && G.flags.weather) || 'clear'; }
-function outdoorTemp(hour) { const wx = weatherNow(), h = hour < 5 ? hour + 24 : hour; if (isStorm()) return 13 - G.day * .3 - (wx === 'rain' ? 2 : 0) + 5 * Math.cos((h - 15) / 24 * TAU); return 2 - G.day * .6 - (wx === 'storm' ? 6 : wx === 'snow' ? 2 : 0) + 5 * Math.cos((h - 15) / 24 * TAU); }
+function outdoorTemp(hour) { const wx = weatherNow(), h = hour < 5 ? hour + 24 : hour, dc = 5 * Math.cos((h - 15) / 24 * TAU); if (isHeat()) return 36 + Math.min(8, G.day * .35) + 1.4 * dc; if (isOut()) return 9 - G.day * .2 - (wx === 'rain' ? 2 : 0) + dc; if (isImp()) { const p = impPhase(); return (p === 1 ? 27 : p === 2 ? 15 - (G.day - 5) * 1.4 : 4 - (G.day - 10) * 1.1 - (wx === 'storm' ? 6 : wx === 'snow' ? 2 : 0)) + dc; } if (isStorm()) return 13 - G.day * .3 - (wx === 'rain' ? 2 : 0) + 5 * Math.cos((h - 15) / 24 * TAU); return 2 - G.day * .6 - (wx === 'storm' ? 6 : wx === 'snow' ? 2 : 0) + 5 * Math.cos((h - 15) / 24 * TAU); }
 function fireLeft() { return (G.flags && G.flags.fire) || 0; }
-function indoorTemp(hour, noFire) { const w = G.world; let ins = 0; for (const b of w.barricades) ins += b.level; ins /= w.barricades.length * 3; return outdoorTemp(hour) + 5 + 4 * ins + SHELTERS[homeTier()].ins + (!noFire && fireLeft() > 0 ? 16 : 0); }
+function indoorTemp(hour, noFire) { const w = G.world; let ins = 0; for (const b of w.barricades) ins += b.level; ins /= w.barricades.length * 3; if (isHeat()) return outdoorTemp(hour) - 3 - 4 * ins - SHELTERS[homeTier()].ins * .5; return outdoorTemp(hour) + 5 + 4 * ins + SHELTERS[homeTier()].ins + (!noFire && fireLeft() > 0 ? 16 : 0); }
 function coldOf(s, T) { return clamp((6 - T) / 10, 0, 1.4) * (s.quirk === 'frail' ? 1.6 : 1) * (1 - gearStat(s, 'warm')); }   // 0 = comfortable … 1+ = freezing
 const QUIRK_DESC = { lightsleeper: 'light sleeper · wakes for raids', bigeater: 'big eater · hungry sooner', frail: 'feels the cold badly', cook: 'good cook · extra meal', loud: 'heavy-footed · noisy outside' };
 const SAVE_KEY = 'ashwinter2';
 let G = { nightT: 0, phase: 'title', day: 1, hour: 6, inv: {}, survivors: [], world: null, built: {}, flags: {}, collectorWater: 0, sel: 0, plan: {}, planLoc: null, report: [], event: null, msg: '', msgT: 0 };
 
 function newGame(c) { c = c || 'ash'; const storm = c === 'storm'; UI.campPick = false; TR.journey = null;
-  G = { phase: 'day', day: 1, hour: 6, inv: storm ? { wood: 1 } : { wood: 2, water: 2, canned: 1 }, survivors: SURVIVOR_TEMPLATES.slice(0, storm ? 1 : 3).map((t, i) => makeSurvivor(t, i)), world: makeShelter(), built: {}, flags: { weather: 'clear', fire: 0, stairsOut: !DEMO.on, camp: c }, collectorWater: 0, sel: 0, plan: {}, planLoc: null, report: [], event: null, msg: '', msgT: 0 };
-  applyCamp(); UI.modal = null; UI.ff = false; initFx(); if (storm && !HEADLESS) { startJourney(); return; } homeCam(); homeMsg('Tap a face, then an icon', 'search'); save();
+  G = { phase: 'day', day: 1, hour: 6, inv: ({ storm: { wood: 1 }, heat: { water: 4, canned: 2 }, outbreak: { wood: 2, water: 2, canned: 2, bandage: 1 }, impact: { wood: 1, water: 2, canned: 2 } })[c] || { wood: 2, water: 2, canned: 1 }, survivors: SURVIVOR_TEMPLATES.slice(0, ({ storm: 1, heat: 2, impact: 2 })[c] || 3).map((t, i) => makeSurvivor(t, i)), world: makeShelter(), built: {}, flags: { weather: 'clear', fire: 0, stairsOut: !DEMO.on, camp: c }, collectorWater: 0, sel: 0, plan: {}, planLoc: null, report: [], event: null, msg: '', msgT: 0 };
+  applyCamp(); UI.modal = null; UI.ff = false; initFx(); if (storm && !HEADLESS) { startJourney(); return; } if (c === 'outbreak') { const s = G.survivors[2]; s.sick = true; G.flags.sickName = s.name; } homeCam(); homeMsg('Tap a face, then an icon', 'search'); if (CAMP_BRIEF[c]) FX.note = { head: CAMP_TOWN[c].town.toUpperCase(), text: CAMP_BRIEF[c], where: '', t: 0 }; save();
 }
 function homeCam() { const w = G.world; fitCam({ x0: w.x0 - 120, x1: w.x1 + 120, y0: w.fy2y(2) - FLOOR_H - 170, y1: w.groundY + 240 }); cam.y = cam.ty = cam.y + 50 / cam.z; clampCam();
   if (H < 430 && G.survivors && !HEADLESS) { const s = G.survivors[G.sel] && G.survivors[G.sel].alive ? G.survivors[G.sel] : G.survivors.find(q => q.alive); if (s) { cam.z = cam.tz = clamp(H / 420, cam.minZ, cam.maxZ); cam.x = cam.tx = s.x; cam.y = cam.ty = w.fy2y(s.fy == null ? s.f : s.fy) - 70; clampCam(); } } }   /* on a phone the view opens on whoever is selected, about twice the size; pinch out or tap a face to look elsewhere */
@@ -5957,6 +5992,7 @@ function updateHome(dt) {
     // needs drift
     s.hunger = clamp(s.hunger - gdt * (s.quirk === 'bigeater' ? 39 : 30) / DAY_LEN, 0, 100);
     s.cold = coldOf(s, Tin); if (s.cold > 0) { s.morale = clamp(s.morale - gdt * 12 / DAY_LEN * s.cold, 0, 100); s.fatigue = clamp(s.fatigue - gdt * 8 / DAY_LEN * s.cold, 0, 100); if (Tin < 0) s.health = clamp(s.health - gdt * 5 / DAY_LEN * s.cold, 0, 100); }
+    if (isHeat()) { const ht = heatOf(Tin) * (s.quirk === 'frail' ? 1.5 : 1); s.heat = ht; if (ht > 0) { s.fatigue = clamp(s.fatigue - gdt * 14 / DAY_LEN * ht, 0, 100); s.morale = clamp(s.morale - gdt * 8 / DAY_LEN * ht, 0, 100); if (Tin > 44) s.health = clamp(s.health - gdt * 5 / DAY_LEN * ht, 0, 100); } }
     if (s.hunger <= 0) s.health = clamp(s.health - gdt * 8 / DAY_LEN, 0, 100);
     if (s.infected) s.health = clamp(s.health - gdt * 6 / DAY_LEN, 0, 100);
     if (s.hunger < 30 || s.health < 40) s.morale = clamp(s.morale - gdt * 10 / DAY_LEN, 0, 100);
@@ -6070,6 +6106,7 @@ function resolveNight(scav) {
   { const lit = Math.min(10, fireLeft()), unlit = 10 - lit, Tn = indoorTemp(2, true); G.flags.fire = Math.max(0, fireLeft() - 10);
     if (unlit > 0 && Tn < 6) { for (const s of alive) { if (scavS === s) continue; const c = coldOf(s, Tn); s.health = clamp(s.health - Math.min(14, 9 * c) * unlit / 10, 0, 100); s.morale = clamp(s.morale - 6 * c * unlit / 10, 0, 100); } line('cold', (lit > 0 ? 'The fire died in the night · ' : 'No fire · ') + Math.round(Tn) + '° indoors', '#9cc7e6'); }
     else if (lit >= 10 && Tn < 6) { for (const s of alive) s.morale = clamp(s.morale + 2, 0, 100); line('fire', 'The stove burned all night', '#f08a3a'); } }
+  campNight(alive, scavS, line);
   // attack
   const stormFirst = isStorm() && G.day >= 5 && !G.flags.firstRaid; const chance = isStorm() && G.day < 5 ? 0 : stormFirst ? 1 : G.flags.grudge || G.flags.warned ? 1 : Math.min(.8, .18 + G.day * .035 + (G.flags.horde ? .3 : 0)) * (G.flags.lastRaid === G.day - 1 ? .4 : 1) + (G.day - (G.flags.lastRaid || 0) >= 4 && G.day >= 6 ? .25 : 0); G.flags.horde = false;   /* raids come every few nights: rarely two in a row, rarely a long quiet */
   let raid = null;
@@ -6102,7 +6139,7 @@ function resolveNight(scav) {
   needsDawn(line); G.flags.weather = rollWeather(G.day); if (G.flags.weather !== 'clear') line('cold', G.flags.weather === 'storm' ? 'A snowstorm is blowing in' : G.flags.weather === 'fog' ? 'Fog has come down · harder to be seen, harder to see' : G.flags.weather === 'rain' ? 'Rain · it covers the noise you make' : 'Snow today', '#9cc7e6');
   placeForDawn();
   // event
-  G.event = null; const pool = EVENTS.filter(e => e.req(G) && !(isStorm() && e.id === 'stranger')); if (pool.length && Math.random() < .6) G.event = pick(pool);
+  G.event = null; const pool = EVENTS.filter(e => e.req(G) && !(isStorm() && e.id === 'stranger') && !(isHeat() && e.id === 'rain')); if (pool.length && Math.random() < .6) G.event = pick(pool);
   if (isStorm() && (G.day === 3 || G.day === 6 || G.day === 9) && G.survivors.filter(v => v.alive).length < 4 && G.survivors.length < SURVIVOR_TEMPLATES.length) G.event = Object.assign({}, EVENTS.find(e => e.id === 'stranger'), { text: G.day === 3 ? 'Someone at the door. She walked in off the ring road the same night you did.' : G.day === 6 ? 'A man with a medical bag asks if there is room. He has not slept in two days.' : 'A woman on the step, soaked through. She can cook, she says, if there is anything to cook.' });   // you do not stay alone
   if (G.event && G.event.make) G.event = Object.assign({}, G.event, { choices: G.event.make(G) });
   { let bt = 0; for (let t = SHELTERS.length - 1; t > homeTier(); t--) if (G.flags['sh' + t]) { bt = t; break; } const nt = SHELTERS[bt]; if (bt && (G.flags.moveAsk || 0) <= G.day) G.event = { id: 'move', tier: bt, icon: 'home', text: 'The ' + nt.name + ' you found stands empty and sturdier. Move there?', choices: [{ icon: 'check', label: 'Move in', fx: 'move' }, { icon: 'close', label: 'Not yet', fx: 'moveLater' }] }; }
@@ -6313,7 +6350,7 @@ function frame(now) {
       if (G.phase === 'raid') { const R = G.raid, w = G.world; actors = G.survivors.concat(R.zs).concat(R.side < 0 ? [] : G.homeDrifters.list); lights = lights.filter(l => l.c !== '255,185,110'); for (const g of R.info.guards) if (g.alive) lights.push({ x: g.x + R.side * 30, y: w.fy2y(1) - 60, r: 230, a: .7, c: '255,200,130' }); lights.push({ x: R.edge + R.side * 150, y: w.fy2y(1) - 60, r: 460, a: .5, c: '150,170,220' }); lights.push({ x: (R.inner + R.edge) / 2, y: w.fy2y(1) - 70, r: 420, a: .3, c: '150,170,220' }); if (R.flash > 0) lights.push({ x: R.inner + R.side * 40, y: w.fy2y(1) - 60, r: 360, a: .95, c: '255,220,150' }); if (R.shake > 0) { cam.x = cam.tx + rnd(-2, 2) * R.shake; } }
       else if (G.phase === 'event' && G.visitor) { actors = G.survivors.concat([G.visitor]).concat(G.homeDrifters.list); lights.push({ x: G.visitor.x, y: G.world.fy2y(1) - 60, r: 170, a: .55, c: '200,210,230' }); lights.push({ x: G.visitor.x, y: G.world.fy2y(1) + 14, r: 110, a: .5, c: '200,210,230' }); }   /* and the ground they stand on, so nobody seems to hang in the dark */
       if (UI.focus) { const F = UI.focus, q = F.who; F.t += dt; if (G.phase !== 'day' || IN.dragging || F.t > 1.6) UI.focus = null; else { const k = 1 - Math.pow(.002, dt); cam.z = cam.tz = lerp(cam.z, F.z, k); cam.x = cam.tx = lerp(cam.x, q.x, k); cam.y = cam.ty = lerp(cam.y, G.world.fy2y(q.fy == null ? q.f : q.fy) - 70, k); clampCam(); } }   // a tapped face: the view glides over to that person
-      drawScene(G.world, hour, actors, { t: _T, dt, lights });
+      drawScene(G.world, hour, actors, { t: _T, dt, lights }); campTint();
       if (G.phase === 'raid') drawRaidHud();
       if (G.phase === 'day' || G.phase === 'plan') drawHomeHud(dt);
       if (EXTRAS.talk && G.phase === 'day' && !dialogUp()) drawTalk(dt);
@@ -6325,7 +6362,7 @@ function frame(now) {
     case 'travel': {
       if (TR.journey) { journeyFrame(dt); break; }
       if (!dialogUp()) trUpdate(dt); else _T += dt;
-      drawStreet(dt); postFx(dt); drawTravelHud(dt); drawNoteCard(dt); drawPulse(dt);
+      drawStreet(dt); postFx(dt); campTint(); drawTravelHud(dt); drawNoteCard(dt); drawPulse(dt);
       if (UI.modal) { switch (UI.modal.kind) { case 'scavEnd': drawScavEnd(); break; case 'inv': drawScavInv(); break; case 'haven': drawHaven(); break; } }
       break;
     }
@@ -6333,7 +6370,7 @@ function frame(now) {
       if (REVIEW.on) { if (REVIEW.live > 0) { const was = REVIEW.live; REVIEW.live -= dt; scUpdate(dt); SC.player.visible = false; SC.player.health = 100; if (was > 5.5 && REVIEW.live <= 5.5) for (const z of SC.zombies) if (z.alive) { z.state = 'chase'; z.alert = 1.2; z.lostT = 0; } if (REVIEW.live <= 0) { reviewGo(REVIEW.i); break; } } else _T += dt; CUR_W = SC.world; Object.assign(cam, REVIEW.cam, { tx: REVIEW.cam.x, ty: REVIEW.cam.y, tz: REVIEW.cam.z }); drawScene(SC.world, 13, [...(SC.people || []), ...SC.zombies], { t: _T, dt, lights: [] }); drawReviewHud(dt); break; }
       if (UI.peek && SC.world.sit) { drawPeek(dt); drawNoteCard(dt); break; } else UI.peek = null;
       if (!dialogUp()) scUpdate(dt); else _T += dt;
-      const actors = [...(SC.people || []), SC.player, ...SC.zombies]; drawScene(SC.world, Math.min(23.5, nightHour()), actors, { t: _T, dt, lights: SC.lights });
+      const actors = [...(SC.people || []), SC.player, ...SC.zombies]; drawScene(SC.world, Math.min(23.5, nightHour()), actors, { t: _T, dt, lights: SC.lights }); campTint();
       drawScavHud(dt); drawPulse(dt); drawNoteCard(dt);
       if (UI.modal) { switch (UI.modal.kind) { case 'loot': drawLoot(); break; case 'leave': drawLeave(); break; case 'scavEnd': drawScavEnd(); break; case 'inv': drawScavInv(); break; case 'mission': drawMission(); break; } }
       break;
