@@ -5660,8 +5660,14 @@ final class Renderer {
     /// A bouncing arrow that says what to do, for the first time you meet something you can use.
     private func tapArrow(_ x: Double, _ y: Double, _ words: String) {
         let b = abs(sin(NOW * 4)) * 4
+        // a spot on the ground where it points, a dark edge so it reads on any background, a lit side
+        c.ell(x, y + 0.6, 3.2 - b * 0.3, 0.8, Col(0x000000, 0.22))
+        c.R(x - 2, y - 14.6 - b, 4, 7.2, Col(0x3a2810, 0.8))
+        c.poly(Col(0x3a2810, 0.8), [x - 5.4, y - 8.5 - b, x + 5.4, y - 8.5 - b, x, y - 0.2 - b])
         c.R(x - 1.4, y - 14 - b, 2.8, 6.6, GOLD)
         c.poly(GOLD, [x - 4.4, y - 8 - b, x + 4.4, y - 8 - b, x, y - 1 - b])
+        c.R(x - 1.4, y - 14 - b, 0.9, 6.6, Col(0xfff4c0, 0.7))
+        c.poly(Col(0xfff4c0, 0.5), [x - 4.4, y - 8 - b, x - 1.4, y - 8 - b, x, y - 1 - b])
         g.text(words, x, y - 19 - b, 4.8, GOLD, bold: true, plate: true)
     }
 
@@ -7619,12 +7625,22 @@ final class Renderer {
             return
         }
         let r = 11.0
+        // a soft halo that breathes, a dark dial with tick marks, and a bright bead leading the fill
+        let rc = o.earn > 0 ? GREEN : GOLD
+        c.glow(x, y, r + 9 + sin(NOW * 3) * 1.5, rc.alpha(0.16), rc.alpha(0))
         c.circ(x, y, r + 2.5, Col(0x1c1410, 0.62))
+        c.circ(x, y, r - 1.9, Col(0x2e2018, 0.55))
         c.arcStroke(x, y, r, 0, PI * 2, 2.6, Col(0xffffff, 0.22))
+        for q in 0..<12 {
+            let ta = Double(q) / 12 * PI * 2
+            c.seg(x + cos(ta) * (r + 1.5), y + sin(ta) * (r + 1.5), x + cos(ta) * (r + 2.3), y + sin(ta) * (r + 2.3), 0.3, Col(0xffffff, 0.3))
+        }
         if g.ringProg > 0 {
+            let pa = -PI / 2 + PI * 2 * min(1, g.ringProg)
             c.roundCaps(true)
-            c.arcStroke(x, y, r, -PI / 2, -PI / 2 + PI * 2 * min(1, g.ringProg), 2.6, o.earn > 0 ? GREEN : GOLD)
+            c.arcStroke(x, y, r, -PI / 2, pa, 2.6, rc)
             c.roundCaps(false)
+            c.circ(x + cos(pa) * r, y + sin(pa) * r, 1.9, Col(0xffffff, 0.85))
         }
         let label = o.earn > 0 ? "+\(o.earn)" : "\(o.cost)"
         let short = Double(o.cost) > g.money + g.ringPaid
@@ -8837,13 +8853,25 @@ final class Renderer {
         c.R(0, 0, W, H, Col(0x0c0a08, 0.6))
         let w = min(260.0, W - g.safeL - g.safeR - 40), h = 120.0
         let x0 = (W - w) / 2, y0 = (H - h) / 2
+        // a paper card: a drop shadow, a leather-brown edge, light falling from the top, a rule with a gold diamond under the title
+        c.RR(x0 + 1.5, y0 + 3.5, w, h, 8, Col(0x000000, 0.35))
+        c.RR(x0 - 1.2, y0 - 1.2, w + 2.4, h + 2.4, 9, Col(0x8a6a3a))
         c.RR(x0, y0, w, h, 8, Col(0xeadfc4))
+        c.vfill(x0 + 3, y0 + 3, w - 6, h * 0.5, [(0, Col(0xfff8e4, 0.55)), (1, Col(0xfff8e4, 0))])
+        c.R(x0 + 16, y0 + 28.4, w - 32, 0.5, Col(0x3a2c1e, 0.22))
+        c.poly(Col(0xc89a3a), [W / 2 - 2.6, y0 + 28.6, W / 2, y0 + 26.6, W / 2 + 2.6, y0 + 28.6, W / 2, y0 + 30.6])
         g.text(title, W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
         g.text(body, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
         return (x0, y0, w, h)
     }
     private func button(_ id: Int, _ label: String, _ x: Double, _ y: Double, _ w: Double, _ on: Bool) {
+        // a raised gold button with a lit top edge; a flat grey one when it can't be pressed
+        if on { c.RR(x, y + 1.6, w, 18, 9, Col(0x8a6218, 0.75)) }
         c.RR(x, y, w, 18, 9, on ? GOLD : Col(0x3a2c1e, 0.15))
+        if on && w > 16 {
+            c.RR(x + 5, y + 1.6, w - 10, 5, 2.5, Col(0xffffff, 0.3))
+            c.RR(x + 5, y + 14, w - 10, 2.4, 1.2, Col(0xb8862a, 0.35))
+        }
         g.text(label, x + w / 2, y + 9, 5.6, on ? INK : Col(0x3a2c1e, 0.45), bold: true)
         if on { g.hits.append(Hit(id: id, x: x, y: y - 4, w: w, h: 26)) }
     }
@@ -9539,14 +9567,7 @@ final class Renderer {
     }
     private func wind() {
         c.R(0, 0, W, H, Col(0xc8a070, 0.12))
-        // a dust devil wandering the flats, and sand snaking low across the ground
-        let dvx = W * 0.5 + sin(NOW * 0.07) * W * 0.6
-        c.ell(dvx, GY - 1, 9, 2, Col(0xd8b888, 0.3))
-        for k in 0..<16 {
-            let kk = Double(k)
-            let wr = 2 + kk * 0.8
-            c.ell(dvx + sin(NOW * 5 + kk * 0.8) * wr * 0.5, GY - 2 - kk * 3.2, wr, 1.5, Col(0xd8b888, 0.24 - kk * 0.012))
-        }
+        // sand snaking low across the ground
         for i in 0..<18 {
             let d = Double(i)
             let gx = (hashN(d + 640) * (W + 80) + NOW * (90 + hashN(d + 641) * 60)).truncatingRemainder(dividingBy: W + 80) - 40
