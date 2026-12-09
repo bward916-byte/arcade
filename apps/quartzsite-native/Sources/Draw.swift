@@ -1714,6 +1714,16 @@ final class Renderer {
             c.R(-27.5, -19, 0.6, 14, col.shade(0.75))
             c.RR(25.2, -12.6, 2.2, 2.2, 0.8, lamp); c.RR(-27.7, -18, 1.4, 5, 0.5, tail)
             wheel(-17.5, 3.8); wheel(16.5, 3.8)
+            // the small stuff: mirror, wiper, bumpers, wheel arches, a roof box, fuel door, stickers on the back glass
+            c.RR(13.2, -17.8, 2.4, 1.7, 0.5, trim); c.seg(13.6, -16.2, 9.4, -18.8, 0.35, trim)
+            c.RR(24.6, -6.8, 3.4, 2.8, 0.9, col.shade(0.5)); c.RR(-28.3, -6.8, 2.6, 2.8, 0.9, col.shade(0.5))
+            c.RR(26.4, -5.4, 1.2, 0.9, 0.3, Col(0xf2a03a))
+            c.arcStroke(-17.5, -3.8, 5.6, PI, PI * 2, 0.8, col.shade(0.58)); c.arcStroke(16.5, -3.8, 5.6, PI, PI * 2, 0.8, col.shade(0.58))
+            c.RR(-19, -29.8, 18, 3.4, 1.6, Col(0x2a2c30)); c.R(-18, -28.4, 16, 0.4, Col(0x60646a)); c.RR(-12, -27.2, 3, 0.8, 0.3, Col(0x8a8f96))
+            c.RR(-23.4, -13.2, 2.2, 2.2, 0.5, col.shade(0.84))
+            c.poly(Col(0xffffff, 0.2), [-10, -23.6, -7.4, -23.6, -10.4, -16.2, -13, -16.2]); c.poly(Col(0xffffff, 0.22), [6.4, -23.4, 8, -23.4, 12.6, -16.6, 10.6, -16.6])
+            c.circ(-23.2, -18.2, 0.8, Col(0xf2c14e)); c.RR(-22, -21.4, 2.4, 1.2, 0.3, Col(0xd85a4a)); c.circ(-20.4, -18, 0.7, Col(0x3f8f6a))
+            c.RR(-28.3, -10.6, 0.9, 2.6, 0.2, Col(0xf4f0e8))
             roof = -26; px0 = -22
 
         case .van:
@@ -1731,6 +1741,18 @@ final class Renderer {
             c.RR(29.6, -12.6, 2, 2.4, 0.6, lamp); c.RR(-31.7, -16, 1.3, 5, 0.4, tail)
             c.RR(30.4, -6.6, 2.2, 2.6, 0.6, Col(0xb8b8b4))
             wheel(-19, 4.2); wheel(20, 4.2)
+            // the small stuff: mirror, wiper, grille, rear ladder, curtains, a tarp roll on the rack, a little rust
+            c.RR(19.6, -17.6, 1.7, 3.2, 0.5, trim); c.seg(17.2, -15.8, 12.4, -18.6, 0.35, trim)
+            for q in 0..<3 { c.R(30.3, -11.4 + Double(q) * 1.3, 1.3, 0.5, trim) }
+            c.R(-33.2, -22, 0.6, 16.4, Col(0xb8b8b4)); c.R(-34.8, -22, 0.6, 16.4, Col(0xb8b8b4))
+            for q in 0..<5 { c.R(-34.8, -21 + Double(q) * 3.4, 2.2, 0.5, Col(0xb8b8b4)) }
+            c.R(-12.5, -22, 3, 6.4, Col(0xb8553a, 0.85)); c.R(-4.2, -22, 2.7, 6.4, Col(0xb8553a, 0.85)); c.R(-27.5, -22, 2.4, 6.4, Col(0xb8553a, 0.85))
+            c.RR(-7, -27.6, 13, 2.6, 1.3, Col(0x4a6a3a)); c.R(-3.4, -27.6, 0.5, 2.6, Col(0x2a2a2a)); c.R(2.4, -27.6, 0.5, 2.6, Col(0x2a2a2a))
+            c.arcStroke(-19, -4.2, 6, PI, PI * 2, 0.8, col.shade(0.6)); c.arcStroke(20, -4.2, 6, PI, PI * 2, 0.8, col.shade(0.6))
+            c.ell(-26, -8.2, 1.8, 0.8, Col(0x8a4a2a, 0.55)); c.ell(-12, -7.6, 1.2, 0.6, Col(0x8a4a2a, 0.45))
+            c.R(-14, -17.6, 15, 0.4, col.shade(0.7)); c.RR(-1.4, -14.6, 2, 0.8, 0.3, trim); c.RR(5, -13.8, 2, 0.8, 0.3, trim)
+            c.poly(Col(0xffffff, 0.22), [4.4, -21.8, 6.2, -21.8, 11.2, -15.8, 9, -15.8])
+            c.RR(-31.9, -9.6, 0.9, 2.6, 0.2, Col(0xf4f0e8))
             roof = -24; px0 = -4
 
         case .skoolie:
