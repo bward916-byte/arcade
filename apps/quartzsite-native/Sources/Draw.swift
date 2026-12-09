@@ -1785,6 +1785,22 @@ final class Renderer {
             c.R(6, -41, 1.6, 6.4, Col(0x444444)); c.R(5.4, -41.8, 2.8, 1, Col(0x333333))
             c.seg(26.6, -27, 31, -25.4, 0.6, trim); c.RR(30.4, -28, 1.6, 4.4, 0.5, trim)
             wheel(-27, 5.4); wheel(36, 5.4)
+            // what the owners added: curtains and a plant in the windows, a painted sun, a kayak and crates on the deck,
+            // bikes on the back, marker lights, rivets along the rub rail, grille bars, a mud flap, the step
+            for i in 0..<7 where i % 2 == 0 { let wx = -45.4 + Double(i) * 8.4; c.R(wx, -30.2, 1.9, 7.2, Col(0xd8a04a, 0.9)); c.R(wx + 4.7, -30.2, 1.9, 7.2, Col(0xd8a04a, 0.9)) }
+            c.R(-27.6, -24.4, 2.2, 1.4, Col(0xb8643a)); c.circ(-26.5, -25.6, 1.5, Col(0x4a8a4a)); c.circ(-27.4, -26.6, 0.9, Col(0x5a9a4a))
+            c.arcFill(-34, -8, 5.4, PI, PI * 2, Col(0xf2c14e, 0.95))
+            for q in 0..<5 { let a = PI + Double(q + 1) * PI / 6; c.seg(-34 + cos(a) * 6.4, -8 + sin(a) * 6.4, -34 + cos(a) * 8.6, -8 + sin(a) * 8.6, 0.7, Col(0xf2c14e, 0.95)) }
+            c.poly(Col(0xe2742e), [-42, -41.4, -39, -43.4, -24, -43.4, -21, -41.4, -24, -40.8, -39, -40.8])
+            c.R(-17, -40, 5, 2.8, Col(0x6a8a5a)); c.R(-17, -38.8, 5, 0.4, Col(0x3a4a2a))
+            c.ellStroke(-52, -11.4, 2.8, 2.8, 0.5, trim); c.ellStroke(-52, -20, 2.8, 2.8, 0.5, trim); c.seg(-52, -11.4, -51, -16, 0.5, Col(0xc8402e)); c.seg(-51, -16, -52, -20, 0.5, Col(0xc8402e)); c.R(-50, -26, 0.8, 18, trim)
+            for q in 0..<3 { c.RR(16 + Double(q) * 2.6, -35.8, 1.4, 0.8, 0.3, Col(0xf2a03a)) }
+            c.RR(-47, -35.8, 1.4, 0.8, 0.3, tail); c.RR(-43, -35.8, 1.4, 0.8, 0.3, tail)
+            for q in 0..<18 { c.circ(-46.4 + Double(q) * 4.2, -10.2, 0.28, col.shade(0.68)) }
+            for q in 0..<4 { c.R(45.9, -13.6 + Double(q) * 1.4, 1.4, 0.4, Col(0x9a9a9a)) }
+            c.R(-34.4, -6.4, 0.9, 5.4, trim); c.R(14.6, -7.6, 6.2, 0.8, Col(0x8a8f96))
+            c.arcStroke(-27, -5.4, 7.2, PI, PI * 2, 0.9, col.shade(0.6))
+            c.poly(Col(0xffffff, 0.2), [22.8, -30.4, 24, -30.2, 26, -21, 24.4, -21])
             roof = -35.4; px0 = -14
 
         case .classB:
@@ -1802,6 +1818,19 @@ final class Renderer {
             c.RR(-20, -35, 12, 3.2, 1.2, Col(0xf4f4f2)); c.RR(2, -33.6, 5, 1.8, 0.6, Col(0xf4f4f2))
             c.RR(32.8, -13.6, 2.2, 2.6, 0.7, lamp); c.RR(-35.2, -24, 1.2, 9, 0.4, tail)
             wheel(-22, 4.3); wheel(21, 4.3)
+            // camper van gear: awning case along the roof, a light bar, mirror and wiper, the slider's track and handle,
+            // a running board, fender flares, a reflective shade in the back window, a ladder and spare on the rear door
+            c.RR(-30, -31.4, 42, 2, 1, Col(0xf4f4f2)); c.R(-30, -30.2, 42, 0.4, Col(0x9a9a9a)); c.R(-30, -31.4, 1.2, 2, Col(0x2f3236)); c.R(10.8, -31.4, 1.2, 2, Col(0x2f3236))
+            c.RR(12, -33.8, 6, 1.3, 0.5, trim); c.R(12.6, -33.5, 4.8, 0.5, lamp)
+            c.RR(24.8, -19.8, 1.8, 3.4, 0.6, trim); c.seg(23, -17.8, 18.6, -20.8, 0.35, trim)
+            c.R(-0.6, -17.2, 15, 0.4, col.shade(0.7)); c.RR(11, -15.8, 2.2, 0.8, 0.3, trim)
+            c.R(0, -5.6, 14, 1.1, Col(0x8a8f96))
+            c.arcStroke(-22, -4.3, 6.2, PI, PI * 2, 1.3, Col(0x3a3d40)); c.arcStroke(21, -4.3, 6.2, PI, PI * 2, 1.3, Col(0x3a3d40))
+            c.R(-29, -27, 15, 2.6, Col(0xd8dde2, 0.75))
+            c.R(-36.6, -28, 0.6, 20, Col(0xb8b8b4)); for q in 0..<5 { c.R(-37.6, -27 + Double(q) * 4, 1.6, 0.5, Col(0xb8b8b4)) }
+            c.circ(-37.4, -12, 3.2, Col(0x1c1a18)); c.circ(-37.4, -12, 1.4, Col(0x8a8f96))
+            for q in 0..<3 { c.R(33.2, -9.6 + Double(q) * 1.1, 1.5, 0.4, Col(0x9a9a9a)) }
+            c.poly(Col(0xffffff, 0.22), [16, -26.6, 17.4, -26.6, 23, -18, 21.2, -18]); c.poly(Col(0xffffff, 0.2), [4, -26.8, 6.4, -26.8, 4.4, -19.2, 2, -19.2])
             roof = -32.4; px0 = -6
 
         case .classC:
