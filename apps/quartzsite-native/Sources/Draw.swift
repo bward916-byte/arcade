@@ -7786,6 +7786,13 @@ final class Renderer {
     }
 
     /// A gold coin, the game's money.
+    /// A dark HUD pill with a shadow under it, a lit top edge and a faint rim.
+    private func hudPill(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
+        c.RR(x, y + 1.2, w, h, h / 2, Col(0x000000, 0.25))
+        c.RR(x - 0.5, y - 0.5, w + 1, h + 1, h / 2 + 0.5, Col(0xf5ead2, 0.2))
+        c.RR(x, y, w, h, h / 2, Col(0x1c1410, 0.78))
+        c.RR(x + 4, y + 1.2, w - 8, h * 0.28, h * 0.14, Col(0xffffff, 0.12))
+    }
     func coin(_ x: Double, _ y: Double, _ r: Double) {
         c.circ(x, y + r * 0.14, r, Col(0x7a5a1a, 0.55))
         c.circ(x, y, r, Col(0xb8862a))
@@ -7999,7 +8006,7 @@ final class Renderer {
             g.hits.append(Hit(id: 86, x: l - 4, y: 19, w: 82, h: 22))
         }
         // the map button
-        c.RR(r - 30, 24, 30, 13, 6.5, Col(0x1c1410, 0.68))
+        hudPill(r - 30, 24, 30, 13)
         c.arcStroke(r - 22, 30.5, 3.2, 0, PI * 2, 0.8, GOLD)
         c.poly(GOLD, [r - 22, 34.6, r - 24.4, 31.4, r - 19.6, 31.4])
         g.text("MAP", r - 11, 30.5, 5, CREAM, bold: true)
@@ -8007,13 +8014,13 @@ final class Renderer {
         // in town: the view from above
         if g.inTown && !g.previewing {
             let ty = 92.0
-            c.RR(r - 30, ty, 30, 13, 6.5, Col(0x1c1410, 0.68))
+            hudPill(r - 30, ty, 30, 13)
             c.R(r - 26, ty + 3.4, 7, 1, GOLD); c.R(r - 26, ty + 6, 7, 1, GOLD); c.R(r - 23, ty + 2.4, 1, 7.4, GOLD)
             g.text("TOWN", r - 9.6, ty + 6.5, 4, CREAM, bold: true)
             g.hits.append(Hit(id: 383, x: r - 36, y: ty - 1, w: 40, h: 16))
         }
         // sound on / off
-        c.RR(r - 30, 41, 30, 13, 6.5, Col(0x1c1410, 0.68))
+        hudPill(r - 30, 41, 30, 13)
         c.poly(CREAM, [r - 25, 45.6, r - 22.6, 45.6, r - 19.6, 43, r - 19.6, 52, r - 22.6, 49.4, r - 25, 49.4])
         if g.muted { c.seg(r - 18, 44.4, r - 13, 50.6, 0.9, REDC); c.seg(r - 13, 44.4, r - 18, 50.6, 0.9, REDC) }
         else { c.arcStroke(r - 19.6, 47.5, 3, -0.8, 0.8, 0.7, CREAM); c.arcStroke(r - 19.6, 47.5, 5.4, -0.8, 0.8, 0.7, CREAM.alpha(0.7)) }
@@ -8021,16 +8028,16 @@ final class Renderer {
         g.hits.append(Hit(id: 63, x: r - 36, y: 42, w: 40, h: 18))
         // a quick way for testers to write in
         let fy = 74.0
-        c.RR(r - 30, fy, 30, 13, 6.5, Col(0x1c1410, 0.68))
+        hudPill(r - 30, fy, 30, 13)
         g.text("?", r - 21, fy + 6.5, 5.2, CREAM, bold: true)
         g.text("bug", r - 10, fy + 6.5, 3.4, CREAM.alpha(0.8))
         g.hits.append(Hit(id: 69, x: r - 36, y: fy + 1, w: 40, h: 16))
         // your phone
         do {
-            c.RR(r - 30, 58, 30, 13, 6.5, Col(0x1c1410, 0.68))
+            hudPill(r - 30, 58, 30, 13)
             c.RR(r - 25.6, 59.6, 5.6, 9.8, 1.2, CREAM); c.R(r - 24.6, 61, 3.6, 6.6, Col(0x3b5bdb))
             g.text(g.page ? g.followersText() : "goals", r - 10, 64.5, g.page ? 4 : 3.4, CREAM, bold: true)
-            if g.page && !g.seen.contains(26) { c.circ(r - 2, 59.5, 2, REDC) }
+            if g.page && !g.seen.contains(26) { c.circ(r - 2, 59.5, 2.8 + sin(NOW * 4) * 0.6, REDC.alpha(0.35)); c.circ(r - 2, 59.5, 2, REDC); c.circ(r - 2.6, 58.9, 0.6, Col(0xffffff, 0.6)) }
             g.hits.append(Hit(id: 67, x: r - 36, y: 60, w: 40, h: 18))
         }
 
@@ -8040,6 +8047,10 @@ final class Renderer {
         let bx = W - g.safeR - 34
         c.circ(bx, py, 13, Col(0xffffff, g.input.hold ? 0.34 : 0.14))
         c.arcStroke(bx, py, 13, 0, PI * 2, 1, Col(0xffffff, 0.45))
+        // a glass button: light along the top, shade along the bottom, a gold ring while it's held
+        c.arcStroke(bx, py, 10.6, PI * 1.15, PI * 1.85, 0.9, Col(0xffffff, 0.28))
+        c.arcStroke(bx, py, 10.6, PI * 0.2, PI * 0.8, 0.9, Col(0x000000, 0.16))
+        if g.input.hold { c.arcStroke(bx, py, 14.6 + sin(NOW * 8) * 0.5, 0, PI * 2, 1, GOLD.alpha(0.7)) }
         g.text("HOLD", bx, py, 4.6, CREAM.alpha(0.85), bold: true)
 
         if g.arriveT > 0 {
