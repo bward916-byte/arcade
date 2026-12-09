@@ -48,6 +48,7 @@ final class ParcelDownloads: ObservableObject {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }()
     @Published var offered: [OfferedFile] = []
+    @Published var grid: OfferedFile?       // the "who manages the land" look-up file, when the store has one
     @Published var busy: String?            // the file being downloaded
     @Published var progress = 0.0           // how much of it has arrived, 0 to 1
     @Published var queue = ""               // "2 of 5" when several are going one after another
@@ -88,8 +89,14 @@ final class ParcelDownloads: ObservableObject {
     // Called each time the map stops moving. Only when zoomed in to about a county, so a glance at the whole
     // state does not start a dozen downloads; at most two files per stop.
     func follow(west: Double, south: Double, east: Double, north: Double, zoom: Double, then done: @escaping () -> Void) async {
-        guard automatic, zoom >= 9, busy == nil else { return }
-        if !checkedOnce { checkedOnce = true; await check() }
+        guard automatic, busy == nil else { return }
+        if !checkedOnce {
+            checkedOnce = true
+            await check()
+            // Fetched once, wherever the map is: it lets "You are on" work with no signal.
+            if let grid, !have(grid) { await download(grid, then: {}) }
+        }
+        guard zoom >= 9 else { return }
         let wanted = offered.filter { item in
             guard Areas.state(item.area) != nil, let b = item.bounds, b.count == 4, !refused.contains(item.file), !have(item) else { return false }
             return b[0] <= east && b[2] >= west && b[1] <= north && b[3] >= south
@@ -119,7 +126,9 @@ final class ParcelDownloads: ObservableObject {
                 note = key.isEmpty && ParcelDownloads.builtInKey.isEmpty ? "This store is private. Paste the access key above." : "The key was not accepted (answer \(code))."
                 return
             }
-            offered = try JSONDecoder().decode([OfferedFile].self, from: data).filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
+            let listed = try JSONDecoder().decode([OfferedFile].self, from: data)
+            grid = listed.first { $0.file == LandGrid.fileName }
+            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
             offered = []
@@ -169,6 +178,7 @@ final class ParcelDownloads: ObservableObject {
             let target = docs.appendingPathComponent(item.file)
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: temp, to: target)
+            if item.file == LandGrid.fileName { LandGrid.reload() }
             done()
         } catch {
             note = "Download failed: " + error.localizedDescription
@@ -262,6 +272,7 @@ struct DownloadSection: View {
                     Button("Download all layers") { Task { await downloads.downloadAll(layers, then: loaded) } }.disabled(downloads.busy != nil)
                 }
                 ForEach(layers) { item in FileRow(downloads: downloads, item: item, title: Offline.look(item.area)?.title ?? item.area, loaded: loaded) }
+                if let grid = downloads.grid { FileRow(downloads: downloads, item: grid, title: "Whose land you are on, with no signal", loaded: loaded) }
             }
         }
         if !byState.isEmpty {
@@ -294,6 +305,7 @@ struct StatusBanner: View {
     @ObservedObject var map: MapModel
 
     private func title(_ file: String) -> String {
+        if file == LandGrid.fileName { return "public land look-up" }
         let area = file.replacingOccurrences(of: ".pmtiles", with: "")
         if let state = Areas.state(area) { return Areas.county(area) + ", " + state }
         return Offline.look(area)?.title ?? area

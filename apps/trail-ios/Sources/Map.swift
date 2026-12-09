@@ -107,6 +107,18 @@ enum Elevation {
 }
 
 // How each downloaded layer file is drawn. A downloaded file not listed here is treated as parcels.
+// One National Weather Service warning.
+struct WeatherAlert: Identifiable, Equatable {
+    let id: String
+    let event: String
+    let severity: String
+    let headline: String
+    let detail: String
+    let advice: String
+    let ends: Date?
+    var serious: Bool { severity == "Extreme" || severity == "Severe" }
+}
+
 struct OfflineLook {
     let title: String
     let shape: String       // "area", "line" or "point"
@@ -131,6 +143,8 @@ enum Offline {
         ("blm_roads_limited", OfflineLook(title: "BLM roads, limited", shape: "line", color: rgb(0.62, 0.30, 0.05), dashed: true)),
         ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
         ("blm_trails_limited", OfflineLook(title: "BLM motor trails, limited", shape: "line", color: rgb(0.05, 0.50, 0.20), dashed: true)),
+        ("fs_roads", OfflineLook(title: "Forest Service roads open to vehicles", shape: "line", color: rgb(0.45, 0.38, 0.05))),
+        ("fs_trails", OfflineLook(title: "Forest Service motor trails", shape: "line", color: rgb(0.10, 0.42, 0.45))),
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
@@ -156,8 +170,8 @@ struct QuickGroup: Identifiable {
 enum Quick {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
     static let groups: [QuickGroup] = [
-        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited"], live: ["blm_routes"]),
-        QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited"], live: ["fs_routes"]),
+        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads"], live: ["blm_routes"]),
+        QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
         QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims"], live: []),
@@ -240,6 +254,13 @@ final class MapModel: ObservableObject {
         standingAt = place
         standingAsked = Date()
         let c = place.coordinate
+        // The downloaded grid answers at once and with no signal; the BLM's own answer, when it arrives, is more exact.
+        let offline = LandGrid.code(lat: c.latitude, lon: c.longitude)
+        if let offline {
+            let code = offline.isEmpty ? "UND" : offline
+            standing = MapModel.landNames[code] ?? "Other federal land"
+            standingKind = code
+        }
         let url = URL(string: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json")!
         Task { @MainActor [weak self] in
             var request = URLRequest(url: url)
@@ -247,9 +268,11 @@ final class MapModel: ObservableObject {
             guard let (data, _) = try? await URLSession.shared.data(for: request),
                   let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let found = answer["features"] as? [[String: Any]] else {
-                // No signal: an old answer from somewhere else would be wrong, so the line goes away.
-                self?.standing = ""
-                self?.standingAsked = .distantPast
+                // No signal. Without the grid an old answer from somewhere else would be wrong, so the line goes away.
+                if offline == nil {
+                    self?.standing = ""
+                    self?.standingAsked = .distantPast
+                }
                 return
             }
             let code = (found.first?["attributes"] as? [String: Any])?["ADMIN_AGENCY_CODE"] as? String ?? "UND"
@@ -259,6 +282,45 @@ final class MapModel: ObservableObject {
     }
 
     func clearLand() { under = nil; warnedParcel = "" }
+
+    // National Weather Service warnings for where the phone is: flash floods, wind, heat and the like.
+    @Published var alerts: [WeatherAlert] = []
+    @Published var showAlerts = false
+    private var weatherAt: CLLocation?
+    private var weatherAsked = Date.distantPast
+
+    func checkWeather(_ place: CLLocation) {
+        // Not during the build machine's photos, which show a sample.
+        if UserDefaults.standard.string(forKey: "overlays") != nil { return }
+        // Asked again after ten minutes, or sooner after moving a few miles.
+        let age = Date().timeIntervalSince(weatherAsked)
+        if age < 60 { return }
+        if let last = weatherAt, place.distance(from: last) < 5000, age < 600 { return }
+        weatherAt = place
+        weatherAsked = Date()
+        let c = place.coordinate
+        guard let url = URL(string: String(format: "https://api.weather.gov/alerts/active?point=%.4f,%.4f", c.latitude, c.longitude)) else { return }
+        Task { @MainActor [weak self] in
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            request.setValue("application/geo+json", forHTTPHeaderField: "Accept")
+            request.setValue("BriansTrailLog/0.1 (iOS app)", forHTTPHeaderField: "User-Agent")
+            // No signal, or outside the United States: what was last heard stays until it expires.
+            guard let (data, _) = try? await URLSession.shared.data(for: request),
+                  let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let found = answer["features"] as? [[String: Any]] else { return }
+            let dates = ISO8601DateFormatter()
+            let rank = ["Extreme": 0, "Severe": 1, "Moderate": 2, "Minor": 3]
+            self?.alerts = found.compactMap { item -> WeatherAlert? in
+                guard let p = item["properties"] as? [String: Any], let event = p["event"] as? String else { return nil }
+                let ends = ((p["ends"] as? String) ?? (p["expires"] as? String)).flatMap { dates.date(from: $0) }
+                return WeatherAlert(id: (p["id"] as? String) ?? event, event: event, severity: (p["severity"] as? String) ?? "",
+                                    headline: (p["headline"] as? String) ?? "", detail: (p["description"] as? String) ?? "",
+                                    advice: (p["instruction"] as? String) ?? "", ends: ends)
+            }
+            .sorted { (rank[$0.severity] ?? 4) < (rank[$1.severity] ?? 4) }
+        }
+    }
 
     // Looks at the parcels drawn under the phone's position. It can only see what the map is showing, so it works
     // while the map is zoomed in on where you are. Parcels owned by a government are not warned about.
@@ -747,7 +809,7 @@ struct MapBox: UIViewRepresentable {
 
         // The first fix moves the map to the phone; after that the map stays where the person leaves it.
         func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
-            if let place = userLocation?.location, place.horizontalAccuracy >= 0 { model.whereAmI(place) }
+            if let place = userLocation?.location, place.horizontalAccuracy >= 0 { model.whereAmI(place); model.checkWeather(place) }
             guard !centered, let place = userLocation?.location else { return }
             centered = true
             let asked = UserDefaults.standard.double(forKey: "startzoom")

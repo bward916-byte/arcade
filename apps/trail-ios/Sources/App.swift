@@ -109,6 +109,8 @@ struct MainView: View {
                 tracker.start()
                 // Two made-up points so the panel shows the way back to the start.
                 tracker.points = [TrackPoint(lat: 33.690, lon: -114.262, ele: 270, t: Date().addingTimeInterval(-1800)), TrackPoint(lat: 33.664, lon: -114.230, ele: 290, t: Date())]
+                map.alerts = [WeatherAlert(id: "sample", event: "Flash Flood Warning", severity: "Severe", headline: "Flash Flood Warning until 6:15 PM MST",
+                                           detail: "Sample text.", advice: "Move to higher ground.", ends: Date().addingTimeInterval(7200))]
                 withAnimation { map.under = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME") }
             }
             // And the Trips screen with made-up tracks: the list, or one trip opened.
@@ -139,6 +141,7 @@ struct MainView: View {
         }
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
+        .sheet(isPresented: $map.showAlerts) { AlertSheet(map: map).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents([.medium, .large]) }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
             TextField("Name", text: $pinName)
@@ -185,6 +188,7 @@ struct MainView: View {
                     .padding(.horizontal, 12)
                     StatusBanner(downloads: downloads, map: map).padding(.horizontal, 12)
                     Spacer()
+                    AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
@@ -214,6 +218,7 @@ struct MainView: View {
                         .padding(.trailing, 12)
                     }
                     Spacer()
+                    AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
@@ -373,6 +378,57 @@ struct ParcelCard: View {
         .padding(14)
         .glass()
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+// A National Weather Service warning for where the phone is. Tap it to read the whole thing.
+struct AlertLine: View {
+    @ObservedObject var map: MapModel
+
+    var body: some View {
+        let live = map.alerts.filter { ($0.ends ?? .distantFuture) > Date() }
+        if let first = live.first {
+            HStack {
+                Button { map.showAlerts = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(first.event + (live.count > 1 ? "  +\(live.count - 1) more" : "")).fontWeight(.bold).lineLimit(1)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).opacity(0.8)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(first.serious ? Theme.record : Color.orange, in: Capsule())
+                    .shadow(color: .black.opacity(0.2), radius: 4, y: 1)
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
+struct AlertSheet: View {
+    @ObservedObject var map: MapModel
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(map.alerts.filter { ($0.ends ?? .distantFuture) > Date() }) { alert in
+                    Section {
+                        if !alert.headline.isEmpty { Text(alert.headline).font(.subheadline.weight(.semibold)) }
+                        if !alert.advice.isEmpty { Text(alert.advice).font(.subheadline) }
+                        if !alert.detail.isEmpty { Text(alert.detail).font(.footnote).foregroundStyle(.secondary) }
+                    } header: {
+                        Label(alert.event, systemImage: "exclamationmark.triangle.fill").foregroundStyle(alert.serious ? Theme.record : Color.orange)
+                    }
+                }
+                Section { EmptyView() } footer: { Text("From the National Weather Service, for where you are now. Checked every ten minutes when there is a signal.") }
+            }
+            .navigationTitle("Weather alerts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { map.showAlerts = false } } }
+        }
     }
 }
 
