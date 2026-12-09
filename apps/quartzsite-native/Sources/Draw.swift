@@ -5347,6 +5347,7 @@ final class Renderer {
         let stem = Col(0x6e6658).shade(k)
         let leaf = Col(0x55682f).shade(k)
         let leaf2 = Col(0x6c7d3a).shade(k)
+        c.ell(x + sunLean * 4, base + 0.4, 9, 1.2, Col(0x000000, shadowA * 0.7))
         let n = 11 + Int(hashN(seed) * 5)
         for i in 0..<n {
             let f = Double(i) / Double(n - 1) - 0.5
@@ -5364,17 +5365,35 @@ final class Renderer {
                 c.circ(lx, ly, 0.75 + hashN(m + e + 3) * 0.5, (i + q) % 2 == 0 ? leaf2 : leaf)
             }
         }
+        // small yellow flowers in spring; the rest of the winter, the fuzzy white seed balls they leave
+        let inFlower = g.day >= 48 && g.day <= 110
+        for q in 0..<8 {
+            let e = Double(q)
+            let fx = x + (hashN(seed + e * 2.3 + 40) - 0.5) * 16, fy = base - 5 - hashN(seed + e * 1.7 + 41) * 9
+            c.circ(fx, fy, 0.5, (inFlower ? Col(0xf2d23a) : Col(0xe8e4d4, 0.8)).shade(k))
+        }
     }
     /// Brittlebush: a low silver-grey mound.
     private func brittlebush(_ x: Double, _ base: Double, _ seed: Double) {
         if x < -12 || x > W + 12 { return }
         let k = 1 - dark * 0.35
         let r = 4 + hashN(seed) * 2.5
+        c.ell(x + sunLean * 2, base + 0.3, r * 1.1, 0.9, Col(0x000000, shadowA * 0.7))
         for i in 0..<9 {
             let a = PI + Double(i) / 8 * PI
             c.circ(x + cos(a) * r * 0.75, base - 1 + sin(a) * r * 0.55, r * 0.42, (i % 2 == 0 ? Col(0xb4bca6) : Col(0x9fa890)).shade(k))
         }
         c.ell(x, base - 0.6, r * 0.9, r * 0.4, Col(0xa9b29a).shade(k))
+        // silver leaves catching the light, and thin stalks standing over the mound: yellow daisies in season, dry heads the rest of the time
+        c.ell(x - r * 0.25, base - r * 0.5, r * 0.4, r * 0.2, Col(0xc8d0bc, 0.7).shade(k))
+        let inBloom = g.day >= 40 && g.day <= 110
+        for i in 0..<6 {
+            let e = Double(i)
+            let fx = x + (e - 2.5) * r * 0.3 + (hashN(seed + e) - 0.5), fy = base - r * 0.9 - 2 - hashN(seed + e + 5) * 3
+            c.seg(x + (e - 2.5) * r * 0.2, base - r * 0.5, fx, fy, 0.25, Col(0x8a8a6a).shade(k))
+            if inBloom { c.circ(fx, fy, 0.9, Col(0xf2cc2e).shade(k)); c.circ(fx, fy, 0.35, Col(0xc8862a).shade(k)) }
+            else { c.circ(fx, fy, 0.4, Col(0x8a7a5a).shade(k)) }
+        }
     }
     /// Ocotillo: a spray of long thorny grey-green canes. Bare in winter; no flowers till spring.
     private func ocotillo(_ x: Double, _ base: Double, _ seed: Double) {
@@ -5383,6 +5402,9 @@ final class Renderer {
         let c1 = Col(0x7c7f62).shade(k)
         let c2 = Col(0x5f6a4c).shade(k)
         let n = 9 + Int(hashN(seed) * 5)
+        c.ell(x + sunLean * 5, base + 0.4, 7, 1, Col(0x000000, shadowA * 0.6))
+        let ocBloom = g.day >= 55 && g.day <= 110
+        let ocLeaf = g.afterRain > 0
         c.roundCaps(true)
         for i in 0..<n {
             let f = Double(i) / Double(n - 1) - 0.5
@@ -5392,6 +5414,14 @@ final class Renderer {
             let wob: Double = (hashN(m + 3) - 0.5) * 5
             let sx: Double = x + f * 2.4
             c.curve(sx, base, sx + lean * 0.2 + wob, base - h * 0.55, x + lean, base - h, 0.75, i % 2 == 0 ? c2 : c1)
+            // thorn nodes up each cane, green with leaves for a while after rain; a red flame of flowers at the tip in spring
+            for q in 1..<6 {
+                let tq = Double(q) / 6, uq = 1 - tq
+                let nx = uq * uq * sx + 2 * uq * tq * (sx + lean * 0.2 + wob) + tq * tq * (x + lean)
+                let ny = uq * uq * base + 2 * uq * tq * (base - h * 0.55) + tq * tq * (base - h)
+                c.circ(nx, ny, ocLeaf ? 0.7 : 0.45, ocLeaf ? Col(0x5a9a3a).shade(k) : c2.shade(0.78))
+            }
+            if ocBloom { c.seg(x + lean, base - h, x + lean + f * 2.4, base - h - 3, 1.1, Col(0xe2452a).shade(k)) }
         }
         c.roundCaps(false)
     }
@@ -5405,6 +5435,7 @@ final class Renderer {
         let body = Col(0x5d8454).shade(k)
         let tx = x + lean * 0.5
         let ty = base - h + w * 0.3
+        c.ell(x + sunLean * 3, base + 0.3, w * 0.8, 0.8, Col(0x000000, shadowA * 0.7))
         c.poly(body, [x - w / 2, base, tx - w / 2, ty, tx + w / 2, ty, x + w / 2, base])
         c.ell(tx, ty, w / 2, w * 0.36, body)
         c.ell(x, base, w / 2, 0.8, body.shade(0.8))
@@ -5412,6 +5443,17 @@ final class Renderer {
         for i in 0..<5 {
             let fx = (Double(i) / 4 - 0.5) * w * 0.82
             c.seg(x + fx, base - 0.4, tx + fx, base - h + w * 0.18, 0.35 * s, spine)
+        }
+        // lit on one side, shaded on the other, with clusters of pale spines up each rib
+        c.poly(Col(0xffffff, 0.1), [x - w / 2, base, tx - w / 2, ty, tx - w * 0.2, ty, x - w * 0.2, base])
+        c.poly(Col(0x000000, 0.12), [x + w * 0.25, base, tx + w * 0.25, ty, tx + w / 2, ty, x + w / 2, base])
+        for q in 1..<4 {
+            let v = Double(q) / 4
+            let yy = base - (h - w * 0.3) * v, xx = x + lean * 0.5 * v
+            for i in 0..<5 {
+                let fx = (Double(i) / 4 - 0.5) * w * 0.82
+                c.seg(xx + fx - 0.5 * s, yy, xx + fx + 0.5 * s, yy, 0.25 * s, Col(0xf0d0c0, 0.7).shade(k))
+            }
         }
         c.ell(tx, base - h + w * 0.1, w * 0.36, w * 0.16, Col(0xd8a868).shade(k))
         for i in 0..<3 { c.circ(tx + (Double(i) - 1) * w * 0.2, base - h + w * 0.02, 0.5 * s, Col(0xe8c83a).shade(k)) }
