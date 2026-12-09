@@ -45,6 +45,10 @@ enum Waiting {
 // The rules, privacy, terms and how to reach the owner.
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
+    // Seven taps on the version line show or hide features that are not released yet.
+    @AppStorage(OwnerMode.key) private var owner = false
+    @State private var taps = 0
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
     var body: some View {
         NavigationStack {
@@ -65,6 +69,19 @@ struct AboutView: View {
                 Section("Help") {
                     Link("Help and contact", destination: Site.supportPage)
                     Link("Email info@qcampfire.com", destination: URL(string: "mailto:info@qcampfire.com")!)
+                }
+                Section {
+                    Text("Version " + version)
+                        .font(.footnote).foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            taps += 1
+                            if taps >= 7 { taps = 0; owner.toggle() }
+                        }
+                    if owner {
+                        Text("Unreleased features are showing. Tap the version seven times to hide them.").font(.footnote)
+                    }
                 }
             }
             .navigationTitle("About")

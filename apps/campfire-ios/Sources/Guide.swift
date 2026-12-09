@@ -7,6 +7,9 @@ struct GuideData: Codable {
     var shows: [Show]
     var calendar: [Show]?     // small dated happenings for the Calendar only: club meetings, classes, bingo
     var pins: [Pin]
+    var syn: [[String]]?      // words that mean the same, for the search
+    var stop: [String]?       // small words the search skips
+    var weather: GuideWeather?
 }
 
 struct GuideList: Codable, Identifiable {
@@ -132,13 +135,23 @@ struct GuideView: View {
         guard let data = guide.data else { return [] }
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         if q.isEmpty { return data.lists.filter { $0.section == section } }
+        let finder = GuideSearch(q, syn: data.syn ?? [], stop: data.stop ?? [])
         return data.lists.compactMap { list in
-            let hits = list.cards.filter { ($0.title + " " + $0.text).lowercased().contains(q) }
+            let hits = list.cards.filter { card in
+                let words = card.title + " " + card.text + " " + list.label
+                return finder.isEmpty ? words.lowercased().contains(q) : finder.matches(words)
+            }
             if hits.isEmpty { return nil }
             var copy = list
             copy.cards = hits
             return copy
         }
+    }
+
+    // The weather card answers searches such as "cold" or "wind".
+    private var weatherHit: Bool {
+        guard let data = guide.data, let weather = data.weather else { return false }
+        return GuideSearch(search, syn: data.syn ?? [], stop: data.stop ?? []).matches(weather.searchText)
     }
 
     var body: some View {
@@ -222,6 +235,12 @@ struct GuideView: View {
                         Text("Campers ask and answer each other here. No account needed.")
                     }
                 }
+                if search.isEmpty && section == "start" {
+                    GatheringsRow()
+                }
+                if let weather = guide.data?.weather, (search.isEmpty ? section == "start" : weatherHit) {
+                    WeatherSection(weather: weather)
+                }
                 if guide.data == nil {
                     Section {
                         if guide.failed {
@@ -272,7 +291,7 @@ struct GuideView: View {
                         }
                     }
                 }
-                if !search.isEmpty && lists.isEmpty && guide.data != nil {
+                if !search.isEmpty && lists.isEmpty && !weatherHit && guide.data != nil {
                     Text("Nothing in the guide matches.").foregroundColor(.secondary)
                 }
                 Section {

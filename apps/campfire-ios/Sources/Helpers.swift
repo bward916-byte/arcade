@@ -51,7 +51,7 @@ struct HelpersSection: View {
             ForEach(helpers.prefix(short ? 2 : 12)) { helper in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(helper.title).font(.subheadline.weight(.semibold))
-                    Text([helper.kindName, helper.price].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(.secondary)
+                    Text([helper.kindName, helper.price].filter { !$0.isEmpty && $0.lowercased() != "ask" }.joined(separator: " · ")).font(.caption).foregroundColor(.secondary)
                     if !short && !helper.text.isEmpty { Text(helper.text).font(.subheadline) }
                     HStack(spacing: 10) {
                         if !helper.dial.isEmpty {
