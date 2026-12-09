@@ -1968,6 +1968,16 @@ final class Renderer {
         let sp = seat[max(0, min(k, 6))]
         // in the car the driver sits behind the glass, so draw them first
         if rider >= 0 && k == 4 { seated(sp.0, sp.1, rider, 1.0) }
+        // knobby tread that turns with the wheel, and a flag on a whip for the dunes
+        func knobs(_ wx: Double, _ wy: Double, _ r: Double) {
+            for q in 0..<12 { let a = Double(q) / 12 * PI * 2 + spin; c.circ(wx + cos(a) * r, wy + sin(a) * r, 0.55, dk) }
+            c.seg(wx - (r - 1.6) * cos(spin), wy - (r - 1.6) * sin(spin), wx + (r - 1.6) * cos(spin), wy + (r - 1.6) * sin(spin), 0.3, Col(0x8a8a86))
+        }
+        func whip(_ fx: Double, _ fy: Double, _ h: Double, _ col: Col) {
+            let sw = sin(NOW * 5 + cx * 0.1) * 0.8
+            c.seg(fx, fy, fx - 1.4 + sw * 0.3, fy - h, 0.25, Col(0x9a9a96))
+            c.poly(col, [fx - 1.4 + sw * 0.3, fy - h, fx - 6.4, fy - h + 1.2 + sw, fx - 1.4 + sw * 0.2, fy - h + 2.6])
+        }
         c.roundCaps(true)
         switch k {
         case 0, 1:
@@ -1982,6 +1992,17 @@ final class Renderer {
             if k == 1 { c.RR(-1.6, -9.6, 2.4, 5, 0.8, Col(0x3a3a3a)) }
             c.seg(-2, -10, -3, -12, 0.8, dk); c.R(-5, -12.6, 4, 1.2, dk)
             c.seg(5, -10.6, 5.6, -13.4, 0.8, dk); c.seg(4.4, -13.6, 7, -13.4, 0.8, dk)
+            // spokes, hubs, chainring and pedals, fenders, and a basket or a pannier
+            for wx in [-7.0, 7.0] {
+                c.seg(wx - 2.6 * cos(spin + PI / 2), -3.6 - 2.6 * sin(spin + PI / 2), wx + 2.6 * cos(spin + PI / 2), -3.6 + 2.6 * sin(spin + PI / 2), 0.3, Col(0x9a9a96))
+                c.circ(wx, -3.6, 0.7, Col(0x8a8f96)); c.arcStroke(wx, -3.6, 4.3, PI * 1.15, PI * 1.85, 0.5, fr.shade(0.8))
+            }
+            c.circ(0, -4, 1.3, Col(0x8a8f96)); c.seg(0, -5, -7, -4.3, 0.25, dk); c.seg(0, -3.1, -7, -3, 0.25, dk)
+            c.seg(-1.5 * cos(spin), -4 - 1.5 * sin(spin), 1.5 * cos(spin), -4 + 1.5 * sin(spin), 0.5, dk)
+            c.R(1.5 * cos(spin) - 0.8, -4 + 1.5 * sin(spin) - 0.3, 1.6, 0.6, dk)
+            if k == 0 { c.RR(6.4, -15, 4.2, 3, 0.5, Col(0x8a6238)); for q in 0..<3 { c.R(6.8 + Double(q) * 1.3, -15, 0.3, 3, Col(0x5a3e22)) } }
+            else { c.R(-10, -9.6, 6.4, 0.5, dk); c.RR(-9.8, -9.2, 4.2, 4.8, 0.8, Col(0xc8402e)); c.R(-9.8, -7.6, 4.2, 0.4, Col(0x8a2a1e)); c.circ(7.6, -12.2, 0.8, Col(0xfff2c0)) }
+            c.circ(-10.4, -6.6, 0.6, Col(0xc8281e))
         case 2:
             // dirt bike: knobby tires, high fender, tank and long seat
             let red = Col(0xc8281e)
@@ -1993,6 +2014,11 @@ final class Renderer {
             c.poly(Col(0xf4f4f0), [-12, -10.6, -6, -11.4, -8, -9])
             c.seg(-8, -4, -1, -7, 1.4, Col(0x6a6a6a)); c.seg(-1, -7, 4, -5, 1.2, Col(0x6a6a6a))
             c.seg(5.6, -13, 4.4, -15, 0.9, dk); c.seg(3, -15.2, 7, -15, 0.9, dk)
+            knobs(-8, -4, 4); knobs(8.4, -4, 4)
+            c.RR(-1.8, -7.8, 4.2, 3.6, 0.6, Col(0x4a4a4a)); c.R(-1.2, -7, 3, 0.4, Col(0x8a8a86)); c.R(-1.2, -6, 3, 0.4, Col(0x8a8a86))
+            c.seg(-1, -5.4, -11.4, -8.6, 1.1, Col(0xa8a8a4)); c.seg(0, -4.6, -8, -4, 0.3, dk)
+            c.seg(-4, -9.4, -6.4, -5, 0.7, GOLD); c.seg(9.4, -4, 6.6, -13, 0.6, Col(0x8a8a86))
+            c.RR(8.4, -15, 2.8, 2.8, 0.4, Col(0xf4f4f0)); c.circ(9.8, -13.6, 0.7, dk)
         case 3:
             // quad: four fat wheels (two showing), fenders, racks front and back
             let body = Col(0x3a6a3a)
@@ -2002,6 +2028,11 @@ final class Renderer {
             c.R(-13, -13, 6, 0.8, Col(0x2a2a2a)); c.R(7, -13.2, 6, 0.8, Col(0x2a2a2a))
             c.seg(4, -11.4, 3, -15, 0.9, dk); c.seg(1.6, -15.4, 5.4, -15, 0.9, dk)
             c.circ(13, -9.4, 0.9, Col(0xfff2c0))
+            knobs(-8.4, -4.4, 4.4); knobs(8.6, -4.4, 4.4)
+            c.seg(13, -6.8, 15.2, -9.4, 0.7, dk); c.seg(15.2, -9.4, 13.4, -11, 0.7, dk)
+            c.RR(-12.8, -16, 5.4, 3, 0.6, Col(0xc8402e)); c.seg(-12.8, -14.6, -7.4, -14.6, 0.3, Col(0xf2c14e))
+            c.R(-3, -7.6, 6, 0.9, dk); c.seg(-10.6, -11, -5.4, -11, 0.35, body.shade(1.35)); c.seg(5.4, -11.4, 10.6, -11.4, 0.35, body.shade(1.35))
+            whip(-12, -13, 15, Col(0xf28a2a))
         case 4:
             // a small used SUV, the kind people tow behind a motorhome
             let body = tint ?? Col(0x6a7a5a)
@@ -2014,7 +2045,11 @@ final class Renderer {
             c.circ(-24.4, -12, 3.4, dk); c.circ(-24.4, -12, 1.6, HUB)
             c.R(-18, -22.4, 22, 1, dk)
             c.RR(21.4, -11.6, 1.8, 2, 0.6, Col(0xfff2c0))
-            for wx in [-14.0, 14.0] { c.circ(wx, -4.6, 4.6, Col(0x15120f)); c.circ(wx, -4.6, 3.6, TIRE); c.circ(wx, -4.6, 1.8, HUB) }
+            for wx in [-14.0, 14.0] { c.circ(wx, -4.6, 4.6, Col(0x15120f)); c.circ(wx, -4.6, 3.6, TIRE); c.circ(wx, -4.6, 1.8, HUB); c.circ(wx, -4.6, 0.6, TIRE); c.arcStroke(wx, -4.6, 5.5, PI, PI * 2, 0.8, body.shade(0.58)) }
+            c.RR(9.8, -15.6, 1.9, 1.5, 0.4, dk); c.RR(-11, -12.6, 2, 0.7, 0.3, dk); c.RR(1.6, -12.6, 2, 0.7, 0.3, dk)
+            c.RR(-23.4, -15.6, 1, 3.4, 0.3, Col(0xc8281e)); c.seg(23, -6, 27.4, -5.2, 0.6, Col(0x9a9a9a))
+            c.poly(Col(0xffffff, 0.22), [-2, -19.4, 0, -19.4, 4.4, -14.2, 2.2, -14.2]); c.poly(Col(0xffffff, 0.2), [-15, -19.4, -13, -19.4, -14.6, -14.2, -16.6, -14.2])
+            c.vfill(-22, -9.6, 44, 3.2, [(0, Col(0xc8a878, 0)), (1, Col(0xc8a878, 0.3))])
         case 5:
             // side-by-side: a stock utility side-by-side with half doors, a roof, a cargo bed and knobby tires
             let body = tint ?? Col(0x5a6a3a)
@@ -2030,6 +2065,12 @@ final class Renderer {
             c.R(-9, -27.4, 18, 1.6, Col(0x2a2a2a))
             c.R(-5, -17, 3.6, 6.4, Col(0x1e1e1e))
             c.RR(17.4, -13.4, 2, 1.6, 0.6, Col(0xfff2c0))
+            knobs(-12, -5.2, 5.2); knobs(12.6, -5.2, 5.2)
+            c.seg(12.6, -5.2, 10, -11, 0.7, GOLD); c.seg(-12, -5.2, -10, -11, 0.7, GOLD)
+            c.ellStroke(3.4, -14.8, 1.3, 1.8, 0.45, dk)
+            c.RR(-17.6, -19.6, 5.2, 3.4, 0.5, Col(0x3a6ea5)); c.R(-17.6, -19.6, 5.2, 0.9, Col(0xf4f0e8)); c.RR(-11.6, -19.8, 2.4, 3.6, 0.4, Col(0xc8281e)); c.R(-11, -20.4, 1, 0.7, Col(0x2a2a2a))
+            c.RR(19.2, -10.4, 1.7, 2.2, 0.3, dk); c.R(-6.4, -12.6, 13, 0.4, body.shade(0.6))
+            whip(-18, -16, 20, Col(0xd8282e))
         default:
             // supercharged side-by-side: lifted on long-travel arms, light bar, hood scoop
             let red = Col(0xb8231a)
@@ -2047,6 +2088,11 @@ final class Renderer {
             c.R(-22, -20, 9, 3, Col(0x4a4a4a))
             c.R(-6.4, -20, 4.4, 6, Col(0x2a2a2a))
             c.circ(23.6, -13.6, 1, Col(0xfff2c0))
+            knobs(-15, -5.8, 5.8); knobs(16, -5.8, 5.8)
+            c.circ(-25.4, -21, 3.6, dk); c.circ(-25.4, -21, 1.5, Col(0x4a4a4a))
+            c.circ(1, -11.6, 1.9, Col(0xf4f4f0)); c.seg(-8.6, -22, 0, -31, 0.6, dk); c.seg(8.6, -24, 0, -14, 0.5, dk)
+            c.poly(Col(0xf2c14e), [-20, -12.4, -10, -15.4, -10, -14.4, -20, -11.6])
+            whip(-22, -20, 22, Col(0xf28a2a))
             if dark > 0.3 { lights.append((cx + dir * 26, base - 14, 26)) }
         }
         c.roundCaps(false)
@@ -2229,13 +2275,29 @@ final class Renderer {
     }
 
     private func fire(_ x: Double, _ base: Double) {
-        c.ell(x, base, 6, 1.6, Col(0x4a4038))
-        for i in 0..<5 { c.circ(x - 5 + Double(i) * 2.5, base + (i % 2 == 0 ? 0.6 : -0.4), 1.2, Col(0x7a7068)) }
+        c.ell(x, base, 7, 1.9, Col(0x2e2824))
+        c.ell(x, base - 0.2, 4.6, 1.1, Col(0x5a5048))
+        for i in 0..<7 {
+            let sx = x - 6.3 + Double(i) * 2.1, sy = base + (i % 2 == 0 ? 0.7 : -0.3), sr = 1.1 + hashN(Double(i) + 61) * 0.5
+            c.circ(sx, sy, sr, [Col(0x7a7068), Col(0x8a7a6a), Col(0x6a6460)][i % 3]); c.circ(sx - 0.3, sy - 0.4, sr * 0.45, Col(0xb0a498, 0.7))
+        }
+        c.seg(x - 4.4, base - 0.4, x + 3.6, base - 2.6, 1.5, Col(0x3a2416)); c.seg(x + 4.4, base - 0.4, x - 3.6, base - 2.6, 1.5, Col(0x4a2e1c))
+        c.circ(x + 3.6, base - 2.6, 0.8, Col(0xff8a3a, 0.7 + 0.3 * sin(NOW * 5))); c.circ(x - 3.6, base - 2.6, 0.8, Col(0xff8a3a, 0.7 + 0.3 * sin(NOW * 4 + 1)))
         for i in 0..<3 {
             let d = Double(i)
             let fl = sin(NOW * (9 + d * 3) + d * 2) * 1.2
             let fh = 7 + sin(NOW * (7 + d * 2) + d) * 2 - d * 1.4
             c.poly(i == 0 ? Col(0xe2562a) : (i == 1 ? Col(0xf2982e) : Col(0xffe07a)), [x - 3 + d, base - 0.5, x + fl, base - fh, x + 3 - d, base - 0.5])
+        }
+        for q in 0..<7 {
+            let dq = Double(q)
+            let p = (NOW * (0.45 + hashN(dq + 71) * 0.3) + dq * 0.17).truncatingRemainder(dividingBy: 1)
+            c.circ(x + sin(dq * 2.3 + NOW * 1.4) * (1 + p * 4), base - 6 - p * 18, 0.45 * (1 - p * 0.5), Col(0xffb050, 1 - p))
+        }
+        for q in 0..<4 {
+            let dq = Double(q)
+            let p = (NOW * 0.16 + dq * 0.25).truncatingRemainder(dividingBy: 1)
+            c.ell(x + sin(dq * 1.7 + NOW * 0.5) * 3 * p + p * 5, base - 12 - p * 26, 2 + p * 5, 1.6 + p * 3.4, Col(0xb8b0a8, 0.13 * (1 - p)))
         }
         lights.append((x, base - 5, 46 + sin(NOW * 8) * 3))
     }
