@@ -9313,9 +9313,26 @@ final class Renderer {
             let cy = GY * (0.12 + hashN(d + 320) * 0.35)
             let r = 10 + hashN(d + 330) * 14
             let col = (wx >= 2 ? Col(0x8a909c) : Col(0xffffff)).alpha((wx >= 2 ? 0.85 : 0.5) * (1 - dark * 0.7))
-            c.ell(cx, cy, r * 1.8, r * 0.55, col)
-            c.ell(cx - r * 0.6, cy - r * 0.2, r * 0.9, r * 0.5, col)
-            c.ell(cx + r * 0.7, cy - r * 0.3, r, r * 0.6, col)
+            // a flat grey underside, a heaped top of several lobes, and sun on the upper edge
+            let under = (wx >= 2 ? Col(0x5a606c) : Col(0xb8c4d8)).alpha((wx >= 2 ? 0.5 : 0.32) * (1 - dark * 0.7))
+            c.ell(cx, cy + r * 0.2, r * 1.75, r * 0.4, under)
+            c.ell(cx, cy, r * 1.8, r * 0.5, col)
+            for q in 0..<5 {
+                let t = Double(q) / 4, hq = hashN(d * 7 + Double(q) + 340)
+                let rr = r * (0.42 + hq * 0.3)
+                c.ell(cx + (t - 0.5) * r * 2.5, cy - sin(t * PI) * r * 0.42 - hq * r * 0.1, rr * 1.25, rr * 0.8, col)
+            }
+            c.ell(cx - r * 0.25, cy - r * 0.5, r * 0.8, r * 0.2, Col(0xffffff, (wx >= 2 ? 0.12 : 0.3) * (1 - dark)))
+        }
+        // high, thin cirrus drifting slowly the other way
+        if wx < 2 {
+            for i in 0..<4 {
+                let d = Double(i)
+                let sx = (hashN(d + 350) * (W + 300) - NOW * 1.2 - cam * 0.02).truncatingRemainder(dividingBy: W + 300)
+                let x0 = sx < 0 ? sx + W + 300 - 150 : sx - 150
+                let y0 = GY * (0.05 + hashN(d + 360) * 0.14)
+                for q in 0..<3 { c.ell(x0 + Double(q) * 26, y0 + Double(q) * 1.6, 34, 1.1, Col(0xffffff, 0.2 * (1 - dark * 0.8))) }
+            }
         }
     }
     private func rain() {
