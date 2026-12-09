@@ -1698,6 +1698,16 @@ final class Renderer {
             c.poly(Col(0x3a2416), [-4, 0, -1, -9, 2, 0])
             c.seg(-13, 0, -17, 1, 0.5, Col(0xeeeeee, 0.7))
             c.seg(13, 0, 17, 1, 0.5, Col(0xeeeeee, 0.7))
+            // a real little camp: fly seams and a zipper, stakes, the pole tip, a chair, a cooler, a lantern, boots by the door
+            c.seg(0, -14, -6.5, 0, 0.3, Col(0xb55a1e)); c.seg(0, -14, 7.6, 0, 0.3, Col(0x8a4416))
+            c.poly(Col(0xf2a05a, 0.5), [-13, 0, 0, -14, -9, 0])
+            c.seg(-1, -9, -1, 0, 0.25, Col(0xf4d0a0, 0.9)); c.circ(0, -14.2, 0.6, Col(0x9a9a9a))
+            c.R(-17.6, 0.2, 0.8, 1.4, Col(0x9a9a9a)); c.R(16.8, 0.2, 0.8, 1.4, Col(0x9a9a9a))
+            c.seg(0, -14, -20, 0.6, 0.25, Col(0xeeeeee, 0.55)); c.seg(0, -14, 20, 0.6, 0.25, Col(0xeeeeee, 0.55))
+            c.R(19, -5.4, 5.4, 0.9, Col(0x3a6ea5)); c.R(19, -10, 0.9, 5.4, Col(0x3a6ea5)); c.seg(19.4, -5, 24, 0, 0.5, Col(0x8a8f96)); c.seg(24, -5, 19.4, 0, 0.5, Col(0x8a8f96))
+            c.RR(-25, -4.6, 6.4, 4.6, 0.6, Col(0xc8402e)); c.R(-25, -4.6, 6.4, 1.3, Col(0xf4f0e8)); c.R(-22.6, -5.2, 1.6, 0.6, Col(0x8a8f96))
+            c.RR(14.6, -3.6, 1.8, 3.2, 0.5, Col(0x3f8f6a)); c.R(14.9, -2.8, 1.2, 1.4, dark > 0.4 ? Col(0xfff2c0) : Col(0xd8e8d8)); c.arcStroke(15.5, -3.8, 1, PI, PI * 2, 0.25, Col(0x8a8f96))
+            c.RR(-4.6, -1.4, 1.6, 1.4, 0.4, Col(0x5a3a22)); c.RR(-2.6, -1.4, 1.6, 1.4, 0.4, Col(0x5a3a22))
 
         case .minivan:
             // 17 ft long, under 6 ft tall: one box, a long raked windshield running into a short sloped hood
@@ -1922,6 +1932,7 @@ final class Renderer {
             roof = -43.4; px0 = -52
         }
         if kind != .tent {
+            c.vfill(-rl / 2 + 2, -10, rl - 4, 5.4, [(0, Col(0xc8a878, 0)), (1, Col(0xc8a878, 0.3))])
             for i in 0..<panels {
                 let x = px0 + Double(i) * 12
                 c.RR(x, roof - 1.6, 11, 1.8, 0.4, Col(0x1c2f6b))
