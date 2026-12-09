@@ -9774,6 +9774,55 @@ final class Renderer {
             let cx = (NOW * 18).truncatingRemainder(dividingBy: w + 300) - 150
             coyote(cx - cam, GY + 4, NOW * 10)
         }
+        // bats out at dusk, flickering after insects
+        if dusk || (dark > 0.3 && dark < 0.75) {
+            for k in 0..<5 {
+                let bd = Double(k)
+                let btx = W * (0.15 + hashN(bd + 9700) * 0.7) + sin(NOW * (1.1 + bd * 0.23) + bd * 2) * 40
+                let bty = GY - 46 - hashN(bd + 9710) * 30 + sin(NOW * (2.3 + bd * 0.4) + bd) * 9
+                let fl = sin(NOW * 18 + bd * 3) * 1.6
+                c.poly(Col(0x1c1418, 0.85), [btx - 3.2, bty - fl, btx - 1.4, bty + 0.5, btx, bty - 0.4, btx + 1.4, bty + 0.5, btx + 3.2, bty - fl, btx, bty + 1.1])
+            }
+        }
+        // butterflies on a still, sunny morning
+        if !night && g.weather == 0 && t > 0.12 && t < 0.5 {
+            for k in 0..<4 {
+                let fd = Double(k)
+                let fx = (hashN(fd + 9720) * w + NOW * (5 + fd)).truncatingRemainder(dividingBy: w) - cam
+                if fx < -10 || fx > W + 10 { continue }
+                let fy = GY - 6 - hashN(fd + 9730) * 10 + sin(NOW * 2.4 + fd * 2) * 3
+                let flap = abs(sin(NOW * 14 + fd))
+                let wc = [Col(0xf2a03a), Col(0xf4e06a), Col(0xf4f1ea), Col(0x8ab4f8)][k % 4]
+                c.ell(fx - 0.9 * flap - 0.2, fy, 1.1 * flap + 0.2, 1.2, wc); c.ell(fx + 0.9 * flap + 0.2, fy, 1.1 * flap + 0.2, 1.2, wc)
+                c.R(fx - 0.2, fy - 1, 0.4, 2, Col(0x2a1c14))
+            }
+        }
+        // a lizard sunning on a rock, doing its push-ups
+        if !night && t > 0.15 && t < 0.55 {
+            var ln = floor(cam / 310) - 1
+            while ln * 310 < cam + W + 310 {
+                if hashN(ln + 9740) < 0.6 {
+                    let lzx = ln * 310 + hashN(ln + 9741) * 250 - cam, lzy = GY + 21 + hashN(ln + 9742) * 6
+                    rock(lzx, lzy, 3.2)
+                    let up = max(0, sin(NOW * 5 + ln)) * (sin(NOW * 0.7 + ln) > 0.3 ? 0.8 : 0)
+                    let lc = Col(0x8a7a5a)
+                    c.seg(lzx - 2.6, lzy - 2.6, lzx + 1.6, lzy - 3 - up, 0.8, lc); c.seg(lzx - 2.6, lzy - 2.6, lzx - 5.4, lzy - 1.8, 0.35, lc)
+                    c.circ(lzx + 2, lzy - 3.2 - up, 0.6, lc); c.seg(lzx + 1, lzy - 2.8 - up, lzx + 1.4, lzy - 1.9, 0.3, lc); c.seg(lzx - 1.6, lzy - 2.6, lzx - 1.8, lzy - 1.8, 0.3, lc)
+                }
+                ln += 1
+            }
+        }
+        // moths circling the fires and lamps
+        if night {
+            for (li, l) in lights.prefix(5).enumerated() {
+                for k in 0..<3 {
+                    let md = Double(li * 3 + k)
+                    let ma = NOW * (2.2 + hashN(md + 9750) * 2) + md * 2.1
+                    let mr = 5 + hashN(md + 9751) * 7
+                    c.circ(l.0 + cos(ma) * mr, l.1 - 2 + sin(ma * 1.3) * mr * 0.5, 0.45, Col(0xf4ecd8, 0.75))
+                }
+            }
+        }
         ravens()
     }
     /// A black-tailed jackrabbit: lean, long hind legs, and enormous black-tipped ears.
