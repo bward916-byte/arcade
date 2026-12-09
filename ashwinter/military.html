@@ -1466,7 +1466,7 @@ function mcOf(a, t) {
   return a.mc;
 }
 function setMove(c, m, a) {   // m = speed in walker units (1 = walk, 2 = run), signed
-  let pace = (a && (a.zt ? a.zt.pace : a.st && a.st.pace)) || 1; if (a && !a.zombie) { const md = moodOf(a); if (md) pace *= md.pace; } m *= pace;
+  let pace = (a && (a.zt ? a.zt.pace : a.st && a.st.pace)) || 1; if (a && !a.zombie) { const md = moodOf(a); if (md) pace *= md.pace; if (a.hasPack && a.mc && a.mc.look && a.mc.look.bagFull > .7) pace *= .93; } m *= pace;
   const am = Math.abs(m); if (am <= 1.3) { c.input.run = false; c.input.move = Math.sign(m) * Math.min(1, am); }   /* a brisk walk is still a walk, not the start of a jog */ else { c.input.run = true; c.input.move = Math.sign(m) * Math.min(1, am / 2); }
 }
 // how a survivor feels shows in how he carries himself: sad → head down and slumped, tired → heavy and slow, hurt → bent, favouring the belly, hungry → a little sunk
@@ -1474,7 +1474,40 @@ function moodOf(a) { if (a.zombie || a.morale == null) return null; const t = _T
   const sad = clamp((45 - a.morale) / 45, 0, 1), tired = clamp((40 - a.fatigue) / 40, 0, 1), hurt = clamp((50 - a.health) / 50, 0, 1) + (a.infected ? .35 : 0), hungry = clamp((35 - a.hunger) / 35, 0, 1);
   a._moodT = t; return a._mood = { lean: .10 * sad + .07 * tired + .12 * hurt, head: -.24 * sad - .16 * tired - .06 * hurt, squat: 1.1 * tired + 2 * hurt + .5 * hungry, pace: clamp(1 - .1 * tired - .18 * hurt - .07 * hungry - .05 * sad, .6, 1), arm: hurt > .55 ? { a: .95, b: 1.45, k: .9 } : null, rate: .55 * sad + .6 * tired + .8 * hurt }; }
 function extFor(a, ext) { const o = ext ? Object.assign({}, ext) : {}; if (!a.zombie && a.cold > .3 && CUR_W === G.world) { if (!o.arm) o.arm = [{ a: .5, b: 1.95, k: .85 }, { a: .42, b: 2.05, k: .85 }]; o.lean = (o.lean == null ? (a.st ? a.st.lean : 0) + .06 : o.lean) + Math.sin(_T * 41 + (a.x | 0)) * .012 * Math.min(1.5, a.cold * 1.5); o.squat = (o.squat || 0) + .6; }   // shivering: arms hugged, a tremble
-  if (a.st && !a.zombie) { const m = moodOf(a) || { lean: 0, head: 0, squat: 0 }; if (o.lean == null) o.lean = a.st.lean + m.lean; if (o.head == null) o.head = a.st.head + m.head; if (m.squat) o.squat = (o.squat || 0) + m.squat; if (m.arm && !o.arm) o.arm = [null, m.arm]; if (m.rate && o.rate == null) o.rate = 12 - 6 * Math.min(1, m.rate); if (a.st.squat) o.squat = (o.squat || 0) + a.st.squat; if (a.st.sway) o.sway = a.st.sway; const lp = Math.max(a.st.limp || 0, a.wounded ? .9 : 0, a.health != null && a.health < 45 ? .7 : 0); if (lp) o.limp = lp; } return o; }
+  if (a.st && !a.zombie) { const m = moodOf(a) || { lean: 0, head: 0, squat: 0 }; if (o.lean == null) o.lean = a.st.lean + m.lean; if (o.head == null) o.head = a.st.head + m.head; if (m.squat) o.squat = (o.squat || 0) + m.squat; if (m.arm && !o.arm) o.arm = [null, m.arm]; if (m.rate && o.rate == null) o.rate = 12 - 6 * Math.min(1, m.rate); if (a.st.squat) o.squat = (o.squat || 0) + a.st.squat; if (a.st.sway) o.sway = a.st.sway; const lp = Math.max(a.st.limp || 0, a.wounded ? .9 : 0, a.health != null && a.health < 45 ? .7 : 0); if (lp) o.limp = lp; } return moveDetail(a, o); }
+// ---- the small things a body does: it breathes, heaves after a run, leans under a load, rocks when it starts and stops, ducks at a bang, shakes when it is afraid ----
+function moveDetail(a, o) { if (HEADLESS || a.dog) return o; const D = a._md || (a._md = { t: _T, ex: 0, kick: 0, mov: false, seed: (strHash(String(a.name || a.id || 'q')) % 628) / 100 }), dt = clamp(_T - D.t, 0, .1); D.t = _T;
+  const c = a.mc, v = c && c.w ? Math.abs(c.w.vx || 0) : 0, running = !!(c && c.input && c.input.run && v > 6), still = v < 4, me = a === SC.player || a === TR.player; let lean = 0, head = 0, squat = 0;
+  // 1. breath: the chest rises and falls, faster and deeper after effort
+  D.ex = clamp(D.ex + (running ? dt * .4 : -dt * .13), 0, 1); { const br = Math.sin(_T * (1.5 + 2.6 * D.ex) + D.seed); if (still) squat += (.16 + .55 * D.ex) * (br * .5 + .5); lean += br * (.004 + .016 * D.ex); }
+  // 2. winded: after a long run you stand bent, head down, until it passes
+  if (still && D.ex > .35) { const k = (D.ex - .35) / .65; lean += .11 * k; head -= .12 * k; squat += 1.1 * k; }
+  // 3. a load on the back pulls the shoulders forward
+  if (a.hasPack && c && c.look) lean += .075 * (c.look.bagFull || 0);
+  // 4. starting and stopping: lean into the first step, rock back on the last
+  if (!D.mov && v > 8) { D.mov = true; D.kick = running ? .1 : .05; } else if (D.mov && v < 4) { D.mov = false; D.kick = -.055; } D.kick *= Math.exp(-dt * 5.5); lean += D.kick;
+  // 5. a bang close by: everyone but whoever made it ducks
+  { const B = FX.bang; if (B && _T - B.t < .9 && Math.abs(a.x - B.x) < B.R && a !== B.by) { const k = 1 - (_T - B.t) / .9, e = k * k; squat += 5.5 * e; head -= .3 * e; lean += .13 * e; } }
+  // 6. fear in people who are not fighters: the stunned shake, the ones who have come apart cannot keep still
+  if (a.folk || a.drifter) { if (a.mind === 'stunned' && (a.frzSaid || a.wary)) { lean += Math.sin(_T * 37 + D.seed) * .012; squat += 1.4; if (!o.arm) o.arm = [{ a: .5, b: 1.95, k: .85 }, { a: .42, b: 2.05, k: .85 }]; }
+    if (a.mind === 'lost') { const j = Math.sin(_T * 2.3 + D.seed) > .3 ? 1 : -1, wr = Math.sin(_T * 6 + D.seed); head += .16 * j; lean += .02 * wr; if (!o.arm) o.arm = [{ a: .62 + .1 * wr, b: 1.7, k: .9 }, { a: .55 - .1 * wr, b: 1.82, k: .9 }]; }
+    if (a.wary && a.mind !== 'stunned' && !o.arm) o.arm = [{ a: 2.2, b: .7, k: .9 }, { a: 2.35, b: .6, k: .9 }]; }   // someone pointing a weapon at them: the hands come up
+  // 7. creeping: the head keeps turning, and you go lower when someone is close
+  if (me && SC.active && SC.sneak && !a.hidden) { head += .1 * Math.sin(_T * .9 + D.seed); if (SC.zombies.some(z => z.alive && Math.round(z.fy != null ? z.fy : z.f) === Math.round(a.fy) && Math.abs(z.x - a.x) < 220)) squat += 1.6; }
+  // 8. hidden: tucked small, head down, arms in
+  if (a.hidden) { squat += 3.2; head -= .26; lean += .08; if (!o.arm) o.arm = [{ a: .5, b: 1.95, k: .85 }, { a: .42, b: 2.05, k: .85 }]; }
+  // 9. standing about: the weight goes from one foot to the other
+  if (still && !a.hidden) { lean += .011 * Math.sin(_T * .47 + D.seed * 2); squat += .35 * Math.max(0, Math.sin(_T * .29 + D.seed)); }
+  { const m = !a.zombie && moodOf(a), st = a.st || a.zt || {}, al = a.zombie && a.state !== 'chase' ? clamp(a.alert || 0, 0, 1) : 0; a._det = { lean: lean + (m ? m.lean : 0) + (st.lean || 0) * .6 + .09 * al, head: head + (m ? m.head : 0) + (st.head || 0) * .6, squat: squat + (m ? m.squat * .6 : 0) + (st.squat || 0) * .5 + 2.4 * al, br: Math.sin(_T * (1.5 + 2.6 * D.ex) + D.seed) * (.012 + .03 * D.ex), arms: a.hidden || (a.mind === 'stunned' && (a.frzSaid || a.wary)) ? 'hug' : a.mind === 'lost' ? 'wring' : a.wary && (a.folk || a.drifter) ? 'up' : null, wr: Math.sin(_T * 6 + D.seed), scan: a.zombie && a.state !== 'chase' ? (.1 + .12 * al) * Math.sin(_T * (.55 + 1.6 * al) + D.seed) : 0 }; }
+  o.lean = (o.lean || 0) + lean; o.head = (o.head || 0) + head; if (squat) o.squat = (o.squat || 0) + squat; return o; }
+// the same small things, laid over whatever the 3D figure is doing
+const HDET = {};
+function heroDetail(h, k) { const a = h._actor, d = a && a._det; if (!d) return; const K = k == null ? 1 : k;
+  if (d.squat > .05) h._crouch(Math.min(1.1, d.squat * .085) * K); h._R('Spine', d.lean * 1.5 * K); h._R('Spine1', d.lean * .7 * K); h._R('Spine2', -d.br * K); h._R('Neck', (-d.head * 1.1 + d.br * .5) * K); if (d.scan) h._U('Neck', d.scan * 2.2 * K);
+  if (d.arms === 'hug') { h._calm(['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'], .75 * K); for (const Z of ['Left', 'Right']) { h._R(Z + 'Arm', -.35 * K); h._R(Z + 'ForeArm', -2.0 * K); } }
+  else if (d.arms === 'wring') { h._calm(['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'], .7 * K); h._R('LeftArm', (-.6 - .1 * d.wr) * K); h._R('RightArm', (-.6 + .1 * d.wr) * K); h._R('LeftForeArm', (-1.6 + .2 * d.wr) * K); h._R('RightForeArm', (-1.6 - .2 * d.wr) * K); }
+  else if (d.arms === 'up') { h._calm(['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'], .8 * K); for (const Z of ['Left', 'Right']) { h._R(Z + 'Arm', -2.3 * K); h._R(Z + 'ForeArm', -.7 * K); } } }
+function heroWorkFn(work) { const key = work || ''; return HDET[key] || (HDET[key] = work ? (h, t, k) => { HWORK[work](h, t, k); heroDetail(h, 1); } : (h, t, k) => heroDetail(h, k)); }
 // drive toward tx (px). loose: pass through without braking. Returns true when there.
 function rigTo(a, t, tx, spd, dt, ext, loose) {
   const c = mcOf(a, t), w = c.w, k = c.k; c.hold = null; w.ext = extFor(a, ext);
@@ -1489,7 +1522,7 @@ function rigInput(a, t, inp, dt, ext) { const c = mcOf(a, t); c.hold = null; c.w
 function rigIdle(a, t, dt, hold, ext) { const c = mcOf(a, t); c.input.move = 0; c.input.run = false; c.hold = hold || null; c.w.ext = extFor(a, ext); c.update(dt); a.mcT_ = _T; return c; }
 function rigFace(a, dir) { const c = a.mc; if (c && dir && c.facing !== dir && !c.action) { c.facing = dir; if (c._loco) { c.w.facing = c.w.dir = c.w.kneeF = dir; } } }
 // a raider's carriage: shoulders forward, more so when he is after you
-function zombieExt(a, t) { const z = a.zt || {}, calm = a.state !== 'chase'; return { limp: z.limp || 0, squat: z.squat || 0, lean: (z.lean || .05) + (calm ? 0 : .1), head: (z.head || 0) + (calm ? .13 * Math.sin(_T * .55 + (a.walkPhase || 0) * 3) + .06 * Math.sin(_T * 1.7 + (a.x || 0) * .01) : 0) }; }   // a calm walker looks about as he goes
+function zombieExt(a, t) { const z = a.zt || {}, calm = a.state !== 'chase'; const al = calm ? clamp(a.alert || 0, 0, 1) : 0; return { limp: z.limp || 0, squat: (z.squat || 0) + 2.4 * al, lean: (z.lean || .05) + (calm ? .09 * al : .1), head: (z.head || 0) + (calm ? (.13 + .1 * al) * Math.sin(_T * (.55 + 1.6 * al) + (a.walkPhase || 0) * 3) + .06 * Math.sin(_T * 1.7 + (a.x || 0) * .01) : 0) }; }   // half-alerted: lower, slower, the head going faster   // a calm walker looks about as he goes
 const SNEAK_EXT = { squat: 4.5, lean: .22, arm: [{ a: .55, b: 1.25, k: .9 }, { a: .5, b: 1.3, k: .9 }], rate: 10 };
 // the actor's terrain when standing about (home / site / street / title)
 function engFor(a) {
@@ -2011,7 +2044,7 @@ const NEW_AREAS = [
   { id: 'freighter', name: 'MV Halden', w: 1900, plan: [4, 4, 2], floors: 3, roof: 'ship', rural: true, x: .10, y: 1.16, danger: 3, locked: 2, loot: ['canned', 'canned', 'canned', 'fuel', 'fuel', 'fuel', 'parts', 'parts', 'scrap', 'water', 'rifle'], roads: [['cannery'], ['lighthouse']],
     sig: ['container', 'container', 'container', 'container', 'shipengine', 'shipengine'], pal: ['#4a5258', '#52564e', '#465056', '#585448'], props: ['crates', 'garshelf', 'bedframe', 'bench', 'cabinet'], dress: ['container', 'shipengine', 'barrel', 'barrel', 'jerry', 'pipes', 'pipes', 'bunk', 'lockers', 'coats', 'fusebox', 'bucket', 'bulb'], deco: ['stencil', 'wires', 'stain', 'stain', 'map'], mat: 'block', hides: ['crate', 'behind', 'shadow'] }
 ];
-const BUILD = 'Dec 9 · 9:36 AM';
+const BUILD = 'Dec 9 · 9:40 AM';
 const REVIEW = { on: false, i: 0, extras: false, saving: 0, live: 0 }, STORE = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (_) { return null; } }, DROPPED = STORE('ashwinter_drop') || [];
 for (const a of NEW_AREAS) { if (DROPPED.includes(a.id)) a.off = true; LOCATIONS.splice(LOCATIONS.length - 1, 0, a); for (const [to, o] of a.roads) if (to === 'home' || LOCATIONS.some(l => l.id === to) || NEW_AREAS.some(l => l.id === to)) ROADS.push(o ? [a.id, to, o] : [a.id, to]); }
 for (let i = ROADS.length - 1; i >= 0; i--) if (![ROADS[i][0], ROADS[i][1]].every(id => id === 'home' || LOCATIONS.some(l => l.id === id))) ROADS.splice(i, 1);   // a road to a place that has been taken out goes with it
@@ -2360,7 +2393,7 @@ function heroActor(a, pose, extra, tr, c) { heroGuard(); const P = HERO.ppu, x =
     else if (pose === 'sneak') { work = 'sneak'; still = false; }
     else if (pose === 'idle' && a.idlePose === 'warm') work = 'warm';
     else if (pose === 'idle' && !a.zombie && a.cold > .3 && speed === 0) work = 'cold';
-    h.setWork(work ? HWORK[work] : null, still); }
+    h._actor = a; h.setWork(heroWorkFn(work), work ? still : false); }
   h.x = x / P; h.y = 0; h.vx = vx; h.facing = facing; h.climbing = ladder; h.grounded = true;
   const st = a.onStair && !a.onStair.ladder ? a.onStair : null, x0 = st ? st.x - STAIR_W : 0, slope = FLOOR_H / (STAIR_W * 2);
   h.pose(dt, { speed, vy: 0, facing, grounded: true, climbing: ladder, climbPhase: ladder ? (a.climbPh || 0) % 1 : undefined, crouch: false, x: x / P, ground: st ? (dx => (clamp(x + dx * P, x0, x0 + STAIR_W * 2) - x) / P * slope) : (dx => 0), stair: st ? { x0: x0 / P, x1: (x0 + STAIR_W * 2) / P, y0: 0, y1: FLOOR_H / P, steps: STAIR_N } : null });
@@ -2928,7 +2961,7 @@ function drawForeground(world) { if (HEADLESS || REVIEW.on || cam.z < .9) return
   ctx.restore(); }
 // ----- sound made visible: a pair of faint arcs opening out from whatever made the noise, as far as it carries -----
 const NOISE = [];
-function noiseRing(x, y, R, col) { try { AUDIO.pos(x); } catch (_) {} if (HEADLESS || NOISE.length > 48 || !(R > 0)) return; NOISE.push({ x, y, R, t: 0, col: col || '232,232,222' }); }
+function noiseRing(x, y, R, col) { try { AUDIO.pos(x); } catch (_) {} if (R >= 900) FX.bang = { x, t: _T, R: Math.min(R, 1400), by: SC.active && SC.player && Math.abs(SC.player.x - x) < 30 ? SC.player : null }; if (HEADLESS || NOISE.length > 48 || !(R > 0)) return; NOISE.push({ x, y, R, t: 0, col: col || '232,232,222' }); }
 function drawNoiseRings(dt) { if (EXTRAS.beam) drawBeam(); if (EXTRAS.glints) drawGlints(); drawImpacts(dt); drawAlertMarks(dt); ctx.save(); ctx.lineCap = 'round'; for (let i = NOISE.length - 1; i >= 0; i--) { const q = NOISE[i]; q.t += dt; const life = .45 + q.R / 520, u = q.t / life; if (u >= 1) { NOISE.splice(i, 1); continue; } const e = 1 - (1 - u) * (1 - u), big = q.R > 90, a = (1 - u) * (big ? .3 : .22);
     for (const k of big ? [1, .55] : [1]) { const r = 5 + Math.min(q.R, 300) * .5 * e * k; ctx.strokeStyle = `rgba(${q.col},${(a * k).toFixed(3)})`; ctx.lineWidth = big ? 1.5 : 1.1; ctx.beginPath(); ctx.arc(q.x, q.y, r, -.55, .55); ctx.stroke(); ctx.beginPath(); ctx.arc(q.x, q.y, r, Math.PI - .55, Math.PI + .55); ctx.stroke(); } } ctx.restore(); }
 // ----- smoke: billows built from a few soft lumps, drawn as sprites so there can be plenty of it -----
