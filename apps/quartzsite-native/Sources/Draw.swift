@@ -1939,6 +1939,27 @@ final class Renderer {
                 c.R(x + 0.5, roof - 1.6, 10, 0.5, Col(0x7fa0e0, 0.8))
             }
         }
+        // home at night: your windows lit warm, a curtain half drawn, someone's shadow now and then, light spilling on the ground
+        if dark > 0.45 && rigPaintSeed < 0 {
+            let k = min(1, (dark - 0.45) * 3)
+            var wins: [(Double, Double, Double, Double)] = []
+            switch kind {
+            case .tent: c.poly(Col(0xffc070, 0.45 * k), [-13, 0, 0, -14, 13, 0])
+            case .minivan: wins = [(-24.4, -23.4, 8.6, 7), (-13.6, -23.4, 10.2, 7)]
+            case .van: wins = [(-12.5, -22, 11, 6.4), (-27.5, -22, 8, 6.4)]
+            case .skoolie: for i in 0..<7 { wins.append((-45.4 + Double(i) * 8.4, -30.2, 6.6, 7.2)) }
+            case .classB: wins = [(0.5, -27, 12, 8), (-29, -27, 15, 8)]
+            case .classC: wins = [(-35, -29, 15, 8.4), (-14, -29, 12, 8.4), (5.2, -26.4, 5, 5), (24.6, -34.2, 7.4, 5)]
+            case .classA: wins = [(-48, -33.4, 18, 10), (-22, -33.4, 16, 10), (2, -33.4, 14, 10), (30.2, -32.4, 5.4, 8)]
+            }
+            for (i, w) in wins.enumerated() {
+                c.RR(w.0, w.1, w.2, w.3, 0.9, Col(0xffd890, 0.82 * k))
+                c.R(w.0, w.1, w.2 * 0.22, w.3, Col(0xc87a3a, 0.55 * k)); c.R(w.0 + w.2 * 0.78, w.1, w.2 * 0.22, w.3, Col(0xc87a3a, 0.55 * k))
+                c.R(w.0, w.1 + w.3 * 0.48, w.2, 0.4, Col(0x6a4a2a, 0.5 * k))
+                if i == 1 && sin(NOW * 0.3) > 0.2 { c.circ(w.0 + w.2 * 0.5, w.1 + w.3 * 0.62, 1.6, Col(0x2a1c14, 0.6 * k)); c.R(w.0 + w.2 * 0.5 - 2.2, w.1 + w.3 * 0.78, 4.4, w.3 * 0.22, Col(0x2a1c14, 0.6 * k)) }
+            }
+            if kind != .tent { c.ell(4, 0.8, rl * 0.34, 1.8, Col(0xffd890, 0.16 * k)) }
+        }
         c.restore()
         if dark > 0.3 && kind != .tent { lights.append((cx, base - 12 * s, 22 * s)) }
     }
