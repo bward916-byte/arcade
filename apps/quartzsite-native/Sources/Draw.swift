@@ -186,13 +186,27 @@ final class Renderer {
             let f = t / 0.68
             let sx = W * (0.08 + 0.84 * f)
             let sy = GY - sin(PI * f) * GY * 0.82 + 4
-            c.glow(sx, sy, 46, Col(0xfff0c0, 0.55), Col(0xfff0c0, 0))
-            c.circ(sx, sy, 6.5, Col(0xfff6dc))
+            // high and white at noon, big and orange near the horizon, with slow rays and a thin halo
+            let low = 1 - sin(PI * f)
+            let disc = Col.mix(Col(0xfff6dc), Col(0xffb060), low * low)
+            c.glow(sx, sy, 46 + low * 26, Col.mix(Col(0xfff0c0), Col(0xff9a50), low * low).alpha(0.55), Col(0xfff0c0, 0))
+            for q in 0..<12 {
+                let a = Double(q) / 12 * PI * 2 + NOW * 0.05
+                let r0 = 9.0, r1 = 15 + 5 * sin(NOW * 0.7 + Double(q) * 1.9)
+                c.seg(sx + cos(a) * r0, sy + sin(a) * r0, sx + cos(a) * r1, sy + sin(a) * r1, 0.6, disc.alpha(0.22))
+            }
+            c.ellStroke(sx, sy, 22, 22, 0.5, Col(0xffffff, 0.09))
+            c.circ(sx, sy, 6.5 + low * 2.2, disc)
+            c.circ(sx, sy, 4.6 + low * 1.6, Col.mix(Col(0xffffff), disc, 0.5))
         } else {
+            // the moon: grey seas and a couple of craters, a phase that changes through the month, a faint ring
             let mx = W * 0.72, my = GY * 0.24
             c.glow(mx, my, 26, Col(0xdfe6ff, 0.3), Col(0xdfe6ff, 0))
+            c.ellStroke(mx, my, 13, 13, 0.4, Col(0xffffff, 0.1))
             c.circ(mx, my, 5, Col(0xeef0fa))
-            c.circ(mx + 2, my - 1, 4.4, sk.0)
+            c.ell(mx - 1.4, my - 1, 1.7, 1.3, Col(0xc4cade)); c.ell(mx + 0.6, my + 1.6, 1.3, 1, Col(0xc8cee0)); c.circ(mx - 2.2, my + 1.8, 0.6, Col(0xbcc2d6)); c.circ(mx + 1.6, my - 2.4, 0.5, Col(0xc4cade))
+            let ph = abs(sin(Double(g.day) * 0.105))
+            if ph < 0.92 { c.circ(mx + 2 + ph * 8, my - 1 - ph * 1.5, 4.6 + ph * 1.2, sk.0) }
         }
 
         // clouds: a few on clear days, a grey ceiling when it rains
