@@ -315,11 +315,13 @@ struct Chip: View {
 struct ParcelCard: View {
     let info: ParcelInfo
     let close: () -> Void
-    // Arizona's assessors list State Trust land under the state's name. It is not open public land: a permit is needed.
+    // Arizona State Trust land is not open public land: a permit is needed. The assessor lists it under the state's
+    // name, but so are highway strips and other state lots, so the federal land map must also call the spot state land.
     private var stateTrust: Bool {
-        guard info.area.hasPrefix("az_") else { return false }
+        guard info.area.hasPrefix("az_"), let spot = info.spot else { return false }
         let words = info.owner.uppercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
-        return words.starts(with: ["ARIZONA", "STATE", "OF"]) && words.count == 3 || words.starts(with: ["STATE", "OF", "ARIZONA"]) && words.count == 3
+        guard words == ["ARIZONA", "STATE", "OF"] || words == ["STATE", "OF", "ARIZONA"] else { return false }
+        return LandGrid.code(lat: spot.latitude, lon: spot.longitude) == "ST"
     }
     @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
 
@@ -379,7 +381,7 @@ struct ParcelCard: View {
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if info.layer.isEmpty, stateTrust {
-                    Label("Likely State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")
+                    Label("State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(Theme.rust).lineLimit(2)
                 }
                 if !address.isEmpty, info.layer.isEmpty || info.layer == "This spot" {
