@@ -4007,6 +4007,7 @@ function packRemove(pack, id, n = 1) { for (let i = pack.length - 1; i >= 0 && n
 
 // ---- start / end ----
 function startScavenge(loc, surv, pack, cap) {
+  { const been = !!((G.flags.sites || {})[loc.id]); titleCard(loc.name.toUpperCase(), (been ? 'You know this place' : 'First time inside') + '  ·  ' + DANGER[loc.danger || 0], DANGER_COL[loc.danger || 0]); }   // every place is introduced by name as you step in
   const linked = TR.active && TR.site && TR.dest === loc && !PREVIEW, { world, zombies, people } = linked ? TR.site : makeSite(loc, G.day);
   const p = surv; p.x = linked ? TR.x - TR.siteOff : world.x0 + 40; p.fy = 0; p.f = 0; p.facing = 1; p.path = null; p.moving = false; p.task = null; p.hidden = false; p.visible = true; p.attackT = 0; p.pose = 'idle'; p.hasPack = true;
   Object.assign(SC, { active: true, world, zombies, people, player: p, loc, pack, cap, sneak: false, seen: 0, lootSpot: null, noiseT: 0, done: false, result: null, msg: null, msgT: 0, kills: 0, lights: [], throwCd: 0, proj: null, fight: false, saved: false, leaving: false, arriveT: PREVIEW ? null : Math.max(45, 150 - loc.danger * 20) + Math.random() * 40, arrivals: loc.danger >= 4 ? 2 : 1, alarmT: 0, glassCd: 0 });
@@ -5982,7 +5983,7 @@ function drawLanterns(world, hour) {
 function titleCard(title, sub, col) { if (HEADLESS || DEMO.on || PREVIEW || REVIEW.on) return; UI.card = { t: 0, title, sub: sub || '', col: col || '#efe8dc' }; }
 function drawCard(dt) { const C = UI.card; if (!C) return; C.t += dt; const D = 3, t = C.t; if (t > D || G.phase === 'title' || G.phase === 'lose' || G.phase === 'outro') { UI.card = null; return; }
   const k = clamp(Math.min(t / .45, (D - t) / .6), 0, 1), e = k * k * (3 - 2 * k), bar = H * .2 * e; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar); ctx.fillStyle = `rgba(0,0,0,${(.74 * e).toFixed(3)})`; ctx.fillRect(0, bar, W, H - bar * 2);
-  const a = clamp(Math.min((t - .25) / .5, (D - .35 - t) / .5), 0, 1); if (a <= 0) return; const ts = Math.min(60, W / 11); ctx.save(); ctx.globalAlpha = a; try { ctx.letterSpacing = Math.round(ts * .14) + 'px'; } catch (_) {} txt(C.title, W / 2 + ts * .07, H * .46, ts, C.col, 'center', '700'); try { ctx.letterSpacing = '0px'; } catch (_) {}
+  const a = clamp(Math.min((t - .25) / .5, (D - .35 - t) / .5), 0, 1); if (a <= 0) return; const ts = Math.min(60, W / 11, (W - 50) / (C.title.length * .95)); ctx.save(); ctx.globalAlpha = a; try { ctx.letterSpacing = Math.round(ts * .14) + 'px'; } catch (_) {} txt(C.title, W / 2 + ts * .07, H * .46, ts, C.col, 'center', '700'); try { ctx.letterSpacing = '0px'; } catch (_) {}
   const lw = 70 * clamp((t - .4) / .6, 0, 1); ctx.fillStyle = 'rgba(201,168,106,.8)'; ctx.fillRect(W / 2 - lw, H * .46 + ts * .6, lw * 2, 1.5); if (C.sub) txt(C.sub, W / 2, H * .46 + ts * .6 + 20, Math.min(17, W / 40), '#b9b3a8', 'center', '400'); ctx.restore(); }
 function beginNight() {
   UI.modal = null; const scavName = Object.keys(G.plan).find(n => G.plan[n] === 'scav');
