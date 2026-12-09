@@ -613,7 +613,8 @@ final class MapModel: ObservableObject {
             if shapes.count > 400 { break }
         }
         // Each parcel's long side and its length and width on screen, so a name can run along a slanted lot.
-        struct Room { let center: CGPoint; let length: CGFloat; let width: CGFloat; let angle: CGFloat; let owner: String }
+        struct Room { let center: CGPoint; let length: CGFloat; let width: CGFloat; let angle: CGFloat; let owner: String
+                      let flatCenter: CGPoint; let flatLength: CGFloat; let flatWidth: CGFloat }
         var rooms: [Room] = []
         for (_, (pts, owner)) in shapes {
             let n = CGFloat(pts.count)
@@ -633,7 +634,11 @@ final class MapModel: ObservableObject {
             let cu = (lo + hi) / 2, cv = (vlo + vhi) / 2
             let center = CGPoint(x: mx + cu * ux - cv * uy, y: my + cu * uy + cv * ux)
             guard view.bounds.insetBy(dx: -20, dy: -20).contains(center) else { continue }
-            rooms.append(Room(center: center, length: hi - lo, width: vhi - vlo, angle: angle, owner: owner))
+            // The same lot measured level, for a name written straight across.
+            let xs = pts.map(\.x), ys = pts.map(\.y)
+            let flat = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+            rooms.append(Room(center: center, length: hi - lo, width: vhi - vlo, angle: angle, owner: owner,
+                              flatCenter: CGPoint(x: flat.midX, y: flat.midY), flatLength: flat.width, flatWidth: flat.height))
         }
         // Big lots get their names first; a name that would cover one already placed is shortened or left off.
         rooms.sort { $0.length * $0.width > $1.length * $1.width }
@@ -647,23 +652,33 @@ final class MapModel: ObservableObject {
             if named.contains(where: { $0.1 == room.owner && hypot($0.0.x - room.center.x, $0.0.y - room.center.y) < 60 }) { continue }
             let words = OwnerLabel.tidy(room.owner).split(separator: " ")
             let short = words.prefix(2).joined(separator: " ")
-            let tries: [(String, CGFloat)] = [(words.joined(separator: " "), 11), (words.joined(separator: " "), 9), (short, 9),
-                                              (OwnerLabel.initials(room.owner), 10), (OwnerLabel.initials(room.owner), 8)]
-            for (text, size) in tries where !text.isEmpty {
+            let full = words.joined(separator: " "), letters = OwnerLabel.initials(room.owner)
+            // Level writing is tried first. A name is only turned along the lot when the lot is clearly long and narrow
+            // and the name will not fit level; initials are never turned.
+            let slim = room.length > room.width * 1.6 && room.angle != 0
+            var tries: [(String, CGFloat, Bool)] = [(full, 11, false), (full, 9, false)]
+            if slim { tries += [(full, 11, true), (full, 9, true)] }
+            tries.append((short, 9, false))
+            if slim { tries.append((short, 9, true)) }
+            tries += [(letters, 10, false), (letters, 8, false)]
+            for (text, size, turned) in tries where !text.isEmpty {
                 let measured = (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)])
-                guard measured.width <= room.length * 0.85, measured.height <= room.width * 0.8 else { continue }
-                // The space the turned text covers on screen, with a little air around it.
-                let c = abs(cos(room.angle)), sn = abs(sin(room.angle))
+                let angle = turned ? room.angle : 0
+                let center = turned ? room.center : room.flatCenter
+                guard measured.width <= (turned ? room.length : room.flatLength) * 0.85,
+                      measured.height <= (turned ? room.width : room.flatWidth) * 0.8 else { continue }
+                // The space the text covers on screen, with a little air around it.
+                let c = abs(cos(angle)), sn = abs(sin(angle))
                 let w = measured.width * c + measured.height * sn, h = measured.width * sn + measured.height * c
-                let spot = CGRect(x: room.center.x - w / 2 - 3, y: room.center.y - h / 2 - 2, width: w + 6, height: h + 4)
+                let spot = CGRect(x: center.x - w / 2 - 3, y: center.y - h / 2 - 2, width: w + 6, height: h + 4)
                 if taken.contains(where: { $0.intersects(spot) }) { continue }
                 taken.append(spot)
                 named.append((room.center, room.owner))
                 let mark = OwnerLabel()
-                mark.coordinate = view.convert(room.center, toCoordinateFrom: view)
+                mark.coordinate = view.convert(center, toCoordinateFrom: view)
                 mark.text = text
                 mark.size = size
-                mark.angle = room.angle
+                mark.angle = angle
                 mark.light = basemap == "imagery"
                 made.append(mark)
                 break
