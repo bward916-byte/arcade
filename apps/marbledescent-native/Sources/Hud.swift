@@ -124,9 +124,9 @@ final class Hud: SKScene {
         let bar = SKSpriteNode(texture: SKTexture(image: Hud.gradient(dark: true)), size: CGSize(width: W, height: safeTop + 110 * U))
         bar.anchorPoint = CGPoint(x: 0, y: 1); bar.position = CGPoint(x: 0, y: H); playL.addChild(bar)
         let top = H - safeTop - 8 * U
-        nameLbl = label("\(runNo)  \(name)", 14 * U, "AvenirNext-Bold"); nameLbl.horizontalAlignmentMode = .left; nameLbl.position = CGPoint(x: 14 * U, y: top - 10 * U); playL.addChild(nameLbl)
+        nameLbl = label("\(runNo)  \(name)", 12 * U, "AvenirNext-Bold"); nameLbl.horizontalAlignmentMode = .left; nameLbl.position = CGPoint(x: 14 * U, y: top - 10 * U); playL.addChild(nameLbl)
         fallsLbl = label("", 12 * U, "AvenirNext-DemiBold", rgb(200, 214, 240)); fallsLbl.horizontalAlignmentMode = .left; fallsLbl.position = CGPoint(x: 14 * U, y: top - 30 * U); playL.addChild(fallsLbl)
-        timerLbl = label("", 36 * U); timerLbl.position = CGPoint(x: W / 2, y: top - 20 * U); playL.addChild(timerLbl)
+        timerLbl = label("", 30 * U); timerLbl.position = CGPoint(x: W / 2, y: top - 20 * U); playL.addChild(timerLbl)
         speedLbl = label("0", 26 * U); speedLbl.horizontalAlignmentMode = .right; speedLbl.position = CGPoint(x: W - 44 * U, y: top - 16 * U); playL.addChild(speedLbl)
         unitLbl = label("mph", 12 * U, "AvenirNext-DemiBold", rgb(200, 214, 240)); unitLbl.horizontalAlignmentMode = .left; unitLbl.position = CGPoint(x: W - 40 * U, y: top - 20 * U); playL.addChild(unitLbl)
         // how far down the mountain
@@ -156,7 +156,7 @@ final class Hud: SKScene {
 
     /// count: 3, 2, 1 before the start, 0 once riding.
     func updatePlay(left: Float, speed: Float, falls: Int, progress: Float, count: Int, braking: Bool, moved: Bool) {
-        let t = Hud.clock(max(0, left))
+        let t = left > 3600 ? "" : Hud.clock(max(0, left))
         if t != lastTimer { timerLbl.text = t; lastTimer = t }
         if left < 10 { timerHot = true; timerLbl.fontColor = UIColor(red: 1, green: 0.35 + 0.3 * CGFloat(abs(sin(Double(left) * 6))), blue: 0.3, alpha: 1) }
         else if timerHot { timerHot = false; timerLbl.fontColor = .white }

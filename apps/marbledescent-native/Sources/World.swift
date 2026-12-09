@@ -61,16 +61,16 @@ let LOOKS: [String: Look] = [
                    rockTex: "sandstone", rockTint: c4(214, 128, 88), snowCap: false, patchTex: "sand", patchTint: c4(255, 236, 200),
                    trees: [("cactus", 3), ("dead", 1)], treeCount: 200, rockCount: 260, tufts: ["sage", "grass"], tuftCount: 700, stream: false, sea: false,
                    spray: rgb(232, 196, 150, 0.85), ambience: 2, music: 2),
-    "lava": Look(sky: "lava", fog: rgb(104, 88, 80), fogEnd: 240, sun: rgb(255, 204, 160), sunI: 1300, env: 1.0,
+    "lava": Look(sky: "lava", fog: rgb(104, 88, 80), fogEnd: 240, sun: rgb(255, 204, 160), sunI: 1500, env: 1.4,
                  chuteTex: "basalt", chuteTint: c4(150, 150, 164), chuteDeep: c4(70, 70, 84), chuteRough: 0.2, fastTint: c4(255, 170, 110),
                  groundTex: "ash", groundA: c4(230, 224, 220), groundB: c4(168, 160, 156), steep: c4(70, 62, 60),
                  rockTex: "basalt", rockTint: c4(96, 90, 92), snowCap: false, patchTex: "ash", patchTint: c4(210, 200, 196),
                  trees: [("dead", 1)], treeCount: 170, rockCount: 320, tufts: [], tuftCount: 0, stream: false, sea: false,
                  spray: rgb(120, 112, 108, 0.8), ambience: 5, music: 2),
     "coast": Look(sky: "coast", fog: rgb(190, 220, 238), fogEnd: 340, sun: rgb(255, 246, 226), sunI: 1450, env: 1.1,
-                  chuteTex: "slab", chuteTint: c4(240, 232, 214), chuteDeep: c4(170, 180, 176), chuteRough: 0.3, fastTint: c4(200, 240, 255),
+                  chuteTex: "sand", chuteTint: c4(250, 244, 230), chuteDeep: c4(200, 196, 180), chuteRough: 0.35, fastTint: c4(200, 240, 255),
                   groundTex: "grass", groundA: c4(255, 255, 255), groundB: c4(214, 226, 170), steep: c4(206, 186, 140),
-                  rockTex: "sandstone", rockTint: c4(214, 200, 170), snowCap: false, patchTex: "sand", patchTint: c4(255, 240, 206),
+                  rockTex: "rock", rockTint: c4(214, 204, 184), snowCap: false, patchTex: "sand", patchTint: c4(214, 190, 150),
                   trees: [("palm", 3), ("leafy", 1)], treeCount: 320, rockCount: 110, tufts: ["grass", "sage"], tuftCount: 900, stream: true, sea: true,
                   spray: UIColor(white: 1, alpha: 0.85), ambience: 3, music: 0)
 ]
@@ -287,10 +287,10 @@ final class World {
             rows.append(row); info.append(c); us.append(ur)
             s += 2
         }
-        let mat = photoMat(look.chuteTex, rough: look.chuteRough, relief: 0.6)
+        let mat = photoMat(look.chuteTex, rough: look.chuteRough, relief: 0.35)
         let lk = look, tr = T
         sheet(rows, rowsPer: 40, mat: mat, shadow: false, uv: { r, c, _ in
-            return CGPoint(x: CGFloat(us[r][c] * 0.2), y: CGFloat(Float(r) * 2 * 0.2))
+            return CGPoint(x: CGFloat(us[r][c] * 0.42), y: CGFloat(Float(r) * 2 * 0.42))
         }, col: { r, c, _, _ in
             let cs = info[r], u = us[r][c]
             let a = abs(u) / tr.halfw(cs)
@@ -332,11 +332,11 @@ final class World {
         // running water down the middle of a flume
         if look.stream {
             var water: [[V3]] = []
-            let wu: [Float] = [-1.5, -0.75, 0, 0.75, 1.5]
+            let wu: [Float] = [-1.0, -0.5, 0, 0.5, 1.0]
             for c in info {
                 var row: [V3] = []
                 for u in wu {
-                    let edge: Float = u < 0 ? -1.5 : 1.5
+                    let edge: Float = u < 0 ? -1.0 : 1.0
                     let level: Float = max(T.prof(c, u), T.prof(c, edge) * 0.6) + 0.03
                     row.append(c.p + c.right * u + V3(0, level, 0))
                 }
@@ -344,9 +344,10 @@ final class World {
             }
             let wm = SCNMaterial()
             wm.lightingModel = .physicallyBased
-            wm.diffuse.contents = rgb(120, 190, 215)
+            wm.diffuse.contents = rgb(70, 130, 150)
             wm.roughness.contents = 0.04; wm.metalness.contents = 0
-            wm.transparency = 0.5
+            wm.transparency = 0.38
+            wm.normal.intensity = 0.5
             wm.normal.contents = Tex.file("n_water"); wm.normal.wrapS = .repeat; wm.normal.wrapT = .repeat; wm.normal.mipFilter = .linear
             wm.writesToDepthBuffer = false
             waterMats.append(wm)
@@ -882,14 +883,14 @@ final class World {
     private func follow(_ g: Game, _ dt: Float, title: Bool) {
         camSp += (g.speed - camSp) * min(1, dt * 2)
         let back: Float = (title ? 15 : 7.4) + camSp * 0.07
-        let up: Float = title ? 7.5 : 2.7
+        let up: Float = title ? 7.5 : 2.3
         let c = T.samp(max(0, g.s - back))
         let H = T.halfw(c)
         let ub = clampf(g.u * 0.6, -(H - 1.3), H - 1.3)
         let want = c.p + c.right * ub + V3(0, T.prof(c, ub) + up, 0)
-        let la = T.samp(g.s + 9)
+        let la = T.samp(g.s + 14)
         let ahead = la.p + la.right * clampf(g.u * 0.5, -3, 3) + V3(0, 1.0, 0)
-        let aim = (g.p + V3(0, 0.9, 0)) * 0.55 + ahead * 0.45
+        let aim = (g.p + V3(0, 0.9, 0)) * 0.4 + ahead * 0.6
         if !camInit { camPos = want; camAim = aim; camInit = true }
         camPos += (want - camPos) * min(1, dt * 7)
         camAim += (aim - camAim) * min(1, dt * 9)
