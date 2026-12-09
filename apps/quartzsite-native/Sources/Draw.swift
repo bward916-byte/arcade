@@ -552,7 +552,13 @@ final class Renderer {
 
         // floating notes and the ring
         for f in g.floaters {
-            g.text(f.s, f.x - cam, f.y, 6.5, f.col.alpha(clampD(1.8 - f.t, 0, 1)), bold: true)
+            // each note pops in a little big with a ring opening under it, then drifts up and fades
+            let pop = 1 + 0.45 * max(0, 0.22 - f.t) / 0.22
+            if f.t < 0.5 {
+                let rp = f.t / 0.5
+                c.ellStroke(f.x - cam, f.y + 5 + f.t * 9, 4 + rp * 14, 1.2 + rp * 3.4, 0.5, f.col.alpha(0.55 * (1 - rp)))
+            }
+            g.text(f.s, f.x - cam, f.y, 6.5 * pop, f.col.alpha(clampD(1.8 - f.t, 0, 1)), bold: true)
         }
         if g.phase == .play && g.active >= 0 { ring(g.active) }
 

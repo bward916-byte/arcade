@@ -61,9 +61,18 @@ final class TextLayer: UIView {
             let y = CGFloat(it.y) * k - th / 2
             let r = CGRect(x: x, y: y, width: tw, height: th)
             if it.plate {
-                cg.setFillColor(UIColor(red: 0.11, green: 0.078, blue: 0.063, alpha: 0.78 * a).cgColor)
-                cg.addPath(UIBezierPath(roundedRect: r.insetBy(dx: -10, dy: -6), cornerRadius: 9).cgPath)
+                // a soft shadow under the plate, the plate itself, then a thin pale edge so it lifts off the scene
+                let pr = r.insetBy(dx: -10, dy: -6)
+                cg.setFillColor(UIColor(white: 0, alpha: 0.26 * a).cgColor)
+                cg.addPath(UIBezierPath(roundedRect: pr.offsetBy(dx: 0, dy: 2), cornerRadius: 9).cgPath)
                 cg.fillPath()
+                cg.setFillColor(UIColor(red: 0.11, green: 0.078, blue: 0.063, alpha: 0.78 * a).cgColor)
+                cg.addPath(UIBezierPath(roundedRect: pr, cornerRadius: 9).cgPath)
+                cg.fillPath()
+                cg.setStrokeColor(UIColor(red: 0.96, green: 0.92, blue: 0.82, alpha: 0.24 * a).cgColor)
+                cg.setLineWidth(1)
+                cg.addPath(UIBezierPath(roundedRect: pr.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 8.5).cgPath)
+                cg.strokePath()
             }
             ns.draw(with: r, options: [.usesLineFragmentOrigin], attributes: attrs, context: nil)
         }
