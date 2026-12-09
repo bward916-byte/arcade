@@ -8761,11 +8761,37 @@ final class Renderer {
         // you, with your lantern
         let pu = g.mineX, pv = g.mineY
         c.glow(pu + 6 * g.mineFace, pv - 16, 70, Col(0xffb050, 0.24 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
+        // the air in the lantern light: dust hanging in the workings, and quartz glinting in the rock as you pass
+        let cell0 = floor(pu / 120)
+        for cq in -1...1 {
+            let cellN = cell0 + Double(cq)
+            for k in 0..<16 {
+                let md = cellN * 17.3 + Double(k)
+                let mu = cellN * 120 + hashN(md + 8400) * 120 + sin(NOW * 0.4 + md) * 4
+                let mv = hashN(md + 8410) * 330 - 60 + sin(NOW * 0.3 + md * 2) * 3
+                if abs(mv - pv + 14) < 70 && isOpen(mu, mv) { c.circ(mu, mv, 0.3 + hashN(md + 8420) * 0.3, Col(0xffe0a8, 0.18 + 0.2 * abs(sin(NOW * 0.9 + md)))) }
+            }
+        }
+        var qn = floor((pu - 100) / 9)
+        while qn * 9 < pu + 100 {
+            let qd = qn * 5.3
+            let qu = qn * 9 + hashN(qd + 8430) * 8, qv = hashN(qd + 8440) * 330 - 60
+            if hashN(qd + 8450) < 0.5 && abs(qv - pv + 14) < 60 && !isOpen(qu, qv) {
+                let tw = max(0, sin(NOW * 2.2 + qd))
+                c.circ(qu, qv, 0.5, Col(0xfff8e0, 0.25 + 0.6 * tw))
+                if tw > 0.8 { c.R(qu - 1.4, qv - 0.12, 2.8, 0.25, Col(0xfff8e0, 0.6)); c.R(qu - 0.12, qv - 1.4, 0.25, 2.8, Col(0xfff8e0, 0.6)) }
+            }
+            qn += 1
+        }
         c.save(); c.translate(pu, pv)
         let moving = g.mineClimb ? g.mineGoal != nil : (g.mineGround && abs(g.mineVX) > 6)
         person(0, 0, g.look, g.mineClimb ? 1 : g.mineFace, g.mineWalkPh, moving)
         c.seg(3 * g.mineFace, -12, 7 * g.mineFace, -15, 0.8, Col(0x6a5a4a))
         c.RR(5.6 * g.mineFace - 1.7, -15, 3.4, 5, 1, Col(0xffd080))
+        // the lantern itself: a wire bail, a dark cap and base, the bright mantle inside
+        c.arcStroke(5.6 * g.mineFace, -15, 1.5, PI, PI * 2, 0.3, Col(0x3a3a3e))
+        c.R(5.6 * g.mineFace - 1.9, -15.4, 3.8, 0.9, Col(0x3a3a3e)); c.R(5.6 * g.mineFace - 1.9, -10.6, 3.8, 0.9, Col(0x3a3a3e))
+        c.RR(5.6 * g.mineFace - 0.8, -14, 1.6, 3, 0.7, Col(0xfffbe6))
         c.restore()
         c.restore()
         // the dark: the lantern only reaches so far, and it closes in the deeper you go
