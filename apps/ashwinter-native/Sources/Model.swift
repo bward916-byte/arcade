@@ -18,7 +18,7 @@ let CAMPAIGNS: [Campaign] = [
     shots: ["It was a cough on a train. Then a ward. Then a city.", "They closed the roads on the ninth day.", "By then it was already in the house.", "Nobody is coming in. Nobody is let out."],
     brief: "Teo has the fever. It passes between people under one roof, and medicine is the only thing that stops it. The army shuts some roads every other day.",
     epi: ["The cordon came down in the spring. No one gave the order.", "There was a list at the relay. They read every name on it aloud."]),
-  Campaign(id: "impact", name: "ASTEROID IMPACT", sub: "Fire, then the shaking, then the dark", l1: "Fire, then the shaking, then the dark.", l2: "The rules change as the sky does.",
+  Campaign(id: "impact", name: "ASTEROID IMPACT", sub: "Fire, then the shaking, then the dark", l1: "The rules change as the sky does.", l2: "Use the warm days.",
     shots: ["They saw it nine days out. There was nothing to send.", "It came down past the horizon, a little after noon.", "First the light. Then the wind, with the fire in it.", "The ground has not started yet. It will."],
     brief: "The strike was over the horizon. First the fires. Then the ground will move, and after that the dust will close the sky. Use these warm days.",
     epi: ["The sky stayed the colour of slate for two years.", "The first green thing came up through the ash by the harbour wall."]),
@@ -80,7 +80,7 @@ final class Game {
     for i in 0..<n { let p = PEOPLE[i]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.x = 0.3 + 0.18 * Double(i); v.tx = v.x; st.survivors.append(v) }
     st.inv = ["storm": ["wood": 1], "heat": ["water": 4, "canned": 2], "outbreak": ["wood": 2, "water": 2, "canned": 2, "bandage": 1], "impact": ["wood": 1, "water": 2, "canned": 2]][camp] ?? ["wood": 5, "water": 2, "canned": 3]
     if camp == "outbreak" { st.survivors[2].sick = true }
-    st.house = ["sofa": ["scrap", "books"], "cupboard": ["canned", "water"], "fridge": ["canned", "raw"], "wardrobe": ["cloth", "bandage"], "shelves": ["scrap", "parts", "wood"], "boxes": ["wood", "wood", "scrap"], "attic": ["parts", "wood"]]
+    st.house = ["sofa": ["scrap", "books"], "cupboard": ["canned", "canned", "water"], "fridge": ["canned", "raw", "water"], "wardrobe": ["cloth", "bandage"], "shelves": ["scrap", "parts", "wood"], "boxes": ["wood", "wood", "scrap"], "attic": ["parts", "wood"]]
     return Game(st)
   }
   func save() { if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Game.key) } }
@@ -165,8 +165,8 @@ final class Game {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
       if !s.visited.contains(p.id) { s.visited.append(p.id) }
-      if s.left[p.id] == nil { s.left[p.id] = p.loot.shuffled() + p.loot.shuffled().prefix(p.loot.count / 2) }
-      let cap = 5 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
+      if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
+      let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
       let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0
@@ -184,7 +184,7 @@ final class Game {
       let j = s.survivors[i].job
       if j == "guard" { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 12, 0, 100) }
       else if j != "scav" || scav != i { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue + (s.built.contains("bed") ? 75 : 55), 0, 100); if s.survivors[i].hunger > 30 { s.survivors[i].health = clamp(s.survivors[i].health + 5, 0, 100) } }
-      s.survivors[i].hunger = clamp(s.survivors[i].hunger - 18, 0, 100)
+      s.survivors[i].hunger = clamp(s.survivors[i].hunger - 12, 0, 100)
       if s.survivors[i].hunger < 22 && food > 0 { _ = eat(i); line(s.survivors[i].name + " was starving and ate", 3) }
       if s.survivors[i].hunger <= 0 { s.survivors[i].health = clamp(s.survivors[i].health - 15, 0, 100); line(s.survivors[i].name + " is starving", 2) }
       if s.survivors[i].sick { s.survivors[i].health = clamp(s.survivors[i].health - 9, 0, 100); s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 10, 0, 100); line(s.survivors[i].name + " is worse: the fever", 2) }
@@ -254,6 +254,7 @@ final class Game {
     for r in RECIPES where r.build && !s.built.contains(r.id) && can(r.cost) { pay(r.cost); s.built.append(r.id) }
     for b in s.boards.indices where s.boards[b] < 3 && (s.inv["wood"] ?? 0) >= 4 { add("wood", -2); s.boards[b] += 1 }
     if s.built.contains("stove") && (s.inv["wood"] ?? 0) >= 2 && indoorTemp(2, noFire: true) < 6 && s.fire < 10 { add("wood", -2); s.fire += 4 }
+    while s.built.contains("stove") && has("canned") && has("water") && (s.camp != "heat" || (s.inv["water"] ?? 0) > al.count) { add("canned", -1); add("water", -1); add("meal", 2) }
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) } }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX { s.signal += 1 }
     tick(14)
