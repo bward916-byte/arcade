@@ -891,7 +891,6 @@ struct TrackerView: View {
             Text("Ready to track").font(.title3.weight(.bold))
             Text("Your track is plotted over BLM land and the known routes as you go.").font(.footnote).foregroundColor(.secondary)
             big("Start tracking", "record.circle", Theme.primary) { toggleRecording() }
-            if shelf.routes.count > 1 { chip("All on the map", "map") { open(nil); showAll = true } }
             if recorder.denied {
                 Text("Your phone is not sharing its location. Allow location for Campfire in Settings, then tap Start.").font(.footnote).foregroundColor(.red)
             }
@@ -973,7 +972,11 @@ struct TrackerView: View {
     // Swipe through your saved tracks along the bottom of the map; each one plots as it comes up.
     private var strip: some View {
         TabView(selection: Binding<UUID?>(get: { shown?.id }, set: { id in open(shelf.routes.first { $0.id == id }) })) {
-            card("Your tracks", shelf.routes.count == 1 ? "1 saved. Swipe to see it on the map." : "\(shelf.routes.count) saved. Swipe to look through them.")
+            // Tapping the first card plots every saved track at once; it used to be a button of its own above the map.
+            card("Your tracks", shelf.routes.count == 1 ? "1 saved. Swipe to see it on the map." : "\(shelf.routes.count) saved. Tap for all on the map, or swipe.")
+                .contentShape(Rectangle())
+                .onTapGesture { if shelf.routes.count > 1 { open(nil); showAll = true } }
+                .accessibilityAddTraits(.isButton)
                 .tag(UUID?.none)
             ForEach(shelf.routes) { route in
                 card(route.name, String(format: "%.2f miles", route.miles) + " · " + route.clock + ((route.marks?.isEmpty ?? true) ? "" : " · \(route.marks?.count ?? 0) marked"))
