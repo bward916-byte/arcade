@@ -148,6 +148,7 @@ enum Offline {
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
+        ("fs_rec_sites", OfflineLook(title: "Forest Service recreation sites", shape: "point", color: rgb(0.15, 0.50, 0.30))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
         ("blm_ohv_areas", OfflineLook(title: "BLM OHV areas", shape: "point", color: rgb(0.90, 0.45, 0.00))),
@@ -172,7 +173,7 @@ enum Quick {
     static let groups: [QuickGroup] = [
         QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads"], live: ["blm_routes"]),
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
-        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites"], live: ["blm_rec"]),
+        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
         QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims"], live: []),
         QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic"], live: []),

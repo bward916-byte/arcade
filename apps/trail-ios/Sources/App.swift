@@ -315,6 +315,12 @@ struct Chip: View {
 struct ParcelCard: View {
     let info: ParcelInfo
     let close: () -> Void
+    // Arizona's assessors list State Trust land under the state's name. It is not open public land: a permit is needed.
+    private var stateTrust: Bool {
+        guard info.area.hasPrefix("az_") else { return false }
+        let words = info.owner.uppercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        return words.starts(with: ["ARIZONA", "STATE", "OF"]) && words.count == 3 || words.starts(with: ["STATE", "OF", "ARIZONA"]) && words.count == 3
+    }
     @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
 
     private func findAddress() async {
@@ -371,6 +377,10 @@ struct ParcelCard: View {
                     Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
+                }
+                if info.layer.isEmpty, stateTrust {
+                    Label("Likely State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.rust).lineLimit(2)
                 }
                 if !address.isEmpty, info.layer.isEmpty || info.layer == "This spot" {
                     Label("Near " + address, systemImage: "signpost.right.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(2)
