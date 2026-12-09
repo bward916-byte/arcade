@@ -121,10 +121,31 @@ final class Renderer {
 
         // stars
         if dark > 0.3 {
-            for i in 0..<70 {
+            // a desert sky: faint, middling and bright stars, some blue-white, some warm, the brightest with a cross of light
+            let tints: [Col] = [Col(0xffffff), Col(0xcfe0ff), Col(0xfff0d0), Col(0xffd8b0)]
+            for i in 0..<120 {
                 let n = Double(i)
                 let tw = 0.6 + 0.4 * sin(NOW * (1 + hashN(n + 7) * 2) + n)
-                c.R(hashN(n) * W, hashN(n + 200) * GY * 0.8, 0.8, 0.8, Col(0xffffff, (dark - 0.3) * 1.2 * tw * (0.4 + 0.6 * hashN(n + 400))))
+                let mag = hashN(n + 400)
+                let sz: Double = mag > 0.9 ? 1.2 : (mag > 0.55 ? 0.8 : 0.5)
+                let stx = hashN(n) * W, sty = hashN(n + 200) * GY * 0.8
+                let sa = (dark - 0.3) * 1.2 * tw * (0.4 + 0.6 * mag)
+                let tc = tints[Int(hashN(n + 600) * 4) % 4]
+                c.R(stx, sty, sz, sz, tc.alpha(sa))
+                if mag > 0.94 {
+                    c.R(stx - 1.4, sty + sz / 2 - 0.15, 2.8 + sz, 0.3, tc.alpha(sa * 0.5))
+                    c.R(stx + sz / 2 - 0.15, sty - 1.4, 0.3, 2.8 + sz, tc.alpha(sa * 0.5))
+                }
+            }
+            if g.phase != .play || g.weather < 2 {
+                // Orion stands over the winter desert, red Betelgeuse at the shoulder and blue Rigel at the foot; Sirius follows below
+                let ox = W * 0.3, oy = GY * 0.3, oa = (dark - 0.3) * 1.3
+                let orion: [(Double, Double, Double, Int)] = [(-6, -10, 1.3, 0xffb090), (6, -9, 1.0, 0xdfe8ff), (-2, -1, 0.9, 0xffffff), (0, 0, 0.9, 0xffffff), (2, 1, 0.9, 0xffffff), (-5, 10, 1.0, 0xdfe8ff), (7, 9, 1.3, 0xbcd4ff), (0.6, 4.6, 0.6, 0xffd0e0)]
+                for st in orion { c.circ(ox + st.0, oy + st.1, st.2 * 0.6, Col(st.3, oa)) }
+                c.circ(ox + 26, oy + 24, 1, Col(0xe8f2ff, oa)); c.glow(ox + 26, oy + 24, 5, Col(0xcfe0ff, 0.3 * oa), Col(0xcfe0ff, 0))
+                // a satellite crossing, steady and silent
+                let sat = (NOW * 0.02).truncatingRemainder(dividingBy: 1.7)
+                if sat < 1 { c.R(W * sat, GY * (0.16 + sat * 0.12), 0.7, 0.7, Col(0xffffff, 0.7 * oa * sin(sat * PI))) }
             }
         }
         // the Milky Way on clear desert nights, and now and then a shooting star
@@ -1748,7 +1769,7 @@ final class Renderer {
             c.poly(Col(0xffffff, 0.2), [-10, -23.6, -7.4, -23.6, -10.4, -16.2, -13, -16.2]); c.poly(Col(0xffffff, 0.22), [6.4, -23.4, 8, -23.4, 12.6, -16.6, 10.6, -16.6])
             c.circ(-23.2, -18.2, 0.8, Col(0xf2c14e)); c.RR(-22, -21.4, 2.4, 1.2, 0.3, Col(0xd85a4a)); c.circ(-20.4, -18, 0.7, Col(0x3f8f6a))
             c.RR(-28.3, -10.6, 0.9, 2.6, 0.2, Col(0xf4f0e8))
-            roof = -26; px0 = -22
+            roof = -29.8; px0 = -19.5
 
         case .van:
             // an older full-size van, 18 ft by 7 ft: tall slab sides, a stubby hood, barn doors at the back
