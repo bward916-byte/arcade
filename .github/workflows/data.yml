@@ -18,14 +18,9 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
-      - name: Forest Service routes
-        run: |
-          mkdir "$RUNNER_TEMP/out"
-          python3 -u probe/data.py routes "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/routes-log.txt" 2>&1 || true
-          tail -4 "$RUNNER_TEMP/out/routes-log.txt"; ls -la "$RUNNER_TEMP/out"
       - name: Who manages the land
         run: |
-          W="$RUNNER_TEMP/land"; mkdir "$W"; L="$RUNNER_TEMP/out/land-log.txt"
+          mkdir "$RUNNER_TEMP/out"; W="$RUNNER_TEMP/land"; mkdir "$W"; L="$RUNNER_TEMP/out/land-log.txt"
           python3 -u probe/data.py land "$W" probe/landcodes.json > "$L" 2>&1 || true
           tail -3 "$L"
           sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq gdal-bin python3-numpy > /dev/null 2>&1

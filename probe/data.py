@@ -45,17 +45,17 @@ if what == "routes":
 if what == "land":
     SMA = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1"
     CODES = json.load(open(sys.argv[3]))
-    STATES = "AZ CA NV UT NM CO WY MT ID OR WA TX OK KS NE SD ND MN IA MO AR LA MS AL GA FL SC NC TN KY WV VA MD DE PA NJ NY CT RI MA VT NH ME OH IN IL MI WI DC".split()
-    def state(st):
-        n, seen = 0, {}
-        with open(f"{out}/sma_{st}.geojsonl", "w") as f:
-            for g in walk(SMA, "OBJECTID", f"ADMIN_ST = '{st}' AND ADMIN_AGENCY_CODE NOT IN ('UND','PVT')", ["ADMIN_AGENCY_CODE"], 400,
-                          {"geometryPrecision": 4, "maxAllowableOffset": 0.0003}):
-                if not g.get("geometry"): continue
-                code = g["properties"]["ADMIN_AGENCY_CODE"]
-                seen[code] = seen.get(code, 0) + 1
-                g["properties"] = {"c": CODES.index(code) if code in CODES else CODES.index("OTHER")}
-                f.write(json.dumps(g, separators=(",", ":")) + "\n")
-                n += 1
-        print(st, n, seen, flush=True)
-    with cf.ThreadPoolExecutor(4) as ex: list(ex.map(state, STATES))
+    # The layer files land under the BLM office that looks after them ("ES" is every eastern state), so it is read whole.
+    # Alaska is outside the grid.
+    n, seen = 0, {}
+    with open(f"{out}/sma_all.geojsonl", "w") as f:
+        for g in walk(SMA, "OBJECTID", "ADMIN_AGENCY_CODE NOT IN ('UND','PVT') AND ADMIN_ST <> 'AK'", ["ADMIN_AGENCY_CODE", "ADMIN_ST"], 200,
+                      {"geometryPrecision": 4, "maxAllowableOffset": 0.0003}):
+            if not g.get("geometry"): continue
+            code, st = g["properties"]["ADMIN_AGENCY_CODE"], g["properties"].get("ADMIN_ST")
+            seen[st] = seen.get(st, 0) + 1
+            g["properties"] = {"c": CODES.index(code) if code in CODES else CODES.index("OTHER")}
+            f.write(json.dumps(g, separators=(",", ":")) + "\n")
+            n += 1
+            if n % 1000 == 0: print(n, flush=True)
+    print("records", n, seen, flush=True)
