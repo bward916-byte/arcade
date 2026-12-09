@@ -8266,11 +8266,22 @@ final class Renderer {
         c.R(0, 0, W, H, Col(0x000000, 0.5))
         g.hits.append(Hit(id: -1, x: 0, y: 0, w: W, h: H))
         let pw = 132.0, ph = 176.0, x0 = W / 2 - pw / 2, y0 = (H - ph) / 2
+        // the handset: a shadow under it, side buttons, a lit bezel edge, then the screen with its status bar
+        c.RR(x0 - 1, y0 + 1, pw + 8, ph + 8, 14, Col(0x000000, 0.4))
+        c.RR(x0 - 5.4, y0 + 30, 1.8, 11, 0.9, Col(0x2e2e34)); c.RR(x0 - 5.4, y0 + 45, 1.8, 11, 0.9, Col(0x2e2e34)); c.RR(x0 + pw + 3.6, y0 + 38, 1.8, 18, 0.9, Col(0x2e2e34))
         c.RR(x0 - 4, y0 - 4, pw + 8, ph + 8, 14, Col(0x1a1a1e))
+        c.RR(x0 - 3.2, y0 - 3.4, pw + 6.4, 6, 3, Col(0xffffff, 0.08))
         c.RR(x0, y0, pw, ph, 11, Col(0xf2f3f5))
         c.RR(x0 + pw / 2 - 16, y0 + 2, 32, 5, 2.5, Col(0x1a1a1e))
+        c.circ(x0 + pw / 2 + 11, y0 + 4.5, 1, Col(0x2a3a5a)); c.circ(x0 + pw / 2 + 10.7, y0 + 4.2, 0.35, Col(0x8ab4f8))
+        let phh = Int(g.hour()), pmm = Int((g.hour() - Double(Int(g.hour()))) * 60)
+        g.text("\(phh % 12 == 0 ? 12 : phh % 12):\(pmm < 10 ? "0" : "")\(pmm)", x0 + 16, y0 + 5.4, 3, Col(0x1a1a1e), bold: true)
+        for q in 0..<4 { c.R(x0 + pw - 32 + Double(q) * 2.2, y0 + 7 - (1 + Double(q) * 0.9), 1.4, 1 + Double(q) * 0.9, Col(0x1a1a1e, q < 3 ? 1 : 0.3)) }
+        c.RR(x0 + pw - 20, y0 + 3.4, 9, 4, 1, Col(0x1a1a1e)); c.RR(x0 + pw - 19.3, y0 + 4.1, 6.2, 2.6, 0.6, Col(0x3fb06a)); c.R(x0 + pw - 10.8, y0 + 4.6, 0.8, 1.6, Col(0x1a1a1e))
         // header
         c.R(x0, y0 + 9, pw, 30, Col(0x3b5bdb))
+        c.vfill(x0, y0 + 9, pw, 30, [(0, Col(0x4c6ef5)), (1, Col(0x364fc7))])
+        c.R(x0, y0 + 38.4, pw, 0.6, Col(0x000000, 0.18))
         c.circ(x0 + 16, y0 + 24, 9, CREAM)
         c.circ(x0 + 16, y0 + 24, 8, Col(0x8ab4f8))
         let k = max(0, min(3, g.look))
@@ -8328,8 +8339,10 @@ final class Renderer {
         var fy = y0 + 80
         if g.posts.isEmpty { g.text("No posts yet. Landmarks, events and finds make good ones.", x0 + pw / 2, fy + 10, 3.4, Col(0x6a6a6e), wrap: pw - 16) }
         for p in g.posts.prefix(3) {
+            c.RR(x0 + 6, fy + 0.8, pw - 12, 24, 4, Col(0x000000, 0.08))
             c.RR(x0 + 6, fy, pw - 12, 24, 4, Col(0xffffff))
-            c.circ(x0 + 13, fy + 7, 3.4, Col(0xe8c9a0))
+            c.circ(x0 + 13, fy + 7, 3.6, Col(0x8ab4f8))
+            c.dome(x0 + 13, fy + 10.4, 2.7, SHIRTS[k]); c.circ(x0 + 13, fy + 6.4, 1.7, SKINS[k]); c.dome(x0 + 13, fy + 5.6, 1.8, Col(0x5a3a22))
             g.text(dateText(p.day), x0 + 20, fy + 6, 3, Col(0x8a8a8e), align: 1)
             g.text(p.text.prefix(1).uppercased() + p.text.dropFirst(), x0 + 20, fy + 12.5, 3.8, Col(0x1c1c1e), align: 1, bold: true)
             g.text("♥ \(p.likes)   ·   \(p.comments) comments", x0 + 20, fy + 19, 3.2, Col(0xd9412e), align: 1)
@@ -8345,6 +8358,8 @@ final class Renderer {
             g.text(name, tx + tw / 2, y0 + ph - 8, 3.8, g.phoneTab == t ? CREAM : Col(0x3a3a3e), bold: true)
             g.hits.append(Hit(id: 72 + t, x: tx, y: y0 + ph - 16, w: tw, h: 15))
         }
+        c.RR(x0 + pw / 2 - 14, y0 + ph - 2.4, 28, 1.1, 0.55, Col(0x1a1a1e, 0.45))
+        c.poly(Col(0xffffff, 0.05), [x0 + pw * 0.62, y0 + 9, x0 + pw, y0 + 9, x0 + pw, y0 + ph * 0.5])
         g.text("tap outside to close", W / 2, y0 + ph + 1.6, 3.2, CREAM.alpha(0.7))
     }
 
