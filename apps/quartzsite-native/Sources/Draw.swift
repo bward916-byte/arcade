@@ -9472,9 +9472,59 @@ final class Renderer {
             c.seg(x, y, x - 2, y + 7, 0.5, Col(0xc8d4e4, 0.45))
         }
         c.R(0, GY, W, H - GY, Col(0x3a3440, 0.18))
+        // puddles standing on the hardpan with rings spreading on them, splashes where drops land,
+        // and now and then lightning far off over the ranges
+        var pn = floor(cam / 90) - 1
+        while pn * 90 < cam + W + 90 {
+            let pdx = pn * 90 + hashN(pn + 540) * 60 - cam
+            let pdy = GY + 19 + hashN(pn + 541) * max(1, H - GY - 23)
+            let pw = 9 + hashN(pn + 542) * 10
+            c.ell(pdx, pdy, pw, pw * 0.16, Col(0x6a7a8c, 0.5))
+            c.ell(pdx - pw * 0.2, pdy - pw * 0.03, pw * 0.5, pw * 0.05, Col(0xc8d4e4, 0.35))
+            let rp = (NOW * 1.3 + hashN(pn + 543)).truncatingRemainder(dividingBy: 1)
+            let rid = floor(NOW * 1.3 + hashN(pn + 543))
+            c.ellStroke(pdx + (hashN(pn + rid + 544) - 0.5) * pw, pdy, rp * 4, rp * 0.8, 0.25, Col(0xe8f0ff, 0.6 * (1 - rp)))
+            pn += 1
+        }
+        for i in 0..<34 {
+            let d = Double(i)
+            let ph = (NOW * 3 + hashN(d + 550)).truncatingRemainder(dividingBy: 1)
+            let id = floor(NOW * 3 + hashN(d + 550))
+            let sx = hashN(d * 7 + id + 551) * W, sy = GY + 2 + hashN(d * 3 + id + 552) * (H - GY - 3)
+            c.ellStroke(sx, sy, ph * 2.2, ph * 0.6, 0.25, Col(0xe8f0ff, 0.5 * (1 - ph)))
+            if ph < 0.3 { c.seg(sx, sy, sx, sy - 1.6 * (1 - ph * 3), 0.3, Col(0xe8f0ff, 0.6)) }
+        }
+        let lt = (NOW + 5).truncatingRemainder(dividingBy: 11)
+        if lt < 0.35 {
+            let lid = floor((NOW + 5) / 11)
+            let la = 1 - lt / 0.35
+            var bx = W * (0.15 + hashN(lid + 560) * 0.7), by = 0.0
+            while by < GY - 22 {
+                let ex = bx + (hashN(lid + by + 561) - 0.5) * 11, ey = by + 8
+                c.seg(bx, by, ex, ey, 0.8, Col(0xf4f0ff, 0.9 * la))
+                if hashN(lid + by + 562) < 0.2 { c.seg(bx, by, bx + (hashN(lid + by + 563) - 0.5) * 22, by + 12, 0.4, Col(0xf4f0ff, 0.6 * la)) }
+                bx = ex; by = ey
+            }
+            c.glow(bx, by, 40, Col(0xe8ecff, 0.3 * la), Col(0xe8ecff, 0))
+            c.R(0, 0, W, H, Col(0xe8ecff, 0.16 * la))
+        }
     }
     private func wind() {
         c.R(0, 0, W, H, Col(0xc8a070, 0.12))
+        // a dust devil wandering the flats, and sand snaking low across the ground
+        let dvx = W * 0.5 + sin(NOW * 0.07) * W * 0.6
+        c.ell(dvx, GY - 1, 9, 2, Col(0xd8b888, 0.3))
+        for k in 0..<16 {
+            let kk = Double(k)
+            let wr = 2 + kk * 0.8
+            c.ell(dvx + sin(NOW * 5 + kk * 0.8) * wr * 0.5, GY - 2 - kk * 3.2, wr, 1.5, Col(0xd8b888, 0.24 - kk * 0.012))
+        }
+        for i in 0..<18 {
+            let d = Double(i)
+            let gx = (hashN(d + 640) * (W + 80) + NOW * (90 + hashN(d + 641) * 60)).truncatingRemainder(dividingBy: W + 80) - 40
+            let gy = GY + 3 + hashN(d + 642) * (H - GY - 5)
+            c.curve(gx, gy, gx - 9, gy - 1.2 + sin(NOW * 3 + d) * 0.8, gx - 20, gy + 0.4, 0.5, Col(0xf0dcb4, 0.3))
+        }
         for i in 0..<60 {
             let d = Double(i)
             let x = (hashN(d + 600) * (W + 60) + NOW * (160 + hashN(d + 610) * 120)).truncatingRemainder(dividingBy: W + 60) - 30
@@ -9488,6 +9538,7 @@ final class Renderer {
             let x = (NOW * (70 + d * 25) + d * 200).truncatingRemainder(dividingBy: span) - 60
             let y = GY + 4 - abs(sin(NOW * 5 + d)) * 7
             let r = 4 + d * 1.5
+            c.ell(x, GY + 4.8, r * 0.9, 0.9, Col(0x000000, 0.14))
             for k in 0..<6 {
                 let a = NOW * 6 + Double(k) * 1.05
                 c.arcStroke(x, y - r, r * (0.6 + Double(k % 3) * 0.2), a, a + 2.4, 0.5, Col(0x8a6a44, 0.9))
