@@ -53,6 +53,17 @@ final class Sound {
     lock.lock(); let fresh = Array(voices.dropFirst(taken)); voices = vs.filter { $0.t < $0.dur } + fresh; lock.unlock()
   }
   private func add(_ wave: Int, _ f: Double, _ f2: Double, _ dur: Double, _ vol: Double) { if !on { return }; start(); lock.lock(); if voices.count < 24 { voices.append(Voice(wave: wave, f: f, f2: f2, dur: dur, vol: vol)) }; lock.unlock() }
+  private var mt = 1.5, mi = 0
+  func music(_ dt: Double, _ mood: Int) {   // a few slow notes under everything: calm at home, low and held outside, a pulse in a raid
+    if !on { return }; mt -= dt; if mt > 0 { return }
+    let scale: [Double] = [110, 130.8, 146.8, 164.8, 196, 220, 261.6]
+    switch mood {
+    case 2: mt = 3.4; add(0, 55, 55, 3.2, 0.09); if mi % 3 == 0 { let a = scale[(mi * 5) % 7] * 2; add(1, a, a, 1.6, 0.022) }
+    case 3: mt = 0.55; add(0, 73.4, 65, 0.4, 0.15); if mi % 4 == 3 { add(4, 200, 200, 0.05, 0.05) }
+    default: mt = 2.6; let a = scale[(mi * 3) % 7]; add(0, a, a, 3.4, 0.045); add(0, a * 1.5, a * 1.5, 3.0, 0.028); if mi % 2 == 0 { add(1, a * 4, a * 4, 1.2, 0.016) }
+    }
+    mi += 1
+  }
   func tap() { add(1, 520, 420, 0.05, 0.12) }
   func found() { add(1, 520, 660, 0.12, 0.16); add(0, 780, 990, 0.2, 0.1) }
   func thud() { add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }

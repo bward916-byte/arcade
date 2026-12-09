@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event }
+enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let SPOTS: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
@@ -40,6 +40,7 @@ final class GameScene: SKScene {
   var scav: Scav?
   var raidS: Raid?
   var event: GEvent?
+  var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
 
   // ----- layout of the house on the screen
   var hx: CGFloat { return max(safeL, 16) + W * 0.07 }
@@ -48,7 +49,7 @@ final class GameScene: SKScene {
   func fy(_ f: Int) -> CGFloat { return 64 + CGFloat(f) * fh }
 
   override func didMove(to view: SKView) {
-    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(ui)
+    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(ui); Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
     if a.contains("-bot-report") { let t = Game.botReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
     if let i = a.firstIndex(of: "-shot"), i + 2 < a.count { shotMode = true; shot(a[i + 1], a[i + 2]); return }
@@ -56,6 +57,7 @@ final class GameScene: SKScene {
   }
   func shot(_ what: String, _ camp: String) {
     if what == "pick" { go(.pick); return }
+    if what == "walk" { game = Game.fresh("storm"); walkX = 900; walkTX = 900; walkCap = 2; msg = WALK_CAPS[1].1; msgT = 9; go(.walk); walkX = 900; walkTX = 900; layoutWalk(0); return }
     if what == "intro" { introCamp = camp; introT = 5; go(.intro); return }
     let g = Game.fresh(camp); game = g
     if what != "home" { for _ in 0..<4 { g.botDay() } }
@@ -106,6 +108,7 @@ final class GameScene: SKScene {
     case .scav: drawScav()
     case .raid: drawRaid()
     case .event: drawWorld(); drawEvent()
+    case .walk: drawWalk()
     }
   }
 
@@ -118,6 +121,7 @@ final class GameScene: SKScene {
     let bw: CGFloat = 190, by = H * 0.24
     if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, "CONTINUE · DAY \(g.s.day)", primary: true) { self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }; button(W / 2 + 8, by, bw, 46, "NEW GAME") { self.go(.pick) } }
     else { button(W / 2 - bw / 2, by, bw, 46, "NEW GAME", primary: true) { self.go(.pick) } }
+    button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
   }
   func drawPick() {
@@ -139,13 +143,13 @@ final class GameScene: SKScene {
   }
   var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?
   func drawIntro() {
-    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); skyline(H * 0.16, seed: 11, to: world); box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.35), to: world)
+    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
     capLabel = text("", W / 2, H * 0.56, min(24, W / 30), INK, width: W * 0.74); let c = campaign(introCamp)
     nameLabel = text(c.name, W / 2, H * 0.58, min(56, W / 11), INK, font: FONTB); subLabel = text(c.sub.lowercased(), W / 2, H * 0.58 - 44, 15, DIM, font: FONTR); nameLabel?.alpha = 0; subLabel?.alpha = 0
     box(0, H - H * 0.07, W, H * 0.07, fill: .black); box(0, 0, W, H * 0.07, fill: .black); text("tap to skip", W - max(safeR, 12) - 8, 14, 11, UIColor(white: 1, alpha: 0.4), align: .right, font: FONTR)
     taps.append((CGRect(x: 0, y: 0, width: W, height: H), { self.begin(self.introCamp) }))
   }
-  func begin(_ camp: String) { Game.clear(); let g = Game.fresh(camp); game = g; sel = 0; fast = false; note = campaign(camp).brief; go(.home) }
+  func begin(_ camp: String) { Game.clear(); let g = Game.fresh(camp); game = g; sel = 0; fast = false; note = campaign(camp).brief; if camp == "storm" && !shotMode { startWalk() } else { go(.home) } }
 
   // ----- the house
   func skyColors() -> (String, String) { guard let g = game else { return ("101418", "202830") }; let h = g.s.hour, day = h > 7 && h < 18
@@ -170,7 +174,7 @@ final class GameScene: SKScene {
       box(hx, fy(f) + fh * 0.36, hw, 2, fill: UIColor(white: 0, alpha: 0.18), to: world) }
     if g.s.hour < 7 || g.s.hour > 17.5 || mode == .raid { for (f, cx) in [(1, 0.46), (2, 0.5), (0, 0.5)] { let px = hx + hw * CGFloat(cx), py = fy(f) + 30; box(px - 1.5, py - 12, 3, 12, fill: hex("e8e0c8"), to: world)
         let fl = SKShapeNode(ellipseOf: CGSize(width: 5, height: 9)); fl.fillColor = hex("ffc060"); fl.strokeColor = .clear; fl.position = CGPoint(x: px, y: py + 4); world.addChild(fl); fl.run(.repeatForever(.sequence([.scaleY(to: 0.8, duration: 0.13), .scaleY(to: 1.15, duration: 0.19), .scaleY(to: 0.95, duration: 0.11)])))
-        let gl = SKShapeNode(circleOfRadius: fh * 0.9); gl.fillColor = hex("ffb060", 0.09); gl.strokeColor = .clear; gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
+        let gl = SKNode(); gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); for q in 1...7 { let c = SKShapeNode(circleOfRadius: fh * 0.14 * CGFloat(q)); c.fillColor = hex("ffb060", 0.022); c.strokeColor = .clear; gl.addChild(c) }; gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
     if g.s.built.contains("collector") { box(hx + hw + 4, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
@@ -206,7 +210,7 @@ final class GameScene: SKScene {
     switch sp.kind {
     case "search": if (g.s.house[id] ?? []).isEmpty { say("Nothing left there") } else { work(1, "Searching") }
     case "bench": sel = i; go(.craft)
-    case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 4); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
+    case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
     case "bed": work(2, "Resting")
     case "radio": if !g.s.built.contains("radio") { say("No radio yet · build one at the workbench") } else if g.s.flags["radio\(g.s.day)"] != nil { say("Only static now · try tomorrow") } else if g.s.signal >= SIGNAL_MAX { say("The relay station is on the map") } else { work(1, "Listening") }
     default: let b = Int(String(sp.kind.last!)) ?? 0; if g.s.boards[b] >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(1.5, "Boarding") }
@@ -293,6 +297,7 @@ final class GameScene: SKScene {
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
     if won { for i in 0..<9 { let d = SKShapeNode(circleOfRadius: 2.2); d.fillColor = hex("ffd890"); d.strokeColor = .clear; d.position = CGPoint(x: W * (0.2 + 0.07 * CGFloat(i)), y: H * 0.2); d.alpha = 0; world.addChild(d); d.run(.sequence([.wait(forDuration: 0.5 + Double(i) * 0.35), .fadeIn(withDuration: 0.6)])) } }
+    if won { for i in 0..<8 { let n = person("14161a", "14161a", ""); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) } }
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
     text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
     text("\(c.name.capitalized) · day \(g.s.day) · \(g.s.visited.count) places · \(g.alive.count) alive · \(g.s.lost) lost", W / 2, H * 0.4, 13, DIM, font: FONTR)
@@ -300,11 +305,13 @@ final class GameScene: SKScene {
   }
 
   // ----- touch and time
-  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { Sound.shared.tap(); taps[k].1(); return }; if mode == .scav { scavTap(p) } }
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { Sound.shared.tap(); taps[k].1(); return }; if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
     if mode == .intro { if shotMode { introT = max(introT, 5) } else { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
       if introT < Double(n) * per { capLabel?.text = c.shots[i]; capLabel?.alpha = CGFloat(clamp(min(u / 0.7, (per - u) / 0.7), 0, 1)) } else { capLabel?.alpha = 0; let b = CGFloat(clamp((introT - Double(n) * per) / 0.9, 0, 1)); nameLabel?.alpha = b; subLabel?.alpha = b; if introT > Double(n) * per + 3.4 { begin(introCamp) } }
       return }
+    if !shotMode { Sound.shared.music(dt, mode == .raid ? 3 : (mode == .scav ? 2 : 1)) }
+    if mode == .walk && !shotMode { updateWalk(dt); return }
     if mode == .scav && !shotMode { updateScav(dt); return }
     if mode == .raid && !shotMode { updateRaid(dt); return }
     guard mode == .home, let g = game, !shotMode else { return }
