@@ -121,6 +121,16 @@ jobs:
         if: always()
         run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
+      # The app file is kept for a week so it can be loaded onto a test phone.
+      - name: Keep the app file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campfire-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          retention-days: 7
+          if-no-files-found: ignore
+
       # The result (compile errors, upload outcome, screenshots) goes to a scratch branch so it can be read without signing in.
       - name: Publish the build result
         if: always()
