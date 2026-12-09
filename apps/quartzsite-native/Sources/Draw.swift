@@ -2476,6 +2476,10 @@ final class Renderer {
             let fh = 7 + sin(NOW * (7 + d * 2) + d) * 2 - d * 1.4
             c.poly(i == 0 ? Col(0xe2562a) : (i == 1 ? Col(0xf2982e) : Col(0xffe07a)), [x - 3 + d, base - 0.5, x + fl, base - fh, x + 3 - d, base - 0.5])
         }
+        // a bed of coals breathing under the logs, a white-hot heart to the flame, firelight on the ground around it
+        for q in 0..<6 { c.circ(x - 3.2 + Double(q) * 1.3, base - 0.7, 0.5, Col(0xff5a2a, 0.55 + 0.45 * sin(NOW * 3 + Double(q) * 1.7))) }
+        c.poly(Col(0xfff8d8, 0.85), [x - 1.1, base - 0.5, x + sin(NOW * 11) * 0.5, base - 3.6 - sin(NOW * 8) * 0.6, x + 1.1, base - 0.5])
+        c.ell(x, base + 0.6, 15, 2.6, Col(0xff9a4a, 0.1 + 0.04 * sin(NOW * 7)))
         for q in 0..<7 {
             let dq = Double(q)
             let p = (NOW * (0.45 + hashN(dq + 71) * 0.3) + dq * 0.17).truncatingRemainder(dividingBy: 1)
@@ -7629,9 +7633,16 @@ final class Renderer {
     /// A desert rock with a lit top.
     private func rock(_ x: Double, _ base: Double, _ r: Double) {
         let col = Col(0x8a6a54).shade(1 - dark * 0.4)
+        // sits in its own shadow, dark on the lee side, lit on top; the big ones crack, carry lichen and shed a chip or two
+        c.ell(x + r * 0.2, base + 0.3, r * 1.15, r * 0.22, Col(0x000000, 0.17))
         c.ell(x, base - r * 0.4, r, r * 0.6, col)
+        c.ell(x + r * 0.25, base - r * 0.25, r * 0.7, r * 0.4, col.shade(0.82))
         c.ell(x - r * 0.2, base - r * 0.65, r * 0.6, r * 0.25, col.shade(1.25))
-        c.ell(x, base + 0.3, r * 1.1, r * 0.2, Col(0x000000, 0.15))
+        if r > 2 {
+            c.seg(x - r * 0.1, base - r * 0.88, x + r * 0.12, base - r * 0.5, 0.25, col.shade(0.6)); c.seg(x + r * 0.12, base - r * 0.5, x + r * 0.02, base - r * 0.1, 0.25, col.shade(0.6))
+            c.circ(x - r * 0.5, base - r * 0.38, r * 0.13, Col(0xb8c07a, 0.6).shade(1 - dark * 0.4)); c.circ(x - r * 0.3, base - r * 0.26, r * 0.08, Col(0xd8a04a, 0.6).shade(1 - dark * 0.4))
+            c.ell(x + r * 1.25, base, r * 0.28, r * 0.18, col.shade(0.9)); c.ell(x - r * 1.2, base + 0.2, r * 0.18, r * 0.12, col.shade(1.1))
+        }
     }
 
     /// A concrete vault toilet like the ones at the LTVA.
@@ -7654,8 +7665,10 @@ final class Renderer {
 
     /// A gold coin, the game's money.
     func coin(_ x: Double, _ y: Double, _ r: Double) {
+        c.circ(x, y + r * 0.14, r, Col(0x7a5a1a, 0.55))
         c.circ(x, y, r, Col(0xb8862a))
         c.circ(x, y, r * 0.82, GOLD)
+        c.arcStroke(x, y, r * 0.8, PI * 1.05, PI * 1.55, max(0.3, r * 0.1), Col(0xfff2c0, 0.75))
         c.arcStroke(x, y, r * 0.55, 0, PI * 2, max(0.4, r * 0.12), Col(0xb8862a))
         c.circ(x - r * 0.3, y - r * 0.3, r * 0.22, Col(0xfff2c0, 0.8))
     }
@@ -10557,6 +10570,12 @@ final class Renderer {
         c.circ(x + 3.6 * dir, base - 6.2, 1.7, col)
         c.ell(x + 5 * dir, base - 5.8, 1.2, 0.8, col.shade(0.9))
         c.poly(col.shade(0.7), [x + 2.8 * dir, base - 7.4, x + 3.4 * dir, base - 9, x + 4 * dir, base - 7.2])
+        // a pale belly, a red collar with a tag, an eye, a wet nose, the tongue out, a light tip to the tail
+        c.ell(x, base - 3.3, 2.6, 0.7, col.shade(1.2))
+        c.R(x + 2.3 * dir - 0.5, base - 5.9, 1, 1.9, Col(0xc8281e)); c.circ(x + 2.5 * dir, base - 4, 0.4, Col(0xf2c14e))
+        c.circ(x + 4.1 * dir, base - 6.7, 0.32, Col(0x1c1410)); c.circ(x + 6.1 * dir, base - 5.9, 0.36, Col(0x1c1410))
+        c.ell(x + 5.3 * dir, base - 4.9 + abs(sin(ph * 2)) * 0.3, 0.4, 0.7, Col(0xe07a8a))
+        c.circ(x - 5.4 * dir, base - 7 + sin(ph * 2) * 1, 0.5, col.shade(1.25))
         c.roundCaps(false)
         if limp { c.circ(x - 1, base - 4.4, 1, Col(0xd8d4a0)) }
     }
