@@ -1285,13 +1285,23 @@ final class Renderer {
         if dark > 0.3 {
             for i in 0..<60 {
                 let n = Double(i)
-                c.R(hashN(n) * W, hashN(n + 200) * hz * 0.85, 0.8, 0.8, Col(0xffffff, (dark - 0.3) * (0.4 + 0.6 * hashN(n + 400))))
+                let tw = 0.6 + 0.4 * sin(NOW * (1 + hashN(n + 7) * 2) + n)
+                let big = hashN(n + 400) > 0.9
+                c.R(hashN(n) * W, hashN(n + 200) * hz * 0.85, big ? 1.2 : 0.8, big ? 1.2 : 0.8, Col(0xffffff, (dark - 0.3) * tw * (0.4 + 0.6 * hashN(n + 400))))
             }
             c.glow(W * 0.78, hz * 0.3, 24, Col(0xdfe6ff, 0.3), Col(0xdfe6ff, 0))
-            c.circ(W * 0.78, hz * 0.3, 5, Col(0xeef0fa)); c.circ(W * 0.78 + 2, hz * 0.3 - 1, 4.4, sk.0)
+            let mph = abs(sin(Double(g.day) * 0.105))
+            moonDisc(W * 0.78, hz * 0.3, 5, mph > 0.92 ? 1 : mph)
         } else {
             c.glow(W * 0.8, hz * 0.32, 42, Col(0xfff0c0, 0.55), Col(0xfff0c0, 0))
-            c.circ(W * 0.8, hz * 0.32, 6.5, Col(0xfff6dc))
+            for q in 0..<12 {
+                let ra = Double(q) / 12 * PI * 2 + NOW * 0.05
+                let r1 = 15 + 5 * sin(NOW * 0.7 + Double(q) * 1.9)
+                c.seg(W * 0.8 + cos(ra) * 9, hz * 0.32 + sin(ra) * 9, W * 0.8 + cos(ra) * r1, hz * 0.32 + sin(ra) * r1, 0.6, Col(0xfff6dc, 0.22))
+            }
+            c.circ(W * 0.8, hz * 0.32, 6.5, Col(0xfff6dc)); c.circ(W * 0.8, hz * 0.32, 4.6, Col(0xffffff, 0.6))
+            // heat shimmer low over the flats
+            if dark < 0.15 { for q in 0..<4 { c.R(0, hz + 1.2 + Double(q) * 1.5 + sin(NOW * 2 + Double(q)) * 0.3, W, 0.4, Col(0xffffff, 0.07)) } }
         }
         clouds(g.weather, sk.1)
         ridge(0.03, 1.3, hz - 4, 46, Col.mix(Col(0x6a5a80), sk.1, 0.55).shade(1 - dark * 0.55))
@@ -1377,6 +1387,27 @@ final class Renderer {
             var d = -cam.truncatingRemainder(dividingBy: 40)
             while d < W { c.R(d, (ry0 + ry1) / 2 - 0.5, 18, 1, Col(0xf4f1ea, 0.9)); d += 40 }
             c.R(0, ry1, W, 2, Col(0xa89070).shade(1 - dark * 0.6))
+            // a rumble strip inside the edge line, tar-sealed cracks, a wire fence and reflector posts along the far shoulder
+            var rs = -(cam.truncatingRemainder(dividingBy: 4))
+            while rs < W { c.R(rs, ry1 - 4.2, 1.6, 0.5, asphalt.shade(0.72)); rs += 4 }
+            for i in 0..<9 {
+                let cd = Double(i)
+                let cx0 = (hashN(cd + 80) * (W + 40) - cam).truncatingRemainder(dividingBy: W + 40)
+                let cx1 = cx0 < -20 ? cx0 + W + 40 : cx0
+                let cy0 = ry0 + 4 + hashN(cd + 81) * (ry1 - ry0 - 8)
+                let cy1 = cy0 + (hashN(cd + 82) - 0.5) * 3
+                c.seg(cx1, cy0, cx1 + 5, cy1, 0.35, asphalt.shade(0.6)); c.seg(cx1 + 5, cy1, cx1 + 9, cy0 + (hashN(cd + 83) - 0.5) * 3, 0.35, asphalt.shade(0.6))
+            }
+            let fpost = Col(0x6a4e36).shade(1 - dark * 0.5)
+            c.R(0, ry0 - 8.4, W, 0.25, Col(0x2a2420, 0.45)); c.R(0, ry0 - 6.2, W, 0.25, Col(0x2a2420, 0.45))
+            var fx0 = -(cam.truncatingRemainder(dividingBy: 26))
+            while fx0 < W + 2 { c.R(fx0, ry0 - 10, 0.7, 8, fpost); fx0 += 26 }
+            var rf = -(cam.truncatingRemainder(dividingBy: 80)) + 40
+            while rf < W + 4 {
+                c.R(rf - 0.4, ry0 - 6.4, 0.8, 4.6, Col(0xe8e8e4).shade(1 - dark * 0.4)); c.R(rf - 0.6, ry0 - 6.4, 1.2, 1.2, Col(0xf2a03a))
+                if dark > 0.3 { c.glow(rf, ry0 - 5.8, 3.5, Col(0xffb040, 0.6 * dark), Col(0xffb040, 0)) }
+                rf += 80
+            }
             // mile posts on the shoulder
             var mp = -(cam.truncatingRemainder(dividingBy: 220)) + 200
             while mp < W + 10 {
@@ -1404,6 +1435,13 @@ final class Renderer {
         for lane in 0...1 {
             for car in g.driveCars where car.lane == lane { traffic(car) }
             if (lane == 0) == (g.driveLaneY < 0.5) { driveYou(me, mb) }
+        }
+        // your headlights after dark: a beam down the road and a pool of light on it
+        if dark > 0.3 {
+            let hx1 = me + g.driveLen / 2
+            c.poly(Col(0xfff2c0, 0.12 * dark), [hx1, mb - 9, hx1 + 90, mb - 16, hx1 + 90, mb + 3, hx1, mb - 5])
+            c.ell(hx1 + 60, mb + 1, 34, 2.4, Col(0xfff2c0, 0.12 * dark))
+            c.glow(hx1, mb - 7, 9, Col(0xfff2c0, 0.6 * dark), Col(0xfff2c0, 0))
         }
         // dust kicked up behind you on the dirt
         if g.driveDirt {
