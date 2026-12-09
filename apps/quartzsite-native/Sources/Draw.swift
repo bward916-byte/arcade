@@ -7523,14 +7523,24 @@ final class Renderer {
     private func hud() {
         let l = g.safeL + 8, r = W - g.safeR - 8
         c.RR(l, 5, 132, 14, 7, Col(0x1c1410, 0.68))
+        c.RR(l + 5, 5.8, 122, 0.9, 0.45, Col(0xffffff, 0.14))
+        c.R(l + 39, 8, 0.5, 8, Col(0xffffff, 0.14)); c.R(l + 93, 8, 0.5, 8, Col(0xffffff, 0.14))
         coin(l + 10, 12, 4)
         g.text("\(Int((g.money + 0.0001).rounded(.down)))", l + 17, 12, 7.5, GOLD, align: 1, bold: true)
         // health
         let hx = l + 46
-        c.circ(hx, 11, 2, REDC); c.circ(hx + 3, 11, 2, REDC)
-        c.poly(REDC, [hx - 1.9, 12, hx + 4.9, 12, hx + 1.5, 16])
+        // the heart beats, faster and bigger when you're run down
+        let beat = g.health < 35 ? 1 + 0.22 * abs(sin(NOW * 6)) : 1 + 0.05 * abs(sin(NOW * 2.2))
+        c.save(); c.translate(hx + 1.5, 12.4); c.scale(beat, beat)
+        c.circ(-1.5, -1.4, 2, REDC); c.circ(1.5, -1.4, 2, REDC)
+        c.poly(REDC, [-3.4, -0.4, 3.4, -0.4, 0, 3.6])
+        c.circ(-2, -2, 0.7, Col(0xffffff, 0.55))
+        c.restore()
         c.RR(hx + 8, 10, 34, 4, 2, Col(0xffffff, 0.2))
-        c.RR(hx + 8, 10, 34 * g.health / 100, 4, 2, g.health < 35 ? REDC : GREEN)
+        let hw2 = 34 * g.health / 100
+        c.RR(hx + 8, 10, hw2, 4, 2, g.health < 35 ? REDC : GREEN)
+        if hw2 > 4 { c.RR(hx + 9, 10.5, hw2 - 2, 1.2, 0.6, Col(0xffffff, 0.3)) }
+        for q in 1..<4 { c.R(hx + 8 + 34 * Double(q) / 4, 10, 0.4, 4, Col(0x000000, 0.22)) }
         // cred
         let sx = l + 100
         var star: [Double] = []
@@ -7539,7 +7549,10 @@ final class Renderer {
             let rr = k % 2 == 0 ? 4.0 : 1.7
             star.append(sx + cos(a) * rr); star.append(12.2 + sin(a) * rr)
         }
+        c.glow(sx, 12.2, 9, GOLD.alpha(0.14 + 0.08 * sin(NOW * 2)), GOLD.alpha(0))
         c.poly(GOLD, star)
+        c.poly(Col(0xfff4c0, 0.7), [sx, 8.2, sx + 1, 11, sx, 12.2, sx - 1, 11])
+        c.poly(Col(0x8a5a1a, 0.3), [sx, 12.2, sx + 3.8, 11, sx + 1.6, 13.4, sx + 2.4, 15.4])
         if g.credPopT > 0 {
             // cred going up is the point of the game: make it land
             let u = clampD(g.credPopT / 1.6, 0, 1)
