@@ -221,7 +221,9 @@ final class MapModel: ObservableObject {
     @Published var showParcels = UserDefaults.standard.object(forKey: "showParcels") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showParcels, forKey: "showParcels"); apply(); labelOwners() }
     }
-    @Published var parcelAreas: [String] = []
+    @Published var parcelAreas: [String] = []          // every county file on the phone
+    private(set) var shownAreas: [String] = []          // the ones on the map now: those near the view
+    private var parcelFiles: [String: (url: URL, box: [Double]?)] = [:]
     // Owner names written inside the parcels on screen: whole when they fit, initials when not.
     @Published var showOwners = UserDefaults.standard.object(forKey: "showOwners") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showOwners, forKey: "showOwners"); labelOwners() }
@@ -329,7 +331,7 @@ final class MapModel: ObservableObject {
         let point = view.convert(place, toPointTo: view)
         guard view.bounds.contains(point) else { under = nil; return }
         var found: ParcelInfo?
-        for area in parcelAreas {
+        for area in shownAreas {
             for hit in view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]) {
                 guard let owner = hit.attribute(forKey: "owner") as? String, !owner.isEmpty, !MapModel.looksPublic(owner) else { continue }
                 found = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: owner, area: area)
@@ -388,7 +390,8 @@ final class MapModel: ObservableObject {
             land.isVisible = showLand
             land.rasterOpacity = NSExpression(forConstantValue: landOpacity)
         }
-        for area in parcelAreas {
+        showNearbyParcels()
+        for area in shownAreas {
             style.layer(withIdentifier: "parcels-\(area)-fill")?.isVisible = showParcels
             style.layer(withIdentifier: "parcels-\(area)-line")?.isVisible = showParcels
         }
@@ -487,13 +490,59 @@ final class MapModel: ObservableObject {
             }
         }
         offlineLayers = layers
+        // County parcel files are only noted here. They are put on the map when the view comes near them (showNearbyParcels),
+        // so a phone holding hundreds of counties is not drawing from all of them at once.
         for file in files {
             let area = file.deletingPathExtension().lastPathComponent
             if Offline.look(area) != nil { continue }
-            let id = "parcels-" + area
             areas.append(area)
-            if style.source(withIdentifier: id) != nil { continue }
-            guard let url = URL(string: "pmtiles://" + file.absoluteString) else { continue }
+            if parcelFiles[area] == nil { parcelFiles[area] = (file, MapModel.box(of: file)) }
+        }
+        for gone in Array(parcelFiles.keys) where !areas.contains(gone) { parcelFiles[gone] = nil }
+        parcelAreas = areas
+        showNearbyParcels()
+        apply()
+    }
+
+    // West, south, east, north edges of a parcel file, read from the start of the file.
+    private static func box(of file: URL) -> [Double]? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        guard let head = try? handle.read(upToCount: 127), head.count == 127 else { return nil }
+        let d = [UInt8](head)
+        func degrees(_ at: Int) -> Double {
+            Double(Int32(bitPattern: UInt32(d[at]) | UInt32(d[at + 1]) << 8 | UInt32(d[at + 2]) << 16 | UInt32(d[at + 3]) << 24)) / 1e7
+        }
+        let box = [degrees(102), degrees(106), degrees(110), degrees(114)]
+        return box[0] < box[2] && box[1] < box[3] ? box : nil
+    }
+
+    // Puts on the map the county files the view is in or close to, and takes off the ones it has left.
+    func showNearbyParcels() {
+        guard let view, let style = view.style else { return }
+        var want: Set<String> = []
+        // Parcel lines draw from zoom 13; files are made ready a little before that.
+        if showParcels, view.zoomLevel >= 12 {
+            let seen = view.visibleCoordinateBounds
+            let padLon = (seen.ne.longitude - seen.sw.longitude) / 2, padLat = (seen.ne.latitude - seen.sw.latitude) / 2
+            let west = seen.sw.longitude - padLon, east = seen.ne.longitude + padLon
+            let south = seen.sw.latitude - padLat, north = seen.ne.latitude + padLat
+            for (area, file) in parcelFiles {
+                // A file whose edges could not be read is always shown.
+                guard let b = file.box else { want.insert(area); continue }
+                if b[0] <= east && b[2] >= west && b[1] <= north && b[3] >= south { want.insert(area) }
+            }
+        }
+        if want == Set(shownAreas) { return }
+        for area in shownAreas where !want.contains(area) {
+            let id = "parcels-" + area
+            for layer in [id + "-fill", id + "-line"] { if let old = style.layer(withIdentifier: layer) { style.removeLayer(old) } }
+            if let old = style.source(withIdentifier: id) { style.removeSource(old) }
+        }
+        for area in want.sorted() {
+            let id = "parcels-" + area
+            guard style.source(withIdentifier: id) == nil, let file = parcelFiles[area]?.url,
+                  let url = URL(string: "pmtiles://" + file.absoluteString) else { continue }
             let source = MLNVectorTileSource(identifier: id, configurationURL: url)
             style.addSource(source)
             // A faint fill so a tap anywhere inside a parcel finds it.
@@ -516,8 +565,7 @@ final class MapModel: ObservableObject {
                 style.addLayer(line)
             }
         }
-        parcelAreas = areas
-        apply()
+        shownAreas = want.sorted()
     }
 
     func followMe() {
@@ -541,7 +589,7 @@ final class MapModel: ObservableObject {
     private func ownerLabelsNow(in view: MLNMapView) -> [OwnerLabel] {
         var made: [OwnerLabel] = []
         guard showOwners, showParcels, view.zoomLevel >= 15 else { return made }
-        let layers = Set(parcelAreas.map { "parcels-\($0)-fill" })
+        let layers = Set(shownAreas.map { "parcels-\($0)-fill" })
         guard !layers.isEmpty else { return made }
         // A parcel cut by a tile edge comes back in pieces; the pieces are joined by parcel number.
         var shapes: [String: ([CGPoint], String)] = [:]
@@ -722,6 +770,7 @@ struct MapBox: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             model.reportPlace()
+            model.showNearbyParcels()
             model.labelOwners()
         }
 
@@ -855,7 +904,7 @@ struct MapBox: UIViewRepresentable {
             if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
             if model.showParcels {
                 // Each county file is asked in turn, so the card knows which county the parcel is in.
-                for area in model.parcelAreas {
+                for area in model.shownAreas {
                     if let hit = view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]).first {
                         // A lot cut by a tile edge comes in pieces, so every piece on screen with this number is lit.
                         let id = hit.attribute(forKey: "id") as? String

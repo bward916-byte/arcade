@@ -315,6 +315,16 @@ struct Chip: View {
 struct ParcelCard: View {
     let info: ParcelInfo
     let close: () -> Void
+    @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
+
+    private func findAddress() async {
+        address = ""
+        guard let spot = info.spot else { return }
+        let place = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: spot.latitude, longitude: spot.longitude)).first
+        guard let place else { return }
+        let street = [place.subThoroughfare, place.thoroughfare].compactMap { $0 }.joined(separator: " ")
+        address = [street, place.locality ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
 
     // A web search for this parcel number with the county's assessor, which finds the county's own record page.
     private var lookup: URL? {
@@ -362,6 +372,9 @@ struct ParcelCard: View {
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
                     if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
+                if !address.isEmpty, info.layer.isEmpty || info.layer == "This spot" {
+                    Label("Near " + address, systemImage: "signpost.right.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(2)
+                }
                 if !info.elevation.isEmpty {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
@@ -378,6 +391,7 @@ struct ParcelCard: View {
         .padding(14)
         .glass()
         .transition(.move(edge: .bottom).combined(with: .opacity))
+        .task(id: "\(info.spot?.latitude ?? 0),\(info.spot?.longitude ?? 0)") { await findAddress() }
     }
 }
 
