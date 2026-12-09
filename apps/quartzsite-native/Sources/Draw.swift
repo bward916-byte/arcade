@@ -1535,8 +1535,36 @@ final class Renderer {
         let sk = skyAt(g.dayT)
         c.vfill(0, 0, W, H, [(0, sk.0), (1, sk.1)])
         if dark > 0.3 {
-            for i in 0..<60 { let n = Double(i); c.R(hashN(n) * W, hashN(n + 200) * H * 0.5, 0.8, 0.8, Col(0xffffff, (dark - 0.3) * (0.4 + 0.6 * hashN(n + 400)))) }
+            for i in 0..<60 { let n = Double(i); c.R(hashN(n) * W, hashN(n + 200) * H * 0.5, 0.8, 0.8, Col(0xffffff, (dark - 0.3) * (0.6 + 0.4 * sin(NOW * (1 + hashN(n + 7) * 2) + n)) * (0.4 + 0.6 * hashN(n + 400)))) }
         }
+        // the sun or the moon over the trail, a few clouds drifting, a hawk riding the air, and haze where sky meets the ranges
+        if dark > 0.3 {
+            let mph = abs(sin(Double(g.day) * 0.105))
+            c.glow(W * 0.76, H * 0.16, 24, Col(0xdfe6ff, 0.3), Col(0xdfe6ff, 0))
+            moonDisc(W * 0.76, H * 0.16, 5, mph > 0.92 ? 1 : mph)
+        } else {
+            let sux = W * 0.78, suy = H * 0.17
+            c.glow(sux, suy, 42, Col(0xfff0c0, 0.55), Col(0xfff0c0, 0))
+            for q in 0..<12 {
+                let ra = Double(q) / 12 * PI * 2 + NOW * 0.05
+                let r1 = 15 + 5 * sin(NOW * 0.7 + Double(q) * 1.9)
+                c.seg(sux + cos(ra) * 9, suy + sin(ra) * 9, sux + cos(ra) * r1, suy + sin(ra) * r1, 0.6, Col(0xfff6dc, 0.22))
+            }
+            c.circ(sux, suy, 6.5, Col(0xfff6dc)); c.circ(sux, suy, 4.6, Col(0xffffff, 0.6))
+            let hwx = W * 0.4 + cos(NOW * 0.3) * 70, hwy = H * 0.2 + sin(NOW * 0.3) * 9
+            let tilt = sin(NOW * 0.3) * 1.2
+            c.seg(hwx - 5, hwy - tilt, hwx, hwy + 0.6, 0.8, Col(0x3a2a20)); c.seg(hwx, hwy + 0.6, hwx + 5, hwy + tilt, 0.8, Col(0x3a2a20)); c.circ(hwx, hwy + 0.4, 0.8, Col(0x3a2a20))
+        }
+        for q in 0..<4 {
+            let cd = Double(q)
+            let clx = (hashN(cd + 4700) * (W + 160) + NOW * (1.5 + cd * 0.6) - g.offX * 0.03).truncatingRemainder(dividingBy: W + 160)
+            let cx1 = (clx < 0 ? clx + W + 160 : clx) - 80
+            let cly = H * (0.1 + hashN(cd + 4710) * 0.22), cw = 22 + hashN(cd + 4720) * 18
+            let cc = Col(0xffffff, 0.75).shade(1 - dark * 0.6)
+            c.ell(cx1, cly, cw, cw * 0.2, cc); c.ell(cx1 - cw * 0.35, cly - cw * 0.1, cw * 0.4, cw * 0.2, cc); c.ell(cx1 + cw * 0.25, cly - cw * 0.14, cw * 0.45, cw * 0.24, cc)
+            c.ell(cx1, cly + cw * 0.1, cw * 0.9, cw * 0.1, Col(0x8a90a8, 0.25).shade(1 - dark * 0.6))
+        }
+        c.vfill(0, H - 46 - 130, W, 80, [(0, Col(0xfff4dc, 0)), (1, Col(0xfff4dc, 0.2 * (1 - dark)))])
         let base = H - 46
         let camX = g.offX - W * 0.32
         cam = camX
