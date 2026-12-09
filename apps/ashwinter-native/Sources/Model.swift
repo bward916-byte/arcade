@@ -156,7 +156,7 @@ final class Game {
 
   // ----- the night, resolved: who went out, the cold, what this ending asks, who came to the door
   func line(_ t: String, _ tone: Int = 0) { s.report.append(ReportLine(text: t, tone: tone)) }
-  func endDay() {
+  func endDay(_ played: Played? = nil) {
     s.report = []; let day = s.day
     var scav: Int? = nil; var guards: [Int] = []
     for i in alive { let j = s.survivors[i].job; if j == "scav" && scav == nil && s.survivors[i].dest != "" { scav = i } else if j == "guard" { guards.append(i) } }
@@ -165,6 +165,11 @@ final class Game {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
       if !s.visited.contains(p.id) { s.visited.append(p.id) }
+      if let pl = played {
+        s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
+        if pl.got.isEmpty { line(v.name + " came back from the " + p.name + " with nothing", 0) } else { var c: [String: Int] = [:]; for g in pl.got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
+        s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
+      } else {
       if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
       let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
@@ -179,6 +184,7 @@ final class Game {
       s.left[p.id] = pool
       if got.isEmpty { line(p.name + ": picked clean", 0) } else { var c: [String: Int] = [:]; for g in got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
       s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
+      }
     }
     for i in alive {
       let j = s.survivors[i].job

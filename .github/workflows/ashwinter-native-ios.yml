@@ -80,6 +80,8 @@ jobs:
           shoot -shot map impact; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/map_impact.png"
           shoot -shot map ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/map_ash.png"
           shoot -shot dawn ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/dawn_ash.png"
+          shoot -shot scav ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/scav_ash.png"
+          shoot -shot scav impact; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/scav_impact.png"
           shoot -shot end storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/end.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report

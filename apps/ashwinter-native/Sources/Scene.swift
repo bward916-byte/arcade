@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end }
+enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let SPOTS: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
@@ -37,6 +37,7 @@ final class GameScene: SKScene {
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
   var shotMode = false
+  var scav: Scav?
 
   // ----- layout of the house on the screen
   var hx: CGFloat { return max(safeL, 16) + W * 0.07 }
@@ -57,6 +58,7 @@ final class GameScene: SKScene {
     let g = Game.fresh(camp); game = g
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
+    if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
     switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); default: go(.home) }
   }
   func relayout() { if mode != .title || !shotMode { go(mode) } }
@@ -98,6 +100,7 @@ final class GameScene: SKScene {
     case .map: drawWorld(); drawMap()
     case .dawn: drawWorld(); drawDawn()
     case .end: world.removeAllChildren(); figs.removeAllChildren(); drawEnd()
+    case .scav: drawScav()
     }
   }
 
@@ -242,7 +245,7 @@ final class GameScene: SKScene {
     if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
-    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { g.endDay(); self.sel = g.alive.first ?? 0; self.go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn) }
+    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(); self.sel = g.alive.first ?? 0; self.go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn) }
   }
   func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 52, mh = r.height - 70
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
@@ -272,11 +275,12 @@ final class GameScene: SKScene {
   }
 
   // ----- touch and time
-  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { taps[k].1(); return } }
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { taps[k].1(); return }; if mode == .scav { scavTap(p) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
     if mode == .intro { if shotMode { introT = max(introT, 5) } else { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
       if introT < Double(n) * per { capLabel?.text = c.shots[i]; capLabel?.alpha = CGFloat(clamp(min(u / 0.7, (per - u) / 0.7), 0, 1)) } else { capLabel?.alpha = 0; let b = CGFloat(clamp((introT - Double(n) * per) / 0.9, 0, 1)); nameLabel?.alpha = b; subLabel?.alpha = b; if introT > Double(n) * per + 3.4 { begin(introCamp) } }
       return }
+    if mode == .scav && !shotMode { updateScav(dt); return }
     guard mode == .home, let g = game, !shotMode else { return }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if note != "" { return }
