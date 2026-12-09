@@ -1850,9 +1850,15 @@ final class Renderer {
     }
     private func wheel(_ x: Double, _ r: Double) {
         c.circ(x, -r, r + 1.3, Col(0x15120f))
+        for q in 0..<14 { let a = Double(q) / 14 * PI * 2; c.seg(x + cos(a) * (r + 0.5), -r + sin(a) * (r + 0.5), x + cos(a) * (r + 1.3), -r + sin(a) * (r + 1.3), 0.5, Col(0x2e2a26)) }
         c.circ(x, -r, r, TIRE)
-        c.circ(x, -r, r * 0.5, HUB)
-        c.circ(x, -r, r * 0.16, TIRE)
+        c.circ(x, -r, r * 0.62, Col(0x3a3836))
+        c.circ(x, -r, r * 0.54, HUB)
+        c.circ(x, -r, r * 0.4, HUB.shade(0.86))
+        for q in 0..<5 { let a = Double(q) / 5 * PI * 2 - PI / 2; c.circ(x + cos(a) * r * 0.3, -r + sin(a) * r * 0.3, r * 0.07, Col(0x3a3836)) }
+        c.circ(x, -r, r * 0.14, Col(0x55524e))
+        c.arcStroke(x, -r, r * 0.47, PI * 1.1, PI * 1.6, 0.35, Col(0xffffff, 0.55))
+        c.ell(x, -0.3, r * 0.7, 0.5, Col(0x000000, 0.25))
     }
 
     /// A bike, quad or side-by-side centred on `cx`, wheels on `base`. `rider` is a look index, or -1 for none.
@@ -10005,14 +10011,14 @@ final class Renderer {
             g.text("Tap to roll in", W / 2, cy + 11, 7.5, INK, bold: true)
         }
         // three small buttons in a row along the bottom
-        let names = ["Contest rules", "Preview areas", "Send feedback"]
-        let ids = [83, 88, 69]
+        let names = ["Preview areas", "Send feedback"]
+        let ids = [88, 69]
         let pw = 76.0, gap = 8.0
-        let rx = W / 2 - (pw * 3 + gap * 2) / 2
-        for k in 0..<3 {
+        let rx = W / 2 - (pw * 2 + gap) / 2
+        for k in 0..<2 {
             let bx = rx + Double(k) * (pw + gap)
             c.RR(bx, H - 33, pw, 14, 7, Col(0x1c1410, 0.7))
-            g.text(names[k], bx + pw / 2, H - 26, 4.6, k == 0 ? GOLD : CREAM, bold: true)
+            g.text(names[k], bx + pw / 2, H - 26, 4.6, CREAM, bold: true)
             g.hits.append(Hit(id: ids[k], x: bx - 3, y: H - 37, w: pw + 6, h: 22))
         }
         if g.rulesOpen { rulesOverlay() }
@@ -10029,7 +10035,7 @@ final class Renderer {
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, paper)
         g.hits.append(Hit(id: -2, x: 0, y: 0, w: W, h: H))
         g.text("PREVIEW AREAS", x0 + 10, y0 + 10, 7, ink, align: 1, bold: true)
-        g.text("Look around anywhere. Your saved game and contest score are not touched.", x1 - 10, y0 + 10, 4, ink.alpha(0.7), align: 2)
+        g.text("Look around anywhere. Your saved game is not touched.", x1 - 10, y0 + 10, 4, ink.alpha(0.7), align: 2)
         let cols = 3
         let rows = (PREVIEWS.count + cols - 1) / cols
         let cw = (x1 - x0 - 20) / Double(cols)
