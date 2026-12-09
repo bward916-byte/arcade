@@ -32,6 +32,23 @@ func campaign(_ id: String) -> Campaign { return CAMPAIGNS.first { $0.id == id }
 let ITEM_NAMES: [String: String] = ["wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack"]
 let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
+struct Need { let id: String; let name: String; let at: [String]; let gives: String }
+let NEEDS: [Need] = [
+  Need(id: "filter", name: "Water filter", at: ["waterworks", "hardware", "pharmacy", "general", "hospital", "boathouse", "station"], gives: "one water every morning"),
+  Need(id: "seeds", name: "Seed packets", at: ["greenhouse", "market", "dairy", "farm", "cannery", "school"], gives: "something to pick every third day"),
+  Need(id: "flue", name: "Stove pipe", at: ["hardware", "garage", "scrapyard", "depot", "construction", "firehouse"], gives: "the fire lasts longer on the same wood"),
+  Need(id: "batteries", name: "Batteries", at: ["toyshop", "arcade", "exchange", "substation", "postoffice", "museum", "pawn"], gives: "the radio pulls in twice as much")
+]
+struct GEvent { let id: String; let text: String; let yes: String; let no: String }
+let EVENTS: [GEvent] = [
+  GEvent(id: "stranger", text: "Someone is at the door at first light, hands where you can see them. They ask to come in.", yes: "Let them in", no: "Turn them away"),
+  GEvent(id: "trader", text: "A trader with a handcart: two tins of food for three of your scrap.", yes: "Trade", no: "No"),
+  GEvent(id: "neighbor", text: "A neighbour from down the row. They have not eaten in two days and they say so plainly.", yes: "Give food", no: "Close the door"),
+  GEvent(id: "kids", text: "Two children at the door. Their mother is hurt. They ask for anything for the wound.", yes: "Give it", no: "Send them off"),
+  GEvent(id: "woodtrade", text: "A man stripping a car across the street offers two parts for four of your wood.", yes: "Trade", no: "No"),
+  GEvent(id: "rain", text: "It rained hard before dawn and the gutter is still running.", yes: "Fill what you can", no: ""),
+  GEvent(id: "broadcast", text: "The radio wakes on its own. For a minute the voice is clear.", yes: "Listen", no: "")
+]
 struct Recipe { let id: String; let name: String; let cost: [String: Int]; let build: Bool; let hours: Double }
 let RECIPES: [Recipe] = [
   Recipe(id: "stove", name: "Stove", cost: ["scrap": 3, "parts": 1], build: true, hours: 2),
@@ -166,6 +183,7 @@ final class Game {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
       if !s.visited.contains(p.id) { s.visited.append(p.id) }
+      if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name) }
       if let pl = played {
         s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
         if pl.got.isEmpty { line(v.name + " came back from the " + p.name + " with nothing", 0) } else { var c: [String: Int] = [:]; for g in pl.got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
@@ -198,7 +216,7 @@ final class Game {
     }
     // the cold
     let tn = indoorTemp(2, noFire: true)
-    if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 4) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + " kept the stove fed through the night", 1) } }
+    if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 4 + (s.flags["need_flue"] == 2 ? 2 : 0)) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + " kept the stove fed through the night", 1) } }
     let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10)
     if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
@@ -209,17 +227,53 @@ final class Game {
     finishNight()
   }
   func finishNight() {
-    let day = s.day
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; return }
-    // someone at the door
-    let d2 = day + 1
-    if s.survivors.count < 4 && s.survivors.count < PEOPLE.count && ((s.camp == "storm" && [3, 6, 9].contains(d2)) || (s.camp != "storm" && d2 > 3 && rnd() < 0.14)) { let p = PEOPLE[s.survivors.count]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.hunger = 45; s.survivors.append(v); line(p.0 + " knocked at first light and was let in", 3) }
+    needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
     for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = "" }
     save()
+  }
+  // ----- things the house comes to need: each is found in certain places and changes a rule for good
+  func needPlaces(_ n: Need) -> [Place] { return places.filter { n.at.contains($0.id) } }
+  var activeNeed: Need? { return NEEDS.first { s.flags["need_" + $0.id] == 1 } }
+  func needsDawn() {
+    if s.flags["need_filter"] == 2 { add("water", 1) }
+    if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
+    if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty }
+    guard let n = pool.randomElement() else { return }
+    s.flags["need_" + n.id] = 1; line("Needed: " + n.name.lowercased() + " · try the " + needPlaces(n).prefix(3).map { $0.name }.joined(separator: " or the "), 3)
+  }
+  func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3) }
+  // ----- mornings when someone or something turns up
+  func rollEvent() -> GEvent? {
+    let d = s.day; if s.ended != "" { return nil }
+    if s.camp == "storm" && [3, 6, 9].contains(d) && s.survivors.count < 4 { return EVENTS[0] }
+    if d < 3 || rnd() > 0.45 { return nil }
+    var pool: [GEvent] = []
+    if s.survivors.count < 4 && s.survivors.count < PEOPLE.count && s.camp != "storm" { pool.append(EVENTS[0]) }
+    if (s.inv["scrap"] ?? 0) >= 3 { pool.append(EVENTS[1]) }
+    if food >= 2 { pool.append(EVENTS[2]) }
+    if has("meds") || has("bandage") { pool.append(EVENTS[3]) }
+    if (s.inv["wood"] ?? 0) >= 4 { pool.append(EVENTS[4]) }
+    if s.camp != "heat" { pool.append(EVENTS[5]) }
+    if s.built.contains("radio") && s.signal < SIGNAL_MAX { pool.append(EVENTS[6]) }
+    return pool.randomElement()
+  }
+  func applyEvent(_ e: GEvent, _ yes: Bool) -> String {
+    func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
+    switch e.id {
+    case "stranger": if !yes { mood(-4); return "They went back down the road" }; let p = PEOPLE[min(PEOPLE.count - 1, s.survivors.count)]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.hunger = 45; v.x = 0.3; v.tx = 0.3; s.survivors.append(v); return p.0 + " joined the house"
+    case "trader": if !yes { return "The trader moved on" }; add("scrap", -3); add("canned", 2); return "Traded: 3 scrap for 2 canned food"
+    case "neighbor": if !yes { mood(-5); return "Nobody slept easy after that" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; mood(8); return "They will not forget it"
+    case "kids": if !yes { mood(-6); return "The children went away" }; if has("bandage") { add("bandage", -1) } else { add("meds", -1) }; mood(10); return "It was the right thing"
+    case "woodtrade": if !yes { return "They carried their parts away" }; add("wood", -4); add("parts", 2); return "Traded: 4 wood for 2 parts"
+    case "rain": add("water", 2); return "Two bottles filled from the gutter"
+    default: s.signal = min(SIGNAL_MAX, s.signal + 1); mood(4); return "A clear voice on the radio for a minute: signal \(s.signal) of \(SIGNAL_MAX)"
+    }
   }
   func campNight(_ scav: Int?) {
     let al = alive
@@ -280,6 +334,7 @@ final class Game {
       if let p = opts.first(where: { $0.id == "relay" }) ?? opts.sorted(by: { $0.danger < $1.danger }).first { s.survivors[g].job = "scav"; s.survivors[g].dest = p.id } }
     if fit.count > 1 { s.survivors[fit[1]].job = "guard" }
     endDay()
+    if let e = rollEvent() { _ = applyEvent(e, true) }
   }
   static func botReport() -> String {
     var out = ""

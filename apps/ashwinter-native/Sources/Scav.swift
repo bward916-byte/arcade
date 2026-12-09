@@ -39,6 +39,7 @@ extension GameScene {
     for s in [-1, 1] { let leg = SKShapeNode(rect: CGRect(x: -2.5, y: -20, width: 5, height: 20), cornerRadius: 2); leg.fillColor = hex("2e2e36"); leg.strokeColor = .clear; leg.position = CGPoint(x: CGFloat(s) * 3.5, y: 21); leg.name = s < 0 ? "legL" : "legR"; n.addChild(leg) }
     let body = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 24), cornerRadius: 5); body.fillColor = hex(coat); body.strokeColor = hex("0c0b0a"); body.lineWidth = 1; n.addChild(body)
     let head = SKShapeNode(circleOfRadius: 7); head.fillColor = hex(skin); head.strokeColor = hex("0c0b0a"); head.lineWidth = 1; head.position = CGPoint(x: 0, y: 50); n.addChild(head)
+    var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; dress(n, hex(coat), hex(["3a2a1e", "1a1410", "6b4a2a", "2a2a2a"][hk % 4]), hk)
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 62); l.text = label; n.addChild(l); return n }
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }

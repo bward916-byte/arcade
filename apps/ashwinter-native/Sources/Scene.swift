@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid }
+enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let SPOTS: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
@@ -39,6 +39,7 @@ final class GameScene: SKScene {
   var shotMode = false
   var scav: Scav?
   var raidS: Raid?
+  var event: GEvent?
 
   // ----- layout of the house on the screen
   var hx: CGFloat { return max(safeL, 16) + W * 0.07 }
@@ -104,6 +105,7 @@ final class GameScene: SKScene {
     case .end: world.removeAllChildren(); figs.removeAllChildren(); drawEnd()
     case .scav: drawScav()
     case .raid: drawRaid()
+    case .event: drawWorld(); drawEvent()
     }
   }
 
@@ -164,22 +166,36 @@ final class GameScene: SKScene {
         if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) } }
       text(sp.name, x, y + sp.h + (sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8), 9.5, hex("b0aa9c", built ? 0.85 : 0.45), font: FONTR, to: world)
       taps.append((CGRect(x: x - max(26, sp.w / 2 + 8), y: fy(sp.floor), width: max(52, sp.w + 16), height: fh - 6), { self.useSpot(sp) })) }
+    for f in 0..<3 { for wx in [0.27, 0.9] where !(f == 0 && wx > 0.5) { let px = hx + hw * CGFloat(wx); box(px - 14, fy(f) + fh * 0.5, 28, fh * 0.26, fill: hex("11161c"), stroke: hex("0c0c0d"), to: world); box(px - 1, fy(f) + fh * 0.5, 2, fh * 0.26, fill: hex("0c0c0d"), to: world) }
+      box(hx, fy(f) + fh * 0.36, hw, 2, fill: UIColor(white: 0, alpha: 0.18), to: world) }
+    if g.s.hour < 7 || g.s.hour > 17.5 || mode == .raid { for (f, cx) in [(1, 0.46), (2, 0.5), (0, 0.5)] { let px = hx + hw * CGFloat(cx), py = fy(f) + 30; box(px - 1.5, py - 12, 3, 12, fill: hex("e8e0c8"), to: world)
+        let fl = SKShapeNode(ellipseOf: CGSize(width: 5, height: 9)); fl.fillColor = hex("ffc060"); fl.strokeColor = .clear; fl.position = CGPoint(x: px, y: py + 4); world.addChild(fl); fl.run(.repeatForever(.sequence([.scaleY(to: 0.8, duration: 0.13), .scaleY(to: 1.15, duration: 0.19), .scaleY(to: 0.95, duration: 0.11)])))
+        let gl = SKShapeNode(circleOfRadius: fh * 0.9); gl.fillColor = hex("ffb060", 0.09); gl.strokeColor = .clear; gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
     if g.s.built.contains("collector") { box(hx + hw + 4, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
   }
+  func dress(_ n: SKNode, _ coat: UIColor, _ hair: UIColor, _ k: Int) {   // arms, hair, a collar and a worn hem: enough to tell people apart
+    for sd in [-1, 1] { let arm = SKShapeNode(rect: CGRect(x: -2, y: -17, width: 4, height: 17), cornerRadius: 2); arm.fillColor = coat; arm.strokeColor = hex("14120f"); arm.lineWidth = 0.8; arm.position = CGPoint(x: CGFloat(sd) * 9.5, y: 41); arm.zRotation = CGFloat(sd) * 0.08; arm.name = sd < 0 ? "armL" : "armR"; n.addChild(arm)
+      let hand = SKShapeNode(circleOfRadius: 2.2); hand.fillColor = hex("c9a07a"); hand.strokeColor = .clear; hand.position = CGPoint(x: 0, y: -18); arm.addChild(hand) }
+    let hr = SKShapeNode(); let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 51), radius: 7.6, startAngle: 0.15, endAngle: CGFloat.pi - 0.15, clockwise: false); p.closeSubpath(); hr.path = p; hr.fillColor = hair; hr.strokeColor = .clear; n.addChild(hr)
+    if k % 3 == 1 { let bun = SKShapeNode(circleOfRadius: 3.4); bun.fillColor = hair; bun.strokeColor = .clear; bun.position = CGPoint(x: -5, y: 57); n.addChild(bun) }
+    if k % 3 == 0 { let beard = SKShapeNode(rect: CGRect(x: -4.5, y: 43, width: 9, height: 4), cornerRadius: 2); beard.fillColor = hair; beard.strokeColor = .clear; n.addChild(beard) }
+    let hem = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 3)); hem.fillColor = UIColor(white: 0, alpha: 0.25); hem.strokeColor = .clear; n.addChild(hem)
+    for e in [-2.6, 2.6] { let eye = SKShapeNode(circleOfRadius: 0.9); eye.fillColor = hex("1a1410"); eye.strokeColor = .clear; eye.position = CGPoint(x: e, y: 50.5); n.addChild(eye) } }
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
     for s in [-1, 1] { let leg = SKShapeNode(rect: CGRect(x: -2.5, y: -20, width: 5, height: 20), cornerRadius: 2); leg.fillColor = hex("2e2e36"); leg.strokeColor = .clear; leg.position = CGPoint(x: CGFloat(s) * 3.5, y: 21); leg.name = s < 0 ? "legL" : "legR"; n.addChild(leg) }
     let body = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 24), cornerRadius: 5); body.fillColor = hex(v.coat); body.strokeColor = hex("14120f"); body.lineWidth = 1; n.addChild(body)
     let head = SKShapeNode(circleOfRadius: 7); head.fillColor = hex(["c9a07a", "a3744f", "e0b89a", "f0cdb0", "b98a66", "8a5e44"][i % 6]); head.strokeColor = hex("14120f"); head.lineWidth = 1; head.position = CGPoint(x: 0, y: 50); n.addChild(head)
+    dress(n, hex(v.coat), hex(["3a2a1e", "1a1410", "6b4a2a", "c9a060", "2a2a2a", "4a3424"][i % 6]), i)
     let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 62); nm.text = v.name; n.addChild(nm)
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 74, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, sw = moving ? CGFloat(sin(t * 11)) * 0.5 : 0
-      n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw; n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+      n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw; n.childNode(withName: "armL")?.zRotation = -sw * 0.8 - 0.08; n.childNode(withName: "armR")?.zRotation = sw * 0.8 + 0.08; n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
@@ -203,7 +219,7 @@ final class GameScene: SKScene {
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
-    case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal += 1; for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; say(["", "Radio: a voice, too faint to follow", "Radio: someone is reading out names", "Radio: \"…a relay station, taking people in…\"", "Radio: \"Come at night. Knock three times.\"", "Radio: a bearing. The relay station is on the map"][min(5, g.s.signal)])
+    case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal = min(SIGNAL_MAX, g.s.signal + (g.s.flags["need_batteries"] == 2 ? 2 : 1)); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; say(["", "Radio: a voice, too faint to follow", "Radio: someone is reading out names", "Radio: \"…a relay station, taking people in…\"", "Radio: \"Come at night. Knock three times.\"", "Radio: a bearing. The relay station is on the map"][min(5, g.s.signal)])
     default: let b = Int(String(sp.kind.last!)) ?? 0; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
     }
     drawWorldKeepTaps() }
@@ -259,14 +275,20 @@ final class GameScene: SKScene {
     for p in g.places where g.known(p.id) { let c = pt(p.id), ok = g.reachable(p.id), seen = g.s.visited.contains(p.id), empty = seen && (g.s.left[p.id] ?? []).isEmpty && p.id != "relay"
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)], bw: CGFloat = many ? 62 : 96, bh: CGFloat = many ? 22 : 32
       box(c.x - bw / 2, c.y - bh / 2, bw, bh, fill: hex(ok ? "22262b" : "17181a"), stroke: p.id == "relay" ? GOLD : (ok ? hex("8a8d92") : hex("3a3c40")), r: 6)
-      text(p.name, c.x, c.y + (many ? 0 : 6), many ? 8.5 : 11.5, ok ? INK : DIM); if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; let dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); text(dl, c.x, c.y - 8, 9.5, dc, font: FONTR) }
+      text(p.name, c.x, c.y + (many ? 0 : 6), many ? 8.5 : 11.5, ok ? INK : DIM); if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if let nd = g.activeNeed, nd.at.contains(p.id) { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 8, 9.5, dc, font: FONTR) }
       if ok { taps.append((CGRect(x: c.x - bw / 2, y: c.y - bh / 2, width: bw, height: bh), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
     text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
   }
   func drawDawn() { guard let g = game else { return }; let r = panel(g.s.ended == "" ? "DAWN · DAY \(g.s.day)" : "THE NIGHT", g.s.weather); var y = r.maxY - 16; let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 70) / CGFloat(max(6, lines.count)))
     for l in lines.prefix(14) { text(l.text, r.midX, y, min(15, lh * 0.66), [INK, GREEN, RED, GOLD][min(3, l.tone)], font: l.tone == 0 ? FONTR : FONT); y -= lh }
-    button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { self.go(g.s.ended != "" ? .end : .home) }
+    button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) }
+  }
+  func drawEvent() { guard let g = game, let e = event else { go(.home); return }; let r = panel("AT THE DOOR", "day \(g.s.day)")
+    text(e.text, r.midX, r.midY + 20, 17, INK, font: FONTR, width: min(r.width - 80, 520))
+    let done: (Bool) -> Void = { yes in let m = g.applyEvent(e, yes); self.event = nil; g.save(); self.go(.home); self.say(m) }
+    if e.no == "" { button(r.midX - 90, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) } }
+    else { button(r.midX - 190, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) }; button(r.midX + 10, r.minY + 14, 180, 42, e.no) { done(false) } }
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
