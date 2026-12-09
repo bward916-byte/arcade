@@ -581,7 +581,12 @@ final class MapModel: ObservableObject {
         // Swapping labels makes the map redraw; when nothing changed, leave them, or the redraw would ask for labels again forever.
         let key = { (l: OwnerLabel) in "\(l.text)|\(Int(l.coordinate.latitude * 20000))|\(Int(l.coordinate.longitude * 20000))|\(l.size)|\(Int(l.angle * 20))|\(l.light)" }
         if Set(fresh.map(key)) == Set(ownerLabels.map(key)) { return }
-        view.removeAnnotations(ownerLabels)
+        // Every name on the map is taken off, not only the ones remembered here, and its lettering with it,
+        // so a name from an earlier view can never be left lying under the new ones.
+        let old = (view.annotations ?? []).compactMap { $0 as? OwnerLabel }
+        let lettering = old.compactMap { view.view(for: $0) }
+        view.removeAnnotations(old)
+        for piece in lettering { piece.removeFromSuperview() }
         ownerLabels = fresh
         view.addAnnotations(ownerLabels)
     }
@@ -633,8 +638,13 @@ final class MapModel: ObservableObject {
         // Big lots get their names first; a name that would cover one already placed is shortened or left off.
         rooms.sort { $0.length * $0.width > $1.length * $1.width }
         var taken: [CGRect] = []
+        var named: [(CGPoint, String)] = []
         for room in rooms {
             guard room.length > 14, room.width > 9 else { continue }
+            // Some lots come as several records, one on top of another: a lot whose middle is already named, or whose
+            // owner is already named right beside it, is not named again.
+            if named.contains(where: { hypot($0.0.x - room.center.x, $0.0.y - room.center.y) < 16 }) { continue }
+            if named.contains(where: { $0.1 == room.owner && hypot($0.0.x - room.center.x, $0.0.y - room.center.y) < 60 }) { continue }
             let words = OwnerLabel.tidy(room.owner).split(separator: " ")
             let short = words.prefix(2).joined(separator: " ")
             let tries: [(String, CGFloat)] = [(words.joined(separator: " "), 11), (words.joined(separator: " "), 9), (short, 9),
@@ -648,6 +658,7 @@ final class MapModel: ObservableObject {
                 let spot = CGRect(x: room.center.x - w / 2 - 3, y: room.center.y - h / 2 - 2, width: w + 6, height: h + 4)
                 if taken.contains(where: { $0.intersects(spot) }) { continue }
                 taken.append(spot)
+                named.append((room.center, room.owner))
                 let mark = OwnerLabel()
                 mark.coordinate = view.convert(room.center, toCoordinateFrom: view)
                 mark.text = text
