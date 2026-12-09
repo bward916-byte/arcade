@@ -10478,12 +10478,30 @@ final class Renderer {
         c.R(0, 0, W, 13, Col(0x000000))
         c.R(0, H - 13, W, 13, Col(0x000000))
         c.vfill(0, 13, W, 70, [(0, Col(0x1c0f1c, 0.55)), (1, Col(0x1c0f1c, 0))])
+        // gold dust drifting in the low sun
+        for i in 0..<26 {
+            let md = Double(i)
+            let mx = (hashN(md + 70) * W + NOW * (4 + hashN(md + 71) * 6)).truncatingRemainder(dividingBy: W)
+            let my = 20 + hashN(md + 72) * (H - 44) + sin(NOW * 0.6 + md) * 4
+            c.circ(mx, my, 0.5 + hashN(md + 73) * 0.6, Col(0xffe8b0, 0.12 + 0.2 * abs(sin(NOW * 0.8 + md))))
+        }
+        // the name with a shadow under it, and a rule with diamonds either side of the line below
+        g.text("QUARTZSITE", W / 2 + 0.9, 43.4, 27, Col(0x1c0f1c, 0.6), bold: true)
         g.text("QUARTZSITE", W / 2, 42, 27, CREAM, bold: true)
         g.text("A DESERT WINTER", W / 2, 62, 8, GOLD, bold: true)
+        for sgn in [-1.0, 1.0] {
+            c.R(sgn > 0 ? W / 2 + 46 : W / 2 - 80, 61.7, 34, 0.6, GOLD.alpha(0.75))
+            let dx0 = W / 2 + sgn * 84
+            c.poly(GOLD, [dx0 - 2.4, 62, dx0, 60, dx0 + 2.4, 62, dx0, 64])
+            c.circ(W / 2 + sgn * 43, 62, 0.9, GOLD)
+        }
         let cy = H - 62.0
+        c.RR(W / 2 - (g.hasSave ? 102 : 60), cy + 2, g.hasSave ? 96 : 120, 22, 11, Col(0x000000, 0.35))
         if g.hasSave {
             let bw = 96.0
+            c.RR(W / 2 + 6, cy + 2, bw, 22, 11, Col(0x000000, 0.3))
             c.RR(W / 2 - bw - 6, cy, bw, 22, 11, GOLD)
+            c.RR(W / 2 - bw, cy + 2, bw - 12, 6, 3, Col(0xffffff, 0.3))
             g.text("Back to camp", W / 2 - bw / 2 - 6, cy + 11, 7.5, INK, bold: true)
             g.hits.append(Hit(id: 1, x: W / 2 - bw - 6, y: cy - 4, w: bw, h: 30))
             c.RR(W / 2 + 6, cy, bw, 22, 11, Col(0x1c1410, 0.7))
@@ -10492,6 +10510,7 @@ final class Renderer {
         } else {
             let bw = 120.0
             c.RR(W / 2 - bw / 2, cy, bw, 22, 11, GOLD.alpha(0.85 + 0.15 * sin(NOW * 3)))
+            c.RR(W / 2 - bw / 2 + 6, cy + 2, bw - 12, 6, 3, Col(0xffffff, 0.3))
             g.text("Tap to roll in", W / 2, cy + 11, 7.5, INK, bold: true)
         }
         // three small buttons in a row along the bottom
@@ -10501,7 +10520,8 @@ final class Renderer {
         let rx = W / 2 - (pw * 2 + gap) / 2
         for k in 0..<2 {
             let bx = rx + Double(k) * (pw + gap)
-            c.RR(bx, H - 33, pw, 14, 7, Col(0x1c1410, 0.7))
+            c.RR(bx - 0.6, H - 33.6, pw + 1.2, 15.2, 7.6, CREAM.alpha(0.25))
+            c.RR(bx, H - 33, pw, 14, 7, Col(0x1c1410, 0.8))
             g.text(names[k], bx + pw / 2, H - 26, 4.6, CREAM, bold: true)
             g.hits.append(Hit(id: ids[k], x: bx - 3, y: H - 37, w: pw + 6, h: 22))
         }
