@@ -1694,6 +1694,20 @@ final class Renderer {
         c.poly(GLASS, [21.6, -26, 24.6, -17.4, 21.6, -17.4]); c.RR(16, -25, 4.4, 20, 0.6, Col(0x5a6a7a))
         c.R(-29, -29.4, 48, 1.4, Col(0xd8d4cc))
         c.RR(28.6, -14, 2, 2, 0.6, Col(0xfff2c0)); c.RR(-30.4, -24, 1.2, 4, 0.4, Col(0xc8281e))
+        // riders at the windows, the folding door, a mirror, bumpers, the roof air unit, amber markers, wheel arches
+        let sk0 = 1 - dark * 0.35
+        for q in 0..<5 where hashN(Double(q) + 9300) < 0.7 {
+            let hx0 = -23.3 + Double(q) * 9
+            c.circ(hx0, -19.8, 1.5, SKINS[q % 4].shade(sk0)); c.RR(hx0 - 2, -18.5, 4, 1.5, 0.6, SHIRTS[(q + 1) % 4].shade(sk0))
+            if q % 2 == 0 { c.R(hx0 - 1.6, -21.6, 3.2, 0.8, Col(0xe8e8e8).shade(sk0)) }
+        }
+        c.R(18.1, -25, 0.3, 20, Col(0x2a3440)); c.RR(16.5, -23.6, 1.4, 7, 0.3, GLASS); c.RR(18.5, -23.6, 1.4, 7, 0.3, GLASS)
+        c.RR(22.6, -22.4, 2.2, 3, 0.5, Col(0x24211f)); c.seg(22, -19.6, 23.4, -20.4, 0.35, Col(0x24211f))
+        c.RR(-31.6, -6.6, 2.4, 2.6, 0.8, Col(0x6a6a6a)); c.RR(29.8, -6.6, 2.4, 2.6, 0.8, Col(0x6a6a6a))
+        c.RR(-12, -31.8, 14, 2.6, 0.8, Col(0xc8c4bc).shade(sk0)); c.R(-10.6, -30.9, 11, 0.4, Col(0x8a8680))
+        for q in 0..<4 { c.circ(-26 + Double(q) * 15, -28.7, 0.5, Col(0xf2a03a)) }
+        c.arcStroke(-18, -4, 5.8, PI, PI * 2, 0.8, Col(0x8a8680)); c.arcStroke(20, -4, 5.8, PI, PI * 2, 0.8, Col(0x8a8680))
+        c.poly(Col(0xffffff, 0.2), [-22, -24.6, -20.4, -24.6, -22.4, -17.4, -24, -17.4]); c.poly(Col(0xffffff, 0.2), [5, -24.6, 6.6, -24.6, 4.6, -17.4, 3, -17.4])
         g.text("CAMEL EXPRESS", x - 6, base - 13.6, 2.4, Col(0x7a4a24), bold: true)
         wheel(-18, 4); wheel(20, 4)
         c.restore()
@@ -9310,7 +9324,13 @@ final class Renderer {
                 // a motorhome pulling its car behind it
                 if kd == .classA && hashN(seed + 9130) < 0.6 { toy(4, sx - dir * 62, base, dir, -1, NOW * sp * 0.1, carTint(seed + 2)) }
             }
-            if dark > 0.3 { c.glow(sx + dir * 26, base - 5, 16, Col(0xfff2c0, 0.3), Col(0xfff2c0, 0)) }
+            if dark > 0.3 {
+                // headlights throw a beam down the street; tail lights glow red behind
+                c.glow(sx + dir * 26, base - 5, 16, Col(0xfff2c0, 0.3), Col(0xfff2c0, 0))
+                c.poly(Col(0xfff2c0, 0.1 * dark), [sx + dir * 26, base - 6, sx + dir * 78, base - 9.5, sx + dir * 78, base + 1.5, sx + dir * 26, base - 3.6])
+                c.ell(sx + dir * 60, base + 0.8, 20, 1.6, Col(0xfff2c0, 0.1 * dark))
+                c.glow(sx - dir * 26, base - 5, 6, Col(0xff3020, 0.45 * dark), Col(0xff3020, 0))
+            }
         }
     }
 
@@ -9323,6 +9343,14 @@ final class Renderer {
         c.ell(x, base + 1, 15, 1.6, Col(0x000000, 0.18))
         c.RR(x - 13, base - 9 + bob, 26, 6, 2, body)
         c.circ(x - 8, base - 2, 2.6, Col(0x1e1e1e)); c.circ(x + 8, base - 2, 2.6, Col(0x1e1e1e))
+        // hubcaps, a rub strip, a headlight, the bench seat, the wheel, and a basket on the back with the shopping in it
+        c.circ(x - 8, base - 2, 1.1, Col(0xc8c8c4).shade(sd)); c.circ(x + 8, base - 2, 1.1, Col(0xc8c8c4).shade(sd))
+        c.R(x - 13, base - 5 + bob, 26, 0.6, body.shade(0.7))
+        c.circ(x + dir * 12.4, base - 7 + bob, 0.9, Col(0xfff2c0))
+        if dark > 0.3 { c.glow(x + dir * 14, base - 7 + bob, 9, Col(0xfff2c0, 0.4 * dark), Col(0xfff2c0, 0)) }
+        c.RR(x - dir * 5.6 - 1, base - 15.4 + bob, 2, 6.6, 0.8, Col(0xe8e0d0).shade(sd * 0.9))
+        c.seg(x + dir * 9, base - 9 + bob, x + dir * 6.6, base - 13.6 + bob, 0.5, Col(0x2a2a2a)); c.seg(x + dir * 5.8, base - 14.6 + bob, x + dir * 7.4, base - 12.6 + bob, 0.6, Col(0x2a2a2a))
+        c.R(x - dir * 15.5 - 2, base - 11.4 + bob, 4, 3.2, Col(0x8a8a88).shade(sd)); c.circ(x - dir * 15.5, base - 12.2 + bob, 1.4, Col(0xb89a6a).shade(sd)); c.R(x - dir * 15.5 - 0.3, base - 14.4 + bob, 0.6, 1.4, Col(0x5a9a4a).shade(sd))
         c.R(x - 11, base - 21 + bob, 0.8, 12, Col(0x8a8a88)); c.R(x + 10, base - 21 + bob, 0.8, 12, Col(0x8a8a88))
         let stripe = hashN(seed + 9201) < 0.5
         c.RR(x - 13, base - 23 + bob, 26, 3, 1, stripe ? Col(0xf4f0e8).shade(sd) : body)
