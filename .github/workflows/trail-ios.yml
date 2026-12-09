@@ -149,6 +149,21 @@ jobs:
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
           xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
 
+      # The signed app also goes to BrowserStack, so it can be tried on real phones there.
+      - name: Send the app to BrowserStack
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        env:
+          BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          if [ -z "$BS_USER" ] || [ -z "$BS_KEY" ]; then echo "BrowserStack secrets are not set" > "$RUNNER_TEMP/bs.txt"; exit 0; fi
+          {
+            echo "app-live:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-live/upload -F "file=@$IPA"; echo
+            echo "app-automate:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@$IPA"; echo
+          } > "$RUNNER_TEMP/bs.txt" 2>&1
+
       - name: Remove the key
         if: always()
         run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
@@ -170,6 +185,8 @@ jobs:
             grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 120 || true
             echo "---- export"
             grep -iE "error|\*\* EXPORT" "$RUNNER_TEMP/export.log" | head -n 30 || true
+            echo "---- browserstack"
+            cat "$RUNNER_TEMP/bs.txt" 2>/dev/null || true
             echo "---- upload"
             tail -n 25 "$RUNNER_TEMP/upload.log" || true
             cat "$RUNNER_TEMP/crash.txt" 2>/dev/null || true
