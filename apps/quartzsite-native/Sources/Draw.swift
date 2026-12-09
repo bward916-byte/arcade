@@ -2395,6 +2395,9 @@ final class Renderer {
             c.seg(x, hip, kx, ky, 2.2, pants.shade(shade))
             c.seg(kx, ky, fx, fy, 1.8, (shorts ? skin : pants).shade(shade))
             c.ell(fx + face * 0.8, fy + 0.1, 1.6, 0.75, shoe.shade(shade))
+            // a dark sole, a turned-up cuff or a sock above the shoe
+            c.R(fx + face * 0.8 - 1.5, fy + 0.5, 3, 0.35, Col(0x1c1410, 0.6))
+            if shorts { c.R(fx - 0.8, fy - 1.9, 1.6, 0.9, Col(0xf4f1ea).shade(shade)) } else { c.R(fx - 1, fy - 1.3, 2, 0.4, pants.shade(shade * 0.72)) }
         }
         func arm(_ a: Double, _ shade: Double) {
             let ex = x + a * 1.5 - face * 0.3, ey = sh + 3.6
@@ -2402,6 +2405,10 @@ final class Renderer {
             c.seg(x, sh + 0.8, ex, ey, 1.7, shirt.shade(shade))
             c.seg(ex, ey, hx0, hy0, 1.4, (longSleeve ? shirt : skin).shade(shade))
             c.circ(hx0, hy0, 0.8, skin.shade(shade))
+            // a buttoned cuff on a long sleeve; on a bare arm, sometimes a watch
+            let wx0 = hx0 - (hx0 - ex) * 0.28, wy0 = hy0 - (hy0 - ey) * 0.28
+            if longSleeve { c.circ(wx0, wy0, 0.8, shirt.shade(shade * 0.76)) }
+            else if hashN(hl + 36) < 0.3 { c.circ(wx0, wy0, 0.75, Col(0x2a2a2e)); c.circ(wx0, wy0, 0.35, Col(0xc8d8e8)) }
         }
         leg(-s, 0.78)
         arm(-s, 0.8)
@@ -2420,6 +2427,9 @@ final class Renderer {
         default: break
         }
         c.poly(skin.shade(0.94), [x - 0.9 + face * 0.4, sh, x + 0.9 + face * 0.4, sh, x + face * 0.7, sh + 1.5])
+        // the collar turned at the neck, and the shadow the chin throws
+        c.seg(x - 1.1 + face * 0.4, sh - 0.1, x + face * 0.7, sh + 1.5, 0.35, shirt.shade(1.2)); c.seg(x + 1.1 + face * 0.4, sh - 0.1, x + face * 0.7, sh + 1.5, 0.35, shirt.shade(1.2))
+        c.R(x - 0.8 + face * 0.4, sh, 1.6, 0.4, Col(0x000000, 0.14))
         let extra = hashN(hl + 31)
         if extra < 0.16 {
             // a day pack
@@ -2448,7 +2458,11 @@ final class Renderer {
         c.ell(hx, hy, 2.0, 2.3, skin)
         c.circ(hx - face * 0.6, hy + 0.3, 0.55, skin.shade(0.84))
         c.poly(skin, [hx + face * 1.7, hy - 0.3, hx + face * 2.5, hy + 0.7, hx + face * 1.6, hy + 0.9])
-        c.R(hx + face * 1.0 - 0.3, hy - 0.5, 0.6, 0.6, Col(0x2a1c14))
+        // eyes that blink now and then, a light in them, a shine on the hair
+        let blink = sin(NOW * 0.9 + hl * 3.1) > 0.985
+        c.R(hx + face * 1.0 - 0.3, hy - (blink ? 0.3 : 0.5), 0.6, blink ? 0.18 : 0.6, Col(0x2a1c14))
+        if !blink { c.R(hx + face * 1.0 - 0.05, hy - 0.45, 0.2, 0.2, Col(0xffffff, 0.8)) }
+        c.ell(hx - face * 0.9, hy - 1.3, 0.9, 0.45, hair.shade(1.3))
         c.R(hx + face * 1.0 - 0.5, hy - 1.2, 1, 0.25, hair.shade(0.8))
         c.R(hx + face * 1.1 - 0.4, hy + 1.3, 0.8, 0.22, Col(0x8a4a3a))
         if beard { c.ell(hx + face * 0.6, hy + 1.7, 1.6, 1.1, hair); c.R(hx + face * 1.1 - 0.4, hy + 1.3, 0.8, 0.2, Col(0x6a3a2e)) }
@@ -8187,8 +8201,8 @@ final class Renderer {
         c.R(mx0 + mw / 3 + 0.5, my0, 1.2, mh, Col(0xffffff, 0.12)); c.R(mx0 + mw * 2 / 3 + 0.5, my0, 1.2, mh, Col(0xffffff, 0.12))
         c.ellStroke(mx0 + mw * 0.8, my0 + mh * 0.78, 9, 7.4, 0.9, Col(0x8a5a2a, 0.12))
         c.restore()
-        let cpx = mx0 + mw - 11, cpy = my0 + 13
-        c.circ(cpx, cpy, 7, Col(0xeadfc4, 0.75)); c.ellStroke(cpx, cpy, 7, 7, 0.4, ink.alpha(0.5))
+        let cpx = mx0 + 10, cpy = my0 + 14
+        c.circ(cpx, cpy, 7, Col(0xeadfc4, 0.6)); c.ellStroke(cpx, cpy, 7, 7, 0.4, ink.alpha(0.4))
         c.poly(ink.alpha(0.35), [cpx - 6, cpy, cpx, cpy - 1.2, cpx + 6, cpy, cpx, cpy + 1.2])
         c.poly(Col(0xb5452f), [cpx, cpy - 6, cpx + 1.6, cpy, cpx - 1.6, cpy]); c.poly(ink.alpha(0.6), [cpx, cpy + 6, cpx + 1.6, cpy, cpx - 1.6, cpy])
         c.circ(cpx, cpy, 0.8, paper)
@@ -8238,7 +8252,7 @@ final class Renderer {
             c.circ(p.0, p.1, 2.6, here ? GOLD : REDC)
             c.circ(p.0, p.1, 1, CREAM)
             c.circ(p.0 - 0.9, p.1 - 0.9, 0.6, Col(0xffffff, 0.45))
-            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1), (5, -5, 1)]
+            let off: [(Double, Double, Int)] = [(-4, 9, 2), (4, -5, 1), (-5, 7, 2), (0, -6, 0), (0, 6, 0), (4, 6.5, 1), (5, 1, 1), (-4, 3, 2), (5, 1, 1), (-5, 1, 2), (-5, -6, 2), (-5, 1, 2), (3, 7, 2), (5, 2, 1), (-5, -5, 2), (0, 8, 0), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, -5, 1), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (-5, 1, 2), (5, 1, 1), (5, 1, 1), (5, 1, 1), (5, 1, 1), (-5, 1, 2), (-5, 6, 2), (5, 1, 1), (5, 1, 1), (4, -11, 1)]
             let o = a < off.count ? off[a] : (0.0, -6.0, 0)
             let camp = !g.inPast && a == g.rigArea.rawValue
             // keep every name inside the map: flip it to the other side of its pin, or lift it, when it would run off
