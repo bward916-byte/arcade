@@ -1,0 +1,337 @@
+import Foundation
+import simd
+
+typealias V3 = SIMD3<Float>
+
+@inline(__always) func clampf(_ v: Float, _ a: Float, _ b: Float) -> Float { return max(a, min(b, v)) }
+@inline(__always) func lerpf(_ a: Float, _ b: Float, _ t: Float) -> Float { return a + (b - a) * t }
+@inline(__always) func sstep(_ a: Float, _ b: Float, _ v: Float) -> Float { let t = clampf((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+@inline(__always) func rnf(_ k: Int, _ s: Int = 0) -> Float { let x = sin(Double(k) * 12.9898 + Double(s) * 78.233) * 43758.5453; return Float(x - floor(x)) }
+
+func hash2(_ x: Int, _ z: Int, _ seed: Int) -> Float {
+    var h = UInt32(truncatingIfNeeded: x &* 374761393 &+ z &* 668265263 &+ seed &* 2147483647)
+    h = (h ^ (h >> 13)) &* 1274126177
+    h = h ^ (h >> 16)
+    return Float(h & 0xFFFF) / 65535
+}
+
+/// Smooth noise between 0 and 1.
+func vnoise(_ x: Float, _ z: Float, _ seed: Int) -> Float {
+    let fx = floor(x), fz = floor(z)
+    let ix = Int(fx), iz = Int(fz)
+    var tx = x - fx, tz = z - fz
+    tx = tx * tx * (3 - 2 * tx); tz = tz * tz * (3 - 2 * tz)
+    let a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed)
+    return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+}
+
+func fbm(_ x: Float, _ z: Float, _ seed: Int) -> Float {
+    let a = vnoise(x, z, seed)
+    let b = vnoise(x * 2.07 + 13.1, z * 2.07 + 7.7, seed + 1)
+    let c = vnoise(x * 4.3 + 3.3, z * 4.3 + 19.2, seed + 2)
+    return a * 0.57 + b * 0.29 + c * 0.14
+}
+
+/// One stretch of chute. turn is the total change of direction in degrees, right is positive.
+struct Piece {
+    var len: Float
+    var turn: Float
+    var g: Float
+    var hw: Float
+    var oL: Float
+    var oR: Float
+    var fork: Float
+}
+
+/// A straight. o names the sides with a low open rim: "l", "r" or "lr".
+func st(_ len: Float, _ g: Float = 0.14, hw: Float = 4.2, o: String = "") -> Piece {
+    return Piece(len: len, turn: 0, g: g, hw: hw, oL: o.contains("l") ? 1 : 0, oR: o.contains("r") ? 1 : 0, fork: 0)
+}
+
+/// A bend of deg degrees at radius r. o: "o" outer rim open, "i" inner rim open, "b" both.
+func tn(_ deg: Float, _ r: Float, _ g: Float = 0.13, hw: Float = 4.2, o: String = "") -> Piece {
+    let right = deg > 0
+    var oL: Float = 0, oR: Float = 0
+    if o.contains("o") || o.contains("b") { if right { oL = 1 } else { oR = 1 } }
+    if o.contains("i") || o.contains("b") { if right { oR = 1 } else { oL = 1 } }
+    return Piece(len: abs(deg) * Float.pi / 180 * r, turn: deg, g: g, hw: hw, oL: oL, oR: oR, fork: 0)
+}
+
+/// A fork: the chute splits round an island. fast is the side of the quick, risky lane (-1 left, 1 right).
+func fo(_ len: Float, _ fast: Float, deg: Float = 0, g: Float = 0.14) -> Piece {
+    return Piece(len: len, turn: deg, g: g, hw: 4.2, oL: 0, oR: 0, fork: fast)
+}
+
+struct RunDef {
+    let name: String
+    let theme: String
+    let seed: Int
+    let rockEvery: Float
+    let driftEvery: Float
+    let factor: Float
+    let relief: Float
+    let pieces: [Piece]
+}
+
+let RUNS: [RunDef] = [
+    RunDef(name: "Summit Glacier", theme: "glacier", seed: 3, rockEvery: 0, driftEvery: 0, factor: 1.3, relief: 26, pieces: [
+        st(50, 0.12), tn(35, 80), st(40), tn(-60, 70), st(50, 0.16), tn(70, 60), st(30), tn(-80, 55), st(60, 0.18), fo(110, 1), tn(55, 65), st(40),
+        tn(-40, 80), st(60, 0.17), tn(-65, 60), st(40), tn(95, 50), st(50, 0.18, hw: 3.4), tn(-70, 55), fo(110, -1), tn(40, 80), st(40, 0.16),
+        tn(-50, 70), tn(50, 70), st(70, 0.12)
+    ]),
+    RunDef(name: "Pine Line", theme: "pines", seed: 5, rockEvery: 0, driftEvery: 95, factor: 1.26, relief: 22, pieces: [
+        st(40), tn(-50, 60), st(40, 0.17), tn(90, 50, o: "o"), st(50), tn(-110, 45), st(40, 0.18, hw: 3.3), tn(60, 60, o: "o"), fo(120, -1, deg: -30),
+        st(30), tn(-70, 50, o: "o"), tn(80, 50), st(60, 0.16), tn(-45, 70, o: "o"), st(50, 0.19), tn(100, 44, o: "o"), st(40, hw: 3.3), tn(-100, 44),
+        st(40, 0.17), fo(110, 1, deg: 20), tn(-60, 55, o: "o"), tn(70, 50, o: "o"), st(50, 0.18), tn(-40, 80), st(60)
+    ]),
+    RunDef(name: "Timber Flume", theme: "timber", seed: 8, rockEvery: 85, driftEvery: 0, factor: 1.22, relief: 18, pieces: [
+        st(40, 0.15), tn(60, 45), tn(-60, 45), st(40, 0.18, hw: 3.3), tn(-95, 40, o: "o"), st(40), tn(120, 38), st(30, 0.17), fo(110, 1, deg: 25),
+        tn(-75, 45, o: "o"), st(50, 0.19, hw: 3.2), tn(85, 42, o: "o"), tn(-85, 42), st(40), tn(50, 60, o: "b"), st(40, 0.18), tn(-120, 36, o: "o"),
+        st(30), tn(110, 38), st(40, 0.19, hw: 3.1), tn(-60, 46, o: "o"), fo(120, -1, deg: -25), tn(80, 44, o: "o"), tn(-70, 46), st(40, 0.17),
+        tn(45, 60, o: "b"), st(60, 0.15)
+    ]),
+    RunDef(name: "Red Canyon", theme: "canyon", seed: 12, rockEvery: 70, driftEvery: 130, factor: 1.2, relief: 24, pieces: [
+        st(40, 0.16), tn(-70, 42, o: "o"), st(35, 0.18), tn(140, 34), st(40, 0.17, hw: 3.2), tn(-140, 34, o: "o"), st(40), fo(120, -1, deg: 35),
+        tn(-60, 50, o: "b"), st(45, 0.20), tn(100, 38, o: "o"), st(30), tn(-100, 38), st(50, 0.18, hw: 3.1), tn(70, 45, o: "o"), fo(100, 1),
+        tn(-50, 55, o: "o"), st(40, 0.19), tn(-90, 40, o: "o"), st(30), tn(150, 34), st(40, 0.18, hw: 3.1), tn(-120, 36, o: "o"), st(35),
+        tn(80, 42, o: "b"), fo(110, 1, deg: -20), tn(60, 50, o: "o"), tn(-75, 44, o: "o"), st(60, 0.15)
+    ]),
+    RunDef(name: "Black Rock", theme: "lava", seed: 17, rockEvery: 60, driftEvery: 0, factor: 1.18, relief: 22, pieces: [
+        st(60, 0.20), tn(50, 70, o: "o"), st(40, 0.20), tn(-90, 48, o: "o"), tn(90, 48, o: "o"), st(50, 0.22, hw: 3.1), fo(130, 1, deg: -40),
+        tn(-110, 36), st(40, 0.18), tn(120, 36, o: "b"), st(60, 0.21), tn(-60, 55, o: "o"), st(40, hw: 3.0), tn(75, 44, o: "o"), fo(120, -1, deg: 30),
+        tn(-80, 42, o: "b"), tn(60, 50, o: "o"), st(50, 0.21), tn(-130, 34, o: "o"), st(35, 0.19, hw: 3.0), tn(140, 34, o: "o"), st(40, 0.22),
+        tn(-70, 46, o: "b"), tn(70, 46, o: "b"), fo(120, 1, deg: 20), tn(-90, 40, o: "o"), st(40, 0.20, hw: 3.0), tn(60, 52, o: "o"), st(70, 0.16)
+    ]),
+    RunDef(name: "Sea Cliff", theme: "coast", seed: 23, rockEvery: 55, driftEvery: 120, factor: 1.16, relief: 16, pieces: [
+        st(50, 0.18), tn(-60, 50, o: "o"), st(40, 0.19, o: "r"), tn(110, 38, o: "o"), st(40, 0.18, hw: 3.1, o: "l"), tn(-130, 34, o: "o"),
+        fo(120, 1, deg: 30), st(40, 0.20, o: "lr"), tn(90, 40, o: "b"), tn(-90, 40, o: "b"), st(50, 0.21, hw: 3.0), tn(70, 44, o: "o"),
+        fo(130, -1, deg: -35), tn(-100, 36, o: "o"), st(40, 0.19, o: "r"), tn(120, 36, o: "b"), st(40, hw: 3.0), tn(-70, 46, o: "o"),
+        tn(50, 60, o: "b"), st(45, 0.21, o: "l"), tn(-110, 36, o: "o"), st(30, hw: 3.0), tn(140, 33, o: "o"), st(40, 0.20, o: "lr"),
+        tn(-80, 40, o: "b"), fo(120, 1, deg: 25), tn(95, 38, o: "o"), st(40, 0.19, hw: 3.0, o: "r"), tn(-120, 34, o: "b"), tn(60, 50, o: "o"),
+        st(50, 0.20), tn(-45, 60, o: "b"), st(90, 0.14)
+    ])
+]
+
+/// The chute at one point along its centre line.
+struct Samp {
+    var p = V3(0, 0, 0)
+    var hd: Float = 0
+    var k: Float = 0        // bend, right is positive
+    var hw: Float = 4.2
+    var wl: Float = 0       // 0 high ice wall on the left, 1 low open rim
+    var wr: Float = 0
+    var fk: Float = 0       // 0 one chute, 1 fully split in two
+    var fs: Float = 0       // side of the fast lane
+    var g: Float = 0
+    var tilt: Float = 0
+    var fwd: V3 { return V3(sin(hd), 0, cos(hd)) }
+    var right: V3 { return V3(-cos(hd), 0, sin(hd)) }
+}
+
+struct Rock { let s: Float; let u: Float; let r: Float; let p: V3 }
+struct Patch { let s0: Float; let s1: Float; let u0: Float; let u1: Float }
+
+private func box(_ a: [Float], _ r: Int) -> [Float] {
+    let n = a.count
+    var pre = [Float](repeating: 0, count: n + 1)
+    for i in 0..<n { pre[i + 1] = pre[i] + a[i] }
+    var out = [Float](repeating: 0, count: n)
+    for i in 0..<n {
+        let lo = max(0, i - r), hi = min(n - 1, i + r)
+        out[i] = (pre[hi + 1] - pre[lo]) / Float(hi - lo + 1)
+    }
+    return out
+}
+
+/// One run down the mountain: the centre line, the shape of the chute across it, and the land around it.
+final class Track {
+    let def: RunDef
+    var S: [Samp] = []
+    var L = 0
+    let startS: Float = 14
+    var finishS: Float = 0
+    var gates: [Float] = []
+    var rocks: [Rock] = []
+    var patches: [Patch] = []
+    private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = []
+
+    init(_ def: RunDef) {
+        self.def = def
+        var k: [Float] = [], g: [Float] = [], hw: [Float] = [], oL: [Float] = [], oR: [Float] = [], fkA: [Float] = [], fsA: [Float] = []
+        var pieces: [Piece] = [st(26, 0.10)]
+        pieces.append(contentsOf: def.pieces)
+        pieces.append(Piece(len: 22, turn: 0, g: 0.06, hw: 4.2, oL: 0, oR: 0, fork: 0))
+        pieces.append(Piece(len: 48, turn: 0, g: 0, hw: 4.2, oL: 0, oR: 0, fork: 0))
+        for p in pieces {
+            let n = max(1, Int(p.len.rounded(.toNearestOrEven)))
+            let kk = (p.turn * Float.pi / 180) / Float(n)
+            for _ in 0..<n {
+                k.append(kk); g.append(p.g); hw.append(p.hw); oL.append(p.oL); oR.append(p.oR)
+                fkA.append(p.fork != 0 ? 1 : 0); fsA.append(p.fork)
+            }
+        }
+        k = box(box(k, 7), 7); g = box(box(g, 9), 9); hw = box(hw, 6); oL = box(oL, 5); oR = box(oR, 5); fkA = box(box(fkA, 9), 5)
+        let n = k.count
+        // each point takes the side of the fork nearest to it
+        var side = [Float](repeating: 0, count: n)
+        var dist = [Int](repeating: Int.max, count: n)
+        var last: Float = 0, lastI = -1
+        for i in 0..<n {
+            if fsA[i] != 0 { last = fsA[i]; lastI = i }
+            if lastI >= 0 { side[i] = last; dist[i] = i - lastI }
+        }
+        last = 0; lastI = -1
+        for i in stride(from: n - 1, through: 0, by: -1) {
+            if fsA[i] != 0 { last = fsA[i]; lastI = i }
+            if lastI >= 0 && lastI - i < dist[i] { side[i] = last; dist[i] = lastI - i }
+        }
+        var x: Float = 0, y: Float = 0, z: Float = 0, hd: Float = 0
+        S.reserveCapacity(n + 1)
+        for i in 0...n {
+            let j = min(i, n - 1)
+            var c = Samp()
+            c.p = V3(x, y, z); c.hd = hd; c.k = k[j]; c.hw = hw[j]; c.wl = oL[j]; c.wr = oR[j]; c.fk = fkA[j]; c.fs = side[j]; c.g = g[j]
+            c.tilt = -clampf(k[j] * 11, -0.30, 0.30)
+            S.append(c)
+            x += sin(hd); z += cos(hd); y -= g[j]; hd -= k[j]
+        }
+        L = n
+        finishS = Float(n - 60)
+        gates = [finishS * 0.34, finishS * 0.67]
+        var s: Float = 0
+        while s <= Float(L) {
+            let c = samp(s)
+            cx.append(c.p.x); cz.append(c.p.z); cy.append(c.p.y + 1.6); ch.append(halfw(c))
+            s += 6
+        }
+        place()
+    }
+
+    private func place() {
+        let seed = def.seed
+        var s: Float = 70
+        var q = 0
+        while def.rockEvery > 0 && s < finishS - 40 {
+            let c = S[Int(s)]
+            if c.fk < 0.05 {
+                let u = (rnf(q, seed) * 2 - 1) * (c.hw - 1.5)
+                let r = 0.55 + rnf(q, seed + 7) * 0.4
+                rocks.append(Rock(s: s, u: u, r: r, p: c.p + c.right * u))
+            }
+            s += def.rockEvery * (0.7 + 0.6 * rnf(q, seed + 3)); q += 1
+        }
+        s = 110; q = 0
+        while def.driftEvery > 0 && s < finishS - 60 {
+            let c = S[Int(s)]
+            var clear = true
+            for r in rocks where abs(r.s - s) <= 14 { clear = false }
+            if c.fk < 0.05 && clear {
+                let w = 2.2 + rnf(q, seed + 11) * 1.4
+                let u0 = (rnf(q, seed + 13) * 2 - 1) * (c.hw - w * 0.5 - 0.6)
+                patches.append(Patch(s0: s, s1: s + 9 + rnf(q, seed + 17) * 8, u0: u0 - w / 2, u1: u0 + w / 2))
+            }
+            s += def.driftEvery * (0.7 + 0.6 * rnf(q, seed + 5)); q += 1
+        }
+    }
+
+    func samp(_ sIn: Float) -> Samp {
+        let s = clampf(sIn, 0, Float(L) - 0.001)
+        let i = Int(s), f = s - Float(i)
+        let a = S[i], b = S[i + 1]
+        var c = a
+        c.p = a.p + (b.p - a.p) * f
+        c.hd = lerpf(a.hd, b.hd, f); c.k = lerpf(a.k, b.k, f); c.hw = lerpf(a.hw, b.hw, f)
+        c.wl = lerpf(a.wl, b.wl, f); c.wr = lerpf(a.wr, b.wr, f); c.fk = lerpf(a.fk, b.fk, f)
+        c.g = lerpf(a.g, b.g, f); c.tilt = lerpf(a.tilt, b.tilt, f)
+        return c
+    }
+
+    /// Half the width of the chute, rim to centre.
+    func halfw(_ c: Samp) -> Float { return c.hw * (1 + 0.85 * c.fk) }
+
+    /// How open the rim is on the side of u: 0 a high wall, 1 a low lip you can fly over.
+    func openness(_ c: Samp, _ u: Float) -> Float {
+        var op = u < 0 ? c.wl : c.wr
+        if c.fk > 0.02 && ((u < 0) == (c.fs < 0)) { op = max(op, min(1, c.fk * 1.2)) }
+        return op
+    }
+
+    /// Height of the chute surface above its centre line, u metres to the right.
+    func prof(_ c: Samp, _ u: Float) -> Float {
+        let H = halfw(c)
+        let a = abs(u) / H
+        let op = openness(c, u)
+        let wallH = lerpf(2.6, 1.0, op)
+        let p = lerpf(3.0, 2.0, op)
+        var h: Float = a <= 1 ? wallH * pow(a, p) : wallH + (a - 1) * H * 0.12
+        if c.fk > 0.02 {
+            let iw = 0.8 + 1.5 * c.fk
+            let u0 = c.fs * 0.9 * c.fk
+            let e = (u - u0) / iw
+            h += 1.9 * c.fk * exp(-e * e)
+        }
+        return h + c.tilt * u
+    }
+
+    func locate(_ x: Float, _ z: Float, _ hint: Int) -> (s: Float, u: Float, c: Samp) {
+        var best = max(0, min(L - 1, hint))
+        var bd = Float.greatestFiniteMagnitude
+        let lo = max(0, hint - 6), hi = min(L - 1, hint + 14)
+        if lo <= hi {
+            for i in lo...hi {
+                let dx = x - S[i].p.x, dz = z - S[i].p.z, dd = dx * dx + dz * dz
+                if dd < bd { bd = dd; best = i }
+            }
+        }
+        var i = best
+        var c = S[i]
+        var t = (x - c.p.x) * sin(c.hd) + (z - c.p.z) * cos(c.hd)
+        if t < 0 && i > 0 {
+            i -= 1; c = S[i]
+            t = (x - c.p.x) * sin(c.hd) + (z - c.p.z) * cos(c.hd)
+        }
+        let s = Float(i) + clampf(t, 0, 1)
+        let cc = samp(s)
+        let r = cc.right
+        let u = (x - cc.p.x) * r.x + (z - cc.p.z) * r.z
+        return (s, u, cc)
+    }
+
+    /// Height of the ground the blob rolls on: the chute, and past its rim the bank that runs out into the land.
+    func ground(_ x: Float, _ z: Float, _ hint: Int) -> (y: Float, s: Float, u: Float, c: Samp) {
+        let q = locate(x, z, hint)
+        let H = halfw(q.c), au = abs(q.u)
+        var y = q.c.p.y + prof(q.c, q.u)
+        if au > H {
+            let b = sstep(0, 6, au - H)
+            if b > 0.001 { y = lerpf(y, terrainY(x, z), b) }
+        }
+        return (y, q.s, q.u, q.c)
+    }
+
+    /// The lie of the land from the chute alone: its height, the distance to the chute, and the chute's half width there.
+    func terrainBase(_ x: Float, _ z: Float) -> (y: Float, d: Float, h: Float) {
+        var sw: Float = 0, sy: Float = 0, best = Float.greatestFiniteMagnitude, bh: Float = 4.2
+        for i in 0..<cx.count {
+            let dx = x - cx[i], dz = z - cz[i], d2 = dx * dx + dz * dz
+            let q = d2 + 20
+            let w = 1 / (q * q)
+            sw += w; sy += w * cy[i]
+            if d2 < best { best = d2; bh = ch[i] }
+        }
+        if sw <= 0 { return (0, 0, bh) }
+        return (sy / sw, sqrt(best), bh)
+    }
+
+    /// Height of the land at a spot, with hills that grow away from the chute.
+    func terrainY(_ x: Float, _ z: Float) -> Float {
+        let b = terrainBase(x, z)
+        return b.y + relief(x, z, b.d)
+    }
+
+    func relief(_ x: Float, _ z: Float, _ d: Float) -> Float {
+        let big = (fbm(x * 0.011, z * 0.011, def.seed) - 0.42) * def.relief * 2 * sstep(10, 80, d)
+        let fine = (fbm(x * 0.07, z * 0.07, def.seed + 9) - 0.5) * 1.8 * sstep(5, 18, d)
+        return big + fine
+    }
+}

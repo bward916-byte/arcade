@@ -1,6 +1,6 @@
 name: Marble Descent Native iOS
 
-# The native 3D version of Marble Descent: compiles on a GitHub Mac, takes simulator screenshots, runs the level bot, uploads to TestFlight.
+# Marble Descent 3.0, the luge run: compiles on a GitHub Mac, takes simulator screenshots, runs the bot down every run, uploads to TestFlight.
 on:
   workflow_dispatch:
   push:
@@ -68,27 +68,27 @@ jobs:
             N=$((N + 1))
             xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
             xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/shots/out$N.txt" --stderr="$RUNNER_TEMP/shots/err$N.txt" "$UDID" $BID "$@"
-            sleep 15
+            sleep 13
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
-          shoot -shot 0 10; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/meadow.png"
-          shoot -shot 8 42; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/river.png"
-          shoot -shot 14 8; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/tube.png"
-          shoot -shot 20 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/forge.png"
-          shoot -shot 26 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/ice.png"
-          shoot -shot 32 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
-          shoot -shot 20 109; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/plunge.png"
-          shoot -shot 8 155; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/cliff.png"
+          shoot -shot 0 150; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
+          shoot -shot 0 505; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/fork.png"
+          shoot -shot 1 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pines.png"
+          shoot -shot 2 250; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/timber.png"
+          shoot -shot 3 400; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/canyon.png"
+          shoot -shot 4 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
+          shoot -shot 5 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/coast.png"
+          shoot -shot 5 1900; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/sea.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report
-          sleep 420
+          sleep 75
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
           cp "$DATA/Documents/bot.txt" "$RUNNER_TEMP/shots/bot.txt" || true
           xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "MarbleDescent"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true
 
       - name: Sign and upload to TestFlight
         id: testflight
-        if: steps.archive.outcome == 'success'
+        if: steps.archive.outcome == 'success' && !contains(github.event.head_commit.message, '[wip]')
         continue-on-error: true
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

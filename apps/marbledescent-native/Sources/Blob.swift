@@ -15,7 +15,6 @@ final class Blob {
     private let shine = SCNNode()
     private let bodyMat = SCNMaterial()
     private let coreMat = SCNMaterial()
-    private let glow = SCNLight()
     private var wetK: Float = 0, dustK: Float = 0, shownWet: Float = -1, shownDust: Float = -1
 
     private var yaw: Float = 0
@@ -31,6 +30,7 @@ final class Blob {
     private var splatT: Float = 0
     private var cheerT: Float = 0
     private var cheerLoop = false
+    private var tumbleA: Float = 0
     let R: Float = 0.42
 
     init() {
@@ -70,15 +70,12 @@ final class Blob {
         squash.addChildNode(tilt)
         yawN.addChildNode(squash)
         root.addChildNode(yawN)
-        glow.type = .omni; glow.intensity = 10; glow.attenuationStartDistance = 0.1; glow.attenuationEndDistance = 1.7
-        let gn = SCNNode(); gn.light = glow; gn.position = SCNVector3(0, 0.45, 0); root.addChildNode(gn)
-        setColor()
+                setColor()
         root.castsShadow = true
     }
 
     func setColor() {
         let c = BLOB_COLOR
-        glow.color = c
         bodyMat.diffuse.contents = Tex.mix(c, .white, 0.18)
         bodyMat.emission.contents = Tex.mix(c, .black, 0.7)
         coreMat.diffuse.contents = Tex.mix(c, .black, 0.15)
@@ -125,8 +122,11 @@ final class Blob {
     /// Happy bounces; loop keeps bouncing (level clear).
     func cheer(loop: Bool = false) { cheerT = 1; cheerLoop = loop; if by <= 0.001 { byv = 5 } }
 
+    /// Head over heels after flying off the chute.
+    func tumble(_ dt: Float) { tumbleA += dt * 13; wob = min(0.07, wob + dt * 0.2) }
+
     func reset() {
-        cheerT = 0; cheerLoop = false; splatT = 0
+        cheerT = 0; cheerLoop = false; splatT = 0; tumbleA = 0
         sq = 0; sqv = 0; jx = 0; jxv = 0; jz = 0; jzv = 0; by = 0; byv = 0; wob = 0
         squash.opacity = 1; squash.scale = SCNVector3(1, 1, 1)
     }
@@ -197,7 +197,7 @@ final class Blob {
         yawN.eulerAngles = SCNVector3(0, yaw, 0)
         yawN.position = SCNVector3(0, by, 0)
         squash.scale = SCNVector3(sxv * k, syv * k, szv * k)
-        tilt.eulerAngles = SCNVector3(jz * 1.3 + min(0.18, sp * 0.02), 0, -jx * 1.3)
+        tilt.eulerAngles = SCNVector3(jz * 1.3 + min(0.18, sp * 0.02) + tumbleA, 0, -jx * 1.3)
         tilt.position = SCNVector3(jx * 0.12, R, jz * 0.12)
     }
 }
