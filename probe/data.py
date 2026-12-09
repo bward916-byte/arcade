@@ -25,7 +25,8 @@ def walk(base, oid, where, fields, page, extra=None):
         got = get(base + "/query?" + urllib.parse.urlencode(q)).get("features", [])
         if not got: return
         for g in got: yield g
-        last = max(g["properties"][oid] for g in got)
+        # GeoJSON carries the object id as the feature's own id.
+        last = max(g["properties"].get(oid, g.get("id")) for g in got)
 
 if what == "routes":
     FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/"
