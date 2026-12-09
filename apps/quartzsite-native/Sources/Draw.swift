@@ -1858,6 +1858,22 @@ final class Renderer {
             c.R(-42.6, -34, 0.6, 24, Col(0xb8b8b4)); c.R(-41.2, -34, 0.6, 24, Col(0xb8b8b4))
             c.RR(-43.8, -20, 1.2, 6, 0.4, tail)
             wheel(-20, 4.5); wheel(33, 4.5)
+            // RV details: the awning in its case, a fold-down step, porch light and grab handle, marker lights,
+            // pulled shades, fridge vent and water fill, ladder rungs, TV antenna, cab mirror, door seam, mud flaps
+            c.RR(-36, -36.8, 40, 2.2, 1.1, Col(0xf4f1ea)); c.R(-36, -35.4, 40, 0.5, Col(0xb5651d)); c.R(-36, -36.8, 1.2, 2.2, Col(0x6a6a6a)); c.R(2.8, -36.8, 1.2, 2.2, Col(0x6a6a6a))
+            c.R(4.2, -3.6, 7.2, 0.9, Col(0x8a8f96)); c.RR(10, -17.4, 1.1, 2.2, 0.4, trim); c.RR(13.2, -27.2, 1.3, 1.3, 0.4, lamp); c.R(13.6, -24, 0.5, 9, Col(0xc8c8c4))
+            for q in 0..<3 { c.RR(23.4 + Double(q) * 3.2, -38.6, 1.5, 0.8, 0.3, Col(0xf2a03a)) }
+            c.RR(-42.6, -38.6, 1.5, 0.8, 0.3, tail)
+            c.R(-35, -29, 15, 2.4, Col(0xe8e2d0, 0.85)); c.R(-14, -29, 12, 2.4, Col(0xe8e2d0, 0.85))
+            c.R(-7, -18.6, 6.4, 5.4, col.shade(0.88)); for q in 0..<4 { c.R(-6.4, -17.8 + Double(q) * 1.2, 5.2, 0.4, col.shade(0.68)) }
+            c.circ(-25, -13.4, 1, col.shade(0.7)); c.circ(-25, -13.4, 0.5, trim); c.RR(-37, -15, 3, 2.4, 0.4, col.shade(0.86))
+            for q in 0..<5 { c.R(-42.6, -32 + Double(q) * 5, 2, 0.5, Col(0xb8b8b4)) }
+            c.seg(-8, -39.4, -4, -43.4, 0.5, Col(0x8a8f96)); c.R(-7.4, -44, 8, 0.7, Col(0x8a8f96)); c.R(-5, -45, 0.5, 2.4, Col(0x8a8f96)); c.R(-1.6, -45, 0.5, 2.4, Col(0x8a8f96))
+            c.seg(32.4, -17.2, 35.8, -18.4, 0.6, trim); c.RR(35.2, -20.8, 1.7, 4.4, 0.5, trim)
+            c.R(22, -14.6, 0.4, 10, col.shade(0.72)); c.RR(24, -12.8, 2, 0.8, 0.3, trim)
+            for q in 0..<3 { c.R(42, -9.2 + Double(q) * 1.1, 1.5, 0.4, Col(0x9a9a9a)) }
+            c.R(-26.4, -5.6, 1, 5, trim); c.arcStroke(-20, -4.5, 6.4, PI, PI * 2, 0.9, col.shade(0.62)); c.arcStroke(33, -4.5, 6.4, PI, PI * 2, 0.9, col.shade(0.62))
+            c.poly(Col(0xffffff, 0.22), [23.4, -20.6, 25, -20.6, 30.4, -15, 28.4, -15])
             roof = -38.4; px0 = -8
 
         case .classA:
@@ -1887,6 +1903,22 @@ final class Renderer {
             c.RR(57, -12.4, 2.2, 3, 0.7, lamp); c.RR(-59.3, -26, 1.3, 10, 0.4, tail)
             c.R(54, -7, 5.4, 2, trim)
             wheel(-30, 5.6); wheel(40, 5.6)
+            // motorhome details: a slide-out's outline, pulled day shades, step, grab bar and porch light,
+            // marker lights, wipers, a satellite dome and dish, rear ladder, latches on the basement doors, hitch, flaps
+            c.R(-50, -36, 22, 0.5, col.shade(0.66)); c.R(-50, -36, 0.5, 19.6, col.shade(0.66)); c.R(-28.4, -36, 0.5, 19.6, col.shade(0.66)); c.R(-50, -16.8, 22, 0.6, col.shade(0.6))
+            c.R(-48, -33.4, 18, 2.6, Col(0xe8e2d0, 0.85)); c.R(-22, -33.4, 16, 2.6, Col(0xe8e2d0, 0.85)); c.R(2, -33.4, 14, 2.6, Col(0xe8e2d0, 0.85))
+            c.R(30, -3.8, 6, 0.9, Col(0x8a8f96)); c.RR(35.4, -20.4, 1.2, 2.6, 0.4, trim); c.R(38.6, -27, 0.5, 11, Col(0xc8c8c4)); c.RR(39.2, -33.4, 1.4, 1.4, 0.4, lamp)
+            for q in 0..<5 { c.RR(34 + Double(q) * 4, -43.7, 1.6, 0.8, 0.3, Col(0xf2a03a)) }
+            c.RR(-57, -43.7, 1.6, 0.8, 0.3, tail); c.RR(-53, -43.7, 1.6, 0.8, 0.3, tail)
+            c.seg(54.6, -22, 56.4, -31, 0.4, trim); c.seg(56.4, -22, 58, -29, 0.4, trim)
+            c.arcFill(-46, -44.6, 3.2, PI * 0.9, PI * 1.9, Col(0xf7f7f4)); c.seg(-46, -44.6, -44, -47.6, 0.4, Col(0x8a8f96)); c.R(-46.6, -44.8, 1.2, 1.4, Col(0x8a8f96))
+            c.R(-60.8, -38, 0.6, 30, Col(0xb8b8b4)); c.R(-62.4, -38, 0.6, 30, Col(0xb8b8b4)); for q in 0..<7 { c.R(-62.4, -36 + Double(q) * 4.4, 2.2, 0.5, Col(0xb8b8b4)) }
+            for i in 0..<5 { c.RR(-45 + Double(i) * 16, -11.4, 1.8, 0.7, 0.2, trim) }
+            c.R(-63, -7.2, 4, 1, trim); c.circ(-63.4, -7.4, 0.9, Col(0xb8b8b4))
+            c.R(-37, -6.4, 1, 5.6, trim); c.R(33, -6.4, 1, 5.6, trim)
+            for q in 0..<3 { c.R(56.4, -11 + Double(q) * 1.3, 2.4, 0.4, Col(0x9a9a9a)) }
+            c.arcStroke(-30, -5.6, 7.4, PI, PI * 2, 1, col.shade(0.6)); c.arcStroke(40, -5.6, 7.4, PI, PI * 2, 1, col.shade(0.6))
+            c.poly(Col(0xffffff, 0.22), [54, -36, 55.4, -35.6, 57.8, -22.4, 56, -22.4]); c.poly(Col(0xffffff, 0.2), [44, -34, 46.4, -34, 44.6, -22.6, 42.4, -22.6])
             roof = -43.4; px0 = -52
         }
         if kind != .tent {
