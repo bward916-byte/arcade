@@ -129,6 +129,7 @@ struct QuestionsView: View {
                     Button("Email me a code") { sendCode() }.buttonStyle(.borderless)
                     if backSent {
                         TextField("6-digit code", text: $backCode).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                            .onChange(of: backCode) { typed in if typed.trimmingCharacters(in: .whitespaces).count == 6 { useCode() } }
                         Button("Unlock my posts") { useCode() }.buttonStyle(.borderless)
                     }
                     if !backNote.isEmpty { Text(backNote).font(.footnote).foregroundColor(.secondary) }

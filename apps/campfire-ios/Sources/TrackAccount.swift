@@ -173,6 +173,14 @@ struct TrackAccountSection: View {
     @State private var wrong = ""
     @State private var confirming = false
 
+    private func useCode() {
+        let typed = code.trimmingCharacters(in: .whitespaces)
+        Task {
+            wrong = await account.confirm(address, code: typed) ?? ""
+            if account.signedIn { waiting = false; code = ""; await account.sync(shelf) }
+        }
+    }
+
     var body: some View {
         Section {
             if account.signedIn {
@@ -184,13 +192,12 @@ struct TrackAccountSection: View {
                 Button("Sign out on this phone") { Task { await account.signOut() } }
                 Button("Delete my account", role: .destructive) { confirming = true }
             } else if waiting {
-                TextField("6-digit code from the email", text: $code).keyboardType(.numberPad)
-                Button("Sign in") {
-                    Task {
-                        wrong = await account.confirm(address, code: code.trimmingCharacters(in: .whitespaces)) ?? ""
-                        if account.signedIn { waiting = false; code = ""; await account.sync(shelf) }
+                // The sixth digit signs in, so nobody has to find the button.
+                TextField("6-digit code from the email", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                    .onChange(of: code) { typed in
+                        if typed.trimmingCharacters(in: .whitespaces).count == 6 && !account.busy { useCode() }
                     }
-                }
+                Button("Sign in") { useCode() }
                 .disabled(code.count < 6 || account.busy)
                 Button("Use a different email") { waiting = false; wrong = "" }
             } else {
