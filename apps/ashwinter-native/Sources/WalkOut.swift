@@ -177,7 +177,7 @@ extension GameScene {
       let l = SKLabelNode(fontNamed: FONTR); l.text = t; l.fontSize = 10.5; l.fontColor = hex("2a2418"); l.verticalAlignmentMode = .center; let w = l.frame.width + 14
       let bg = SKShapeNode(rectOf: CGSize(width: w, height: 18), cornerRadius: 6); bg.fillColor = hex("e8e0c8", 0.92); bg.strokeColor = .clear; b.addChild(bg); b.addChild(l)
       b.alpha = 0; b.run(.sequence([.fadeIn(withDuration: 0.25), .wait(forDuration: 3.6), .fadeOut(withDuration: 0.4), .removeFromParent()])) } }
-  func walkOutTick(_ dt: Double) { walkTalk() guard walkFoe > 0, !walkFoeDone, let g = game, walkOut >= 0 else { return }
+  func walkOutTick(_ dt: Double) { walkTalk(); guard walkFoe > 0, !walkFoeDone, let g = game, walkOut >= 0 else { return }
     let road = world.childNode(withName: "road"), foe = road?.childNode(withName: "foe"), d = abs(walkX - walkFoe)
     if d < 200 { stride(foe ?? SKNode(), 0, walkX < walkFoe ? -1 : 1) }
     let warn = "Someone in the road ahead · he has seen you"; if d < 170 && d >= 30 && msg != warn { msg = warn; msgT = 3; hudT = 1 }
