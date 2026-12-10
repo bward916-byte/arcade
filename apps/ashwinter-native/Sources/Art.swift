@@ -74,6 +74,8 @@ extension GameScene {
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
       x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
     var lx: CGFloat = 140; while lx < len + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 }
+    let cold = game.map { $0.s.camp != "heat" && ($0.outdoorTemp(22) < 0 || $0.s.weather == "snow") } ?? true
+    var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 { tk += 1; _ = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 0.7 + CGFloat(seeded(tk)) * 0.2, dim: 0.35); tx += 860 + CGFloat(seeded(tk + 2)) * 500 }
     // what is left along the pavement: cones round a hole, a bin on its side, a post box, sandbags, a bus shelter with its glass out
     var sx: CGFloat = 330; var sk = seed * 7
     while sx < len - 100 { sk += 1
@@ -89,8 +91,9 @@ extension GameScene {
       sx += 300 + CGFloat(seeded(sk)) * 260 } }
 
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
-    if let car = prop(k % 3 == 2 ? "car_burnt" : "car_\(k % 4)", cx + 48, gy, 0.82, flip: k % 2 == 1) {   // the web game's painting of a dead car; snow on its roof when it is cold
-      if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow" { let r = SKShapeNode(rectOf: CGSize(width: 44, height: 3.5), cornerRadius: 1.5); r.fillColor = hex("e6ecf2"); r.strokeColor = .clear; r.position = CGPoint(x: cx + 46, y: gy + car.size.height * 0.9); pen.addChild(r) }
+    let lib = k % 5 == 4 ? LIB_CARS[(k / 5) % LIB_CARS.count] : ""
+    if let car = (lib.isEmpty ? nil : prop(lib, cx + 48, gy, 0.82, flip: k % 2 == 0)) ?? prop(k % 3 == 2 ? "car_burnt" : "car_\(k % 4)", cx + 48, gy, 0.82, flip: k % 2 == 1) {   // the web game's painting of a dead car; snow on its roof when it is cold
+      if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow" { let r = SKShapeNode(rectOf: CGSize(width: 44, height: 3.5), cornerRadius: 1.5); r.fillColor = hex("e6ecf2"); r.strokeColor = .clear; r.position = CGPoint(x: cx + 46, y: gy + car.size.height * 0.9); r.xScale = car.size.width / 97; pen.addChild(r) }
       return }
     rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)
     q(cx + 1, gy + 15, 4, 5, "7a2a22"); q(cx + 91, gy + 15, 4, 5, "b8b08a"); q(cx + 44, gy + 9, 1, 14, "000000", 0.35)

@@ -75,7 +75,7 @@ extension GameScene {
       else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
-    for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? dogNode(qi) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
+    for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? (feralDog(qi) ?? dogNode(qi)) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
     for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
       let w = SKNode(); w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)
       if q.wpn == "bat" { let bt = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); bt.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(bt); let gp = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3.6, height: 5)); gp.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(gp) }
@@ -143,10 +143,11 @@ extension GameScene {
       if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone
+      if !q.alive, let ds = n.childNode(withName: ".//dogspr") { ds.isPaused = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = 0; n.yScale = -1; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 30); n.alpha = q.floor == sc.pfloor ? 0.85 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // on its back, legs up
       if !q.alive { n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
-      if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35 }; if q.dog { n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
+      if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35 }; if q.dog { n.childNode(withName: ".//dogspr")?.speed = q.stun > 0 ? 0 : (q.chase ? 2 : 0.8); n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
       if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
         switch q.act { case 0: limb(n, "armR")?.zRotation = 1.25; limb(n, "foreR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 1.1; limb(n, "foreL")?.zRotation = 0.6   // hands out to the candle
         case 1: n.zRotation = CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.06; limb(n, "armR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 1.9; limb(n, "foreL")?.zRotation = 1.9   // arms wrapped round, rocking

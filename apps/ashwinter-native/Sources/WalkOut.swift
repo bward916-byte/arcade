@@ -67,7 +67,7 @@ extension GameScene {
     // pigeons picking at the road: they go up when you come close, and anyone ahead looks round
     for f in 0..<max(1, Int(walkLen / 700)) { let fx0 = 380 + CGFloat(f) * 700 + CGFloat(seeded(k + f * 7)) * 160; if fx0 > walkLen - 400 { break }
       let flock = SKNode(); flock.name = "birds\(f)"; flock.position = CGPoint(x: fx0, y: gy); road.addChild(flock)
-      for b in 0..<(4 + f % 3) { let p = pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
+      for b in 0..<(4 + f % 3) { let p = crowNode() ?? pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
         p.run(.repeatForever(.sequence([.wait(forDuration: 0.4 + seeded(b + f) * 1.2), .rotate(toAngle: 0.35, duration: 0.08), .rotate(toAngle: 0, duration: 0.1)]))) } }
     let v = g.s.survivors[walkOut], me = person(v.coat, SKINS[walkOut % 6], "", walkOut, pack: true); me.name = "me"; road.addChild(me)
     if let rig = me.childNode(withName: "rig") {   // a torch held low in front, its beam on the road ahead and a little haze in it
@@ -127,7 +127,7 @@ extension GameScene {
     for f in 0..<8 { guard let fl = road.childNode(withName: "birds\(f)"), fl.userData == nil, abs(fl.position.x - walkX) < 80 else { continue }; fl.userData = ["up": 1]
       Sound.shared.flap(); for (i, b) in fl.children.enumerated() { b.removeAllActions(); let dx: CGFloat = (walkX < fl.position.x ? 1 : -1) * (160 + CGFloat(i) * 30)
         b.run(.sequence([.wait(forDuration: Double(i) * 0.05), .group([.moveBy(x: dx, y: 160 + CGFloat(i) * 22, duration: 1.6), .sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5)])]), .removeFromParent()]))
-        b.run(.repeatForever(.sequence([.scaleY(to: 0.4, duration: 0.06), .scaleY(to: 1, duration: 0.06)]))) }
+        if b.childNode(withName: "crow") != nil { crowFly(b) } else { b.run(.repeatForever(.sequence([.scaleY(to: 0.4, duration: 0.06), .scaleY(to: 1, duration: 0.06)]))) } }
       if walkFoe > 0 && !walkFoeDone && abs(walkFoe - fl.position.x) < 420 { msg = "The birds went up · the man ahead is looking this way"; msgT = 3.5; hudT = 1 } } }
   // A helicopter's searchlight sweeps the street on some nights. Caught in it while moving, the raiders learn where you are going home to.
   func walkSearch(_ dt: Double) { guard let g = game, let road = world.childNode(withName: "road") else { return }
