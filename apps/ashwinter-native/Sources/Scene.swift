@@ -321,7 +321,7 @@ final class GameScene: SKScene {
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
-    case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal = min(SIGNAL_MAX, g.s.signal + (g.s.flags["need_batteries"] == 2 ? 2 : 1)); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; say(["", "Radio: a voice, too faint to follow", "Radio: someone is reading out names", "Radio: \"…a relay station, taking people in…\"", "Radio: \"Come at night. Knock three times.\"", "Radio: a bearing. The relay station is on the map"][min(5, g.s.signal)])
+    case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal = min(SIGNAL_MAX, g.s.signal + (g.s.flags["need_batteries"] == 2 ? 2 : 1)); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; radioCard(g)
     default: let b = Int(String(sp.kind.last!)) ?? 0; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
     }
     drawWorldKeepTaps() }
