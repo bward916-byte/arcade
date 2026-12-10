@@ -90,6 +90,13 @@ extension GameScene {
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
     q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b")
+    // the roof finished: courses of slates, a few slipped or gone, a gutter along the eaves and a downpipe to the ground, an aerial
+    for c in 1..<5 { let u = CGFloat(c) / 5, yy = top + 28 * u; let lx = x0 - 18 + (ww / 2 + 18) * u, rx = x0 + ww + 18 - (ww / 2 + 18) * u
+      q(lx, yy, rx - lx, 0.8, "0a0808", 0.7); var sx = lx + CGFloat(c % 2) * 6; while sx < rx { q(sx, yy - 5.5, 0.6, 5.5, "0a0808", 0.5); sx += 12 } }
+    for m in 0..<4 { let mx = x0 + ww * (0.18 + 0.2 * CGFloat(m)) + CGFloat(seeded(m * 3)) * 20, u = abs(mx - (x0 + ww / 2)) / (ww / 2 + 18); q(mx, top + 28 * (1 - u) * 0.4, 9, 4, "050404") }
+    q(x0 - 20, top - 5, ww + 40, 3.5, "2a2a2e"); q(x0 - 20, top - 5, ww + 40, 1, "4a4a50", 0.6)
+    q(x0 + ww + 10, fy(1), 3.5, top - fy(1) - 4, "2a2a2e"); q(x0 + ww + 10, fy(1), 7, 3, "2a2a2e"); for b in 0..<4 { q(x0 + ww + 9, fy(1) + 30 + CGFloat(b) * 60, 5.5, 2, "1a1a1e") }
+    let ax = x0 + ww * 0.32, ay = top + 28 * 0.64; q(ax, ay, 1.4, 30, "1a1a1e"); q(ax - 12, ay + 26, 24, 1.2, "1a1a1e"); q(ax - 8, ay + 21, 16, 1.2, "1a1a1e"); tilt(ax + 6, ay + 30, 12, 1, "1a1a1e", -0.4)
     houseWinter(g, x0, ww, top) }
   // Snow lying outside when it is cold: banked against the walls of the row, along the neighbours' broken tops and on their sills, and wet
   // footprints in from the door after a snowy night.
