@@ -19,14 +19,14 @@ extension GameScene {
     if pal.2 != 2 { q(0, b, w, 25, "000000", 0.22); q(0, b + 25, w, 2, "000000", 0.4) }
     var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk
     while x < w - 90 {
-      if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < 34 }) { x += 48 }
+      if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < ($0.offset == 0 ? SSPAN + 30 : 34) }) { x += 2 * SSPAN + 40 }
       let wx = x + 70 + CGFloat(seeded(kk + 40)) * 60; if wx < w - 40 { backWindow(wx, y + h * 0.48, 34, 28, kk) }
       q(x - 3, b + 66, 6, h - 71, "211a16"); q(x - 4, b, 2, 66, "32271f"); q(x + 2, b, 2, 66, "32271f"); q(x - 5, b + 64, 10, 3, "32271f")
       kk += 1; x += 250 + CGFloat(seeded(kk)) * 120 }
     var fx: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
     while fx < w - 70 {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
-      let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < 54 })
+      let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
       junk(Int(seeded(k) * 9), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     grime(f + dk, 0, y, w, h)
