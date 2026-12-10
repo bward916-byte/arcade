@@ -20,33 +20,26 @@ extension GameScene {
     q(x0 + w - 44, gy, 22, 46, "060505"); dot(x0 + w - 27, gy + 22, 1.4, "5a4a30")
     puffs(x0 + w * 0.68 + 7, gy + h + 56, 5, 80, to: host) }
 
-  func cardArt(_ id: String, _ w: CGFloat, _ h: CGFloat) {   // one small picture for each way it ends
-    func town(_ seed: Int) { var x: CGFloat = 0; var k = seed; while x < w { let bw = 9 + CGFloat(seeded(k)) * 11, bh = h * (0.14 + CGFloat(seeded(k + 50)) * 0.3); q(x, 0, bw, bh, "08080a"); x += bw + 1; k += 1 } }
+  func cardArt(_ id: String, _ w: CGFloat, _ h: CGFloat) {   // one small picture for each way it ends, and what moves in it
+    let p = SKSpriteNode(texture: cardPainting(id, w, h)); p.anchorPoint = .zero; p.size = CGSize(width: w, height: h); pen.addChild(p)
     switch id {
-    case "storm":
-      q(0, 0, w, h, "070b1c"); q(0, 0, w, h * 0.4, "14263a", 0.8)
-      for i in 0..<5 { let s = SKSpriteNode(texture: softTex); s.color = hex(i % 2 == 0 ? "5affaa" : "e6466e"); s.colorBlendFactor = 1; s.blendMode = .add; s.size = CGSize(width: w * 0.42, height: h * 1.5); s.alpha = 0.85; s.position = CGPoint(x: w * (0.1 + 0.2 * CGFloat(i)), y: h * 0.8); pen.addChild(s)
-        s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 1.5 + Double(i) * 0.4), .fadeAlpha(to: 0.85, duration: 1.8)]))) }
-      town(3)
-    case "heat":
-      q(0, 0, w, h, "f0b060"); q(0, 0, w, h * 0.5, "e08a3c"); soft(w * 0.6, h * 0.56, h * 1.3, h * 1.3, .white, 0.7); dot(w * 0.6, h * 0.56, h * 0.15, "fff0c8")
-      poly([(0, 0), (0, h * 0.26), (w * 0.28, h * 0.4), (w * 0.55, h * 0.24), (w * 0.8, h * 0.34), (w, h * 0.28), (w, 0)], "8a4428"); poly([(0, 0), (0, h * 0.12), (w * 0.4, h * 0.2), (w, h * 0.1), (w, 0)], "6a3220")
-    case "outbreak":
-      q(0, 0, w, h, "121c16"); q(0, 0, w, h * 0.3, "1e2c22")
-      for i in 0..<7 { let u = CGFloat(seeded(i * 3 + 1)), v = CGFloat(seeded(i * 5 + 2)), r = 4 + CGFloat(seeded(i + 9)) * 9; let cx = w * (0.1 + u * 0.8), cy = h * (0.2 + v * 0.65)
-        let ring = SKShapeNode(circleOfRadius: r); ring.fillColor = hex("96dc78", 0.08); ring.strokeColor = hex("96dc78", 0.7); ring.lineWidth = 1; ring.position = CGPoint(x: cx, y: cy); pen.addChild(ring)
-        for j in 0..<7 { let a = CGFloat(j) * 0.9; dot(cx + cos(a) * (r + 3), cy + sin(a) * (r + 3), 1.1, "96dc78", 0.8) }
-        ring.run(.repeatForever(.sequence([.scale(to: 1.12, duration: 1.4 + Double(i) * 0.2), .scale(to: 1, duration: 1.4)]))) }
-    case "impact":
-      q(0, 0, w, h, "1a1420"); q(0, 0, w, h * 0.5, "6a2c20"); q(0, h * 0.42, w, h * 0.12, "3a1c20", 0.7); soft(w * 0.3, h * 0.2, h * 1.4, h * 1.1, hex("ff7030"), 0.7)
-      tilt(w * 0.66, h * 0.72, w * 0.55, 2.4, "ffdca0", 0.55, 0.9); tilt(w * 0.72, h * 0.775, w * 0.4, 1, "ffdca0", 0.55, 0.4); dot(w * 0.43, h * 0.47, 3.4, "fff0d0")
-      town(21)
-    default:
-      q(0, 0, w, h, "2a1c1c"); q(0, 0, w, h * 0.5, "6a3a26"); soft(w * 0.6, h * 0.3, h * 1.5, h * 1.2, hex("ffb070"), 0.55)
-      q(w * 0.6 - 4, h * 0.18, 8, h * 0.44, "d8a078"); dot(w * 0.6, h * 0.66, h * 0.13, "e8b890"); dot(w * 0.6 - h * 0.11, h * 0.62, h * 0.1, "e0b088"); dot(w * 0.6 + h * 0.11, h * 0.62, h * 0.1, "e0b088"); dot(w * 0.6, h * 0.58, h * 0.11, "c89468")
-      dot(w * 0.6 - 9, h * 0.2, 7, "c89468", 0.8); dot(w * 0.6 + 9, h * 0.2, 7, "c89468", 0.8)
-      town(40)
-      for i in 0..<12 { dot(w * CGFloat(seeded(i * 7 + 2)), h * (0.3 + CGFloat(seeded(i + 4)) * 0.65), 0.9, "d8d4cc", 0.8) }
+    case "storm":   // the lights in the sky breathing
+      for i in 0..<4 { let s = SKSpriteNode(texture: softTex); s.color = hex(i % 2 == 0 ? "5affaa" : "e6466e"); s.colorBlendFactor = 1; s.blendMode = .add; s.size = CGSize(width: w * 0.4, height: h * 1.2); s.alpha = 0.3; s.position = CGPoint(x: w * (0.12 + 0.26 * CGFloat(i)), y: h * 0.82); pen.addChild(s)
+        s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.08, duration: 1.6 + Double(i) * 0.4), .fadeAlpha(to: 0.32, duration: 1.9)]))) }
+    case "heat":   // the shimmer over the road
+      for i in 0..<3 { let s = SKSpriteNode(color: hex("fff0c0"), size: CGSize(width: w, height: 1)); s.alpha = 0.18; s.position = CGPoint(x: w / 2, y: h * (0.14 + 0.03 * CGFloat(i))); pen.addChild(s)
+        s.run(.repeatForever(.sequence([.moveBy(x: 6, y: 1, duration: 0.7 + Double(i) * 0.2), .moveBy(x: -6, y: -1, duration: 0.7 + Double(i) * 0.2)]))) }
+    case "outbreak":   // the searchlight going over, and what is in the air
+      let b = SKSpriteNode(texture: softTex); b.anchorPoint = CGPoint(x: 0, y: 0.5); b.size = CGSize(width: h * 1.3, height: 30); b.color = hex("f0f4d8"); b.colorBlendFactor = 1; b.blendMode = .add; b.alpha = 0.2; b.position = CGPoint(x: w * 0.88, y: h * 0.13); b.zRotation = 2.1; pen.addChild(b)
+      b.run(.repeatForever(.sequence([.rotate(toAngle: 2.5, duration: 3), .rotate(toAngle: 1.8, duration: 3)])))
+      for i in 0..<4 { let r = 3 + CGFloat(seeded(i + 9)) * 4; let ring = SKShapeNode(circleOfRadius: r); ring.fillColor = hex("96dc78", 0.06); ring.strokeColor = hex("96dc78", 0.45); ring.lineWidth = 0.8; ring.position = CGPoint(x: w * (0.15 + 0.22 * CGFloat(i)), y: h * (0.5 + 0.3 * CGFloat(seeded(i * 5)))); pen.addChild(ring)
+        ring.run(.repeatForever(.sequence([.group([.moveBy(x: 5, y: 6, duration: 2.4), .scale(to: 1.15, duration: 2.4)]), .group([.moveBy(x: -5, y: -6, duration: 2.4), .scale(to: 1, duration: 2.4)])]))) }
+    case "impact":   // the fires breathing under the skyline
+      for (i, x) in [0.18, 0.55, 0.86].enumerated() { let g = SKSpriteNode(texture: glowTex); g.size = CGSize(width: h * 0.7, height: h * 0.5); g.blendMode = .add; g.alpha = 0.5; g.position = CGPoint(x: w * CGFloat(x), y: h * 0.12); pen.addChild(g)
+        g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 0.3 + Double(i) * 0.1), .fadeAlpha(to: 0.55, duration: 0.4)]))) }
+    default:   // ash coming down
+      for i in 0..<14 { let a = SKSpriteNode(color: hex("e0d8d0"), size: CGSize(width: 1.3, height: 1.3)); a.alpha = 0.8; let x0 = w * CGFloat(seeded(i * 7 + 2)), y0 = h * (0.2 + CGFloat(seeded(i + 4)) * 0.8); a.position = CGPoint(x: x0, y: y0); pen.addChild(a)
+        a.run(.repeatForever(.sequence([.moveBy(x: -8, y: -h * 0.5, duration: 5 + seeded(i) * 3), .moveBy(x: 8, y: h * 0.5, duration: 0)]))) }
     } }
 }
 
