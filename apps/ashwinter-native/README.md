@@ -2,11 +2,14 @@
 
 A rebuild in Swift + SpriteKit, in stages.
 
-Stage 1 (this): title, the five campaigns, each opening, the house by day (search, board, build, cook, rest, radio), the night planned and resolved, the town map, each campaign's rules, winning at the Relay Station and losing.
-Not yet: scavenging played by hand inside the buildings, raids played by hand, the 3D people, sound.
+Playable: the five campaigns and their openings, the house by day, the night planned, a night out played by hand, raids played by hand, morning events, gear, the Relay Station ending.
 
+Everything is drawn by hand in code, no pictures. Plain rectangles are sprites (cheap); only rounded and angled shapes are shape nodes.
+
+- `House.swift` the house: rooms, furniture, stock you can see (wood, water, tins), and light by the hour. It also holds the drawing pen (`q`, `rr`, `dot`, `poly`, `tilt`) the other files use.
+- `People.swift` every person. `ScavRooms.swift` the buildings searched at night. `Art.swift` the title, the campaign cards, the street on the walk.
 - `Sources/Data.swift` is generated from the web game by `gen.js` (places, roads, towns).
-- `Model.swift` is the rules and the saved game; `Scene.swift` every screen; `App.swift` the app shell.
+- `Model.swift` is the rules and the saved game; `Scene.swift` every screen; `Scav.swift`, `Raid.swift`, `Walk.swift` the played parts; `App.swift` the app shell.
 - Bundle ID `com.brianward.ashwinter`, team `55NAZA6UKE`, iPhone only, landscape.
 - Build: the "Ashwinter Native iOS" workflow. Results go to the `ashwinter-native-buildlog` branch. A commit message containing `[wip]` skips the TestFlight upload.
 
@@ -18,3 +21,4 @@ Each build is uploaded to BrowserStack under the custom id `ashwinter`. The game
 - A pause at the END of a tap sequence is dropped, so a screenshot straight after it shows the moment of the last tap. To wait, end the sequence with a pause and then a tap on a dead spot (the top bar of a night out, for one).
 - A tap on a box upstairs sends the player to the ladder first, which may be off the screen. That is not a missed tap.
 - Raids are random (about one night in four early on); set people to Guard and run nights until one comes.
+- A long tap sequence has twice left the app on the phone's home screen, still running. Bring it back with launch_app and carry on with shorter sequences.

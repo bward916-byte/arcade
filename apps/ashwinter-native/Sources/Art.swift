@@ -43,32 +43,3 @@ extension GameScene {
       for i in 0..<12 { dot(w * CGFloat(seeded(i * 7 + 2)), h * (0.3 + CGFloat(seeded(i + 4)) * 0.65), 0.9, "d8d4cc", 0.8) }
     } }
 }
-
-// The street the walk goes down: dark frontages, dead lamps, cars where they stopped, and the house at the end.
-extension GameScene {
-  func walkStreet(_ gy: CGFloat) {
-    var x: CGFloat = -260; var k = 5
-    while x < WALK_LEN + 520 { let bw = 150 + CGFloat(seeded(k)) * 110, bh = H * (0.3 + CGFloat(seeded(k + 30)) * 0.26), col = ["121318", "16161c", "101216", "17151a"][k % 4]
-      q(x, gy, bw, bh, col); q(x, gy + bh - 4, bw, 4, "000000", 0.4); q(x + bw - 3, gy, 3, bh, "000000", 0.35)
-      var wy = gy + 44; var row = 0
-      while wy < gy + bh - 26 { var wx = x + 14; var c = 0
-        while wx < x + bw - 22 { let lit = seeded(k * 13 + row * 7 + c) > 0.93
-          q(wx, wy, 13, 18, lit ? "c89a50" : "1a242c", lit ? 0.9 : 0.8); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); wx += 27; c += 1 }
-        wy += 34; row += 1 }
-      if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
-      else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
-      x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
-    var lx: CGFloat = 140; while lx < WALK_LEN + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 } }
-
-  func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
-    rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)
-    q(cx + 1, gy + 15, 4, 5, "7a2a22"); q(cx + 91, gy + 15, 4, 5, "b8b08a"); q(cx + 44, gy + 9, 1, 14, "000000", 0.35)
-    for wx in [cx + 19, cx + 75] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3.2, "3a3a3e") }
-    if k % 3 == 1 { poly([(cx + 44, gy + 24), (cx + 46, gy + 24), (cx + 60, gy + 40), (cx + 58, gy + 40)], "0c0c0e"); q(cx + 46, gy + 8, 2, 16, "0c0c0e") } }
-
-  func walkHome(_ x: CGFloat, _ gy: CGFloat) {
-    q(x, gy, 156, 122, "1d1a18"); var yy = gy + 8; while yy < gy + 122 { q(x, yy, 156, 1, "110f0e", 0.8); yy += 8 }
-    poly([(x - 14, gy + 122), (x + 78, gy + 166), (x + 170, gy + 122)], "141110"); q(x + 108, gy + 140, 14, 34, "1d1a18"); q(x - 14, gy + 120, 184, 3, "0c0a09")
-    q(x + 18, gy, 30, 54, "100d0b"); q(x + 21, gy, 24, 50, "3a2c22"); q(x + 24, gy + 27, 18, 19, "30241b"); q(x + 24, gy + 4, 18, 19, "30241b"); dot(x + 41, gy + 25, 1.6, "c8a860"); q(x + 12, gy, 42, 4, "2a2622")
-    backWindow(x + 104, gy + 58, 36, 34, 0); backWindow(x + 46, gy + 80, 26, 24, 1) }
-}
