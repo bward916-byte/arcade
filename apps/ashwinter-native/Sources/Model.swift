@@ -218,7 +218,7 @@ final class Game {
       let piece = gearFind(p)
       if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
       if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? pc).lowercased(), 3) }
-      let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
+      let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
       let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0

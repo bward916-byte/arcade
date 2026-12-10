@@ -8,12 +8,13 @@ final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold:
 extension GameScene {
   func afterNight() { guard let g = game else { return }
     if g.pendingRaid != nil && !shotMode { startRaid(); return }
-    sel = g.alive.first ?? 0; Sound.shared.dawn(); go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn) }
+    sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn) }
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
     let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]
     for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 1; r.raiders.append(q) }
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
+    if g.s.flags["raidCard"] == nil { g.s.flags["raidCard"] = 1; titleCard("THEY HAVE FOUND THE HOUSE", "Night \(g.s.day)  ·  \(pr.0)" + (pr.0 == 1 ? " man" : " men") + " outside", hex("e07a5a")) }
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
     box(0, 0, W, H, fill: hex("04060c", 0.16), to: world)
@@ -70,6 +71,6 @@ extension GameScene {
     if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0) }
     for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
     for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
-    raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); go(g.s.ended != "" && g.s.report.count < 2 ? .end : .dawn)
+    raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn)
   }
 }

@@ -10,6 +10,8 @@ Everything is drawn by hand in code, no pictures. Plain rectangles are sprites (
 - `People.swift` every person. `ScavRooms.swift` the buildings searched at night. `Art.swift` the title, the campaign cards, the street on the walk.
 - `Openings.swift` the openings: four pictures for each campaign, one under each line (`introShot`). A test shot `-shot intro2 heat` shows the third picture of that opening.
 - `ScavActs.swift` what a night out is made of besides walking and searching: noise and who hears it, the throw, the take-down from behind, what the dead carry, glass underfoot, people who bolt, and whoever comes in by the street door later.
+- `ScavSit.swift` the locked room and who is in it (a hostage, two men planning a raid, a hurt man), the look through the door, and the card that says what came of it. Test shots: `-shot peek_hostage ash`, `-shot room ash`.
+- `Cards.swift` title cards: two bars close in with a few words and open again (the place you step into, the night, the first raid, the dead by name, the day, a newcomer, the radio bearing). They never block a tap and are skipped in test shots.
 - `Hud.swift` the bars with faces and pictures, the town map, and the small pictures of things made and worn. `Panels.swift` the morning report, the caller at the door, how to play.
 - A push that changes no file under this folder starts no build. To build the branch as it stands, run the workflow by hand (it has a manual trigger); a manual run always uploads to TestFlight.
 - `Sources/Data.swift` is generated from the web game by `gen.js` (places, roads, towns).

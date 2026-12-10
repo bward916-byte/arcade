@@ -30,6 +30,7 @@ final class GameScene: SKScene {
   var game: Game?
   var taps: [(CGRect, () -> Void)] = []
   let world = SKNode(), figs = SKNode(), light = SKNode(), ui = SKNode()
+  let cardLayer = SKNode(); var cardQ: [(String, String, UIColor)] = []; var cardBusy = false
   var pen = SKNode()
   var portraitTex: [String: SKTexture] = [:]
   var safeL: CGFloat = 0, safeR: CGFloat = 0, safeB: CGFloat = 0
@@ -305,7 +306,7 @@ final class GameScene: SKScene {
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
     let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
-    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(nil, live: true); self.afterNight() }
+    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)

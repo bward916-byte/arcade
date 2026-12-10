@@ -15,7 +15,7 @@ final class Scav {
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
-  var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
+  var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
   init(place: Place, who: Int) { self.place = place; self.who = who }
 }
 let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here for my sister's things.\"", "\"Don't go upstairs. Please.\"", "\"Is it like this everywhere?\"", "\"I haven't slept since it happened.\"", "\"There's nothing left in the back. I looked.\""]
@@ -27,7 +27,7 @@ extension GameScene {
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
     sc.quiet = g.quiet(v); sc.armor = g.armor(v)
-    sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0)
+    sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0); sc.soft = v.trait == "quiet"
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
     let been = g.s.left[p.id] != nil, full = max(1, p.loot.count * 3), doneBy = 1 - CGFloat((g.s.left[p.id] ?? []).count) / CGFloat(full)
     if g.s.left[p.id] == nil { g.s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
@@ -47,6 +47,7 @@ extension GameScene {
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
     scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1) -> SKNode { let n = SKNode()
     var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
@@ -125,7 +126,7 @@ extension GameScene {
     sc.hidden = false
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
-    let w = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0; var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }
+    let w = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0; var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
     q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.look = false; q.kb = (q.x >= sc.px ? 1 : -1) * (w >= 3 ? 42 : 28); scavBlood(sc, q.x, q.floor, false)
     if q.hp <= 0 { scavDown(sc, q, false); say(w >= 3 ? "One blow. They are down" : "They are down") } else { say("Hit") }
     hudT = 1 }
@@ -158,7 +159,7 @@ extension GameScene {
       if q.kb != 0 { let m = q.kb * min(1, d * 12); q.x = min(sc.width - 20, max(20, q.x + m)); q.kb = abs(q.kb - m) < 0.5 ? 0 : q.kb - m }
       let same = q.floor == sc.pfloor && sc.climb <= 0, dx = sc.px - q.x, dist = abs(dx)
       if !q.hostile { scavFolk(sc, q, same, dist, d); continue }
-      var range: CGFloat = (sc.sneak ? 105 : 200) * (sc.quiet ? 0.78 : 1); if sc.sneak && !moving && sc.searching <= 0 { range *= 0.55 }   // keeping low and still: half seen
+      var range: CGFloat = (sc.sneak ? 105 : 200) * (sc.quiet ? 0.78 : 1) * (sc.soft ? 0.7 : 1); if sc.sneak && !moving && sc.searching <= 0 { range *= 0.55 }   // keeping low and still: half seen
       if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 132 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.2; sc.health = clamp(sc.health - Double(5 + sc.place.danger * 2) * (1 - sc.armor), 0, 100); Sound.shared.thud(); scavBlood(sc, sc.px, sc.pfloor, false)
               if !sc.infected && rnd() < 0.15 { sc.infected = true; say("Hit · that one went deep") } else { say("Hit · get clear or hit back") }; hudT = 1 } } }
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
