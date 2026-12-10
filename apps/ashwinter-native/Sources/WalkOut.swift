@@ -24,6 +24,13 @@ extension GameScene {
     var x: CGFloat = 0; while x < walkLen + 400 { box(x, gy * 0.5, 46, 3, fill: hex("2e2e28"), to: road); x += 120 }
     pen = road; walkStreet(gy, len: walkLen - 260, seed: k % 50 + 3)
     let cars = Int(walkLen / 360); for c in 0..<cars { let cx = 300 + CGFloat(c) * 360 + CGFloat(seeded(k + c * 3)) * 80; if cx > walkLen - 420 { break }; walkCar(cx, gy, c + k) }
+    // puddles in the road: black water that holds the firelight, or skinned over with cracked ice on a cold night
+    let icy = g.s.camp != "heat" && g.outdoorTemp(22) < -2 && g.s.weather != "rain"
+    var px: CGFloat = 260; var pk = k; while px < walkLen - 300 { pk += 1; let pw = 34 + CGFloat(seeded(pk)) * 60; if seeded(pk + 40) < 0.65 {
+        let pd = SKShapeNode(ellipseOf: CGSize(width: pw * 2, height: 7)); pd.fillColor = icy ? hex("96aabe", 0.22) : hex("08090e", 0.6); pd.strokeColor = icy ? hex("dce6f0", 0.4) : hex("78829a", 0.18); pd.lineWidth = 1; pd.position = CGPoint(x: px, y: gy * 0.25 + CGFloat(seeded(pk + 9)) * gy * 0.35); road.addChild(pd)
+        if icy { for c in 0..<3 { let cx = CGFloat(seeded(pk + c * 5) - 0.5) * pw; let cr = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: cx - 8, y: -1)); p.addLine(to: CGPoint(x: cx, y: 0.5)); p.addLine(to: CGPoint(x: cx + 9, y: -0.5)); return p }()); cr.strokeColor = hex("e6eef6", 0.4); cr.lineWidth = 0.7; pd.addChild(cr) } }
+        else { let gl = SKSpriteNode(color: hex("ff9a40"), size: CGSize(width: 14, height: 5)); gl.alpha = 0.35; gl.blendMode = .add; pd.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.18, duration: 0.3), .fadeAlpha(to: 0.4, duration: 0.4)]))) } }
+      px += 340 }
     // drums burning, with whoever has nowhere else to be
     for d in 0..<max(1, Int(walkLen / 600)) { let dx = 520 + CGFloat(d) * 600 + CGFloat(seeded(k + d * 11)) * 120; if dx > walkLen - 420 { break }
       rr(dx - 9, gy, 18, 24, "3a3430", 2, "141210"); q(dx - 9, gy + 7, 18, 2, "241e1a"); q(dx - 9, gy + 16, 18, 2, "241e1a")
@@ -72,6 +79,11 @@ extension GameScene {
     if inBeam && !moving && msg != "Hold still · let it pass" && s_flagNot(g, "seenByHeli") { msg = "Hold still · let it pass"; msgT = 2; hudT = 1 }
     if fx.beamHold > 0.6 && s_flagNot(g, "seenByHeli") { g.s.flags["seenByHeli"] = g.s.day; g.s.flags["horde"] = 1; msg = "The light found you · they will know where you went home"; msgT = 4; Sound.shared.bad(); hudT = 1 } }
   func s_flagNot(_ g: Game, _ k: String) -> Bool { return g.s.flags[k] != g.s.day }
+  // On a clear night, now and then a star falls.
+  func walkStars(_ dt: Double) { guard let g = game, g.s.weather == "clear", g.s.camp != "impact" else { return }; fx.starIn -= dt; guard fx.starIn <= 0 else { return }; fx.starIn = 14 + Double.random(in: 0...30)
+    let x0 = W * CGFloat.random(in: 0.15...0.85), y0 = H * CGFloat.random(in: 0.9...0.99), dx: CGFloat = (Bool.random() ? -1 : 1) * CGFloat.random(in: 160...300)
+    let p = CGMutablePath(); p.move(to: .zero); p.addLine(to: CGPoint(x: -dx * 0.16, y: 14)); let st = SKShapeNode(path: p); st.strokeColor = hex("ffffff", 0.85); st.lineWidth = 1.3; st.position = CGPoint(x: x0, y: y0); st.zPosition = 1; addChild(st)
+    st.run(.sequence([.group([.moveBy(x: dx * 0.7, y: -40, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()])) }
   // Now and then a parachute flare hangs over the street and lights everything for a few seconds.
   func walkFlare(_ dt: Double) { fx.flareIn -= dt; guard fx.flareIn <= 0, let road = world.childNode(withName: "road") else { return }; fx.flareIn = 22 + Double.random(in: 0...20)
     let x = walkX + CGFloat.random(in: -120...260), f = SKNode(); f.position = CGPoint(x: x, y: H * 0.95); f.zPosition = 30; road.addChild(f)

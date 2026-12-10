@@ -22,6 +22,7 @@ Everything is drawn by hand in code, no pictures. Plain rectangles are sprites (
 - Locked storerooms (`scavUnlock` in `ScavThreats.swift`): at places of danger 3 and up, the farthest container is locked (a padlock over it) and holds two extra things the first time. A lockpick (new recipe, 1 part) opens it quietly and slowly; a crowbar opens it fast and loud; without either it stays shut.
 - On the walk out: flocks of pigeons go up when you come within reach (and warn anyone ahead), and now and then a parachute flare hangs over the street and lights it for a few seconds (`walkBirds`, `walkFlare` in `WalkOut.swift`).
 - A helicopter searchlight sweeps the street on about half the nights from day 4 (`walkSearch`): moving in it for over half a second means the raiders know (raid likelier that night); standing still lets it pass.
+- Also on the walk out: puddles in the road holding the drum fire, or iced and cracked on a cold dry night; falling stars on clear nights (`walkStars`).
 - `Hud.swift` the bars with faces and pictures, the town map, and the small pictures of things made and worn. `Panels.swift` the morning report, the caller at the door, how to play.
 - A push that changes no file under this folder starts no build. To build the branch as it stands, run the workflow by hand (it has a manual trigger); a manual run always uploads to TestFlight.
 - `Sources/Data.swift` is generated from the web game by `gen.js` (places, roads, towns).
