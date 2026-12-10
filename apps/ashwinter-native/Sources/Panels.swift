@@ -10,11 +10,22 @@ extension GameScene {
     else { dot(x, y, 1.8, "9a958a") } }
 
   func drawDawn() { guard let g = game else { return }; let r = panel(g.s.ended == "" ? "DAWN · DAY \(g.s.day)" : "THE NIGHT", g.s.weather)
-    let sw = r.width - 40, strip = SKCropNode(), mask = SKSpriteNode(color: .white, size: CGSize(width: sw, height: 30)); mask.anchorPoint = CGPoint(x: 0, y: 0); strip.maskNode = mask; strip.position = CGPoint(x: r.minX + 20, y: r.maxY - 36); ui.addChild(strip); pen = strip
-    q(0, 0, sw, 30, "1a2230"); q(0, 0, sw, 13, "5a3a2a", 0.8); soft(sw * 0.5, 2, 170, 80, hex("ffb060"), 0.9); dot(sw * 0.5, 0, 11, "ffd890")
-    var bx: CGFloat = 0; var k = g.s.day; while bx < sw { let bw = 10 + CGFloat(seeded(k)) * 18, bh = 5 + CGFloat(seeded(k + 9)) * 16; q(bx, 0, bw, bh, "0a0a0c"); bx += bw + 1; k += 1 }
+    // first light over the roofs: the sky going from night to the colour of the day, the sun coming up with rays, the house among the roofs with
+    // its chimney smoking if the stove was lit, crows going over, and snow on the ground when it is cold
+    let sh: CGFloat = 58, sw = r.width - 40, strip = SKCropNode(), mask = SKSpriteNode(color: .white, size: CGSize(width: sw, height: sh)); mask.anchorPoint = CGPoint(x: 0, y: 0); strip.maskNode = mask; strip.position = CGPoint(x: r.minX + 20, y: r.maxY - sh - 6); ui.addChild(strip); pen = strip
+    let warm = g.s.camp == "heat" ? "c86a30" : (g.s.weather == "clear" ? "8a4a2e" : "4a4040")
+    for i in 0..<8 { let u = CGFloat(i) / 8; q(0, sh * u, sw, sh / 8 + 1, i < 3 ? warm : (i < 5 ? "3a3440" : "1a2230"), i < 3 ? 0.9 - u : 1) }
+    let sx = sw * 0.62; if g.s.weather == "clear" || g.s.camp == "heat" { for k in 0..<7 { tilt(sx, 4, 2.4, sh * 1.6, "ffd8a0", CGFloat(k - 3) * 0.32, 0.12) } }
+    soft(sx, 4, 220, 90, hex("ffb060"), g.s.weather == "clear" ? 0.95 : 0.45); dot(sx, 2, 12, "ffe0a0", g.s.weather == "clear" ? 1 : 0.5)
+    var bx: CGFloat = 0; var k = g.s.day; while bx < sw { let bw = 10 + CGFloat(seeded(k)) * 18, bh = 6 + CGFloat(seeded(k + 9)) * 20; q(bx, 0, bw, bh, "0a0a0c"); if seeded(k + 3) < 0.2 { q(bx + bw * 0.5, bh, 1, 6, "0a0a0c") }; bx += bw + 1; k += 1 }
+    let hx0 = sw * 0.22; q(hx0 - 22, 0, 44, 30, "0a0a0c"); poly([(hx0 - 26, 30), (hx0, 42), (hx0 + 26, 30)], "0a0a0c"); q(hx0 + 10, 34, 6, 12, "0a0a0c"); q(hx0 - 8, 12, 6, 7, g.s.fire > 0 ? "e0a050" : "1a1a1e")
+    if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 13, 46, 3, 30, to: strip) }
+    if g.s.camp != "heat" && (g.outdoorTemp(6) < 0 || g.s.weather == "snow") { q(0, 0, sw, 3, "c8d0d8", 0.6) }
+    for c in 0..<3 { let cr = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: -4, y: 1)); p.addLine(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 4, y: 1)); return p }()); cr.strokeColor = hex("0a0a0c"); cr.lineWidth = 1.2
+      let y0 = sh * 0.6 + CGFloat(c) * 6; cr.position = CGPoint(x: -10 - CGFloat(c) * 14, y: y0); strip.addChild(cr); cr.run(.repeatForever(.sequence([.moveTo(x: sw + 20, duration: 14 + Double(c) * 2), .moveTo(x: -20, duration: 0)])))
+      cr.run(.repeatForever(.sequence([.scaleY(to: -0.6, duration: 0.25), .scaleY(to: 1, duration: 0.25)]))) }
     pen = ui
-    let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 110) / CGFloat(max(6, lines.count))); var y = r.maxY - 56
+    let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 138) / CGFloat(max(6, lines.count))); var y = r.maxY - sh - 26
     for l in lines.prefix(14) { let lb = text(l.text, r.midX + 8, y, min(15, lh * 0.66), [INK, GREEN, RED, GOLD][min(3, l.tone)], font: l.tone == 0 ? FONTR : FONT); mark(l.tone, r.midX + 8 - lb.frame.width / 2 - 13, y); y -= lh }
     button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) }
   }
