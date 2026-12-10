@@ -5,7 +5,7 @@ import UIKit
 struct Played { var got: [String]; var health: Double; var kills: Int; var lines: [ReportLine]; var infected = false }
 final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var locked = false; var node: SKNode? }
 final class ScavNPC { var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
-  var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false; var dog = false; var armed = false; var aimT: CGFloat = 0 }   // mind: 0 calm, 1 stunned, 2 come apart
+  var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false; var dog = false; var armed = false; var aimT: CGFloat = 0; var climbUp = true }   // mind: 0 calm, 1 stunned, 2 come apart
 final class Scav {
   let place: Place; let who: Int
   var floors = 1; var width: CGFloat = 1000; var ladders: [CGFloat] = []; var climbDur: CGFloat = 0.5; var climbFrom: CGFloat = 0; var spots: [ScavSpot] = []; var npcs: [ScavNPC] = []
@@ -120,7 +120,7 @@ extension GameScene {
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone
       if !q.alive { n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
-      let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
+      let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
       if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35 }; if q.dog { n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
       if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
@@ -231,6 +231,10 @@ extension GameScene {
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected)
     scav = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
+  // How far up (or down) the flight or the ladder someone is, part way between floors.
+  func scavNpcRise(_ sc: Scav, _ q: ScavNPC) -> CGFloat { guard q.climb > 0, !q.dog else { return 0 }
+    let up = q.climbUp, li = up ? q.floor : q.floor - 1; guard li >= 0, li < sc.ladders.count else { return 0 }
+    let dur: CGFloat = scavIsStair(li) ? 1.3 : 0.7, u = min(1, q.climb / dur); return (up ? 1 : -1) * u * FH }
   // The ground floor's way up is a flight of stairs; higher up it is ladders, as in the web game.
   func scavIsStair(_ li: Int) -> Bool { return li == 0 }
   func scavFlight(_ lx: CGFloat, _ f: Int) { let x0 = lx - SSPAN, x1 = lx + SSPAN, y0 = scavY(f) + 5, y1 = scavY(f + 1) + 5

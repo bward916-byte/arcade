@@ -13,9 +13,11 @@ extension GameScene {
   // ----- someone walking to a place in the building, ladders and all. True when they are there
   func scavWalk(_ sc: Scav, _ q: ScavNPC, _ toX: CGFloat, _ toF: Int, _ speed: CGFloat, _ d: CGFloat) -> Bool {
     var gx = toX; let up = toF > q.floor
-    if q.floor != toF { let li = up ? q.floor : q.floor - 1; if li < 0 || li >= sc.ladders.count { return true }; gx = sc.ladders[li] }
-    if abs(q.x - gx) > 3 { q.dir = gx > q.x ? 1 : -1; q.x += q.dir * min(speed * d, abs(gx - q.x)); return false }
-    if q.floor != toF { q.climb += d; if q.climb > 0.7 { q.climb = 0; q.floor += up ? 1 : -1 }; return false }
+    if q.floor != toF { let li = up ? q.floor : q.floor - 1; if li < 0 || li >= sc.ladders.count { return true }; gx = sc.ladders[li] + (scavIsStair(li) && q.climb <= 0 ? (up ? -SSPAN : SSPAN) : 0) }
+    if q.climb <= 0 && abs(q.x - gx) > 3 { q.dir = gx > q.x ? 1 : -1; q.x += q.dir * min(speed * d, abs(gx - q.x)); return false }
+    if q.floor != toF { let li = up ? q.floor : q.floor - 1, stair = scavIsStair(li), dur: CGFloat = stair ? 1.3 : 0.7; q.climb += d; q.climbUp = up   // the same flight, or the same ladder, the player uses
+      if stair { let u = min(1, q.climb / dur), lx = sc.ladders[li]; q.x = up ? lx - SSPAN + 2 * SSPAN * u : lx + SSPAN - 2 * SSPAN * u; q.dir = up ? 1 : -1 }
+      if q.climb > dur { q.climb = 0; q.floor += up ? 1 : -1 }; return false }
     return true }
   // ----- a sound, and everyone it reaches. Rain covers a third of it
   func scavNoise(_ sc: Scav, _ x: CGFloat, _ f: Int, _ radius: CGFloat, _ kind: String) { guard let g = game else { return }
