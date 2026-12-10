@@ -48,6 +48,9 @@ extension GameScene {
     let gun = SKNode(); gun.name = "gun"; gun.position = CGPoint(x: 6, y: 34); gun.zRotation = 0.35; gun.zPosition = 30; rig.addChild(gun)
     let barrel = SKSpriteNode(color: hex("1c1e22"), size: CGSize(width: 26, height: 2.6)); barrel.anchorPoint = CGPoint(x: 0, y: 0.5); gun.addChild(barrel)
     let stock = SKSpriteNode(color: hex("4a3626"), size: CGSize(width: 10, height: 4.5)); stock.anchorPoint = CGPoint(x: 1, y: 0.5); stock.position = CGPoint(x: 2, y: -0.5); gun.addChild(stock)
+    let lamp = SKSpriteNode(color: hex("8a8e94"), size: CGSize(width: 4, height: 3)); lamp.position = CGPoint(x: 20, y: -2.5); gun.addChild(lamp)   // a lamp taped under the barrel, its beam in the air ahead of them
+    let beam = SKSpriteNode(texture: softTex); beam.name = "gbeam"; beam.anchorPoint = CGPoint(x: 0, y: 0.5); beam.size = CGSize(width: 190, height: 70); beam.color = hex("fff0c8"); beam.colorBlendFactor = 1; beam.blendMode = .add; beam.alpha = 0.22; beam.position = CGPoint(x: 22, y: -2.5); beam.zRotation = -0.3; gun.addChild(beam)
+    beam.run(.repeatForever(.sequence([.rotate(toAngle: -0.45, duration: 1.8), .rotate(toAngle: -0.15, duration: 1.8)])))
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = ""; n.addChild(l)
     return n }
 
