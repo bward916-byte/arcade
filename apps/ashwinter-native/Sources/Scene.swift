@@ -137,7 +137,17 @@ final class GameScene: SKScene {
   }
   func gradient(_ top: String, _ bottom: String, to parent: SKNode) { let n = 14; for i in 0..<n { let u = CGFloat(i) / CGFloat(n - 1); let a = hex(bottom), b = hex(top); var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, al: CGFloat = 0; a.getRed(&r1, green: &g1, blue: &b1, alpha: &al); b.getRed(&r2, green: &g2, blue: &b2, alpha: &al)
       box(0, H * CGFloat(i) / CGFloat(n), W, H / CGFloat(n) + 1, fill: UIColor(red: r1 + (r2 - r1) * u, green: g1 + (g2 - g1) * u, blue: b1 + (b2 - b1) * u, alpha: 1), to: parent) } }
-  func skyline(_ base: CGFloat, seed: Int, to parent: SKNode) { var x: CGFloat = -6; var k = seed; while x < W { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26); box(x, base, bw, bh, fill: hex("08080a"), to: parent); x += bw + 2; k += 1 } }
+  // The city behind: a far rank of towers gone pale in the haze, the near roofs black with tanks and aerials on them, a few windows where someone still burns a candle.
+  func skyline(_ base: CGFloat, seed: Int, to parent: SKNode) {
+    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat) { let n = SKSpriteNode(color: hex(c), size: CGSize(width: w, height: h)); n.anchorPoint = .zero; n.position = CGPoint(x: x, y: y); n.alpha = a; parent.addChild(n) }
+    var x: CGFloat = -10; var k = seed + 900
+    while x < W + 10 { let bw = 24 + CGFloat(seeded(k)) * 44, bh = H * (0.14 + CGFloat(seeded(k + 300)) * 0.3); rect(x, base, bw, bh, "1c1e26", 0.6); if seeded(k + 40) < 0.3 { rect(x + bw * 0.45, base + bh, 1.5, 16, "1c1e26", 0.6) }; x += bw + 3 + CGFloat(seeded(k + 70)) * 10; k += 1 }
+    let hz = SKSpriteNode(texture: softTex); hz.size = CGSize(width: W * 1.8, height: H * 0.34); hz.color = hex("7a7470"); hz.colorBlendFactor = 1; hz.alpha = 0.22; hz.position = CGPoint(x: W / 2, y: base + H * 0.06); parent.addChild(hz)
+    x = -6; k = seed
+    while x < W { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26); rect(x, base, bw, bh, "08080a", 1)
+      let r = seeded(k + 7); if r < 0.22 { rect(x + bw * 0.3, base + bh + 3, 7, 7, "08080a", 1); rect(x + bw * 0.3 + 1, base + bh, 1, 3, "08080a", 1); rect(x + bw * 0.3 + 5, base + bh, 1, 3, "08080a", 1) } else if r < 0.42 { rect(x + bw * 0.7, base + bh, 1, 12, "08080a", 1); rect(x + bw * 0.7 - 3, base + bh + 8, 7, 1, "08080a", 1) } else if r < 0.55 { rect(x + 2, base + bh, bw - 4, 2, "08080a", 1) }
+      var wy = base + 6; var j = 0; while wy < base + bh - 6 { var wx = x + 3; while wx < x + bw - 4 { if seeded(k * 131 + j) < 0.035 { rect(wx, wy, 2.4, 3.2, "e8a850", 0.75) }; wx += 6; j += 1 }; wy += 8 }
+      x += bw + 2; k += 1 } }
   func panel(_ title: String, _ sub: String = "") -> CGRect {
     box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.62)); let x = max(safeL, 14) + 6, w = W - x - max(safeR, 14) - 6, y: CGFloat = max(safeB, 8) + 4, h = H - y - 8
     box(x, y, w, h, fill: PANEL, stroke: LINE, r: 10); text(title, x + w / 2, y + h - 22, 20, INK, font: FONTB); if sub != "" { text(sub, x + 16, y + h - 22, 12, DIM, align: .left, font: FONTR) }
