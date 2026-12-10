@@ -49,7 +49,7 @@ extension GameScene {
     if dg >= 2 { for f in 0..<sc.floors where r() < 0.6 { sc.glass.append((180 + (sc.width - 260) * r(), f)) } }
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
-    fx.scam = CGPoint(x: CGFloat.nan, y: 0); scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
@@ -85,7 +85,7 @@ extension GameScene {
         let pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: 70, height: 10); pool.color = hex("9ab8e8"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.3; pool.position = CGPoint(x: wn.0 + (ang > 0 ? 28 : -28), y: scavY(wn.1) + 6); b.addChild(pool)
         for d in 0..<3 { let mo = SKShapeNode(circleOfRadius: 0.7); mo.fillColor = hex("dce8ff", 0.7); mo.strokeColor = .clear; mo.blendMode = .add; mo.position = CGPoint(x: wn.0 + (ang > 0 ? 1 : -1) * CGFloat(6 + d * 10), y: cy - CGFloat(12 + d * 14)); b.addChild(mo)
           mo.run(.repeatForever(.sequence([.moveBy(x: 3, y: 4, duration: 2.6 + Double(d) * 0.5), .moveBy(x: -3, y: -4, duration: 2.6 + Double(d) * 0.5)]))) } } }
-    _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b)
+    _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b); setupPower(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
@@ -196,6 +196,7 @@ extension GameScene {
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
+    powerTick(dt, sc)
     if sc.peek || sc.card.count >= 2 {   // looking through a door, or reading what came of it: the night waits
       if sc.peek, let st = sc.sit { st.peekT += dt; if st.peekT > 9.8 { st.heardAll = true } }
       hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }; return }

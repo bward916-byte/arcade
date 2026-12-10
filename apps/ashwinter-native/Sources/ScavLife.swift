@@ -32,3 +32,24 @@ extension GameScene {
       else { if rnd() < Double(d) * 0.4 { r.dir = -r.dir }; r.x += r.dir * 14 * d; r.x = min(sc.width - 30, max(30, r.x)) }
       n.position = CGPoint(x: r.x, y: scavY(r.floor) + 5 + (r.run > 0 ? CGFloat(abs(sin(clock * 30))) * 1.5 : 0)); n.xScale = r.dir; n.alpha = r.floor == sc.pfloor ? 1 : 0.3 } }
 }
+
+// Where the power is still on (a hospital, the power station, the bunker...), strip lights burn under the ceilings; now and then the power
+// drops out for a while and they go dark with a clunk, and come back flickering.
+let POWERED: Set<String> = ["hospital", "powerplant", "substation", "bunker", "military", "police", "radiostation", "jail", "exchange"]
+extension GameScene {
+  func setupPower(_ sc: Scav, _ b: SKNode) { guard POWERED.contains(sc.place.id) else { return }
+    for f in 0..<sc.floors { var x: CGFloat = 200 + CGFloat(rnd()) * 100
+      while x < sc.width - 120 { let top = scavY(f) + FH - 6, n = SKNode(); n.name = "plamp"; n.alpha = fx.powerOff > 0 ? 0.06 : 1; b.addChild(n)
+        let fix = SKSpriteNode(color: hex("8a8e90"), size: CGSize(width: 40, height: 4)); fix.position = CGPoint(x: x, y: top); n.addChild(fix)
+        let tube = SKSpriteNode(color: hex("f4f8f0"), size: CGSize(width: 36, height: 2)); tube.name = "tube"; tube.position = CGPoint(x: x, y: top - 3); n.addChild(tube)
+        let gl = SKSpriteNode(texture: softTex); gl.name = "lit"; gl.color = hex("e8f0e0"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.size = CGSize(width: 260, height: FH * 1.3); gl.alpha = 0.42; gl.position = CGPoint(x: x, y: top - FH * 0.5); n.addChild(gl)
+        let pool = SKSpriteNode(texture: softTex); pool.name = "lit"; pool.color = hex("e8f0e0"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.size = CGSize(width: 160, height: 12); pool.alpha = 0.4; pool.position = CGPoint(x: x, y: scavY(f) + 6); n.addChild(pool)
+        x += 280 + CGFloat(rnd()) * 160 } } }
+  func powerTick(_ dt: Double, _ sc: Scav) { guard POWERED.contains(sc.place.id), let b = world.childNode(withName: "bld") else { return }
+    let lamps = b.children.filter { $0.name == "plamp" }
+    if fx.powerOff > 0 { fx.powerOff -= dt
+      if fx.powerOff <= 0 { fx.powerNext = 60 + rnd() * 90; Sound.shared.click(); for l in lamps { l.removeAllActions(); l.run(.sequence([.fadeAlpha(to: 0.6, duration: 0.05), .fadeAlpha(to: 0.1, duration: 0.08), .fadeAlpha(to: 1, duration: 0.05), .fadeAlpha(to: 0.3, duration: 0.1), .fadeAlpha(to: 1, duration: 0.2)])) }; say("The lights come back") }
+      return }
+    fx.powerNext -= dt
+    if fx.powerNext <= 0 { fx.powerOff = 7 + rnd() * 14; Sound.shared.thud(); for l in lamps { l.removeAllActions(); l.run(.fadeAlpha(to: 0.06, duration: 0.15)) }; say("The power goes") } }
+}
