@@ -100,7 +100,12 @@ extension GameScene {
     q(x0 - 20, top - 5, ww + 40, 3.5, "2a2a2e"); q(x0 - 20, top - 5, ww + 40, 1, "4a4a50", 0.6)
     q(x0 + ww + 10, fy(1), 3.5, top - fy(1) - 4, "2a2a2e"); q(x0 + ww + 10, fy(1), 7, 3, "2a2a2e"); for b in 0..<4 { q(x0 + ww + 9, fy(1) + 30 + CGFloat(b) * 60, 5.5, 2, "1a1a1e") }
     let ax = x0 + ww * 0.32, ay = top + 28 * 0.64; q(ax, ay, 1.4, 30, "1a1a1e"); q(ax - 12, ay + 26, 24, 1.2, "1a1a1e"); q(ax - 8, ay + 21, 16, 1.2, "1a1a1e"); tilt(ax + 6, ay + 30, 12, 1, "1a1a1e", -0.4)
-    houseWinter(g, x0, ww, top) }
+    houseWinter(g, x0, ww, top)
+    // crows on the ridge by day: black, hunched, now and then one pecks or shuffles, and every so often all of them lift and settle again
+    if g.s.hour > 7 && g.s.hour < 17.5 && g.s.weather != "storm" { for c in 0..<3 { let cx = x0 + ww * (0.36 + 0.07 * CGFloat(c)) + CGFloat(seeded(g.s.day + c)) * 14, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u) + 1
+        let cr = pigeon(); for n in cr.children { (n as? SKShapeNode)?.fillColor = hex("141416"); (n as? SKSpriteNode)?.color = hex("2a2a2a") }; cr.position = CGPoint(x: cx, y: cy); cr.xScale = c % 2 == 0 ? 1 : -1; pen.addChild(cr)
+        cr.run(.repeatForever(.sequence([.wait(forDuration: 2 + seeded(c + 5) * 4), .rotate(toAngle: -0.4 * cr.xScale, duration: 0.1), .rotate(toAngle: 0, duration: 0.12), .wait(forDuration: 3), .moveBy(x: 4, y: 0, duration: 0.2), .moveBy(x: -4, y: 0, duration: 0.2)])))
+        cr.run(.repeatForever(.sequence([.wait(forDuration: 25 + Double(c) * 0.15), .moveBy(x: 0, y: 26, duration: 0.6), .wait(forDuration: 2.5), .moveBy(x: 0, y: -26, duration: 0.8)]))) } } }
   // Snow lying outside when it is cold: banked against the walls of the row, along the neighbours' broken tops and on their sills, and wet
   // footprints in from the door after a snowy night.
   func snowLying(_ g: Game) { guard g.s.camp != "heat", g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow" else { return }
