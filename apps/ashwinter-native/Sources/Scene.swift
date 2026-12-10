@@ -228,6 +228,8 @@ final class GameScene: SKScene {
       let l = text(c.sub + "\n\n" + c.l1 + "\n" + c.l2, x + cw / 2, ty, 11.5, hex("b9b4a8"), font: FONTR, width: cw - 14); l.verticalAlignmentMode = .top
       for k in 0..<5 { let d = SKShapeNode(circleOfRadius: 3.5); d.fillColor = k <= i ? RED : hex("33353a"); d.strokeColor = .clear; d.position = CGPoint(x: x + cw / 2 - 28 + CGFloat(k) * 14, y: y0 + 48); ui.addChild(d) }
       box(x + 10, y0 + 10, cw - 20, 26, fill: hex("2f4a34"), r: 6); text("PLAY", x + cw / 2, y0 + 23, 13, hex("cfe8c8"), font: FONTB)
+      let best = UserDefaults.standard.integer(forKey: "ashwinter_best_" + c.id), won = UserDefaults.standard.bool(forKey: "ashwinter_won_" + c.id)   // how far you have got in this one before
+      if best > 0 { text(won ? "reached the relay · best day \(best)" : "longest: day \(best)", x + cw / 2, y0 + 64, 10, won ? GOLD : DIM, font: FONTR) }
       taps.append((CGRect(x: x, y: y0, width: cw, height: ch), { self.introCamp = c.id; self.introT = 0; self.go(.intro) })) }
   }
   var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?, introDim: SKShapeNode?
@@ -409,6 +411,7 @@ final class GameScene: SKScene {
       for f in 0..<5 { q(hx0 + hw0 / 2 + 10 + CGFloat(f) * 12, gy - 3 - CGFloat(f % 2) * 2, 3, 1.4, cold ? "8a96a8" : "2a2a2e", 0.7) } }
     pen = keep }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
+    if !g.noSave { let key = "ashwinter_best_" + g.s.camp; if g.s.day > UserDefaults.standard.integer(forKey: key) { UserDefaults.standard.set(g.s.day, forKey: key) }; if won { UserDefaults.standard.set(true, forKey: "ashwinter_won_" + g.s.camp) } }
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
     if won { pen = world; cityLights(H * 0.14, 5, true) }
     if won { for i in 0..<8 { let n = shadowPerson(i); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) }
