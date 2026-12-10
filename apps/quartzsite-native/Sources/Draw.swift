@@ -11358,6 +11358,17 @@ final class Renderer {
         c.R(0, 0, W, 13, Col(0x000000))
         c.R(0, H - 13, W, 13, Col(0x000000))
         c.vfill(0, 13, W, 70, [(0, Col(0x1c0f1c, 0.55)), (1, Col(0x1c0f1c, 0))])
+        // a skein of birds heading for the roost, and once in a while a meteor falling behind the ranges
+        for q in 0..<7 {
+            let bq = Double(q)
+            let tbx = (NOW * 9).truncatingRemainder(dividingBy: W + 160) - 80 + bq * 7, tby = H * 0.24 + abs(bq - 3) * 3.2, fl = sin(NOW * 5 + bq) * 1.3
+            c.seg(tbx - 2.4, tby - fl, tbx, tby, 0.5, Col(0x1c0f1c, 0.7)); c.seg(tbx, tby, tbx + 2.4, tby - fl, 0.5, Col(0x1c0f1c, 0.7))
+        }
+        let tmt = (NOW * 0.11).truncatingRemainder(dividingBy: 1)
+        if tmt < 0.07 {
+            let mp = tmt / 0.07
+            c.seg(W * 0.78 - mp * 70, H * 0.1 + mp * 26, W * 0.78 - mp * 70 + 20, H * 0.1 + mp * 26 - 7.4, 0.6, Col(0xffffff, 0.8 * (1 - mp)))
+        }
         // gold dust drifting in the low sun
         for i in 0..<26 {
             let md = Double(i)
