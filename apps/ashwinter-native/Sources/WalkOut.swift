@@ -2,6 +2,7 @@ import SpriteKit
 
 // The walk to a night's place: a dark street, dead cars, people warming at drums, sometimes someone in the road,
 // and the place itself at the far end. Further and more dangerous places are a longer walk. Reaching the door starts the night out.
+let WARM_LINES = ["Keep to the middle, friend.", "Truck went by an hour ago. No lights.", "You want warm, stand here a minute.", "Don't go past the canal tonight.", "Seen you before. Still alive, then.", "Dogs are out by the pound.", "Nothing left in the shops this side.", "If you find batteries, I'll trade."]
 extension GameScene {
   func startWalkOut(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { startScav(i); return }
     fx.beamX = -9999; fx.beamHold = 0
@@ -43,7 +44,7 @@ extension GameScene {
       for j in 0..<3 { flame(dx - 5 + CGFloat(j) * 5, gy + 23, 7, 14 + CGFloat(j % 2) * 6, ["ff8a28", "ffc040", "ff9a30"][j], j + d, to: road) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 260, height: 260); gl.blendMode = .add; gl.position = CGPoint(x: dx, y: gy + 30); road.addChild(gl)
       gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
-      if seeded(k + d * 5) < 0.7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][d % 4], SKINS[(d * 5 + 2) % 6], "", d + 11); n.position = CGPoint(x: dx + 26, y: gy); road.addChild(n); stride(n, 0, -1)
+      if seeded(k + d * 5) < 0.7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][d % 4], SKINS[(d * 5 + 2) % 6], "", d + 11); n.name = "warm\(d)"; n.position = CGPoint(x: dx + 26, y: gy); road.addChild(n); stride(n, 0, -1)
         limb(n, "armL")?.zRotation = 1.2; limb(n, "foreL")?.zRotation = 0.9; limb(n, "armR")?.zRotation = 1.0; limb(n, "foreR")?.zRotation = 1.1 } }   // hands out to the fire
     // a wet road throws the drum fires back in long streaks, and rain jumps where it lands; fog lies in the street in banks
     if g.s.weather == "rain" || g.s.weather == "storm" { for d in 0..<max(1, Int(walkLen / 600)) { let dx = 520 + CGFloat(d) * 600 + CGFloat(seeded(k + d * 11)) * 120; if dx > walkLen - 420 { break }
@@ -169,7 +170,14 @@ extension GameScene {
     lit.run(.sequence([.fadeAlpha(to: 0.12, duration: 0.6), .wait(forDuration: 5.5), .fadeOut(withDuration: 2.5), .removeFromParent()])); Sound.shared.flareHiss() }
 
   // Someone in the road: he turns when you come close. With a weapon in hand he lets you by; without one he takes a swing as you pass.
-  func walkOutTick(_ dt: Double) { guard walkFoe > 0, !walkFoeDone, let g = game, walkOut >= 0 else { return }
+  // The ones at the drums say something as you pass: a warning, a kindness, a bit of news
+  func walkTalk() { guard let road = world.childNode(withName: "road"), let g = game else { return }
+    for d in 0..<8 { guard let n = road.childNode(withName: "warm\(d)"), n.userData == nil, abs(n.position.x - walkX) < 110 else { continue }; n.userData = ["said": 1]
+      let t = WARM_LINES[(g.s.day * 3 + d) % WARM_LINES.count], b = SKNode(); b.position = CGPoint(x: n.position.x, y: n.position.y + 86); road.addChild(b)
+      let l = SKLabelNode(fontNamed: FONTR); l.text = t; l.fontSize = 10.5; l.fontColor = hex("2a2418"); l.verticalAlignmentMode = .center; let w = l.frame.width + 14
+      let bg = SKShapeNode(rectOf: CGSize(width: w, height: 18), cornerRadius: 6); bg.fillColor = hex("e8e0c8", 0.92); bg.strokeColor = .clear; b.addChild(bg); b.addChild(l)
+      b.alpha = 0; b.run(.sequence([.fadeIn(withDuration: 0.25), .wait(forDuration: 3.6), .fadeOut(withDuration: 0.4), .removeFromParent()])) } }
+  func walkOutTick(_ dt: Double) { walkTalk() guard walkFoe > 0, !walkFoeDone, let g = game, walkOut >= 0 else { return }
     let road = world.childNode(withName: "road"), foe = road?.childNode(withName: "foe"), d = abs(walkX - walkFoe)
     if d < 200 { stride(foe ?? SKNode(), 0, walkX < walkFoe ? -1 : 1) }
     let warn = "Someone in the road ahead · he has seen you"; if d < 170 && d >= 30 && msg != warn { msg = warn; msgT = 3; hudT = 1 }
