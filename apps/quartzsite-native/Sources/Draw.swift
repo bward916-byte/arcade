@@ -8494,6 +8494,14 @@ final class Renderer {
         c.R(0, 0, W, bar, Col(0x000000)); c.R(0, H - bar, W, bar, Col(0x000000))
         let ta = clampD(min((t - 0.25) * 3, (q - t) * 3), 0, 1)
         c.vfill(0, H * 0.62 - 26, W, 52, [(0, Col(0x000000, 0)), (0.5, Col(0x000000, 0.35 * ta)), (1, Col(0x000000, 0))])
+        // a gold hairline inside each letterbox bar, a rule that draws itself between the caption and the line under it, a little film grain
+        c.R(0, bar, W, 0.6, GOLD.alpha(0.5 * a)); c.R(0, H - bar - 0.6, W, 0.6, GOLD.alpha(0.5 * a))
+        c.R(W / 2 - 60 * ta, H * 0.62 + 4.4, 120 * ta, 0.5, GOLD.alpha(0.8 * ta))
+        c.poly(GOLD.alpha(ta), [W / 2 - 2, H * 0.62 + 4.6, W / 2, H * 0.62 + 3.2, W / 2 + 2, H * 0.62 + 4.6, W / 2, H * 0.62 + 6])
+        for k in 0..<40 {
+            let gd = Double(k) + floor(NOW * 12) * 7
+            c.R(hashN(gd) * W, bar + hashN(gd + 1) * max(1, H - bar * 2), 0.5, 0.5, Col(0xffffff, 0.06 * a))
+        }
         g.text(g.quickCap.uppercased(), W / 2 + (1 - ta) * 20, H * 0.62 - 4, 14, CREAM.alpha(ta), bold: true)
         g.text(g.quickSub, W / 2 - (1 - ta) * 20, H * 0.62 + 10, 5, GOLD.alpha(ta), bold: true)
         g.text("tap to skip", W - g.safeR - 30, 7 + (1 - a) * 0, 4, CREAM.alpha(0.4 * a))
