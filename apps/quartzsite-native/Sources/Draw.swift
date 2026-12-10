@@ -9856,6 +9856,19 @@ final class Renderer {
                 if lit { lights.append((sx, GY - 30, 14)) }
             }
             c.RR(sx + 5, GY - 46, 5, 2, 0.8, pole)
+            // a flared base bolted to the walk, a desert-sunset banner on its arms, and after dark the lamp's cone falling on the street
+            c.RR(sx - 1.6, GY - 4, 3.2, 5, 0.6, pole.shade(0.85)); c.R(sx - 2.2, GY + 0.4, 4.4, 0.8, pole.shade(0.7))
+            if !g.holidays {
+                let bsh = 1 - dark * 0.45
+                let bc = [Col(0xc8742e), Col(0x2f7f86), Col(0x8a3a5a)][Int(abs(n)) % 3].shade(bsh)
+                c.R(sx - 6.4, GY - 36, 5.6, 0.5, pole); c.R(sx - 6.4, GY - 25, 5.6, 0.5, pole)
+                c.R(sx - 6, GY - 35.6, 4.8, 10.6, bc); c.circ(sx - 3.6, GY - 32.4, 1.3, Col(0xf2c14e).shade(bsh))
+                c.poly(Col(0x6a4a2e).shade(bsh), [sx - 6, GY - 27, sx - 4.6, GY - 29.4, sx - 3.2, GY - 27.6, sx - 2, GY - 29, sx - 1.2, GY - 27, sx - 1.2, GY - 25, sx - 6, GY - 25])
+            }
+            if dark > 0.3 {
+                c.poly(Col(0xffe7a0, 0.07 * dark), [sx + 5.6, GY - 44, sx + 9.4, GY - 44, sx + 24, GY + 14, sx - 9, GY + 14])
+                c.ell(sx + 7.5, GY + 11, 17, 2.6, Col(0xffe7a0, 0.1 * dark))
+            }
             if dark > 0.3 { c.R(sx + 5.6, GY - 44.4, 3.8, 0.8, Col(0xffe7a0)); lights.append((sx + 7.5, GY - 40, 34)) }
             n += 1
         }
@@ -9864,13 +9877,17 @@ final class Renderer {
         if ix > -60 && ix < W + 60 {
             for k in 0..<6 { c.R(ix - 12 + Double(k) * 4.4, GY + 6.4, 2.4, 10, Col(0xf4f4f0, 0.75)) }
             c.R(ix + 16, GY - 40, 1.6, 41, pole)
+            c.RR(ix + 11.6, GY - 52.8, 10.4, 14.6, 2, Col(0xd9a81e))
             c.RR(ix + 12.4, GY - 52, 8.8, 13, 1.6, Col(0x2a2a2e))
+            c.RR(ix + 14.8, GY - 4, 4, 5, 0.6, pole.shade(0.85))
+            c.RR(ix + 18, GY - 20, 3.4, 3.4, 0.5, Col(0x2a2a2e)); c.circ(ix + 19.7, GY - 18.3, 1, (NOW + 3).truncatingRemainder(dividingBy: 14) < 6 ? Col(0xf4f4f0) : Col(0xff7030))
             let t = (NOW + 3).truncatingRemainder(dividingBy: 14)
             let lit = t < 6 ? 2 : (t < 7.6 ? 1 : 0)
             let on: [Col] = [Col(0xff4030), Col(0xffc030), Col(0x40e070)]
             for k in 0..<3 {
                 let ly = GY - 49 + Double(k) * 3.8
                 c.circ(ix + 16.8, ly, 1.4, k == lit ? on[k] : Col(0x3a3a3c))
+                c.arcStroke(ix + 16.8, ly, 1.7, PI, PI * 2, 0.5, Col(0x1a1a1c))
                 if k == lit { lights.append((ix + 16.8, ly, 10)) }
             }
             c.R(ix + 4, GY - 36, 26, 4, Col(0x1f6a3a)); g.text("MAIN ST", ix + 17, GY - 34, 2.6, CREAM, bold: true)
