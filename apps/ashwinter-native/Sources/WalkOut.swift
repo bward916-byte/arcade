@@ -4,6 +4,7 @@ import SpriteKit
 // and the place itself at the far end. Further and more dangerous places are a longer walk. Reaching the door starts the night out.
 extension GameScene {
   func startWalkOut(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { startScav(i); return }
+    fx.beamX = -9999; fx.beamHold = 0
     walkOut = i; walkLen = min(1900, 1000 + CGFloat(p.danger) * 170); walkX = 60; walkTX = 60; walkCap = 0; walkFoeDone = false
     var k = g.s.day * 17; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }
     walkFoe = p.danger >= 3 && seeded(k) < 0.25 + Double(p.danger) * 0.1 ? walkLen * (0.45 + 0.2 * CGFloat(seeded(k + 1))) : -1
@@ -56,6 +57,21 @@ extension GameScene {
         b.run(.sequence([.wait(forDuration: Double(i) * 0.05), .group([.moveBy(x: dx, y: 160 + CGFloat(i) * 22, duration: 1.6), .sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5)])]), .removeFromParent()]))
         b.run(.repeatForever(.sequence([.scaleY(to: 0.4, duration: 0.06), .scaleY(to: 1, duration: 0.06)]))) }
       if walkFoe > 0 && !walkFoeDone && abs(walkFoe - fl.position.x) < 420 { msg = "The birds went up · the man ahead is looking this way"; msgT = 3.5; hudT = 1 } } }
+  // A helicopter's searchlight sweeps the street on some nights. Caught in it while moving, the raiders learn where you are going home to.
+  func walkSearch(_ dt: Double) { guard let g = game, let road = world.childNode(withName: "road") else { return }
+    if fx.beamX < -9000 { if g.s.day < 4 || seeded(g.s.day * 7 + 3) > 0.45 { fx.beamX = -99999; return }; fx.beamX = walkX + W * 0.9; fx.beamDir = -1 }
+    if fx.beamX < -90000 { return }
+    var b = road.childNode(withName: "beam") as? SKShapeNode
+    if b == nil { let p = CGMutablePath(); p.move(to: CGPoint(x: -6, y: H)); p.addLine(to: CGPoint(x: 6, y: H)); p.addLine(to: CGPoint(x: 46, y: H * 0.3 - 6)); p.addLine(to: CGPoint(x: -46, y: H * 0.3 - 6)); p.closeSubpath()
+      let s = SKShapeNode(path: p); s.name = "beam"; s.fillColor = hex("dce8ff", 0.16); s.strokeColor = .clear; s.blendMode = .add; s.zPosition = 25; road.addChild(s); b = s
+      let spot = SKShapeNode(ellipseOf: CGSize(width: 96, height: 14)); spot.fillColor = hex("e8f0ff", 0.3); spot.strokeColor = .clear; spot.position = CGPoint(x: 0, y: H * 0.3 - 4); s.addChild(spot); Sound.shared.rotor() }
+    fx.beamX += fx.beamDir * 70 * CGFloat(dt); if fx.beamX < walkX - W * 0.6 { fx.beamDir = 1 } else if fx.beamX > walkX + W * 0.9 { fx.beamDir = -1 }
+    b?.position = CGPoint(x: fx.beamX, y: 0); b?.zRotation = fx.beamDir * 0.06
+    let moving = abs(walkX - walkTX) > 2, inBeam = abs(fx.beamX - walkX) < 40
+    if inBeam && moving { fx.beamHold += dt } else { fx.beamHold = max(0, fx.beamHold - dt) }
+    if inBeam && !moving && msg != "Hold still · let it pass" && s_flagNot(g, "seenByHeli") { msg = "Hold still · let it pass"; msgT = 2; hudT = 1 }
+    if fx.beamHold > 0.6 && s_flagNot(g, "seenByHeli") { g.s.flags["seenByHeli"] = g.s.day; g.s.flags["horde"] = 1; msg = "The light found you · they will know where you went home"; msgT = 4; Sound.shared.bad(); hudT = 1 } }
+  func s_flagNot(_ g: Game, _ k: String) -> Bool { return g.s.flags[k] != g.s.day }
   // Now and then a parachute flare hangs over the street and lights everything for a few seconds.
   func walkFlare(_ dt: Double) { fx.flareIn -= dt; guard fx.flareIn <= 0, let road = world.childNode(withName: "road") else { return }; fx.flareIn = 22 + Double.random(in: 0...20)
     let x = walkX + CGFloat.random(in: -120...260), f = SKNode(); f.position = CGPoint(x: x, y: H * 0.95); f.zPosition = 30; road.addChild(f)

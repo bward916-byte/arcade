@@ -73,6 +73,7 @@ final class Sound {
   func beat(_ v: Double) { add(0, 54, 40, 0.12, 0.05 + 0.12 * v); add(0, 46, 34, 0.14, 0.03 + 0.08 * v) }
   func flap() { for k in 0..<6 { add(4, 600, 400, 0.05 + Double(k) * 0.04, 0.05) } }
   func flareHiss() { add(4, 1800, 900, 1.2, 0.04) }
+  func rotor() { for k in 0..<10 { add(4, 90, 80, 0.08 + Double(k) * 0.12, 0.05) } }
   func click() { add(1, 1800, 1500, 0.03, 0.1) }
   func thud() { buzz(true); add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }
   func glass() { add(4, 2400, 1800, 0.09, 0.14); add(1, 3100, 2500, 0.06, 0.07) }
