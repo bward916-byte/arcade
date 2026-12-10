@@ -68,9 +68,16 @@ func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ se
     case "concrete":
       for _ in 0..<Int(w * h / 60) { c.setFillColor(tone(base, d.r(0.75, 1.2), 0.5)); c.fill(CGRect(x: d.r(0, w), y: d.r(0, h), width: d.r(0.6, 1.6), height: d.r(0.6, 1.6))) }
       var sx = d.r(30, 90); while sx < w { c.setFillColor(tone(base, 0.7, 0.6)); c.fill(CGRect(x: sx, y: 0, width: 0.8, height: h)); sx += d.r(90, 150) }
+    case "grain":   // wood seen on a door or a lid: grain running up it in long wavering lines, a knot or two
+      var gx: CGFloat = 0.6
+      while gx < w { c.setStrokeColor(tone(base, d.r(0.62, 0.82), 0.6)); c.setLineWidth(d.r(0.35, 0.7)); c.move(to: CGPoint(x: gx, y: 0)); var yy: CGFloat = 0; var xx = gx
+        while yy < h { yy += d.r(4, 9); xx += d.r(-0.5, 0.5); c.addLine(to: CGPoint(x: xx, y: min(h, yy))) }; c.strokePath(); gx += d.r(1.2, 2.6) }
+      if d.f() < 0.6 { let kx = d.r(2, max(3, w - 4)), ky = d.r(3, max(4, h - 4)); c.setStrokeColor(tone(base, 0.5, 0.8)); c.setLineWidth(0.5); c.strokeEllipse(in: CGRect(x: kx - 1.5, y: ky - 2.5, width: 3, height: 5)); c.setFillColor(tone(base, 0.45)); c.fillEllipse(in: CGRect(x: kx - 0.7, y: ky - 1.2, width: 1.4, height: 2.4)) }
+      c.setFillColor(UIColor(white: 1, alpha: 0.07).cgColor); c.fill(CGRect(x: 0, y: 0, width: 1, height: h))
     default: break   // plaster: the paint alone
     }
     for _ in 0..<Int(w * h / 16) { c.setFillColor(tone(base, d.r(0.68, 1.3), 0.3)); c.fill(CGRect(x: d.r(0, w), y: d.r(0, h), width: 0.7, height: 0.7)) }   // grit
+    if kind == "grain" { linGrad(c, CGPoint(x: 0, y: 0), CGPoint(x: 0, y: h * 0.3), UIColor.black.cgColor, 0.25); return }   // wood: no damp, no cracks, no corners
     // damp coming through from above: brown tide rings and a run or two down the wall
     for _ in 0..<(d.f() < 0.7 ? 1 + Int(w / 220) : 0) { let sx = d.r(10, w - 10), sw = d.r(26, 70), sh = d.r(14, h * 0.5)
       for k in 0..<3 { c.setFillColor(UIColor(red: 0.35, green: 0.26, blue: 0.14, alpha: 0.1 + 0.04 * CGFloat(k)).cgColor); let inset = CGFloat(k) * 5; c.fillEllipse(in: CGRect(x: sx - sw / 2 + inset, y: -sh / 2 + inset * 0.5, width: sw - inset * 2, height: sh - inset)) }
@@ -93,6 +100,9 @@ func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ se
   let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
 
 extension GameScene {
+  // A panel of wood (a door, a lid) laid over where it was drawn flat
+  func woodPanel(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ base: String, _ seed: Int) {
+    let s = SKSpriteNode(texture: surfaceTex("grain", base, ceil(w), ceil(h), seed, edges: 0, ao: 0)); s.anchorPoint = .zero; s.size = CGSize(width: w, height: h); s.position = CGPoint(x: x, y: y); pen.addChild(s) }
   // A wall from x across w, from y up h, laid in strips. edges as above.
   func wall(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ kind: String, _ base: String, _ seed: Int, edges: Int = 3, ao: CGFloat = 1) {
     let n = max(1, Int(ceil(w / 420))), cw = w / CGFloat(n)
