@@ -197,7 +197,7 @@ extension GameScene {
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px))
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }
         if !sc.sneak {   // a walk is heard; a creep is not. Glass is heard through the whole floor
-          sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased || sc.run ? 260 : 130) * (sc.quiet ? 0.78 : 1), "step") }
+          sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased || sc.run ? 260 : 130) * (sc.quiet ? 0.78 : 1), "step"); if sc.run, let bl = world.childNode(withName: "bld") { kickDust(bl, CGPoint(x: sc.px, y: scavY(sc.pfloor) + 5), sc.facing) } }
           sc.creakT -= d; if sc.creakT <= 0 { sc.creakT = 2 + CGFloat(rnd()) * 3   // the boards upstairs give under weight; creeping, much less often
             if sc.pfloor > 0 && rnd() < (sc.sneak ? 0.12 : 0.45) { Sound.shared.creak(); scavNoise(sc, sc.px, sc.pfloor, 170, "step"); scavRing(sc.px, sc.pfloor, 90, "c8b898") } }
           if sc.glassCd <= 0 && sc.glass.contains(where: { $0.1 == sc.pfloor && abs($0.0 - sc.px) < 26 }) { sc.glassCd = 0.55; scavNoise(sc, sc.px, sc.pfloor, 380, "glass"); Sound.shared.glass(); say("Glass underfoot · creep across it") } } }

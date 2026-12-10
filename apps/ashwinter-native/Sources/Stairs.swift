@@ -67,4 +67,7 @@ extension GameScene {
     g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""; fx.run[sel] = isDoubleTap(p)
     let m = SKShapeNode(ellipseOf: CGSize(width: 22, height: 6)); m.strokeColor = hex("e0b860", 0.9); m.lineWidth = 1.5; m.fillColor = .clear; m.position = CGPoint(x: hx + hw * CGFloat(fx0), y: fy(f) + 6); m.zPosition = 3; figs.addChild(m)
     m.run(.sequence([.group([.scale(to: 1.6, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()])) }
+  // A running foot kicks up a little grit behind it.
+  func kickDust(_ parent: SKNode, _ at: CGPoint, _ face: CGFloat) { for k in 0..<3 { let d = SKShapeNode(circleOfRadius: 2 + CGFloat(k)); d.fillColor = hex("8a8478", 0.35); d.strokeColor = .clear; d.position = CGPoint(x: at.x - face * 6, y: at.y + 2); d.zPosition = 2; parent.addChild(d)
+      d.run(.sequence([.group([.moveBy(x: -face * CGFloat(8 + k * 6), y: CGFloat(4 + k * 3), duration: 0.5), .scale(to: 2, duration: 0.5), .fadeOut(withDuration: 0.5)]), .removeFromParent()])) } }
 }

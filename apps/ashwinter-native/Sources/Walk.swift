@@ -76,9 +76,9 @@ extension GameScene {
   func layoutWalk(_ t: Double) { guard let road = world.childNode(withName: "road"), let me = road.childNode(withName: "me") else { return }
     walkForegroundMove()
     road.position = CGPoint(x: -min(max(walkX - W * 0.35, 0), walkLen - W * 0.6), y: 0); me.position = CGPoint(x: walkX, y: H * 0.3)
-    let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * (fx.walkRun ? 15 : 10))) * (fx.walkRun ? 0.65 : 0.5) : 0; stride(me, sw, moving ? (walkTX > walkX ? 1 : -1) : 0) }
+    let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * (fx.walkRun ? 15 : 10))) * (fx.walkRun ? 0.65 : 0.5) : 0; stride(me, sw, 0); turn(me, moving ? (walkTX > walkX ? 1 : -1) : 0); (me.childNode(withName: "rig") ?? me).zRotation = moving ? (fx.walkRun ? -0.13 : -0.04) * (walkTX > walkX ? 1 : -1) : 0 }
   func updateWalk(_ dt: Double) { if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
-    if abs(walkX - walkTX) > 2 { walkX += (walkTX > walkX ? 1 : -1) * min(CGFloat((fx.walkRun ? 215 : 120) * dt), abs(walkTX - walkX)); stepT -= dt; if stepT <= 0 { stepT = fx.walkRun ? 0.26 : 0.42; Sound.shared.step() } } else { fx.walkRun = false }
+    if abs(walkX - walkTX) > 2 { walkX += (walkTX > walkX ? 1 : -1) * min(CGFloat((fx.walkRun ? 215 : 120) * dt), abs(walkTX - walkX)); stepT -= dt; if stepT <= 0 { stepT = fx.walkRun ? 0.26 : 0.42; Sound.shared.step(); if fx.walkRun, let road = world.childNode(withName: "road") { kickDust(road, CGPoint(x: walkX, y: H * 0.3), walkTX > walkX ? 1 : -1) } } } else { fx.walkRun = false }
     let caps = walkOut >= 0 ? walkOutCaps() : WALK_CAPS
     if walkCap < caps.count && walkX >= caps[walkCap].0 { msg = caps[walkCap].1; msgT = 6; walkCap += 1; hudT = 1 }
     if walkOut >= 0 { walkOutTick(dt); walkBirds(); walkFlare(dt); walkSearch(dt); walkStars(dt); walkTracks(dt); outBreath(dt, world.childNode(withName: "road"), CGPoint(x: walkX, y: H * 0.3), walkTX >= walkX ? 1 : -1, false) }
