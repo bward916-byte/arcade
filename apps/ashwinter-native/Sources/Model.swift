@@ -81,6 +81,13 @@ let RECIPES: [Recipe] = [
   Recipe(id: "backpack", name: "Backpack", cost: ["scrap": 2], build: false, hours: 1)
 ]
 let SIGNAL_MAX = 5
+let DAY_LINES: [String: [String]] = [
+  "ash": ["The ash lies a finger deep on the sill. Someone has written a name in it.", "The sun comes up the colour of a bruise.", "Snow, then ash on the snow, then snow again. The street looks like a page.", "A dog barked all night somewhere north. This morning it has stopped.", "There is no colour left in anything outside. Even the red door across the road is grey.", "The chimney across the row is smoking. Someone else made it through the night."],
+  "storm": ["The aurora is still there in daylight if you know where to look.", "A car alarm went off at dawn. It must have had a battery nobody knew about.", "Every clock in the house says a different time. None of them move.", "The frost has grown ferns on the inside of the glass.", "Someone has painted HOW LONG on the wall opposite. Nobody has answered.", "A plane went over, very high. The first in weeks. Nobody waved."],
+  "heat": ["The tar in the road is soft by seven.", "The pigeons have stopped moving in the heat of the day. So has everything.", "Dust devils walk down the street and fall apart at the corner.", "The river is a smell now, not a sound.", "Last night was the first time it dropped below thirty. Everyone slept.", "Cracks in the pavement wide enough to lose a hand in."],
+  "outbreak": ["A loudspeaker van went down the main road reading the curfew. Nobody went out to listen.", "Three houses on the row have a red cross painted on the door now.", "The church bell rang at six. Then not again.", "Someone hung washing out across the street. Bright colours. A kind of message.", "The army line moved back a street in the night. You can see the wire from the window.", "Birdsong. A lot of it. Fewer people, more birds."],
+  "impact": ["The sky to the east is still orange where it hit.", "Another tremor at dawn. A crack has opened across the kitchen ceiling.", "Ash and then rain, and the rain comes down grey.", "The day is dimmer than yesterday. Everyone says so and nobody says why.", "A tide of paper blew down the street in the night: someone's whole office.", "The noon sun is a white coin you can look straight at."]
+]
 let PEOPLE: [(String, String, String, String)] = [("Dale", "handy", "lightsleeper", "5b6a52"), ("Noor", "runner", "bigeater", "6a4b5c"), ("Teo", "medic", "frail", "4d5d78"), ("Ines", "quiet", "cook", "7a5a3a"), ("Marek", "strong", "loud", "5a5448"), ("Asha", "quiet", "lightsleeper", "476a66")]
 
 struct Survivor: Codable {
@@ -275,6 +282,7 @@ final class Game {
     if alive.isEmpty { s.ended = "lose"; return }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
+    let dl = DAY_LINES[s.camp] ?? DAY_LINES["ash"] ?? []; if !dl.isEmpty && s.day % 2 == 0 { line(dl[(s.day / 2) % dl.count], 0) }   // how the world looks this morning, every other day
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].job == "scav" && s.survivors[i].dest != "" { s.survivors[i].floor = 1; s.survivors[i].tfloor = 1; s.survivors[i].x = 0.025; s.survivors[i].tx = 0.24 }   // whoever was out comes in at the front door in the morning
     for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = ""; s.survivors[i].st = nil; s.survivors[i].sdir = nil; s.survivors[i].tfloor = s.survivors[i].floor }
     save()
