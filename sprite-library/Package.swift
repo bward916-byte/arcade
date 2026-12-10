@@ -17,7 +17,9 @@ let package = Package(
         .target(name: name, dependencies: ["SpriteCatalog"], resources: withArt.contains(name) ? [.process("Res")] : nil,
                 swiftSettings: [.unsafeFlags(["-suppress-warnings"])])
     } + [
-        .target(name: "HandDrawnSprites", dependencies: [.target(name: "SpriteCatalog")] + games.map { .target(name: $0) }),
+        .target(name: "AshwinterArt", dependencies: ["SpriteCatalog"], resources: [.copy("Res")]),
+        .target(name: "MarbleDescentArt", dependencies: ["SpriteCatalog"], resources: [.copy("Res")]),
+        .target(name: "HandDrawnSprites", dependencies: [.target(name: "SpriteCatalog"), "AshwinterArt", "MarbleDescentArt"] + games.map { .target(name: $0) }),
         .testTarget(name: "GalleryTests", dependencies: ["HandDrawnSprites"]),
     ]
 )

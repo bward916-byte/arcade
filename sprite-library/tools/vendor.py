@@ -47,3 +47,47 @@ for mod, (branch, src) in GAMES.items():
         else:
             (res / n).write_bytes(data)
     print(mod, sha, len(names))
+
+# ---- games whose sprites are pictures already: copy the pictures and list them
+import struct
+
+PICTURES = {
+    "AshwinterArt": ("ashwinter-native", "apps/ashwinter-native/Art", "Ashwinter", lambda n: n.endswith(".png")),
+    "MarbleDescentArt": ("marbledescent-native", "apps/marbledescent-native/Sources", "Marble Descent", lambda n: n.startswith("c_") and n.endswith(".png")),
+}
+GROUPS = {"car": "Vehicles", "dress": "Room dressing", "prop": "Furniture", "street": "Street", "st": "Home fixtures",
+          "hide": "Hiding places", "drum": "Street", "c": "Foliage"}
+
+def nice(stem):
+    words = stem.split("_")[1:] or stem.split("_")
+    return " ".join(words).replace("  ", " ").strip().capitalize()
+
+for mod, (branch, src, title, keep) in PICTURES.items():
+    ref = f"origin/{branch}"
+    sha = git("rev-parse", "--short", ref).decode().strip()
+    res = ROOT / mod / "Res"
+    res.mkdir(parents=True, exist_ok=True)
+    for old in res.glob("*"):
+        old.unlink()
+    rows = []
+    for n in git("ls-tree", "--name-only", f"{ref}:{src}").decode().split():
+        if not keep(n):
+            continue
+        data = git("show", f"{ref}:{src}/{n}")
+        (res / n).write_bytes(data)
+        w, h = struct.unpack(">II", data[16:24])
+        stem = n[:-4]
+        k = 1
+        if "@" in stem:
+            stem, f = stem.split("@")
+            k = int(f[0])
+        if mod == "MarbleDescentArt":
+            k = 4     # ground textures: show them at a quarter size
+        group = GROUPS.get(stem.split("_")[0], "Props")
+        rows.append(f'        ("{nice(stem)}", "{group}", "{n[:-4]}", {max(1, w // k)}, {max(1, h // k)}, {k}),')
+    body = "\n".join(sorted(rows, key=lambda r: (r.split('"')[3], r.split('"')[1])))
+    (ROOT / mod / "Pictures.swift").write_text(
+        f"// Made by tools/vendor.py from {branch} @ {sha}: {src}\n"
+        f"/// name, group, file (without .png), width and height in points, pixels per point\n"
+        f"let PICTURES: [(String, String, String, Int, Int, Int)] = [\n{body}\n]\n")
+    print(mod, sha, len(rows))

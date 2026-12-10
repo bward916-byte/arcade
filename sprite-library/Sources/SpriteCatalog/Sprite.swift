@@ -49,6 +49,25 @@ public struct Sprite {
     }
 }
 
+import ImageIO
+
+extension Sprite {
+    /// A sprite that is a picture file already: drawn scaled to `width` x `height` points.
+    public static func picture(game: String, name: String, group: String, width: Int, height: Int, scale: Int, url: URL?) -> Sprite {
+        return Sprite(game: game, name: name, group: group, width: width, height: height, scale: scale) { _, s in
+            guard let url = url, let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let im = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+            if im.width == width * s && im.height == height * s { return im }
+            let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            guard let cg = CGContext(data: nil, width: width * s, height: height * s, bitsPerComponent: 8, bytesPerRow: 0,
+                                     space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info) else { return nil }
+            cg.interpolationQuality = .high
+            cg.draw(im, in: CGRect(x: 0, y: 0, width: width * s, height: height * s))
+            return cg.makeImage()
+        }
+    }
+}
+
 /// A group of sprites from one game.
 public protocol SpriteSet {
     static var game: String { get }

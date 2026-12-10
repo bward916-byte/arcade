@@ -5,6 +5,8 @@
 @_exported import FloorZeroArt
 @_exported import FarHorizonArt
 @_exported import BroadsideArt
+@_exported import AshwinterArt
+@_exported import MarbleDescentArt
 
 /// Every hand-drawn sprite from the native games, in one place.
 public enum SpriteLibrary {
@@ -16,6 +18,8 @@ public enum SpriteLibrary {
             (FloorZeroSprites.game, FloorZeroSprites.sprites),
             (FarHorizonSprites.game, FarHorizonSprites.sprites),
             (BroadsideSprites.game, BroadsideSprites.sprites),
+            (AshwinterSprites.game, AshwinterSprites.sprites),
+            (MarbleDescentSprites.game, MarbleDescentSprites.sprites),
         ]
     }
     public static var all: [Sprite] { return sets.flatMap { $0.1 } }
