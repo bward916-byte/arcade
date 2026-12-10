@@ -13,24 +13,30 @@ struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
-// Gatherings are not released. With the owner switch on, this row opens the app's own gatherings screens.
+// The way into gatherings, at the top of the guide. Quartzsite only: the other towns' sites do not have them yet.
 struct GatheringsRow: View {
-    @AppStorage(OwnerMode.key) private var owner = false
     @State private var open = false
 
     var body: some View {
-        if owner && Region.current.id == "quartzsite" {
+        if Region.current.id == "quartzsite" {
             Section {
                 Button {
                     open = true
                 } label: {
-                    Label("Gatherings (not released)", systemImage: "flame")
-                        .font(.subheadline.weight(.semibold))
+                    HStack(spacing: 12) {
+                        Image(systemName: "flame.fill").font(.title2).foregroundColor(.white)
+                            .frame(width: 46, height: 46).background(Theme.accent).clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Gatherings").font(.headline).foregroundColor(.primary)
+                            Text("Bonfires, potlucks and meetups near you. Post your own.").font(.footnote).foregroundColor(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 2)
                 }
-            } footer: {
-                Text("Only you see this row. Sign in as the owner on the next screen to post and to see the list.")
             }
-            .sheet(isPresented: $open) {
+            .fullScreenCover(isPresented: $open) {
                 GatheringsView()
             }
         }

@@ -5,7 +5,7 @@ import CoreLocation
 // Gatherings: bonfires, potlucks and meetups campers post for each other.
 // One question decides the kind. Open to everyone shows where it is, like a notice. Ask first hides the spot until
 // the host says yes. Invite only hides it from everyone but the people the host sends a link to.
-// Not released: these screens show only with the owner switch on, and posting needs the owner signed in.
+// Campers post without an account: an emailed link confirms each gathering before anyone else can see it.
 
 // What the app asks the website for. The owner's sign-in is a cookie the phone keeps.
 enum GatherAPI {
@@ -22,7 +22,7 @@ enum GatherAPI {
         let json = try? JSONSerialization.jsonObject(with: data)
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
             let said = (json as? [String: Any])?["error"] as? String
-            let plain = http.statusCode == 403 ? "Gatherings are not released yet. Sign in as the owner below first."
+            let plain = http.statusCode == 403 ? "That is not open to you. A gathering by invitation needs the host's invite link."
                 : http.statusCode == 404 ? "This gathering is no longer here."
                 : "That did not go through. Check your signal and try again."
             throw SiteError(message: said ?? plain)
@@ -181,10 +181,17 @@ struct GatheringsView: View {
     @State private var handle = ""
     @State private var password = ""
     @State private var ownerNote = ""
+    @AppStorage(OwnerMode.key) private var ownerMode = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Text("Bonfires, potlucks and meetups posted by campers. A host can keep the camp spot hidden and choose who gets it.")
+                        .font(.subheadline)
+                } footer: {
+                    Text("Campers arrange these themselves. Campfire does not run or check them. Go in daylight the first time and tell someone where you are going.")
+                }
                 Section {
                     Picker("How far", selection: $far) {
                         ForEach([5, 10, 25, 50], id: \.self) { Text("Within \($0) miles").tag($0) }
@@ -208,6 +215,7 @@ struct GatheringsView: View {
                     Section("Everything posted (owner only)") { ForEach(mine) { row in line(row) } }
                 }
 
+                if ownerMode {
                 Section {
                     if ownerIn {
                         Label("Signed in as the owner", systemImage: "checkmark.seal")
@@ -221,7 +229,8 @@ struct GatheringsView: View {
                 } header: {
                     Text("Owner")
                 } footer: {
-                    Text("Gatherings are not released. Until they are, the list and posting work only for the owner. Invite links you send still open for guests on the website.")
+                    Text("Signed in, you see every gathering posted and can remove any of them.")
+                }
                 }
             }
             .navigationTitle("Gatherings")
@@ -318,6 +327,18 @@ struct GatheringDetail: View {
     @State private var spot = ""
     @State private var directions = ""
     @State private var removing = false
+    @State private var reported = false
+
+    private var publicLink: String { Site.base.absoluteString + "/g/" + id }
+    private var readyPost: String {
+        s("title") + "\n" + s("when") + " · " + s("area") + "\n"
+            + (s("mode") == "open" ? "Everyone is welcome. Details here:" : "Ask to come here, and I will send you the exact spot:") + "\n" + publicLink
+    }
+
+    private func report() async {
+        _ = try? await GatherAPI.call("gather/\(id)/report")
+        reported = true
+    }
 
     private func s(_ key: String) -> String { g[key] as? String ?? "" }
     private func b(_ key: String) -> Bool { g[key] as? Bool ?? false }
@@ -340,10 +361,24 @@ struct GatheringDetail: View {
             } else if !loaded {
                 Text("Loading…").foregroundColor(.secondary)
             } else {
+                if b("host") && b("pending") {
+                    Section {
+                        Label("Not up yet", systemImage: "envelope.badge").font(.headline)
+                        Text("We emailed you a link. Open it to put your gathering up. Until then only you can see it. Pull down here afterwards.")
+                            .font(.footnote).foregroundColor(.secondary)
+                    }
+                }
                 top
                 place
                 if !s("text").isEmpty { Section("Details") { Text(s("text")) } }
                 if b("host") { hostTools } else if !b("past") { guest }
+                if !b("host") {
+                    Section {
+                        Button(reported ? "Reported. Thank you." : "Report this gathering", role: .destructive) { Task { await report() } }.disabled(reported)
+                    } footer: {
+                        Text("Report anything unsafe, abusive or not a real gathering. Reported gatherings are reviewed and removed within 24 hours.")
+                    }
+                }
                 if !note.isEmpty { Section { Text(note).font(.footnote).foregroundColor(.secondary) } }
             }
         }
@@ -410,6 +445,8 @@ struct GatheringDetail: View {
             Section("You are in") {
                 if !reply.isEmpty { Text(s("name") + " says: " + reply) }
                 Text("The host knows you are coming.").font(.footnote).foregroundColor(.secondary)
+                Text("Going to a camp you do not know? Go in daylight the first time, tell someone where you are going, and leave if it does not feel right. Campfire does not check hosts or guests.")
+                    .font(.footnote).foregroundColor(.secondary)
                 Button("I can no longer come", role: .destructive) { Task { await leave() } }
             }
         } else if state == "wait" {
@@ -446,16 +483,32 @@ struct GatheringDetail: View {
 
     // What the host sees: invites, directions, and the people asking.
     @ViewBuilder private var hostTools: some View {
+        if s("mode") != "invite" && !b("pending") {
+            Section {
+                if let facebook = URL(string: "https://www.facebook.com/sharer/sharer.php?u=" + (publicLink.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) {
+                    Link(destination: facebook) { Label("Share on Facebook", systemImage: "person.2.fill") }
+                }
+                Button { UIPasteboard.general.string = readyPost; note = "Post copied. Paste it into a Facebook group, Nextdoor or a text." } label: { Label("Copy a ready-made post", systemImage: "doc.on.doc") }
+                if let link = URL(string: publicLink) {
+                    ShareLink(item: link, message: Text(s("title") + ", " + s("when"))) { Label("Share another way", systemImage: "square.and.arrow.up") }
+                }
+            } header: {
+                Text("Tell people about it")
+            } footer: {
+                Text(s("mode") == "open" ? "This link shows the place and time, the same as this page does."
+                     : "This link shows only the general area. People ask you first, and you choose who gets the exact spot.")
+            }
+        }
         if s("mode") != "open" {
             Section {
-                if let link = URL(string: Site.base.absoluteString + "/g/" + id + "?i=" + s("invite")) {
+                if let link = URL(string: publicLink + "?i=" + s("invite")) {
                     ShareLink("Send an invite", item: link, message: Text(s("title") + ", " + s("when")))
                 }
                 Button("Make a new invite link") { Task { await act("newinvite") } }
             } header: {
-                Text("Invites")
+                Text("Invite people you know")
             } footer: {
-                Text("An invite link lets three people in without asking. It has \(n("inviteLeft")) of 3 places left. Send it only to people you know.")
+                Text("An invite link lets three people in without asking. It has \(n("inviteLeft")) of 3 places left. Never post this one in a group: anyone who gets it can use a place and see where you camp.")
             }
 
             Section {
@@ -612,7 +665,7 @@ struct GatherPostForm: View {
     @State private var posted: String?
     @State private var locator = WhereAmI()
 
-    private let kinds = [("open", "Open to everyone", "The spot shows to all, like a notice."),
+    private let kinds = [("open", "Open to everyone", "The place shows to all. Best at a public landmark, not your own camp."),
                          ("ask", "Ask first", "Spot hidden. You approve who gets it."),
                          ("invite", "Invite only", "Spot hidden. Only your link gets in.")]
 
@@ -647,7 +700,7 @@ struct GatherPostForm: View {
                 Section {
                     TextField("Where: La Posa South, by the entrance kiosk", text: $area)
                 } footer: {
-                    Text("Everyone sees this, so describe it the way you would on a notice board.")
+                    Text("Anyone on the internet can see this. Name a public landmark, such as an entrance kiosk or a wash crossing. For a gathering at your own camp, pick Ask first so the spot stays hidden.")
                 }
             } else {
                 Section {
@@ -684,6 +737,14 @@ struct GatherPostForm: View {
             } footer: {
                 Text((owner ? "With an email, you get a note each time someone asks to come. " : "We send a link to confirm before the gathering goes up, and a note each time someone asks to come. ")
                      + "On BLM land, large organized group events need a permit and campfire rules change with conditions. Check posted signs or call the BLM Yuma Field Office, 928-317-3200.")
+            }
+
+            Section {
+                Text("Staying safe: you are inviting people you may not know. Approve only people you are comfortable with, have a friend there, and decline anyone you are unsure about.")
+                    .font(.footnote).foregroundColor(.secondary)
+                if let terms = URL(string: Site.base.absoluteString + "/terms") {
+                    Link("By posting you agree to the terms of use", destination: terms).font(.footnote)
+                }
             }
 
             Section {
@@ -726,9 +787,8 @@ struct GatherPostForm: View {
         do {
             let back = try await GatherAPI.call("gather", body) as? [String: Any] ?? [:]
             UserDefaults.standard.set(name.trimmingCharacters(in: .whitespaces), forKey: "gather.name")
-            if back["pending"] as? Bool ?? false {
-                note = "Almost there. We sent a link to " + email.trimmingCharacters(in: .whitespaces) + ". Open it to put your gathering up."
-            } else if let id = back["id"] as? String {
+            if let id = back["id"] as? String {
+                // The key makes this phone the host. A camper's gathering still waits for the emailed link to be opened.
                 GatherKeys.set("h", id, back["key"] as? String ?? "")
                 posted = id
             }
