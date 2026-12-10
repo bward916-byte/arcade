@@ -48,7 +48,8 @@ extension GameScene {
     switch e.id.hasPrefix("barter:") ? "trader" : (e.id.hasPrefix("move:") ? "move" : (e.id.hasPrefix("memo:") ? "stranger" : (["medbeg", "warm"].contains(e.id) ? "neighbor" : e.id))) {
     case "horde": for k in 0..<4 { let n = caller(62 + CGFloat(k) * 16, 0.8, k + 20, "2a2420"); n.alpha = 0.75; n.position.y = 44 }   // far down the street, several of them
     case "move": _ = caller(70, 1.9, 2, "5a5448"); _ = caller(104, 1.7, 6, "476a66")   // the household, packed to go
-    case "stranger": let n = caller(85, 1.9, 9, "4a4a44"); limb(n, "armL")?.zRotation = 2.3; limb(n, "armR")?.zRotation = 2.0; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.6   // hands up, where you can see them
+    case "stranger": let j = g.s.survivors.count, isNew = e.id == "stranger" && j < PEOPLE.count   // the one at the door looks as they will in the house
+      let n: SKNode; if isNew { n = person(PEOPLE[j].3, SKINS[j % 6], "", j); n.setScale(1.9); n.position = CGPoint(x: 85, y: 28); scene.addChild(n) } else { n = caller(85, 1.9, 9, "4a4a44") }; limb(n, "armL")?.zRotation = 2.3; limb(n, "armR")?.zRotation = 2.0; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.6   // hands up, where you can see them
     case "trader": _ = caller(78, 1.9, 4, "54483e"); q(100, 28, 24, 20, "6a5438"); q(100, 40, 24, 1.5, "3a2c1c"); q(110, 28, 3, 20, "94805a", 0.7)
     case "neighbor": _ = caller(85, 1.9, 6, "3e4650")
     case "kids": _ = caller(72, 1.25, 7, "6a4b5c"); _ = caller(100, 1.1, 12, "476a66")
