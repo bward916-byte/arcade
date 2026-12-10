@@ -13,12 +13,10 @@ struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
-// Gatherings are not released. For now the owner opens the website's version here to try it on a phone.
+// Gatherings are not released. With the owner switch on, this row opens the app's own gatherings screens.
 struct GatheringsRow: View {
     @AppStorage(OwnerMode.key) private var owner = false
     @State private var open = false
-
-    private var link: URL { URL(string: Site.base.absoluteString + "/#me") ?? Site.base }
 
     var body: some View {
         if owner && Region.current.id == "quartzsite" {
@@ -30,10 +28,10 @@ struct GatheringsRow: View {
                         .font(.subheadline.weight(.semibold))
                 }
             } footer: {
-                Text("Opens the website inside the app. Sign in as the owner, then tap Open gatherings on the Admin page.")
+                Text("Only you see this row. Sign in as the owner on the next screen to post and to see the list.")
             }
             .sheet(isPresented: $open) {
-                SafariView(url: link).ignoresSafeArea()
+                GatheringsView()
             }
         }
     }

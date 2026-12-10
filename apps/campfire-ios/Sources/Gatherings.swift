@@ -1,0 +1,740 @@
+import SwiftUI
+import MapKit
+import CoreLocation
+
+// Gatherings: bonfires, potlucks and meetups campers post for each other.
+// One question decides the kind. Open to everyone shows where it is, like a notice. Ask first hides the spot until
+// the host says yes. Invite only hides it from everyone but the people the host sends a link to.
+// Not released: these screens show only with the owner switch on, and posting needs the owner signed in.
+
+// What the app asks the website for. The owner's sign-in is a cookie the phone keeps.
+enum GatherAPI {
+    static func call(_ path: String, _ body: [String: Any] = [:], method: String = "POST") async throws -> Any {
+        var url = Site.base.appendingPathComponent("api")
+        for part in path.split(separator: "/") { url = url.appendingPathComponent(String(part)) }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        if method == "POST" {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let json = try? JSONSerialization.jsonObject(with: data)
+        if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
+            let said = (json as? [String: Any])?["error"] as? String
+            let plain = http.statusCode == 403 ? "Gatherings are not released yet. Sign in as the owner below first."
+                : http.statusCode == 404 ? "This gathering is no longer here."
+                : "That did not go through. Check your signal and try again."
+            throw SiteError(message: said ?? plain)
+        }
+        return json ?? [String: Any]()
+    }
+
+    static func view(_ id: String) async throws -> [String: Any] {
+        try await call("gather/\(id)/view", GatherKeys.all(id)) as? [String: Any] ?? [:]
+    }
+
+    static func host(_ id: String, _ action: String, _ more: [String: Any] = [:]) async throws -> [String: Any] {
+        var body = more
+        body["key"] = GatherKeys.get("h", id)
+        body["action"] = action
+        return try await call("gather/\(id)/host", body) as? [String: Any] ?? [:]
+    }
+}
+
+// The keys this phone holds: h for a gathering it posted, r for a request it made, i for an invite it opened.
+enum GatherKeys {
+    private static func name(_ kind: String) -> String { "gather." + kind }
+
+    static func get(_ kind: String, _ id: String) -> String {
+        (UserDefaults.standard.dictionary(forKey: name(kind)) as? [String: String])?[id] ?? ""
+    }
+
+    static func set(_ kind: String, _ id: String, _ value: String) {
+        var held = UserDefaults.standard.dictionary(forKey: name(kind)) as? [String: String] ?? [:]
+        if value.isEmpty { held.removeValue(forKey: id) } else { held[id] = value }
+        UserDefaults.standard.set(held, forKey: name(kind))
+    }
+
+    static func all(_ id: String) -> [String: Any] {
+        ["k": get("h", id), "r": get("r", id), "i": get("i", id)]
+    }
+}
+
+// Where the phone is, asked for once. Nothing is kept.
+final class WhereAmI: NSObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+    private var done: ((CLLocationCoordinate2D?) -> Void)?
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    }
+
+    @MainActor func get() async -> CLLocationCoordinate2D? {
+        await withCheckedContinuation { (waiting: CheckedContinuation<CLLocationCoordinate2D?, Never>) in
+            done = { waiting.resume(returning: $0) }
+            let status = manager.authorizationStatus
+            if status == .denied || status == .restricted { finish(nil) }
+            else if status == .notDetermined { manager.requestWhenInUseAuthorization() }
+            else { manager.requestLocation() }
+        }
+    }
+
+    private func finish(_ at: CLLocationCoordinate2D?) {
+        let tell = done
+        done = nil
+        tell?(at)
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard done != nil else { return }
+        let status = manager.authorizationStatus
+        if status == .authorizedWhenInUse || status == .authorizedAlways { manager.requestLocation() }
+        else if status == .denied || status == .restricted { finish(nil) }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        finish(locations.last?.coordinate)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        finish(nil)
+    }
+}
+
+// A pin for the exact spot, or a dashed circle with the spot somewhere inside it.
+struct GatherMap: UIViewRepresentable {
+    let center: CLLocationCoordinate2D
+    let radius: Double      // metres; 0 means the exact spot
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.delegate = context.coordinator
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        map.removeOverlays(map.overlays)
+        map.removeAnnotations(map.annotations)
+        let span = max(radius * 3.2, 2500)
+        map.setRegion(MKCoordinateRegion(center: center, latitudinalMeters: span, longitudinalMeters: span), animated: false)
+        if radius > 0 {
+            map.addOverlay(MKCircle(center: center, radius: radius))
+        } else {
+            let pin = MKPointAnnotation()
+            pin.coordinate = center
+            map.addAnnotation(pin)
+        }
+    }
+
+    func makeCoordinator() -> Lines { Lines() }
+
+    final class Lines: NSObject, MKMapViewDelegate {
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            guard let circle = overlay as? MKCircle else { return MKOverlayRenderer(overlay: overlay) }
+            let drawn = MKCircleRenderer(circle: circle)
+            drawn.fillColor = UIColor.systemTeal.withAlphaComponent(0.2)
+            drawn.strokeColor = UIColor.systemTeal
+            drawn.lineWidth = 2
+            drawn.lineDashPattern = [6, 4]
+            return drawn
+        }
+    }
+}
+
+struct GatherRow: Identifiable {
+    let id: String
+    let title: String
+    let when: String
+    let area: String
+    let open: Bool
+    let miles: Double?
+    let going: Int
+
+    init?(_ raw: Any) {
+        guard let o = raw as? [String: Any], let id = o["id"] as? String else { return nil }
+        self.id = id
+        title = o["title"] as? String ?? ""
+        when = o["when"] as? String ?? ""
+        area = o["area"] as? String ?? ""
+        open = (o["mode"] as? String ?? "") == "open"
+        miles = o["mi"] as? Double
+        going = o["going"] as? Int ?? 0
+    }
+}
+
+// The list: open gatherings for all, and the ask-first ones near the phone once it shares where it is.
+struct GatheringsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var rows: [GatherRow] = []
+    @State private var mine: [GatherRow] = []
+    @State private var note = "Loading…"
+    @State private var far = 25
+    @State private var placed = false
+    @State private var busy = false
+    @State private var locator = WhereAmI()
+    @State private var ownerIn = false
+    @State private var handle = ""
+    @State private var password = ""
+    @State private var ownerNote = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("How far", selection: $far) {
+                        ForEach([5, 10, 25, 50], id: \.self) { Text("Within \($0) miles").tag($0) }
+                    }
+                    Button(busy ? "Finding where you are…" : "Near me") { Task { await near() } }
+                        .disabled(busy)
+                    if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
+                } footer: {
+                    Text("Open gatherings show to everyone. Near me adds the ask-first ones close to you. Your place is used for the list and not kept.")
+                }
+
+                if !shown.isEmpty {
+                    Section("Gatherings") { ForEach(shown) { row in line(row) } }
+                }
+
+                Section {
+                    NavigationLink("Post a gathering") { GatherPostForm(owner: ownerIn) }
+                }
+
+                if !mine.isEmpty {
+                    Section("Everything posted (owner only)") { ForEach(mine) { row in line(row) } }
+                }
+
+                Section {
+                    if ownerIn {
+                        Label("Signed in as the owner", systemImage: "checkmark.seal")
+                    } else {
+                        TextField("Owner name", text: $handle).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        SecureField("Password", text: $password)
+                        Button("Sign in as the owner") { Task { await signIn() } }
+                            .disabled(handle.isEmpty || password.isEmpty)
+                    }
+                    if !ownerNote.isEmpty { Text(ownerNote).font(.footnote).foregroundColor(.secondary) }
+                } header: {
+                    Text("Owner")
+                } footer: {
+                    Text("Gatherings are not released. Until they are, the list and posting work only for the owner. Invite links you send still open for guests on the website.")
+                }
+            }
+            .navigationTitle("Gatherings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .task { await load(nil) }
+            .refreshable { await load(nil) }
+        }
+    }
+
+    private var shown: [GatherRow] {
+        rows.filter { $0.open || $0.miles == nil || ($0.miles ?? 0) <= Double(far) }
+    }
+
+    private func line(_ row: GatherRow) -> some View {
+        NavigationLink {
+            GatheringDetail(id: row.id)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.open ? "Open to everyone" : "Ask first")
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(row.open ? Theme.primary : .orange)
+                Text(row.title).font(.subheadline.weight(.semibold))
+                Text(detail(row)).font(.footnote).foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private func detail(_ row: GatherRow) -> String {
+        var parts = [row.when, row.area]
+        if let miles = row.miles { parts.append(miles < 1 ? "about a mile away" : "about \(Int(miles.rounded())) miles away") }
+        if row.going > 0 { parts.append("\(row.going) coming") }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func near() async {
+        busy = true
+        note = ""
+        let at = await locator.get()
+        busy = false
+        guard let at = at else {
+            note = "Your phone did not share its location. Allow location for Campfire in Settings, then tap again."
+            return
+        }
+        await load(at)
+    }
+
+    private func load(_ at: CLLocationCoordinate2D?) async {
+        do {
+            let body: [String: Any] = at == nil ? [:] : ["lat": String(at!.latitude), "lon": String(at!.longitude)]
+            let raw = try await GatherAPI.call("gather/near", body) as? [Any] ?? []
+            rows = raw.compactMap { GatherRow($0) }
+            placed = at != nil
+            note = shown.isEmpty ? (placed ? "No gatherings near you right now." : "None open to everyone right now. Tap Near me for the ones close to you.") : ""
+        } catch {
+            note = error.localizedDescription
+        }
+        if let all = try? await GatherAPI.call("gather", method: "GET") as? [Any] {
+            ownerIn = true
+            mine = all.compactMap { GatherRow($0) }
+        } else {
+            ownerIn = false
+            mine = []
+        }
+    }
+
+    private func signIn() async {
+        ownerNote = ""
+        do {
+            _ = try await GatherAPI.call("login", ["handle": handle, "password": password])
+            password = ""
+            await load(nil)
+            if !ownerIn { ownerNote = "That account is not the owner's." }
+        } catch {
+            ownerNote = error.localizedDescription
+        }
+    }
+}
+
+// One gathering, as a guest or as its host.
+struct GatheringDetail: View {
+    let id: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var g: [String: Any] = [:]
+    @State private var note = ""
+    @State private var loaded = false
+    @State private var gone = false
+    @State private var name = UserDefaults.standard.string(forKey: "gather.name") ?? ""
+    @State private var ask = ""
+    @State private var mail = ""
+    @State private var busy = false
+    @State private var locator = WhereAmI()
+    @State private var replies: [String: String] = [:]
+    @State private var spot = ""
+    @State private var directions = ""
+    @State private var removing = false
+
+    private func s(_ key: String) -> String { g[key] as? String ?? "" }
+    private func b(_ key: String) -> Bool { g[key] as? Bool ?? false }
+    private func n(_ key: String) -> Int { g[key] as? Int ?? 0 }
+
+    private var exact: CLLocationCoordinate2D? {
+        guard let lat = Double(s("lat")), let lon = Double(s("lon")) else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    private var circle: CLLocationCoordinate2D? {
+        guard let lat = Double(s("clat")), let lon = Double(s("clon")) else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    var body: some View {
+        List {
+            if gone {
+                Text("This gathering is no longer here. The host may have removed it.")
+            } else if !loaded {
+                Text("Loading…").foregroundColor(.secondary)
+            } else {
+                top
+                place
+                if !s("text").isEmpty { Section("Details") { Text(s("text")) } }
+                if b("host") { hostTools } else if !b("past") { guest }
+                if !note.isEmpty { Section { Text(note).font(.footnote).foregroundColor(.secondary) } }
+            }
+        }
+        .navigationTitle(loaded ? s("title") : "Gathering")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await reload() }
+        .refreshable { await reload() }
+        .confirmationDialog("Remove this gathering? Guests lose the page and the spot.", isPresented: $removing, titleVisibility: .visible) {
+            Button("Remove it", role: .destructive) { Task { await remove() } }
+        }
+    }
+
+    private var top: some View {
+        Section {
+            Text(s("title")).font(.headline)
+            Text(s("when") + " · Hosted by " + s("name") + (n("going") > 0 ? " · \(n("going")) coming" : ""))
+                .font(.subheadline)
+            Text(kind).font(.footnote).foregroundColor(.secondary)
+        }
+    }
+
+    private var kind: String {
+        switch s("mode") {
+        case "open": return "Open to everyone. No need to ask."
+        case "invite": return "By invitation. The host's link shows the exact spot."
+        default: return "Ask first. The host approves who gets the exact spot."
+        }
+    }
+
+    @ViewBuilder private var place: some View {
+        if let at = exact {
+            Section("Exact spot") {
+                Text(s("lat") + ", " + s("lon")).font(.headline).textSelection(.enabled)
+                if !s("spot").isEmpty { Text(s("spot")) }
+                if !s("dir").isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Directions from the host").font(.caption).foregroundColor(.secondary)
+                        Text(s("dir"))
+                    }
+                }
+                GatherMap(center: at, radius: 0).frame(height: 220).listRowInsets(EdgeInsets())
+                if let maps = URL(string: "https://maps.apple.com/?daddr=" + s("lat") + "," + s("lon")) {
+                    Link("Open in Maps", destination: maps)
+                }
+                if !b("host") && !b("open") { Text("Please keep the spot to yourself.").font(.footnote).foregroundColor(.secondary) }
+            }
+        } else if let middle = circle, !b("past") {
+            Section(s("area")) {
+                GatherMap(center: middle, radius: Double(s("cr")) ?? 1200).frame(height: 220).listRowInsets(EdgeInsets())
+                Text("The camp is at a random place inside this circle, never at its middle.").font(.footnote).foregroundColor(.secondary)
+            }
+        } else {
+            Section("Where") {
+                Text(s("area"))
+                if b("past") { Text("This gathering has ended.").font(.footnote).foregroundColor(.secondary) }
+            }
+        }
+    }
+
+    // What a guest sees: the form to ask, or where their request stands.
+    @ViewBuilder private var guest: some View {
+        let state = s("state"), reply = s("reply")
+        if state == "yes" {
+            Section("You are in") {
+                if !reply.isEmpty { Text(s("name") + " says: " + reply) }
+                Text("The host knows you are coming.").font(.footnote).foregroundColor(.secondary)
+                Button("I can no longer come", role: .destructive) { Task { await leave() } }
+            }
+        } else if state == "wait" {
+            Section("Asked. Waiting for the host") {
+                Text("Pull down to check again. The spot shows here once the host says yes.").font(.footnote).foregroundColor(.secondary)
+                Button("Take my request back", role: .destructive) { Task { await leave() } }
+            }
+        } else if state == "no" {
+            Section("The host could not fit you in this time") {
+                if !reply.isEmpty { Text(s("name") + " says: " + reply) }
+            }
+        } else if s("mode") == "invite" && !b("invited") {
+            Section { Text("This gathering is by invitation. Ask the host for their invite link.") }
+        } else {
+            Section {
+                TextField("Your first name", text: $name)
+                TextField("A note for the host (optional)", text: $ask)
+                if !sure {
+                    TextField("Email me the answer (optional)", text: $mail)
+                        .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                }
+                Button(busy ? "Sending…" : (sure ? "I am coming" : "Ask to come")) { Task { await send() } }
+                    .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+            } header: {
+                Text(sure ? "Tell the host you are coming" : "Ask the host to come")
+            } footer: {
+                Text(sure ? "" : "Asking shares where you are right now with the host, and only the host, so they can see who is asking.")
+            }
+        }
+    }
+
+    // Open gatherings and unused invite links let a guest straight in.
+    private var sure: Bool { b("open") || (b("invited") && n("inviteLeft") > 0) }
+
+    // What the host sees: invites, directions, and the people asking.
+    @ViewBuilder private var hostTools: some View {
+        if s("mode") != "open" {
+            Section {
+                if let link = URL(string: Site.base.absoluteString + "/g/" + id + "?i=" + s("invite")) {
+                    ShareLink("Send an invite", item: link, message: Text(s("title") + ", " + s("when")))
+                }
+                Button("Make a new invite link") { Task { await act("newinvite") } }
+            } header: {
+                Text("Invites")
+            } footer: {
+                Text("An invite link lets three people in without asking. It has \(n("inviteLeft")) of 3 places left. Send it only to people you know.")
+            }
+
+            Section {
+                TextField("How to spot the camp", text: $spot)
+                TextField("Directions", text: $directions, axis: .vertical).lineLimit(2...5)
+                Button("Save directions") { Task { await act("edit", ["spot": spot, "dir": directions], done: "Directions saved.") } }
+            } header: {
+                Text("Directions for people you let in")
+            } footer: {
+                Text("Only approved and invited guests see these, with the exact spot.")
+            }
+        }
+
+        Section("\(n("waiting")) waiting · \(n("going")) coming") {
+            let asks = g["asks"] as? [[String: Any]] ?? []
+            if asks.isEmpty { Text("Nobody has asked yet.").foregroundColor(.secondary) }
+            ForEach(Array(asks.enumerated()), id: \.offset) { _, one in request(one) }
+        }
+
+        Section {
+            Button("Remove this gathering", role: .destructive) { removing = true }
+        }
+    }
+
+    @ViewBuilder private func request(_ one: [String: Any]) -> some View {
+        let rid = one["rid"] as? String ?? "", state = one["state"] as? String ?? ""
+        let who = one["name"] as? String ?? "", said = one["note"] as? String ?? ""
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(who).font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(state == "yes" ? "Coming" : state == "no" ? "Declined" : "Waiting").font(.caption).foregroundColor(.secondary)
+            }
+            if !said.isEmpty { Text(said).font(.subheadline) }
+            if let away = miles(one) { Text(away).font(.footnote).foregroundColor(.secondary) }
+            if (one["via"] as? String ?? "") == "invite" { Text("Came by your invite link.").font(.footnote).foregroundColor(.secondary) }
+            TextField("Message to them (optional)", text: Binding(get: { replies[rid] ?? (one["reply"] as? String ?? "") }, set: { replies[rid] = $0 }))
+                .textFieldStyle(.roundedBorder)
+            HStack {
+                if state != "yes" {
+                    Button("Approve") { Task { await answer(rid, "approve", one) } }.buttonStyle(.borderedProminent)
+                }
+                if state != "no" {
+                    Button(state == "yes" ? "Remove" : "Decline") { Task { await answer(rid, "decline", one) } }.buttonStyle(.bordered)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    // How far the person asking was from the camp, for the host only.
+    private func miles(_ one: [String: Any]) -> String? {
+        guard let lat = Double(one["lat"] as? String ?? ""), let lon = Double(one["lon"] as? String ?? ""), let camp = exact else { return nil }
+        let far = CLLocation(latitude: lat, longitude: lon).distance(from: CLLocation(latitude: camp.latitude, longitude: camp.longitude)) / 1609.34
+        return String(format: "Was about %.1f miles from your camp when asking.", far)
+    }
+
+    private func take(_ fresh: [String: Any]) {
+        g = fresh
+        loaded = true
+        if b("host") {
+            let key = s("key")
+            if !key.isEmpty { GatherKeys.set("h", id, key) }
+            spot = s("spot")
+            directions = s("dir")
+        }
+    }
+
+    private func reload() async {
+        do { take(try await GatherAPI.view(id)) } catch {
+            if !loaded { gone = true } else { note = error.localizedDescription }
+        }
+    }
+
+    private func send() async {
+        let who = name.trimmingCharacters(in: .whitespaces)
+        busy = true
+        note = ""
+        var body: [String: Any] = ["name": who, "note": ask.trimmingCharacters(in: .whitespaces), "i": GatherKeys.get("i", id)]
+        if !sure {
+            guard let at = await locator.get() else {
+                note = "The host asks to see where you are before sharing the spot. Allow location for Campfire in Settings, then try again."
+                busy = false
+                return
+            }
+            body["glat"] = String(at.latitude)
+            body["glon"] = String(at.longitude)
+            body["email"] = mail.trimmingCharacters(in: .whitespaces)
+        }
+        do {
+            let back = try await GatherAPI.call("gather/\(id)/ask", body) as? [String: Any] ?? [:]
+            UserDefaults.standard.set(who, forKey: "gather.name")
+            GatherKeys.set("r", id, back["r"] as? String ?? "")
+            await reload()
+        } catch {
+            note = error.localizedDescription
+        }
+        busy = false
+    }
+
+    private func leave() async {
+        do {
+            _ = try await GatherAPI.call("gather/\(id)/leave", ["r": GatherKeys.get("r", id)])
+            GatherKeys.set("r", id, "")
+            await reload()
+        } catch {
+            note = error.localizedDescription
+        }
+    }
+
+    private func act(_ action: String, _ more: [String: Any] = [:], done: String = "") async {
+        do {
+            take(try await GatherAPI.host(id, action, more))
+            note = done
+        } catch {
+            note = error.localizedDescription
+        }
+    }
+
+    private func answer(_ rid: String, _ action: String, _ one: [String: Any]) async {
+        let words = (replies[rid] ?? (one["reply"] as? String ?? "")).trimmingCharacters(in: .whitespaces)
+        await act(action, ["rid": rid, "reply": words])
+    }
+
+    private func remove() async {
+        do {
+            _ = try await GatherAPI.host(id, "delete")
+            GatherKeys.set("h", id, "")
+            dismiss()
+        } catch {
+            note = error.localizedDescription
+        }
+    }
+}
+
+// The one form for all three kinds.
+struct GatherPostForm: View {
+    let owner: Bool
+    @State private var title = ""
+    @State private var when = ""
+    @State private var day = Date().addingTimeInterval(86400)
+    @State private var mode = "ask"
+    @State private var area = ""
+    @State private var lat = ""
+    @State private var lon = ""
+    @State private var spot = ""
+    @State private var directions = ""
+    @State private var seen = "25"
+    @State private var text = ""
+    @State private var name = UserDefaults.standard.string(forKey: "gather.name") ?? ""
+    @State private var email = ""
+    @State private var note = ""
+    @State private var busy = false
+    @State private var posted: String?
+    @State private var locator = WhereAmI()
+
+    private let kinds = [("open", "Open to everyone", "The spot shows to all, like a notice."),
+                         ("ask", "Ask first", "Spot hidden. You approve who gets it."),
+                         ("invite", "Invite only", "Spot hidden. Only your link gets in.")]
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("What it is: Saturday bonfire and potluck", text: $title)
+                TextField("When, in words: Sat 5 PM till late", text: $when)
+                DatePicker("Day it happens", selection: $day, in: Date()..., displayedComponents: .date)
+            }
+
+            Section("Who can come") {
+                ForEach(0..<kinds.count, id: \.self) { index in
+                    let kind = kinds[index]
+                    Button {
+                        mode = kind.0
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(kind.1).font(.subheadline.weight(.semibold)).foregroundColor(.primary)
+                                Text(kind.2).font(.footnote).foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: mode == kind.0 ? "largecircle.fill.circle" : "circle").foregroundColor(Theme.primary)
+                        }
+                    }
+                    .accessibilityAddTraits(mode == kind.0 ? .isSelected : [])
+                }
+            }
+
+            if mode == "open" {
+                Section {
+                    TextField("Where: La Posa South, by the entrance kiosk", text: $area)
+                } footer: {
+                    Text("Everyone sees this, so describe it the way you would on a notice board.")
+                }
+            } else {
+                Section {
+                    TextField("General area: Dome Rock area, north side", text: $area)
+                } footer: {
+                    Text("Everyone sees the general area.")
+                }
+                Section {
+                    TextField("Latitude: 33.6645", text: $lat).keyboardType(.numbersAndPunctuation)
+                    TextField("Longitude: -114.2300", text: $lon).keyboardType(.numbersAndPunctuation)
+                    Button("Use where I am now") { Task { await here() } }
+                    TextField("How to spot the camp", text: $spot)
+                    TextField("Directions to the camp", text: $directions, axis: .vertical).lineLimit(2...5)
+                } header: {
+                    Text("Exact spot")
+                } footer: {
+                    Text("Only guests you approve or invite see the exact spot and directions. Everyone else sees a circle about a mile and a half across, with the camp somewhere inside it and never at its middle.")
+                }
+                if mode == "ask" {
+                    Section {
+                        Picker("Who can find it", selection: $seen) {
+                            ForEach(["25", "10", "5", "3"], id: \.self) { Text("Campers within \($0) miles").tag($0) }
+                            Text("Only people with my link").tag("")
+                        }
+                    }
+                }
+            }
+
+            Section {
+                TextField("Details: bring a chair and a dish to share", text: $text, axis: .vertical).lineLimit(2...5)
+                TextField("Your first name", text: $name)
+                TextField(owner ? "Email (optional)" : "Email", text: $email)
+                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+            } footer: {
+                Text((owner ? "With an email, you get a note each time someone asks to come. " : "We send a link to confirm before the gathering goes up, and a note each time someone asks to come. ")
+                     + "On BLM land, large organized group events need a permit and campfire rules change with conditions. Check posted signs or call the BLM Yuma Field Office, 928-317-3200.")
+            }
+
+            Section {
+                Button(busy ? "Posting…" : "Post the gathering") { Task { await post() } }.disabled(busy)
+                if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
+            }
+        }
+        .navigationTitle("Post a gathering")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil } })) {
+            GatheringDetail(id: posted ?? "")
+        }
+    }
+
+    private func here() async {
+        note = "Finding where you are…"
+        guard let at = await locator.get() else {
+            note = "Your phone did not share its location. Type the two numbers."
+            return
+        }
+        lat = String(format: "%.5f", at.latitude)
+        lon = String(format: "%.5f", at.longitude)
+        note = "Set to where you are now."
+    }
+
+    private func post() async {
+        busy = true
+        note = ""
+        let stamp = DateFormatter()
+        stamp.calendar = Calendar(identifier: .gregorian)
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.dateFormat = "yyyy-MM-dd"
+        let open = mode == "open"
+        let body: [String: Any] = [
+            "mode": mode, "title": title, "when": when, "day": stamp.string(from: day), "area": area,
+            "lat": open ? "" : lat, "lon": open ? "" : lon, "spot": open ? "" : spot, "dir": open ? "" : directions,
+            "text": text, "name": name, "email": email, "open": open, "cr": "1200",
+            "pub": open || (mode == "ask" && !seen.isEmpty), "seen": seen.isEmpty ? "25" : seen
+        ]
+        do {
+            let back = try await GatherAPI.call("gather", body) as? [String: Any] ?? [:]
+            UserDefaults.standard.set(name.trimmingCharacters(in: .whitespaces), forKey: "gather.name")
+            if back["pending"] as? Bool ?? false {
+                note = "Almost there. We sent a link to " + email.trimmingCharacters(in: .whitespaces) + ". Open it to put your gathering up."
+            } else if let id = back["id"] as? String {
+                GatherKeys.set("h", id, back["key"] as? String ?? "")
+                posted = id
+            }
+        } catch {
+            note = error.localizedDescription
+        }
+        busy = false
+    }
+}
