@@ -10031,6 +10031,13 @@ final class Renderer {
             let u = (NOW * 1.6 + Double(i) / 8).truncatingRemainder(dividingBy: 1)
             c.circ(sx - passDir * (18 + u * 60), GY + 11 - u * 12, 2.4 + u * 9, Col(0xd8bc90, (1 - u) * 0.32).shade(1 - dark * 0.5))
         }
+        // a rooster tail of grit thrown up off the back tyre, pebbles arcing out of it
+        for i in 0..<10 {
+            let u = (NOW * 2.4 + Double(i) / 10).truncatingRemainder(dividingBy: 1)
+            let px = sx - passDir * (14 + u * 26), py = GY + 10 - sin(u * PI) * (6 + Double(i % 3) * 2.5)
+            c.circ(px, py, 0.4 + Double(i % 2) * 0.2, Col(0x6a5240, 0.8 * (1 - u)))
+        }
+        c.poly(Col(0xd8bc90, 0.22).shade(1 - dark * 0.5), [sx - passDir * 12, GY + 12, sx - passDir * 30, GY - 4, sx - passDir * 40, GY + 2, sx - passDir * 20, GY + 13])
         if passRV { camper(0, sx, GY + 13, passDir, passSeed, 0.66) }
         else if passBike { toy(2, sx, GY + 13, passDir, 300 + Int(passSeed) % 40, NOW * 25) }
         else { sxs(sx, GY + 13, passDir, passBrand, passFour) }
