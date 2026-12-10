@@ -238,7 +238,12 @@ extension GameScene {
         gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.3 + Double(k) * 0.07), .fadeAlpha(to: 1, duration: 0.42)])))
         // now and then a draught catches a flame: it gutters almost out, and the room goes dark around it for a moment
         let holder = SKNode(); gl.removeFromParent(); holder.addChild(gl); pen.addChild(holder)   // the flicker is on the glow; the gutter dims the holder around it
-        holder.run(.repeatForever(.sequence([.wait(forDuration: 9 + Double(k) * 5, withRange: 10), .fadeAlpha(to: 0.2, duration: 0.08), .wait(forDuration: 0.5), .fadeAlpha(to: 1, duration: 0.3)]))) }
+        holder.run(.repeatForever(.sequence([.wait(forDuration: 9 + Double(k) * 5, withRange: 10), .fadeAlpha(to: 0.2, duration: 0.08), .wait(forDuration: 0.5), .fadeAlpha(to: 1, duration: 0.3)])))
+        let pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: fh * 2.2, height: 14); pool.color = hex("ffb860"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.5; pool.position = CGPoint(x: px, y: fy(lp.0) + 6); holder.addChild(pool)   // the light lying on the floor below it
+        let wash = SKSpriteNode(texture: softTex); wash.size = CGSize(width: fh * 1.5, height: fh * 0.95); wash.color = hex("ffc070"); wash.colorBlendFactor = 1; wash.blendMode = .add; wash.alpha = 0.32; wash.position = CGPoint(x: px, y: py + 6); holder.addChild(wash) }   // and warm on the wall behind
+      // moonlight, cold, through each window and across the floor
+      if g.s.weather != "storm" { for f in 1..<3 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = fy(f) + fh * 0.5 + 12, m = SKSpriteNode(texture: softTex); m.size = CGSize(width: 30, height: fh * 1.2); m.color = hex("8aa8d8"); m.colorBlendFactor = 1; m.blendMode = .add; m.alpha = 0.16
+          m.anchorPoint = CGPoint(x: 0.5, y: 1); m.position = CGPoint(x: cx, y: cy); m.zRotation = wx < 0.5 ? 0.55 : -0.55; pen.addChild(m) } } }
     } else {
       for f in 1..<3 { for wx in [0.27, 0.9] { soft(x0 + ww * CGFloat(wx), fy(f) + fh * 0.55, 130, 110, .white, 0.16) } }
       if (h >= 6.5 && h < 10 || h > 15.5 && h < 18.5) && g.s.weather == "clear" {   // low sun through the glass: a shaft of light with dust in it, across the floor
