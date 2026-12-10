@@ -578,6 +578,11 @@ final class Renderer {
         // back to screen units; move the labels and tap targets drawn in the world to where they landed
         c.restore()
         W = fullW; H = fullH
+        // the light itself has a colour: warm gold in the hour after sunrise and before sunset, a cool blue wash at night
+        let gh = g.hour()
+        let warm = max(clampD(1 - abs(gh - 7.2) / 1.4, 0, 1), clampD(1 - abs(gh - 17) / 1.4, 0, 1))
+        if warm > 0 && g.phase == .play { c.R(0, 0, W, H, Col(0xffb060, 0.07 * warm)) }
+        if dark > 0.6 { c.R(0, 0, W, H, Col(0x2a3a6a, 0.08 * (dark - 0.6) / 0.4)) }
         // the frame falls off a little toward its edges, like a lens
         c.linear(0, 0, 44, H, 0, 0, 44, 0, [(0, Col(0x000000, 0.14)), (1, Col(0x000000, 0))])
         c.linear(W - 44, 0, 44, H, W - 44, 0, W, 0, [(0, Col(0x000000, 0)), (1, Col(0x000000, 0.14))])
