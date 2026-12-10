@@ -139,8 +139,17 @@ final class GameScene: SKScene {
     text(title, x + w / 2, y + h / 2, sz, primary || on ? hex("dff0d8") : INK)
     taps.append((CGRect(x: x - 4, y: y - 4, width: w + 8, height: h + 8), act))
   }
-  func gradient(_ top: String, _ bottom: String, to parent: SKNode) { let n = 14; for i in 0..<n { let u = CGFloat(i) / CGFloat(n - 1); let a = hex(bottom), b = hex(top); var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, al: CGFloat = 0; a.getRed(&r1, green: &g1, blue: &b1, alpha: &al); b.getRed(&r2, green: &g2, blue: &b2, alpha: &al)
-      box(0, H * CGFloat(i) / CGFloat(n), W, H / CGFloat(n) + 1, fill: UIColor(red: r1 + (r2 - r1) * u, green: g1 + (g2 - g1) * u, blue: b1 + (b2 - b1) * u, alpha: 1), to: parent) } }
+  // A sky from one colour to another, painted once as a smooth picture (no bands), with a little grain so it never steps
+  func gradient(_ top: String, _ bottom: String, to parent: SKNode) { let key = "grad|" + top + "|" + bottom
+    let t: SKTexture
+    if let c = TEXCACHE[key] { t = c } else {
+      let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+      let img = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 256), format: fmt).image { ctx in let c = ctx.cgContext
+        let cols = [hex(top).cgColor, hex(bottom).cgColor] as CFArray
+        if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 1]) { c.drawLinearGradient(g, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: 256), options: []) }
+        var d = Dice(top.hashValue & 0xffff); for _ in 0..<900 { c.setFillColor(UIColor(white: d.f() < 0.5 ? 0 : 1, alpha: 0.025).cgColor); c.fill(CGRect(x: d.r(0, 64), y: d.r(0, 256), width: 1, height: 1)) } }
+      t = SKTexture(image: img); TEXCACHE[key] = t }
+    let n = SKSpriteNode(texture: t); n.anchorPoint = .zero; n.size = CGSize(width: W, height: H); n.position = .zero; parent.addChild(n) }
   // The city behind: a far rank of towers gone pale in the haze, the near roofs black with tanks and aerials on them, a few windows where someone still burns a candle.
   func skyline(_ base: CGFloat, seed: Int, to parent: SKNode) {
     func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat) { let n = SKSpriteNode(color: hex(c), size: CGSize(width: w, height: h)); n.anchorPoint = .zero; n.position = CGPoint(x: x, y: y); n.alpha = a; parent.addChild(n) }
