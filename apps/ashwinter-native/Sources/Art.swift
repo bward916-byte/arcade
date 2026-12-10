@@ -73,7 +73,18 @@ extension GameScene {
     rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)
     q(cx + 1, gy + 15, 4, 5, "7a2a22"); q(cx + 91, gy + 15, 4, 5, "b8b08a"); q(cx + 44, gy + 9, 1, 14, "000000", 0.35)
     for wx in [cx + 19, cx + 75] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3.2, "3a3a3e") }
-    if k % 3 == 1 { poly([(cx + 44, gy + 24), (cx + 46, gy + 24), (cx + 60, gy + 40), (cx + 58, gy + 40)], "0c0c0e"); q(cx + 46, gy + 8, 2, 16, "0c0c0e") } }
+    if k % 3 == 1 { poly([(cx + 44, gy + 24), (cx + 46, gy + 24), (cx + 60, gy + 40), (cx + 58, gy + 40)], "0c0c0e"); q(cx + 46, gy + 8, 2, 16, "0c0c0e") }
+    // the rest of what a dead car looks like: arches dark over the wheels, a rim catching light, chrome on the bumpers, rust bleeding from the sills,
+    // a light in the glass, the door handles; one in three burnt out to bare metal, one in four sat on a flat
+    for wx in [cx + 19, cx + 75] { let arch = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: wx, y: gy + 7), radius: 10, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); arch.fillColor = hex("050506"); arch.strokeColor = .clear; pen.addChild(arch)
+      dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 4.2, "5a5a60"); dot(wx, gy + 6, 2, "2a2a2e"); q(wx - 3, gy + 8.5, 3, 1, "9a9aa0", 0.6) }
+    if k % 4 == 2 { q(cx + 11, gy - 2, 16, 4, "0a0a0b") }   // the flat
+    q(cx - 1, gy + 8, 7, 3, "8a8e94"); q(cx + 90, gy + 8, 7, 3, "8a8e94"); q(cx + 30, gy + 18, 6, 1.4, "8a8e94", 0.7); q(cx + 56, gy + 18, 6, 1.4, "8a8e94", 0.7)
+    for r in 0..<3 { q(cx + 10 + CGFloat(seeded(k * 5 + r)) * 70, gy + 7, 6 + CGFloat(r) * 3, 3, "6a3a1e", 0.55) }
+    tilt(cx + 30, gy + 31, 1, 9, "a8b8c8", 0.6, 0.35); tilt(cx + 52, gy + 31, 1, 9, "a8b8c8", 0.6, 0.3)
+    if k % 3 == 2 { rr(cx, gy + 6, 96, 19, "2a2420", 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, "1e1a18", 5, "0c0c0e"); q(cx + 25, gy + 26, 40, 11, "050506"); for r in 0..<5 { q(cx + 6 + CGFloat(r) * 18, gy + 10, 10, 8, "5a3018", 0.6) }
+      let sm = SKSpriteNode(texture: softTex); sm.size = CGSize(width: 60, height: 40); sm.color = .black; sm.colorBlendFactor = 1; sm.alpha = 0.55; sm.position = CGPoint(x: cx + 48, y: gy + 42); pen.addChild(sm) }
+    if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow" { rr(cx + 21, gy + 39, 48, 3.5, "e6ecf2", 1.5, "c8d0d8"); q(cx + 2, gy + 24, 18, 2.5, "e6ecf2", 0.9); q(cx + 70, gy + 24, 24, 2.5, "e6ecf2", 0.9) } }   // snow lying on the roof, the bonnet and the boot
 
   func walkHome(_ x: CGFloat, _ gy: CGFloat) {
     q(x, gy, 156, 122, "1d1a18"); var yy = gy + 8; while yy < gy + 122 { q(x, yy, 156, 1, "110f0e", 0.8); yy += 8 }
