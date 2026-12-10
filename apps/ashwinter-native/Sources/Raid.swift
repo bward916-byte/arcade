@@ -61,7 +61,7 @@ extension GameScene {
   // The night a raid comes does not start with a fight; it starts with a sound.
   func raidDread() { let d = SKNode(); d.name = "dread"; d.zPosition = 880; addChild(d)
     let bg = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); bg.position = CGPoint(x: W / 2, y: H / 2); bg.alpha = 0; d.addChild(bg)
-    let l = SKLabelNode(fontNamed: FONTB); l.fontSize = 19; l.fontColor = hex("e8e0d0"); l.position = CGPoint(x: W / 2, y: H * 0.5); l.alpha = 0; d.addChild(l)
+    let l = SKLabelNode(fontNamed: FONTB); l.fontSize = 19; l.fontColor = hex("e8e0d0"); l.position = CGPoint(x: W / 2, y: H * 0.3); l.alpha = 0; d.addChild(l)   // below the title card the first raid brings, never across it
     bg.run(.sequence([.fadeAlpha(to: 0.5, duration: 0.5), .wait(forDuration: 2.5), .fadeOut(withDuration: 0.6)]))
     l.run(.sequence([.run { l.text = "Boots on the gravel outside." }, .fadeIn(withDuration: 0.4), .wait(forDuration: 1.1), .fadeOut(withDuration: 0.3), .run { l.text = "Something tries the boards." }, .fadeIn(withDuration: 0.3), .wait(forDuration: 1.1), .fadeOut(withDuration: 0.5)]))
     d.run(.sequence([.wait(forDuration: 0.3), .run { Sound.shared.step() }, .wait(forDuration: 0.35), .run { Sound.shared.step() }, .wait(forDuration: 0.35), .run { Sound.shared.step() }, .wait(forDuration: 0.9), .run { Sound.shared.knock() }, .wait(forDuration: 0.5), .run { Sound.shared.knock(); self.plasterDust(1, 4) }, .wait(forDuration: 1.4), .removeFromParent()])) }

@@ -71,7 +71,7 @@ final class GameScene: SKScene {
   func fy(_ f: Int) -> CGFloat { return 64 + CGFloat(f) * fh }
 
   override func didMove(to view: SKView) {
-    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui)
+    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui); ui.zPosition = 48   // buttons above the near posts and flakes that slide past the lens
     let zs = UserDefaults.standard.double(forKey: "ashwinter_zoom"); if zs >= 1 { zoomHome = CGFloat(min(2.4, zs)) }
     if (view.gestureRecognizers ?? []).isEmpty { view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(onPinch(_:)))) }; Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
@@ -212,7 +212,7 @@ final class GameScene: SKScene {
     button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.startMission() }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
-      if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: 4); self.addChild(self.fpsLabel) } }))
+      if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: self.H - 56); self.addChild(self.fpsLabel) } }))
   }
   func drawPick() {
     box(0, 0, W, H, fill: hex("07080b"), to: world)
@@ -265,7 +265,7 @@ final class GameScene: SKScene {
     houseFront(g)
     if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     pen = light; lighting(g); pen = world
-    for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
+    for i in g.s.survivors.indices where g.s.survivors[i].alive && !(mode == .raid && g.s.survivors[i].job == "scav" && g.s.survivors[i].dest != "") { figs.addChild(figure(i)) }   // whoever is out tonight is not in the house when the raid comes
     placeFigures(0)
   }
   func countNodes(_ n: SKNode) -> Int { var c = 1; for k in n.children { c += countNodes(k) }; return c }
@@ -328,7 +328,7 @@ final class GameScene: SKScene {
   // ----- the weather, outside the house. It is kept between redraws so the rain does not start again every time the house is drawn
   func weather(to parent: SKNode) { guard let g = game else { return }
     let wx = g.s.weather, key = g.s.camp + wx + "\(Int(W))"
-    wxNode.removeFromParent(); parent.addChild(wxNode); if key == wxKey { return }
+    wxNode.removeFromParent(); wxNode.zPosition = 0; parent.addChild(wxNode); if key == wxKey { return }   // behind the house and every panel; only the walk out lifts it
     wxKey = key; wxNode.removeAllChildren()
     if wx == "rain" { streaks(46, 0.85) }
     else if wx == "snow" { flakes(54, 8, 24) }
