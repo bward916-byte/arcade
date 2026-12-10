@@ -5190,6 +5190,29 @@ final class Renderer {
             c.R(x + 30, b - 7, 0.3, 7, Col(0x8a8a88)); c.R(x + 42, b - 7, 0.3, 7, Col(0x8a8a88)); c.seg(x + 30, b - 6.8, x + 42, b - 6.8, 0.2, Col(0xeeeeee, 0.7))
             for q in 0..<4 { c.R(x + 31.4 + Double(q) * 2.6, b - 6.8, 1.8, 2.6 + Double(q % 2), [Col(0xd9412e), Col(0xf4f4f0), Col(0x3a6ea5), Col(0xf2c14e)][q].shade(1 - dark * 0.5)) }
         }
+        // more camp life: a hammock slung off the rig, a picnic table set for supper, a woodpile with the axe in the stump, an exercise pen for the dog
+        let extra = hashN(seed + 1620)
+        let esh = 1 - dark * 0.5
+        let ex = x - 46
+        if extra < 0.14 {
+            c.R(ex - 6, b - 8, 0.5, 8, Col(0x6a5a4a).shade(esh)); c.R(ex + 6, b - 8, 0.5, 8, Col(0x6a5a4a).shade(esh))
+            let sway = sin(NOW * 0.8 + seed) * 0.6
+            c.curve(ex - 5.8, b - 7.4, ex + sway, b - 2.4, ex + 6, b - 7.4, 1.4, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e)][Int(hashN(seed + 1621) * 3) % 3].shade(esh))
+            c.curve(ex - 5.8, b - 7.4, ex + sway, b - 3.4, ex + 6, b - 7.4, 0.3, Col(0xf4f1ea, 0.7))
+        } else if extra < 0.28 {
+            c.R(ex - 6, b - 4.4, 12, 0.9, Col(0x8a6238).shade(esh)); for q in 0..<6 { c.R(ex - 6 + Double(q) * 2, b - 4.4, 1, 0.9, Col(0xc8281e, q % 2 == 0 ? 0.7 : 0.2)) }
+            c.seg(ex - 4, b - 3.6, ex - 2, b, 0.5, Col(0x6a4a2e).shade(esh)); c.seg(ex + 4, b - 3.6, ex + 2, b, 0.5, Col(0x6a4a2e).shade(esh))
+            c.R(ex - 7, b - 2, 14, 0.6, Col(0x7a5232).shade(esh))
+            c.RR(ex - 2, b - 5.6, 1.4, 1.2, 0.3, Col(0xf4f1ea).shade(esh)); c.circ(ex + 2.4, b - 5, 0.7, Col(0xe8a050).shade(esh))
+        } else if extra < 0.42 {
+            for q in 0..<9 { let r = Double(q / 4), col = Double(q % 4); c.circ(ex - 4 + col * 1.9 + r * 0.9, b - 0.9 - r * 1.6, 0.9, Col(0x9a6a3e).shade(esh)); c.circ(ex - 4 + col * 1.9 + r * 0.9, b - 0.9 - r * 1.6, 0.35, Col(0xd8b07a).shade(esh)) }
+            c.ell(ex + 7, b - 1, 2.2, 1, Col(0x8a6a44).shade(esh)); c.R(ex + 5, b - 2, 4, 2, Col(0x8a6a44).shade(esh)); c.ell(ex + 7, b - 2, 2, 0.6, Col(0xc8a070).shade(esh))
+            c.seg(ex + 7, b - 2.4, ex + 8.6, b - 6, 0.4, Col(0x8a6238)); c.poly(Col(0x8a8f96), [ex + 6.2, b - 2.6, ex + 7.8, b - 2.2, ex + 7.4, b - 3.4])
+        } else if extra < 0.52 {
+            for q in 0..<6 { c.R(ex - 5 + Double(q) * 2, b - 3.4, 0.3, 3.4, Col(0x2a2a2e, 0.7)) }
+            c.R(ex - 5, b - 3.4, 10.4, 0.3, Col(0x2a2a2e, 0.7)); c.R(ex - 5, b - 1.6, 10.4, 0.25, Col(0x2a2a2e, 0.5))
+            c.ell(ex, b - 0.8, 2.2, 1.2, Col(0xc8a070).shade(esh)); c.circ(ex + 2, b - 1.6, 0.9, Col(0xc8a070).shade(esh)); c.RR(ex - 4, b - 0.8, 2.4, 0.8, 0.3, Col(0x3a6ea5).shade(esh))
+        }
         if hashN(seed + 1601) < 0.55 {
             // flags on a telescoping pole: plenty of Stars and Stripes, a lot of maple leaves (half the LTVA is
             // Canadian in January), and the odd team or state flag
