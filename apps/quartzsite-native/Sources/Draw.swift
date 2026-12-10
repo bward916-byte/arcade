@@ -6435,6 +6435,14 @@ final class Renderer {
             c.R(-50, -14, 58, 1, acc)
             c.seg(8, -8, 16, -7, 1, Col(0x3a3634))
             wheel(-26, 4); wheel(-16, 4)
+            // polished skin: the sky mirrored along the top, the warm ground along the bottom, rows of rivets, a bright streak,
+            // propane bottles on the tongue, the door handle, wraparound glass up front
+            c.RR(-47, -30.6, 52, 2.4, 1.2, Col(0x9ac8f0, 0.4)); c.R(-48.6, -11.4, 56, 2.6, Col(0xc8a878, 0.35))
+            for q in 0..<26 { c.circ(-48 + Double(q) * 2.2, -22.4, 0.18, silver.shade(0.7)); c.circ(-48 + Double(q) * 2.2, -15.4, 0.18, silver.shade(0.7)) }
+            c.poly(Col(0xffffff, 0.35), [-6, -31, -3, -31, -8, -7, -11, -7])
+            c.RR(9.4, -13.6, 2.4, 5, 1, Col(0xf4f4f0)); c.RR(12.2, -13.6, 2.4, 5, 1, Col(0xf4f4f0)); c.R(9.4, -14.4, 5.2, 0.8, Col(0x8a8f96))
+            c.R(-22.6, -17, 1.4, 0.5, Col(0x3a3a3e))
+            c.RR(1, -26, 6, 5, 2, GLASS)
         case 3:
             // a truck camper: the box sits in the bed and reaches out over the cab
             towTruck(-30, tcol, false)
