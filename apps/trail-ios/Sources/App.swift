@@ -15,6 +15,7 @@ struct MainView: View {
     @StateObject private var store = Store()
     @StateObject private var downloads = ParcelDownloads()
     @State private var showLayers = false
+    @State private var layersTall = false     // only for the build's own photo of the Layers sheet
     @State private var tab = 0
     @State private var tripPath: [UUID] = []
     @State private var fullScreen = false
@@ -120,6 +121,9 @@ struct MainView: View {
                 tab = 1
                 if shot == "tripdetail" { tripPath = [made[0].id] }
             }
+            if UserDefaults.standard.string(forKey: "overlays") == "layers" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { layersTall = true; showLayers = true }
+            }
             if UserDefaults.standard.string(forKey: "overlays") == "card" {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 withAnimation { map.picked = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME", elevation: "876 ft") }
@@ -142,7 +146,7 @@ struct MainView: View {
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $map.showAlerts) { AlertSheet(map: map).presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents(layersTall ? [.large] : [.medium, .large]) }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
             TextField("Name", text: $pinName)
             Button("Save") {
@@ -545,6 +549,22 @@ struct LayersSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Preset.all) { preset in
+                                Chip(title: preset.title, symbol: preset.symbol, color: Theme.rust, on: map.matches(preset)) { map.use(preset) }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                } header: {
+                    Text("Quick sets")
+                } footer: {
+                    Text("One tap switches on the layers for that kind of trip and the rest off.")
+                }
+                Section {
                     HStack(spacing: 12) {
                         BaseCard(title: "Topo", symbol: "map.fill", colors: [Theme.sand, Color(red: 0.86, green: 0.78, blue: 0.62)], on: map.basemap == "topo") { map.basemap = "topo" }
                         BaseCard(title: "Satellite", symbol: "globe.americas.fill", colors: [Color(red: 0.20, green: 0.32, blue: 0.22), Color(red: 0.42, green: 0.36, blue: 0.24)], on: map.basemap == "imagery") { map.basemap = "imagery" }
@@ -568,8 +588,34 @@ struct LayersSheet: View {
                 } footer: {
                     Text("Colors show which agency manages the land (BLM, Forest Service, Park Service, state and others). Boundaries are approximate and are not a legal boundary.")
                 }
+                // Downloaded layers, one section per family. The first row switches the whole family.
+                ForEach(Quick.groups.filter { g in g.offline.contains { map.offlineLayers.contains($0) } }) { group in
+                    let have = Offline.looks.filter { group.offline.contains($0.0) && map.offlineLayers.contains($0.0) }
+                    let shown = have.filter { !map.offlineHidden.contains($0.0) }.count
+                    Section {
+                        if have.count > 1 {
+                            Toggle(isOn: Binding(get: { map.isOn(group) }, set: { map.set(group, on: $0) })) {
+                                IconLabel(title: "All " + group.title.lowercased(), symbol: group.symbol, color: Color(group.color))
+                            }
+                        }
+                        ForEach(have, id: \.0) { name, look in
+                            Toggle(isOn: Binding(
+                                get: { !map.offlineHidden.contains(name) },
+                                set: { on in if on { map.offlineHidden.remove(name) } else { map.offlineHidden.insert(name) } })) {
+                                HStack(spacing: 12) { Swatch(look: look); Text(look.title) }
+                            }
+                        }
+                    } header: {
+                        Text("\(group.title)  ·  \(shown) of \(have.count) on")
+                    }
+                }
+                if !map.offlineLayers.isEmpty {
+                    Section { EmptyView() } footer: {
+                        Text("The marks beside each layer are how it looks on the map. These layers work with no signal and show once you zoom in to about a county. Dashed lines have limits on use.")
+                    }
+                }
                 ForEach(Overlays.groups, id: \.self) { group in
-                    Section(group) {
+                    Section(group + " (needs a signal)") {
                         ForEach(Overlays.all.filter { $0.group == group }) { layer in
                             Toggle(isOn: Binding(
                                 get: { map.overlaysOn.contains(layer.id) },
@@ -580,21 +626,6 @@ struct LayersSheet: View {
                     }
                 }
                 DownloadSection(downloads: downloads) { map.loadParcels() }
-                if !map.offlineLayers.isEmpty {
-                    Section {
-                        ForEach(Offline.looks.filter { map.offlineLayers.contains($0.0) }, id: \.0) { name, look in
-                            Toggle(isOn: Binding(
-                                get: { !map.offlineHidden.contains(name) },
-                                set: { on in if on { map.offlineHidden.remove(name) } else { map.offlineHidden.insert(name) } })) {
-                                IconLabel(title: look.title, symbol: "arrow.down.circle.fill", color: Color(look.color))
-                            }
-                        }
-                    } header: {
-                        Text("Downloaded layers (work with no signal)")
-                    } footer: {
-                        Text("These show once you zoom in to about a county. Tap a road, a dot or an area for its name. Dashed lines have limits on use.")
-                    }
-                }
                 Section {
                     Toggle(isOn: $map.showParcels) { IconLabel(title: "Parcel boundaries", symbol: "square.grid.2x2.fill", color: Theme.parcel) }
                     Toggle(isOn: $map.showOwners) { IconLabel(title: "Owner names on the map", symbol: "person.text.rectangle.fill", color: Theme.rust) }
@@ -617,6 +648,28 @@ struct LayersSheet: View {
     }
 }
 
+
+// A small sample of how a downloaded layer is drawn: a tinted box for an area, a stroke for a route, a dot for a place.
+struct Swatch: View {
+    let look: OfflineLook
+    var body: some View {
+        let color = Color(look.color)
+        ZStack {
+            switch look.shape {
+            case "area":
+                RoundedRectangle(cornerRadius: 5, style: .continuous).fill(color.opacity(max(look.fill, 0.18)))
+                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(color, lineWidth: 1.5)
+            case "line":
+                Path { p in p.move(to: CGPoint(x: 2, y: 20)); p.addCurve(to: CGPoint(x: 26, y: 8), control1: CGPoint(x: 10, y: 4), control2: CGPoint(x: 18, y: 24)) }
+                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: look.dashed ? [5, 4] : []))
+            default:
+                Circle().fill(color).frame(width: 13, height: 13)
+                Circle().strokeBorder(.white, lineWidth: 2).frame(width: 13, height: 13)
+            }
+        }
+        .frame(width: 28, height: 28)
+    }
+}
 
 // A settings-style row label: a white symbol on a small colored square, then the title.
 struct IconLabel: View {

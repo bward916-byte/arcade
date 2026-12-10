@@ -182,6 +182,23 @@ enum Quick {
     ]
 }
 
+// A ready-made set of layers for one kind of outing. Choosing it switches those families on and the rest off.
+struct Preset: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let groups: [String]     // ids of the quick switches it turns on
+    let land: Bool
+    let parcels: Bool
+    static let all: [Preset] = [
+        Preset(id: "offroad", title: "Off-road", symbol: "car.fill", groups: ["roads", "trails", "closed"], land: true, parcels: false),
+        Preset(id: "camping", title: "Camping", symbol: "tent.fill", groups: ["camps", "springs", "roads", "fires"], land: true, parcels: false),
+        Preset(id: "prospect", title: "Prospecting", symbol: "hammer.fill", groups: ["mines", "history", "roads"], land: true, parcels: false),
+        Preset(id: "owners", title: "Who owns it", symbol: "square.grid.2x2.fill", groups: [], land: true, parcels: true),
+        Preset(id: "clear", title: "Plain map", symbol: "map", groups: [], land: false, parcels: false),
+    ]
+}
+
 // What the buttons and sheets ask of the map. The map view itself is made in MapBox below.
 @MainActor
 final class MapModel: ObservableObject {
@@ -425,6 +442,19 @@ final class MapModel: ObservableObject {
         let have = group.offline.filter { offlineLayers.contains($0) }
         if !have.isEmpty { return have.contains { !offlineHidden.contains($0) } }
         return !group.live.isEmpty && group.live.allSatisfy { overlaysOn.contains($0) }
+    }
+
+    func set(_ group: QuickGroup, on: Bool) { if isOn(group) != on { flip(group) } }
+
+    func matches(_ preset: Preset) -> Bool {
+        showLand == preset.land && showParcels == preset.parcels &&
+            Quick.groups.filter { canUse($0) }.allSatisfy { isOn($0) == preset.groups.contains($0.id) }
+    }
+
+    func use(_ preset: Preset) {
+        for group in Quick.groups where canUse(group) { set(group, on: preset.groups.contains(group.id)) }
+        showLand = preset.land
+        showParcels = preset.parcels
     }
 
     func canUse(_ group: QuickGroup) -> Bool {
