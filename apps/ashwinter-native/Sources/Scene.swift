@@ -371,9 +371,11 @@ final class GameScene: SKScene {
   }
   func drawWardrobe() { guard let g = game else { return }; let v = g.s.survivors[sel], r = panel("WARDROBE", v.name); var y = r.maxY - 14; var any = false; pen = ui
     let pv = figure(sel); pv.childNode(withName: "ring")?.isHidden = true; pv.childNode(withName: "name")?.isHidden = true; pv.childNode(withName: "bar")?.isHidden = true; pv.setScale(2.5); pv.position = CGPoint(x: r.minX + 66, y: r.minY + 62); q(r.minX + 22, r.minY + 56, 88, 6, "000000", 0.35); ui.addChild(pv)
-    for gd in GEAR { let on = (v.gear ?? []).contains(gd.id), have = g.has(gd.id); if !on && !have { continue }; any = true; y -= 35
-      box(r.minX + 122, y, r.width - 138, 30, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); itemPic(gd.id, r.minX + 140, y + 15); text(gd.name, r.minX + 158, y + 15, 15, INK, align: .left); text(gd.note, r.minX + 296, y + 15, 12, DIM, align: .left, font: FONTR)
-      button(r.maxX - 126, y + 2, 100, 26, on ? "Take off" : "Wear", primary: !on, size: 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
+    let list = GEAR.filter { (v.gear ?? []).contains($0.id) || g.has($0.id) }; any = !list.isEmpty; let two = list.count > 7, cw = two ? (r.width - 138) / 2 - 4 : r.width - 138, rh: CGFloat = two ? 32 : 35   // two columns once there is a lot to choose from
+    for (n, gd) in list.enumerated() { let on = (v.gear ?? []).contains(gd.id), col = two ? n % 2 : 0, row = two ? n / 2 : n, bx = r.minX + 122 + CGFloat(col) * (cw + 8), by = r.maxY - 14 - CGFloat(row + 1) * rh; y = by
+      box(bx, by, cw, rh - 5, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); itemPic(gd.id, bx + 18, by + (rh - 5) / 2); text(gd.name, bx + 36, by + (rh - 5) / 2 + (two ? 5 : 0), two ? 12 : 15, INK, align: .left)
+      text(gd.slot + " · " + gd.note, two ? bx + 36 : bx + 174, by + (rh - 5) / 2 - (two ? 7 : 0), two ? 9 : 12, DIM, align: .left, font: FONTR)
+      button(bx + cw - (two ? 74 : 104), by + 2, two ? 70 : 100, rh - 9, on ? "Take off" : "Wear", primary: !on, size: two ? 11 : 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
