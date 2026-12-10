@@ -9186,6 +9186,15 @@ final class Renderer {
         // you, with your lantern
         let pu = g.mineX, pv = g.mineY
         c.glow(pu + 6 * g.mineFace, pv - 16, 70, Col(0xffb050, 0.24 + 0.03 * sin(NOW * 9)), Col(0xffb050, 0))
+        // a few bats disturbed by the light, flickering off down the drift
+        for k in 0..<3 {
+            let bd = Double(k)
+            let bu = pu + sin(NOW * (0.9 + bd * 0.3) + bd * 2) * 60, bv = pv - 30 + sin(NOW * (1.7 + bd * 0.4) + bd) * 10
+            if isOpen(bu, bv) {
+                let fl = sin(NOW * 20 + bd * 3) * 1.5
+                c.poly(Col(0x0e0a08, 0.9), [bu - 3, bv - fl, bu - 1.3, bv + 0.5, bu, bv - 0.3, bu + 1.3, bv + 0.5, bu + 3, bv - fl, bu, bv + 1])
+            }
+        }
         // the air in the lantern light: dust hanging in the workings, and quartz glinting in the rock as you pass
         let cell0 = floor(pu / 120)
         for cq in -1...1 {
