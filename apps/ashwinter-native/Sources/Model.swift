@@ -50,7 +50,10 @@ let NEEDS: [Need] = [
   Need(id: "filter", name: "Water filter", at: ["waterworks", "hardware", "pharmacy", "general", "hospital", "boathouse", "station"], gives: "one water every morning"),
   Need(id: "seeds", name: "Seed packets", at: ["greenhouse", "market", "dairy", "farm", "cannery", "school"], gives: "something to pick every third day"),
   Need(id: "flue", name: "Stove pipe", at: ["hardware", "garage", "scrapyard", "depot", "construction", "firehouse"], gives: "the fire lasts longer on the same wood"),
-  Need(id: "batteries", name: "Batteries", at: ["toyshop", "arcade", "exchange", "substation", "postoffice", "museum", "pawn"], gives: "the radio pulls in twice as much")
+  Need(id: "batteries", name: "Batteries", at: ["toyshop", "arcade", "exchange", "substation", "postoffice", "museum", "pawn"], gives: "the radio pulls in twice as much"),
+  Need(id: "valve", name: "Radio valve", at: ["exchange", "radiostation", "pawn"], gives: "voices come out of the static: the signal is two nearer"),
+  Need(id: "letter", name: "A letter", at: ["postoffice"], gives: "news from someone who got out, read aloud twice over"),
+  Need(id: "atlas", name: "District atlas", at: ["library", "museum", "observatory"], gives: "every street and building on paper: the whole district is on the map")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
 let EVENTS: [GEvent] = [
@@ -132,7 +135,7 @@ final class Game {
   // How good the house's best weapon is; an empty gun counts as a club.
   func bestWeapon() -> Double { return WEAPON.filter { has($0.key) }.map { GUNS[$0.key] != nil && !has("ammo") ? 3 : $0.value }.max() ?? 0 }
   func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
-  func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
+  func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; if s.flags["need_atlas"] == 2 { return true }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
   func reachable(_ id: String) -> Bool {
     if !known(id) { return false }
     var seen: Set<String> = ["home"]; var q = ["home"]
@@ -282,11 +285,13 @@ final class Game {
     for i in alive where (s.survivors[i].gear ?? []).contains("fancycoat") { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
-    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; line("Needed: " + n.name.lowercased() + " · try the " + needPlaces(n).prefix(3).map { $0.name }.joined(separator: " or the "), 3)
   }
-  func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3) }
+  func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3)
+    if n.id == "valve" { s.signal = min(SIGNAL_MAX, s.signal + 2) }
+    if n.id == "letter" { for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale + 15, 0, 100) } } }
   // ----- mornings when someone or something turns up
   func rollEvent() -> GEvent? {
     let d = s.day; if s.ended != "" { return nil }
