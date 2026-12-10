@@ -86,6 +86,7 @@ struct Survivor: Codable {
   var alive = true; var sick = false; var rad = 0.0
   var job = "sleep"; var dest = ""; var gear: [String]? = nil
   var x = 0.5; var floor = 1; var tx = 0.5; var tfloor = 1; var busy = 0.0; var doing = ""; var spot = ""
+  var st: Double? = nil; var sdir: Int? = nil   // part way up or down the stairs or the ladder: 0 where they got on, 1 where they get off
 }
 struct ReportLine: Codable { var text: String; var tone: Int }   // 0 plain, 1 good, 2 bad, 3 gold
 struct GameState: Codable {
@@ -269,7 +270,7 @@ final class Game {
     if alive.isEmpty { s.ended = "lose"; return }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
-    for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = "" }
+    for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = ""; s.survivors[i].st = nil; s.survivors[i].sdir = nil; s.survivors[i].tfloor = s.survivors[i].floor }
     save()
   }
   // ----- things the house comes to need: each is found in certain places and changes a rule for good

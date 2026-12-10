@@ -243,7 +243,9 @@ final class GameScene: SKScene {
   func placeFigures(_ t: Double) { guard let g = game else { return }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, sw = moving ? CGFloat(sin(t * 11)) * 0.5 : 0
-      stride(n, sw, v.tx > v.x + 0.004 ? 1 : (v.tx < v.x - 0.004 ? -1 : 0)); n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+      if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0) }
+      else { (n.childNode(withName: "rig") ?? n).zRotation = 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
+        stride(n, sw, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) } n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
@@ -383,7 +385,7 @@ final class GameScene: SKScene {
     for i in g.s.survivors.indices where g.s.survivors[i].alive { var v = g.s.survivors[i]
       if v.busy > 0 { v.busy -= dh; g.s.survivors[i] = v; if v.busy <= 0 { finish(i); if mode != .home { return } }; continue }
       let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1); var arrived = false
-      if v.floor != v.tfloor { if abs(v.x - 0.53) > 0.006 { v.x += (0.53 > v.x ? 1 : -1) * min(sp, abs(0.53 - v.x)) } else { v.floor += v.tfloor > v.floor ? 1 : -1 } }
+      if v.floor != v.tfloor || v.st != nil { stairStep(&v, dt, sp, g) }
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
       else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }

@@ -1,0 +1,59 @@
+import SpriteKit
+
+// How the floors of the house join: a ladder down to the cellar, and a proper staircase from the ground floor up to the top floor.
+// A survivor going between floors walks to the foot (or the head) of it, then climbs, tread by tread or rung by rung.
+struct HLink { let a: Int; let bot: Double; let top: Double; let ladder: Bool }   // a: the lower floor; bot/top: across the house at the foot and the head
+let LINKS: [HLink] = [HLink(a: 0, bot: 0.53, top: 0.53, ladder: true), HLink(a: 1, bot: 0.42, top: 0.575, ladder: false)]
+let TREADS = 11
+
+extension Game {
+  func link(_ floor: Int, up: Bool) -> HLink { return LINKS.first(where: { $0.a == (up ? floor : floor - 1) }) ?? LINKS[0] }
+}
+
+extension GameScene {
+  // One step of moving between floors. Returns the survivor with x, floor and st (progress) brought on.
+  func stairStep(_ v: inout Survivor, _ dt: Double, _ speed: Double, _ g: Game) {
+    let up = v.st != nil ? (v.sdir ?? 1) > 0 : v.tfloor > v.floor, l = g.link(v.floor, up: up)   // once on, they finish the flight they started
+    if let t = v.st { let rate = (l.ladder ? 0.85 : 0.7) * (fast ? 4 : 1) * (v.trait == "runner" ? 1.2 : 1) * (v.health < 40 ? 0.7 : 1)
+      let t2 = t + dt * rate
+      if t2 >= 1 { v.floor += up ? 1 : -1; v.x = up ? l.top : l.bot; v.st = nil; v.sdir = nil }
+      else { v.st = t2; let p = up ? t2 : 1 - t2; v.x = l.bot + (l.top - l.bot) * p }
+      return }
+    let entry = up ? l.bot : l.top
+    if abs(v.x - entry) > 0.006 { v.x += (entry > v.x ? 1 : -1) * min(speed, abs(entry - v.x)) } else { v.x = entry; v.st = 0; v.sdir = up ? 1 : -1 } }
+
+  // Where a survivor stands on the stairs or the ladder: p is 0 at the foot, 1 at the head. Treads make the rise come in steps.
+  func stairPos(_ v: Survivor) -> (CGPoint, HLink, Double)? { guard let t = v.st, let g = game else { return nil }
+    let up = (v.sdir ?? 1) > 0, l = g.link(v.floor, up: up), p = up ? t : 1 - t
+    let x = hx + hw * CGFloat(l.bot + (l.top - l.bot) * p)
+    var rise = CGFloat(p)
+    if !l.ladder { let n = Double(TREADS), s = p * n, k = s.rounded(.down), u = s - k; rise = CGFloat((k + min(1, u * 1.6)) / n) }   // a tread at a time: the body lifts, then carries over
+    return (CGPoint(x: x, y: fy(l.a) + 5 + fh * rise), l, p) }
+
+  // The pose on the way: on stairs the knee comes up for each tread and the body leans into the climb; on the ladder, hand over hand, face to the rungs.
+  func stairPose(_ n: SKNode, _ l: HLink, _ p: Double, _ up: Bool) {
+    let rig = n.childNode(withName: "rig") ?? n
+    if l.ladder { let k = CGFloat(sin(p * Double.pi * 10)); rig.xScale = 1; rig.zRotation = 0
+      limb(n, "armR")?.zRotation = 2.7 + k * 0.35; limb(n, "armL")?.zRotation = 2.7 - k * 0.35; limb(n, "foreR")?.zRotation = 0.4; limb(n, "foreL")?.zRotation = 0.4
+      limb(n, "legR")?.zRotation = -0.5 + k * 0.45; limb(n, "legL")?.zRotation = -0.5 - k * 0.45; limb(n, "shinR")?.zRotation = -0.6 - max(0, k) * 0.5; limb(n, "shinL")?.zRotation = -0.6 - max(0, -k) * 0.5; return }
+    let face: CGFloat = (l.top > l.bot) == up ? 1 : -1; rig.xScale = face
+    let ph = p * Double(TREADS) * Double.pi, k = CGFloat(sin(ph)), lift = CGFloat(abs(sin(ph)))
+    rig.zRotation = (up ? -0.1 : 0.06) * face   // lean into it going up, back a little coming down
+    limb(n, "legR")?.zRotation = (up ? -0.55 : 0.25) * k - (up ? 0.15 : 0); limb(n, "legL")?.zRotation = -(up ? -0.55 : 0.25) * k - (up ? 0.15 : 0)
+    limb(n, "shinR")?.zRotation = -(0.2 + lift * (up ? 0.9 : 0.4)) * (k > 0 ? 1 : 0.3); limb(n, "shinL")?.zRotation = -(0.2 + lift * (up ? 0.9 : 0.4)) * (k < 0 ? 1 : 0.3)
+    limb(n, "armR")?.zRotation = -k * 0.5; limb(n, "armL")?.zRotation = k * 0.5
+    if !up { limb(n, "armL")?.zRotation = 0.5 } }   // a hand on the rail going down
+
+  // ----- drawing the staircase: a stringer, treads with their shadows, a handrail on posts, and the well cut in the floor above
+  func drawStairs() { let l = LINKS[1], x0 = hx + hw * CGFloat(l.bot), x1 = hx + hw * CGFloat(l.top), y0 = fy(l.a) + 5, y1 = fy(l.a + 1) + 5
+    let well = SKSpriteNode(color: hex("0c0a09"), size: CGSize(width: x1 - x0 + 10, height: 6)); well.anchorPoint = CGPoint(x: 0, y: 0); well.position = CGPoint(x: x0 - 14, y: fy(l.a + 1)); pen.addChild(well)
+    let st = CGMutablePath(); st.move(to: CGPoint(x: x0 - 6, y: y0)); st.addLine(to: CGPoint(x: x1 - 6, y: y1 - 2)); st.addLine(to: CGPoint(x: x1 + 6, y: y1 - 2)); st.addLine(to: CGPoint(x: x0 + 6, y: y0)); st.closeSubpath()
+    let under = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0, y: y0)); p.addLine(to: CGPoint(x: x1, y: y1 - 4)); p.addLine(to: CGPoint(x: x1, y: y0)); p.closeSubpath(); return p }()); under.fillColor = hex("000000", 0.28); under.strokeColor = .clear; pen.addChild(under)   // the dark under the flight
+    for i in 0..<TREADS { let u0 = CGFloat(i) / CGFloat(TREADS), u1 = CGFloat(i + 1) / CGFloat(TREADS), tx = x0 + (x1 - x0) * u0, ty = y0 + (y1 - y0 - 4) * u1, tw = (x1 - x0) / CGFloat(TREADS)
+      q(tx - 2, y0 + (y1 - y0 - 4) * u0, 3, ty - (y0 + (y1 - y0 - 4) * u0), "2a2018")   // riser
+      q(tx - 3, ty - 3, tw + 6, 3.5, i % 2 == 0 ? "6a5038" : "644a34"); q(tx - 3, ty - 4, tw + 6, 1, "000000", 0.4) }   // tread and its shadow
+    let sg = SKShapeNode(path: st); sg.fillColor = hex("3a2c20"); sg.strokeColor = hex("1a1410"); sg.lineWidth = 1; sg.zPosition = 1; pen.addChild(sg)   // the stringer in front
+    for i in Swift.stride(from: 0, through: TREADS, by: 3) { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; q(px - 1.2, py, 2.4, 34, "4a3828") }   // balusters
+    let rail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 34)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 30)); return p }()); rail.strokeColor = hex("5a4430"); rail.lineWidth = 3; rail.zPosition = 2; pen.addChild(rail)
+    q(x0 - 6, y0, 5, 40, "4a3626"); q(x1 + 1, y1 - 2, 5, 38, "4a3626") }   // newel posts
+}

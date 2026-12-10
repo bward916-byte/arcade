@@ -194,7 +194,8 @@ extension GameScene {
     for f in 0..<3 { let y = fy(f); q(x0, y, ww, 5, f == 0 ? "1c1a19" : "2e2419"); q(x0, y + 4, ww, 1, "000000", 0.5)
       if f > 0 { var xx = x0 + 18; while xx < x0 + ww { q(xx, y, 1, 4, "17110c"); xx += 37 }; q(x0, y - 3, ww, 3, "15100c") } }
     for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f") }
-    for f in 0..<2 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
+    drawStairs()
+    for f in 0..<1 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
     for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
       if k == 0 { q(px - 5, y + 27, 10, 2, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); q(px - 4, y + 29, 8, 1.5, "8a8474"); q(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8") }
       else if k == 1 { q(px - 0.5, y + 74, 1, fh - 79, "14100d"); q(px - 5, y + 72, 10, 2, "2a2420"); q(px - 4, y + 60, 8, 12, "c8b070", 0.22); q(px - 4, y + 60, 1, 12, "2a2420"); q(px + 3, y + 60, 1, 12, "2a2420"); q(px - 5, y + 58, 10, 2, "2a2420") }
