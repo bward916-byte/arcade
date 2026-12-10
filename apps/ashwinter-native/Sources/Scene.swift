@@ -133,7 +133,7 @@ final class GameScene: SKScene {
 
   // ----- title and the five campaigns
   func drawTitle() {
-    gradient("0b0e16", "3a2a26", to: world); skyline(H * 0.14, seed: 3, to: world); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
+    gradient("0b0e16", "3a2a26", to: world); titleFires(); skyline(H * 0.14, seed: 3, to: world); titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
     for i in 0..<40 { let d = SKShapeNode(circleOfRadius: 1.2); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); world.addChild(d)
       let dur = 7 + seeded(i) * 8; d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     text("ASHWINTER", W / 2, H * 0.66, min(72, W / 9), INK, font: FONTB); text("five ways the world ends", W / 2, H * 0.66 - min(46, W / 15), 16, DIM, font: FONTR)
@@ -151,8 +151,7 @@ final class GameScene: SKScene {
     button(x0, H - 40, 70, 30, "Back", size: 13) { self.go(.title) }
     for (i, c) in CAMPAIGNS.enumerated() { let x = x0 + CGFloat(i) * (cw + gap), ah = ch * 0.31, sky = CAMP_SKY[c.id] ?? ("202020", "404040")
       box(x, y0, cw, ch, fill: hex("1b1d21"), stroke: LINE, r: 9)
-      box(x + 3, y0 + ch - ah - 3, cw - 6, ah, fill: hex(sky.1)); box(x + 3, y0 + ch - ah * 0.55 - 3, cw - 6, ah * 0.55, fill: hex(sky.0))
-      let sun = SKShapeNode(circleOfRadius: c.id == "heat" ? 16 : 5); sun.fillColor = hex(["heat": "fff0c8", "impact": "ffd9a0", "outbreak": "96dc78", "storm": "5affaa"][c.id] ?? "d8a070"); sun.strokeColor = .clear; sun.position = CGPoint(x: x + cw * 0.62, y: y0 + ch - ah * 0.5); ui.addChild(sun)
+      let art = SKCropNode(); let mask = SKSpriteNode(color: .white, size: CGSize(width: cw - 6, height: ah)); mask.anchorPoint = CGPoint(x: 0, y: 0); art.maskNode = mask; art.position = CGPoint(x: x + 3, y: y0 + ch - ah - 3); ui.addChild(art); pen = art; cardArt(c.id, cw - 6, ah); pen = world
       box(x + 3, y0 + ch - ah - 3, cw - 6, 8, fill: hex("0b0b0e"))
       text("\(i + 1)", x + 14, y0 + ch - 16, 14, .white, font: FONTB)
       var ty = y0 + ch - ah - 22; text(c.name, x + cw / 2, ty, min(17, cw / 8.2), INK, font: FONTB); ty -= 26
