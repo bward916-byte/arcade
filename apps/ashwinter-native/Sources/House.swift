@@ -174,6 +174,10 @@ extension GameScene {
       let pf = x0 + ww * 0.1; q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
+      if g.s.weather == "rain" || g.s.weather == "storm" {   // the roof lets the rain in: a bucket under the leak, a drop at a time, the ceiling stained above it
+        let bk = x0 + ww * 0.135; poly([(bk - 6, b), (bk + 6, b), (bk + 7.5, b + 11), (bk - 7.5, b + 11)], "5a5e62"); q(bk - 7.5, b + 10, 15, 1.4, "7a7e82"); q(bk - 6, b + 8, 12, 2, "4a6a80", 0.7)
+        soft(bk, y + h - 6, 46, 14, hex("4a3418"), 0.6); let dr = SKSpriteNode(color: hex("a8c0d8"), size: CGSize(width: 1.4, height: 2.6)); dr.position = CGPoint(x: bk, y: y + h - 8); pen.addChild(dr)
+        dr.run(.repeatForever(.sequence([.move(to: CGPoint(x: bk, y: y + h - 8), duration: 0), .fadeIn(withDuration: 0.3), .wait(forDuration: 0.9), .move(to: CGPoint(x: bk, y: b + 10), duration: 0.42), .fadeOut(withDuration: 0.04), .run { if self.mode == .home { Sound.shared.drip() } }]))) }
       // upstairs: a crate for a nightstand with a candle stub and a glass, a rag rug, boots by the wardrobe, a child's drawing pinned up
       let ns = x0 + ww * 0.765; q(ns - 8, b, 16, 13, "6a5438"); q(ns - 8, b + 6, 16, 1, "3a2c1c"); q(ns - 1, b, 2, 13, "8a7050", 0.6); q(ns - 5, b + 13, 3, 4, "e8e0c8"); q(ns - 4, b + 17, 0.8, 1.5, "1a1410"); q(ns + 1, b + 13, 4, 5, "a8c0c8", 0.45)
       q(x0 + ww * 0.62, b, 60, 1.6, "6a3a3a"); for k in 0..<6 { q(x0 + ww * 0.62 + 4 + CGFloat(k) * 9, b, 4, 1.6, ["8a6a3a", "4a5a6a", "7a4a4a"][k % 3]) }
