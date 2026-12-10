@@ -67,7 +67,21 @@ extension GameScene {
     q(l - 7, y + h + 4, w + 14, 2, "17120f") }
 
   // ----- the shell of the house
+  // The row it stands in: the neighbours' walls either side, burnt down to different heights, a boarded window and a gaping one,
+  // soot above them, and the earth the cellars are dug into.
+  func neighbours(_ g: Game) { let x0 = hx, ww = hw
+    for side in 0..<2 { let l: CGFloat = side == 0 ? -220 : x0 + ww + 7, r: CGFloat = side == 0 ? x0 - 7 : W + 220, w = r - l, ht = fy(2) + fh * (side == 0 ? 0.7 : 0.35)
+      q(l, fy(0), w, fy(1) - fy(0), "17130f"); for k in 0..<6 { q(l + CGFloat(seeded(k + side * 9)) * w, fy(0) + CGFloat(seeded(k * 3 + side)) * fh * 0.8, 3 + CGFloat(seeded(k + 4)) * 4, 2, "2a241c") }
+      wall(l, fy(1), w, ht - fy(1), "brick", side == 0 ? "3a2e28" : "34302c", 70 + side, edges: 0, ao: 0.5)
+      var px = l; var k = side * 11; var pts: [(CGFloat, CGFloat)] = [(l, ht)]; while px < r { px += 10 + CGFloat(seeded(k)) * 18; pts.append((min(px, r), ht + CGFloat(seeded(k + 5) - 0.5) * 22)); k += 1 }; pts.append((r, ht - 30)); pts.append((l, ht - 30))
+      poly(pts, side == 0 ? "3a2e28" : "34302c"); q(l, ht - 30, w, 30, "000000", 0.35)
+      let soot = SKSpriteNode(texture: softTex); soot.size = CGSize(width: w * 1.4, height: 60); soot.color = .black; soot.colorBlendFactor = 1; soot.alpha = 0.6; soot.position = CGPoint(x: (l + r) / 2, y: ht - 4); pen.addChild(soot)
+      let wxc = side == 0 ? r - 34 : l + 34, wy = fy(1) + fh * 0.42
+      if wxc > l + 14 && wxc < r - 14 { q(wxc - 14, wy - 3, 28, 34, "1c1410"); q(wxc - 11, wy, 22, 28, "050506")
+        if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
+      if fy(2) + 20 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
+    neighbours(g)
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
