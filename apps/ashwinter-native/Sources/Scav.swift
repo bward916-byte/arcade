@@ -71,7 +71,7 @@ extension GameScene {
       if sp.locked { let lk = SKNode(); lk.name = "lock"; lk.position = CGPoint(x: 0, y: 46); n.addChild(lk); let sh = SKShapeNode(rectOf: CGSize(width: 9, height: 7), cornerRadius: 1.5); sh.fillColor = hex("b89a58"); sh.strokeColor = hex("4a3a1a"); lk.addChild(sh)
         let arc = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 3.5), radius: 3, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); arc.strokeColor = hex("b89a58"); arc.lineWidth = 1.6; lk.addChild(arc) }
       if sp.body { let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: 26); d.isHidden = sp.items.isEmpty; n.addChild(d) }
-      else if sp.hide { hideSpot(si + dk, in: n); text("hide", 0, 79, 9.5, hex("9a9488"), font: FONTR, to: n) }
+      else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id); text("hide", 0, 79, 9.5, hex("9a9488"), font: FONTR, to: n) }
       else { let top = container((si + dk) % 4, in: n); if !sp.items.isEmpty { glint(n, top) }; let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }

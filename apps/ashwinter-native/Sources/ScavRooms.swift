@@ -62,6 +62,8 @@ extension GameScene {
   // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
   // a notice board where people gathered; anywhere, an extinguisher or a dead exit sign.
   func wallDeco(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
+    let kinds = (DECO_SETS[id] ?? ["stain", "peel", "frame", "soot", "poster"]).filter { $0 != "window" && $0 != "breach" }   // the web game's paintings of what is on the walls of this kind of place
+    if !kinds.isEmpty && seeded(k * 5 + 1) < 0.8 { let t = kinds[Int(seeded(k * 3 + 2) * Double(kinds.count)) % kinds.count]; if prop("deco_" + t + "\(k % 3)", x, b, FH / 150) != nil { if seeded(k + 9) < 0.5 { _ = prop("deco_litter\(k % 3)", x + 40, b, FH / 150) }; return } }
     let tools = ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter"], shops = ["market", "general", "toyshop", "pawn", "bakery", "barber", "gunshop", "cannery", "arcade", "coldstore"]
     let sick = ["pharmacy", "hospital", "vet", "dentist"], halls = ["school", "library", "church", "postoffice", "museum", "station", "police", "jail", "bank"]
     let r = seeded(k * 7 + 3)
@@ -179,8 +181,8 @@ extension GameScene {
       n.addChild(o); pen = o; q(-19, 15, 38, 8, "17120e"); q(-21, 10, 42, 7, "6e5c42"); q(-21, 9, 42, 1, "2a2016"); q(-2, 12, 4, 2, "c8a860"); pen = n; return 46
     } }
 
-  func hideSpot(_ kind: Int, in n: SKNode) { pen = n
-    if kind % 2 == 0, prop("hide_closet", 0, 0, FH / 150, to: n) != nil { return }
+  func hideSpot(_ kind: Int, in n: SKNode, place: String = "") { pen = n
+    let hk = HIDE_SETS[place] ?? ["closet", "curtain", "under"]; if prop("hide_" + hk[kind % hk.count], 0, 0, FH / 150, to: n) != nil { return }   // the web game's hiding places for this kind of place
     if kind % 2 == 0 { q(-16, 0, 4, 3, "2a2018"); q(12, 0, 4, 3, "2a2018"); rr(-18, 2, 36, 66, "3e3228", 2); q(-21, 67, 42, 4, "2e251d"); q(-15, 6, 30, 58, "0f0c0a"); woodPanel(-15, 6, 13, 58, "4a3c30", 31); woodPanel(9, 5, 9, 60, "4a3c30", 32); dot(-4, 34, 1.4, "c8a860") }
     else { q(-18, 0, 36, 68, "0f0c0a"); q(-21, 66, 42, 3, "2a221c"); cloth(poly([(-19, 67), (-2, 67), (-5, 2), (-20, 0)], "4a3a44", 0.97), "drape", "4a3a44", 33); cloth(poly([(4, 67), (19, 67), (20, 0), (8, 3)], "4a3a44", 0.97), "drape", "4a3a44", 34); q(-21, 66, 42, 2, "6a6a70"); q(-12, 2, 1, 64, "000000", 0.3); q(12, 2, 1, 64, "000000", 0.3) } }
 }

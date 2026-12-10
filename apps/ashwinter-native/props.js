@@ -30,7 +30,10 @@ const fs = require('fs');
       const nm = 'st_' + t + (t === 'stove' ? (act ? '_lit' : '_cold') : '');
       if (t === 'stove' && !act) { G.flags.fire = 0; } else { G.flags.fire = 8; }
       log[nm] = paint(nm, () => drawStation(world, { type: t, id, x: 0, f: 0, active: act }, false)); }
-    for (const kind of ['under', 'closet', 'crate']) log['hide_' + kind] = paint('hide_' + kind, () => drawHide(world, { kind, x: 0, f: 0 }));
+    for (const kind of ['under', 'closet', 'crate', 'curtain', 'behind', 'shadow']) log['hide_' + kind] = paint('hide_' + kind, () => drawHide(world, { kind, x: 0, f: 0 }));
+    // what hangs on or is marked on the walls (DECO_KINDS): three of each, drawn with different seeds
+    for (const t of ['poster', 'graffiti', 'wires', 'stain', 'soot', 'peel', 'frame', 'clock', 'sign', 'tires', 'cross', 'rail', 'chalk', 'board', 'stencil', 'map', 'cage', 'litter'])
+      for (let v = 0; v < 3; v++) log['deco_' + t + v] = paint('deco_' + t + v, () => drawDeco(world, { f: 0, x: 0, t, s: 0.13 + v * 0.29, n: 2 + v * 3 }));
     // things that dress a room, as the web game makes them (lit from the upper left, darker toward the floor, grain, a soft edge): saved at 2x
     const dress = {};
     for (const [t, A] of Object.entries(DRESS_ART)) { if (!Array.isArray(A) || typeof A[2] !== 'function') continue; DSPR_ST.n = 0; DSPR.clear && DSPR.clear(); A.anim = false
@@ -41,13 +44,13 @@ const fs = require('fs');
     for (const [i, c] of ['#5a4a44', '#4f5a66', '#6a5f4a', '#5a3f3a'].entries()) log['car_' + i] = paint('car_' + i, () => drawCarAt(0, 0, 0.6, 20 + i, c, false));
     log.car_burnt = paint('car_burnt', () => drawCarAt(0, 0, 0.6, 33, '#5a4a44', true));
     log.drum = paint('drum', () => drawDrumAt(0, 0, 5));
-    return { log, out, dress, sets: DRESS_SETS };
+    return { log, out, dress, sets: DRESS_SETS, decoSets: DECO_KINDS, hideSets: HIDE_KINDS };
   });
   console.log(JSON.stringify(res.log));
   const man = {};
   for (const [k, v] of Object.entries(res.out)) { fs.writeFileSync(OUT + '/' + k + '@3x.png', Buffer.from(v.png.split(',')[1], 'base64')); man[k] = { w: +v.w.toFixed(2), h: +v.h.toFixed(2), ax: +v.ax.toFixed(2), ay: +v.ay.toFixed(2) }; }
   for (const [k, v] of Object.entries(res.dress)) { fs.writeFileSync(OUT + '/' + k + '@2x.png', Buffer.from(v.png.split(',')[1], 'base64')); man[k] = { w: +v.w.toFixed(2), h: +v.h.toFixed(2), ax: +v.ax.toFixed(2), ay: +v.ay.toFixed(2), kind: v.kind }; }
   fs.writeFileSync(OUT + '/manifest.json', JSON.stringify(man, null, 1));
-  fs.writeFileSync(OUT + '/sets.json', JSON.stringify(res.sets, null, 1));
+  fs.writeFileSync(OUT + '/sets.json', JSON.stringify({ dress: res.sets, deco: res.decoSets, hide: res.hideSets }, null, 1));
   await b.close();
 })();
