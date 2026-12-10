@@ -294,6 +294,8 @@ final class GameScene: SKScene {
         limb(n, "legL")?.zRotation = (limb(n, "legL")?.zRotation ?? 0) * 0.45; limb(n, "shinL")?.zRotation = -0.1
         rg.position.y -= CGFloat(max(0, sin(ph))) * 2.2; rg.zRotation += CGFloat(max(0, sin(ph))) * 0.05 * (rg.xScale < 0 ? -1 : 1)
         if v.health < 30 && sin(ph * 0.21 + Double(i)) > 0.985 { rg.zRotation -= 0.22 * (rg.xScale < 0 ? -1 : 1); rg.position.y -= 3 } }   // and now and then a stumble
+      if v.busy > 0 && v.doing == "Resting" && v.spot == "bed" && !moving && v.st == nil, let bsp = SPOTS.first(where: { $0.id == "bed" }) {   // resting: lying on the bed under the quilt, head on the pillow
+        n.position = CGPoint(x: hx + hw * bsp.x + 22, y: fy(bsp.floor) + 5 + 15); let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = .pi / 2; rg.position.y = 0; stride(n, 0, 0) }
       n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
