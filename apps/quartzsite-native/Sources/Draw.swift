@@ -5842,6 +5842,23 @@ final class Renderer {
             c.R(px - 0.8, py, 1.6, 2.2, Col(0xa8946a).shade(k))
             c.dome(px, py + 0.4, 2.3, Col(0x5a8a40).shade(1 - dark * 0.5))
         }
+        // desert varnish streaking down the cliff from the rim, lit ledges, lichen, a lit rim line, and a raven on a ledge
+        for i in 0..<16 {
+            let vd = Double(i) + 2100
+            let vx = cx - 290 + hashN(vd) * 580
+            if abs(vx - cx + 18) < 14 { continue }
+            c.R(vx, GY - 62 + hashN(vd + 1) * 10, 1 + hashN(vd + 2) * 2.4, 12 + hashN(vd + 3) * 22, Col(0x2a1a14, 0.2).shade(k))
+        }
+        for i in 0..<6 {
+            let ld = Double(i) + 2200
+            let lx = cx - 270 + hashN(ld) * 540, ly = GY - 46 + hashN(ld + 1) * 24
+            c.R(lx, ly, 10 + hashN(ld + 2) * 10, 0.7, wall.shade(1.3)); c.R(lx, ly + 0.7, 10 + hashN(ld + 2) * 10, 1.4, wall.shade(0.7))
+        }
+        for i in 0..<10 { let ld = Double(i) + 2300; c.ell(cx - 260 + hashN(ld) * 520, GY - 40 + hashN(ld + 1) * 30, 1.6, 1, (i % 2 == 0 ? Col(0xd8a040) : Col(0xa8b060)).alpha(0.5).shade(k)) }
+        if dark < 0.5 {
+            let rx = cx + 104, ry = GY - 44
+            c.ell(rx, ry, 1.8, 1.1, INK); c.circ(rx + 1.5, ry - 0.9, 0.8, INK); c.seg(rx + 2.1, ry - 0.8, rx + 3.3, ry - 0.5, 0.45, INK); c.poly(INK, [rx - 1.4, ry, rx - 3.4, ry + 0.6, rx - 1.2, ry + 0.8])
+        }
         // the wash spilling out of the canyon mouth
         c.poly(Col(0xe2c898, 0.55).shade(k), [cx - 19, GY - 15, cx - 15, GY - 15, cx + 2, GY + 1, cx - 40, GY + 1])
     }
