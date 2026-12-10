@@ -328,7 +328,7 @@ final class Game {
     if e.id.hasPrefix("barter:") { return applyBarter(e.id, yes) }
     if e.id.hasPrefix("move:") { return applyMove(e.id, yes) }
     switch e.id {
-    case "stranger": if !yes { mood(-4); return "They went back down the road" }; let p = PEOPLE[min(PEOPLE.count - 1, s.survivors.count)]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.hunger = 45; v.x = 0.3; v.tx = 0.3; s.survivors.append(v); return p.0 + " joined the house"
+    case "stranger": if !yes { mood(-4); return "They went back down the road" }; let p = PEOPLE[min(PEOPLE.count - 1, s.survivors.count)]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.hunger = 45; v.floor = 1; v.tfloor = 1; v.x = 0.025; v.tx = 0.3; s.survivors.append(v); return p.0 + " joined the house"
     case "trader": if !yes { return "The trader moved on" }; add("scrap", -3); add("canned", 2); return "Traded: 3 scrap for 2 canned food"
     case "neighbor": if !yes { mood(-5); return "Nobody slept easy after that" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; mood(8); return "They will not forget it"
     case "kids": if !yes { mood(-6); return "The children went away" }; if has("bandage") { add("bandage", -1) } else { add("meds", -1) }; mood(10); return "It was the right thing"
