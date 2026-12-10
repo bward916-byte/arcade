@@ -86,6 +86,8 @@ extension GameScene {
   // coloured window in the church, high shelves of books in the library, gondolas of tins in the shops, kennels at the pound, lockers and
   // sandbags at the military post. Returns false where the place has nothing of its own.
   func themed(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool {
+    var shelf = ""; if ["market", "general", "pharmacy", "cannery", "coldstore"].contains(id) { shelf = "prop_storeshelf" } else if ["library", "museum", "printworks", "postoffice"].contains(id) { shelf = "prop_bookcase" } else if ["hardware", "garage", "scrapyard", "construction"].contains(id) { shelf = "prop_garshelf" }
+    if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, FH / 150) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
     switch id {
     case "hospital", "vet", "dentist":
       q(x, b, 3, 18, "8a8e94"); q(x + 54, b, 3, 22, "8a8e94"); q(x, b + 16, 57, 3, "8a8e94"); cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); q(x + 54, b + 22, 3, 10, "8a8e94")
@@ -101,9 +103,6 @@ extension GameScene {
       q(x, b, 56, 76, "241d16"); q(x - 1, b, 3, 78, "5a4630"); q(x + 54, b, 3, 78, "5a4630")
       for sh in 0..<5 { let sy = b + 1 + CGFloat(sh) * 15; q(x, sy, 56, 2.5, "6a5238"); var bx = x + 2; var j = 0; while bx < x + 52 { let bw = 2.5 + CGFloat(seeded(k + sh * 13 + j)) * 2.5, bh = 8 + CGFloat(seeded(k * 3 + j + sh)) * 4; if seeded(k + j * 7 + sh) > 0.18 { q(bx, sy + 2.5, bw, bh, ["6a3a2e", "3a4a5a", "4a5a3a", "7a6a4a", "5a3a4a"][(j + sh) % 5]) }; bx += bw + 0.6; j += 1 } }
       for f in 0..<4 { tilt(x + 66 + CGFloat(f) * 7, b + 1.5, 7, 2.5, ["6a3a2e", "3a4a5a", "e8e0c8"][f % 3], CGFloat(seeded(f + k)) * 2) }; return true
-    case "market", "general", "pharmacy", "cannery", "coldstore" where prop("prop_storeshelf", x + 36, b, FH / 150) != nil: return true
-    case "library", "museum", "printworks", "postoffice" where prop("prop_bookcase", x + 30, b, FH / 150) != nil: return true
-    case "hardware", "garage", "scrapyard", "construction" where prop("prop_garshelf", x + 36, b, FH / 150) != nil: return true
     case "market", "general", "pharmacy", "cannery", "coldstore":
       q(x, b, 64, 50, "3a3e44"); for sh in 0..<3 { let sy = b + 4 + CGFloat(sh) * 15; q(x, sy, 64, 2, "8a8e94"); for c in 0..<7 where seeded(k + sh * 9 + c) > 0.55 { q(x + 3 + CGFloat(c) * 8.5, sy + 2, 6, 8, ["a85a44", "8a8a6a", "5a7a9a", "c8a860"][(c + sh) % 4]); q(x + 3 + CGFloat(c) * 8.5, sy + 5, 6, 2, "e8e0c8", 0.5) } }
       q(x + 2, b + 50, 60, 6, "a83a2a"); for t in 0..<3 { tilt(x + 76 + CGFloat(t) * 6, b + 2, 5, 6, "a85a44", CGFloat(t)) }; return true
