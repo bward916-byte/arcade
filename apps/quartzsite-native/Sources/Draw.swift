@@ -6502,6 +6502,7 @@ final class Renderer {
     private func sagSkeleton(_ x: Double, _ base: Double, _ h: Double, _ seed: Double) {
         if x < -30 || x > W + 30 { return }
         let wood = Col(0x9a8e7c).shade(1 - dark * 0.45)
+        c.ell(x + sunLean * h * 0.3, base + 0.5, 6 + h * 0.12, 1, Col(0x000000, shadowA * 0.7))
         c.roundCaps(true)
         for i in 0..<7 {
             let d = Double(i)
@@ -6511,6 +6512,9 @@ final class Renderer {
         }
         c.seg(x - 4, base, x - 16, base - 1.4, 0.6, wood.shade(0.9)); c.seg(x + 3, base + 0.6, x + 15, base - 0.6, 0.6, wood)
         c.ell(x, base, 3.4, 1.2, Col(0x6a5a48).shade(1 - dark * 0.45))
+        // the ribs still bound together low down by the last of the dried flesh, and a woodpecker's "boot" lying where it fell
+        c.seg(x - 2.6, base - h * 0.16, x + 2.8, base - h * 0.18, 0.5, wood.shade(0.7)); c.seg(x - 3.4, base - h * 0.3, x + 3.6, base - h * 0.33, 0.35, wood.shade(0.75))
+        c.ell(x + 9, base + 0.5, 1.7, 1, Col(0x5a4a3a).shade(1 - dark * 0.45)); c.ell(x + 9.4, base + 0.4, 0.7, 0.45, Col(0x2a1c14))
         c.roundCaps(false)
     }
 
@@ -6519,6 +6523,7 @@ final class Renderer {
         if x < -40 || x > W + 40 { return }
         let bark = Col(0x6a5a44).shade(1 - dark * 0.45)
         let leaf = Col(0x6a8a4a).shade(1 - dark * 0.45)
+        c.ell(x + sunLean * h * 0.3, base + 0.5, h * 0.3, 1.4, Col(0x000000, shadowA * 0.8))
         var tips: [(Double, Double, Double)] = []
         taper(x, base, x, base - h * 0.4, h * 0.11, h * 0.09, bark)
         // the trunk keeps its dead leaves as a shaggy grey-brown thatch
@@ -6538,6 +6543,10 @@ final class Renderer {
             for q in 0..<11 {
                 let a = Double(q) / 11 * PI * 2 + Double(i)
                 c.seg(t.0, t.1, t.0 + cos(a) * h * 0.13, t.1 + sin(a) * h * 0.13, 0.5, q % 2 == 0 ? leaf : leaf.shade(1.2))
+            }
+            // in spring a heavy cluster of cream flowers stands up out of the rosette
+            if g.day >= 70 && g.day <= 110 && i % 2 == 0 {
+                c.ell(t.0, t.1 - h * 0.1, h * 0.035, h * 0.06, Col(0xf4f0dc).shade(1 - dark * 0.45)); c.ell(t.0 - h * 0.01, t.1 - h * 0.11, h * 0.015, h * 0.03, Col(0xffffff, 0.6))
             }
         }
         c.roundCaps(false)
