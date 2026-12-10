@@ -74,6 +74,12 @@ func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ se
         while yy < h { yy += d.r(4, 9); xx += d.r(-0.5, 0.5); c.addLine(to: CGPoint(x: xx, y: min(h, yy))) }; c.strokePath(); gx += d.r(1.2, 2.6) }
       if d.f() < 0.6 { let kx = d.r(2, max(3, w - 4)), ky = d.r(3, max(4, h - 4)); c.setStrokeColor(tone(base, 0.5, 0.8)); c.setLineWidth(0.5); c.strokeEllipse(in: CGRect(x: kx - 1.5, y: ky - 2.5, width: 3, height: 5)); c.setFillColor(tone(base, 0.45)); c.fillEllipse(in: CGRect(x: kx - 0.7, y: ky - 1.2, width: 1.4, height: 2.4)) }
       c.setFillColor(UIColor(white: 1, alpha: 0.07).cgColor); c.fill(CGRect(x: 0, y: 0, width: 1, height: h))
+    case "fabric", "drape", "quilt":   // cloth: a fine weave; a curtain hangs in folds; a quilt is patches stitched together
+      if kind == "quilt" { let ps: CGFloat = 8; var yy: CGFloat = 0; while yy < h { var xx: CGFloat = 0; while xx < w { c.setFillColor(tone(["6a4a4a", "4a5a6a", "6a6a4a", "5a4a6a", base][Int(d.r(0, 4.99))], d.r(0.85, 1.1))); c.fill(CGRect(x: xx, y: yy, width: ps, height: ps)); c.setFillColor(UIColor(white: 1, alpha: 0.18).cgColor); c.fill(CGRect(x: xx, y: yy, width: ps, height: 0.4)); xx += ps }; yy += ps } }
+      if kind == "drape" { var fx: CGFloat = 0; var k = 0; while fx < w { let fw = d.r(2.5, 4.5); linGrad(c, CGPoint(x: fx, y: 0), CGPoint(x: fx + fw, y: 0), (k % 2 == 0 ? UIColor.black : UIColor.white).cgColor, k % 2 == 0 ? 0.3 : 0.12); fx += fw; k += 1 } }
+      c.setStrokeColor(tone(base, 0.7, 0.25)); c.setLineWidth(0.3); var ly: CGFloat = 0.5; while ly < h { c.move(to: CGPoint(x: 0, y: ly)); c.addLine(to: CGPoint(x: w, y: ly)); ly += 1.3 }; c.strokePath()
+      c.setStrokeColor(tone(base, 1.2, 0.12)); var lx: CGFloat = 0.5; while lx < w { c.move(to: CGPoint(x: lx, y: 0)); c.addLine(to: CGPoint(x: lx, y: h)); lx += 1.3 }; c.strokePath()
+      return
     default: break   // plaster: the paint alone
     }
     for _ in 0..<Int(w * h / 16) { c.setFillColor(tone(base, d.r(0.68, 1.3), 0.3)); c.fill(CGRect(x: d.r(0, w), y: d.r(0, h), width: 0.7, height: 0.7)) }   // grit
@@ -100,6 +106,9 @@ func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ se
   let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
 
 extension GameScene {
+  // Cloth over a shape that was filled flat: the shape keeps its outline and takes the weave
+  func cloth(_ n: SKShapeNode, _ kind: String, _ base: String, _ seed: Int) { let fr = n.frame; guard fr.width > 1, fr.height > 1 else { return }
+    n.fillTexture = surfaceTex(kind, base, ceil(fr.width), ceil(fr.height), seed, edges: 0, ao: 0); n.fillColor = .white }
   // A panel of wood (a door, a lid) laid over where it was drawn flat
   func woodPanel(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ base: String, _ seed: Int) {
     let s = SKSpriteNode(texture: surfaceTex("grain", base, ceil(w), ceil(h), seed, edges: 0, ao: 0)); s.anchorPoint = .zero; s.size = CGSize(width: w, height: h); s.position = CGPoint(x: x, y: y); pen.addChild(s) }

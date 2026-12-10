@@ -65,8 +65,8 @@ extension GameScene {
     else if k % 3 == 1 { let c = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: l + w * 0.7, y: y + h)); p.addLine(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.78, y: y + h * 0.5)); p.addLine(to: CGPoint(x: l + w * 0.66, y: y + h * 0.2)); p.move(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.85, y: y + h * 0.82)); return p }()); c.strokeColor = hex("dce4ec", 0.55); c.lineWidth = 0.6; pen.addChild(c) }   // a crack across one pane
     q(l - 4, y - 4, w + 8, 2.5, "5a4632"); q(l - 4, y - 4, w + 8, 0.8, "8a6e4c", 0.6)
     let cloth = k % 2 == 0 ? "5a4a52" : "465360"
-    poly([(l - 5, y + h + 4), (l + 7, y + h + 4), (l + 4, y - 3), (l - 5, y - 6)], cloth, 0.95)
-    poly([(l + w + 5, y + h + 4), (l + w - 7, y + h + 4), (l + w - 3, y + 6), (l + w + 5, y + 2)], cloth, 0.95)
+    self.cloth(poly([(l - 5, y + h + 4), (l + 7, y + h + 4), (l + 4, y - 3), (l - 5, y - 6)], cloth, 0.95), "drape", cloth, k)
+    self.cloth(poly([(l + w + 5, y + h + 4), (l + w - 7, y + h + 4), (l + w - 3, y + 6), (l + w + 5, y + 2)], cloth, 0.95), "drape", cloth, k + 9)
     q(l - 7, y + h + 4, w + 14, 2, "17120f") }
 
   // ----- the shell of the house
@@ -216,9 +216,9 @@ extension GameScene {
       let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f")
     case "sofa":
       q(x - 27, y, 3, 4, "2a2018"); q(x + 24, y, 3, 4, "2a2018")
-      rr(x - 30, y + 9, 60, 19, "6a5660", 5); rr(x - 31, y + 3, 62, 11, "5c4a52", 3)
-      rr(x - 27, y + 10, 26, 8, "77636d", 3); rr(x + 1, y + 10, 26, 8, "77636d", 3)
-      rr(x - 34, y + 3, 8, 19, "5c4a52", 3); rr(x + 26, y + 3, 8, 19, "5c4a52", 3)
+      cloth(rr(x - 30, y + 9, 60, 19, "6a5660", 5), "fabric", "6a5660", 1); cloth(rr(x - 31, y + 3, 62, 11, "5c4a52", 3), "fabric", "5c4a52", 2)
+      cloth(rr(x - 27, y + 10, 26, 8, "77636d", 3), "fabric", "77636d", 3); cloth(rr(x + 1, y + 10, 26, 8, "77636d", 3), "fabric", "77636d", 4)
+      cloth(rr(x - 34, y + 3, 8, 19, "5c4a52", 3), "fabric", "5c4a52", 5); cloth(rr(x + 26, y + 3, 8, 19, "5c4a52", 3), "fabric", "5c4a52", 6)
       poly([(x + 6, y + 27), (x + 29, y + 28), (x + 31, y + 8), (x + 12, y + 12)], "6a7260", 0.96); q(x - 18, y + 21, 5, 4, "3a2e34")
       if !full { poly([(x - 26, y + 18), (x - 4, y + 21), (x - 6, y + 12), (x - 27, y + 11)], "8a7680") }
     case "cupboard":
@@ -255,7 +255,7 @@ extension GameScene {
     case "bed":
       if !built { ghost(x, y, sp.w, sp.h); break }
       q(x - 36, y, 3, 34, "3a3a40"); q(x + 33, y, 3, 22, "3a3a40"); q(x - 36, y + 26, 3, 1, "6a6a72"); q(x - 36, y + 20, 3, 1, "6a6a72"); q(x - 34, y + 8, 68, 3, "3a3a40")
-      rr(x - 33, y + 11, 66, 8, "8a8478", 3); rr(x - 31, y + 17, 17, 7, "c8c2b4", 3); rr(x - 10, y + 12, 43, 10, "4f5f70", 3); q(x - 9, y + 17, 41, 1, "3a4858"); q(x + 4, y + 13, 1, 8, "3a4858")
+      rr(x - 33, y + 11, 66, 8, "8a8478", 3); rr(x - 31, y + 17, 17, 7, "c8c2b4", 3); cloth(rr(x - 10, y + 12, 43, 10, "4f5f70", 3), "quilt", "4f5f70", 7); q(x - 9, y + 17, 41, 1, "3a4858"); q(x + 4, y + 13, 1, 8, "3a4858")
     case "radio":
       if !built { ghost(x, y, sp.w, sp.h); break }
       q(x - 13, y, 2, 18, "3a2e22"); q(x + 11, y, 2, 18, "3a2e22"); q(x - 16, y + 18, 32, 3, "5a4630"); q(x - 15, y + 21, 4, 5, "22262a")
