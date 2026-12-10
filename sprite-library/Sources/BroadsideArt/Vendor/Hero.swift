@@ -24,7 +24,7 @@ final class HeroSheet {
         return (d, n)
     }
     func cut(_ file: String) -> [[CGImage]] {
-        guard let url = Bundle.main.url(forResource: file, withExtension: "png"),
+        guard let url = Bundle.module.url(forResource: file, withExtension: "png"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return [] }
         var rows: [[CGImage]] = []
@@ -125,7 +125,7 @@ final class Art {
     func image(_ name: String, _ ext: String = "png") -> CGImage? {
         if let i = cache[name] { return i }
         if missing.contains(name) { return nil }
-        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+        guard let url = Bundle.module.url(forResource: name, withExtension: ext),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { missing.insert(name); return nil }
         cache[name] = img

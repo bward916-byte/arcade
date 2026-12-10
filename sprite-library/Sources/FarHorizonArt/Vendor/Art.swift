@@ -15,7 +15,7 @@ enum Art {
         if let i = cache[name] { return i }
         if missing.contains(name) { return nil }
         for ext in ["png", "jpg"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: ext),
+            if let url = Bundle.module.url(forResource: name, withExtension: ext),
                let src = CGImageSourceCreateWithURL(url as CFURL, nil),
                let img = CGImageSourceCreateImageAtIndex(src, 0, nil) {
                 cache[name] = img

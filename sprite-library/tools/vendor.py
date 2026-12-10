@@ -39,6 +39,9 @@ for mod, (branch, src) in GAMES.items():
         if n.endswith(".swift"):
             t = data.decode()
             t = re.sub(r"\b(fileprivate|private)(\(set\))? ", "", t)
+            # pictures that ship with the game are found in the package's own bundle
+            t = t.replace("Bundle.main", "Bundle.module")
+            t = re.sub(r"UIImage\(named: ([^)]*)\)", r"UIImage(named: \1, in: Bundle.module, with: nil)", t)
             data = (f"// Vendored from {branch} @ {sha}: {src}/{n}\n" + t).encode()
             (out / n).write_bytes(data)
         else:

@@ -2,6 +2,8 @@
 import PackageDescription
 
 let games = ["Dustfall3Art", "DunefallArt", "QuartzsiteArt", "FloorZeroArt", "FarHorizonArt", "BroadsideArt"]
+/// Games whose pictures ship alongside their code.
+let withArt: Set<String> = ["FloorZeroArt", "BroadsideArt"]
 
 let package = Package(
     name: "HandDrawnSprites",
@@ -12,7 +14,7 @@ let package = Package(
     targets: [
         .target(name: "SpriteCatalog"),
     ] + games.map { name in
-        .target(name: name, dependencies: ["SpriteCatalog"], exclude: [], resources: [.copy("Res")],
+        .target(name: name, dependencies: ["SpriteCatalog"], resources: withArt.contains(name) ? [.process("Res")] : nil,
                 swiftSettings: [.unsafeFlags(["-suppress-warnings"])])
     } + [
         .target(name: "HandDrawnSprites", dependencies: [.target(name: "SpriteCatalog")] + games.map { .target(name: $0) }),

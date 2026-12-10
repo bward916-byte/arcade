@@ -11,25 +11,28 @@ public struct Sprite {
     public let height: Int
     public let frames: Int
     public let fps: Double
+    /// Device pixels per game point that suit this sprite: small pixel-sized sprites want more, big figures less.
+    public let scale: Int
     /// Draws the sprite at `u` (0..<1 through its loop) at `scale` device pixels per game point.
     public let draw: (_ u: Double, _ scale: Int) -> CGImage?
 
     public init(game: String, name: String, group: String, width: Int, height: Int,
-                frames: Int = 1, fps: Double = 10, draw: @escaping (_ u: Double, _ scale: Int) -> CGImage?) {
+                frames: Int = 1, fps: Double = 10, scale: Int = 4, draw: @escaping (_ u: Double, _ scale: Int) -> CGImage?) {
         self.game = game; self.name = name; self.group = group
         self.width = width; self.height = height
-        self.frames = max(1, frames); self.fps = fps; self.draw = draw
+        self.frames = max(1, frames); self.fps = fps; self.scale = scale; self.draw = draw
     }
 
     /// A stable id such as "dustfall-iii/horse-gallop".
     public var id: String { return Sprite.slug(game) + "/" + Sprite.slug(name) }
 
-    public func frame(_ i: Int, scale: Int = 3) -> CGImage? {
-        return draw(Double(i % frames) / Double(frames), scale)
+    public func frame(_ i: Int, scale: Int? = nil) -> CGImage? {
+        return draw(Double(i % frames) / Double(frames), scale ?? self.scale)
     }
 
     /// Every frame side by side, ready to use as a sprite sheet.
-    public func sheet(scale: Int = 3) -> CGImage? {
+    public func sheet(scale: Int? = nil) -> CGImage? {
+        let scale = scale ?? self.scale
         let fw = width * scale, fh = height * scale
         let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         guard let cg = CGContext(data: nil, width: fw * frames, height: fh, bitsPerComponent: 8, bytesPerRow: 0,

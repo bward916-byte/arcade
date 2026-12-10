@@ -75,7 +75,7 @@ final class Renderer {
     func pic(_ name: String) -> CGImage? {
         if let i = art[name] { return i }
         if artMiss.contains(name) { return nil }
-        if let i = UIImage(named: name)?.cgImage { art[name] = i; return i }
+        if let i = UIImage(named: name, in: Bundle.module, with: nil)?.cgImage { art[name] = i; return i }
         artMiss.insert(name)
         return nil
     }
@@ -1944,7 +1944,7 @@ final class Renderer {
         cv.RR(m.x, m.y, m.w, m.h, 14, WHITE.alpha(0.14))
         cv.text((g.snd?.musicOn ?? true) ? "MUSIC: ON" : "MUSIC: OFF", g.W / 2, m.y + 30, 16, WHITE, 1, 2)
         cv.text("Your floor is saved.", g.W / 2, m.y + 74, 13, WHITE.alpha(0.6), 1, 1)
-        cv.text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))", g.W / 2, VIEW_H - 18, 10, WHITE.alpha(0.35), 1, 1)
+        cv.text("v\(Bundle.module.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.module.infoDictionary?["CFBundleVersion"] as? String ?? "?"))", g.W / 2, VIEW_H - 18, 10, WHITE.alpha(0.35), 1, 1)
     }
 
     func ride(_ g: Game, _ cv: Canvas) {
