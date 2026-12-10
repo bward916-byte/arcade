@@ -116,7 +116,7 @@ extension GameScene {
     for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
     for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
     raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2
-    if !over { titleCard(took > 0 ? "THEY GOT IN" : "THE HOUSE HELD", took > 0 ? "\(took) things gone · the boards to mend" : (r.downed > 0 ? "\(r.downed) of them still lying in the snow" : "they ran when the door did not give"), took > 0 ? hex("e07a5a") : hex("9ccc8c")); dawnCards() }; go(over ? .end : .dawn)
+    if !over { titleCard(took > 0 ? "THEY GOT IN" : "THE HOUSE HELD", took > 0 ? "\(took) things gone · the boards to mend" : (r.downed > 0 ? "\(r.downed) of them still lying in the street" : "they ran when the door did not give"), took > 0 ? hex("e07a5a") : hex("9ccc8c")); dawnCards() }; go(over ? .end : .dawn)
   }
 
   // Each blow on the boards: the boards jump, splinters fly in off them and fall, a puff of dust
