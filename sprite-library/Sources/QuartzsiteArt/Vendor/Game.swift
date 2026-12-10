@@ -1069,7 +1069,7 @@ final class Game {
 
     /// An email to the developer, with the build and where you are filled in.
     func feedback() {
-        let build = Bundle.module.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         let body = "Build \(build) · \(dateText(day)) · \(areaName(area))\n\nWhat happened, or what's not right about Quartzsite:\n\n"
         let enc = body.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         openURL = "mailto:bward916@gmail.com?subject=Quartzsite%20Winter%20beta%20feedback&body=" + enc

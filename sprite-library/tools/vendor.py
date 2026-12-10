@@ -17,6 +17,7 @@ GAMES = {
     "BroadsideArt":  ("broadside-native",  "apps/broadside-native/Sources"),
 }
 SKIP = {"App.swift"}
+WITH_ART = {"FloorZeroArt", "BroadsideArt", "FarHorizonArt"}   # must match withArt in Package.swift
 EXTRA_ART = {"FarHorizonArt": "apps/farhorizon-native/Art"}   # pictures kept beside the code
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "Sources"
 
@@ -41,8 +42,9 @@ for mod, (branch, src) in GAMES.items():
             t = data.decode()
             t = re.sub(r"\b(fileprivate|private)(\(set\))? ", "", t)
             # pictures that ship with the game are found in the package's own bundle
-            t = t.replace("Bundle.main", "Bundle.module")
-            t = re.sub(r"UIImage\(named: ([^)]*)\)", r"UIImage(named: \1, in: Bundle.module, with: nil)", t)
+            if mod in WITH_ART:
+                t = t.replace("Bundle.main", "Bundle.module")
+                t = re.sub(r"UIImage\(named: ([^)]*)\)", r"UIImage(named: \1, in: Bundle.module, with: nil)", t)
             data = (f"// Vendored from {branch} @ {sha}: {src}/{n}\n" + t).encode()
             (out / n).write_bytes(data)
         else:
