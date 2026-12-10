@@ -6646,6 +6646,7 @@ final class Renderer {
     private func juniper(_ x: Double, _ base: Double, _ s: Double, _ seed: Double) {
         if x < -30 || x > W + 30 { return }
         let g1 = Col(0x3e5a40).shade(1 - dark * 0.45)
+        c.ell(x + sunLean * 10 * s, base + 0.5, 11 * s, 1.2 * s, Col(0x000000, shadowA * 0.8))
         c.seg(x, base, x + 1.5 * s, base - 8 * s, 2 * s, Col(0x6a5a4a).shade(1 - dark * 0.45))
         c.seg(x + 1.5 * s, base - 8 * s, x - 3 * s, base - 13 * s, 1.1 * s, Col(0x6a5a4a).shade(1 - dark * 0.45)); c.seg(x + 1.5 * s, base - 8 * s, x + 5 * s, base - 14 * s, 1 * s, Col(0x6a5a4a).shade(1 - dark * 0.45))
         for q in 0..<4 { c.seg(x - 0.6 * s + Double(q) * 0.4 * s, base - 1 * s - Double(q) * 1.6 * s, x - 0.2 * s + Double(q) * 0.4 * s, base - 2.4 * s - Double(q) * 1.6 * s, 0.25 * s, Col(0xa89a88).shade(1 - dark * 0.45)) }
@@ -6666,6 +6667,9 @@ final class Renderer {
             let leaf = Col(0x7a9a5a).shade(1 - dark * 0.45)
             for q in 0..<9 { let a = -PI + Double(q) / 8 * PI; c.seg(sx, GY + 1, sx + cos(a) * 5, GY + 1 + sin(a) * 5, 0.6, leaf) }
             c.seg(sx, GY - 2, sx + 0.6, GY - 13, 0.5, Col(0x9a8a5a)); c.ell(sx + 0.6, GY - 14, 1.2, 2.4, Col(0xe8e0c0).shade(1 - dark * 0.4))
+            // the yucca's bells hanging down the stalk, and dry fibres curling off the leaf tips
+            for q in 0..<5 { c.ell(sx + 0.4 + (q % 2 == 0 ? -0.9 : 0.9), GY - 11.4 + Double(q) * 1.4, 0.6, 0.8, Col(0xf4ecd0).shade(1 - dark * 0.4)) }
+            for q in 0..<3 { let a = -PI * 0.8 + Double(q) * 0.6; c.curve(sx + cos(a) * 5, GY + 1 + sin(a) * 5, sx + cos(a) * 6.4, GY + sin(a) * 5.6, sx + cos(a) * 6.6, GY - 0.6 + sin(a) * 6, 0.2, Col(0xd8d0b0)) }
         } else {
             for q in 0..<8 { c.seg(sx + Double(q) - 4, GY + 1, sx + (Double(q) - 4) * 1.6, GY - 4 - hashN(n + Double(q)) * 3, 0.4, Col(0xb0a860).shade(1 - dark * 0.45)) }
         }
