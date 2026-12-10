@@ -8,9 +8,9 @@ let WALLS: [(String, String, Int)] = [("3a3540", "stripes", 0), ("46403a", "plas
 extension GameScene {
   func scavShell(_ sc: Scav) { let w = sc.width, base = scavY(0), top = scavY(sc.floors)
     q(-400, base - 300, w + 800, 300, "0d0c0b")
-    q(-10, base, 10, top - base, "1f1a17"); q(w, base, 10, top - base, "1f1a17")
-    var yy = base + 6; while yy < top { q(-10, yy, 10, 1, "0d0b0a", 0.8); q(w, yy, 10, 1, "0d0b0a", 0.8); yy += 7 }
-    q(-14, top, w + 28, 6, "151110") }
+    wall(-10, base, 10, top - base, "brick", "2e2420", 61, edges: 0, ao: 0.3); wall(w, base, 10, top - base, "brick", "2e2420", 62, edges: 0, ao: 0.3)
+    q(-14, top, w + 28, 6, "151110"); q(-14, top + 6, w + 28, 1, "3a3430", 0.5)
+    var px: CGFloat = 20; var k = Int(w) % 97; while px < w - 20 { k += 1; if seeded(k) < 0.4 { q(px, top + 6, 10 + CGFloat(seeded(k + 3)) * 20, 3 + CGFloat(seeded(k + 5)) * 5, "151110") }; px += 40 + CGFloat(seeded(k + 9)) * 60 } }   // the broken parapet along the roof
 
   func scavFloor(_ f: Int, _ sc: Scav, _ dk: Int) { let w = sc.width, y = scavY(f), b = scavY(f) + 5, h = FH
     let pal = WALLS[(dk + f * 2) % WALLS.count]
