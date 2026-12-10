@@ -281,6 +281,7 @@ final class GameViewController: UIViewController {
             case "respawn": w.blob.reset()
             case "gate":
                 sound.sfx("check"); buzz(1)
+                if g.gate >= 1 && g.gate <= g.T.gates.count { w.gateFlash(at: g.T.gates[g.gate - 1]) }
                 var msg = "SPLIT " + Hud.clock(g.el)
                 let k = g.gate - 1
                 if let old = UserDefaults.standard.array(forKey: "md3.splits.\(ri)") as? [Float], k >= 0, k < old.count {

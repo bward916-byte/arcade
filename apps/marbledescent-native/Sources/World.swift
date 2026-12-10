@@ -87,7 +87,7 @@ let LOOKS: [String: Look] = [
     // dusk on black rock, lava glowing in the cracks
     "lava": Look(sky: SkyArt(top: c4(30, 44, 74), mid: c4(96, 84, 96), horizon: c4(240, 118, 60), below: c4(96, 60, 50),
                              cloudLit: c4(255, 140, 90), cloudShade: c4(70, 62, 76), ranges: [c4(110, 70, 66), c4(66, 46, 48), c4(40, 30, 34)],
-                             rangeHeight: 120, mesas: false, volcano: true, snowCaps: false, sea: nil, seed: 53),
+                             rangeHeight: 120, mesas: false, volcano: true, snowCaps: false, sea: nil, seed: 53, stars: true),
                  sunEl: 5, sunAz: 30, sunCol: c4(255, 140, 70), hi: C4(1.1, 0.78, 0.6, 1), mid: C4(0.86, 0.74, 0.7, 1), shade: C4(0.36, 0.38, 0.52, 1),
                  ink: c4(14, 10, 12), fogEnd: 230,
                  chuteBed: c4(70, 70, 82), chuteLip: c4(118, 116, 128), fastLane: c4(150, 90, 70),
@@ -294,6 +294,7 @@ final class World {
     private var halos: [(V3, Float, C4)] = []
     private var glowTrail = SCNParticleSystem()
     private var shakeK: Float = 0
+    private var flocks: [(SCNNode, Float, Float, Float)] = []   // node, angle, radius, height
 
     init(_ track: Track) {
         T = track
@@ -883,6 +884,7 @@ final class World {
             }
             s += 3.5 + rnf(q, 7) * 3; q += 1
         }
+        buildFeatures(&rg)
         // shafts of sunlight slanting down between the trees
         if look.shafts {
             var k: Float = 40
@@ -903,6 +905,115 @@ final class World {
                 m.card(b, p2 * w, top - b, V3(0, 1, 0), white)
                 k += 26 + rg.f() * 30
             }
+        }
+    }
+
+    // MARK: landmarks of each run
+
+    /// A spot out to one side of the chute, clear of it, or nil.
+    private func spot(_ rg: inout Rng, near: Float, far: Float, clear: Float) -> (s: Float, p: V3)? {
+        let s = rg.f() * Float(T.L)
+        let c = T.samp(s)
+        let sd: Float = rg.f() < 0.5 ? -1 : 1
+        let q = c.p + c.right * (sd * (T.halfw(c) + near + pow(rg.f(), 1.4) * (far - near)))
+        let tb = T.terrainBase(q.x, q.z)
+        if tb.d < tb.h + clear { return nil }
+        return (s, V3(q.x, tb.y + T.relief(q.x, q.z, tb.d), q.z))
+    }
+
+    private func buildFeatures(_ rg: inout Rng) {
+        switch T.def.theme {
+        case "glacier":
+            // ice spires catching the light
+            var made = 0, tries = 0
+            while made < 170 && tries < 800 {
+                tries += 1
+                guard let sp = spot(&rg, near: 6, far: 130, clear: 5) else { continue }
+                let m = Mesh()
+                for k in 0..<(2 + Int(rg.f() * 3)) {
+                    let off = V3(rg.f() - 0.5, 0, rg.f() - 0.5) * 3
+                    let h = 3 + rg.f() * 8 * (k == 0 ? 1 : 0.6)
+                    let lean = V3(rg.f() - 0.5, 0, rg.f() - 0.5) * (h * 0.15)
+                    m.cone(sp.p + off - V3(0, 0.5, 0), 0.7 + h * 0.13, h, sides: 5, col: c4(150, 214, 248), tip: c4(240, 250, 255), lean: lean)
+                }
+                put(m, sp.s, outline: 0.06)
+                made += 1
+            }
+        case "lava":
+            // basalt columns
+            var made = 0, tries = 0
+            while made < 110 && tries < 800 {
+                tries += 1
+                guard let sp = spot(&rg, near: 5, far: 120, clear: 5) else { continue }
+                let m = Mesh()
+                let col = c4(64, 60, 68)
+                for _ in 0..<(3 + Int(rg.f() * 5)) {
+                    let off = V3(rg.f() - 0.5, 0, rg.f() - 0.5) * 3.4
+                    let r: Float = 0.45 + rg.f() * 0.25
+                    let h = 1.5 + rg.f() * 5.5
+                    let b = sp.p + off - V3(0, 0.6, 0)
+                    m.tube(b, b + V3(0, h, 0), r, r, sides: 6, col: col)
+                    m.cone(b + V3(0, h, 0), r, 0.06, sides: 6, col: c4(96, 90, 98))
+                }
+                put(m, sp.s, outline: 0.05)
+                made += 1
+            }
+        case "canyon":
+            // hoodoos: banded rock stacks with a hard cap
+            var made = 0, tries = 0
+            while made < 90 && tries < 800 {
+                tries += 1
+                guard let sp = spot(&rg, near: 6, far: 120, clear: 5) else { continue }
+                let m = Mesh()
+                var y: Float = -0.5
+                let n = 3 + Int(rg.f() * 3)
+                let w0: Float = 0.9 + rg.f() * 0.8
+                for k in 0..<n {
+                    let r = w0 * (1 - Float(k) * 0.12)
+                    let h = 1.2 + rg.f() * 0.8
+                    let band = k % 2 == 0 ? c4(214, 112, 72) : c4(240, 168, 116)
+                    m.lump(sp.p + V3(0, y + h * 0.5, 0), V3(r, h * 0.62, r), seed: made * 9 + k, bump: 0.12, rows: 5, cols: 8) { _ in band }
+                    y += h * 0.9
+                }
+                m.lump(sp.p + V3(0, y + 0.3, 0), V3(w0 * 1.1, 0.4, w0 * 1.1), seed: made, bump: 0.15, rows: 4, cols: 8) { _ in c4(120, 78, 60) }
+                put(m, sp.s, outline: 0.06)
+                made += 1
+            }
+        case "coast":
+            // a lighthouse near the bottom, its beam sweeping round
+            let s = T.finishS - 70
+            let c = T.samp(s)
+            let p0 = c.p + c.right * (T.halfw(c) + 22)
+            let y = T.terrainY(p0.x, p0.z)
+            let b = V3(p0.x, y - 0.5, p0.z)
+            let m = Mesh()
+            let H: Float = 16
+            for k in 0..<6 {
+                let f0 = Float(k) / 6, f1 = Float(k + 1) / 6
+                let col = k % 2 == 0 ? c4(245, 245, 240) : c4(214, 60, 56)
+                m.tube(b + V3(0, H * f0, 0), b + V3(0, H * f1, 0), 1.7 - 0.6 * f0, 1.7 - 0.6 * f1, sides: 10, col: col)
+            }
+            m.tube(b + V3(0, H, 0), b + V3(0, H + 0.3, 0), 1.6, 1.6, sides: 10, col: c4(40, 44, 50))
+            m.cone(b + V3(0, H + 2.4, 0), 1.3, 1.6, sides: 10, col: c4(200, 56, 52))
+            put(m, s, outline: 0.09)
+            let lamp = b + V3(0, H + 1.3, 0)
+            extraMesh("glow", s).lump(lamp, V3(0.9, 1.0, 0.9), seed: 2, bump: 0, rows: 6, cols: 10) { _ in C4(1, 1, 1, 1) }
+            halos.append((lamp, 9, C4(1, 0.8, 0.5, 1)))
+            let bm = Mesh()
+            let len: Float = 90
+            bm.card(V3(0, 0, 0), V3(0, 0.9, 0), V3(len, 0, 0), V3(0, 1, 0), C4(1, 1, 1, 1))
+            bm.card(V3(0, 0, 0), V3(0, 0, 0.9), V3(len, 0, 0), V3(0, 1, 0), C4(1, 1, 1, 1))
+            bm.card(V3(0, 0, 0), V3(0, 0.9, 0), V3(-len, 0, 0), V3(0, 1, 0), C4(1, 1, 1, 1))
+            bm.card(V3(0, 0, 0), V3(0, 0, 0.9), V3(-len, 0, 0), V3(0, 1, 0), C4(1, 1, 1, 1))
+            let mat = addMat(Tex.beam(), ui(C4(0.55, 0.48, 0.34, 1)))
+            if let nd = bm.node(mat) {
+                nd.simdPosition = lamp
+                nd.renderingOrder = 8
+                nd.runAction(SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 7)))
+                scene.rootNode.addChildNode(nd)
+            }
+        default:
+            break
         }
     }
 
@@ -1100,13 +1211,16 @@ final class World {
         halo.firstMaterial = addMat(Tex.dot(), ui(look.sunCol * 0.75))
         let wide = SCNPlane(width: 60, height: 60)
         wide.firstMaterial = addMat(Tex.dot(), ui(look.sunCol * 0.3))
-        for (k, g) in [wide, halo, disc].enumerated() {
+        let rp = SCNPlane(width: 30, height: 30)
+        rp.firstMaterial = addMat(Tex.rays(), ui(look.sunCol * 0.32))
+        for (k, g) in [wide, rp, halo, disc].enumerated() {
             g.firstMaterial?.readsFromDepthBuffer = false
             g.firstMaterial?.writesToDepthBuffer = false
             let n = SCNNode(geometry: g)
             n.renderingOrder = -30 + k
             n.castsShadow = false
             sunDisc.addChildNode(n)
+            if g === rp { n.runAction(SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: 0, z: CGFloat.pi * 2, duration: 120))) }
         }
         sunDisc.constraints = [SCNBillboardConstraint()]
         scene.rootNode.addChildNode(sunDisc)
@@ -1212,6 +1326,31 @@ final class World {
         speedN.position = SCNVector3(0, 0, -30)
         speedN.addParticleSystem(sl)
         cam.addChildNode(speedN)
+        // flocks of birds wheeling high over the run
+        let bm = SCNMaterial(); bm.lightingModel = .constant; bm.diffuse.contents = ui(look.ink); bm.isDoubleSided = true
+        for f in 0..<3 {
+            let flock = SCNNode()
+            for k in 0..<(4 + f) {
+                let w = Mesh()
+                let up = V3(0, 1, 0)
+                for sd: Float in [-1, 1] {
+                    let i0 = w.add(V3(0, 0, 0.14), up, .zero)
+                    w.add(V3(0, 0, -0.14), up, .zero)
+                    w.add(V3(sd * 0.75, 0.2, -0.1), up, .zero)
+                    w.idx += [i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 1]
+                }
+                guard let bird = w.node(bm) else { continue }
+                let row = Float((k + 1) / 2), sd: Float = k % 2 == 0 ? 1 : -1
+                bird.simdPosition = V3(sd * row * 1.6, Float.random(in: -0.4...0.4), -row * 1.4)
+                bird.scale = SCNVector3(1.6, 1.6, 1.6)
+                let flap = Double.random(in: 0.28...0.4)
+                bird.runAction(SCNAction.sequence([SCNAction.wait(duration: Double.random(in: 0...0.4)), SCNAction.repeatForever(SCNAction.sequence([
+                    SCNAction.scale(to: 0.5, duration: flap), SCNAction.scale(to: 1.6, duration: flap)]))]))
+                flock.addChildNode(bird)
+            }
+            scene.rootNode.addChildNode(flock)
+            flocks.append((flock, Float(f) * 2.1, 55 + Float(f) * 18, 20 + Float(f) * 7))
+        }
         // the blob's drawn shadow
         let sp = SCNPlane(width: 1.0, height: 1.0)
         let sm = SCNMaterial()
@@ -1260,6 +1399,28 @@ final class World {
         n.runAction(SCNAction.sequence([SCNAction.scale(to: 1.15, duration: 0.08), SCNAction.scale(to: 1.0, duration: 0.06),
                                         SCNAction.wait(duration: 0.12), SCNAction.group([SCNAction.fadeOut(duration: 0.18), SCNAction.scale(to: 1.3, duration: 0.18)]),
                                         SCNAction.removeFromParentNode()]))
+    }
+
+    /// A flash of gold sparkles across a split gate as you pass it.
+    func gateFlash(at s: Float) {
+        let c = T.samp(s)
+        let n = SCNNode(); n.simdPosition = c.p + V3(0, 2.4, 0)
+        n.eulerAngles = SCNVector3(0, c.hd, 0)
+        let ps = SCNParticleSystem()
+        ps.particleImage = Tex.star()
+        ps.birthRate = 900; ps.emissionDuration = 0.1; ps.loops = false
+        ps.particleLifeSpan = 0.9; ps.particleLifeSpanVariation = 0.3
+        ps.particleSize = 0.28; ps.particleSizeVariation = 0.12
+        ps.particleVelocity = 4; ps.particleVelocityVariation = 2
+        ps.spreadingAngle = 180; ps.dampingFactor = 2
+        ps.particleColor = rgb(255, 214, 110); ps.particleIntensity = 3.5
+        ps.blendMode = .additive
+        ps.emitterShape = SCNBox(width: CGFloat(T.halfw(c) * 2 + 1), height: 3, length: 0.3, chamferRadius: 0); ps.birthLocation = .volume
+        let op = CAKeyframeAnimation(); op.values = [1.0, 1.0, 0.0]; op.keyTimes = [0, 0.5, 1]
+        ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
+        n.addParticleSystem(ps)
+        scene.rootNode.addChildNode(n)
+        n.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.5), SCNAction.removeFromParentNode()]))
     }
 
     /// Jolts the camera; k from 0 to 1.
@@ -1360,6 +1521,14 @@ final class World {
         follow(g, dt, title: title)
         moteN.simdPosition = cam.simdPosition + V3(0, -2, 0)
         sunDisc.simdPosition = cam.simdPosition + sunDir * 34
+        for i in 0..<flocks.count {
+            var f = flocks[i]
+            f.1 += dt * (0.05 + Float(i) * 0.012)
+            flocks[i] = f
+            let ctr = cam.simdPosition
+            f.0.simdPosition = ctr + V3(cos(f.1) * f.2, f.3 + sin(f.1 * 3) * 2, sin(f.1) * f.2)
+            f.0.simdEulerAngles = V3(0, -f.1, 0)
+        }
     }
 
     private func follow(_ g: Game, _ dt: Float, title: Bool) {

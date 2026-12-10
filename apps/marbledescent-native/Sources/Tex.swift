@@ -125,6 +125,7 @@ struct SkyArt {
     let snowCaps: Bool
     let sea: C4?
     let seed: Int
+    var stars = false
 }
 
 extension Tex {
@@ -327,6 +328,14 @@ extension Tex {
                 let sg = CGGradient(colorsSpace: cs, colors: [cg(mix4(sea, a.horizon, 0.55)), cg(sea)] as CFArray, locations: [0, 1])!
                 g.drawLinearGradient(sg, start: CGPoint(x: 0, y: hz), end: CGPoint(x: 0, y: hz + 60), options: [.drawsAfterEndLocation])
             }
+            if a.stars {
+                for _ in 0..<420 {
+                    let x = CGFloat(rg.f()) * W, y = pow(CGFloat(rg.f()), 1.6) * 330
+                    let r = 0.6 + CGFloat(rg.f()) * 1.6
+                    g.setFillColor(UIColor(white: 1, alpha: (0.35 + CGFloat(rg.f()) * 0.65) * (1 - y / 360)).cgColor)
+                    g.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+                }
+            }
             // clouds: flat-bottomed puffs, shaded underneath, lit on top
             for _ in 0..<16 {
                 let cx = CGFloat(rg.f()) * W, cy = 200 + CGFloat(rg.f()) * 230
@@ -442,6 +451,51 @@ extension Tex {
             g.fillEllipse(in: CGRect(x: 46, y: 46, width: 36, height: 36))
         }
         cache["burst"] = im
+        return im
+    }
+
+    /// Long rays fanning out of the sun, fading with distance.
+    static func rays() -> UIImage {
+        if let c = cache["rays"] { return c }
+        var rg = Rng(12)
+        let im = img(256, 256) { g in
+            let n = 18
+            for i in 0..<n {
+                let a = CGFloat(i) / CGFloat(n) * 2 * .pi + CGFloat(rg.f()) * 0.2
+                let w: CGFloat = 0.035 + CGFloat(rg.f()) * 0.05
+                let len: CGFloat = 70 + CGFloat(rg.f()) * 58
+                g.saveGState()
+                let p = CGMutablePath()
+                p.move(to: CGPoint(x: 128, y: 128))
+                p.addLine(to: CGPoint(x: 128 + cos(a - w) * len, y: 128 + sin(a - w) * len))
+                p.addLine(to: CGPoint(x: 128 + cos(a + w) * len, y: 128 + sin(a + w) * len))
+                p.closeSubpath()
+                g.addPath(p); g.clip()
+                let cs = CGColorSpaceCreateDeviceRGB()
+                let grad = CGGradient(colorsSpace: cs, colors: [UIColor(white: 1, alpha: 0.9).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
+                g.drawRadialGradient(grad, startCenter: CGPoint(x: 128, y: 128), startRadius: 0, endCenter: CGPoint(x: 128, y: 128), endRadius: len, options: [])
+                g.restoreGState()
+            }
+        }
+        cache["rays"] = im
+        return im
+    }
+
+    /// A lighthouse beam: bright at the lamp, fading out to nothing.
+    static func beam() -> UIImage {
+        if let c = cache["beam"] { return c }
+        let im = img(64, 256) { g in
+            for y in 0..<256 {
+                let v = CGFloat(y) / 255
+                for x in 0..<16 {
+                    let u = (CGFloat(x) + 0.5) / 16
+                    let across = pow(sin(u * .pi), 1.5)
+                    g.setFillColor(UIColor(white: 1, alpha: pow(v, 1.6) * across).cgColor)
+                    g.fill(CGRect(x: CGFloat(x) * 4, y: CGFloat(y), width: 4, height: 1))
+                }
+            }
+        }
+        cache["beam"] = im
         return im
     }
 }
