@@ -372,10 +372,30 @@ final class GameScene: SKScene {
     let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
     if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
+    planPicture(g, CGRect(x: r.maxX - 200, y: r.minY + 74, width: 184, height: r.height - 100))
     let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
   }
+  // The night as it will be, seen from the street: the house dark but for the rooms where someone keeps watch (a figure at the glass),
+  // smoke from the chimney if the stove is lit, whoever is going out walking off with a pack, snow on the ground when it is cold.
+  func planPicture(_ g: Game, _ fr: CGRect) { let cr = SKCropNode(), m = SKSpriteNode(color: .white, size: fr.size); m.anchorPoint = .zero; cr.maskNode = m; cr.position = fr.origin; ui.addChild(cr); let keep = pen; pen = cr
+    let w = fr.width, h = fr.height, gy: CGFloat = 26
+    for i in 0..<8 { q(0, h * CGFloat(i) / 8, w, h / 8 + 1, ["101624", "0e1420", "0c111c", "0a0e18", "080c14", "070a12", "06080f", "05070c"][i]) }
+    for i in 0..<24 { q(CGFloat(seeded(i * 7 + g.s.day)) * w, h * (0.45 + 0.55 * CGFloat(seeded(i * 3))), 1, 1, "e8eef8", 0.6) }
+    dot(w * 0.82, h * 0.84, 7, "e8e6dc", g.s.camp == "ash" ? 0.4 : 0.9)
+    var bx: CGFloat = 0; var k = 3; while bx < w { let bw = 12 + CGFloat(seeded(k)) * 20, bh = 20 + CGFloat(seeded(k + 9)) * 50; q(bx, gy, bw, bh, "07080b"); bx += bw + 2; k += 1 }
+    q(0, 0, w, gy, "0c0c0e"); let cold = g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow"); if cold { q(0, gy - 3, w, 4, "c8d0d8", 0.6) }
+    let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; q(hx0, gy, hw0, hh, "141210"); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); q(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, "100e0c")
+    if g.s.fire > 0 || (g.s.built.contains("stove") && (g.s.inv["wood"] ?? 0) >= 2) { puffs(hx0 + hw0 * 0.68 + 5, gy + hh + 30, 3, 40, to: cr) }
+    let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }, wins: [(CGFloat, CGFloat)] = [(hx0 + 12, gy + 50), (hx0 + 48, gy + 50), (hx0 + 12, gy + 16), (hx0 + 48, gy + 16)]
+    for (j, wn) in wins.enumerated() { let lit = j < guards.count; q(wn.0, wn.1, 18, 22, lit ? "c89048" : "06070a"); q(wn.0 + 8.5, wn.1, 1, 22, "141210"); q(wn.0, wn.1 + 10.5, 18, 1, "141210")
+      if lit { dot(wn.0 + 9, wn.1 + 13, 3, "1a1410"); q(wn.0 + 4, wn.1, 10, 9, "1a1410"); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 60, height: 60); gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: wn.0 + 9, y: wn.1 + 11); cr.addChild(gl) }
+      else if g.alive.contains(where: { g.s.survivors[$0].job == "sleep" }) && j == 3 { text("z", wn.0 + 22, wn.1 + 24, 9, hex("8a8478"), font: FONTR, to: cr) } }
+    q(hx0 + hw0 / 2 - 6, gy, 12, 22, "06070a")
+    if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" }) { let v = g.s.survivors[i], n = person(v.coat, SKINS[i % 6], "", i, pack: true); n.setScale(0.55); n.position = CGPoint(x: w * 0.78, y: gy - 6); cr.addChild(n); stride(n, 0.3)
+      for f in 0..<5 { q(hx0 + hw0 / 2 + 10 + CGFloat(f) * 12, gy - 3 - CGFloat(f % 2) * 2, 3, 1.4, cold ? "8a96a8" : "2a2a2e", 0.7) } }
+    pen = keep }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
     if won { pen = world; cityLights(H * 0.14, 5, true) }
