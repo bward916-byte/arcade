@@ -64,7 +64,16 @@ extension GameScene {
     if g.s.built.contains("stove") && g.s.fire > 0 { puffs(cx + 7, top + 34, 4, 60, to: pen) }
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
-    q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b") }
+    q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b")
+    houseWinter(g, x0, ww, top) }
+  // Below freezing: snow lying on the roof and the chimney cap, icicles along the eaves, frost creeping in at the corners of the walls.
+  func houseWinter(_ g: Game, _ x0: CGFloat, _ ww: CGFloat, _ top: CGFloat) {
+    guard g.s.camp != "heat", g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow" else { return }
+    let deep = CGFloat(min(1, max(0.3, -g.outdoorTemp(g.s.hour) / 15)))
+    poly([(x0 - 18, top + 1), (x0 + ww / 2, top + 29), (x0 + ww + 18, top + 1), (x0 + ww + 12, top + 1 + 5 * deep), (x0 + ww / 2, top + 29 - 4 - 3 * deep), (x0 - 12, top + 1 + 5 * deep)], "e6ecf2", 0.92)
+    let cx = x0 + ww * 0.68; rr(cx - 3, top + 30, 20, 3 + 3 * deep, "eef2f6", 2, "c8d0d8")
+    var ix = x0 - 14; var k = 0; while ix < x0 + ww + 14 { k += 1; let l = 3 + CGFloat(seeded(k * 7)) * 9 * deep; if seeded(k) < 0.7 { poly([(ix - 1.5, top - 1), (ix + 1.5, top - 1), (ix, top - 1 - l)], "dce8f2", 0.85) }; ix += 9 + CGFloat(seeded(k + 30)) * 8 }
+    for f in 0..<3 { for side in [x0, x0 + ww - 26] { let fr = SKSpriteNode(texture: softTex); fr.size = CGSize(width: 60, height: 50); fr.color = hex("c8dcf0"); fr.colorBlendFactor = 1; fr.alpha = 0.18 * deep; fr.position = CGPoint(x: side + 13, y: fy(f + 1) - 8); pen.addChild(fr) } } }
 
   // ----- one floor: its walls, what hangs on them, what stands against them but is never used
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
