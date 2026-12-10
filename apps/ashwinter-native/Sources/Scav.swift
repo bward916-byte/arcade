@@ -68,7 +68,7 @@ extension GameScene {
       else { let top = container((si + dk) % 4, in: n); let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
-    for (qi, q) in sc.npcs.enumerated() { let n = person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3); b.addChild(n); q.node = n; if q.scene && !q.hostile { n.yScale = 0.62; n.zRotation = 0.1 } }
+    for (qi, q) in sc.npcs.enumerated() { let n = person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3); b.addChild(n); q.node = n }
     pen = b; drawSitRoom(sc)
     // the dark, the candles of people sheltering here, and the light you carry
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
@@ -97,8 +97,8 @@ extension GameScene {
     let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
     for (pi, k) in sc.pack.enumerated() { let ix = L + 290 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else if WEAPON[k] != nil { itemPic(k, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
     if sc.hidden { text("HIDDEN", W / 2, H - 58, 13, GREEN) } else if sc.npcs.contains(where: { $0.alive && $0.chase }) { text("SEEN", W / 2, H - 58, 15, RED, font: FONTB) }
+    if sc.peek { drawPeek(sc); return }; if sc.card.count >= 2 { drawSitCard(sc); return }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
-    if sc.peek { drawPeek(sc) } else if sc.card.count >= 2 { drawSitCard(sc) }
   }
   func layoutScav(_ t: Double) { guard let sc = scav, let b = world.childNode(withName: "bld") else { return }
     let cx = min(max(sc.px - W / 2, -60), max(-60, sc.width - W + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34)
@@ -110,6 +110,7 @@ extension GameScene {
       if !q.alive { n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : 0.08); n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw
+      if q.scene && !q.hostile { n.childNode(withName: "legL")?.zRotation = 1.45; n.childNode(withName: "legR")?.zRotation = 1.3; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 - 23) }   // on the floor, legs out in front
       if let l = n.childNode(withName: "tag") as? SKLabelNode { l.text = q.chase ? "!" : (q.alert > 0.3 || q.look ? "?" : ""); l.fontColor = q.chase ? RED : GOLD; l.fontSize = 16 } }
     for sp in sc.spots where !sp.hide { sp.node?.childNode(withName: "dot")?.isHidden = sp.items.isEmpty; sp.node?.childNode(withName: "open")?.isHidden = !sp.items.isEmpty }
     if let st = sc.sit { b.childNode(withName: "sitcover")?.isHidden = st.open; b.childNode(withName: "sitdoor")?.isHidden = st.open }

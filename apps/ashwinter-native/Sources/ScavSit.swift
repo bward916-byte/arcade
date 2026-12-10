@@ -31,11 +31,11 @@ extension GameScene {
     q(st.door - 5, y, 9, FH, "1c1512")
     let leaf = SKNode(); leaf.name = "sitdoor"; pen.addChild(leaf); let host: SKNode = pen; pen = leaf
     q(st.door - 4, y + 5, 7, 68, "5a3f2a"); q(st.door - 4, y + 5, 2, 68, "3a2a1c"); dot(st.door - 6, y + 38, 1.6, "c8a860"); q(st.door - 9, y + 30, 4, 6, "8a8478")
-    pen = host; text("locked", st.door - 4, y + 82, 9.5, hex("9a9488"), font: FONTR, to: host) }
+    pen = host; text("locked", st.door - 4, y + 82, 9.5, hex("9a9488"), font: FONTR, to: leaf) }
   func sitTick(_ sc: Scav, _ d: CGFloat) { guard let st = sc.sit, let g = game, !st.done else { return }
     if !st.open { st.murmur += d; if st.murmur > 1.7 { st.murmur = 0; scavRing(st.x, st.floor, 170, "96beff") }; return }   // talk coming through the wall
     let dead = st.captors.allSatisfy({ !$0.alive }), nm = g.s.survivors[sc.who].name
-    if st.kind == "hostage" && dead { sitDone(sc, st, g); if let w = st.who { w.scene = false; w.flee = true; w.node?.yScale = 1; w.node?.zRotation = 0 }
+    if st.kind == "hostage" && dead { sitDone(sc, st, g); if let w = st.who { w.scene = false; w.flee = true }
       if sc.pack.count < sc.cap { sc.pack.append("meds") }; if sc.pack.count < sc.cap { sc.pack.append("canned") }
       for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale + 8, 0, 100) }; Sound.shared.found()
       sc.lines.append(ReportLine(text: nm + " set someone free at the " + sc.place.name, tone: 1))
@@ -76,7 +76,8 @@ extension GameScene {
     let lampX: CGFloat = st.kind == "wounded" ? 46 : 4; q(lampX - 3, fy, 6, 9, "8a6a3a"); flame(lampX, fy + 9, 5, 10, "ffc860", 3, to: hold)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: rx * 2.2, height: rx * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: lampX, y: fy + 30); hold.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.33), .fadeAlpha(to: 1, duration: 0.41)])))
     func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); n.xScale = 2.1 * face
-      if low { n.yScale = 1.25; n.zRotation = face * -0.2 }; hold.addChild(n) }
+      if low { n.childNode(withName: "legL")?.zRotation = 1.45; n.childNode(withName: "legR")?.zRotation = 1.3; n.position = CGPoint(x: x, y: fy + 2 - 23 * 2.1); n.childNode(withName: "armL")?.zRotation = -0.5; n.childNode(withName: "armR")?.zRotation = 0.4 }   // on the floor, legs out in front
+      hold.addChild(n) }
     if st.kind == "hostage" { fig("3a2420", -96, 1, 11, false); fig("6a5a6a", 12, -1, 8, true); fig("2c2a30", 122, -1, 13, false) }
     else if st.kind == "plotters" { fig("3a2420", -60, 1, 11, false); fig("2c2a30", 60, -1, 13, false) }
     else { fig("4a5248", 0, -1, 9, true) }
