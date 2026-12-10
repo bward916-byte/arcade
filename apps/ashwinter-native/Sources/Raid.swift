@@ -10,7 +10,7 @@ extension GameScene {
     if g.pendingRaid != nil && !shotMode { startRaid(); return }
     sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn) }
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
-    let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold
+    let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [3 + Double(g.s.boards[0]) * 3.5, 3 + Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold   // even an unboarded door and window take a few seconds to force: time to send someone to them
     for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4; r.raiders.append(q) }   // the first seconds are only sounds
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
@@ -113,7 +113,7 @@ extension GameScene {
     let took = g.raidLoss(r.took); g.s.kills += r.downed; g.s.flags["raidDay"] = g.s.day + 1; g.s.flags["raidHeld"] = took > 0 ? 0 : 1
     if took > 0 { g.line("Raiders got into the house · \(took) things taken", 2); for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - 8, 0, 100) } } else { g.line("They came for the house in the night and were driven off", 1) }
     if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0) }
-    for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
+    for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < 3 + Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
     for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
     raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2
     if !over { titleCard(took > 0 ? "THEY GOT IN" : "THE HOUSE HELD", took > 0 ? "\(took) things gone · the boards to mend" : (r.downed > 0 ? "\(r.downed) of them still lying in the street" : "they ran when the door did not give"), took > 0 ? hex("e07a5a") : hex("9ccc8c")); dawnCards() }; go(over ? .end : .dawn)

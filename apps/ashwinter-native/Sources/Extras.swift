@@ -130,10 +130,10 @@ extension GameScene {
     let target: CGFloat = hunted ? 1 : (hurt ? 0.55 : 0); fx.pulseA += (target - fx.pulseA) * CGFloat(min(1, dt * 2))
     var v = childNode(withName: "pulse") as? SKSpriteNode
     if fx.pulseA < 0.03 { v?.isHidden = true; return }
-    if v == nil { let s = SKSpriteNode(texture: vignetteTex()); s.name = "pulse"; s.size = CGSize(width: W, height: H); s.position = CGPoint(x: W / 2, y: H / 2); s.zPosition = 870; s.color = hex("96140f"); s.colorBlendFactor = 1; addChild(s); v = s }
+    if v == nil { let s = SKSpriteNode(texture: vignetteTex()); s.name = "pulse"; s.size = CGSize(width: W, height: H); s.position = CGPoint(x: W / 2, y: H / 2); s.zPosition = 47; s.color = hex("96140f"); s.colorBlendFactor = 1; addChild(s); v = s }
     let rate: CGFloat = hunted ? 2.3 : 1.4, before = fx.pulsePh; fx.pulsePh = (fx.pulsePh + CGFloat(dt) * rate).truncatingRemainder(dividingBy: 1); if fx.pulsePh < before { Sound.shared.beat(Double(fx.pulseA)) }
     let beat = pow(1 - fx.pulsePh, 3) + 0.5 * pow(max(0, 1 - abs(fx.pulsePh - 0.28) * 9), 2)
-    v?.isHidden = false; v?.alpha = fx.pulseA * (0.35 + 0.5 * beat) }
+    v?.isHidden = false; v?.alpha = fx.pulseA * (0.25 + 0.4 * beat) }   // under the buttons, and lighter, so SNEAK, HIT and THROW can still be read
 
   func vignetteTex() -> SKTexture { if let t = VIGNETTE { return t }; let sz = CGSize(width: 256, height: 128)
     let fmt = UIGraphicsImageRendererFormat(); fmt.opaque = false; fmt.scale = 1   // clear in the middle, not black

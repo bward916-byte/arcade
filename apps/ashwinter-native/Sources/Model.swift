@@ -377,7 +377,8 @@ final class Game {
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
-  func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) }
+  func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { return 0 }   // the first night is left alone: nobody knows the house is lived in yet
+    return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) }
   func raidStrength() -> Int {
     let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }
     if s.flags["noRaid"] == s.day { s.flags["warned"] = nil; return 0 }   // the ones who meant to come are dead in a locked room

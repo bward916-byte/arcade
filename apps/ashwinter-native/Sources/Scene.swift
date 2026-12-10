@@ -46,6 +46,7 @@ final class GameScene: SKScene {
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
   var shotMode = false
+  var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?
@@ -205,7 +206,10 @@ final class GameScene: SKScene {
     text("ASHWINTER".map { String($0) }.joined(separator: "\u{2009}"), W / 2, H * 0.68, min(64, W / 10), INK, font: FONTB)
     q(W / 2 - 60, H * 0.68 - min(40, W / 17), 120, 1, "c8b898", 0.55); text("five ways the world ends", W / 2, H * 0.68 - min(58, W / 12.5), 15, DIM, font: FONTR)
     let bw: CGFloat = 190, by = H * 0.24
-    if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, "CONTINUE · DAY \(g.s.day)", primary: true) { self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }; button(W / 2 + 8, by, bw, 46, "NEW GAME") { self.go(.pick) } }
+    if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, campaign(g.s.camp).name.uppercased() + " · DAY \(g.s.day)", primary: true, size: 13) { self.confirmNew = false; self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }
+      button(W / 2 + 8, by, bw, 46, confirmNew ? "END IT · START OVER" : "NEW GAME", on: confirmNew, size: confirmNew ? 12 : 15) { if self.confirmNew { self.confirmNew = false; self.go(.pick) } else { self.confirmNew = true; self.go(.title) } }   // a new game ends the saved one, so it asks first
+      if confirmNew { text("the saved game will be lost · tap again to start over", W / 2 + 8 + bw / 2, by - 12, 10, RED, font: FONTR) }
+      text("continue", W / 2 - 8 - bw / 2, by + 56, 10, DIM, font: FONTR) }
     else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; pen = ui; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
@@ -265,7 +269,7 @@ final class GameScene: SKScene {
       if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.s.boards[b]; let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
       if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }
       let up: CGFloat = sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8
-      text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world)   // quiet labels: the room reads as a room
+      text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world).name = "lbl_" + sp.id   // quiet labels: the room reads as a room
       taps.append((CGRect(x: x - max(26, sp.w / 2 + 8), y: fy(sp.floor), width: max(52, sp.w + 16), height: fh - 6), { self.useSpot(sp) })) }
     houseFront(g)
     if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
@@ -289,6 +293,7 @@ final class GameScene: SKScene {
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
+    for sp in SPOTS { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.035 } }   // someone standing at a thing hides its label; their own name says what they are doing
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) * (fx.run[i] == true ? 1.3 : 1) : 0
       if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }
@@ -405,7 +410,8 @@ final class GameScene: SKScene {
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
     planPicture(g, CGRect(x: r.maxX - 200, y: r.minY + 74, width: 184, height: r.height - 100))
     let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
-    button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
+    if g.s.hour >= 20 { text("night has fallen · no going back to the day", r.minX + 18, r.minY + 26, 11, DIM, align: .left, font: FONTR) }   // said here, where it is seen, not later on the street
+    else { button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
   }
   // The night as it will be, seen from the street: the house dark but for the rooms where someone keeps watch (a figure at the glass),
@@ -461,6 +467,10 @@ final class GameScene: SKScene {
   // Two taps close together in time and place: hurry.
   func isDoubleTap(_ p: CGPoint) -> Bool { let d = clock - fx.tapT < 0.4 && hypot(p.x - fx.tapP.x, p.y - fx.tapP.y) < 60; fx.tapT = clock; fx.tapP = p; return d }
   func tapAt(_ p: CGPoint) {
+    if mode == .home && p.y > 62 && p.y < H - 46, let g = game {   // a person standing in front of a thing is what gets tapped, not the thing; while moving furniture, the floor
+      let w = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ)
+      for i in g.alive where i != sel { if let n = figs.childNode(withName: "f\(i)"), abs(n.position.x - w.x) < 14, w.y > n.position.y + 6, w.y < n.position.y + 70 { sel = i; Sound.shared.tap(); hudT = 1; go(.home); return } }
+      if placing != "" { homeTapWalk(p); return } }
     for k in taps.indices.reversed() { var at = p
       if mode == .home && k < SPOTS.count { if p.y < 62 || p.y > H - 46 { continue }; at = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ) }   // the things in the house sit under the camera
       if taps[k].0.contains(at) { if mode == .home && k < SPOTS.count { camOff = .zero }; Sound.shared.tap(); taps[k].1(); return } }
@@ -505,7 +515,8 @@ final class GameScene: SKScene {
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }
     placeFigures(clock); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
-    if g.s.hour >= 20 { say(""); msgT = 0; go(.plan) }
+    let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
+    if g.s.hour >= 20 && (!working || g.s.hour >= 21.5) { say(""); msgT = 0; go(.plan) }   // night falls once the jobs in hand are finished, or by half past nine at the latest
     if g.alive.isEmpty { g.s.ended = "lose"; go(.end) }
   }
 }
