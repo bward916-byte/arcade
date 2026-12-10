@@ -769,11 +769,18 @@ final class Renderer {
             c.R(fx - 9, roof - 4, 18, 0.8, Col(0x2a2a2a))
             c.R(fx - 9, roof - 4, 0.8, 4, Col(0x2a2a2a)); c.R(fx + 8.2, roof - 4, 0.8, 4, Col(0x2a2a2a))
             c.RR(fx - 7, roof - 8, 8, 4.4, 0.8, Col(0x3a5a7a)); c.RR(fx + 1.4, roof - 7, 5, 3.4, 0.6, Col(0x8a6238))
+            // a ratchet strap over the load, a red fuel can on the end, a second rail under the basket
+            c.R(fx - 3.4, roof - 8.2, 0.5, 4.6, Col(0xf2c14e)); c.R(fx + 3.6, roof - 7.2, 0.5, 3.6, Col(0xf2c14e))
+            c.RR(fx + 7, roof - 9.4, 2.6, 5.4, 0.5, Col(0xc8281e)); c.R(fx + 7.8, roof - 10, 1, 0.8, Col(0x2a2a2a))
+            c.R(fx - 9, roof - 2, 18, 0.4, Col(0x2a2a2a))
         }
         if g.upgrades.contains(UP_STARLINK) {
             let dx = rx - dir * half * 0.62
             c.R(dx - 0.5, roof - 4, 1, 4, Col(0x8a8a8a))
             c.RR(dx - 4, roof - 6, 8, 2.4, 1.2, Col(0xf4f4f0))
+            // the dish face catching the sky, a green status light, the cable running off along the roof
+            c.R(dx - 3.4, roof - 5.9, 6.8, 0.4, Col(0xd8d8d4)); c.circ(dx + 3, roof - 4.4, 0.3, Col(0x40e070))
+            c.curve(dx, roof - 1, dx + dir * 3, roof + 0.4, dx + dir * 6, roof, 0.25, Col(0x2a2a2a))
         }
         if g.upgrades.contains(UP_AWNING) && parked {
             // rolled out over the door side, striped, on two poles
@@ -787,6 +794,16 @@ final class Renderer {
             }
             c.R(a0 + 1.6, low, 0.8, base - low + 2, Col(0x9a9a9a)); c.R(a1 + 1.6, low, 0.8, base - low + 2, Col(0x9a9a9a))
             c.ell(rx - half * 0.1, base + 0.4, half * 0.5, 1.4, Col(0x000000, 0.12))
+            // a scalloped valance along the front edge, guy lines pegged out, an outdoor mat, and a string of warm bulbs after dark
+            for k in 0..<n {
+                c.arcFill(a0 + (a1 - a0) * (Double(k) + 0.5) / Double(n) + 2, low, (a1 - a0) / Double(n) / 2, 0, PI, stripes[k % 2])
+            }
+            c.seg(a0 + 2, low, a0 - 4, base + 1, 0.2, Col(0xd8d8d4, 0.7)); c.seg(a1 + 2, low, a1 + 8, base + 1, 0.2, Col(0xd8d8d4, 0.7))
+            c.R(rx - half * 0.5, base + 0.6, half * 0.8, 1.2, Col(0x4a7a6a).shade(1 - dark * 0.4))
+            if dark > 0.3 {
+                for k in 0..<7 { c.circ(a0 + 2 + (a1 - a0) * Double(k) / 6, low + 2.6 + sin(Double(k) * 1.1) * 0.3, 0.5, Col(0xffd68a)) }
+                lights.append((rx - half * 0.1, low + 3, 16))
+            }
         }
     }
 
