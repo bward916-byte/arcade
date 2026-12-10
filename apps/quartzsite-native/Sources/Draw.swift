@@ -8034,6 +8034,8 @@ final class Renderer {
 
     /// The moon at a given phase: the dark side barely there, the lit side a true crescent, half or gibbous shape.
     private func moonDisc(_ mx: Double, _ my: Double, _ r: Double, _ lit: Double) {
+        // a wide faint halo, the kind thin high cloud puts round the moon, and earthshine on the dark side
+        c.ellStroke(mx, my, r * 4.6, r * 4.6, 0.5, Col(0xdfe6ff, 0.07)); c.ellStroke(mx, my, r * 4.9, r * 4.9, 0.4, Col(0xffe0c0, 0.04))
         c.circ(mx, my, r, Col(0x4a5478, 0.55))
         let k = 1 - 2 * clampD(lit, 0.12, 1)
         var pts: [Double] = []
@@ -11331,6 +11333,9 @@ final class Renderer {
         c.circ(x + 3.6 * dir, base - 6.2, 1.7, col)
         c.ell(x + 5 * dir, base - 5.8, 1.2, 0.8, col.shade(0.9))
         c.poly(col.shade(0.7), [x + 2.8 * dir, base - 7.4, x + 3.4 * dir, base - 9, x + 4 * dir, base - 7.2])
+        // its shadow under it, and paw prints in the dust behind
+        c.ell(x, base + 0.3, 5, 0.6, Col(0x000000, 0.14))
+        for q in 1..<5 { c.circ(x - dir * (4 + Double(q) * 3), base + 0.5 + Double(q % 2) * 0.5, 0.35, Col(0x7a5a3a, 0.3 - Double(q) * 0.05)) }
         // a pale belly, a red collar with a tag, an eye, a wet nose, the tongue out, a light tip to the tail
         c.ell(x, base - 3.3, 2.6, 0.7, col.shade(1.2))
         c.R(x + 2.3 * dir - 0.5, base - 5.9, 1, 1.9, Col(0xc8281e)); c.circ(x + 2.5 * dir, base - 4, 0.4, Col(0xf2c14e))
