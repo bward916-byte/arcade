@@ -10432,6 +10432,15 @@ final class Renderer {
         let f = sin(t * 1.4) * 1.2
         c.poly(col, [x - 9, y - f, x - 2, y - 1, x, y - 2, x + 2, y - 1, x + 9, y - f, x + 2, y + 1, x - 2, y + 1])
         c.poly(Col(0xb8502e), [x - 1.2, y + 1, x + 1.2, y + 1, x + 1.6, y + 3.4, x - 1.6, y + 3.4])
+        // a red-tail: fingered primaries at the wingtips, a pale belly, dark bars on the rust tail, the head and a yellow bill
+        for q in 0..<4 {
+            let dq = Double(q)
+            c.seg(x - 8.4 + dq * 0.5, y - f * (1 - dq * 0.08), x - 10.6 + dq * 0.7, y - f - 0.8 + dq * 0.7, 0.35, col)
+            c.seg(x + 8.4 - dq * 0.5, y - f * (1 - dq * 0.08), x + 10.6 - dq * 0.7, y - f - 0.8 + dq * 0.7, 0.35, col)
+        }
+        c.ell(x, y, 1.6, 0.9, Col(0xe8d8b8))
+        c.R(x - 1.4, y + 2, 2.8, 0.35, Col(0x3a2a20)); c.R(x - 1.5, y + 2.9, 3, 0.35, Col(0x3a2a20))
+        c.circ(x, y - 2.2, 0.9, col); c.poly(Col(0xf2c14e), [x - 0.3, y - 3, x + 0.3, y - 3, x, y - 3.7])
     }
     private func owl(_ x: Double, _ y: Double, _ t: Double) {
         let col = Col(0x6a5a48).shade(0.6)
@@ -10439,8 +10448,13 @@ final class Renderer {
         c.circ(x, y - 4.4, 2.8, col)
         c.poly(col, [x - 2.6, y - 6, x - 2, y - 8.4, x - 0.8, y - 6.4])
         c.poly(col, [x + 2.6, y - 6, x + 2, y - 8.4, x + 0.8, y - 6.4])
+        // a great horned owl: streaked breast, pale discs round the eyes, a hooked bill, feet gripping the perch
+        for q in 0..<4 { c.seg(x - 1.5 + Double(q), y - 1.6, x - 1.5 + Double(q), y + 1.8, 0.25, col.shade(1.5)) }
+        c.circ(x - 1.1, y - 4.6, 1.2, col.shade(1.4)); c.circ(x + 1.1, y - 4.6, 1.2, col.shade(1.4))
+        c.poly(Col(0xc8a050), [x - 0.4, y - 4, x + 0.4, y - 4, x, y - 3])
+        c.R(x - 1.8, y + 4, 1.3, 0.5, Col(0xc8a050)); c.R(x + 0.5, y + 4, 1.3, 0.5, Col(0xc8a050))
         let blink = sin(t * 0.9) > 0.97
-        if !blink { c.circ(x - 1.1, y - 4.6, 0.8, Col(0xffd040)); c.circ(x + 1.1, y - 4.6, 0.8, Col(0xffd040)) }
+        if !blink { c.circ(x - 1.1, y - 4.6, 0.8, Col(0xffd040)); c.circ(x + 1.1, y - 4.6, 0.8, Col(0xffd040)); c.circ(x - 1.1, y - 4.6, 0.35, INK); c.circ(x + 1.1, y - 4.6, 0.35, INK) }
         if (t.truncatingRemainder(dividingBy: 9)) < 1.6 { g.text("hoo-hoo", x + 10, y - 10, 3.2, CREAM.alpha(0.6)) }
     }
     private func dustDevil(_ x: Double, _ base: Double) {
@@ -10463,6 +10477,10 @@ final class Renderer {
             let y = GY * (0.44 + d * 0.1) + sin(NOW * 0.7 + d) * 6
             let f = sin(NOW * 6 + d * 2) * 2.2
             c.seg(x - 4, y - f, x, y, 0.8, INK); c.seg(x, y, x + 4, y - f, 0.8, INK)
+            // a body under the wings, a wedge of tail behind, a heavy bill ahead
+            c.ell(x, y + 0.4, 1.7, 0.8, INK)
+            c.poly(INK, [x - 1.2, y + 0.1, x - 3.8, y - 0.1, x - 3.6, y + 1.1, x - 1.2, y + 0.8])
+            c.seg(x + 1.4, y + 0.3, x + 2.9, y + 0.5, 0.5, INK)
         }
     }
     /// A wild burro: grey with a pale muzzle and belly, long dark-tipped ears, a stiff upright mane, the dark cross
