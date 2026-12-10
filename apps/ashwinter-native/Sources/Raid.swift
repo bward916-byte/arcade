@@ -11,14 +11,19 @@ extension GameScene {
     sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn) }
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
     let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]
-    for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 1; r.raiders.append(q) }
+    for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4; r.raiders.append(q) }   // the first seconds are only sounds
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
+    raidDread()
     if g.s.flags["raidCard"] == nil { g.s.flags["raidCard"] = 1; titleCard("THEY HAVE FOUND THE HOUSE", "Night \(g.s.day)  ·  \(pr.0)" + (pr.0 == 1 ? " man" : " men") + " outside", hex("e07a5a")) }
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
     box(0, 0, W, H, fill: hex("04060c", 0.16), to: world)
-    for (qi, q) in r.raiders.enumerated() { let n = person("2a1c1a", SKINS[(qi * 5 + 1) % 6], "", qi + 5); n.isHidden = true; figs.addChild(n); q.node = n }
+    for (qi, q) in r.raiders.enumerated() { let n = person(["2a1c1a", "1e2228", "2a2620"][qi % 3], SKINS[(qi * 5 + 1) % 6], "", qi + 5); n.isHidden = true; figs.addChild(n); q.node = n
+      let rig = n.childNode(withName: "rig") ?? n, w = SKNode(); w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)   // what each one carries: a pipe, a bat, a machete
+      switch qi % 3 { case 0: let p = SKSpriteNode(color: hex("5a5e64"), size: CGSize(width: 2.6, height: 24)); p.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(p)
+      case 1: let b = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); b.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(b)
+      default: let h = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3, height: 7)); h.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(h); let bl = SKSpriteNode(color: hex("a8acb0"), size: CGSize(width: 4, height: 18)); bl.anchorPoint = CGPoint(x: 0.5, y: 0); bl.position = CGPoint(x: 0, y: 7); w.addChild(bl) } }
     drawRaidHud(); layoutRaid(0); _ = g }
   func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); let left = r.raiders.filter { $0.state < 3 }.count
@@ -36,6 +41,13 @@ extension GameScene {
     for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
+  // The night a raid comes does not start with a fight; it starts with a sound.
+  func raidDread() { let d = SKNode(); d.name = "dread"; d.zPosition = 880; addChild(d)
+    let bg = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); bg.position = CGPoint(x: W / 2, y: H / 2); bg.alpha = 0; d.addChild(bg)
+    let l = SKLabelNode(fontNamed: FONTB); l.fontSize = 19; l.fontColor = hex("e8e0d0"); l.position = CGPoint(x: W / 2, y: H * 0.5); l.alpha = 0; d.addChild(l)
+    bg.run(.sequence([.fadeAlpha(to: 0.5, duration: 0.5), .wait(forDuration: 2.5), .fadeOut(withDuration: 0.6)]))
+    l.run(.sequence([.run { l.text = "Boots on the gravel outside." }, .fadeIn(withDuration: 0.4), .wait(forDuration: 1.1), .fadeOut(withDuration: 0.3), .run { l.text = "Something tries the boards." }, .fadeIn(withDuration: 0.3), .wait(forDuration: 1.1), .fadeOut(withDuration: 0.5)]))
+    d.run(.sequence([.wait(forDuration: 0.3), .run { Sound.shared.step() }, .wait(forDuration: 0.35), .run { Sound.shared.step() }, .wait(forDuration: 0.35), .run { Sound.shared.step() }, .wait(forDuration: 0.9), .run { Sound.shared.knock() }, .wait(forDuration: 0.5), .run { Sound.shared.knock(); self.plasterDust(1, 4) }, .wait(forDuration: 1.4), .removeFromParent()])) }
   // A shot inside the house: the flash at the muzzle and a line to where it went.
   func raidShot(_ from: Double, _ to: Double) { let y = fy(1) + 44, x0 = hx + hw * CGFloat(from), x1 = hx + hw * CGFloat(to); gunFlash(world, CGPoint(x: x0 + (x1 > x0 ? 12 : -12), y: y), CGPoint(x: x1, y: y - 4)) }
   func gunFlash(_ parent: SKNode, _ a: CGPoint, _ b: CGPoint) {
