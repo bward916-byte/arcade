@@ -20,7 +20,12 @@ extension GameScene {
     var k = g.s.day * 13; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 9973 }
     gradient("03050c", "0e1522", to: world); sky(g.s.camp, to: world); skyline(gy, seed: k % 97, to: world)
     let road = SKNode(); road.name = "road"; world.addChild(road)
-    box(-300, 0, walkLen + 900, gy, fill: hex("0e0e10"), to: road); box(-300, gy - 4, walkLen + 900, 4, fill: hex("24242a"), to: road)
+    pen = road; wall(-300, 0, walkLen + 900, gy - 14, "concrete", "111113", k % 50, edges: 0, ao: 0.4)   // the road: worn asphalt, cracked, patched, with holes in it
+    wall(-300, gy - 14, walkLen + 900, 14, "block", "1c1c20", k % 50 + 1, edges: 0, ao: 0.2); box(-300, gy - 14, walkLen + 900, 2.5, fill: hex("2e2e34"), to: road); box(-300, gy - 16, walkLen + 900, 2, fill: hex("000000", 0.5), to: road)
+    var hx0: CGFloat = 180; var hk = k; while hx0 < walkLen + 300 { hk += 1; let hw0 = 20 + CGFloat(seeded(hk)) * 40, hy = 6 + CGFloat(seeded(hk + 3)) * (gy - 40)
+      let ph = SKShapeNode(ellipseOf: CGSize(width: hw0, height: hw0 * 0.18)); ph.fillColor = hex("060607", 0.85); ph.strokeColor = hex("2a2a2e", 0.6); ph.lineWidth = 0.8; ph.position = CGPoint(x: hx0, y: hy); road.addChild(ph)
+      let cr = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: hx0 + hw0 * 0.5, y: hy)); var cx = hx0 + hw0 * 0.5, cy = hy; for j in 0..<5 { cx += 8 + CGFloat(seeded(hk + j)) * 10; cy += CGFloat(seeded(hk * 3 + j) - 0.5) * 6; p.addLine(to: CGPoint(x: cx, y: cy)) }; return p }()); cr.strokeColor = hex("050506", 0.8); cr.lineWidth = 0.7; road.addChild(cr)
+      hx0 += 220 + CGFloat(seeded(hk + 9)) * 260 }
     var x: CGFloat = 0; while x < walkLen + 400 { box(x, gy * 0.5, 46, 3, fill: hex("2e2e28"), to: road); x += 120 }
     pen = road; walkStreet(gy, len: walkLen - 260, seed: k % 50 + 3)
     let cars = Int(walkLen / 360); for c in 0..<cars { let cx = 300 + CGFloat(c) * 360 + CGFloat(seeded(k + c * 3)) * 80; if cx > walkLen - 420 { break }; walkCar(cx, gy, c + k) }
