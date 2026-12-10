@@ -120,6 +120,7 @@ extension GameScene {
   // something worth opening. Drawn about its own middle; "open" shows once it has been emptied
   func container(_ kind: Int, in n: SKNode) -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
+    pen = o; for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; tilt(sx + (sx > 0 ? 14 : -14), 1, 3 + CGFloat(seeded(j + kind)) * 5, 1.4 + CGFloat(seeded(j * 3)) * 1.6, c, CGFloat(seeded(j * 5 + kind)) * 3, 0.85) }; pen = n   // what was turned out of it onto the floor
     switch kind {
     case 0:
       q(-18, 0, 4, 3, "2a2018"); q(14, 0, 4, 3, "2a2018"); rr(-20, 2, 40, 38, "5a4e3c", 2); q(-22, 39, 44, 3, "463b2d"); woodPanel(-17, 5, 16, 32, "6a5c46", 11); woodPanel(1, 5, 16, 32, "6a5c46", 12); dot(-3, 21, 1.4, "c8a860"); dot(3, 21, 1.4, "c8a860")
