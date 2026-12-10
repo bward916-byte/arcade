@@ -79,7 +79,7 @@ extension GameScene {
       let wxc = side == 0 ? r - 34 : l + 34, wy = fy(1) + fh * 0.42
       if wxc > l + 14 && wxc < r - 14 { q(wxc - 14, wy - 3, 28, 34, "1c1410"); q(wxc - 11, wy, 22, 28, "050506")
         if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
-      if fy(2) + 20 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
+      if fy(2) + 50 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
     neighbours(g)
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
