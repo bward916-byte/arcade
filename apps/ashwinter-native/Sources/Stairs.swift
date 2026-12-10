@@ -51,11 +51,12 @@ extension GameScene {
     let under = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0, y: y0)); p.addLine(to: CGPoint(x: x1, y: y1 - 4)); p.addLine(to: CGPoint(x: x1, y: y0)); p.closeSubpath(); return p }()); under.fillColor = hex("000000", 0.28); under.strokeColor = .clear; pen.addChild(under)   // the dark under the flight
     for i in 0..<TREADS { let u0 = CGFloat(i) / CGFloat(TREADS), u1 = CGFloat(i + 1) / CGFloat(TREADS), tx = x0 + (x1 - x0) * u0, ty = y0 + (y1 - y0 - 4) * u1, tw = (x1 - x0) / CGFloat(TREADS)
       q(tx - 2, y0 + (y1 - y0 - 4) * u0, 3, ty - (y0 + (y1 - y0 - 4) * u0), "2a2018")   // riser
-      q(tx - 3, ty - 3, tw + 6, 3.5, i % 2 == 0 ? "6a5038" : "644a34"); q(tx - 3, ty - 4, tw + 6, 1, "000000", 0.4) }   // tread and its shadow
+      q(tx - 3, ty - 3, tw + 6, 3.5, i % 2 == 0 ? "6a5038" : "644a34"); q(tx - 3, ty - 4, tw + 6, 1, "000000", 0.4); q(tx - 3, ty + 0.2, tw + 6, 0.7, "a8865c", 0.6); q(tx + tw * 0.3, ty - 2, tw * 0.5, 0.5, "3a2a1c", 0.5) }   // tread, its worn nosing, its shadow
     let sg = SKShapeNode(path: st); sg.fillColor = hex("3a2c20"); sg.strokeColor = hex("1a1410"); sg.lineWidth = 1; sg.zPosition = 1; pen.addChild(sg)   // the stringer in front
-    for i in Swift.stride(from: 0, through: TREADS, by: 3) { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; q(px - 1.2, py, 2.4, 34, "4a3828") }   // balusters
+    for i in 0...TREADS { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; if i == 4 || i == 8 { continue }; q(px - 0.8, py, 1.6, 33 - (i % 2 == 0 ? 0 : 1), "4a3828"); q(px - 0.8, py + 10, 1.6, 1.2, "6a5038") }   // balusters, two of them gone
     let rail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 34)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 30)); return p }()); rail.strokeColor = hex("5a4430"); rail.lineWidth = 3; rail.zPosition = 2; pen.addChild(rail)
-    q(x0 - 6, y0, 5, 40, "4a3626"); q(x1 + 1, y1 - 2, 5, 38, "4a3626") }   // newel posts
+    let hi = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 35.2)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 31.2)); return p }()); hi.strokeColor = hex("a07a52", 0.7); hi.lineWidth = 0.8; hi.zPosition = 2; pen.addChild(hi)   // the rail worn pale on top by hands
+    for (nx, ny, nh) in [(x0 - 6, y0, CGFloat(40)), (x1 + 1, y1 - 2, CGFloat(38))] { q(nx, ny, 5, nh, "4a3626"); q(nx + 3.6, ny, 1.4, nh, "000000", 0.3); q(nx - 1, ny + nh, 7, 2.5, "5a4430"); q(nx + 0.8, ny + nh + 2.5, 3.4, 2, "6a5038") } }   // newel posts with their caps
 
   // A tap in the house that is not on anything: on a person, choose them; on a floor, walk the chosen one there, by the stairs if need be.
   func homeTapWalk(_ p: CGPoint) { guard let g = game, p.y > 62, p.y < H - 46 else { return }
@@ -78,7 +79,10 @@ extension GameScene {
     poly([(x0 - 6, y0), (x0 + (x1 - x0) * 0.45, y0 + (y1 - y0) * 0.45), (x0 + (x1 - x0) * 0.45 + 12, y0 + (y1 - y0) * 0.45 - 4), (x0 + 6, y0)], "32261c")
     for k in 0..<3 { tilt(x1 - 10 - CGFloat(k) * 9, y1 - 12 - CGFloat(k) * 10, 14, 3, "5a4430", 0.9 + CGFloat(k) * 0.3) }   // treads hanging from the top
     for k in 0..<7 { tilt(x0 + 30 + CGFloat(k) * 8, y0 + CGFloat(k % 3) * 3, 16, 3, ["5a4430", "4a3828", "6a5038"][k % 3], CGFloat(k) * 0.5 - 1.2) }   // the heap at the foot
-    q(x1 + 1, y1 - 2, 5, 38, "4a3626") }
+    q(x1 + 1, y1 - 2, 5, 38, "4a3626"); q(x1, y1 + 36, 7, 2.5, "5a4430")
+    tilt(x1 - 22, y1 + 22, 40, 2.6, "5a4430", 0.62); for k in 0..<3 { q(x1 - 30 + CGFloat(k) * 9, y1 + 2 + CGFloat(k) * 6, 1.6, 16 - CGFloat(k) * 3, "4a3828") }   // the rail hanging loose with a few balusters
+    q(x0 - 6, y0, 5, 30, "4a3626"); tilt(x0 - 3, y0 + 31, 6, 3, "6a5038", 0.5)   // the post at the foot, snapped
+    for k in 0..<5 { tilt(x0 + (x1 - x0) * 0.45 + 2 + CGFloat(k) * 2, y0 + (y1 - y0) * 0.45 - 3 + CGFloat(k % 2) * 3, 1.2, 7, "8a6a48", 0.3 * CGFloat(k) - 0.6) } }   // splinters where it broke
   // The way someone will go, shown for a moment: along the floor, up or down the flight or the ladder, and on to the spot.
   func showRoute(_ i: Int) { guard let g = game, g.s.survivors.indices.contains(i) else { return }; let v = g.s.survivors[i]
     var pts: [CGPoint] = [CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 8)]; var f = v.floor, x = v.x
