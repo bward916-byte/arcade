@@ -74,7 +74,8 @@ extension GameScene {
     let near = sc.npcs.contains { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 }
     button(L + 92, 8, 70, 40, "HIT", primary: near, size: 14) { self.scavHit() }
     if sc.pfloor == 0 && sc.px < 90 { button(R - 120, 8, 120, 40, "LEAVE", primary: true, size: 14) { self.finishScav(false) } } else { text("the door is at the far left, ground floor", R, 28, 11, DIM, align: .right, font: FONTR) }
-    var names: [String] = []; for k in sc.pack { names.append((ITEM_NAMES[k] ?? k).lowercased()) }; text(names.joined(separator: " · "), L + 176, 28, 11, hex("c8c2b6"), align: .left, font: FONTR, width: 0)
+    pen = ui; let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
+    for (pi, k) in sc.pack.enumerated() { let ix = L + 184 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
     if sc.hidden { text("HIDDEN", W / 2, H - 58, 13, GREEN) } else if sc.npcs.contains(where: { $0.alive && $0.chase }) { text("SEEN", W / 2, H - 58, 15, RED, font: FONTB) }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
   }
