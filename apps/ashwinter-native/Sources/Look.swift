@@ -8,12 +8,9 @@ import SpriteKit
 extension GameScene {
   // ----- grain and edge: one overlay, the grain shifted a little every frame
   func lookOverlay(_ dt: Double) {
-    var g = childNode(withName: "grain") as? SKSpriteNode
-    if g == nil { let s = SKSpriteNode(texture: grainTex()); s.name = "grain"; s.size = CGSize(width: W * 1.2, height: H * 1.2); s.zPosition = 840; s.alpha = 0.055; s.blendMode = .multiply; addChild(s); g = s
-      let v = SKSpriteNode(texture: vignetteTex()); v.name = "edge"; v.size = CGSize(width: W, height: H); v.position = CGPoint(x: W / 2, y: H / 2); v.zPosition = 839; v.color = .black; v.colorBlendFactor = 1; v.alpha = 0.32; addChild(v) }
-    let quiet = mode == .title || mode == .pick
-    g?.isHidden = quiet; childNode(withName: "edge")?.isHidden = quiet
-    g?.position = CGPoint(x: W / 2 + CGFloat.random(in: -18...18), y: H / 2 + CGFloat.random(in: -10...10)) }
+    // (a film-grain layer was tried here; multiplied over the scene it turned every screen black, so only the soft edge remains)
+    if childNode(withName: "edge") == nil { let v = SKSpriteNode(texture: vignetteTex()); v.name = "edge"; v.size = CGSize(width: W, height: H); v.position = CGPoint(x: W / 2, y: H / 2); v.zPosition = 839; v.color = .black; v.colorBlendFactor = 1; v.alpha = 0.3; addChild(v) }
+    childNode(withName: "edge")?.isHidden = mode == .title || mode == .pick }
   func grainTex() -> SKTexture { let n = 160; var px = [UInt8](repeating: 255, count: n * n * 4)
     for i in 0..<(n * n) { let v = UInt8(150 + Int.random(in: 0...105)); px[i * 4] = v; px[i * 4 + 1] = v; px[i * 4 + 2] = v }
     let t = SKTexture(data: Data(px), size: CGSize(width: n, height: n)); t.filteringMode = .nearest; return t }

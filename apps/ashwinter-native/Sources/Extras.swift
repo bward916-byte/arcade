@@ -115,7 +115,8 @@ extension GameScene {
     v?.isHidden = false; v?.alpha = fx.pulseA * (0.35 + 0.5 * beat) }
 
   func vignetteTex() -> SKTexture { if let t = VIGNETTE { return t }; let sz = CGSize(width: 256, height: 128)
-    let img = UIGraphicsImageRenderer(size: sz).image { ctx in let cs = CGColorSpaceCreateDeviceRGB()
+    let fmt = UIGraphicsImageRendererFormat(); fmt.opaque = false; fmt.scale = 1   // clear in the middle, not black
+    let img = UIGraphicsImageRenderer(size: sz, format: fmt).image { ctx in let cs = CGColorSpaceCreateDeviceRGB()
       let gr = CGGradient(colorsSpace: cs, colors: [UIColor(white: 1, alpha: 0).cgColor, UIColor(white: 1, alpha: 0).cgColor, UIColor(white: 1, alpha: 1).cgColor] as CFArray, locations: [0, 0.55, 1])!
       ctx.cgContext.scaleBy(x: 1, y: 0.5); ctx.cgContext.drawRadialGradient(gr, startCenter: CGPoint(x: 128, y: 128), startRadius: 0, endCenter: CGPoint(x: 128, y: 128), endRadius: 150, options: .drawsAfterEndLocation) }
     let t = SKTexture(image: img); VIGNETTE = t; return t }
