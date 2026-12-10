@@ -9257,14 +9257,29 @@ final class Renderer {
         switch w {
         case 0:
             c.circ(x, y, 2.6, Col(0xf2b02e))
-            for k in 0..<8 { let a = Double(k) * PI / 4; c.seg(x + cos(a) * 3.4, y + sin(a) * 3.4, x + cos(a) * 4.4, y + sin(a) * 4.4, 0.5, Col(0xf2b02e)) }
+            for k in 0..<8 { let a = Double(k) * PI / 4 + NOW * 0.3; c.seg(x + cos(a) * 3.4, y + sin(a) * 3.4, x + cos(a) * (k % 2 == 0 ? 4.8 : 4.2), y + sin(a) * (k % 2 == 0 ? 4.8 : 4.2), 0.5, Col(0xf2b02e)) }
+            // a hot core and a highlight, the rays turning slowly
+            c.circ(x, y, 1.8, Col(0xffd860)); c.circ(x - 0.8, y - 0.8, 0.6, Col(0xffffff, 0.7))
         case 1:
-            for k in 0..<3 { c.seg(x - 4, y - 2 + Double(k) * 2, x + 3 - Double(k), y - 2 + Double(k) * 2, 0.7, Col(0x8a8a8e)) }
+            // gusts that curl over at the end, and grit carried along
+            for k in 0..<3 {
+                let ex = x + 3 - Double(k), gy = y - 2 + Double(k) * 2
+                c.seg(x - 4, gy, ex, gy, 0.7, Col(0x8a8a8e)); c.arcStroke(ex, gy - 1, 1, -PI / 2, PI / 2, 0.7, Col(0x8a8a8e))
+            }
+            for k in 0..<3 { c.circ(x - 3 + (NOW * 4 + Double(k) * 2.6).truncatingRemainder(dividingBy: 8), y + 3.4 - Double(k) * 0.4, 0.35, Col(0xc8a070)) }
         case 2:
+            // the sun behind a cloud that is lit on top and grey underneath
+            c.circ(x + 3.2, y - 2.8, 1.7, Col(0xf2b02e))
             c.circ(x - 1.4, y, 2.2, Col(0xa8acb4)); c.circ(x + 1.6, y - 0.6, 2.6, Col(0xa8acb4)); c.R(x - 3.6, y, 7.6, 2.2, Col(0xa8acb4))
+            c.circ(x + 1.2, y - 1.3, 1.6, Col(0xdcdfe6)); c.circ(x - 1.6, y - 0.6, 1.2, Col(0xdcdfe6)); c.R(x - 3.6, y + 1.7, 7.6, 0.5, Col(0x7a7e88))
         default:
             c.circ(x - 1.4, y - 1, 2.2, Col(0x8a8e98)); c.circ(x + 1.6, y - 1.6, 2.6, Col(0x8a8e98)); c.R(x - 3.6, y - 1, 7.6, 2, Col(0x8a8e98))
-            for k in 0..<3 { c.seg(x - 2 + Double(k) * 2, y + 1.6, x - 3 + Double(k) * 2, y + 3.6, 0.5, Col(0x3a6ea5)) }
+            c.circ(x + 1.2, y - 2.2, 1.5, Col(0xaeb2bc)); c.R(x - 3.6, y + 0.5, 7.6, 0.5, Col(0x5a5e68))
+            // the rain itself coming down
+            for k in 0..<3 {
+                let fall = (NOW * 2 + Double(k) * 0.33).truncatingRemainder(dividingBy: 1)
+                c.seg(x - 2 + Double(k) * 2 - fall * 1, y + 1.6 + fall * 2, x - 2.6 + Double(k) * 2 - fall * 1, y + 2.8 + fall * 2, 0.5, Col(0x3a6ea5, 1 - fall * 0.6))
+            }
         }
     }
 
