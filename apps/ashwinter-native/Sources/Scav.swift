@@ -63,7 +63,9 @@ extension GameScene {
     var dk = 0; for u in sc.place.id.unicodeScalars { dk = (dk * 31 + Int(u.value)) % 9973 }
     fx.wins = []; scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
     text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
-    let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); q(-7, dy, 7, 63, "5a3f2a"); q(-6, dy + 34, 5, 23, "4a3322"); q(-6, dy + 6, 5, 23, "4a3322"); text("door", 4, dy + 76, 10, GOLD, font: FONTR, to: b)
+    let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); woodPanel(-7, dy, 7, 63, "5a3f2a", 21); q(-6, dy + 34, 5, 23, "4a3322", 0.6); q(-6, dy + 6, 5, 23, "4a3322", 0.6)
+    q(-12, dy, 3, 70, "3a2c20"); q(-12, dy + 68, 16, 3, "3a2c20"); q(-7, dy, 7, 5, "7a7e84"); q(-7, dy + 30, 7, 2.4, "8a8e94")   // the frame, a kick plate, a push bar
+    let under = SKSpriteNode(texture: softTex); under.size = CGSize(width: 40, height: 6); under.color = hex("8aa8d8"); under.colorBlendFactor = 1; under.blendMode = .add; under.alpha = 0.5; under.position = CGPoint(x: 8, y: dy + 1); b.addChild(under)   // the street's cold light under it text("door", 4, dy + 76, 10, GOLD, font: FONTR, to: b)
     for (f, lx) in sc.ladders.enumerated() { if scavIsStair(f) { scavFlight(lx, f); continue }; q(lx - 9, scavY(f) + 5, 2.5, FH, "7a6a50"); q(lx + 7, scavY(f) + 5, 2.5, FH, "6a5a42"); var y = scavY(f) + 14; while y < scavY(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
     for (si, sp) in sc.spots.enumerated() { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
       if sp.locked { let lk = SKNode(); lk.name = "lock"; lk.position = CGPoint(x: 0, y: 46); n.addChild(lk); let sh = SKShapeNode(rectOf: CGSize(width: 9, height: 7), cornerRadius: 1.5); sh.fillColor = hex("b89a58"); sh.strokeColor = hex("4a3a1a"); lk.addChild(sh)
