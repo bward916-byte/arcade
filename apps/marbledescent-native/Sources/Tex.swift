@@ -375,11 +375,22 @@ extension Tex {
                 path.addLine(to: CGPoint(x: W, y: hz + 8)); path.closeSubpath()
                 g.addPath(path); g.setFillColor(cg(col)); g.fillPath()
                 if a.snowCaps && k < a.ranges.count - 1 {
-                    g.setFillColor(cg(mix4(C4(1, 1, 1, 1), col, 0.25)))
                     let peak = tops.map { $0.y }.min() ?? hz
-                    for p in tops where p.y < peak + hgt * 0.22 { g.fill(CGRect(x: p.x - 3, y: p.y, width: 6, height: max(2, peak + hgt * 0.22 - p.y))) }
+                    g.saveGState()
+                    g.addPath(path); g.clip()
+                    g.setFillColor(cg(mix4(C4(1, 1, 1, 1), col, 0.2)))
+                    let snow = CGMutablePath()
+                    snow.move(to: CGPoint(x: 0, y: 0))
+                    var sx: CGFloat = 0
+                    while sx <= W {
+                        let wob: CGFloat = 6 * sin(sx * 0.05) + 4 * sin(sx * 0.13 + 1)
+                        snow.addLine(to: CGPoint(x: sx, y: peak + hgt * 0.3 + wob))
+                        sx += 8
+                    }
+                    snow.addLine(to: CGPoint(x: W, y: 0)); snow.closeSubpath()
+                    g.addPath(snow); g.fillPath()
+                    g.restoreGState()
                 }
-            }
             if a.volcano {
                 let vx = W * 0.25
                 let path = CGMutablePath()

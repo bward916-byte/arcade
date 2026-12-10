@@ -1039,7 +1039,7 @@ final class World {
         let l = SCNLight()
         l.type = .directional
         l.color = ui(look.sunCol)
-        l.intensity = 1400
+        l.intensity = 1000
         l.castsShadow = false
         sun.light = l
         sun.simdPosition = V3(0, 0, 0)

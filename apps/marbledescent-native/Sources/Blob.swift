@@ -84,9 +84,13 @@ final class Blob {
         let n = SCNNode(geometry: s); n.renderingOrder = 1
         tilt.addChildNode(n)
         solidBody = true
+        bodyMat.lightingModel = .lambert
         bodyMat.transparency = 1
         bodyMat.transparencyMode = .default
+        bodyMat.diffuse.contents = BLOB_COLOR
+        bodyMat.emission.contents = Tex.mix(BLOB_COLOR, .black, 0.6)
         body.renderingOrder = 0
+        core.isHidden = true
     }
 
     func setColor() {
