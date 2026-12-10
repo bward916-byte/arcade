@@ -405,4 +405,43 @@ extension Tex {
             }
         }
     }
+
+    /// Two chevrons pointing up the texture: painted on the fast lane.
+    static func chevron() -> UIImage {
+        if let c = cache["chevron"] { return c }
+        let im = img(128, 128) { g in
+            g.setLineCap(.round); g.setLineJoin(.round)
+            for (y0, a) in [(CGFloat(40), CGFloat(1)), (CGFloat(84), CGFloat(0.7))] {
+                g.setStrokeColor(UIColor(white: 1, alpha: a).cgColor)
+                g.setLineWidth(16)
+                g.move(to: CGPoint(x: 18, y: y0 + 26)); g.addLine(to: CGPoint(x: 64, y: y0 - 10)); g.addLine(to: CGPoint(x: 110, y: y0 + 26))
+                g.strokePath()
+            }
+        }
+        cache["chevron"] = im
+        return im
+    }
+
+    /// A comic-book impact star, yellow with an ink edge.
+    static func burst() -> UIImage {
+        if let c = cache["burst"] { return c }
+        var rg = Rng(5)
+        let im = img(128, 128) { g in
+            let p = CGMutablePath()
+            let n = 12
+            for i in 0..<(n * 2) {
+                let a = CGFloat(i) / CGFloat(n * 2) * 2 * .pi
+                let r: CGFloat = i % 2 == 0 ? 54 + CGFloat(rg.f()) * 8 : 26 + CGFloat(rg.f()) * 6
+                let q = CGPoint(x: 64 + cos(a) * r, y: 64 + sin(a) * r)
+                if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
+            }
+            p.closeSubpath()
+            g.addPath(p); g.setFillColor(UIColor(red: 1, green: 0.86, blue: 0.3, alpha: 1).cgColor); g.fillPath()
+            g.addPath(p); g.setStrokeColor(UIColor(red: 0.2, green: 0.12, blue: 0.08, alpha: 1).cgColor); g.setLineWidth(5); g.strokePath()
+            g.setFillColor(UIColor(white: 1, alpha: 0.95).cgColor)
+            g.fillEllipse(in: CGRect(x: 46, y: 46, width: 36, height: 36))
+        }
+        cache["burst"] = im
+        return im
+    }
 }

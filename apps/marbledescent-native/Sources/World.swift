@@ -292,6 +292,8 @@ final class World {
     private var ink: [Int: Mesh] = [:]
     private var extra: [String: Mesh] = [:]
     private var halos: [(V3, Float, C4)] = []
+    private var glowTrail = SCNParticleSystem()
+    private var shakeK: Float = 0
 
     init(_ track: Track) {
         T = track
@@ -950,6 +952,32 @@ final class World {
         gateAt(T.startS + 3, Tex.banner(false, rgb(46, 150, 90)))
         for g in T.gates { gateAt(g, Tex.banner(false, rgb(232, 120, 40))) }
         gateAt(T.finishS, Tex.banner(true, .white))
+        // glowing arrows painted down the fast side of every fork
+        var prev: Float = 0
+        var sc: Float = 0
+        while sc < T.finishS {
+            let fk = T.samp(sc).fk
+            if fk > 0.35 && prev <= 0.35 {
+                var a = sc - 6
+                while a < sc + 56 {
+                    let c = T.samp(a)
+                    let H = T.halfw(c)
+                    let side: Float = c.fs == 0 ? 1 : c.fs
+                    let uc = (side * 0.9 * c.fk + side * (H - 0.7)) * 0.5
+                    let p = c.p + c.right * uc + V3(0, T.prof(c, uc) + 0.06, 0)
+                    let m = extraMesh("arrow", a)
+                    let f = c.fwd, r = c.right
+                    let i0 = m.add(p - f * 0.9 - r * 0.9, V3(0, 1, 0), CGPoint(x: 0, y: 1))
+                    m.add(p - f * 0.9 + r * 0.9, V3(0, 1, 0), CGPoint(x: 1, y: 1))
+                    m.add(p + f * 0.9 - r * 0.9, V3(0, 1, 0), CGPoint(x: 0, y: 0))
+                    m.add(p + f * 0.9 + r * 0.9, V3(0, 1, 0), CGPoint(x: 1, y: 0))
+                    m.idx += [i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2, i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3]
+                    a += 7
+                }
+            }
+            prev = fk
+            sc += 1
+        }
         if look.lanterns {
             var s: Float = T.startS + 30
             var side: Float = 1
@@ -995,6 +1023,15 @@ final class World {
         lavaM.emission.intensity = 2.4
         lavaM.writesToDepthBuffer = false
         glowMats.append((lavaM, 2.4))
+        let arrowM = SCNMaterial()
+        arrowM.lightingModel = .constant
+        arrowM.diffuse.contents = UIColor.black
+        arrowM.transparent.contents = Tex.chevron()
+        arrowM.emission.contents = Tex.chevron()
+        arrowM.multiply.contents = ui(mix4(look.fastLane, C4(1, 1, 1, 1), 0.4))
+        arrowM.emission.intensity = 1.5
+        arrowM.writesToDepthBuffer = false
+        glowMats.append((arrowM, 1.5))
         for (key, m) in extra {
             let name = String(key.split(separator: "#").first ?? "")
             var mat: SCNMaterial
@@ -1006,6 +1043,7 @@ final class World {
             case "pool": mat = poolM; order = 4
             case "shaft": mat = shaftM; order = 6
             case "lava": mat = lavaM; order = 3
+            case "arrow": mat = arrowM; order = 4
             default: mat = solidMat()
             }
             if let nd = m.node(mat) { nd.renderingOrder = order; scene.rootNode.addChildNode(nd) }
@@ -1039,7 +1077,7 @@ final class World {
         let l = SCNLight()
         l.type = .directional
         l.color = ui(look.sunCol)
-        l.intensity = 1000
+        l.intensity = 750
         l.castsShadow = false
         sun.light = l
         sun.simdPosition = V3(0, 0, 0)
@@ -1048,7 +1086,7 @@ final class World {
         let amb = SCNLight()
         amb.type = .ambient
         amb.color = ui(look.shade * 0.8)
-        amb.intensity = 500
+        amb.intensity = 260
         let an = SCNNode(); an.light = amb; scene.rootNode.addChildNode(an)
         // the sun itself: a glowing disc in a wide halo, always behind the land
         let disc = SCNPlane(width: 2.6, height: 2.6)
@@ -1111,6 +1149,21 @@ final class World {
         scene.rootNode.addChildNode(trailN)
         spray = trail(0.7, 0.22, 2.4, 50, look.spray)
         chips = trail(0.5, 0.1, 5, 70, look.spray)
+        let gt = SCNParticleSystem()
+        gt.particleImage = Tex.dot()
+        gt.birthRate = 0
+        gt.particleLifeSpan = 0.45
+        gt.particleSize = 0.34
+        gt.particleVelocity = 0
+        gt.particleColor = rgb(255, 130, 100)
+        gt.particleIntensity = 1.6
+        gt.blendMode = .additive
+        gt.emitterShape = SCNSphere(radius: 0.15); gt.birthLocation = .volume
+        let gs = CAKeyframeAnimation(); gs.values = [1.0, 0.0]; gs.keyTimes = [0, 1]
+        let go = CAKeyframeAnimation(); go.values = [0.7, 0.0]; go.keyTimes = [0, 1]
+        gt.propertyControllers = [.size: SCNParticlePropertyController(animation: gs), .opacity: SCNParticlePropertyController(animation: go)]
+        trailN.addParticleSystem(gt)
+        glowTrail = gt
         // drifting motes round the camera: sparkles on snow, pollen in the woods, dust, embers
         let ps = SCNParticleSystem()
         ps.emitterShape = SCNBox(width: 46, height: 14, length: 46, chamferRadius: 0)
@@ -1191,6 +1244,57 @@ final class World {
         scene.rootNode.addChildNode(n)
     }
 
+    /// A comic impact star that pops and fades.
+    func pop(at p: V3, size: Float) {
+        let pl = SCNPlane(width: CGFloat(size), height: CGFloat(size))
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = Tex.burst()
+        m.readsFromDepthBuffer = false; m.writesToDepthBuffer = false
+        pl.firstMaterial = m
+        let n = SCNNode(geometry: pl)
+        n.simdPosition = p + V3(0, 0.6, 0)
+        n.constraints = [SCNBillboardConstraint()]
+        n.renderingOrder = 20
+        n.scale = SCNVector3(0.3, 0.3, 0.3)
+        n.eulerAngles.z = Float.random(in: -0.5...0.5)
+        scene.rootNode.addChildNode(n)
+        n.runAction(SCNAction.sequence([SCNAction.scale(to: 1.15, duration: 0.08), SCNAction.scale(to: 1.0, duration: 0.06),
+                                        SCNAction.wait(duration: 0.12), SCNAction.group([SCNAction.fadeOut(duration: 0.18), SCNAction.scale(to: 1.3, duration: 0.18)]),
+                                        SCNAction.removeFromParentNode()]))
+    }
+
+    /// Jolts the camera; k from 0 to 1.
+    func shake(_ k: Float) { shakeK = min(1, max(shakeK, k)) }
+
+    /// Glowing fireworks bursting over the finish.
+    private func fireworks(at s: Float) {
+        let c = T.samp(s)
+        let cols = [rgb(255, 90, 80), rgb(255, 210, 70), rgb(90, 220, 255), rgb(130, 255, 140), rgb(255, 170, 90)]
+        for k in 0..<7 {
+            let off = c.right * Float.random(in: -9...9) + c.fwd * Float.random(in: 4...22) + V3(0, Float.random(in: 11...18), 0)
+            let n = SCNNode(); n.simdPosition = c.p + off
+            scene.rootNode.addChildNode(n)
+            let col = cols[k % cols.count]
+            n.runAction(SCNAction.sequence([SCNAction.wait(duration: 0.15 + Double(k) * 0.32), SCNAction.run { node in
+                let ps = SCNParticleSystem()
+                ps.particleImage = Tex.dot(false)
+                ps.birthRate = 3000; ps.emissionDuration = 0.05; ps.loops = false
+                ps.particleLifeSpan = 1.5; ps.particleLifeSpanVariation = 0.4
+                ps.particleSize = 0.16; ps.particleSizeVariation = 0.05
+                ps.particleVelocity = 9; ps.particleVelocityVariation = 1.5
+                ps.spreadingAngle = 180
+                ps.dampingFactor = 1.6
+                ps.acceleration = SCNVector3(0, -2.5, 0)
+                ps.stretchFactor = 0.03
+                ps.particleColor = col
+                ps.particleIntensity = 4
+                ps.blendMode = .additive
+                let op = CAKeyframeAnimation(); op.values = [1.0, 1.0, 0.0]; op.keyTimes = [0, 0.6, 1]
+                ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
+                node.addParticleSystem(ps)
+            }, SCNAction.wait(duration: 3), SCNAction.removeFromParentNode()]))
+        }
+    }
+
     /// Glowing streamers over the finish line.
     func confetti(at s: Float) {
         let c = T.samp(s)
@@ -1212,6 +1316,7 @@ final class World {
         }
         n.eulerAngles = SCNVector3(0, c.hd, 0)
         scene.rootNode.addChildNode(n)
+        fireworks(at: s)
     }
 
     /// Drops the costliest effects when the phone cannot hold its frame rate.
@@ -1251,6 +1356,7 @@ final class World {
         spray.birthRate = CGFloat(rate)
         chips.birthRate = g.scrape > 0 && moving ? 350 : 0
         speedLines.birthRate = moving ? CGFloat(max(0, min(90, (g.speed - 18) * 9))) : 0
+        glowTrail.birthRate = moving ? CGFloat(max(0, min(140, (g.speed - 12) * 10))) : 0
         follow(g, dt, title: title)
         moteN.simdPosition = cam.simdPosition + V3(0, -2, 0)
         sunDisc.simdPosition = cam.simdPosition + sunDir * 34
@@ -1272,7 +1378,9 @@ final class World {
         camAim += (aim - camAim) * min(1, dt * 9)
         let here = T.samp(g.s)
         camRoll += (clampf(here.k * camSp * 0.22, -0.13, 0.13) - camRoll) * min(1, dt * 3)
-        cam.simdPosition = camPos
+        shakeK = max(0, shakeK - dt * 2.5)
+        let jolt = V3(sin(tSec * 61) , sin(tSec * 47 + 1), sin(tSec * 53 + 2)) * (shakeK * shakeK * 0.35)
+        cam.simdPosition = camPos + jolt
         let upv = simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
         cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55))

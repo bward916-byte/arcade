@@ -88,9 +88,14 @@ final class Blob {
         bodyMat.transparency = 1
         bodyMat.transparencyMode = .default
         bodyMat.diffuse.contents = BLOB_COLOR
-        bodyMat.emission.contents = Tex.mix(BLOB_COLOR, .black, 0.6)
+        bodyMat.emission.contents = Tex.mix(BLOB_COLOR, .black, 0.78)
         body.renderingOrder = 0
         core.isHidden = true
+        // a crisp drawn highlight instead of a soft glow
+        let hm = SCNMaterial(); hm.lightingModel = .constant; hm.diffuse.contents = UIColor(white: 1, alpha: 0.95)
+        shine.geometry?.firstMaterial = hm
+        shine.scale = SCNVector3(1.0, 0.55, 0.35)
+        shine.position = SCNVector3(-0.15, 0.24, 0.27)
     }
 
     func setColor() {

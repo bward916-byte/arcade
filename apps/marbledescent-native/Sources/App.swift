@@ -274,10 +274,10 @@ final class GameViewController: UIViewController {
             switch e {
             case "beep": sound.sfx("beep"); buzz(0)
             case "go": sound.sfx("go"); buzz(1); hud.toast("GO!", rgb(140, 255, 170), big: true)
-            case "bump": sound.sfx("bump"); buzz(0); w.blob.bumped()
-            case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped()
+            case "bump": sound.sfx("bump"); buzz(0); w.blob.bumped(); w.shake(0.35)
+            case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped(); w.pop(at: g.p, size: 1.6); w.shake(0.7)
             case "drift": sound.sfx("drift"); buzz(0)
-            case "wipe": sound.sfx("wipe"); buzz(2); w.puff(at: g.p); hud.toast("WIPEOUT", rgb(255, 130, 110))
+            case "wipe": sound.sfx("wipe"); buzz(2); w.puff(at: g.p); w.pop(at: g.p, size: 2.6); w.shake(1); hud.toast("WIPEOUT", rgb(255, 130, 110))
             case "respawn": w.blob.reset()
             case "gate":
                 sound.sfx("check"); buzz(1)
