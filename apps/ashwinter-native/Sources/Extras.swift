@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0 }
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0 }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
@@ -17,6 +17,13 @@ let TALK: [String: [String]] = [
 ]
 
 extension GameScene {
+  // Sounds from far off, now and then: a shot across the river, a dog, the wind. At home only after dark.
+  func ambientTick(_ dt: Double) { guard let g = game, !shotMode else { return }
+    let out = mode == .scav || mode == .walk, night = g.s.hour >= 19.5 || g.s.hour < 6
+    guard out || (mode == .home && night) || mode == .plan else { return }
+    fx.ambIn -= dt; guard fx.ambIn <= 0 else { return }; fx.ambIn = Double.random(in: 7...19)
+    let r = rnd(); if r < 0.3 && g.s.camp != "storm" { Sound.shared.farShot(); if rnd() < 0.5 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sound.shared.farShot() } } }
+    else if r < 0.55 { Sound.shared.bark() } else if g.s.camp != "heat" { Sound.shared.gust() } }
   func homeExtras(_ dt: Double) { guard let g = game else { return }; homeTalk(g, dt); homeCat(g, dt); homeBodies(g, dt) }
 
   // How each person is, shown on them: breath in a cold house, shivering with no fire, z's when resting,
