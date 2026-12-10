@@ -97,7 +97,7 @@ extension GameScene {
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
       case 0: q.x += (door > q.x ? 1 : -1) * 0.13 * dt; if abs(q.x - door) < 0.01 { q.state = 1; Sound.shared.knock() }
-      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
+      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); raidSplinters(o); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
         if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); swing(q.node); hudT = 1 } } }
@@ -117,4 +117,12 @@ extension GameScene {
     for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
     raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn)
   }
+
+  // Each blow on the boards: the boards jump, splinters fly in off them and fall, a puff of dust
+  func raidSplinters(_ o: Int) { let x = hx + hw * (o == 0 ? 0.03 : 0.97), y = fy(1) + 5 + (o == 0 ? 34 : 40), dir: CGFloat = o == 0 ? 1 : -1
+    for i in 0..<5 { let sp = SKSpriteNode(color: hex(["8a6a44", "a8865c", "6a5038"][i % 3]), size: CGSize(width: 3.5, height: 1.2)); sp.position = CGPoint(x: x, y: y + CGFloat(rnd() - 0.5) * 20); sp.zRotation = CGFloat(rnd()) * 3; sp.zPosition = 20; figs.addChild(sp)
+      let mx = dir * CGFloat(10 + rnd() * 30), my = CGFloat(rnd()) * 14
+      sp.run(.sequence([.group([.moveBy(x: mx, y: my, duration: 0.18), .rotate(byAngle: 4, duration: 0.18)]), .group([.moveBy(x: mx * 0.3, y: -(y - fy(1) - 5) - my, duration: 0.4), .rotate(byAngle: 3, duration: 0.4)]), .wait(forDuration: 1.5), .fadeOut(withDuration: 0.6), .removeFromParent()])) }
+    let pf = SKSpriteNode(texture: softTex); pf.size = CGSize(width: 30, height: 30); pf.color = hex("b8ac98"); pf.colorBlendFactor = 1; pf.alpha = 0.5; pf.position = CGPoint(x: x + dir * 8, y: y); pf.zPosition = 20; figs.addChild(pf)
+    pf.run(.sequence([.group([.scale(to: 2, duration: 0.6), .fadeOut(withDuration: 0.6), .moveBy(x: dir * 10, y: 6, duration: 0.6)]), .removeFromParent()])) }
 }
