@@ -14,7 +14,7 @@ final class Scav {
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
-  var pickT: CGFloat = 0
+  var pickT: CGFloat = 0; var rats: [Rat] = []
   var wired = -1; var alarmDone = false; var alarmT: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
   var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
@@ -79,7 +79,7 @@ extension GameScene {
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
     for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
-    _ = torchBeam(b)
+    _ = torchBeam(b); setupRats(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
@@ -172,7 +172,7 @@ extension GameScene {
     if sc.peek || sc.card.count >= 2 {   // looking through a door, or reading what came of it: the night waits
       if sc.peek, let st = sc.sit { st.peekT += dt; if st.peekT > 9.8 { st.heardAll = true } }
       hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }; return }
-    sitTick(sc, d); alarmTick(sc, d)
+    sitTick(sc, d); alarmTick(sc, d); ratsTick(sc, d)
     sc.time -= d; sc.hitCool -= d; sc.glassCd -= d; if sc.throwCd > 0 { sc.throwCd -= d; if sc.throwCd <= 0 { hudT = 1 } }
     scavThrown(sc, d); scavArrivals(sc, d)
     let chased = sc.npcs.contains(where: { $0.alive && $0.chase })
