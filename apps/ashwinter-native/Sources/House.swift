@@ -84,7 +84,7 @@ extension GameScene {
         if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
       if fy(2) + 50 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
-    neighbours(g); snowLying(g)
+    neighbours(g); snowLying(g); graves(g)
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
@@ -114,6 +114,16 @@ extension GameScene {
       while x < r { x += 14; k += 1; let nearWall = min(abs(x - (x0 - 7)), abs(x - (x0 + ww + 7))); pts.append((min(x, r), gy + 3 + 5 * deep + CGFloat(seeded(k)) * 3 + max(0, 18 - nearWall) * 0.6 * deep)) }
       pts.append((r, gy - 2)); poly(pts, "dfe6ee", 0.95); q(l, gy + 1, r - l, 1, "ffffff", 0.35) }
     for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } } }
+  // The ones who did not make it are buried by the wall: a mound, a cross made of two boards, their name scratched on it, and in the cold
+  // a cap of snow on the crossbar. The newest has a candle stub at its foot for a few days.
+  func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive }; guard !dead.isEmpty else { return }
+    let gy = fy(1), cold = g.s.camp != "heat" && (g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow")
+    for (i, v) in dead.enumerated() { let x = hx - 30 - CGFloat(i) * 24
+      let mound = SKShapeNode(ellipseOf: CGSize(width: 22, height: 7)); mound.fillColor = hex(cold ? "c8d0d8" : "3a3026"); mound.strokeColor = .clear; mound.position = CGPoint(x: x, y: gy + 1); pen.addChild(mound)
+      q(x - 1.5, gy, 3, 24, "6a5038"); q(x - 7, gy + 15, 14, 3, "6a5038"); q(x - 1.5, gy, 1, 24, "8a6a48", 0.5)
+      if cold { q(x - 7.5, gy + 18, 15, 1.6, "eef2f6"); q(x - 2, gy + 24, 4, 1.4, "eef2f6") }
+      let l = SKLabelNode(fontNamed: FONTR); l.text = v.name; l.fontSize = 6.5; l.fontColor = hex("e8e0c8", 0.8); l.position = CGPoint(x: x, y: gy + 26.5); pen.addChild(l)
+      if i == dead.count - 1 { q(x + 8, gy, 2.5, 4, "e8e0c8"); flame(x + 9.2, gy + 4, 3, 5, "ffc860", i, to: pen) } } }
   // Below freezing: snow lying on the roof and the chimney cap, icicles along the eaves, frost creeping in at the corners of the walls.
   func houseWinter(_ g: Game, _ x0: CGFloat, _ ww: CGFloat, _ top: CGFloat) {
     guard g.s.camp != "heat", g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow" else { return }
