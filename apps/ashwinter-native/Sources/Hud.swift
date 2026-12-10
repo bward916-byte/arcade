@@ -128,7 +128,7 @@ extension GameScene {
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]
       var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
       let bh = mapBuilding(c, p.floors, ok && !empty, p.id == "relay" || need, many)
-      let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); let pill = box(c.x - nl.frame.width / 2 - 4, c.y - 8 - nl.frame.height / 2 - 2, nl.frame.width + 8, nl.frame.height + 4, fill: hex("15161a", 0.82), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = -0.5; nl.zPosition = 0.5   // each name on its own label
+      let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); let pill = box(c.x - nl.frame.width / 2 - 4, c.y - 8 - nl.frame.height / 2 - 2, nl.frame.width + 8, nl.frame.height + 4, fill: hex("15161a", 0.82), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3; nl.zPosition = 0.5   // each name on its own label
       if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 19, 9, dc, font: FONTR) }
       if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
