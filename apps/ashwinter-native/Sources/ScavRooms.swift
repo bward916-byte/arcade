@@ -28,7 +28,7 @@ extension GameScene {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
-      if seeded(k + 88) < 0.6 && dressItem(sc.place.id, fx + 30, b, k) { } else if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+      if seeded(k + 88) < 0.8 && dressItem(sc.place.id, fx + 30, b, k) { } else if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
@@ -159,9 +159,17 @@ extension GameScene {
     } }
 
   // something worth opening. Drawn about its own middle; "open" shows once it has been emptied
-  func container(_ kind: Int, in n: SKNode) -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
+  // What there is to search, by the kind of place: counters and coolers in the shops, filing cabinets and lockers in offices, shelving and
+  // workbenches in the trades, dressers, cabinets and fridges in homes
+  func searchPics(_ id: String) -> [String] {
+    if ["market", "general", "cannery", "coldstore", "toyshop", "pawn", "bakery", "diner", "tavern", "arcade"].contains(id) { return ["prop_counter", "prop_storeshelf", "dress_cooler", "prop_crates"] }
+    if ["police", "bank", "exchange", "postoffice", "station", "jail", "school", "library", "museum", "radiostation", "church"].contains(id) { return ["dress_filing", "prop_desk", "dress_lockers", "prop_cabinet"] }
+    if ["hospital", "vet", "dentist", "pharmacy"].contains(id) { return ["dress_filing", "prop_cabinet", "dress_cooler", "prop_dresser"] }
+    if ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter", "brewery", "dairy", "boathouse", "military", "bunker", "gunshop"].contains(id) { return ["prop_garshelf", "prop_crates", "prop_bench", "dress_lockers"] }
+    return ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk", "prop_fridge"] }
+  func container(_ kind: Int, in n: SKNode, place: String = "") -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
-    let ks = FH / 150, nm = ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk"][kind % 4]   // the web game's painting of it; emptied, a darker copy shows over it
+    let ks = FH / 150, pics = searchPics(place), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
     if prop(nm, 0, 0, ks, to: n) != nil { n.addChild(o); _ = prop(nm, 0, 0, ks, dim: 0.5, to: o)
       for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
       return propTop(nm, ks) + 4 }
