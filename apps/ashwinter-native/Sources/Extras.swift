@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0; var idle: [Int: Double] = [:] }
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0; var idle: [Int: Double] = [:]; var outBreathT = 0.0 }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
@@ -98,6 +98,11 @@ extension GameScene {
     curl.run(.repeatForever(.sequence([.scaleY(to: 1.05, duration: 1.6), .scaleY(to: 1, duration: 1.6)])))
     return n }
 
+  // Out in the cold, your own breath shows: on the walk and inside the dead buildings.
+  func outBreath(_ dt: Double, _ parent: SKNode?, _ at: CGPoint, _ face: CGFloat, _ hard: Bool) { guard let g = game, let parent = parent, g.s.camp != "heat", g.outdoorTemp(23) < 5 else { return }
+    fx.outBreathT -= dt; guard fx.outBreathT <= 0 else { return }; fx.outBreathT = hard ? 0.7 : 1.3
+    let b = SKShapeNode(circleOfRadius: 2.2); b.fillColor = hex("e8eef4", 0.45); b.strokeColor = .clear; b.position = CGPoint(x: at.x + face * 7, y: at.y + 58); b.zPosition = 50; parent.addChild(b)
+    b.run(.sequence([.group([.moveBy(x: face * 12, y: 6, duration: 1.0), .scale(to: 3, duration: 1.0), .fadeOut(withDuration: 1.0)]), .removeFromParent()])) }
   // A night out: the screen's edge beats red while anyone is coming for you, slower and fainter when you are only badly hurt.
   func scavPulse(_ sc: Scav, _ dt: Double) {
     let hunted = sc.npcs.contains(where: { $0.alive && !$0.gone && $0.chase && $0.hostile }), hurt = sc.health < 30
