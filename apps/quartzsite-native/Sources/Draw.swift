@@ -5388,6 +5388,13 @@ final class Renderer {
             pad(p.0, p.1, p.2, p.3, padC.shade(0.78), false)
             pad(p.0 - 0.12, p.1 - 0.1, p.2, p.3 * 0.9, padC.shade(0.95 + Double(i % 3) * 0.05), true)
         }
+        // from March the pads carry magenta flowers on their rims, gold at the heart
+        if g.day >= 60 && g.day <= 110 {
+            for (i, p) in pads.enumerated() where i % 2 == 0 {
+                let fx = p.0 + sin(p.2) * p.3, fy = p.1 - cos(p.2) * p.3
+                c.circ(fx, fy, 0.9, Col(0xe0408a).shade(0.6 + 0.4 * lit)); c.circ(fx, fy, 0.35, Col(0xf2d23a).shade(0.6 + 0.4 * lit))
+            }
+        }
     }
     /// One pad: egg-shaped, narrow at the joint, with a few red-brown glochid dots.
     private func pad(_ x: Double, _ y: Double, _ a: Double, _ L: Double, _ col: Col, _ dots: Bool) {
@@ -5743,6 +5750,7 @@ final class Renderer {
         if x < -30 * s || x > W + 30 * s { return }
         let lit = clampD(1 - dark, 0.3, 1)
         let dead = Col(0x2a201a).shade(1 - dark * 0.3)
+        c.ell(x + sunLean * 4 * s, base + 0.6, 7 * s, 1 * s, Col(0x000000, shadowA * 0.7))
         for i in 0..<6 {
             let d = Double(i)
             c.ell(x + (hashN(seed + d + 60) - 0.5) * 18 * s, base + 0.5, 1.2 * s, 0.7 * s, Col(0xa89a62).shade(0.5 + 0.5 * lit))
@@ -5842,6 +5850,19 @@ final class Renderer {
         if detail {
             c.poly(Col(0x6a5a3e, 0.75).shade(1 - dark * 0.35), [x - w * 0.46, base + 1, x - w * 0.46, base - h * 0.07, x - w * 0.2, base - h * 0.1, x + w * 0.1, base - h * 0.06, x + w * 0.46, base - h * 0.09, x + w * 0.46, base + 1])
             if h > 40 && hashN(seed + 21) < 0.5 { c.ell(x + w * 0.1, base - h * 0.7, 0.7, 0.9, Col(0x1a241a)) }
+            // spine clusters catching the light down the ribs, and from late spring a crown of white blossoms
+            var sy0 = base - h + w
+            while sy0 < base - h * 0.12 {
+                c.circ(x - w * 0.22, sy0, 0.22, Col(0xf4f0d8, 0.55 * (1 - dark * 0.5))); c.circ(x + w * 0.12, sy0 + 1.2, 0.22, Col(0xf4f0d8, 0.4 * (1 - dark * 0.5)))
+                sy0 += 2.4
+            }
+            if g.day >= 95 {
+                for q in 0..<4 {
+                    let fa = PI + Double(q + 1) / 5 * PI
+                    let bx0 = x + cos(fa) * w * 0.42, by0 = base - h + w * 0.3 + sin(fa) * w * 0.3
+                    c.circ(bx0, by0, 0.8, Col(0xfbf8ee)); c.circ(bx0, by0, 0.3, Col(0xf2d23a))
+                }
+            }
             // more old woodpecker holes higher up, and now and then a Gila woodpecker clinging by one
             if h > 50 && hashN(seed + 22) < 0.5 { c.ell(x - w * 0.2, base - h * 0.82, 0.6, 0.8, Col(0x1a241a)); c.ell(x + w * 0.25, base - h * 0.55, 0.6, 0.8, Col(0x1a241a)) }
             if h > 46 && hashN(seed + 24) < 0.18 && dark < 0.5 {
