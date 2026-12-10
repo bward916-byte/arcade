@@ -44,7 +44,7 @@ extension GameScene {
     var yy = y; while yy <= y + h { q(x, yy, w, 1, "20261f", 0.5); yy += 11 } }
   func grime(_ f: Int, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
     for k in 0..<7 { let u = CGFloat(seeded(f * 31 + k)), v = CGFloat(seeded(f * 17 + k + 9)); let gw = 50 + CGFloat(seeded(k + 3)) * 70, gh = 26 + CGFloat(seeded(k + 5)) * 30
-      soft(x + 50 + u * (w - 100), y + 14 + v * (h - 30), gw, gh, .black, 0.55) }
+      soft(x + 50 + u * (w - 100), y + 14 + v * (h - 30), gw, gh, .black, 0.3) }
     for k in 0..<3 { let u = CGFloat(seeded(f * 13 + k + 40)); let cx = x + 30 + u * (w - 60); let ang: CGFloat = k % 2 == 0 ? 0.5 : -0.35; tilt(cx, y + h - 22, 1, 16, "0c0a09", ang, 0.7); tilt(cx + 4, y + h - 32, 1, 9, "0c0a09", -ang, 0.6) } }
   // What the weather is doing, seen through the glass: flakes or ash drifting past, rain running down, frost at the edges, fog pressing on it.
   func windowWeather(_ l: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { guard let g = game else { return }; let wx = g.s.weather, host = pen
@@ -89,7 +89,7 @@ extension GameScene {
   // ----- one floor: its walls, what hangs on them, what stands against them but is never used
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
     if f == 0 {
-      q(x0, y, ww, h, "2b2623"); bricks(x0, b, ww, h - 5)
+      wall(x0, y, ww, h, "brick", "3e322c", 11)
       q(x0, y + h - 13, ww, 3, "3a3c40"); q(x0, y + h - 14, ww, 1, "121316", 0.7); var px = x0 + 40; while px < x0 + ww { q(px, y + h - 14, 4, 5, "4a4c52"); px += 96 }
       q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
       let bx = x0 + ww * 0.9; q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40")
@@ -97,9 +97,9 @@ extension GameScene {
       for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
     } else if f == 1 {
-      q(x0, y, lw, h, "4c4135"); stripes(x0, b + 26, lw, h - 31, "7a6a54", 11); q(x0, b, lw, 25, "3a3128"); q(x0, b + 25, lw, 2, "251e18")
+      wall(x0, y, lw, h, "stripes", "4c4135", 21, edges: 1); wall(x0, b, lw, 25, "boards", "3a3128", 24, edges: 1, ao: 0.4); q(x0, b + 25, lw, 2, "251e18")
       var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
-      q(split, y, rw, h, "3a453d"); tiles(split, b, rw, 33); q(split, b + 33, rw, 2, "232a25")
+      wall(split, y, rw, h, "plaster", "3a453d", 22, edges: 2); wall(split, b, rw, 33, "tile", "6a786c", 23, edges: 2, ao: 0.35); q(split, b + 33, rw, 2, "232a25")
       q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
       let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
@@ -110,16 +110,15 @@ extension GameScene {
       let cans = min(6, g.food); for i in 0..<cans { let cxx = kx + 3 + CGFloat(i) * 8; q(cxx, b + 55, 6, 8, i % 2 == 0 ? "a85a44" : "8a8a6a"); q(cxx, b + 58, 6, 2, "e8e0c8", 0.6) }
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 0); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 1)
     } else {
-      q(x0, y, lw, h, "3d3644"); stripes(x0, b + 24, lw, h - 29, "6a5c78", 9); q(x0, b, lw, 23, "2e2833"); q(x0, b + 23, lw, 2, "1f1a23")
-      q(split, y, rw, h, "33403f"); sprigs(split, b + 24, rw, h - 30, "6a8a86"); q(split, b, rw, 23, "283231"); q(split, b + 23, rw, 2, "1a2221")
+      wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23")
+      wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221")
       let pf = x0 + ww * 0.1; q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 2); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 3)
     }
     grime(f, x0, y, ww, h)
-    q(x0, y + h - 9, ww, 9, "000000", 0.3); q(x0, y + h - 17, ww, 8, "000000", 0.13)
-    for k in 0..<3 { let a: CGFloat = 0.22 - CGFloat(k) * 0.07; q(x0 + CGFloat(k) * 9, y, 9, h, "000000", a); q(x0 + ww - CGFloat(k + 1) * 9, y, 9, h, "000000", a) } }
+    if f > 0 { q(split - 10, y, 10, h, "000000", 0.18); q(split, y, 10, h, "000000", 0.18) } }
 
   // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
   func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
