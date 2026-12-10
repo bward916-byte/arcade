@@ -45,7 +45,7 @@ extension GameScene {
     let f = SKShapeNode(circleOfRadius: size * 0.3); f.fillColor = hex(SKINS[i % 6]); f.strokeColor = hex("14120f"); return f }
 
   func drawHud() { guard let g = game else { return }; let s = g.s, L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4; pen = ui
-    q(0, H - 42, W, 42, "000000", 0.55)
+    q(0, H - 42, W, 42, "000000", 0.55); q(0, H - 42, W, 1, "c8b898", 0.12); q(0, H - 43, W, 1, "000000", 0.5)
     text("DAY \(s.day)", L, H - 21, 19, INK, align: .left, font: FONTB)
     let night = s.hour < 6.5 || s.hour > 18.5; icon(night ? "moon" : "sun", L + 80, H - 21); text(time12(s.hour), L + 92, H - 21, 15, GOLD, align: .left)
     let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, bad ? RED : INK, align: .left)
@@ -62,7 +62,7 @@ extension GameScene {
     if let nd = g.activeNeed {   // what the house needs, and where it might be found, under the top bar until it is found
       let wh = g.needPlaces(nd).filter { g.known($0.id) }.prefix(2).map { $0.name }, t = "NEEDED · " + nd.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · " + wh.joined(separator: " / "))
       let tw = CGFloat(t.count) * 6.2 + 26; box(L - 2, H - 68, tw, 20, fill: hex("1a1610", 0.85), stroke: hex("8a6a2a"), r: 6); dot(L + 8, H - 58, 3, "e0b860"); text(t, L + 16, H - 58, 11, GOLD, align: .left, font: FONTR) }
-    q(0, 0, W, 58, "000000", 0.6)
+    q(0, 0, W, 58, "000000", 0.6); q(0, 57, W, 1, "c8b898", 0.12)
     var x = L
     for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 98
       box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7)
@@ -70,7 +70,7 @@ extension GameScene {
       let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.2; ring.position = CGPoint(x: x + 20, y: 29); ui.addChild(ring)
       let face = portrait(i, 30); face.position = CGPoint(x: x + 20, y: 29); ui.addChild(face)
       text(v.name, x + 40, 43, 13, INK, align: .left); text(st, x + 40, 12, 10, stc, align: .left, font: FONTR)
-      for (k, val) in [v.health, v.hunger, v.fatigue].enumerated() { let by = 32 - CGFloat(k) * 6; q(x + 40, by, w - 48, 3.5, "101113"); q(x + 40, by, (w - 48) * CGFloat(val / 100), 3.5, ["d8644e", "e0b860", "6a9ad0"][k]) }
+      for (k, val) in [v.health, v.hunger, v.fatigue].enumerated() { let by = 32 - CGFloat(k) * 6; q(x + 39.5, by - 0.5, w - 47, 4.5, "050506"); q(x + 40, by, w - 48, 3.5, "1a1c20"); let fw = (w - 48) * CGFloat(val / 100); q(x + 40, by, fw, 3.5, ["d8644e", "e0b860", "6a9ad0"][k]); q(x + 40, by + 2.3, fw, 1, "ffffff", 0.28); if val < 25 { q(x + 40, by, fw, 3.5, "ff3020", 0.35) } }
       taps.append((CGRect(x: x, y: 0, width: w, height: 58), { self.sel = i; self.go(.home) })); x += w + 6 }
     button(x + 2, 9, 50, 40, "EAT", size: 13) { if let g = self.game, g.s.survivors.indices.contains(self.sel) { self.say(g.eat(self.sel)); self.go(.home) } }
     if g.has("bandage") { button(x + 58, 9, 58, 40, "TREAT", size: 13) { if let g = self.game { if g.s.survivors[self.sel].health > 90 { self.say("No need") } else { g.add("bandage", -1); let medic = g.alive.contains(where: { g.s.survivors[$0].trait == "medic" }); g.s.survivors[self.sel].health = clamp(g.s.survivors[self.sel].health + (medic ? 40 : 25), 0, 100); self.say(medic ? "Bandaged, and properly" : "Bandaged") }; self.go(.home) } } }
