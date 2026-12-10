@@ -1,0 +1,13 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -list
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  HandDrawnSprites: /Users/runner/work/arcade/arcade/sprite-library
+
+Information about workspace "sprite-library":
+    Schemes:
+        HandDrawnSprites
+
