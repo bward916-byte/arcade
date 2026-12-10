@@ -28,7 +28,7 @@ extension GameScene {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
-      if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+      if seeded(k + 88) < 0.6 && dressItem(sc.place.id, fx + 30, b, k) { } else if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
@@ -42,6 +42,12 @@ extension GameScene {
     if f < sc.floors - 1 { var jx: CGFloat = 23; while jx < w - 8 { q(jx - 3, y + h - 9, 6, 6, "2a1f15"); q(jx - 3, y + h - 9, 6, 1, "000000", 0.45); jx += 46 } }   // joist ends under the floor above
     if f > 0 { q(0, y - 3, w, 1, "000000", 0.4) } }
 
+  // Something from the web game's dressing for this kind of place (DRESS_SETS), standing on the floor, or hung from the ceiling
+  func dressItem(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { let set = DRESS_SETS[id] ?? DRESS_SETS["flats"] ?? []; guard !set.isEmpty else { return false }
+    let nm = "dress_" + set[Int(seeded(k * 7 + 3) * Double(set.count)) % set.count], ks = FH / 150; guard let info = PROPS[nm] else { return false }
+    if info.kind == 2 { return prop(nm, x, b + 136 * ks, ks) != nil && junkAlso(id, x, b, k) }
+    return prop(nm, x, b, ks, flip: k % 3 == 0) != nil }
+  func junkAlso(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { if !themed(id, x - 30, b, k) { junk(Int(seeded(k) * 12), x - 30, b, k) }; return true }   // a lamp or a web overhead, and something on the floor under it
   // Under each ceiling: a duct or a run of pipe, cables come loose and hanging in loops, dead strip lights, one tube dangling.
   func ceiling(_ f: Int, _ sc: Scav, _ top: CGFloat, _ w: CGFloat, _ dk: Int) { let r = seeded(dk * 13 + f * 5)
     if r < 0.45 { q(0, top - 12, w, 9, "4a4e52"); q(0, top - 12, w, 1.2, "000000", 0.4); q(0, top - 5, w, 1, "7a7e82", 0.5); var jx: CGFloat = 40; while jx < w { q(jx, top - 13, 3, 11, "3a3e42"); jx += 120 } }

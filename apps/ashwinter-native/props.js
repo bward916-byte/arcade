@@ -31,11 +31,23 @@ const fs = require('fs');
       if (t === 'stove' && !act) { G.flags.fire = 0; } else { G.flags.fire = 8; }
       log[nm] = paint(nm, () => drawStation(world, { type: t, id, x: 0, f: 0, active: act }, false)); }
     for (const kind of ['under', 'closet', 'crate']) log['hide_' + kind] = paint('hide_' + kind, () => drawHide(world, { kind, x: 0, f: 0 }));
-    return { log, out };
+    // things that dress a room, as the web game makes them (lit from the upper left, darker toward the floor, grain, a soft edge): saved at 2x
+    const dress = {};
+    for (const [t, A] of Object.entries(DRESS_ART)) { if (!Array.isArray(A) || typeof A[2] !== 'function') continue; DSPR_ST.n = 0; DSPR.clear && DSPR.clear(); A.anim = false
+      let e = null; try { e = dressSprite(t, 7, 1, A[1]); } catch (err) { log['dress_' + t] = 'error ' + err.message; continue }
+      if (!e || e.bad || !e.cv) { log['dress_' + t] = 'none'; continue }
+      dress['dress_' + t] = { png: e.cv.toDataURL('image/png'), w: e.w, h: e.h, ax: -e.x, ay: -e.y, kind: A[1] }; log['dress_' + t] = 'ok' }
+    for (const t of Object.keys(STREET_ART)) log['street_' + t] = paint('street_' + t, () => drawStreetProp(t, 0, 0, 11));
+    for (const [i, c] of ['#5a4a44', '#4f5a66', '#6a5f4a', '#5a3f3a'].entries()) log['car_' + i] = paint('car_' + i, () => drawCarAt(0, 0, 0.6, 20 + i, c, false));
+    log.car_burnt = paint('car_burnt', () => drawCarAt(0, 0, 0.6, 33, '#5a4a44', true));
+    log.drum = paint('drum', () => drawDrumAt(0, 0, 5));
+    return { log, out, dress, sets: DRESS_SETS };
   });
   console.log(JSON.stringify(res.log));
   const man = {};
   for (const [k, v] of Object.entries(res.out)) { fs.writeFileSync(OUT + '/' + k + '@3x.png', Buffer.from(v.png.split(',')[1], 'base64')); man[k] = { w: +v.w.toFixed(2), h: +v.h.toFixed(2), ax: +v.ax.toFixed(2), ay: +v.ay.toFixed(2) }; }
+  for (const [k, v] of Object.entries(res.dress)) { fs.writeFileSync(OUT + '/' + k + '@2x.png', Buffer.from(v.png.split(',')[1], 'base64')); man[k] = { w: +v.w.toFixed(2), h: +v.h.toFixed(2), ax: +v.ax.toFixed(2), ay: +v.ay.toFixed(2), kind: v.kind }; }
   fs.writeFileSync(OUT + '/manifest.json', JSON.stringify(man, null, 1));
+  fs.writeFileSync(OUT + '/sets.json', JSON.stringify(res.sets, null, 1));
   await b.close();
 })();
