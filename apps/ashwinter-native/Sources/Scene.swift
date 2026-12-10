@@ -370,7 +370,12 @@ final class GameScene: SKScene {
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
-  func drawPause() { guard let g = game else { return }; let r = panel("PAUSED", "day \(g.s.day) · " + campaign(g.s.camp).name.capitalized), bw: CGFloat = 220, x = r.midX - bw / 2; var y = r.maxY - 60
+  func drawPause() { guard let g = game else { return }; let r = panel("PAUSED", "day \(g.s.day) · " + campaign(g.s.camp).name.capitalized), bw: CGFloat = 220, x = r.minX + 30; var y = r.maxY - 60
+    // the journal: every note found so far, where it was found
+    var found: [(String, String)] = []; for p in PLACES where g.s.flags["note_" + p.id] != nil { var k = 0; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }; if k % 5 < 3 { found.append((p.name, NOTES[k % NOTES.count])) } }
+    let jx = x + bw + 30, jw = r.maxX - jx - 20; text("FOUND", jx, r.maxY - 30, 12, GOLD, align: .left, font: FONTB)
+    if found.isEmpty { text("Nothing yet. People leave notes behind in the places you search.", jx, r.maxY - 56, 12, DIM, align: .left, font: FONTR, width: jw).verticalAlignmentMode = .top }
+    var jy = r.maxY - 48; for (pn, t) in found.suffix(6).reversed() { let l = text(t, jx, jy, 11, INK, align: .left, font: FONTR, width: jw); l.verticalAlignmentMode = .top; let h = l.frame.height; text("· the " + pn.lowercased(), jx, jy - h - 2, 9.5, DIM, align: .left, font: FONTR).verticalAlignmentMode = .top; jy -= h + 20; if jy < r.minY + 20 { break } }
     button(x, y, bw, 40, "Resume", primary: true) { self.go(.home) }; y -= 48
     button(x, y, bw, 40, Sound.shared.on ? "Sound: on" : "Sound: off", on: Sound.shared.on) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.pause) }; y -= 48
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
