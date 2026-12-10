@@ -26,6 +26,10 @@ extension GameScene {
   // Any part of a person by name: legL legR shinL shinR armL armR foreL foreR head.
   func limb(_ n: SKNode, _ name: String) -> SKNode? { return n.childNode(withName: ".//" + name) }
   // One moment of a walk. sw swings between about -0.5 and 0.5; the knee of the leg behind folds, and the elbows with it. face: 1 looks right, -1 left, 0 leaves it.
+  // Turning round takes a few frames: the figure narrows through side-on and opens the other way.
+  func turn(_ n: SKNode, _ face: CGFloat) { guard face != 0 else { return }; let rig = n.childNode(withName: "rig") ?? n, want: CGFloat = face < 0 ? -1 : 1
+    if abs(rig.xScale - want) < 0.01 { rig.xScale = want; return }; let nx = rig.xScale + (want > rig.xScale ? 0.34 : -0.34)
+    rig.xScale = abs(nx) < 0.2 ? (want > 0 ? 0.2 : -0.2) : (want > 0 ? min(want, nx) : max(want, nx)) }
   func stride(_ n: SKNode, _ sw: CGFloat, _ face: CGFloat = 0) { let rig = n.childNode(withName: "rig") ?? n
     if face != 0 { rig.xScale = face < 0 ? -1 : 1 }
     let a = abs(sw)

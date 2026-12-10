@@ -245,7 +245,7 @@ final class GameScene: SKScene {
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) : 0
       if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0) }
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -0.045 * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
-        stride(n, sw, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) } n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+        stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) } n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
