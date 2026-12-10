@@ -61,6 +61,9 @@ extension GameScene {
     windowWeather(l, y, w, h, k)
     q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(l - 5, y - 5, w + 10, 3, "34281f")
     tilt(cx - w / 4, y + h * 0.3, 1, h * 0.5, "c8d0d8", 0.5, 0.45)
+    if k % 3 == 0 { let dg = sqrt(w * w + h * h) * 0.92, an = atan2(h, w); tilt(cx, y + h / 2, dg, 1.8, "c8b890", an, 0.75); tilt(cx, y + h / 2, dg, 1.8, "c8b890", -an, 0.75) }   // taped against blast
+    else if k % 3 == 1 { let c = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: l + w * 0.7, y: y + h)); p.addLine(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.78, y: y + h * 0.5)); p.addLine(to: CGPoint(x: l + w * 0.66, y: y + h * 0.2)); p.move(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.85, y: y + h * 0.82)); return p }()); c.strokeColor = hex("dce4ec", 0.55); c.lineWidth = 0.6; pen.addChild(c) }   // a crack across one pane
+    q(l - 4, y - 4, w + 8, 2.5, "5a4632"); q(l - 4, y - 4, w + 8, 0.8, "8a6e4c", 0.6)
     let cloth = k % 2 == 0 ? "5a4a52" : "465360"
     poly([(l - 5, y + h + 4), (l + 7, y + h + 4), (l + 4, y - 3), (l - 5, y - 6)], cloth, 0.95)
     poly([(l + w + 5, y + h + 4), (l + w - 7, y + h + 4), (l + w - 3, y + 6), (l + w + 5, y + 2)], cloth, 0.95)
