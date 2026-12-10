@@ -6217,6 +6217,24 @@ final class Renderer {
             } else { have = false }
             px += 6
         }
+        // far saguaros standing on the slopes, and boulders with a lit top
+        var sn = floor((cam * par - 20) / 23)
+        while sn * 23 < cam * par + W + 20 {
+            let wx2 = sn * 23 + hashN(sn + seed * 7 + 8100) * 20
+            let px2 = wx2 - cam * par
+            let top2 = ridgeY(wx2, seed, base, amp)
+            let room2 = GY - top2
+            if room2 > 10 && hashN(sn + seed + 8110) < 0.5 {
+                let y = top2 + room2 * (0.25 + hashN(sn + 8120) * 0.6)
+                let hh = 2 + hashN(sn + 8130) * 2.6
+                if hashN(sn + 8140) < 0.6 {
+                    c.R(px2 - 0.3, y - hh, 0.6, hh, col.shade(0.62)); c.R(px2 - 1.4, y - hh * 0.7, 0.4, hh * 0.35, col.shade(0.62)); c.R(px2 - 1.4, y - hh * 0.4, 1.2, 0.4, col.shade(0.62))
+                } else {
+                    c.ell(px2, y, 1.2, 0.7, rockC); c.ell(px2 - 0.3, y - 0.3, 0.7, 0.3, col.shade(1.15))
+                }
+            }
+            sn += 1
+        }
         // a second track lower down, switchbacks climbing toward the ridge, and somebody raising dust on the main one
         px = -6.0; have = false
         while px <= W + 6 {
