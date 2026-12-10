@@ -35,7 +35,7 @@ func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ se
     case "damask":
       var row = 0; var y: CGFloat = 4
       while y < h { var x: CGFloat = row % 2 == 0 ? 4 : 12
-        while x < w { c.setFillColor(tone(base, 1.3, 0.42)); let p = CGMutablePath(); p.move(to: CGPoint(x: x, y: y - 3.5)); p.addLine(to: CGPoint(x: x + 2.6, y: y)); p.addLine(to: CGPoint(x: x, y: y + 3.5)); p.addLine(to: CGPoint(x: x - 2.6, y: y)); p.closeSubpath(); c.addPath(p); c.fillPath()
+        while x < w { c.setFillColor(tone(base, 1.4, 0.62)); let p = CGMutablePath(); p.move(to: CGPoint(x: x, y: y - 3.5)); p.addLine(to: CGPoint(x: x + 2.6, y: y)); p.addLine(to: CGPoint(x: x, y: y + 3.5)); p.addLine(to: CGPoint(x: x - 2.6, y: y)); p.closeSubpath(); c.addPath(p); c.fillPath()
           c.setFillColor(tone(base, 0.75, 0.5)); c.fillEllipse(in: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6)); x += 16 }
         y += 10; row += 1 }
     case "tile":
