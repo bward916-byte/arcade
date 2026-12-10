@@ -3,14 +3,14 @@ import UIKit
 
 // A raid, played: they come at the door and the window; whoever is on guard has to be in the right place.
 final class Raider { var x = 0.0; var side = -1.0; var hp = 3; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
-final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false }
+final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false; var hold0: [Double] = [0, 0] }
 
 extension GameScene {
   func afterNight() { guard let g = game else { return }
     if g.pendingRaid != nil && !shotMode { startRaid(); return }
     sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn) }
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
-    let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]
+    let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [Double(g.s.boards[0]) * 3.5, Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold
     for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4; r.raiders.append(q) }   // the first seconds are only sounds
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
@@ -41,6 +41,14 @@ extension GameScene {
     for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
+  // The boards on the door and the window split as they are hit, and hang open once they are through.
+  func raidBoards(_ r: Raid) { for o in 0..<2 { let name = "cracks\(o)"; var c = figs.childNode(withName: name)
+      if c == nil { let n = SKNode(); n.name = name; n.zPosition = 20; n.position = CGPoint(x: hx + hw * (o == 0 ? 0.035 : 0.965), y: fy(1) + 5); figs.addChild(n); c = n
+        for k in 0..<7 { let p = CGMutablePath(); let x0 = CGFloat(k % 3 - 1) * 7, y0 = CGFloat(14 + k * 9); p.move(to: CGPoint(x: x0, y: y0)); p.addLine(to: CGPoint(x: x0 + 5, y: y0 + 4)); p.addLine(to: CGPoint(x: x0 + 2, y: y0 + 9)); p.addLine(to: CGPoint(x: x0 + 8, y: y0 + 13))
+          let l = SKShapeNode(path: p); l.name = "c\(k)"; l.strokeColor = hex("0a0806"); l.lineWidth = 1.3; l.isHidden = true; n.addChild(l) }
+        let hole = SKSpriteNode(color: hex("05060a"), size: CGSize(width: 18, height: 50)); hole.name = "hole"; hole.anchorPoint = CGPoint(x: 0.5, y: 0); hole.position = CGPoint(x: 0, y: 4); hole.isHidden = true; n.addChild(hole) }
+      guard let n = c else { continue }; let dmg = r.hold0[o] > 0 ? 1 - r.hold[o] / r.hold0[o] : (r.broke[o] ? 1 : 0)
+      for k in 0..<7 { n.childNode(withName: "c\(k)")?.isHidden = Double(k) >= dmg * 7.5 }; n.childNode(withName: "hole")?.isHidden = !r.broke[o] } }
   // The night a raid comes does not start with a fight; it starts with a sound.
   func raidDread() { let d = SKNode(); d.name = "dread"; d.zPosition = 880; addChild(d)
     let bg = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); bg.position = CGPoint(x: W / 2, y: H / 2); bg.alpha = 0; d.addChild(bg)
@@ -57,7 +65,7 @@ extension GameScene {
     m.run(.sequence([.group([.scale(to: 0.2, duration: 0.09), .fadeOut(withDuration: 0.09)]), .removeFromParent()]))
     let f = SKSpriteNode(color: hex("fff4d8"), size: CGSize(width: W * 2, height: H * 2)); f.position = CGPoint(x: W / 2, y: H / 2); f.alpha = 0.22; f.zPosition = 900; addChild(f)
     f.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
-  func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t)
+  func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t); raidBoards(r)
     for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
       n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
       let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; stride(n, sw, (q.x < 0.5) == (q.state != 3) ? 1 : -1) } }
