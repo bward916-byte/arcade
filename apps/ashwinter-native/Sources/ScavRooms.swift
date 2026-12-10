@@ -28,7 +28,7 @@ extension GameScene {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
-      junk(Int(seeded(k) * 12), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+      if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
@@ -81,6 +81,35 @@ extension GameScene {
     } else {
       q(x - 12, b + 66, 24, 9, "1e3a26"); let l = SKLabelNode(fontNamed: "AvenirNext-Bold"); l.text = "EXIT"; l.fontSize = 6.5; l.fontColor = hex("4a7a52"); l.verticalAlignmentMode = .center; l.position = CGPoint(x: x, y: b + 70.5); pen.addChild(l)
     } }
+
+  // What only this kind of place would have in it: beds and a drip stand in the hospital, desks and a blackboard in the school, pews and a
+  // coloured window in the church, high shelves of books in the library, gondolas of tins in the shops, kennels at the pound, lockers and
+  // sandbags at the military post. Returns false where the place has nothing of its own.
+  func themed(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool {
+    switch id {
+    case "hospital", "vet", "dentist":
+      q(x, b, 3, 18, "8a8e94"); q(x + 54, b, 3, 22, "8a8e94"); q(x, b + 16, 57, 3, "8a8e94"); cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); q(x + 54, b + 22, 3, 10, "8a8e94")
+      q(x + 70, b, 1.4, 52, "a8acb0"); q(x + 64, b, 14, 1.6, "a8acb0"); rr(x + 66, b + 40, 9, 12, "c8e0e8", 2, "6a8a94"); tilt(x + 72, b + 30, 0.8, 22, "c8e0e8", 0.4, 0.6); return true
+    case "school":
+      for d in 0..<2 { let dx = x + CGFloat(d) * 34; q(dx, b, 2, 16, "5a5e64"); q(dx + 22, b, 2, 16, "5a5e64"); woodPanel(dx - 1, b + 16, 26, 3, "8a6a44", k + d); q(dx + 4, b + 19, 8, 1.4, "e8e0c8") }
+      q(x + 6, b + 42, 70, 34, "3a2a1a"); q(x + 9, b + 45, 64, 28, "1e3026"); for w in 0..<3 { tilt(x + 22 + CGFloat(w) * 16, b + 62 - CGFloat(w) * 5, 12, 0.8, "c8d0c8", 0.05, 0.6) }; q(x + 9, b + 44, 64, 1.5, "8a6a44"); return true
+    case "church":
+      for p in 0..<2 { let px = x + CGFloat(p) * 40; woodPanel(px, b + 10, 34, 3, "4a3422", k + p); woodPanel(px, b + 13, 3, 22, "4a3422", k + p + 3); q(px + 2, b, 2, 10, "3a2a1a"); q(px + 30, b, 2, 10, "3a2a1a") }
+      let wx = x + 40, wy = b + 46; q(wx - 12, wy, 24, 30, "1a1410"); for r in 0..<3 { for c in 0..<2 { q(wx - 10 + CGFloat(c) * 10, wy + 2 + CGFloat(r) * 9, 9, 8, ["7a2a3a", "2a4a7a", "8a7a2a", "2a6a4a"][(r + c + k) % 4], 0.8) } }
+      let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: 50, height: 60); gl.color = hex("c8a8ff"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.18; gl.position = CGPoint(x: wx, y: wy + 14); pen.addChild(gl); return true
+    case "library", "museum", "printworks", "postoffice":
+      q(x, b, 56, 76, "241d16"); q(x - 1, b, 3, 78, "5a4630"); q(x + 54, b, 3, 78, "5a4630")
+      for sh in 0..<5 { let sy = b + 1 + CGFloat(sh) * 15; q(x, sy, 56, 2.5, "6a5238"); var bx = x + 2; var j = 0; while bx < x + 52 { let bw = 2.5 + CGFloat(seeded(k + sh * 13 + j)) * 2.5, bh = 8 + CGFloat(seeded(k * 3 + j + sh)) * 4; if seeded(k + j * 7 + sh) > 0.18 { q(bx, sy + 2.5, bw, bh, ["6a3a2e", "3a4a5a", "4a5a3a", "7a6a4a", "5a3a4a"][(j + sh) % 5]) }; bx += bw + 0.6; j += 1 } }
+      for f in 0..<4 { tilt(x + 66 + CGFloat(f) * 7, b + 1.5, 7, 2.5, ["6a3a2e", "3a4a5a", "e8e0c8"][f % 3], CGFloat(seeded(f + k)) * 2) }; return true
+    case "market", "general", "pharmacy", "cannery", "coldstore":
+      q(x, b, 64, 50, "3a3e44"); for sh in 0..<3 { let sy = b + 4 + CGFloat(sh) * 15; q(x, sy, 64, 2, "8a8e94"); for c in 0..<7 where seeded(k + sh * 9 + c) > 0.55 { q(x + 3 + CGFloat(c) * 8.5, sy + 2, 6, 8, ["a85a44", "8a8a6a", "5a7a9a", "c8a860"][(c + sh) % 4]); q(x + 3 + CGFloat(c) * 8.5, sy + 5, 6, 2, "e8e0c8", 0.5) } }
+      q(x + 2, b + 50, 60, 6, "a83a2a"); for t in 0..<3 { tilt(x + 76 + CGFloat(t) * 6, b + 2, 5, 6, "a85a44", CGFloat(t)) }; return true
+    case "kennel":
+      for c in 0..<2 { let cx = x + CGFloat(c) * 40; q(cx, b, 34, 30, "3a3a40"); for bar in 0..<7 { q(cx + 2 + CGFloat(bar) * 5, b, 1.4, 30, "6a6e74") }; q(cx, b + 29, 34, 2, "6a6e74") }; tilt(x + 90, b + 2, 12, 5, "8a8e94", 0.1); return true
+    case "military", "bunker", "police", "jail":
+      for l in 0..<3 { let lx = x + CGFloat(l) * 15; q(lx, b, 14, 60, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254"); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
+      for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418") } }; return true
+    default: return false } }
 
   // things nobody came back for. x is the left edge, b the floor
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
