@@ -117,6 +117,16 @@ extension GameScene {
     if inBeam && !moving && msg != "Hold still · let it pass" && s_flagNot(g, "seenByHeli") { msg = "Hold still · let it pass"; msgT = 2; hudT = 1 }
     if fx.beamHold > 0.6 && s_flagNot(g, "seenByHeli") { g.s.flags["seenByHeli"] = g.s.day; g.s.flags["horde"] = 1; msg = "The light found you · they will know where you went home"; msgT = 4; Sound.shared.bad(); hudT = 1 } }
   func s_flagNot(_ g: Game, _ k: String) -> Bool { return g.s.flags[k] != g.s.day }
+  // Footprints left in the snow behind you, and paper and litter the wind pushes down the street.
+  func walkTracks(_ dt: Double) { guard let g = game, let road = world.childNode(withName: "road") else { return }
+    let snowy = g.s.camp != "heat" && (g.s.weather == "snow" || g.outdoorTemp(22) < -4)
+    if snowy && abs(walkX - walkTX) > 2 && abs(walkX - fx.lastPrint) > 15 { fx.lastPrint = walkX; fx.printSide.toggle()
+      let p = SKShapeNode(ellipseOf: CGSize(width: 7, height: 2.4)); p.fillColor = hex("8a96a4", 0.5); p.strokeColor = .clear; p.position = CGPoint(x: walkX, y: H * 0.3 - (fx.printSide ? 3 : 6)); p.zPosition = 2; road.addChild(p)
+      p.run(.sequence([.wait(forDuration: 14), .fadeOut(withDuration: 4), .removeFromParent()])) }
+    fx.litterIn -= dt; guard fx.litterIn <= 0 else { return }; fx.litterIn = Double.random(in: 3...8)
+    let sheet = SKSpriteNode(color: hex(["d8d0bc", "c8c0aa", "a8a090"][Int.random(in: 0...2)]), size: CGSize(width: 9, height: 7)); let x0 = -road.position.x + W + 20, y0 = H * CGFloat.random(in: 0.06...0.28)
+    sheet.position = CGPoint(x: x0, y: y0); sheet.zPosition = 3; road.addChild(sheet); let dur = Double.random(in: 5...9)
+    sheet.run(.sequence([.group([.moveBy(x: -(W + 80), y: CGFloat.random(in: -10...30), duration: dur), .repeat(.sequence([.rotate(byAngle: 2.2, duration: 0.5), .scaleY(to: 0.3, duration: 0.25), .scaleY(to: 1, duration: 0.25)]), count: Int(dur))]), .removeFromParent()])) }
   // On a clear night, now and then a star falls.
   func walkStars(_ dt: Double) { guard let g = game, g.s.weather == "clear", g.s.camp != "impact" else { return }; fx.starIn -= dt; guard fx.starIn <= 0 else { return }; fx.starIn = 14 + Double.random(in: 0...30)
     let x0 = W * CGFloat.random(in: 0.15...0.85), y0 = H * CGFloat.random(in: 0.9...0.99), dx: CGFloat = (Bool.random() ? -1 : 1) * CGFloat.random(in: 160...300)

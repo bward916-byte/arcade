@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0 }
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0 }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],

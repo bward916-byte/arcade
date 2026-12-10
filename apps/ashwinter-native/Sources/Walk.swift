@@ -81,7 +81,7 @@ extension GameScene {
     if abs(walkX - walkTX) > 2 { walkX += (walkTX > walkX ? 1 : -1) * min(CGFloat(120 * dt), abs(walkTX - walkX)); stepT -= dt; if stepT <= 0 { stepT = 0.42; Sound.shared.step() } }
     let caps = walkOut >= 0 ? walkOutCaps() : WALK_CAPS
     if walkCap < caps.count && walkX >= caps[walkCap].0 { msg = caps[walkCap].1; msgT = 6; walkCap += 1; hudT = 1 }
-    if walkOut >= 0 { walkOutTick(dt); walkBirds(); walkFlare(dt); walkSearch(dt); walkStars(dt) }
+    if walkOut >= 0 { walkOutTick(dt); walkBirds(); walkFlare(dt); walkSearch(dt); walkStars(dt); walkTracks(dt) }
     layoutWalk(clock); hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawWalkHud() }
     if walkX >= walkLen - 50 { endWalk() } }
   func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)) }
