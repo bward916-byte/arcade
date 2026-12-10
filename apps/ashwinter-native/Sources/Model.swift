@@ -32,6 +32,8 @@ func campaign(_ id: String) -> Campaign { return CAMPAIGNS.first { $0.id == id }
 let ITEM_NAMES: [String: String] = ["wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
 let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
+// Guns take ammunition. A gun with none left is only swung, about as good as a bat. Range is in the night-out building's points.
+let GUNS: [String: (range: CGFloat, dmg: Int)] = ["pistol": (170, 3), "rifle": (430, 6)]
 struct Gear { let id: String; let name: String; let slot: String; let warm: Double; let armor: Double; let quiet: Bool; let mask: Bool; let note: String }
 let GEAR: [Gear] = [
   Gear(id: "parka", name: "Parka", slot: "coat", warm: 0.35, armor: 0, quiet: false, mask: false, note: "much warmer"),
@@ -122,6 +124,10 @@ final class Game {
   func pos(_ id: String) -> CGPoint { if id == "home" { return CGPoint(x: 0.06, y: 0.5) }; if let t = TOWNS[s.camp], let p = t.pos[id] { return p }; if let p = PLACES.first(where: { $0.id == id }) { return CGPoint(x: p.x, y: min(1.0, p.y)) }; return .zero }
   func place(_ id: String) -> Place? { return PLACES.first { $0.id == id } }
   func has(_ k: String) -> Bool { return (s.inv[k] ?? 0) > 0 }
+  // The best gun the house has, if there is ammunition for it.
+  func gun() -> String? { if !has("ammo") { return nil }; return has("rifle") ? "rifle" : (has("pistol") ? "pistol" : nil) }
+  // How good the house's best weapon is; an empty gun counts as a club.
+  func bestWeapon() -> Double { return WEAPON.filter { has($0.key) }.map { GUNS[$0.key] != nil && !has("ammo") ? 3 : $0.value }.max() ?? 0 }
   func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
   func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
   func reachable(_ id: String) -> Bool {
@@ -221,11 +227,11 @@ final class Game {
       let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
-      let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0
+      let best = bestWeapon()
       let base: [Double] = [0.0, 0.07, 0.16, 0.28, 0.4, 0.52]; var risk: Double = base[min(5, p.danger)]; risk += min(0.12, Double(day) / 150); risk -= best * 0.02; if v.trait == "quiet" { risk -= 0.08 }
       if rnd() < risk {
         let dmg = (12 + rnd() * 26 - best * 1.5) * (1 - armor(v)); s.survivors[i].health = clamp(v.health - max(6, dmg), 0, 100)
-        if best >= 3 && rnd() < 0.5 { s.kills += 1; line(v.name + " was set on at the " + p.name + " and fought clear", 2) }
+        if best >= 3 && rnd() < 0.5 { s.kills += 1; let shot = gun() != nil; if shot { add("ammo", -1) }; line(v.name + " was set on at the " + p.name + (shot ? " and shot their way clear" : " and fought clear"), 2) }
         else { let keep = got.count / 2; pool = Array(got.suffix(got.count - keep)) + pool; got = Array(got.prefix(keep)); line(v.name + " was set on at the " + p.name + " and dropped half the pack running", 2) }
       } else if p.danger <= 3 && rnd() < 0.22 { let gift = ["canned", "water", "bandage"].randomElement() ?? "canned"; got.append(gift); line("Someone sheltering at the " + p.name + " shared what they had", 1) }
       s.left[p.id] = pool
@@ -340,8 +346,9 @@ final class Game {
   func raid(_ st: Int, _ guards: [Int]) {
     let strength = Double(st)
     var def = Double(s.boards.reduce(0, +)) * 0.45 + (s.built.contains("trap") ? 1 : 0)
-    let best = WEAPON.filter { has($0.key) }.map { $0.value }.max() ?? 0
+    let best = bestWeapon()
     for _ in guards { def += 1.3 + best * 0.2 }
+    if !guards.isEmpty && gun() != nil { let n = min(s.inv["ammo"] ?? 0, 1 + Int(strength) / 3); add("ammo", -n); line("Shots in the night · \(n) round" + (n == 1 ? "" : "s") + " spent", 1) }
     if def >= strength { line("They tried the house in the night and were driven off", 1); if let g = guards.randomElement(), rnd() < 0.3 { s.survivors[g].health = clamp(s.survivors[g].health - 10, 0, 100); line(s.survivors[g].name + " was hurt holding the door", 2) }; if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement(), rnd() < 0.5 { s.boards[b] -= 1 } }
     else { let took = raidLoss(Int(((strength - def) * 3).rounded(.up)))
       line("Raiders got into the house" + (took > 0 ? " · \(took) things taken" : " and found nothing"), 2)

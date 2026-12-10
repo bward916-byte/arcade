@@ -130,6 +130,7 @@ extension GameScene {
     case "pistol": q(cx - 7, cy + 1, 14, 4, "3a3e42"); tilt(cx - 4, cy - 4, 4.4, 8, "2a2c30", 0.2); q(cx - 1, cy - 1, 3, 2, "2a2c30")
     case "rifle": tilt(cx + 1, cy + 1, 22, 2.4, "3a3e42", 0.5); tilt(cx - 6.5, cy - 3.5, 9, 4.4, "6a4a30", 0.5)
     case "knife": tilt(cx + 3, cy + 3, 3, 10, "c8ccce", 0.8); tilt(cx - 4, cy - 4, 3.4, 7, "5a4630", 0.8)
+    case "ammo": rr(cx - 7, cy - 6, 14, 9, "5a5a3a", 1.5, "2a2a1a"); for k in 0..<4 { let bx = cx - 5.5 + CGFloat(k) * 3.6; q(bx, cy + 3, 2.4, 4, "c8a050"); q(bx, cy + 6, 2.4, 1.4, "8a6a3a") }
     case "bat": tilt(cx, cy, 3.6, 18, "a8845a", 0.7); tilt(cx - 5.5, cy - 6.5, 2.4, 5, "5a4630", 0.7)
     case "backpack": q(cx - 2, cy + 7, 4, 2, "3a2e22"); rr(cx - 6, cy - 7, 12, 14, "5a6a4a", 3); q(cx - 4, cy - 4, 8, 5, "4a5a3c")
     case "parka": coatPic(cx, cy, "5a6a4a", "c8b890")

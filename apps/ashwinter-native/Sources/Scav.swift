@@ -86,16 +86,20 @@ extension GameScene {
     box(0, 0, W, 56, fill: UIColor(white: 0, alpha: 0.6))
     pen = ui; let lit = hex("dff0d8")
     button(L, 8, 84, 40, "", on: sc.sneak) { sc.sneak.toggle(); self.hudT = 1 }; actIcon("sneak", L + 19, 28, sc.sneak ? "dff0d8" : "c8c2b6"); text(sc.sneak ? "QUIET" : "SNEAK", L + 56, 28, 12, sc.sneak ? lit : INK)
-    let near = sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 }), take = scavCanTake(sc) != nil
+    let take = scavCanTake(sc) != nil, rounds = sc.pack.filter { $0 == "ammo" }.count + (g.s.inv["ammo"] ?? 0)
+    let gunNow = rounds > 0 ? (g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : "")) : ""
+    let aim = gunNow != "" && !take && sc.npcs.contains(where: { $0.alive && $0.hostile && !$0.gone && $0.taken < 0 && $0.floor == sc.pfloor && abs($0.x - sc.px) < (GUNS[gunNow]?.range ?? 0) })
+    let near = aim || sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 })
     button(L + 92, 8, 90, 40, "", primary: near || take) { self.scavHit() }; let held = ["rifle", "pistol", "bat", "knife"].first(where: { g.has($0) }) ?? ""
-    if held != "" { itemPic(held, L + 110, 28) } else { actIcon("fist", L + 110, 28, "c8a888") }; text(take ? "TAKE DOWN" : "HIT", L + 149, 28, take ? 10.5 : 13, near || take ? lit : INK)
+    if held != "" { itemPic(held, L + 110, 28) } else { actIcon("fist", L + 110, 28, "c8a888") }; text(take ? "TAKE DOWN" : (aim ? "SHOOT" : "HIT"), L + 149, 28, take ? 10.5 : 13, near || take ? lit : INK)
+    if gunNow != "" { text("\(rounds)", L + 122, 14, 10, rounds <= 2 ? RED : DIM) }   // rounds left, under the gun
     let ready = sc.throwCd <= 0 && !sc.hidden
     button(L + 190, 8, 82, 40, "") { self.scavThrow() }; actIcon("throw", L + 208, 28, ready ? "c8c2b6" : "5a564e"); text("THROW", L + 244, 28, 12, ready ? INK : DIM)
     if sc.throwCd > 0 { box(L + 196, 11, 70 * min(1, sc.throwCd / 6), 2.5, fill: hex("8a8478")) }
     if sc.pfloor == 0 && sc.px < 90 { button(R - 120, 8, 120, 40, "", primary: true) { self.finishScav(false) }; actIcon("out", R - 92, 28, "dff0d8"); text("LEAVE", R - 46, 28, 13, lit) }
     else { let l = text("far left, ground floor", R, 28, 11, DIM, align: .right, font: FONTR); actIcon("out", R - l.frame.width - 18, 28, "8a8478") }
     let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
-    for (pi, k) in sc.pack.enumerated() { let ix = L + 290 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else if WEAPON[k] != nil { itemPic(k, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
+    for (pi, k) in sc.pack.enumerated() { let ix = L + 290 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else if WEAPON[k] != nil || k == "ammo" { itemPic(k, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
     if sc.hidden { text("HIDDEN", W / 2, H - 58, 13, GREEN) } else if sc.npcs.contains(where: { $0.alive && $0.chase }) { text("SEEN", W / 2, H - 58, 15, RED, font: FONTB) }
     if sc.peek { drawPeek(sc); return }; if sc.card.count >= 2 { drawSitCard(sc); return }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
@@ -125,12 +129,31 @@ extension GameScene {
   func scavHit() { guard let sc = scav, let g = game, sc.hitCool <= 0 else { return }; sc.hitCool = 0.8
     if let t = scavCanTake(sc) { sc.hidden = false; sc.px = min(sc.width - 20, max(20, t.x - t.dir * 24)); sc.tx = sc.px; sc.tfloor = sc.pfloor; sc.goal = -1; sc.searching = 0; sc.facing = t.dir; t.taken = 0.5; t.look = false; t.alert = 0; Sound.shared.tap(); say("From behind, without a sound"); hudT = 1; return }
     sc.hidden = false
+    if scavShoot(sc, g) { return }
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
-    let w = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0; var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
+    let w = g.bestWeapon(); var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
     q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.look = false; q.kb = (q.x >= sc.px ? 1 : -1) * (w >= 3 ? 42 : 28); scavBlood(sc, q.x, q.floor, false)
     if q.hp <= 0 { scavDown(sc, q, false); say(w >= 3 ? "One blow. They are down" : "They are down") } else { say("Hit") }
     hudT = 1 }
+  // A shot: aimed at the nearest one in range on this floor. Standing still it nearly always hits; on the move it is a gamble.
+  // Rounds found tonight go first, then the ones brought from home. The whole building hears it.
+  func scavShoot(_ sc: Scav, _ g: Game) -> Bool {
+    let rounds = sc.pack.filter { $0 == "ammo" }.count + (g.s.inv["ammo"] ?? 0); guard rounds > 0 else { return false }
+    let gn = g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : ""); guard let gd = GUNS[gn] else { return false }
+    var t: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && !q.gone && q.taken < 0 && q.floor == sc.pfloor && abs(q.x - sc.px) < gd.range { if t == nil || abs(q.x - sc.px) < abs(t!.x - sc.px) { t = q } }
+    guard let q = t else { return false }
+    if let k = sc.pack.firstIndex(of: "ammo") { sc.pack.remove(at: k) } else { g.add("ammo", -1) }
+    let dist = abs(q.x - sc.px), moving = abs(sc.tx - sc.px) > 2, still = !moving && !q.chase
+    sc.facing = q.x >= sc.px ? 1 : -1; sc.tx = sc.px; sc.goal = -1; sc.searching = 0; sc.hitCool = gn == "rifle" ? 1.3 : 0.7
+    var hit: Double = still ? 0.95 : 0.7; if dist > gd.range * 0.6 { hit -= 0.2 }; if gn == "rifle" { hit += 0.05 }
+    Sound.shared.shot(); scavNoise(sc, sc.px, sc.pfloor, 900, "shot")
+    if let b = world.childNode(withName: "bld") { let y = scavY(sc.pfloor) + 44; gunFlash(b, CGPoint(x: sc.px + sc.facing * 14, y: y), CGPoint(x: q.x, y: y - 6)) }
+    let left = rounds - 1
+    if rnd() < hit { q.hp -= gd.dmg; q.stun = 0.4; q.kb = sc.facing * 30; scavBlood(sc, q.x, q.floor, false)
+      if q.hp <= 0 { scavDown(sc, q, false); say(left == 0 ? "Down · that was the last round" : "Down · \(left) left") } else { q.chase = true; q.look = false; say("Hit · \(left) left") } }
+    else { q.chase = true; q.look = false; say(left == 0 ? "Missed · out of rounds" : "Missed · \(left) left") }
+    hudT = 1; return true }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if sc.peek || sc.card.count >= 2 {   // looking through a door, or reading what came of it: the night waits

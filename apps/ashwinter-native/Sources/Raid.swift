@@ -36,19 +36,32 @@ extension GameScene {
     for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
+  // A shot inside the house: the flash at the muzzle and a line to where it went.
+  func raidShot(_ from: Double, _ to: Double) { let y = fy(1) + 44, x0 = hx + hw * CGFloat(from), x1 = hx + hw * CGFloat(to); gunFlash(world, CGPoint(x: x0 + (x1 > x0 ? 12 : -12), y: y), CGPoint(x: x1, y: y - 4)) }
+  func gunFlash(_ parent: SKNode, _ a: CGPoint, _ b: CGPoint) {
+    let p = CGMutablePath(); p.move(to: a); p.addLine(to: b); let tr = SKShapeNode(path: p); tr.strokeColor = hex("ffebb4", 0.85); tr.lineWidth = 1.4; tr.zPosition = 40; parent.addChild(tr)
+    tr.run(.sequence([.fadeOut(withDuration: 0.14), .removeFromParent()]))
+    let m = SKShapeNode(circleOfRadius: 7); m.fillColor = hex("fff2c8"); m.strokeColor = .clear; m.position = a; m.zPosition = 41; m.glowWidth = 6; parent.addChild(m)
+    m.run(.sequence([.group([.scale(to: 0.2, duration: 0.09), .fadeOut(withDuration: 0.09)]), .removeFromParent()]))
+    let f = SKSpriteNode(color: hex("fff4d8"), size: CGSize(width: W * 2, height: H * 2)); f.position = CGPoint(x: W / 2, y: H / 2); f.alpha = 0.22; f.zPosition = 900; addChild(f)
+    f.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
   func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t)
     for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
       n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
       let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; stride(n, sw, (q.x < 0.5) == (q.state != 3) ? 1 : -1) } }
   func updateRaid(_ dt: Double) { guard let r = raidS, let g = game else { return }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
-    r.t += dt; let best = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0
+    r.t += dt; let best = g.bestWeapon()
     for gi in r.guards where g.s.survivors[gi].alive { var v = g.s.survivors[gi]; if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(0.2 * dt, abs(v.tx - v.x)) }; g.s.survivors[gi] = v
       if v.health <= 10 { continue }
-      var target: Raider? = nil; for q in r.raiders where q.state == 2 && q.delay <= 0 && abs(q.x - v.x) < 0.08 { target = q; break }
+      var target: Raider? = nil; let reach = g.gun() != nil ? 0.3 : 0.08   // with a gun and rounds left, a guard fires across the room
+      for q in r.raiders where q.state == 2 && q.delay <= 0 && abs(q.x - v.x) < reach { if target == nil || abs(q.x - v.x) < abs(target!.x - v.x) { target = q } }
       guard let q = target else { continue }
       let c = (r.gcool[gi] ?? 0) - dt; r.gcool[gi] = c; if c > 0 { continue }
-      r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud()
+      if let gn = g.gun() { r.gcool[gi] = 1.5; g.add("ammo", -1); Sound.shared.shot(); raidShot(v.x, q.x)
+        if rnd() < 0.8 { q.hp -= GUNS[gn]?.dmg ?? 3 } else { say("Missed · \(g.s.inv["ammo"] ?? 0) rounds left") }
+        if g.s.inv["ammo"] == nil { say("Out of ammunition") } }
+      else { r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud() }
       if q.hp <= 0 { q.state = 4; r.downed += 1; say(v.name + " put one down") } else if q.hp == 1 && rnd() < 0.25 { q.state = 3; say("One of them runs") } ; hudT = 1 }
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {

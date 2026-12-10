@@ -4,7 +4,7 @@ import UIKit
 // The build machine plays the parts a screenshot cannot show: a whole night out, a raid, the walk, every visitor, the wardrobe.
 extension GameScene {
   func autoReport() -> String { var out = ""; let was = shotMode; shotMode = true; let snd = Sound.shared.on; Sound.shared.on = false
-    for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }
+    for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }; out += autoScav("ash", 2)   // run 2 carries a pistol and six rounds
     for c in CAMPAIGNS { out += autoRaid(c.id) }
     out += autoHeld(); out += autoStealth(); out += autoSit()
     out += autoWalk(); out += autoEvents(); out += autoWardrobe()
@@ -51,7 +51,7 @@ extension GameScene {
   func autoScav(_ camp: String, _ run: Int) -> String { let g = Game.fresh(camp); game = g; g.s.day = 6 + run * 6
     let open = g.places.filter { g.reachable($0.id) && $0.id != "relay" }
     guard let p = (run == 0 ? open.max(by: { $0.floors < $1.floors }) : open.max(by: { $0.danger < $1.danger })), let i = g.alive.first else { return "scav \(camp): no place to go\n" }
-    g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; if run == 1 { g.add("bat") }; startScav(i)
+    g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; if run == 1 { g.add("bat") }; if run == 2 { g.add("pistol"); g.add("ammo", 6) }; startScav(i)
     guard let sc = scav else { return "scav \(camp): did not start\n" }
     let targets = sc.spots.indices.filter { !sc.spots[$0].hide }; let total = targets.count, hostile = sc.npcs.filter { $0.hostile }.count, folk = sc.npcs.count - hostile
     var ti = 0, t = 0.0, stuck = 0.0, lastX = sc.px, lastF = sc.pfloor, top = 0, back = false, how = "ran out of time in the test"
@@ -59,14 +59,15 @@ extension GameScene {
       if !back { if ti >= targets.count || sc.pack.count >= sc.cap || sc.time < 50 { back = true; sc.goal = -1; sc.searching = 0; sc.tx = 30; sc.tfloor = 0 }
         else if sc.goal != targets[ti] && sc.searching <= 0 { let sp = sc.spots[targets[ti]]; if sp.items.isEmpty { ti += 1; continue }; sc.hidden = false; sc.goal = targets[ti]; sc.tx = sp.x; sc.tfloor = sp.floor } }
       else if sc.pfloor == 0 && sc.px < 60 && sc.climb <= 0 { how = "walked out the door"; finishScav(false); break }
-      if sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 }) { scavHit() }
+      if sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < (run == 2 ? 160 : 50) }) { scavHit() }
       updateScav(0.05); t += 0.05
       if scav == nil { how = sc.health <= 8 ? "beaten down" : "dawn came"; break }
       top = max(top, sc.pfloor)
       if abs(sc.px - lastX) < 0.3 && sc.pfloor == lastF && sc.searching <= 0 && sc.climb <= 0 { stuck += 0.05 } else { stuck = 0 }; lastX = sc.px; lastF = sc.pfloor
       if stuck > 10 { how = "STUCK at x \(Int(sc.px)) floor \(sc.pfloor) going to x \(Int(sc.tx)) floor \(sc.tfloor)"; scav = nil; break } }
     let emptied = targets.filter { sc.spots[$0].items.isEmpty }.count
-    return "scav \(camp) \(run): \(p.name) floors \(sc.floors) width \(Int(sc.width)) · \(folk) peaceful \(hostile) hostile · spots emptied \(emptied)/\(total) · pack \(sc.pack.count)/\(sc.cap) · top floor reached \(top) · health \(Int(sc.health)) · kills \(sc.kills) (quiet \(sc.downs)) · heard \(sc.heard) times · \(sc.infected ? "cut turned · " : "")\(Int(t))s · \(how) · then \(mode)\n" }
+    let ammoNote = run == 2 ? " · rounds left \((g.s.inv["ammo"] ?? 0) + sc.pack.filter { $0 == "ammo" }.count)/6" : ""
+    return "scav \(camp) \(run)\(ammoNote): \(p.name) floors \(sc.floors) width \(Int(sc.width)) · \(folk) peaceful \(hostile) hostile · spots emptied \(emptied)/\(total) · pack \(sc.pack.count)/\(sc.cap) · top floor reached \(top) · health \(Int(sc.health)) · kills \(sc.kills) (quiet \(sc.downs)) · heard \(sc.heard) times · \(sc.infected ? "cut turned · " : "")\(Int(t))s · \(how) · then \(mode)\n" }
   func autoRaid(_ camp: String) -> String { let g = Game.fresh(camp); game = g; g.s.day = 9; g.s.boards = [2, 1, 0]; g.add("canned", 6); g.add("wood", 4)
     let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); startRaid(); guard let r = raidS else { return "raid \(camp): did not start\n" }
     var t = 0.0
