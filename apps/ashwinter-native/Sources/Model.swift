@@ -106,6 +106,7 @@ func seeded(_ n: Int) -> Double { var t = UInt32(truncatingIfNeeded: n &* 265443
 
 final class Game {
   var s: GameState
+  var noSave = false   // a preview game: never written over the real one
   init(_ st: GameState) { s = st }
   static let key = "ashwinter_native_save"
 
@@ -119,7 +120,7 @@ final class Game {
     st.house = ["sofa": ["scrap", "books"], "cupboard": ["canned", "canned", "water"], "fridge": ["canned", "raw", "water"], "wardrobe": ["cloth", "bandage"], "shelves": ["scrap", "parts", "wood"], "boxes": ["wood", "wood", "scrap"], "attic": ["parts", "wood"]]
     return Game(st)
   }
-  func save() { if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Game.key) } }
+  func save() { if noSave { return }; if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Game.key) } }
   static func load() -> Game? { guard let d = UserDefaults.standard.data(forKey: key), let st = try? JSONDecoder().decode(GameState.self, from: d), st.ended == "" else { return nil }; return Game(st) }
   static func clear() { UserDefaults.standard.removeObject(forKey: key) }
 

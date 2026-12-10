@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
+enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let SPOTS: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
@@ -45,6 +45,7 @@ final class GameScene: SKScene {
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
   var shotMode = false
+  var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?
   var raidS: Raid?
   var event: GEvent?
@@ -158,10 +159,11 @@ final class GameScene: SKScene {
 
   func go(_ m: Mode) {
     mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
-    if [Mode.title, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
+    if [Mode.title, .areas, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
     case .pick: world.removeAllChildren(); figs.removeAllChildren(); drawPick()
+    case .areas: world.removeAllChildren(); figs.removeAllChildren(); drawAreas()
     case .intro: world.removeAllChildren(); figs.removeAllChildren(); drawIntro()
     case .home: drawWorld(); drawHud()
     case .craft: drawWorld(); drawHud(); drawCraft()
@@ -193,6 +195,7 @@ final class GameScene: SKScene {
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
+    button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
       if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: 4); self.addChild(self.fpsLabel) } }))

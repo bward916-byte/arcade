@@ -1,0 +1,25 @@
+import SpriteKit
+import UIKit
+
+// From the title: walk any place in the district, unhurt and untimed, with a bat, a rifle and rounds, a lockpick and a crowbar,
+// to see what each one is like inside. Nothing found is kept and the saved game is never touched.
+extension GameScene {
+  func drawAreas() {
+    box(0, 0, W, H, fill: hex("07080b"), to: world); skyline(0, seed: 9, to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.72), to: world); pen = ui
+    text("WALK ANY PLACE", W / 2, H - 24, 20, INK, font: FONTB); text("cannot be hurt · no time limit · nothing is kept", W / 2, H - 44, 12, DIM, font: FONTR)
+    let list = PLACES.filter { $0.id != "relay" }, L = max(safeL, 12) + 8, R = W - max(safeR, 12) - 8, cols = 6, gap: CGFloat = 6, bw = (R - L - gap * CGFloat(cols - 1)) / CGFloat(cols)
+    let rows = (list.count + cols - 1) / cols, bh = min(28, (H - 70 - 48) / CGFloat(rows) - 4)
+    for (i, p) in list.enumerated() { let c = i % cols, r = i / cols, x = L + CGFloat(c) * (bw + gap), y = H - 64 - CGFloat(r + 1) * (bh + 4)
+      let col = p.danger >= 4 ? "3a2020" : (p.danger == 3 ? "3a3220" : "202a24")
+      box(x, y, bw, bh, fill: hex(col), stroke: LINE, r: 5); text(p.name, x + bw / 2, y + bh / 2, 10.5, INK, font: FONTR)
+      taps.append((CGRect(x: x, y: y, width: bw, height: bh), { self.startPreview(p.id) })) }
+    button(L, 8, 90, 30, "BACK", size: 12) { self.go(.title) } }
+
+  func startPreview(_ id: String) { let g = Game.fresh("ash"); g.noSave = true; g.s.day = 12
+    for (k, n) in ["bat": 1, "rifle": 1, "ammo": 6, "lockpick": 2, "crowbar": 1] { g.s.inv[k] = n }
+    g.s.survivors[0].dest = id; g.s.survivors[0].job = "scav"; game = g; sel = 0; preview = "areas"; startScav(0) }
+
+  func endPreview(_ sc: Scav, _ collapsed: Bool) { let was = preview, got = sc.pack.count, nm = sc.place.name
+    scav = nil; game = nil; preview = ""; msgT = 0; go(was == "areas" ? .areas : .title)
+    if was == "stealth" { say(collapsed ? "Beaten down inside the post" : "Out of the post with \(got) things · \(sc.kills) down") } else { say("Left the " + nm) } }
+}

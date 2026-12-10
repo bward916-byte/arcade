@@ -196,7 +196,7 @@ extension GameScene {
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
-    powerTick(dt, sc)
+    powerTick(dt, sc); if preview == "areas" { sc.health = 100; sc.time = max(sc.time, 120) }
     if sc.peek || sc.card.count >= 2 {   // looking through a door, or reading what came of it: the night waits
       if sc.peek, let st = sc.sit { st.peekT += dt; if st.peekT > 9.8 { st.heardAll = true } }
       hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }; return }
@@ -246,6 +246,7 @@ extension GameScene {
     if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
     _ = g }
   func finishScav(_ collapsed: Bool) { guard let sc = scav, let g = game else { return }; let nm = g.s.survivors[sc.who].name
+    if preview != "" { endPreview(sc, collapsed); return }
     var back: [String] = sc.rest; for sp in sc.spots where !sp.body { back += sp.items }
     var got = sc.pack; if collapsed { back += got; got = []; sc.health = 8; sc.lines.append(ReportLine(text: nm + " was beaten down at the " + sc.place.name + " and crawled home with nothing", tone: 2)) }
     g.s.left[sc.place.id] = back; sitLeave(sc, g)
