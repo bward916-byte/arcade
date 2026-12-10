@@ -279,6 +279,7 @@ final class Game {
   // ----- mornings when someone or something turns up
   func rollEvent() -> GEvent? {
     let d = s.day; if s.ended != "" { return nil }
+    if s.flags["follower"] == 1 { s.flags["follower"] = nil; if s.survivors.count < 4 && s.survivors.count < PEOPLE.count { return EVENTS[0] } }
     if s.camp == "storm" && [3, 6, 9].contains(d) && s.survivors.count < 4 { return EVENTS[0] }
     if d < 3 || rnd() > 0.45 { return nil }
     var pool: [GEvent] = []

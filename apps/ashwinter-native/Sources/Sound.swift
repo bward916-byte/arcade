@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import UIKit
 
 // Every sound is made in code: short voices mixed on the audio thread.
 final class Sound {
@@ -65,8 +66,9 @@ final class Sound {
     mi += 1
   }
   func tap() { add(1, 520, 420, 0.05, 0.12) }
-  func found() { add(1, 520, 660, 0.12, 0.16); add(0, 780, 990, 0.2, 0.1) }
-  func thud() { add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }
+  func buzz(_ heavy: Bool) { if !on { return }; DispatchQueue.main.async { UIImpactFeedbackGenerator(style: heavy ? .heavy : .light).impactOccurred() } }
+  func found() { buzz(false); add(1, 520, 660, 0.12, 0.16); add(0, 780, 990, 0.2, 0.1) }
+  func thud() { buzz(true); add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }
   func knock() { add(0, 110, 70, 0.14, 0.5); add(4, 200, 200, 0.05, 0.2) }
   func seen() { add(3, 62, 46, 0.9, 0.22); add(0, 124, 92, 0.9, 0.2) }
   func dawn() { add(0, 220, 220, 1.4, 0.1); add(0, 330, 330, 1.6, 0.08); add(0, 440, 440, 1.8, 0.06) }

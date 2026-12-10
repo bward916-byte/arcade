@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe }
+enum Mode { case title, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let SPOTS: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
@@ -40,6 +40,7 @@ final class GameScene: SKScene {
   var scav: Scav?
   var raidS: Raid?
   var event: GEvent?
+  var helpBack: Mode = .title
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
 
   // ----- layout of the house on the screen
@@ -111,6 +112,8 @@ final class GameScene: SKScene {
     case .event: drawWorld(); drawEvent()
     case .walk: drawWalk()
     case .wardrobe: drawWorld(); drawHud(); drawWardrobe()
+    case .pause: drawWorld(); drawPause()
+    case .help: if game != nil { drawWorld() }; drawHelp()
     }
   }
 
@@ -124,6 +127,7 @@ final class GameScene: SKScene {
     if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, "CONTINUE · DAY \(g.s.day)", primary: true) { self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }; button(W / 2 + 8, by, bw, 46, "NEW GAME") { self.go(.pick) } }
     else { button(W / 2 - bw / 2, by, bw, 46, "NEW GAME", primary: true) { self.go(.pick) } }
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
+    button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
   }
   func drawPick() {
@@ -242,6 +246,7 @@ final class GameScene: SKScene {
     let t = Int(g.indoorTemp(s.hour).rounded()); text("\(t)° indoors · " + s.weather + " · " + g.townName, L + 164, H - 21, 13, t < 6 || t > 34 ? RED : hex("c8c2b6"), align: .left, font: FONTR)
     button(R - 78, H - 37, 78, 30, "NIGHT", primary: true, size: 13) { self.go(.plan) }
     button(R - 78 - 62, H - 37, 54, 30, fast ? "FAST" : "x1", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
+    button(R - 78 - 62 - 46, H - 37, 38, 30, "II", size: 13) { self.go(.pause) }
     box(0, 0, W, 58, fill: UIColor(white: 0, alpha: 0.6))
     var x = L
     for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 92
@@ -270,6 +275,17 @@ final class GameScene: SKScene {
       button(r.maxX - 126, y + 2, 100, 26, on ? "Take off" : "Wear", primary: !on, size: 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX, r.midY, 14, DIM, font: FONTR, width: r.width - 120) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
+  }
+  func drawPause() { guard let g = game else { return }; let r = panel("PAUSED", "day \(g.s.day) · " + campaign(g.s.camp).name.capitalized), bw: CGFloat = 220, x = r.midX - bw / 2; var y = r.maxY - 60
+    button(x, y, bw, 40, "Resume", primary: true) { self.go(.home) }; y -= 48
+    button(x, y, bw, 40, Sound.shared.on ? "Sound: on" : "Sound: off", on: Sound.shared.on) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.pause) }; y -= 48
+    button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
+    button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
+  }
+  func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY")
+    let lines = ["By day: tap a person at the bottom, then tap something in the house. They walk over and use it.", "Gold dots are places not yet searched. Board the door and windows with wood. Build at the workbench.", "NIGHT: choose who sleeps, who guards, and who goes out, and where.", "Out at night: tap to walk, tap a box to search it, tap a doorway marked hide. SNEAK is slower and quieter. Get back to the door.", "Most people you meet are frightened, not dangerous. A few are not.", "A raid: send whoever is on guard to the door or the window. Boards buy time.", "Build the radio and listen every day. When you have a bearing, go to the Relay Station."]
+    var y = r.maxY - 16; for l in lines { let lb = text(l, r.minX + 24, y, 13, INK, align: .left, font: FONTR, width: r.width - 48); lb.verticalAlignmentMode = .top; y -= max(20, lb.frame.height + 7) }
+    button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
   }
   func drawPlan() { guard let g = game else { return }; let r = panel("NIGHT · DAY \(g.s.day)", "who does what"); var y = r.maxY - 12
     for i in g.alive { let v = g.s.survivors[i]; y -= 46; text(v.name, r.minX + 18, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 18, y + 5, 11, DIM, align: .left, font: FONTR)
