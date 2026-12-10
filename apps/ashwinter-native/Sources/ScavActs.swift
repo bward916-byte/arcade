@@ -51,9 +51,9 @@ extension GameScene {
   func scavDown(_ sc: Scav, _ q: ScavNPC, _ quiet: Bool) { guard let g = game else { return }
     q.alive = false; q.chase = false; q.look = false; q.taken = -1; sc.kills += 1; if quiet { sc.downs += 1 }; scavBlood(sc, q.x, q.floor, true)
     let nm = g.s.survivors[sc.who].name
-    sc.lines.append(ReportLine(text: quiet ? nm + " came up behind someone at the " + sc.place.name + " and left them there" : "Someone came at " + nm + " and did not get up", tone: 2))
+    sc.lines.append(ReportLine(text: q.dog ? "A dog went for " + nm + " at the " + sc.place.name + " and did not get up" : (quiet ? nm + " came up behind someone at the " + sc.place.name + " and left them there" : "Someone came at " + nm + " and did not get up"), tone: 2))
     let sp = ScavSpot(); sp.body = true; sp.floor = q.floor; sp.x = q.x; if q.wpn != "" && !g.has(q.wpn) && !sc.pack.contains(q.wpn) { sp.items.append(q.wpn) }
-    let pockets = ["canned", "water", "bandage", "scrap", "parts", "canned", "water", "meds", "wood"], roll = rnd(), n = roll < 0.25 ? 0 : (roll < 0.6 ? 1 : 2)
+    let pockets = q.armed ? ["ammo", "ammo", "bandage", "canned", "meds"] : ["canned", "water", "bandage", "scrap", "parts", "canned", "water", "meds", "wood"], roll = rnd(), n = q.dog ? 0 : (roll < 0.25 ? 0 : (roll < 0.6 ? 1 : 2))
     for _ in 0..<n { sp.items.append(pockets.randomElement() ?? "scrap") }
     sc.spots.append(sp)
     if let b = world.childNode(withName: "bld") { let node = SKNode(); node.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(node); sp.node = node

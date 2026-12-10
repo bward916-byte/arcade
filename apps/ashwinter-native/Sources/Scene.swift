@@ -88,6 +88,10 @@ final class GameScene: SKScene {
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
+    if what == "scav_kennel" || what == "scav_military" { let id = what == "scav_kennel" ? "kennel" : "military"   // the dogs, and the guards with rifles
+      if let p = g.places.first(where: { $0.id == id }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i)
+        if let sc = scav { let th = sc.npcs.filter { $0.floor == 0 && ($0.dog || $0.armed) }.min(by: { $0.x < $1.x }); let x = max(160, (th?.x ?? 520) - 150); sc.px = x; sc.tx = x
+          if let q = th, q.armed { q.chase = true; q.aimT = 0.5; q.dir = -1 }; layoutScav(0) } }; return }
     if what == "home_zoom" { game = Game.fresh(camp); go(.home); camStep(1); return }
     if what == "people" { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("2b2622"), to: world)
       let coats = ["4a5a48", "6a4b5c", "3f5273", "5a5448", "476a66", "6a2a34", "3a2420", "4d5d78"]
