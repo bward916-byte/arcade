@@ -147,7 +147,18 @@ extension GameScene {
     case "ammo": rr(cx - 7, cy - 6, 14, 9, "5a5a3a", 1.5, "2a2a1a"); for k in 0..<4 { let bx = cx - 5.5 + CGFloat(k) * 3.6; q(bx, cy + 3, 2.4, 4, "c8a050"); q(bx, cy + 6, 2.4, 1.4, "8a6a3a") }
     case "bat": tilt(cx, cy, 3.6, 18, "a8845a", 0.7); tilt(cx - 5.5, cy - 6.5, 2.4, 5, "5a4630", 0.7)
     case "backpack": q(cx - 2, cy + 7, 4, 2, "3a2e22"); rr(cx - 6, cy - 7, 12, 14, "5a6a4a", 3); q(cx - 4, cy - 4, 8, 5, "4a5a3c")
-    case "parka": coatPic(cx, cy, "5a6a4a", "c8b890")
+    case "parka": coatPic(cx, cy, "55683f", "c8b890")
+    case "patched": coatPic(cx, cy, "6a5a44", "4a3a2a"); q(cx - 4, cy - 2, 4, 4, "8a6a4a"); q(cx + 2, cy + 3, 3, 3, "4a5a6a")
+    case "wool": coatPic(cx, cy, "3a3f4a", "22262e")
+    case "padded", "stab", "plate": let c = gearDef(id)?.col ?? "22262a"; poly([(cx - 7, cy - 7), (cx + 7, cy - 7), (cx + 6, cy + 7), (cx + 3, cy + 7), (cx, cy + 3), (cx - 3, cy + 7), (cx - 6, cy + 7)], c)
+      if id == "padded" { for l in 0..<3 { q(cx - 6, cy - 4 + CGFloat(l) * 4, 12, 0.8, "5a3a1a") } } else if id == "plate" { q(cx - 5, cy - 4, 10, 7, "5c6350"); q(cx - 5, cy - 6, 3, 2, "3a4030"); q(cx + 2, cy - 6, 3, 2, "3a4030") } else { q(cx - 1, cy - 6, 2, 12, "1a1c20") }
+    case "work", "winter", "combat": let c = gearDef(id)?.col ?? "4a3626"; poly([(cx - 6, cy - 7), (cx + 7, cy - 7), (cx + 7, cy - 3), (cx - 1, cy - 3), (cx - 1, cy + 7), (cx - 6, cy + 7)], c); q(cx - 6, cy - 7, 13, 1.5, "1c140c"); if id == "winter" { q(cx - 6, cy + 4, 5, 3, "d8d0c0") }
+    case "hardhat": halfDisc(cx, cy - 3, 7.6, "d8b23a"); q(cx - 9, cy - 4, 18, 2, "a8862a")
+    case "ushanka": halfDisc(cx, cy - 3, 7.2, "5a4030"); q(cx - 8, cy - 8, 4, 7, "6a5040"); q(cx + 4, cy - 8, 4, 7, "6a5040"); q(cx - 7.5, cy - 4, 15, 2.5, "7a6050")
+    case "scope": rr(cx - 8, cy - 2, 16, 5, "2a2c30", 2); dot(cx + 8, cy + 0.5, 2.6, "4a6a8a"); q(cx - 3, cy - 4, 2, 2, "2a2c30"); q(cx + 2, cy - 4, 2, 2, "2a2c30")
+    case "silencer": rr(cx - 9, cy - 2.5, 18, 5, "1c1e22", 2); q(cx - 9, cy - 0.5, 18, 1, "3a3e44")
+    case "rucksack": rr(cx - 7, cy - 8, 14, 16, "4a5a3a", 3); q(cx - 5, cy - 2, 10, 5, "3a4a2a"); q(cx - 8, cy + 5, 16, 2, "2a2a22")
+    case "medbag": rr(cx - 8, cy - 6, 16, 12, "b8281e", 3); q(cx - 1.2, cy - 4, 2.4, 8, "e8e0d0"); q(cx - 4, cy - 1.2, 8, 2.4, "e8e0d0")
     case "fancycoat": coatPic(cx, cy, "6a2a34", "3a1418"); dot(cx + 2, cy + 2, 0.9, "c8a860"); dot(cx + 2, cy - 3, 0.9, "c8a860")
     case "woolhat": halfDisc(cx, cy - 4, 7, "7a3a2a"); q(cx - 7.5, cy - 5, 15, 3, "5a2a1e"); dot(cx, cy + 4, 2, "8a4a3a")
     case "helmet": halfDisc(cx, cy - 3, 7.6, "4a5240"); q(cx - 8.6, cy - 4, 17.2, 2, "363e2e")

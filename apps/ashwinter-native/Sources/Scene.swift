@@ -274,10 +274,14 @@ final class GameScene: SKScene {
     placeFigures(0)
   }
   func countNodes(_ n: SKNode) -> Int { var c = 1; for k in n.children { c += countNodes(k) }; return c }
+  // What the body drawing knows how to show: every vest as a vest, a hard hat or riot helmet as a helmet, a fur hat as a hat, any good boots as boots
+  func gearLook(_ gr: [String]) -> [String] { var out: [String] = []
+    for id in gr { switch id { case "padded", "stab", "vest", "plate": out.append("vest"); case "hardhat", "helmet": out.append("helmet"); case "ushanka", "woolhat": out.append("woolhat"); case "work", "boots", "winter", "combat": out.append("boots"); default: out.append(id) } }
+    return out }
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
-    let gr = v.gear ?? []; var coat = hex(v.coat); if gr.contains("parka") { coat = hex("5a6a4a") } else if gr.contains("fancycoat") { coat = hex("6a2a34") }
-    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gr)
+    let gr = v.gear ?? []; var coat = hex(v.coat); if let c = gr.compactMap({ gearDef($0) }).first(where: { $0.slot == "coat" }) { coat = hex(c.col) }   // the coat they wear is the coat you see
+    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gearLook(gr))
     let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }

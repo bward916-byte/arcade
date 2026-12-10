@@ -34,16 +34,31 @@ let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
 // Guns take ammunition. A gun with none left is only swung, about as good as a bat. Range is in the night-out building's points.
 let GUNS: [String: (range: CGFloat, dmg: Int)] = ["pistol": (170, 3), "rifle": (430, 6)]
-struct Gear { let id: String; let name: String; let slot: String; let warm: Double; let armor: Double; let quiet: Bool; let mask: Bool; let note: String }
+struct Gear { let id: String; let name: String; let slot: String; let warm: Double; let armor: Double; let quiet: Bool; let mask: Bool; let note: String; var speed: Double = 0; var tier: Int = 1; var col: String = "" }
+// The clothing of the web game, by slot and tier: each found only in certain places, the further and the worse the place, the better the piece
 let GEAR: [Gear] = [
-  Gear(id: "parka", name: "Parka", slot: "coat", warm: 0.35, armor: 0, quiet: false, mask: false, note: "much warmer"),
-  Gear(id: "fancycoat", name: "Good wool coat", slot: "coat", warm: 0.2, armor: 0, quiet: false, mask: false, note: "warmer · lifts the wearer every morning"),
-  Gear(id: "woolhat", name: "Wool hat", slot: "head", warm: 0.15, armor: 0, quiet: false, mask: false, note: "a little warmer"),
-  Gear(id: "helmet", name: "Helmet", slot: "head", warm: 0, armor: 0.15, quiet: false, mask: false, note: "blows hurt less"),
-  Gear(id: "vest", name: "Bulletproof vest", slot: "vest", warm: 0, armor: 0.35, quiet: false, mask: false, note: "blows hurt much less"),
-  Gear(id: "boots", name: "Soft boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "harder to hear"),
-  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever")
+  Gear(id: "patched", name: "Patched jacket", slot: "coat", warm: 0.15, armor: 0, quiet: false, mask: false, note: "turns the wind", tier: 1, col: "6a5a44"),
+  Gear(id: "wool", name: "Wool overcoat", slot: "coat", warm: 0.3, armor: 0, quiet: false, mask: false, note: "properly warm", tier: 2, col: "3a3f4a"),
+  Gear(id: "parka", name: "Fur-lined parka", slot: "coat", warm: 0.5, armor: 0, quiet: false, mask: false, note: "nothing gets through it", tier: 3, col: "55683f"),
+  Gear(id: "fancycoat", name: "Shearling leather jacket", slot: "coat", warm: 0.4, armor: 0.1, quiet: false, mask: false, note: "warm, tough · lifts the wearer every morning", tier: 4, col: "4a2c1c"),
+  Gear(id: "padded", name: "Padded vest", slot: "vest", warm: 0.1, armor: 0.15, quiet: false, mask: false, note: "takes the edge off a blow", tier: 1, col: "8a5a2a"),
+  Gear(id: "stab", name: "Stab vest", slot: "vest", warm: 0, armor: 0.3, quiet: false, mask: false, note: "a knife skids off it", tier: 2, col: "2a2d33"),
+  Gear(id: "vest", name: "Bulletproof vest", slot: "vest", warm: 0, armor: 0.42, quiet: false, mask: false, note: "stops a bullet, a few times", tier: 3, col: "343a42"),
+  Gear(id: "plate", name: "Plate carrier", slot: "vest", warm: 0, armor: 0.55, quiet: false, mask: false, note: "very little gets through · a little slower", speed: -0.06, tier: 4, col: "4c5340"),
+  Gear(id: "work", name: "Work boots", slot: "boots", warm: 0.05, armor: 0, quiet: false, mask: false, note: "sure-footed · a little faster", speed: 0.05, tier: 1, col: "8a6230"),
+  Gear(id: "boots", name: "Soft-soled boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "you cross a floor and hear nothing", tier: 2, col: "5a5a52"),
+  Gear(id: "winter", name: "Lined winter boots", slot: "boots", warm: 0.15, armor: 0, quiet: false, mask: false, note: "warm feet change the whole day", tier: 2, col: "6e6a60"),
+  Gear(id: "combat", name: "Combat boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "fast and fairly quiet", speed: 0.1, tier: 3, col: "1e1f22"),
+  Gear(id: "woolhat", name: "Wool hat", slot: "head", warm: 0.12, armor: 0, quiet: false, mask: false, note: "most heat leaves by the head", tier: 1, col: "7a3a2e"),
+  Gear(id: "hardhat", name: "Hard hat", slot: "head", warm: 0, armor: 0.12, quiet: false, mask: false, note: "one blow in four glances off", tier: 2, col: "d8b23a"),
+  Gear(id: "ushanka", name: "Fur hat", slot: "head", warm: 0.25, armor: 0, quiet: false, mask: false, note: "ear flaps down, the storm is someone else's", tier: 3, col: "5a4030"),
+  Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "two blows in five never reach you", tier: 3, col: "22262c"),
+  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a")
 ]
+let GEAR_AT: [String: [String]] = ["patched": ["flats", "laundry", "motel"], "wool": ["church", "bank", "tower"], "parka": ["firehouse", "depot", "lighthouse"], "fancycoat": ["pawn", "cinema", "tavern"],
+  "padded": ["garage", "construction", "scrapyard"], "stab": ["police", "jail"], "vest": ["jail", "bunker", "gunshop", "military"], "plate": ["bunker", "powerplant"],
+  "work": ["hardware", "construction"], "boots": ["gym", "library"], "winter": ["farm", "boathouse"], "combat": ["gunshop", "bunker", "military"],
+  "woolhat": ["market", "flats", "laundry"], "hardhat": ["construction", "depot", "substation"], "ushanka": ["museum", "observatory"], "helmet": ["police", "jail", "firehouse"], "gasmask": ["hospital", "pharmacy", "military"]]
 func gearDef(_ id: String) -> Gear? { return GEAR.first { $0.id == id } }
 struct Need { let id: String; let name: String; let at: [String]; let gives: String }
 let NEEDS: [Need] = [
@@ -184,13 +199,15 @@ final class Game {
   func quiet(_ v: Survivor) -> Bool { return worn(v).contains { $0.quiet } }
   func wear(_ i: Int, _ id: String) { guard let gd = gearDef(id), has(id) else { return }; var gr = s.survivors[i].gear ?? []; for old in gr where gearDef(old)?.slot == gd.slot { add(old) }; gr.removeAll { gearDef($0)?.slot == gd.slot }; gr.append(id); add(id, -1); s.survivors[i].gear = gr }
   func takeOff(_ i: Int, _ id: String) { var gr = s.survivors[i].gear ?? []; if gr.contains(id) { gr.removeAll { $0 == id }; add(id); s.survivors[i].gear = gr } }
-  func gearFind(_ p: Place) -> String? {   // one good piece of clothing in a place, the first time it is searched
-    if s.visited.contains(p.id) && s.left[p.id] != nil { return nil }
-    var k = s.day; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }; if seeded(k) > 0.4 { return nil }
+  func gearFind(_ p: Place) -> String? {   // the first time a place is searched, a piece of clothing that is only to be had there
+    if s.flags["gt_" + p.id] != nil { return nil }
     let owned = Set(s.inv.keys).union(s.survivors.flatMap { $0.gear ?? [] })
-    let pool = (p.danger >= 4 ? ["vest", "helmet", "gasmask"] : ["parka", "woolhat", "boots", "fancycoat", "gasmask"]).filter { !owned.contains($0) }
-    return pool.isEmpty ? nil : pool[Int(seeded(k + 7) * Double(pool.count)) % pool.count]
+    let pool = GEAR.filter { (GEAR_AT[$0.id] ?? []).contains(p.id) && !owned.contains($0.id) }.map { $0.id }
+    guard !pool.isEmpty else { return nil }; s.flags["gt_" + p.id] = 1
+    var k = s.day; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }
+    return pool[Int(seeded(k + 7) * Double(pool.count)) % pool.count]
   }
+
   func coldOf(_ v: Survivor, _ t: Double) -> Double { return clamp((6 - t) / 10, 0, 1.4) * (v.quirk == "frail" ? 1.6 : 1) * (1 - warmth(v)) }
   func heatOf(_ v: Survivor, _ t: Double) -> Double { return clamp((t - 31) / 9, 0, 1.4) * (v.quirk == "frail" ? 1.5 : 1) }
 
