@@ -9627,6 +9627,16 @@ final class Renderer {
         // the last sunset: the sky going gold to violet, the sun on the ridge, your rig and a low fire at camp
         c.vfill(0, 0, W, H, [(0, Col(0x2a2048)), (0.45, Col(0x8a3a5a)), (0.72, Col(0xf08a48)), (0.82, Col(0xf8c070)), (1, Col(0x3a2216))])
         let sunY = H * 0.66
+        // the first stars already out up high, long rays from the sun, a line of birds going home
+        for q in 0..<34 { let sd = Double(q) + 9990; c.circ(hashN(sd) * W, hashN(sd + 1) * H * 0.32, 0.4 + hashN(sd + 2) * 0.5, Col(0xffffff, (0.3 + 0.5 * hashN(sd + 3)) * (0.6 + 0.4 * sin(NOW * 1.4 + sd)))) }
+        for q in 0..<10 {
+            let ra = PI + Double(q + 1) / 11 * PI
+            c.poly(Col(0xfff0c0, 0.06), [W * 0.88, sunY, W * 0.88 + cos(ra - 0.04) * W, sunY + sin(ra - 0.04) * W, W * 0.88 + cos(ra + 0.04) * W, sunY + sin(ra + 0.04) * W])
+        }
+        for q in 0..<6 {
+            let bq = Double(q), bx = W * 0.56 + bq * 8 - (NOW * 6).truncatingRemainder(dividingBy: W * 0.6), by = H * 0.5 + abs(bq - 2.5) * 3, fl = sin(NOW * 5 + bq) * 1.3
+            c.seg(bx - 2.4, by - fl, bx, by, 0.5, Col(0x2a1828, 0.7)); c.seg(bx, by, bx + 2.4, by - fl, 0.5, Col(0x2a1828, 0.7))
+        }
         c.glow(W * 0.88, sunY, 80, Col(0xfff0b0, 0.5), Col(0xfff0b0, 0))
         c.circ(W * 0.88, sunY, 13, Col(0xfff4d0))
         c.poly(Col(0x4a2a3a), [0, H, 0, H * 0.78, W * 0.12, H * 0.7, W * 0.24, H * 0.76, W * 0.38, H * 0.66, W * 0.5, H * 0.74, W * 0.62, H * 0.72, W * 0.76, H * 0.68, W * 0.9, H * 0.75, W, H * 0.71, W, H])
@@ -9639,7 +9649,10 @@ final class Renderer {
         let w = min(260.0, W - g.safeL - g.safeR - 40), h = 120.0
         let x0 = (W - w) / 2, y0 = H * 0.08
         c.RR(x0 - 2, y0 - 2, w + 4, h + 4, 9, Col(0x3a2c1e, 0.5))
+        c.RR(x0 + 1.5, y0 + 3.5, w, h, 8, Col(0x000000, 0.3))
         c.RR(x0, y0, w, h, 8, Col(0xeadfc4, 0.96))
+        c.vfill(x0 + 3, y0 + 3, w - 6, h * 0.45, [(0, Col(0xfff8e4, 0.5)), (1, Col(0xfff8e4, 0))])
+        c.R(x0 + 20, y0 + 28.4, w - 40, 0.5, Col(0x3a2c1e, 0.22)); c.poly(Col(0xc89a3a), [W / 2 - 2.6, y0 + 28.6, W / 2, y0 + 26.6, W / 2 + 2.6, y0 + 28.6, W / 2, y0 + 30.6])
         g.text(g.endTitle.uppercased(), W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
         g.text(g.endText, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
         button(82, "Start a new life", W / 2 - 50, y0 + h - 30, 100, true)
