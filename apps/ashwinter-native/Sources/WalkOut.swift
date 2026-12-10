@@ -39,6 +39,15 @@ extension GameScene {
       gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
       if seeded(k + d * 5) < 0.7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][d % 4], SKINS[(d * 5 + 2) % 6], "", d + 11); n.position = CGPoint(x: dx + 26, y: gy); road.addChild(n); stride(n, 0, -1)
         limb(n, "armL")?.zRotation = 1.2; limb(n, "foreL")?.zRotation = 0.9; limb(n, "armR")?.zRotation = 1.0; limb(n, "foreR")?.zRotation = 1.1 } }   // hands out to the fire
+    // a wet road throws the drum fires back in long streaks, and rain jumps where it lands; fog lies in the street in banks
+    if g.s.weather == "rain" || g.s.weather == "storm" { for d in 0..<max(1, Int(walkLen / 600)) { let dx = 520 + CGFloat(d) * 600 + CGFloat(seeded(k + d * 11)) * 120; if dx > walkLen - 420 { break }
+        let st = SKSpriteNode(texture: softTex); st.size = CGSize(width: 22, height: gy * 0.9); st.color = hex("ff9a40"); st.colorBlendFactor = 1; st.blendMode = .add; st.alpha = 0.4; st.position = CGPoint(x: dx, y: gy * 0.5); road.addChild(st)
+        st.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 0.3), .fadeAlpha(to: 0.45, duration: 0.4)]))) }
+      for i in 0..<24 { let sp = SKShapeNode(ellipseOf: CGSize(width: 5, height: 1.6)); sp.strokeColor = hex("b8c8d8", 0.5); sp.fillColor = .clear; sp.lineWidth = 0.7; sp.alpha = 0; road.addChild(sp)
+        let sx = CGFloat(seeded(k + i * 13)) * walkLen, sy = CGFloat(seeded(k + i * 7)) * (gy - 8) + 4; sp.position = CGPoint(x: sx, y: sy)
+        sp.run(.repeatForever(.sequence([.wait(forDuration: seeded(i) * 0.8), .group([.fadeAlpha(to: 0.8, duration: 0.05), .scale(to: 1.6, duration: 0.25)]), .fadeOut(withDuration: 0.15), .scale(to: 1, duration: 0), .moveBy(x: CGFloat(seeded(i + 3) - 0.5) * 40, y: 0, duration: 0)]))) } }
+    if g.s.weather == "fog" { for b in 0..<Int(walkLen / 260) { let f = SKSpriteNode(texture: softTex); f.size = CGSize(width: 420, height: 90); f.color = hex("b8bcc4"); f.colorBlendFactor = 1; f.alpha = 0.32; f.zPosition = 20; f.position = CGPoint(x: CGFloat(b) * 260, y: gy + 20 + CGFloat(seeded(k + b)) * 30); road.addChild(f)
+        f.run(.repeatForever(.sequence([.moveBy(x: 40, y: 0, duration: 9 + seeded(b) * 5), .moveBy(x: -40, y: 0, duration: 9 + seeded(b) * 5)]))) } }
     if walkFoe > 0 { let f = person("3a2420", SKINS[k % 6], "", k % 40 + 20); f.name = "foe"; f.position = CGPoint(x: walkFoe, y: gy); road.addChild(f); stride(f, 0, -1) }
     // the place: a dark front with its name over the door
     let fx = walkLen - 200; q(fx - 40, gy, 300, H * 0.5, "16151a"); q(fx - 40, gy + H * 0.5 - 5, 300, 5, "000000", 0.5)
