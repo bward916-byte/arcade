@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite library</title>
+<meta name="claude:search" content="A browsable library of the hand-drawn sprites from a set of native iPhone games: riders, camels, zombies, rigs, ships, plants and buildings. Filter by game or kind, search by name, and open any sprite to watch it animate frame by frame and copy the Swift line that draws it. Looks like a sandy game-studio specimen sheet with a parade of characters across the top.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game studio's own parts drawer, warm and practical.
+   IDEA: a specimen sheet of sprites, each pinned on its own checkered tile.
+   PICTURE: a parade of the games' characters crossing a desert ground line.
+   COLOUR and TYPE: sand ground, ink brown, terracotta accent, sage support; Rye (the Dustfall lettering) for the title, Figtree for the rest.
+   LAYOUT: parade band, then filters, then a dense grid of tiles; a dialog for one sprite. */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe5d1,#1d1612);--ink:light-dark(#2a1d14,#f2e6d0);--soft:light-dark(#6e5a48,#b9a68e);
+--card:light-dark(#f8f1e3,#271e18);--line:light-dark(#dccbab,#3b2f26);--acc:#c4532d;--sage:light-dark(#5e7a55,#93b086);
+--chk1:light-dark(#efe7d8,#2c231c);--chk2:light-dark(#e4d9c4,#241c16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Rye,Georgia,serif;margin:0;text-wrap:balance}
+.lede{color:var(--soft);margin:.4em 0 0;max-width:62ch}
+.parade{position:relative;height:150px;margin-top:18px;border-bottom:3px solid var(--acc);overflow:hidden;
+  background:linear-gradient(to top,light-dark(#e2cfa8,#3a2a1e) 0 14px,transparent 14px)}
+.walker{position:absolute;bottom:6px;left:0;animation:cross var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes cross{from{transform:translateX(-160px)}to{transform:translateX(calc(100vw + 40px))}}
+.spr{background-repeat:no-repeat;animation:run var(--t) steps(var(--n)) infinite}
+@keyframes run{to{background-position:var(--end) 0}}
+.paused .spr{animation-play-state:paused}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row+.row{margin-top:8px}
+.chip{font:600 14px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.chip span{color:var(--soft);font-weight:400;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] span{color:inherit;opacity:.7}
+.chip:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=search]{font:16px Figtree,sans-serif;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:min(320px,100%)}
+.count{color:var(--soft);font-size:14px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;gap:6px}
+.tile:hover{border-color:var(--acc)}
+.stage{height:150px;border-radius:6px;display:grid;place-items:end center;padding-bottom:8px;overflow:hidden;
+  background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/16px 16px}
+.tile b{font-size:14px;line-height:1.25}
+.meta{font-size:13px;color:var(--soft)}
+.meta i{font-style:normal;color:var(--sage);font-weight:600}
+h2{font:400 26px/1.1 Rye,Georgia,serif;margin:28px 0 12px}
+h2 small{font:400 14px Figtree,sans-serif;color:var(--soft);margin-left:8px}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(860px,94vw);max-height:92vh}
+dialog::backdrop{background:rgb(20 12 6/.6)}
+.dl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
+.big{min-height:320px;display:grid;place-items:end center;padding:20px;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/20px 20px}
+.side{padding:20px;display:flex;flex-direction:column;gap:12px}
+.side h3{font:400 24px/1.1 Rye,Georgia,serif;margin:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:0}
+.facts dt{color:var(--soft)}.facts dd{margin:0;font-variant-numeric:tabular-nums}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:0}
+.frames{display:flex;gap:4px;overflow-x:auto;padding:10px 20px 20px;border-top:1px solid var(--line)}
+.frames div{flex:none;border:1px solid var(--line);border-radius:4px;background-color:var(--bg);background-repeat:no-repeat}
+.btn{font:600 15px Figtree,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.close{position:absolute;top:8px;right:8px}
+.empty{color:var(--soft);padding:40px 0}
+.load{color:var(--soft)}
+@media(max-width:640px){.dl{grid-template-columns:1fr}.big{min-height:220px}.count{width:100%;margin:0}}
+@media(prefers-reduced-motion:reduce){.walker,.spr{animation:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Sprite library</h1>
+  <p class="lede" id="lede">Every hand-drawn sprite from the native games, drawn by each game's own code. Tap one to watch it frame by frame.</p>
+  <div class="parade" id="parade" aria-hidden="true"></div>
+</header>
+<div class="bar band">
+  <div class="row" id="games"></div>
+  <div class="row"><div class="row" id="groups"></div></div>
+  <div class="row" style="margin-top:10px">
+    <input type="search" id="q" placeholder="Search sprites" aria-label="Search sprites">
+    <button class="chip" id="play" aria-pressed="true">Animate</button>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+<main class="band" id="main"><p class="load" id="load">Loading sprites…</p></main>
+<dialog id="dlg" aria-label="Sprite"><div style="position:relative">
+  <button class="btn close" id="x" aria-label="Close">Close</button>
+  <div class="dl"><div class="big" id="big"></div>
+  <div class="side"><h3 id="dn"></h3><dl class="facts" id="facts"></dl>
+  <pre id="code"></pre><div class="row"><button class="btn pri" id="copy">Copy Swift</button><button class="btn" id="step">Step frame</button></div></div></div>
+  <div class="frames" id="frames"></div>
+</div></dialog>
+<script>
+{
+const $ = s => document.querySelector(s)
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+let all = [], game = 'All', group = 'All', q = ''
+try { const s = JSON.parse(localStorage.getItem('spritelib') || '{}'); game = s.game || game; group = s.group || group } catch (e) {}
+
+// One sprite as an animated box: the sheet slides one frame at a time.
+function sprite(s, z) {
+  const w = Math.round(s.w * z), h = Math.round(s.h * z)
+  const st = `width:${w}px;height:${h}px;background-image:url(${s.src});background-size:${w * s.frames}px ${h}px;` +
+    (s.frames > 1 ? `--n:${s.frames};--t:${(s.frames / s.fps).toFixed(3)}s;--end:-${w * s.frames}px` : 'animation:none')
+  return `<div class="spr" style="${st}"></div>`
+}
+const fit = (s, bw, bh, max) => Math.min(max, bw / s.w, bh / s.h)
+
+function chips(el, list, cur, cb) {
+  el.innerHTML = list.map(([k, n]) => `<button class="chip" aria-pressed="${k === cur}" data-k="${esc(k)}">${esc(k)}<span>${n}</span></button>`).join('')
+  el.onclick = e => { const b = e.target.closest('button'); if (b) cb(b.dataset.k) }
+}
+function counts(items, key) {
+  const m = new Map(); for (const s of items) m.set(s[key], (m.get(s[key]) || 0) + 1)
+  return [['All', items.length], ...m]
+}
+function save() { try { localStorage.setItem('spritelib', JSON.stringify({ game, group })) } catch (e) {} }
+
+function render() {
+  const inGame = all.filter(s => game === 'All' || s.game === game)
+  if (group !== 'All' && !inGame.some(s => s.group === group)) group = 'All'
+  chips($('#games'), counts(all, 'game'), game, k => { game = k; group = 'All'; save(); render() })
+  chips($('#groups'), counts(inGame, 'group'), group, k => { group = k; save(); render() })
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const shown = inGame.filter(s => (group === 'All' || s.group === group) && words.every(w => (s.name + ' ' + s.group + ' ' + s.game).toLowerCase().includes(w)))
+  $('#count').textContent = `${shown.length} of ${all.length} sprites`
+  const by = new Map(); for (const s of shown) { const k = game === 'All' ? s.game : s.group; if (!by.has(k)) by.set(k, []); by.get(k).push(s) }
+  $('#main').innerHTML = shown.length ? [...by].map(([k, list]) =>
+    `<h2>${esc(k)}<small>${list.length}</small></h2><div class="grid">` + list.map(s =>
+      `<button class="tile" data-i="${all.indexOf(s)}"><div class="stage">${sprite(s, fit(s, 150, 132, 3))}</div>` +
+      `<b>${esc(s.name)}</b><span class="meta">${esc(game === 'All' ? s.group : s.game)} · ${s.w}×${s.h}${s.frames > 1 ? ` · <i>${s.frames} frames</i>` : ''}</span></button>`).join('') + '</div>').join('')
+    : '<p class="empty">No sprites match. Clear the search or pick another kind.</p>'
+}
+
+let cur = null, frame = 0
+function open(s) {
+  cur = s; frame = 0
+  const z = fit(s, 460, 300, 6)
+  $('#big').innerHTML = sprite(s, z)
+  $('#dn').textContent = s.name
+  $('#facts').innerHTML = [['Game', s.game], ['Kind', s.group], ['Size', `${s.w} × ${s.h} points`], ['Frames', s.frames > 1 ? `${s.frames} at ${Math.round(s.fps)} a second` : 'still'], ['Id', s.id]]
+    .map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')
+  $('#code').textContent = `import HandDrawnSprites\n\nlet s = SpriteLibrary.sprite("${s.id}")!\nlet sheet = s.sheet()          // ${s.frames} frame${s.frames > 1 ? 's' : ''} in a row\nlet first = s.frame(0)          // one CGImage`
+  const fz = fit(s, 90, 80, 2), fw = Math.round(s.w * fz), fh = Math.round(s.h * fz)
+  $('#frames').innerHTML = s.frames > 1 ? Array.from({ length: s.frames }, (_, i) =>
+    `<div style="width:${fw}px;height:${fh}px;background-image:url(${s.src});background-size:${fw * s.frames}px ${fh}px;background-position:-${i * fw}px 0"></div>`).join('') : ''
+  $('#frames').hidden = s.frames < 2
+  $('#step').hidden = s.frames < 2
+  $('#dlg').showModal()
+}
+function step() {
+  if (!cur || cur.frames < 2) return
+  const el = $('#big .spr'), w = parseFloat(el.style.width)
+  frame = (frame + 1) % cur.frames
+  el.style.animation = 'none'; el.style.backgroundPosition = `-${frame * w}px 0`
+}
+
+function parade() {
+  const pick = ['dustfall-iii/rider-galloping', 'dunefall/camel-rider-galloping', 'floor-zero/runner-walking', 'quartzsite-winter/supercharged-side-by-side-ridden',
+    'far-horizon/sailor-1-walking', 'dustfall-iii/longhorn-walking', 'quartzsite-winter/roadrunner', 'floor-zero/cole-running', 'dunefall/raider-on-camel']
+  const list = pick.map(id => all.find(s => s.id === id)).filter(Boolean)
+  $('#parade').innerHTML = list.map((s, i) => `<div class="walker" style="--dur:${18 + (i % 3) * 4}s;--delay:-${i * 2.6}s">${sprite(s, fit(s, 140, 110, 2.4))}</div>`).join('')
+}
+
+$('#main').onclick = e => { const t = e.target.closest('.tile'); if (t) open(all[+t.dataset.i]) }
+$('#q').oninput = e => { q = e.target.value; render() }
+$('#play').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); document.body.classList.toggle('paused', !on) }
+$('#x').onclick = () => $('#dlg').close()
+$('#dlg').onclick = e => { if (e.target === $('#dlg')) $('#dlg').close() }
+$('#step').onclick = step
+$('#copy').onclick = async e => { try { await navigator.clipboard.writeText($('#code').textContent); e.target.textContent = 'Copied' } catch (err) { e.target.textContent = 'Select and copy' } setTimeout(() => e.target.textContent = 'Copy Swift', 1500) }
+fetch('sprites.json').then(r => r.json()).then(d => {
+  all = d
+  const games = new Set(all.map(s => s.game)).size
+  $('#lede').textContent = `${all.length} hand-drawn sprites from ${games} native games, drawn by each game's own code. Tap one to watch it frame by frame.`
+  if (game !== 'All' && !all.some(s => s.game === game)) game = 'All'
+  parade(); render()
+}).catch(() => { $('#main').innerHTML = '<p class="empty">The sprite list did not load. Reload the page to try again.</p>' })
+}
+</script>
+</body>
+</html>

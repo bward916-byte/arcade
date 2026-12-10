@@ -17,6 +17,7 @@ GAMES = {
     "BroadsideArt":  ("broadside-native",  "apps/broadside-native/Sources"),
 }
 SKIP = {"App.swift"}
+EXTRA_ART = {"FarHorizonArt": "apps/farhorizon-native/Art"}   # pictures kept beside the code
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "Sources"
 
 def git(*a):
@@ -46,6 +47,9 @@ for mod, (branch, src) in GAMES.items():
             (out / n).write_bytes(data)
         else:
             (res / n).write_bytes(data)
+    if mod in EXTRA_ART:
+        for n in git("ls-tree", "--name-only", f"{ref}:{EXTRA_ART[mod]}").decode().split():
+            (res / n).write_bytes(git("show", f"{ref}:{EXTRA_ART[mod]}/{n}"))
     print(mod, sha, len(names))
 
 # ---- games whose sprites are pictures already: copy the pictures and list them

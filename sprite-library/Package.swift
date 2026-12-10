@@ -3,7 +3,7 @@ import PackageDescription
 
 let games = ["Dustfall3Art", "DunefallArt", "QuartzsiteArt", "FloorZeroArt", "FarHorizonArt", "BroadsideArt"]
 /// Games whose pictures ship alongside their code.
-let withArt: Set<String> = ["FloorZeroArt", "BroadsideArt"]
+let withArt: Set<String> = ["FloorZeroArt", "BroadsideArt", "FarHorizonArt"]
 
 let package = Package(
     name: "HandDrawnSprites",
