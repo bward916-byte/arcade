@@ -1903,7 +1903,11 @@ final class Renderer {
                     c.R(back - 6, base - 4, 7, 1.2, Col(0x3a3a3e))
                     c.R(tx - 22, base - 5.5, 44, 2.4, Col(0x4a4a4e))
                     c.circ(tx, base - 2.6, 2.8, Col(0x22201e)); c.circ(tx, base - 2.6, 1.2, Col(0x9a9a98))
+                    // a fender over the wheel, a tail lamp, the tongue jack, and yellow straps cinched over the load
+                    c.arcStroke(tx, base - 2.6, 3.6, PI, PI * 2, 0.7, Col(0x3a3a3e)); c.RR(tx - 22.6, base - 5.2, 1, 1.6, 0.3, Col(0xc8281e))
+                    c.R(tx + 20, base - 4, 0.8, 4, Col(0x6a6a6e)); c.R(tx - 22, base - 6.2, 44, 0.5, Col(0x6a6a6e))
                     toy(g.toy, tx, base - 5.5, 1, -1, 0)
+                    c.seg(tx - 9, base - 5.6, tx - 2, base - 11.6, 0.3, Col(0xf2c14e)); c.seg(tx + 9, base - 5.6, tx + 2, base - 11.6, 0.3, Col(0xf2c14e))
                 }
             }
             rig(g.rig, x, base, g.panels, 1)
@@ -1921,6 +1925,10 @@ final class Renderer {
         if dark > 0.3 {
             let tail = car.x - CAR_LEN[car.kind] / 2
             c.glow(tail, b - 7, 7, Col(0xff3020, 0.5 * dark), Col(0xff3020, 0))
+            // their headlights too: a glow at the nose and a short wash of light on the road ahead
+            let nose = car.x + CAR_LEN[car.kind] / 2
+            c.glow(nose, b - 7, 9, Col(0xfff2c0, 0.4 * dark), Col(0xfff2c0, 0))
+            c.ell(nose + 22, b + 0.6, 22, 1.8, Col(0xfff2c0, 0.09 * dark))
         }
     }
 
