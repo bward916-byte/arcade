@@ -29,6 +29,7 @@ extension GameScene {
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
       junk(Int(seeded(k) * 9), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+    ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
       let clear = !wins.contains(where: { abs($0 - dx) < 46 }) && !sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - dx) < ($0.offset == 0 ? SSPAN + 30 : 30) })
@@ -37,6 +38,17 @@ extension GameScene {
     grime(f + dk, 0, y, w, h)
     q(0, y, w, 5, "241c15"); q(0, y + 4, w, 1, "000000", 0.5); var jx: CGFloat = 18; while jx < w { q(jx, y, 1, 4, "17110c"); jx += 37 }
     if f > 0 { q(0, y - 3, w, 3, "15100c") } }
+
+  // Under each ceiling: a duct or a run of pipe, cables come loose and hanging in loops, dead strip lights, one tube dangling.
+  func ceiling(_ f: Int, _ sc: Scav, _ top: CGFloat, _ w: CGFloat, _ dk: Int) { let r = seeded(dk * 13 + f * 5)
+    if r < 0.45 { q(0, top - 12, w, 9, "4a4e52"); q(0, top - 12, w, 1.2, "000000", 0.4); q(0, top - 5, w, 1, "7a7e82", 0.5); var jx: CGFloat = 40; while jx < w { q(jx, top - 13, 3, 11, "3a3e42"); jx += 120 } }
+    else if r < 0.8 { for (k, c) in ["5a4030", "3e4a52"].enumerated() { let py = top - 6 - CGFloat(k) * 6; q(0, py, w, 3, c); q(0, py + 2.2, w, 0.8, "000000", 0.35) }; var bx: CGFloat = 70; while bx < w { q(bx, top - 14, 1.5, 12, "2a2622"); bx += 160 } }
+    var cx: CGFloat = 120 + CGFloat(seeded(dk + f * 3)) * 200; var k = dk + f * 17
+    while cx < w - 80 {
+      if seeded(k) < 0.5 { let span = 60 + CGFloat(seeded(k + 1)) * 70, sag = 10 + CGFloat(seeded(k + 2)) * 16, p = CGMutablePath(); p.move(to: CGPoint(x: cx, y: top - 2)); p.addQuadCurve(to: CGPoint(x: cx + span, y: top - 2), control: CGPoint(x: cx + span / 2, y: top - 2 - sag * 2))
+        let c = SKShapeNode(path: p); c.strokeColor = hex("15130f"); c.lineWidth = 1.2; c.fillColor = .clear; pen.addChild(c) }
+      else { q(cx - 22, top - 5, 44, 4, "5a5e62"); q(cx - 20, top - 7, 40, 2, "c8ccc0", 0.35); if seeded(k + 3) < 0.5 { tilt(cx + 10, top - 14, 1.6, 22, "c8ccc0", 1.1, 0.55); q(cx + 19, top - 7, 1, 3, "2a2622") } }
+      k += 1; cx += 220 + CGFloat(seeded(k + 9)) * 200 } }
 
   // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
   // a notice board where people gathered; anywhere, an extinguisher or a dead exit sign.
