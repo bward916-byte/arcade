@@ -9751,6 +9751,11 @@ final class Renderer {
                 c.ell(tx, ty, 3 + t * 6, 0.5 + t * 1.4, Col(0xffffff, (0.32 - t * 0.29) * (1 - dark)))
             }
             c.circ(hx, hy, 0.8, Col(0xf4f4f4, 0.9 * (1 - dark * 0.6)))
+            // the airliner itself, far too high to hear: a sliver of fuselage, swept wings, a tail
+            let jc = Col(0xf4f4f4, 0.9 * (1 - dark * 0.6))
+            c.seg(hx - dir * 1.6, hy, hx + dir * 1.8, hy, 0.6, jc)
+            c.poly(jc, [hx + dir * 0.4, hy, hx - dir * 1.2, hy - 1.7, hx - dir * 0.6, hy]); c.poly(jc, [hx + dir * 0.4, hy, hx - dir * 1.2, hy + 1.7, hx - dir * 0.6, hy])
+            c.seg(hx - dir * 1.6, hy, hx - dir * 2.1, hy - 0.8, 0.35, jc)
             if dark > 0.5 { let bl = sin(NOW * 6) > 0.6; if bl { c.circ(hx, hy, 0.9, Col(0xff5a5a)) } }
         }
         let fc = (NOW + 41).truncatingRemainder(dividingBy: 95)
@@ -9776,6 +9781,13 @@ final class Renderer {
             c.seg(sx, sy, sx + sway, sy - 2.4, 0.4, Col(0x5a7a3a).shade(1 - dark * 0.6))
             c.circ(sx + sway, sy - 2.8, 1.2 + hashN(d2 + 3) * 0.6, cc)
             if hashN(d2 + 4) < 0.4 { c.circ(sx + 1.4 + sway, sy - 1.8, 0.7, cc) }
+            // a dark or golden eye to each flower, a leaf low on the stem, and here and there a bee working the bloom
+            c.circ(sx + sway, sy - 2.8, 0.4, (hashN(d2 + 5) < 0.5 ? Col(0x3a2a14) : Col(0xf2d23a)).shade(1 - dark * 0.6))
+            c.ell(sx + 0.8, sy - 0.8, 0.9, 0.35, Col(0x5a7a3a).shade(1 - dark * 0.6))
+            if hashN(d2 + 6) < 0.05 && dark < 0.3 {
+                let ba = NOW * 5 + d2
+                c.circ(sx + sway + cos(ba) * 2.4, sy - 4.2 + sin(ba * 1.7) * 1.2, 0.4, Col(0xf2c14e)); c.circ(sx + sway + cos(ba) * 2.4 - 0.3, sy - 4.2 + sin(ba * 1.7) * 1.2, 0.25, INK)
+            }
         }
     }
 
@@ -9793,14 +9805,25 @@ final class Renderer {
                 // a flatbed float with bunting and waving riders
                 c.RR(sx - 24, y - 9, 48, 6, 1, Col(0xf2c14e))
                 for j in 0..<6 { c.poly([Col(0xd9412e), Col(0xf4f4f0), Col(0x3a6ea5)][j % 3], [sx - 24 + Double(j) * 8, y - 3, sx - 16 + Double(j) * 8, y - 3, sx - 20 + Double(j) * 8, y + 1]) }
-                for wx2 in [-16.0, 16.0] { c.circ(sx + wx2, y - 1, 2.6, TIRE) }
+                for wx2 in [-16.0, 16.0] { c.circ(sx + wx2, y - 1, 2.6, TIRE); c.circ(sx + wx2, y - 1, 1.1, HUB) }
+                // balloons tied along the deck, bobbing as it rolls
+                for j in 0..<4 {
+                    let bxx = sx - 21 + Double(j) * 14, bob = sin(NOW * 2.2 + Double(i + j)) * 1.2
+                    c.seg(bxx, y - 9, bxx + bob, y - 18, 0.25, Col(0x6a6a6a))
+                    c.ell(bxx + bob, y - 20.4, 2.2, 2.7, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x3fb06a)][j]); c.circ(bxx + bob - 0.7, y - 21.4, 0.6, Col(0xffffff, 0.5))
+                }
                 person(sx - 8, y - 9, 0, 1, 0, false); person(sx + 8, y - 9, 3, 1, 0, false)
             case 2: toy(5, sx, y, 1, i % 4, 0)
             case 4:
                 // a classic car
                 c.poly(Col(0x3a8aaa), [sx - 18, y - 3, sx - 18, y - 9, sx - 8, y - 9, sx - 4, y - 14, sx + 8, y - 14, sx + 12, y - 9, sx + 19, y - 8, sx + 19, y - 3])
                 c.poly(GLASS, [sx - 3, y - 13, sx + 7, y - 13, sx + 10, y - 9.4, sx - 6, y - 9.4])
-                for wx2 in [-11.0, 12.0] { c.circ(sx + wx2, y - 3, 3.2, TIRE); c.circ(sx + wx2, y - 3, 1.4, Col(0xd8d8d4)) }
+                for wx2 in [-11.0, 12.0] { c.circ(sx + wx2, y - 3, 3.2, TIRE); c.ellStroke(sx + wx2, y - 3, 2.3, 2.3, 0.5, Col(0xf4f4f0)); c.circ(sx + wx2, y - 3, 1.4, Col(0xd8d8d4)) }
+                // chrome bumpers and a spear down the side, a tail fin, a round headlight, a cream roof
+                c.R(sx - 19.6, y - 5.4, 2, 1.4, Col(0xd8d8d4)); c.R(sx + 18, y - 5.4, 2.4, 1.4, Col(0xd8d8d4)); c.R(sx - 16, y - 7.4, 33, 0.5, Col(0xe8e8e4))
+                c.poly(Col(0x3a8aaa), [sx - 18, y - 9, sx - 19.6, y - 11.4, sx - 13, y - 9]); c.circ(sx - 18.4, y - 8, 0.7, Col(0xd9412e))
+                c.circ(sx + 18.2, y - 7.6, 0.9, Col(0xfff2c0)); c.poly(Col(0xf4f1ea), [sx - 4, y - 14, sx + 8, y - 14, sx + 8.6, y - 13.2, sx - 4.6, y - 13.2])
+                c.ell(sx, y + 0.4, 20, 1, Col(0x000000, 0.14))
             default:
                 // walkers with a banner
                 person(sx - 9, y, 1, 1, NOW * 6 + Double(i), true); person(sx + 9, y, 2, 1, NOW * 6 + Double(i) + 1, true)
