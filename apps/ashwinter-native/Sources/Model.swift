@@ -71,6 +71,7 @@ let RECIPES: [Recipe] = [
   Recipe(id: "trap", name: "Door trap", cost: ["scrap": 3, "parts": 1], build: true, hours: 2),
   Recipe(id: "shovel", name: "Shovel", cost: ["wood": 1, "scrap": 1], build: false, hours: 1),
   Recipe(id: "crowbar", name: "Crowbar", cost: ["scrap": 2], build: false, hours: 1),
+  Recipe(id: "lockpick", name: "Lockpick", cost: ["parts": 1], build: false, hours: 1),
   Recipe(id: "cutters", name: "Bolt cutters", cost: ["scrap": 2, "parts": 2], build: false, hours: 1.5),
   Recipe(id: "knife", name: "Knife", cost: ["scrap": 1], build: false, hours: 1),
   Recipe(id: "bat", name: "Bat", cost: ["wood": 2], build: false, hours: 1),

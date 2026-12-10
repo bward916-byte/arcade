@@ -16,6 +16,9 @@ extension GameScene {
       for q in sc.npcs where !q.scene { q.hostile = true }
       for f in 0..<sc.floors where !sc.npcs.contains(where: { $0.floor == f && $0.hostile }) { let q = ScavNPC(); q.hostile = true; q.floor = f; q.x = 300 + (sc.width - 400) * r(); q.x0 = max(120, q.x - 160); q.x1 = min(sc.width - 40, q.x + 160); q.dir = r() < 0.5 ? -1 : 1; sc.npcs.append(q) }
       for q in sc.npcs where q.hostile && !q.scene { q.armed = true; q.wpn = "rifle"; q.hp = 4 } }
+    // A locked storeroom at the riskier places, with more in it: a crowbar breaks it open loudly, a lockpick quietly and slowly.
+    if sc.place.danger >= 3, let k = sc.spots.indices.filter({ !sc.spots[$0].hide && !sc.spots[$0].body }).max(by: { sc.spots[$0].x + CGFloat(sc.spots[$0].floor) * 500 < sc.spots[$1].x + CGFloat(sc.spots[$1].floor) * 500 }) {
+      let sp = sc.spots[k]; sp.locked = true; if let g = game, g.s.flags["lockbonus_" + id] == nil { g.s.flags["lockbonus_" + id] = 1; for it in sc.place.loot.shuffled().prefix(2) { sp.items.append(it) } } }   // the extra is there the first time only
     if ALARM_PLACES.contains(id) { let cands = sc.spots.indices.filter { !sc.spots[$0].hide && !sc.spots[$0].body }
       if !cands.isEmpty { sc.wired = cands[Int(r() * CGFloat(cands.count)) % cands.count] } }
   }
@@ -47,6 +50,11 @@ extension GameScene {
     let stock = SKSpriteNode(color: hex("4a3626"), size: CGSize(width: 10, height: 4.5)); stock.anchorPoint = CGPoint(x: 1, y: 0.5); stock.position = CGPoint(x: 2, y: -0.5); gun.addChild(stock)
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = ""; n.addChild(l)
     return n }
+
+  func scavUnlock(_ sc: Scav, _ sp: ScavSpot) -> Bool { guard let g = game else { return false }
+    if g.has("lockpick") { sp.locked = false; sc.pickT = 3; say("Picking the lock · slow and quiet"); Sound.shared.click(); sp.node?.childNode(withName: "lock")?.removeFromParent(); return true }
+    if g.has("crowbar") { sp.locked = false; sc.pickT = 0.6; scavNoise(sc, sp.x, sp.floor, 420, "glass"); Sound.shared.thud(); say("Prised open with the crowbar · that was loud"); sp.node?.childNode(withName: "lock")?.removeFromParent(); return true }
+    say("Locked · a crowbar or a lockpick would open it", 3.4); return false }
 
   // Each frame, for a dog or an armed guard that has seen you. Returns true when it has dealt with this NPC's turn.
   func threatChase(_ sc: Scav, _ q: ScavNPC, _ same: Bool, _ dx: CGFloat, _ dist: CGFloat, _ moving: Bool, _ d: CGFloat) -> Bool {

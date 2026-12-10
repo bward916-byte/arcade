@@ -125,6 +125,7 @@ extension GameScene {
     case "radio": tilt(cx + 6, cy + 8, 1, 8, "8a8e94", -0.2); rr(cx - 8, cy - 6, 16, 10, "3c3a34", 2); dot(cx + 4, cy - 1, 2, "c8a860"); q(cx - 6, cy - 3, 6, 1, "1a1916"); q(cx - 6, cy - 1, 6, 1, "1a1916")
     case "trap": q(cx - 9, cy - 6, 18, 2, "5a5e64"); poly([(cx - 8, cy - 4), (cx, cy + 6), (cx - 3, cy - 4)], "8a8e94"); poly([(cx + 8, cy - 4), (cx, cy + 6), (cx + 3, cy - 4)], "8a8e94")
     case "shovel": tilt(cx + 1, cy + 2, 2, 14, "8a6a44", 0.5); tilt(cx - 4.5, cy - 6, 7, 7, "8a8e94", 0.5)
+    case "lockpick": tilt(cx - 2, cy, 1.4, 15, "a8a8ac", 0.3); tilt(cx + 2, cy, 1.4, 13, "8a8a8e", 0.15); q(cx - 4, cy - 8, 8, 3, "5a4630")
     case "crowbar": tilt(cx, cy, 2.4, 17, "8a2a22", 0.6); tilt(cx + 5.5, cy + 7, 5, 2.4, "8a2a22", 0.6)
     case "cutters": tilt(cx - 2, cy - 3, 2.4, 11, "b04a3a", 0.35); tilt(cx + 2, cy - 3, 2.4, 11, "b04a3a", -0.35); tilt(cx - 1.5, cy + 5, 2, 6, "8a8e94", -0.3); tilt(cx + 1.5, cy + 5, 2, 6, "8a8e94", 0.3)
     case "pistol": q(cx - 7, cy + 1, 14, 4, "3a3e42"); tilt(cx - 4, cy - 4, 4.4, 8, "2a2c30", 0.2); q(cx - 1, cy - 1, 3, 2, "2a2c30")
