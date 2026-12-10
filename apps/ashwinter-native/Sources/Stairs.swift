@@ -56,4 +56,15 @@ extension GameScene {
     for i in Swift.stride(from: 0, through: TREADS, by: 3) { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; q(px - 1.2, py, 2.4, 34, "4a3828") }   // balusters
     let rail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 34)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 30)); return p }()); rail.strokeColor = hex("5a4430"); rail.lineWidth = 3; rail.zPosition = 2; pen.addChild(rail)
     q(x0 - 6, y0, 5, 40, "4a3626"); q(x1 + 1, y1 - 2, 5, 38, "4a3626") }   // newel posts
+
+  // A tap in the house that is not on anything: on a person, choose them; on a floor, walk the chosen one there, by the stairs if need be.
+  func homeTapWalk(_ p: CGPoint) { guard let g = game, p.y > 62, p.y < H - 46 else { return }
+    let w = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ)
+    for i in g.alive where i != sel { if let n = figs.childNode(withName: "f\(i)"), abs(n.position.x - w.x) < 16, w.y > n.position.y - 4, w.y < n.position.y + 72 { sel = i; Sound.shared.tap(); hudT = 1; go(.home); return } }
+    guard let f = (0..<3).first(where: { w.y >= fy($0) && w.y < fy($0 + 1) }), g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
+    if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
+    let fx0 = Double(min(0.97, max(0.03, (w.x - hx) / hw))); Sound.shared.tap(); camOff = .zero
+    g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""
+    let m = SKShapeNode(ellipseOf: CGSize(width: 22, height: 6)); m.strokeColor = hex("e0b860", 0.9); m.lineWidth = 1.5; m.fillColor = .clear; m.position = CGPoint(x: hx + hw * CGFloat(fx0), y: fy(f) + 6); m.zPosition = 3; figs.addChild(m)
+    m.run(.sequence([.group([.scale(to: 1.6, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()])) }
 }

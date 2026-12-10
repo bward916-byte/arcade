@@ -356,7 +356,7 @@ final class GameScene: SKScene {
     for k in taps.indices.reversed() { var at = p
       if mode == .home && k < SPOTS.count { if p.y < 62 || p.y > H - 46 { continue }; at = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ) }   // the things in the house sit under the camera
       if taps[k].0.contains(at) { if mode == .home && k < SPOTS.count { camOff = .zero }; Sound.shared.tap(); taps[k].1(); return } }
-    if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
+    if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) }; if mode == .home { homeTapWalk(p) } }
   @objc func onPinch(_ g: UIPinchGestureRecognizer) { if g.state == .began { pinch0 = mode == .scav ? zoomScav : zoomHome; touchStart = nil }
     if mode == .home { zoomHome = min(2.4, max(1, pinch0 * g.scale)); if g.state == .ended { UserDefaults.standard.set(Double(zoomHome), forKey: "ashwinter_zoom"); go(.home) } }
     else if mode == .scav { zoomScav = min(1.8, max(0.7, pinch0 * g.scale)) } }
