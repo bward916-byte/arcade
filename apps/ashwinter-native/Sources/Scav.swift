@@ -61,7 +61,7 @@ extension GameScene {
     box(0, 0, W, H, fill: hex("07080b"), to: world)
     let b = SKNode(); b.name = "bld"; world.addChild(b); pen = b
     var dk = 0; for u in sc.place.id.unicodeScalars { dk = (dk * 31 + Int(u.value)) % 9973 }
-    scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
+    fx.wins = []; scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
     text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
     let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); q(-7, dy, 7, 63, "5a3f2a"); q(-6, dy + 34, 5, 23, "4a3322"); q(-6, dy + 6, 5, 23, "4a3322"); text("door", 4, dy + 76, 10, GOLD, font: FONTR, to: b)
     for (f, lx) in sc.ladders.enumerated() { if scavIsStair(f) { scavFlight(lx, f); continue }; q(lx - 9, scavY(f) + 5, 2.5, FH, "7a6a50"); q(lx + 7, scavY(f) + 5, 2.5, FH, "6a5a42"); var y = scavY(f) + 14; while y < scavY(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
@@ -79,6 +79,12 @@ extension GameScene {
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
     for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
+    if g.s.weather != "storm" && g.s.weather != "fog" { for (wi, wn) in fx.wins.enumerated() {   // moonlight, cold, slanting in at each window and lying on the floor, with dust in it
+        let cy = scavY(wn.1) + FH * 0.48 + 10, ang: CGFloat = wi % 2 == 0 ? 0.5 : -0.5, m = SKSpriteNode(texture: softTex); m.size = CGSize(width: 36, height: FH * 1.15); m.color = hex("8aa8d8"); m.colorBlendFactor = 1; m.blendMode = .add; m.alpha = 0.2
+        m.anchorPoint = CGPoint(x: 0.5, y: 1); m.position = CGPoint(x: wn.0, y: cy); m.zRotation = ang; b.addChild(m)
+        let pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: 70, height: 10); pool.color = hex("9ab8e8"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.3; pool.position = CGPoint(x: wn.0 + (ang > 0 ? 28 : -28), y: scavY(wn.1) + 6); b.addChild(pool)
+        for d in 0..<3 { let mo = SKShapeNode(circleOfRadius: 0.7); mo.fillColor = hex("dce8ff", 0.7); mo.strokeColor = .clear; mo.blendMode = .add; mo.position = CGPoint(x: wn.0 + (ang > 0 ? 1 : -1) * CGFloat(6 + d * 10), y: cy - CGFloat(12 + d * 14)); b.addChild(mo)
+          mo.run(.repeatForever(.sequence([.moveBy(x: 3, y: 4, duration: 2.6 + Double(d) * 0.5), .moveBy(x: -3, y: -4, duration: 2.6 + Double(d) * 0.5)]))) } } }
     _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand

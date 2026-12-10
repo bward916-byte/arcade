@@ -20,7 +20,7 @@ extension GameScene {
     var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk; var wins: [CGFloat] = []
     while x < w - 90 {
       if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < ($0.offset == 0 ? SSPAN + 30 : 34) }) { x += 2 * SSPAN + 40 }
-      let wx = x + 70 + CGFloat(seeded(kk + 40)) * 60; if wx < w - 40 { backWindow(wx, y + h * 0.48, 34, 28, kk); wins.append(wx) }
+      let wx = x + 70 + CGFloat(seeded(kk + 40)) * 60; if wx < w - 40 { backWindow(wx, y + h * 0.48, 34, 28, kk); wins.append(wx); fx.wins.append((wx, f)) }
       q(x - 3, b + 66, 6, h - 71, "211a16"); q(x - 4, b, 2, 66, "32271f"); q(x + 2, b, 2, 66, "32271f"); q(x - 5, b + 64, 10, 3, "32271f")
       kk += 1; x += 250 + CGFloat(seeded(kk)) * 120 }
     var fx: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
