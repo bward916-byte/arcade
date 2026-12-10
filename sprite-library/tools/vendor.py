@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Copy each native game's drawing code into the sprite library.
+
+Run from the arcade repo root after fetching the game branches:
+    python3 sprite-library/tools/vendor.py
+The copies are made internal (private -> internal) so each module's Sprites.swift
+can call the game's own drawing functions. App.swift (the app entry point) is left out.
+"""
+import re, subprocess, pathlib
+
+GAMES = {
+    "Dustfall3Art":  ("dustfall3-native",  "apps/dustfall3-native/Sources"),
+    "DunefallArt":   ("dunefall-native",   "apps/dunefall-native/Sources"),
+    "QuartzsiteArt": ("quartzsite-native", "apps/quartzsite-native/Sources"),
+    "FloorZeroArt":  ("floorzero-native",  "apps/floorzero-native/Sources"),
+    "FarHorizonArt": ("farhorizon-native", "apps/farhorizon-native/Sources"),
+    "BroadsideArt":  ("broadside-native",  "apps/broadside-native/Sources"),
+}
+SKIP = {"App.swift"}
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "Sources"
+
+def git(*a):
+    return subprocess.run(["git", *a], check=True, capture_output=True).stdout
+
+for mod, (branch, src) in GAMES.items():
+    ref = f"origin/{branch}"
+    sha = git("rev-parse", "--short", ref).decode().strip()
+    out = ROOT / mod / "Vendor"
+    res = ROOT / mod / "Res"
+    for d in (out, res):
+        d.mkdir(parents=True, exist_ok=True)
+        for old in d.glob("*"):
+            old.unlink()
+    names = git("ls-tree", "--name-only", f"{ref}:{src}").decode().split()
+    for n in names:
+        if n in SKIP:
+            continue
+        data = git("show", f"{ref}:{src}/{n}")
+        if n.endswith(".swift"):
+            t = data.decode()
+            t = re.sub(r"\b(fileprivate|private)(\(set\))? ", "", t)
+            data = (f"// Vendored from {branch} @ {sha}: {src}/{n}\n" + t).encode()
+            (out / n).write_bytes(data)
+        else:
+            (res / n).write_bytes(data)
+    print(mod, sha, len(names))
