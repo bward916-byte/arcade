@@ -5009,6 +5009,9 @@ final class Renderer {
         c.seg(x + w * (0.3 + hsh * 0.3), y + h * 0.2, x + w * (0.34 + hsh * 0.3), y + h * 0.36, 0.3, cc.shade(0.8))
         c.RR(x + w * 0.5 - 1, y + 5, 2, 1.6, 0.5, Col(0x3a3634))
         if dark > 0.35 { c.glow(x + w * 0.5, y + 7.4, 7, Col(0xffd68a, 0.45), Col(0xffd68a, 0)) }
+        // rain streaks down from the parapet, and the dark line where the wall meets the walk
+        for q in 0..<5 { c.R(x + 3 + hashN(hsh * 10 + Double(q)) * (w - 6), y + 0.6, 0.5, 3 + hashN(hsh * 20 + Double(q)) * 5, Col(0x000000, 0.06)) }
+        c.R(x, y + h - 0.5, w, 0.7, Col(0x000000, 0.2))
     }
     /// A framed window with a sill, a glint by day and warm light at night.
     private func pane(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
@@ -5016,6 +5019,14 @@ final class Renderer {
         c.R(x - 0.9, y - 0.9, w + 1.8, h + 1.8, frame)
         if dark > 0.35 {
             c.R(x, y, w, h, Col(0xffd68a))
+            // lit from inside: brighter up by the fixture, and either someone at the glass or the curtains half drawn
+            let nk = hashN(floor(x + cam) * 0.37 + w * 3.1 + h + 5)
+            c.vfill(x, y, w, h, [(0, Col(0xfff0c0, 0.5)), (1, Col(0xe8a850, 0.4))])
+            if nk < 0.35 && w >= 6 {
+                c.circ(x + w * 0.6, y + h * 0.5, 1.2, Col(0x3a2414, 0.6)); c.RR(x + w * 0.6 - 1.8, y + h * 0.5 + 1, 3.6, h * 0.5 - 1, 1, Col(0x3a2414, 0.6))
+            } else if nk < 0.6 {
+                c.R(x, y, w * 0.22, h, Col(0xb86a4a, 0.5)); c.R(x + w * 0.78, y, w * 0.22, h, Col(0xb86a4a, 0.5))
+            }
             lights.append((x + w / 2, y + h / 2, max(10, w * 1.3)))
         } else {
             c.vfill(x, y, w, h, [(0, Col(0x7a98b4)), (1, Col(0x2b3a4a))])
@@ -5037,6 +5048,9 @@ final class Renderer {
         }
         c.R(x + w / 2 - 0.3, y, 0.6, h, frame)
         c.R(x - 1.6, y + h + 0.9, w + 3.2, 1.2, frame.shade(0.88))
+        // the head of the frame shading the glass, and the sill's shadow on the wall
+        c.R(x, y, w, 0.7, Col(0x000000, 0.2))
+        c.R(x - 1.6, y + h + 2.1, w + 3.2, 0.6, Col(0x000000, 0.12))
     }
     /// A paneled door with a frame and a brass knob.
     private func doorway(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ col: Col) {
@@ -5048,6 +5062,14 @@ final class Renderer {
             c.R(x + 1.2, y + h * 0.5, w - 2.4, h * 0.4, cc.shade(1.14))
         }
         c.circ(x + w - 1.6, y + h * 0.56, 0.6, GOLD)
+        // a brass kick plate, a mail slot, a red OPEN card hung in the top panel by day, the jamb's shadow, a mat on the step
+        c.R(x + 0.6, y + h - 2.2, w - 1.2, 1.6, Col(0xb8a070).shade(1 - dark * 0.4))
+        if w > 4 {
+            c.R(x + w * 0.5 - 1.2, y + h * 0.47, 2.4, 0.5, Col(0x2a2420))
+            if dark < 0.35 { c.RR(x + w * 0.5 - 2, y + 2.4, 4, 2.2, 0.4, Col(0xc8281e)); c.R(x + w * 0.5 - 1.3, y + 3.2, 2.6, 0.5, Col(0xffffff, 0.9)) }
+        }
+        c.R(x, y, 0.6, h, Col(0x000000, 0.18))
+        c.RR(x - 1, y + h, w + 2, 1.2, 0.4, Col(0x5a4a3a).shade(1 - dark * 0.4))
     }
 
     /// Life around a parked rig in the background: a flag, camp chairs, string lights at night.
