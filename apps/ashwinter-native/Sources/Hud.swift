@@ -1,0 +1,93 @@
+import SpriteKit
+import UIKit
+
+// The bars at the top and bottom of the house screen, and the town map: pictures first, few words.
+extension GameScene {
+  // ----- small pictures, drawn about their middle
+  func icon(_ what: String, _ cx: CGFloat, _ cy: CGFloat) {
+    switch what {
+    case "food": q(cx - 4, cy - 5, 8, 10, "a85a44"); q(cx - 4, cy - 1.5, 8, 3, "e8e0c8", 0.85); q(cx - 4, cy + 4, 8, 1, "d8d0b8")
+    case "water": q(cx - 3, cy - 6, 6, 9, "6a9ab8"); q(cx - 1.2, cy + 3, 2.4, 3, "c8d8e0"); q(cx - 3, cy - 2, 6, 1.5, "ffffff", 0.35)
+    case "wood": dot(cx, cy, 5.2, "7a5a3a"); dot(cx, cy, 2.8, "a8845a"); dot(cx, cy, 1, "6a4a2c")
+    case "scrap": tilt(cx, cy, 11, 3, "8a8e94", 0.6); tilt(cx, cy, 11, 3, "6a6e74", -0.6)
+    case "parts": for t in 0..<6 { let a = CGFloat(t) * 1.047; tilt(cx + cos(a) * 5, cy + sin(a) * 5, 3, 3, "9a9ea4", a) }; dot(cx, cy, 4.4, "9a9ea4"); dot(cx, cy, 1.8, "1a1c1e")
+    case "meds": rr(cx - 5, cy - 5, 10, 10, "e8e0d8", 2, "6a6258"); q(cx - 1.2, cy - 3.5, 2.4, 7, "c84a3a"); q(cx - 3.5, cy - 1.2, 7, 2.4, "c84a3a")
+    case "sun": dot(cx, cy, 3.4, "e0b860"); for t in 0..<8 { let a = CGFloat(t) * 0.785; tilt(cx + cos(a) * 6, cy + sin(a) * 6, 2.4, 1, "e0b860", a) }
+    case "moon": dot(cx, cy, 4.6, "d8d4c8"); dot(cx + 2.4, cy + 1.4, 4, "0c0d10")
+    case "temp": q(cx - 1, cy - 4, 2, 9, "c8c2b6"); dot(cx, cy - 4.5, 2.4, "c8c2b6")
+    case "rain": dot(cx - 3, cy + 2, 3.2, "8a9098"); dot(cx + 1, cy + 3.4, 3.8, "8a9098"); dot(cx + 4.5, cy + 2, 2.8, "8a9098"); tilt(cx - 2.5, cy - 4, 1, 4, "8ab0d8", -0.3); tilt(cx + 2.5, cy - 4, 1, 4, "8ab0d8", -0.3)
+    case "snow", "storm": dot(cx - 3, cy + 2, 3.2, "8a9098"); dot(cx + 1, cy + 3.4, 3.8, "8a9098"); dot(cx + 4.5, cy + 2, 2.8, "8a9098"); dot(cx - 3, cy - 3.5, 1.1, "e8e8e8"); dot(cx + 1, cy - 5, 1.1, "e8e8e8"); dot(cx + 4.5, cy - 3, 1.1, "e8e8e8")
+    case "fog", "haze", "smoke": for l in 0..<3 { q(cx - 6 + CGFloat(l % 2) * 2, cy - 4 + CGFloat(l) * 4, 11, 1.6, what == "haze" ? "d0a060" : "8a9098", 0.9) }
+    default: break
+    } }
+
+  // ----- a face for each card: drawn once from the same person who walks the house, then kept
+  func portrait(_ i: Int, _ size: CGFloat) -> SKNode { guard let g = game, g.s.survivors.indices.contains(i) else { return SKNode() }; let v = g.s.survivors[i]
+    let key = "\(i)|" + v.coat + "|" + (v.gear ?? []).joined(separator: ",")
+    if portraitTex[key] == nil { let n = figure(i); n.childNode(withName: "ring")?.isHidden = true; n.childNode(withName: "name")?.isHidden = true; n.childNode(withName: "bar")?.isHidden = true
+      n.setScale(6); let holder = SKNode(); holder.addChild(n)
+      if let vw = view, let t = vw.texture(from: holder, crop: CGRect(x: -60, y: 250, width: 120, height: 120)) { portraitTex[key] = t } }
+    if let t = portraitTex[key] { let s = SKSpriteNode(texture: t); s.size = CGSize(width: size, height: size); return s }
+    let f = SKShapeNode(circleOfRadius: size * 0.3); f.fillColor = hex(SKINS[i % 6]); f.strokeColor = hex("14120f"); return f }
+
+  func drawHud() { guard let g = game else { return }; let s = g.s, L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4; pen = ui
+    q(0, H - 42, W, 42, "000000", 0.55)
+    text("DAY \(s.day)", L, H - 21, 19, INK, align: .left, font: FONTB)
+    let night = s.hour < 6.5 || s.hour > 18.5; icon(night ? "moon" : "sun", L + 80, H - 21); text(time12(s.hour), L + 92, H - 21, 15, GOLD, align: .left)
+    let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, bad ? RED : INK, align: .left)
+    if s.weather == "clear" { icon(night ? "moon" : "sun", L + 222, H - 21) } else { icon(s.weather, L + 222, H - 21) }
+    text(s.weather, L + 234, H - 21, 13, hex("c8c2b6"), align: .left, font: FONTR); text(g.townName, L + 282, H - 21, 12, DIM, align: .left, font: FONTR)
+    button(R - 78, H - 37, 78, 30, "    NIGHT", primary: true, size: 13) { self.go(.plan) }; dot(R - 62, H - 22, 5, "e8e0c8"); dot(R - 59.6, H - 20.8, 4.4, "2f4a34")
+    button(R - 78 - 62, H - 37, 54, 30, "", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
+    let fc = fast ? "dff0d8" : "efe8dc", fx = R - 113, fy0 = H - 22; poly([(fx - 9, fy0 - 5), (fx - 9, fy0 + 5), (fx - 2, fy0)], fc); poly([(fx, fy0 - 5), (fx, fy0 + 5), (fx + 7, fy0)], fc, fast ? 1 : 0.35)
+    button(R - 78 - 62 - 46, H - 37, 38, 30, "", size: 13) { self.go(.pause) }; q(R - 171, H - 27, 3, 10, "efe8dc"); q(R - 166, H - 27, 3, 10, "efe8dc")
+    q(0, 0, W, 58, "000000", 0.6)
+    var x = L
+    for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 98
+      box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7)
+      let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt"].contains(st) { stc = GOLD }
+      let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.2; ring.position = CGPoint(x: x + 20, y: 29); ui.addChild(ring)
+      let face = portrait(i, 30); face.position = CGPoint(x: x + 20, y: 29); ui.addChild(face)
+      text(v.name, x + 40, 43, 13, INK, align: .left); text(st, x + 40, 12, 10, stc, align: .left, font: FONTR)
+      for (k, val) in [v.health, v.hunger, v.fatigue].enumerated() { let by = 32 - CGFloat(k) * 6; q(x + 40, by, w - 48, 3.5, "101113"); q(x + 40, by, (w - 48) * CGFloat(val / 100), 3.5, ["d8644e", "e0b860", "6a9ad0"][k]) }
+      taps.append((CGRect(x: x, y: 0, width: w, height: 58), { self.sel = i; self.go(.home) })); x += w + 6 }
+    button(x + 2, 9, 50, 40, "EAT", size: 13) { if let g = self.game, g.s.survivors.indices.contains(self.sel) { self.say(g.eat(self.sel)); self.go(.home) } }
+    if g.has("bandage") { button(x + 58, 9, 58, 40, "TREAT", size: 13) { if let g = self.game { if g.s.survivors[self.sel].health > 90 { self.say("No need") } else { g.add("bandage", -1); g.s.survivors[self.sel].health = clamp(g.s.survivors[self.sel].health + 25, 0, 100); self.say("Bandaged") }; self.go(.home) } } }
+    let counts: [(String, Int)] = [("food", g.food), ("water", s.inv["water"] ?? 0), ("wood", s.inv["wood"] ?? 0), ("scrap", s.inv["scrap"] ?? 0), ("parts", s.inv["parts"] ?? 0), ("meds", s.inv["meds"] ?? 0)]
+    for (k, c) in counts.enumerated() { let cx = R - 168 + CGFloat(k) * 29; icon(c.0, cx, 38); text("\(c.1)", cx + 8, 38, 13, c.1 > 0 ? INK : DIM, align: .left) }
+    var tl: [String] = []; for k in s.inv.keys.sorted() where !["canned", "raw", "meal", "water", "wood", "scrap", "parts", "meds"].contains(k) { let n = s.inv[k] ?? 0, nm = (ITEM_NAMES[k] ?? k).lowercased(); tl.append(n > 1 ? nm + " \(n)" : nm) }
+    text(tl.joined(separator: " · "), R, 18, 11, DIM, align: .right, font: FONTR)
+    if msgT > 0 { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.75), r: 8); b.zPosition = 1; l.zPosition = 2 }
+    if note != "" { let w = min(W * 0.62, 460), nx = W / 2 - w / 2; box(nx, H / 2 - 58, w, 126, fill: hex("d8d0b8"), stroke: hex("6a6250"), r: 4); text(g.townName.uppercased(), nx + 14, H / 2 + 52, 11, hex("5a5446"), align: .left); text(note, W / 2, H / 2 + 4, 14, hex("2a2620"), font: FONTR, width: w - 28); text("tap to go on", nx + w - 12, H / 2 - 48, 10, hex("5a5446"), align: .right, font: FONTR)
+      taps.append((CGRect(x: 0, y: 0, width: W, height: H), { self.note = ""; self.go(.home) })) }
+  }
+
+  // ----- the town, as someone in the house might have drawn it
+  func mapBuilding(_ c: CGPoint, _ floors: Int, _ ok: Bool, _ gold: Bool, _ small: Bool) -> CGFloat { let bw: CGFloat = small ? 11 : 16, st: CGFloat = small ? 3.2 : 4.4, bh = 4 + CGFloat(max(1, min(6, floors))) * st
+    q(c.x - bw / 2 - 1, c.y - 1, bw + 2, bh + 2, gold ? "e0b860" : "0e0f10"); q(c.x - bw / 2, c.y, bw, bh, ok ? "5a5d5a" : "2e3030"); q(c.x - bw / 2, c.y + bh - 1.5, bw, 1.5, ok ? "7a7d78" : "3a3c3c")
+    for f in 0..<max(1, min(6, floors)) { let wy = c.y + 2.6 + CGFloat(f) * st; q(c.x - bw / 2 + 2, wy, 2, 1.8, "14161a"); q(c.x - 1, wy, 2, 1.8, "14161a"); q(c.x + bw / 2 - 4, wy, 2, 1.8, "14161a") }
+    return bh }
+  func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 56, mh = r.height - 84; pen = ui
+    rr(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, "1c1d1a", 6, "33342e")
+    var gx = r.minX + 28; while gx < r.maxX - 12 { q(gx, r.minY + 47, 1, r.height - 52, "ffffff", 0.035); gx += 26 }
+    var gy = r.minY + 60; while gy < r.maxY - 6 { q(r.minX + 11, gy, r.width - 22, 1, "ffffff", 0.035); gy += 26 }
+    var drawnRoads: Set<String> = []
+    func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
+    for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd)
+      let p = CGMutablePath(); p.move(to: a); p.addLine(to: b)
+      let bed = SKShapeNode(path: p); bed.strokeColor = hex(bl == "" ? "3c3d37" : "4a2a24"); bed.lineWidth = 6; bed.lineCap = .round; ui.addChild(bed)
+      let mid = SKShapeNode(path: p); mid.strokeColor = hex(bl == "" ? "8a8d82" : "9a4a3c", 0.55); mid.lineWidth = 1; ui.addChild(mid)
+      if bl != "" { text(bl, (a.x + b.x) / 2, (a.y + b.y) / 2 + 7, 9, RED, font: FONTR) } }
+    let many = g.places.filter { g.known($0.id) }.count > 14
+    let hp = pt("home"); poly([(hp.x - 10, hp.y + 7), (hp.x, hp.y + 15), (hp.x + 10, hp.y + 7)], "e0b860"); q(hp.x - 8, hp.y - 1, 16, 9, "e0b860"); q(hp.x - 2, hp.y - 1, 4, 6, "3a3020"); text("home", hp.x, hp.y - 9, 10, GOLD)
+    for p in g.places where g.known(p.id) { let c = pt(p.id), ok = g.reachable(p.id), seen = g.s.visited.contains(p.id), empty = seen && (g.s.left[p.id] ?? []).isEmpty && p.id != "relay"
+      let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]
+      var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
+      let bh = mapBuilding(c, p.floors, ok && !empty, p.id == "relay" || need, many)
+      text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM)
+      if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 19, 9, dc, font: FONTR) }
+      if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
+    button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
+    text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
+  }
+}

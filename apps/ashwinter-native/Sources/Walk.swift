@@ -19,6 +19,8 @@ extension GameScene {
       st.run(.repeatForever(.sequence([.move(to: CGPoint(x: W * 0.95, y: H * 1.05), duration: 0), .move(to: CGPoint(x: W * 0.35, y: H * 0.3), duration: 2.4), .wait(forDuration: 1.6)])))
       let gl = SKShapeNode(circleOfRadius: H * 0.3); gl.fillColor = hex("ff6020", 0.18); gl.strokeColor = .clear; gl.position = CGPoint(x: W * 0.3, y: H * 0.16); parent.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 1.2), .fadeAlpha(to: 1, duration: 1.2)])))
     default: let gl = SKShapeNode(circleOfRadius: H * 0.34); gl.fillColor = hex("d8a070", 0.16); gl.strokeColor = .clear; gl.position = CGPoint(x: W * 0.62, y: H * 0.16); parent.addChild(gl)
+      pen = parent; let mx = W * 0.62, my = H * 0.16; q(mx - 8, my, 16, H * 0.3, "7a4e3c"); q(mx - 13, my, 26, H * 0.05, "7a4e3c", 0.8)   // what is left of the cloud, a long way off
+      dot(mx, my + H * 0.36, H * 0.095, "9a6a52"); dot(mx - H * 0.085, my + H * 0.33, H * 0.075, "8c5e48"); dot(mx + H * 0.085, my + H * 0.33, H * 0.075, "8c5e48"); dot(mx, my + H * 0.3, H * 0.08, "7a4e3c")
       for i in 0..<36 { let d = SKShapeNode(circleOfRadius: 1.3); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); parent.addChild(d); let dur = 7 + seeded(i) * 8
         d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     }

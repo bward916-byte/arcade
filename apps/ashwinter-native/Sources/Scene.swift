@@ -31,6 +31,7 @@ final class GameScene: SKScene {
   var taps: [(CGRect, () -> Void)] = []
   let world = SKNode(), figs = SKNode(), light = SKNode(), ui = SKNode()
   var pen = SKNode()
+  var portraitTex: [String: SKTexture] = [:]
   var safeL: CGFloat = 0, safeR: CGFloat = 0, safeB: CGFloat = 0
   var W: CGFloat { return size.width }
   var H: CGFloat { return size.height }
@@ -162,7 +163,7 @@ final class GameScene: SKScene {
   }
   var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?
   func drawIntro() {
-    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
+    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); if introCamp == "storm" { cityLights(H * 0.16, 11, false) }; box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
     capLabel = text("", W / 2, H * 0.56, min(24, W / 30), INK, width: W * 0.74); let c = campaign(introCamp)
     nameLabel = text(c.name, W / 2, H * 0.58, min(56, W / 11), INK, font: FONTB); subLabel = text(c.sub.lowercased(), W / 2, H * 0.58 - 44, 15, DIM, font: FONTR); nameLabel?.alpha = 0; subLabel?.alpha = 0
     box(0, H - H * 0.07, W, H * 0.07, fill: .black); box(0, 0, W, H * 0.07, fill: .black); text("tap to skip", W - max(safeR, 12) - 8, 14, 11, UIColor(white: 1, alpha: 0.4), align: .right, font: FONTR)
@@ -264,28 +265,6 @@ final class GameScene: SKScene {
       s.run(.sequence([.wait(forDuration: seeded(i + 600) * d), .repeatForever(fall)])) } }
   func drawWorldKeepTaps() { if mode == .home { go(.home) } }
 
-  func drawHud() { guard let g = game else { return }; let s = g.s, L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
-    box(0, H - 42, W, 42, fill: UIColor(white: 0, alpha: 0.55))
-    text("DAY \(s.day)", L, H - 21, 19, INK, align: .left, font: FONTB); text(time12(s.hour), L + 82, H - 21, 15, GOLD, align: .left)
-    let t = Int(g.indoorTemp(s.hour).rounded()); text("\(t)° indoors · " + s.weather + " · " + g.townName, L + 164, H - 21, 13, t < 6 || t > 34 ? RED : hex("c8c2b6"), align: .left, font: FONTR)
-    button(R - 78, H - 37, 78, 30, "NIGHT", primary: true, size: 13) { self.go(.plan) }
-    button(R - 78 - 62, H - 37, 54, 30, fast ? "FAST" : "x1", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
-    button(R - 78 - 62 - 46, H - 37, 38, 30, "II", size: 13) { self.go(.pause) }
-    box(0, 0, W, 58, fill: UIColor(white: 0, alpha: 0.6))
-    var x = L
-    for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 92
-      box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7); text(v.name, x + 8, 42, 13, INK, align: .left); let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt"].contains(st) { stc = GOLD }; text(st, x + w - 8, 42, 10.5, stc, align: .right, font: FONTR)
-      for (k, val) in [v.health, v.hunger, v.fatigue].enumerated() { box(x + 8, 27 - CGFloat(k) * 8, w - 16, 4, fill: hex("101113")); box(x + 8, 27 - CGFloat(k) * 8, (w - 16) * CGFloat(val / 100), 4, fill: [hex("d8644e"), hex("e0b860"), hex("6a9ad0")][k]) }
-      taps.append((CGRect(x: x, y: 0, width: w, height: 58), { self.sel = i; self.go(.home) })); x += w + 6 }
-    button(x + 2, 9, 50, 40, "EAT", size: 13) { if let g = self.game, g.s.survivors.indices.contains(self.sel) { self.say(g.eat(self.sel)); self.go(.home) } }
-    if g.has("bandage") { button(x + 58, 9, 58, 40, "TREAT", size: 13) { if let g = self.game { if g.s.survivors[self.sel].health > 90 { self.say("No need") } else { g.add("bandage", -1); g.s.survivors[self.sel].health = clamp(g.s.survivors[self.sel].health + 25, 0, 100); self.say("Bandaged") }; self.go(.home) } } }
-    var inv = "food \(g.food)"; for k in ["water", "wood", "scrap", "parts", "meds"] { inv += "   " + k + " \(s.inv[k] ?? 0)" }
-    text(inv, R, 40, 13, INK, align: .right); var tl: [String] = []; for k in s.inv.keys.sorted() where !["canned", "raw", "meal", "water", "wood", "scrap", "parts", "meds"].contains(k) { let q = s.inv[k] ?? 0, nm = (ITEM_NAMES[k] ?? k).lowercased(); tl.append(q > 1 ? nm + " \(q)" : nm) }; let tools = tl.joined(separator: " · ")
-    text(tools, R, 20, 11, DIM, align: .right, font: FONTR)
-    if msgT > 0 { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.75), r: 8); b.zPosition = 1; l.zPosition = 2 }
-    if note != "" { let w = min(W * 0.62, 460), nx = W / 2 - w / 2; box(nx, H / 2 - 58, w, 126, fill: hex("d8d0b8"), stroke: hex("6a6250"), r: 4); text(g.townName.uppercased(), nx + 14, H / 2 + 52, 11, hex("5a5446"), align: .left); text(note, W / 2, H / 2 + 4, 14, hex("2a2620"), font: FONTR, width: w - 28); text("tap to go on", nx + w - 12, H / 2 - 48, 10, hex("5a5446"), align: .right, font: FONTR)
-      taps.append((CGRect(x: 0, y: 0, width: W, height: H), { self.note = ""; self.go(.home) })) }
-  }
   func drawCraft() { guard let g = game else { return }; let r = panel("WORKBENCH", g.s.survivors[sel].name), cols = 3, cw = (r.width - 32) / CGFloat(cols), rh: CGFloat = min(46, (r.height - 50) / 4)
     for (k, rc) in RECIPES.enumerated() { let cx = r.minX + 12 + CGFloat(k % cols) * (cw + 4), cy = r.maxY - 8 - CGFloat(k / cols + 1) * (rh + 5), have = rc.build ? g.s.built.contains(rc.id) : g.has(rc.id), ok = g.can(rc.cost) && !have
       box(cx, cy, cw, rh, fill: hex(ok ? "26302a" : "1e2023"), stroke: ok ? GREEN : LINE, r: 6); text(rc.name, cx + 10, cy + rh / 2 + 8, 14, have ? DIM : INK, align: .left)
@@ -324,21 +303,6 @@ final class GameScene: SKScene {
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(nil, live: true); self.afterNight() }
   }
-  func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 52, mh = r.height - 70
-    var drawnRoads: Set<String> = []
-    func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
-    for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd); let n = SKShapeNode(); let p = CGMutablePath(); p.move(to: a); p.addLine(to: b); n.path = p; n.strokeColor = bl == "" ? hex("6a6d72") : hex("7a3a30"); n.lineWidth = 2; ui.addChild(n)
-      if bl != "" { text(bl, (a.x + b.x) / 2, (a.y + b.y) / 2, 9, RED, font: FONTR) } }
-    let many = g.places.filter { g.known($0.id) }.count > 14
-    let hp = pt("home"); box(hp.x - 22, hp.y - 10, 44, 20, fill: hex("3a3020"), stroke: GOLD, r: 5); text("home", hp.x, hp.y, 11, GOLD)
-    for p in g.places where g.known(p.id) { let c = pt(p.id), ok = g.reachable(p.id), seen = g.s.visited.contains(p.id), empty = seen && (g.s.left[p.id] ?? []).isEmpty && p.id != "relay"
-      let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)], bw: CGFloat = many ? 62 : 96, bh: CGFloat = many ? 22 : 32
-      box(c.x - bw / 2, c.y - bh / 2, bw, bh, fill: hex(ok ? "22262b" : "17181a"), stroke: p.id == "relay" ? GOLD : (ok ? hex("8a8d92") : hex("3a3c40")), r: 6)
-      text(p.name, c.x, c.y + (many ? 0 : 6), many ? 8.5 : 11.5, ok ? INK : DIM); if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if let nd = g.activeNeed, nd.at.contains(p.id) { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 8, 9.5, dc, font: FONTR) }
-      if ok { taps.append((CGRect(x: c.x - bw / 2, y: c.y - bh / 2, width: bw, height: bh), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
-    button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
-    text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
-  }
   func drawDawn() { guard let g = game else { return }; let r = panel(g.s.ended == "" ? "DAWN · DAY \(g.s.day)" : "THE NIGHT", g.s.weather); var y = r.maxY - 16; let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 70) / CGFloat(max(6, lines.count)))
     for l in lines.prefix(14) { text(l.text, r.midX, y, min(15, lh * 0.66), [INK, GREEN, RED, GOLD][min(3, l.tone)], font: l.tone == 0 ? FONTR : FONT); y -= lh }
     button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) }
@@ -351,7 +315,7 @@ final class GameScene: SKScene {
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
-    if won { for i in 0..<9 { let d = SKShapeNode(circleOfRadius: 2.2); d.fillColor = hex("ffd890"); d.strokeColor = .clear; d.position = CGPoint(x: W * (0.2 + 0.07 * CGFloat(i)), y: H * 0.2); d.alpha = 0; world.addChild(d); d.run(.sequence([.wait(forDuration: 0.5 + Double(i) * 0.35), .fadeIn(withDuration: 0.6)])) } }
+    if won { cityLights(H * 0.14, 5, true) }
     if won { for i in 0..<8 { let n = shadowPerson(i); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) } }
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
     text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)

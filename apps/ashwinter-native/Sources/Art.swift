@@ -72,3 +72,14 @@ extension GameScene {
     q(x + 18, gy, 30, 54, "100d0b"); q(x + 21, gy, 24, 50, "3a2c22"); q(x + 24, gy + 27, 18, 19, "30241b"); q(x + 24, gy + 4, 18, 19, "30241b"); dot(x + 41, gy + 25, 1.6, "c8a860"); q(x + 12, gy, 42, 4, "2a2622")
     backWindow(x + 104, gy + 58, 36, 34, 0); backWindow(x + 46, gy + 80, 26, 24, 1) }
 }
+
+// Windows across the skyline: going dark one by one when the power dies, coming on one by one when it is over.
+extension GameScene {
+  func cityLights(_ base: CGFloat, _ seed: Int, _ comingOn: Bool) { pen = world; var x: CGFloat = -6; var k = seed; var n = 0
+    while x < W { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26); var wy = base + 8
+      while wy < base + bh - 6 {
+        if seeded(k * 7 + n) > 0.5 { let lw = q(x + 3 + CGFloat(n % 2) * 6, wy, 3, 4, "ffd890", comingOn ? 0 : 0.9); let wait = 0.8 + seeded(k + n * 3) * 8
+          if comingOn { lw.run(.sequence([.wait(forDuration: wait), .fadeAlpha(to: 0.9, duration: 0.5)])) } else { lw.run(.sequence([.wait(forDuration: wait), .fadeOut(withDuration: 0.2)])) } }
+        wy += 11; n += 1 }
+      x += bw + 2; k += 1 } }
+}
