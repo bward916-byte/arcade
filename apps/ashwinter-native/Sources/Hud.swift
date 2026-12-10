@@ -93,18 +93,28 @@ extension GameScene {
     q(c.x - bw / 2 - 1, c.y - 1, bw + 2, bh + 2, gold ? "e0b860" : "0e0f10"); q(c.x - bw / 2, c.y, bw, bh, ok ? "5a5d5a" : "2e3030"); q(c.x - bw / 2, c.y + bh - 1.5, bw, 1.5, ok ? "7a7d78" : "3a3c3c")
     for f in 0..<max(1, min(6, floors)) { let wy = c.y + 2.6 + CGFloat(f) * st; q(c.x - bw / 2 + 2, wy, 2, 1.8, "14161a"); q(c.x - 1, wy, 2, 1.8, "14161a"); q(c.x + bw / 2 - 4, wy, 2, 1.8, "14161a") }
     return bh }
+  // The district seen from above, painted once: dark blocks of buildings between streets that run a little off square, a few wide avenues, the river
+  func mapTex(_ w: CGFloat, _ h: CGFloat) -> SKTexture { let key = "map|\(Int(w))|\(Int(h))"; if let t = TEXCACHE[key] { return t }
+    let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = true
+    let img = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { ctx in let c = ctx.cgContext; var d = Dice(77)
+      c.setFillColor(hex("232427").cgColor); c.fill(CGRect(x: 0, y: 0, width: w, height: h))
+      c.saveGState(); c.translateBy(x: w / 2, y: h / 2); c.rotate(by: -0.06)
+      var yy = -h; var row = 0
+      while yy < h { let bh = d.r(26, 44); var xx = -w; var col = 0
+        while xx < w { let bw = d.r(34, 70)
+          if d.f() < 0.9 { c.setFillColor(hex(["2d2f33", "303236", "2a2c30", "34363a"][Int(d.r(0, 3.99))]).cgColor); c.fill(CGRect(x: xx + 4, y: yy + 4, width: bw - 8, height: bh - 8))
+            for _ in 0..<Int(d.r(1, 4)) { c.setFillColor(hex("3a3c40", 0.6).cgColor); c.fill(CGRect(x: xx + d.r(6, bw - 16), y: yy + d.r(6, bh - 14), width: d.r(6, 12), height: d.r(4, 8))) } }
+          xx += bw + (col % 5 == 4 ? 10 : 0); col += 1 }
+        yy += bh + (row % 4 == 3 ? 9 : 0); row += 1 }
+      c.restoreGState()
+      let rv = CGMutablePath(); rv.move(to: CGPoint(x: 0, y: h * 0.7)); rv.addCurve(to: CGPoint(x: w, y: h * 0.82), control1: CGPoint(x: w * 0.35, y: h * 0.42), control2: CGPoint(x: w * 0.65, y: h * 1.0))
+      c.addPath(rv); c.setStrokeColor(hex("1a2633").cgColor); c.setLineWidth(16); c.strokePath(); c.addPath(rv); c.setStrokeColor(hex("2a3a4c", 0.8).cgColor); c.setLineWidth(10); c.strokePath()
+      linGrad(c, CGPoint(x: 0, y: 0), CGPoint(x: 0, y: h * 0.25), UIColor.black.cgColor, 0.35); linGrad(c, CGPoint(x: 0, y: h), CGPoint(x: 0, y: h * 0.75), UIColor.black.cgColor, 0.35) }
+    let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
   func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 56, mh = r.height - 84; pen = ui
-    rr(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, "1c1d1a", 6, "33342e")
-    var gx = r.minX + 28; while gx < r.maxX - 12 { q(gx, r.minY + 47, 1, r.height - 52, "ffffff", 0.035); gx += 26 }
-    var gy = r.minY + 60; while gy < r.maxY - 6 { q(r.minX + 11, gy, r.width - 22, 1, "ffffff", 0.035); gy += 26 }
-    // the paper under the routes: a river winding across, a park, blocks of streets in faint ink, a compass, a stain where a mug stood, folds
-    let rv = CGMutablePath(); rv.move(to: CGPoint(x: r.minX + 12, y: r.minY + 46 + (r.height - 50) * 0.32)); rv.addCurve(to: CGPoint(x: r.maxX - 12, y: r.minY + 46 + (r.height - 50) * 0.18), control1: CGPoint(x: r.minX + r.width * 0.35, y: r.minY + (r.height) * 0.62), control2: CGPoint(x: r.minX + r.width * 0.62, y: r.minY + 30))
-    let river = SKShapeNode(path: rv); river.strokeColor = hex("2a3a4a", 0.8); river.lineWidth = 9; river.lineCap = .round; ui.addChild(river); let rl = SKShapeNode(path: rv); rl.strokeColor = hex("4a6a80", 0.35); rl.lineWidth = 1; ui.addChild(rl)
-    rr(r.minX + r.width * 0.7, r.minY + 56, 70, 34, "22301e", 10, "2a3a24"); for t in 0..<6 { dot(r.minX + r.width * 0.7 + 10 + CGFloat(t % 3) * 22, r.minY + 66 + CGFloat(t / 3) * 14, 3.4, "2e4228") }
-    for b in 0..<26 { let bx = r.minX + 24 + CGFloat(seeded(b * 7 + 1)) * (r.width - 60), by = r.minY + 56 + CGFloat(seeded(b * 11 + 2)) * (r.height - 80); q(bx, by, 10 + CGFloat(seeded(b)) * 14, 7 + CGFloat(seeded(b + 9)) * 9, "ffffff", 0.025) }
-    let cpx = r.maxX - 34, cpy = r.maxY - 22; poly([(cpx, cpy + 12), (cpx - 3, cpy), (cpx + 3, cpy)], "c8b898", 0.7); poly([(cpx, cpy - 12), (cpx - 3, cpy), (cpx + 3, cpy)], "5a5448", 0.7); text("N", cpx, cpy + 18, 8, hex("c8b898", 0.7), font: FONTB)
-    let ring = SKShapeNode(circleOfRadius: 16); ring.strokeColor = hex("6a4a2a", 0.25); ring.lineWidth = 2.5; ring.fillColor = .clear; ring.position = CGPoint(x: r.minX + 46, y: r.minY + 70); ui.addChild(ring)
-    q(r.midX, r.minY + 47, 1, r.height - 52, "000000", 0.25); q(r.minX + 11, r.minY + 46 + (r.height - 50) / 2, r.width - 22, 1, "000000", 0.2)
+    let mapBg = SKSpriteNode(texture: mapTex(r.width - 20, r.height - 50)); mapBg.anchorPoint = .zero; mapBg.position = CGPoint(x: r.minX + 10, y: r.minY + 46); ui.addChild(mapBg)   // the district from above: streets, blocks, a river
+    let edge = box(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, fill: .clear, stroke: hex("3a3c40"), r: 6); edge.lineWidth = 1
+    let cpx = r.maxX - 30, cpy = r.maxY - 22; poly([(cpx, cpy + 12), (cpx - 3, cpy), (cpx + 3, cpy)], "c8b898", 0.7); poly([(cpx, cpy - 12), (cpx - 3, cpy), (cpx + 3, cpy)], "5a5448", 0.7); text("N", cpx, cpy + 18, 8, hex("c8b898", 0.7), font: FONTB)
     var drawnRoads: Set<String> = []
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
     for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd)
@@ -118,7 +128,7 @@ extension GameScene {
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]
       var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
       let bh = mapBuilding(c, p.floors, ok && !empty, p.id == "relay" || need, many)
-      text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM)
+      let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); let pill = box(c.x - nl.frame.width / 2 - 4, c.y - 8 - nl.frame.height / 2 - 2, nl.frame.width + 8, nl.frame.height + 4, fill: hex("15161a", 0.82), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = -0.5; nl.zPosition = 0.5   // each name on its own label
       if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 19, 9, dc, font: FONTR) }
       if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
