@@ -7241,6 +7241,41 @@ final class Renderer {
         let town = ar == .main || ar == .tyson
         let cell = town ? 74.0 : 96.0
         let sh = 1 - dark * 0.5
+        // smaller still: sparrows pecking and a blown flyer in town; out in the desert burrows, ant hills and dead cholla wood
+        var m = floor((cam - 40) / 61)
+        while m * 61 < cam + W + 40 {
+            let hm = hashN(m * 2.3 + Double(ar.rawValue) * 7 + 9950)
+            let mx = m * 61 + hashN(m + 9960) * 50 - cam
+            let mseed = m
+            m += 1
+            if hm < 0.45 { continue }
+            if town {
+                if hm < 0.7 && dark < 0.5 {
+                    for q in 0..<3 {
+                        let bq = Double(q)
+                        let bx = mx + bq * 3.4, by = GY + 3 + bq * 0.8
+                        let peck = sin(NOW * 6 + mseed + bq * 2) > 0.5 ? 0.6 : 0.0
+                        c.ell(bx, by - 1, 1.1, 0.8, Col(0x8a6a4a).shade(sh)); c.circ(bx + 0.9, by - 1.5 + peck, 0.55, Col(0x6a4a34).shade(sh)); c.seg(bx - 1, by - 1, bx - 2, by - 1.4, 0.3, Col(0x5a4030).shade(sh))
+                    }
+                } else if hm > 0.85 {
+                    c.poly(Col(0xf4f1ea, 0.9).shade(sh), [mx, GY + 4, mx + 2.4, GY + 3.6, mx + 2.8, GY + 5.2, mx + 0.4, GY + 5.6])
+                }
+            } else {
+                let my = GY + 19 + hashN(mseed + 9970) * max(1, H - GY - 23)
+                if hm < 0.62 {
+                    c.ell(mx, my, 3.4, 1, Col(0xe8d4ac).shade(sh)); c.ell(mx + 0.4, my - 0.1, 1.4, 0.6, Col(0x2a1c14))
+                } else if hm < 0.8 {
+                    c.ell(mx, my, 2.6, 0.8, Col(0xc8a878).shade(sh)); c.circ(mx, my - 0.1, 0.35, Col(0x3a2a1c))
+                    for q in 0..<7 {
+                        let p = (NOW * 0.25 + Double(q) / 7).truncatingRemainder(dividingBy: 1)
+                        c.R(mx + 1 + p * 16, my + 0.4 + sin(p * 9) * 0.5, 0.45, 0.3, INK)
+                    }
+                } else {
+                    c.seg(mx - 4, my, mx + 4, my - 0.8, 0.7, Col(0xb8a888).shade(sh)); c.seg(mx - 1, my - 0.2, mx + 1.4, my - 2.2, 0.4, Col(0xb8a888).shade(sh))
+                    for q in 0..<4 { c.circ(mx - 3 + Double(q) * 2, my - 0.3, 0.2, Col(0x6a5a40)) }
+                }
+            }
+        }
         var n = floor((cam - 40) / cell)
         while n * cell < cam + W + 40 {
             let hk = hashN(n * 1.7 + Double(ar.rawValue) * 13 + 9900)
