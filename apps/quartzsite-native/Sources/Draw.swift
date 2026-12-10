@@ -6385,6 +6385,10 @@ final class Renderer {
             c.poly(acc, [-34, -5, -34, -14, -28, -20, -18, -21, -8, -14, -6, -5])
             c.R(-34, -9, 28, 1, Col(0xf4f1ea)); c.RR(-27, -17, 8, 5, 2, GLASS); c.circ(-20, -3.4, 4.2, Col(0x15120f)); c.circ(-20, -3.4, 3, TIRE); c.circ(-20, -3.4, 1.4, HUB)
             c.seg(-6, -7, 4, -7, 0.9, Col(0x3a3634))
+            // the teardrop's chrome edge trim, the galley hatch seam, a tail lamp, a little fender
+            c.curve(-34, -14, -28, -21, -18, -21.6, 0.5, Col(0xd8d8d4)); c.seg(-18, -21.6, -7.6, -14, 0.5, Col(0xd8d8d4))
+            c.seg(-31, -14.6, -29, -6, 0.3, acc.shade(0.7)); c.RR(-34.6, -10.4, 1, 1.8, 0.3, Col(0xc8281e))
+            c.arcStroke(-20, -3.4, 5, PI, PI * 2, 0.8, acc.shade(0.7))
         case 5:
             // a toy hauler: a big boxy trailer with loud graphics and the ramp door down
             towTruck(12, tcol, false)
@@ -6403,6 +6407,13 @@ final class Renderer {
             c.RR(-38, -27, 10, 7, 2, GLASS); c.RR(-10, -27, 8, 7, 2, GLASS); c.RR(-24, -27, 7, 20, 2, Col(0xe4dcc8))
             c.seg(2, -8, 10, -7, 1, Col(0x3a3634))
             wheel(-22, 3.6)
+            // a vintage canned ham: a chrome J-rail round the waist, jalousie slats in the windows, a porch light,
+            // a propane bottle on the tongue, and a little shine on the dome of the roof
+            c.R(-44, -16.6, 46, 0.5, Col(0xd8d8d4))
+            for q in 0..<4 { c.R(-38, -26.4 + Double(q) * 1.6, 10, 0.3, Col(0xffffff, 0.35)); c.R(-10, -26.4 + Double(q) * 1.6, 8, 0.3, Col(0xffffff, 0.35)) }
+            c.RR(-16, -25, 1.4, 1.4, 0.4, Col(0xfff2c0)); if dark > 0.4 { c.glow(-15.3, -24.3, 5, Col(0xfff2c0, 0.5), Col(0xfff2c0, 0)) }
+            c.RR(3.6, -12.6, 2.4, 4.6, 1, Col(0xf4f4f0))
+            c.poly(Col(0xffffff, 0.3), [-36, -29, -20, -29.4, -22, -27.6, -34, -27.4])
         case 7:
             // a box truck somebody built out themselves: a painted side, a stovepipe, a deck on the roof
             c.poly(tcol, [20, -5, 20, -22, 30, -22, 36, -14, 40, -12.4, 40, -5])
