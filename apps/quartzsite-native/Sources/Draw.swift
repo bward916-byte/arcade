@@ -10295,6 +10295,13 @@ final class Renderer {
             c.seg(x, y, x - 2, y + 7, 0.5, Col(0xc8d4e4, 0.45))
         }
         c.R(0, GY, W, H - GY, Col(0x3a3440, 0.18))
+        // grey curtains of rain walking across the far flats, and the wet ground shining back at the sky
+        for q in 0..<4 {
+            let vq = Double(q)
+            let vx = (hashN(vq + 570) * (W + 200) + NOW * 3).truncatingRemainder(dividingBy: W + 200) - 100
+            c.poly(Col(0x5a6478, 0.1), [vx, GY * 0.25, vx + 50, GY * 0.25, vx + 30, GY, vx - 26, GY])
+        }
+        c.vfill(0, GY, W, 8, [(0, Col(0xc8d4e4, 0.18)), (1, Col(0xc8d4e4, 0))])
         // puddles standing on the hardpan with rings spreading on them, splashes where drops land,
         // and now and then lightning far off over the ranges
         var pn = floor(cam / 90) - 1
@@ -10334,6 +10341,15 @@ final class Renderer {
     }
     private func wind() {
         c.R(0, 0, W, H, Col(0xc8a070, 0.12))
+        // things on the move: a grocery bag ballooning along, dry leaves spinning past
+        let bgx = (NOW * 70).truncatingRemainder(dividingBy: W + 120) - 60, bgy = GY - 14 + sin(NOW * 3) * 8
+        c.ell(bgx, bgy, 2.6 + sin(NOW * 9) * 0.6, 2 + cos(NOW * 7) * 0.5, Col(0xf4f4f0, 0.8)); c.seg(bgx - 2, bgy + 1.6, bgx - 4.4, bgy + 2.6 + sin(NOW * 11), 0.4, Col(0xf4f4f0, 0.7))
+        for i in 0..<8 {
+            let ld = Double(i)
+            let lx0 = (hashN(ld + 650) * (W + 60) + NOW * (110 + ld * 14)).truncatingRemainder(dividingBy: W + 60) - 30
+            let ly0 = GY - 4 - hashN(ld + 651) * 26 + sin(NOW * 5 + ld) * 4
+            c.save(); c.translate(lx0, ly0); c.rotate(NOW * 8 + ld); c.R(-0.9, -0.3, 1.8, 0.6, Col(0xb8924a, 0.85)); c.restore()
+        }
         // sand snaking low across the ground
         for i in 0..<18 {
             let d = Double(i)
