@@ -11,6 +11,7 @@ let TALK: [String: [String]] = [
   "hurt": ["It only hurts when I breathe.", "Does this look infected to you?", "I have had worse. I think."],
   "sad": ["What are we even holding out for?", "I cannot remember their voices.", "Leave me be for a while."],
   "cold": ["I cannot feel my hands.", "We need that stove lit.", "You can see your breath in here."],
+  "stairs": ["Somebody should see to those stairs.", "There is a good bed up there, if we could reach it."],
   "storm": ["Listen to that wind.", "Nobody will come out in this. I hope."],
   "hot": ["Keep the shutters closed. Keep the heat out.", "Is there any water left?", "Even the walls are warm."],
   "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?"]
@@ -60,7 +61,7 @@ extension GameScene {
     fx.talkIn -= dt; guard fx.talkIn <= 0 else { return }; fx.talkIn = 16 + Double.random(in: 0...14)
     let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
     let cold = g.s.camp != "heat" && g.s.fire <= 0 && g.outdoorTemp(g.s.hour) < 2
-    let k = v.sick || v.health < 50 ? "hurt" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : "fine"))))))
+    let k = v.sick || v.health < 50 ? "hurt" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))
     var line = TALK[k]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
     let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)
     let l = SKLabelNode(fontNamed: FONTR); l.text = line; l.fontSize = 11; l.fontColor = hex("e8e2d0"); l.verticalAlignmentMode = .center

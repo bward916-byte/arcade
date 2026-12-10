@@ -15,6 +15,7 @@ let SPOTS: [Spot] = [
   Spot(id: "door", floor: 1, x: 0.02, name: "Door", kind: "board0", w: 14, h: 62, col: "3a2c22"),
   Spot(id: "sofa", floor: 1, x: 0.2, name: "Sofa", kind: "search", w: 60, h: 24, col: "5c4a52"),
   Spot(id: "cupboard", floor: 1, x: 0.38, name: "Cupboard", kind: "search", w: 40, h: 54, col: "5a4e3c"),
+  Spot(id: "stairs", floor: 1, x: 0.47, name: "Stairs", kind: "stairfix", w: 30, h: 26, col: "3a2c20"),
   Spot(id: "stove", floor: 1, x: 0.66, name: "Stove", kind: "stove", w: 34, h: 40, col: "2c2c30"),
   Spot(id: "fridge", floor: 1, x: 0.82, name: "Fridge", kind: "search", w: 28, h: 56, col: "8a8e90"),
   Spot(id: "win1", floor: 1, x: 0.98, name: "Window", kind: "board1", w: 12, h: 40, col: "3a4a5a"),
@@ -259,6 +260,7 @@ final class GameScene: SKScene {
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
+    if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
     g.s.survivors[sel].tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))); g.s.survivors[sel].tfloor = sp.floor; g.s.survivors[sel].spot = sp.id }
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
     func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id }
@@ -266,6 +268,7 @@ final class GameScene: SKScene {
     case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else { say("Nothing left there") } } else { work(1, "Searching") }
     case "bench": sel = i; go(.craft)
     case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
+    case "stairfix": if g.s.flags["stairsOut"] != 1 { say("The stairs hold now") } else if (g.s.inv["wood"] ?? 0) >= 3 && g.has("scrap") { g.add("wood", -3); g.add("scrap", -1); work(1.5, "Mending") } else { say("Mending the stairs takes 3 wood and 1 scrap") }
     case "bed": work(2, "Resting")
     case "radio": if !g.s.built.contains("radio") { say("No radio yet · build one at the workbench") } else if g.s.flags["radio\(g.s.day)"] != nil { say("Only static now · try tomorrow") } else if g.s.signal >= SIGNAL_MAX { say("The relay station is on the map") } else { work(1, "Listening") }
     default: let b = Int(String(sp.kind.last!)) ?? 0; if g.s.boards[b] >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(1.5, "Boarding") }
@@ -275,6 +278,7 @@ final class GameScene: SKScene {
     if id.hasPrefix("make:") { let rid = String(id.dropFirst(5)); if let r = RECIPES.first(where: { $0.id == rid }) { if r.build { g.s.built.append(r.id) } else { g.add(r.id) }; say(nm + " made: " + r.name.lowercased()) }; drawWorldKeepTaps(); return }
     guard let sp = SPOTS.first(where: { $0.id == id }) else { return }
     switch sp.kind {
+    case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))

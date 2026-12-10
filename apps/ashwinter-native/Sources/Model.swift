@@ -112,6 +112,7 @@ final class Game {
     for i in 0..<n { let p = PEOPLE[i]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.x = 0.3 + 0.18 * Double(i); v.tx = v.x; st.survivors.append(v) }
     st.inv = ["storm": ["wood": 1], "heat": ["water": 4, "canned": 2], "outbreak": ["wood": 2, "water": 2, "canned": 2, "bandage": 1], "impact": ["wood": 1, "water": 2, "canned": 2]][camp] ?? ["wood": 5, "water": 2, "canned": 3]
     if camp == "outbreak" { st.survivors[2].sick = true }
+    st.flags["stairsOut"] = 1   // the top flight is down at the start: the bed and the radio are up there
     st.house = ["sofa": ["scrap", "books"], "cupboard": ["canned", "canned", "water"], "fridge": ["canned", "raw", "water"], "wardrobe": ["cloth", "bandage"], "shelves": ["scrap", "parts", "wood"], "boxes": ["wood", "wood", "scrap"], "attic": ["parts", "wood"]]
     return Game(st)
   }
