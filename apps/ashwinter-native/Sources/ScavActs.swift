@@ -21,7 +21,7 @@ extension GameScene {
     return true }
   // ----- a sound, and everyone it reaches. Rain covers a third of it
   func scavNoise(_ sc: Scav, _ x: CGFloat, _ f: Int, _ radius: CGFloat, _ kind: String) { guard let g = game else { return }
-    var rad = radius; if g.s.weather == "rain" || g.s.weather == "storm" { rad *= 0.65 }
+    var rad = radius; if g.s.weather == "rain" || g.s.weather == "storm" { rad *= 0.65 }; if g.s.survivors.indices.contains(sc.who) && g.s.survivors[sc.who].quirk == "loud" && kind != "rat" { rad *= 1.25 }   // some people cannot do anything quietly
     if kind != "step" || rad > 200 { scavRing(x, f, rad, kind == "glass" || kind == "scream" ? "ff9678" : "d8d2c4") } else { scavRing(x, f, rad, "8a8478") }
     for q in sc.npcs where q.alive && !q.gone && !q.scene && q.taken < 0 { let dd = abs(q.x - x) + CGFloat(abs(q.floor - f)) * 220; if dd >= rad { continue }
       if q.hostile { if !q.chase { if !q.look { sc.heard += 1 }; q.look = true; q.lookX = x; q.lookF = f; q.lookT = 0; q.alert = max(q.alert, 0.35) } }

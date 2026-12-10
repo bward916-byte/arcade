@@ -271,6 +271,7 @@ final class Game {
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
     campNight(scav)
     let st = raidStrength()
+    if st > 0 && guards.isEmpty, let ls = alive.first(where: { s.survivors[$0].quirk == "lightsleeper" && $0 != scav }) { guards.append(ls); line(s.survivors[ls].name + " sleeps light and woke at the first sound outside", 1) }   // a light sleeper is up before the boards are tried
     if st > 0 && live && !guards.isEmpty { pendingRaid = (st, guards); return }
     if st > 0 { raid(st, guards) }
     finishNight()
