@@ -40,7 +40,7 @@ extension GameScene {
       px += 340 }
     // drums burning, with whoever has nowhere else to be
     for d in 0..<max(1, Int(walkLen / 600)) { let dx = 520 + CGFloat(d) * 600 + CGFloat(seeded(k + d * 11)) * 120; if dx > walkLen - 420 { break }
-      rr(dx - 9, gy, 18, 24, "3a3430", 2, "141210"); q(dx - 9, gy + 7, 18, 2, "241e1a"); q(dx - 9, gy + 16, 18, 2, "241e1a")
+      if prop("drum", dx, gy, 0.56, to: road) == nil { rr(dx - 9, gy, 18, 24, "3a3430", 2, "141210"); q(dx - 9, gy + 7, 18, 2, "241e1a"); q(dx - 9, gy + 16, 18, 2, "241e1a") }
       for j in 0..<3 { flame(dx - 5 + CGFloat(j) * 5, gy + 23, 7, 14 + CGFloat(j % 2) * 6, ["ff8a28", "ffc040", "ff9a30"][j], j + d, to: road) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 260, height: 260); gl.blendMode = .add; gl.position = CGPoint(x: dx, y: gy + 30); road.addChild(gl)
       gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))

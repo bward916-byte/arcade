@@ -77,6 +77,8 @@ extension GameScene {
     // what is left along the pavement: cones round a hole, a bin on its side, a post box, sandbags, a bus shelter with its glass out
     var sx: CGFloat = 330; var sk = seed * 7
     while sx < len - 100 { sk += 1
+      let sp = ["street_cones", "street_bins", "street_mailbox", "street_barrier", "street_busstop", "street_hydrant", "street_bench", "street_dumpster", "street_bike", "street_sign"][sk % 10]
+      if prop(sp, sx + 20, gy, 0.82, flip: sk % 2 == 0) != nil { sx += 300 + CGFloat(seeded(sk)) * 260; continue }   // the web game's street furniture
       switch sk % 5 {
       case 0: for c in 0..<3 { let cx = sx + CGFloat(c) * 13; poly([(cx - 5, gy), (cx + 5, gy), (cx + 1.2, gy + 16), (cx - 1.2, gy + 16)], "c85a1e"); q(cx - 3.4, gy + 6, 6.8, 2.4, "e8e0d8"); q(cx - 6, gy, 12, 1.6, "2a2622") }
       case 1: rr(sx, gy, 24, 13, "2a3a2e", 3, "0c0c0e"); q(sx + 22, gy + 1, 3, 11, "1a2a1e"); for b in 0..<4 { tilt(sx + 30 + CGFloat(b) * 6, gy + 1.5, 6, 3, ["5a5448", "3a3a3e", "6a5a44"][b % 3], CGFloat(b) * 0.4) }
@@ -87,6 +89,9 @@ extension GameScene {
       sx += 300 + CGFloat(seeded(sk)) * 260 } }
 
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
+    if let car = prop(k % 3 == 2 ? "car_burnt" : "car_\(k % 4)", cx + 48, gy, 0.82, flip: k % 2 == 1) {   // the web game's painting of a dead car; snow on its roof when it is cold
+      if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow" { let r = SKShapeNode(rectOf: CGSize(width: 44, height: 3.5), cornerRadius: 1.5); r.fillColor = hex("e6ecf2"); r.strokeColor = .clear; r.position = CGPoint(x: cx + 46, y: gy + car.size.height * 0.9); pen.addChild(r) }
+      return }
     rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)
     q(cx + 1, gy + 15, 4, 5, "7a2a22"); q(cx + 91, gy + 15, 4, 5, "b8b08a"); q(cx + 44, gy + 9, 1, 14, "000000", 0.35)
     for wx in [cx + 19, cx + 75] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3.2, "3a3a3e") }
