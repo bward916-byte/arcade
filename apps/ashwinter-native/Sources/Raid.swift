@@ -110,7 +110,7 @@ extension GameScene {
     if !active && !r.over { r.over = true; finishRaid() }
   }
   func finishRaid() { guard let r = raidS, let g = game else { return }
-    let took = g.raidLoss(r.took); g.s.kills += r.downed
+    let took = g.raidLoss(r.took); g.s.kills += r.downed; g.s.flags["raidDay"] = g.s.day + 1; g.s.flags["raidHeld"] = took > 0 ? 0 : 1
     if took > 0 { g.line("Raiders got into the house · \(took) things taken", 2); for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - 8, 0, 100) } } else { g.line("They came for the house in the night and were driven off", 1) }
     if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0) }
     for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }

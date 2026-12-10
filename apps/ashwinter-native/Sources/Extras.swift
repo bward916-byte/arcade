@@ -13,6 +13,9 @@ let TALK: [String: [String]] = [
   "cold": ["I cannot feel my hands.", "We need that stove lit.", "You can see your breath in here."],
   "stairs": ["Somebody should see to those stairs.", "There is a good bed up there, if we could reach it."],
   "storm": ["Listen to that wind.", "Nobody will come out in this. I hope."],
+  "grief": ["I keep setting out one too many cups.", "I can still hear them on the stairs.", "We should say something. Over the grave. Properly.", "They would have known what to do."],
+  "held": ["They will think twice before they come back.", "My hands have not stopped shaking.", "The boards held. The boards held."],
+  "robbed": ["They took the lot.", "We should have boarded the window too.", "Next time I sleep by the door."],
   "hot": ["Keep the shutters closed. Keep the heat out.", "Is there any water left?", "Even the walls are warm."],
   "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?"]
 ]
@@ -79,7 +82,8 @@ extension GameScene {
     let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
     let cold = g.s.camp != "heat" && g.s.fire <= 0 && g.outdoorTemp(g.s.hour) < 2
     let k = v.sick || v.health < 50 ? "hurt" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))
-    var line = TALK[k]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
+    var kk = k; if k == "fine" || k == "sad" { let lost = g.s.survivors.contains { !$0.alive }; if lost && (g.s.flags["lastDeath"] ?? -9) >= g.s.day - 2 && rnd() < 0.6 { kk = "grief" } else if let rr = g.s.flags["raidDay"], rr >= g.s.day - 1, rnd() < 0.6 { kk = (g.s.flags["raidHeld"] ?? 0) == 1 ? "held" : "robbed" } }   // what happened lately is on their minds
+    var line = TALK[kk]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
     let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)
     let l = SKLabelNode(fontNamed: FONTR); l.text = line; l.fontSize = 11; l.fontColor = hex("e8e2d0"); l.verticalAlignmentMode = .center
     let w = l.frame.width + 18, bg = SKShapeNode(rectOf: CGSize(width: w, height: 22), cornerRadius: 8); bg.fillColor = hex("18191c", 0.92); bg.strokeColor = .clear
