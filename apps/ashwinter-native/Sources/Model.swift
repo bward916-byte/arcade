@@ -211,7 +211,7 @@ final class Game {
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name) }
       if let pl = played {
         s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
-        if pl.got.isEmpty { line(v.name + " came back from the " + p.name + " with nothing", 0) } else { var c: [String: Int] = [:]; for g in pl.got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
+        if pl.got.isEmpty { if pl.health > 8 { line(v.name + " came back from the " + p.name + " with nothing", 0) } } else { var c: [String: Int] = [:]; for g in pl.got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
         s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
       } else {
       let piece = gearFind(p)

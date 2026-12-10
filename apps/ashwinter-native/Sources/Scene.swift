@@ -41,6 +41,10 @@ final class GameScene: SKScene {
   var raidS: Raid?
   var event: GEvent?
   var helpBack: Mode = .title
+  lazy var glowTex: SKTexture = { let sz = CGSize(width: 128, height: 128); let img = UIGraphicsImageRenderer(size: sz).image { c in
+      let cols = [UIColor(red: 1, green: 0.7, blue: 0.38, alpha: 0.30).cgColor, UIColor(red: 1, green: 0.66, blue: 0.34, alpha: 0.10).cgColor, UIColor(red: 1, green: 0.62, blue: 0.3, alpha: 0).cgColor] as CFArray
+      if let gr = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.4, 1]) { c.cgContext.drawRadialGradient(gr, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } }
+    return SKTexture(image: img) }()
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
 
   // ----- layout of the house on the screen
@@ -180,7 +184,7 @@ final class GameScene: SKScene {
       box(hx, fy(f) + fh * 0.36, hw, 2, fill: UIColor(white: 0, alpha: 0.18), to: world) }
     if g.s.hour < 7 || g.s.hour > 17.5 || mode == .raid { for (f, cx) in [(1, 0.46), (2, 0.5), (0, 0.5)] { let px = hx + hw * CGFloat(cx), py = fy(f) + 30; box(px - 1.5, py - 12, 3, 12, fill: hex("e8e0c8"), to: world)
         let fl = SKShapeNode(ellipseOf: CGSize(width: 5, height: 9)); fl.fillColor = hex("ffc060"); fl.strokeColor = .clear; fl.position = CGPoint(x: px, y: py + 4); world.addChild(fl); fl.run(.repeatForever(.sequence([.scaleY(to: 0.8, duration: 0.13), .scaleY(to: 1.15, duration: 0.19), .scaleY(to: 0.95, duration: 0.11)])))
-        let gl = SKNode(); gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); for q in 1...7 { let c = SKShapeNode(circleOfRadius: fh * 0.14 * CGFloat(q)); c.fillColor = hex("ffb060", 0.022); c.strokeColor = .clear; gl.addChild(c) }; gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
+        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
     if g.s.built.contains("collector") { box(hx + hw + 4, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
@@ -301,10 +305,11 @@ final class GameScene: SKScene {
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(nil, live: true); self.afterNight() }
   }
   func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 52, mh = r.height - 70
+    var drawnRoads: Set<String> = []
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
-    for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd); let n = SKShapeNode(); let p = CGMutablePath(); p.move(to: a); p.addLine(to: b); n.path = p; n.strokeColor = bl == "" ? hex("6a6d72") : hex("7a3a30"); n.lineWidth = 2; ui.addChild(n)
+    for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd); let n = SKShapeNode(); let p = CGMutablePath(); p.move(to: a); p.addLine(to: b); n.path = p; n.strokeColor = bl == "" ? hex("6a6d72") : hex("7a3a30"); n.lineWidth = 2; ui.addChild(n)
       if bl != "" { text(bl, (a.x + b.x) / 2, (a.y + b.y) / 2, 9, RED, font: FONTR) } }
-    let many = g.places.count > 20
+    let many = g.places.filter { g.known($0.id) }.count > 14
     let hp = pt("home"); box(hp.x - 22, hp.y - 10, 44, 20, fill: hex("3a3020"), stroke: GOLD, r: 5); text("home", hp.x, hp.y, 11, GOLD)
     for p in g.places where g.known(p.id) { let c = pt(p.id), ok = g.reachable(p.id), seen = g.s.visited.contains(p.id), empty = seen && (g.s.left[p.id] ?? []).isEmpty && p.id != "relay"
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)], bw: CGFloat = many ? 62 : 96, bh: CGFloat = many ? 22 : 32
