@@ -8,7 +8,7 @@ let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat
 
 enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
-let SPOTS: [Spot] = [
+let SPOT_HOME: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
   Spot(id: "boxes", floor: 0, x: 0.32, name: "Boxes", kind: "search", w: 40, h: 28, col: "6a5a40"),
   Spot(id: "bench", floor: 0, x: 0.72, name: "Workbench", kind: "bench", w: 70, h: 30, col: "4a4640"),
@@ -25,6 +25,7 @@ let SPOTS: [Spot] = [
   Spot(id: "bed", floor: 2, x: 0.68, name: "Bed", kind: "bed", w: 70, h: 22, col: "6a6258"),
   Spot(id: "radio", floor: 2, x: 0.88, name: "Radio", kind: "radio", w: 30, h: 26, col: "3c3a34")
 ]
+var SPOTS: [Spot] = SPOT_HOME   // where things stand now: the stove, the bed, the radio can be moved (see Placing.swift)
 
 final class GameScene: SKScene {
   var mode: Mode = .title
@@ -45,6 +46,7 @@ final class GameScene: SKScene {
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
   var shotMode = false
+  var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?
   var raidS: Raid?
@@ -250,6 +252,7 @@ final class GameScene: SKScene {
     switch g.s.camp { case "heat": return day ? ("f0c070", "d07a3c") : ("5a3020", "8a4428"); case "impact": return g.impPhase == 1 ? ("3a1410", "a8401c") : (g.impPhase == 2 ? ("3a3028", "6a5440") : ("0a0a0e", "1a1a20")); case "outbreak": return day ? ("5a6a5c", "8a9684") : ("121a16", "22302a"); case "storm": return day ? ("5a7a9a", "9ab0c0") : ("070b1c", "14263a"); default: return day ? ("4a4844", "7a726a") : ("14100f", "2a1e1a") } }
   func drawWorld() {
     world.removeAllChildren(); figs.removeAllChildren(); light.removeAllChildren(); guard let g = game else { return }
+    applyPlacements(g)
     let sky = skyColors(); gradient(sky.0, sky.1, to: world); homeSky(g); skyline(fy(1), seed: 21, to: world)
     box(0, 0, W, fy(1), fill: hex("15120f"), to: world)
     if g.s.camp == "ash" || g.impPhase == 3 { box(0, fy(1) - 3, W, 5, fill: hex("c8ccd2", 0.7), to: world) }

@@ -63,6 +63,7 @@ extension GameScene {
     let w = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ)
     for i in g.alive where i != sel { if let n = figs.childNode(withName: "f\(i)"), abs(n.position.x - w.x) < 16, w.y > n.position.y - 4, w.y < n.position.y + 72 { sel = i; Sound.shared.tap(); hudT = 1; go(.home); return } }
     guard let f = (0..<3).first(where: { w.y >= fy($0) && w.y < fy($0 + 1) }), g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
+    if placing != "" { placeAt(g, f, Double((w.x - hx) / hw)); return }
     if f == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first"); return }
     if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
     let fx0 = Double(min(0.97, max(0.03, (w.x - hx) / hw))); Sound.shared.tap(); camOff = .zero
