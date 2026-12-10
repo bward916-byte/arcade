@@ -19,9 +19,18 @@ extension GameScene {
   func footShadow(_ n: SKNode, _ w: CGFloat = 26) { let s = SKShapeNode(ellipseOf: CGSize(width: w, height: 5)); s.name = "shadow"; s.fillColor = UIColor(white: 0, alpha: 0.32); s.strokeColor = .clear; s.zPosition = -1; s.position = CGPoint(x: 0, y: 0.5); n.addChild(s) }
 
   // ----- the torch on a night out: a cone of light in the air with motes drifting through it
+  // The torch's light in the air: nested cones, each a little wider and fainter, so the edge is soft; brightest at the lens, gone by the far end
+  func beamTex() -> SKTexture { if let t = TEXCACHE["beam"] { return t }
+    let w: CGFloat = 240, h: CGFloat = 96, fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = false
+    let img = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { ctx in let c = ctx.cgContext
+      for k in 0..<9 { let spread = 10 + CGFloat(k) * 5.2, p = CGMutablePath(); p.move(to: CGPoint(x: 0, y: h / 2 - 1.5)); p.addLine(to: CGPoint(x: w, y: h / 2 - spread * 2.1)); p.addLine(to: CGPoint(x: w, y: h / 2 + spread * 2.1)); p.addLine(to: CGPoint(x: 0, y: h / 2 + 1.5)); p.closeSubpath()
+        c.saveGState(); c.addPath(p); c.clip(); let a: CGFloat = 0.05 - CGFloat(k) * 0.004
+        let cols = [UIColor(red: 1, green: 0.93, blue: 0.78, alpha: a).cgColor, UIColor(red: 1, green: 0.9, blue: 0.75, alpha: a * 0.45).cgColor, UIColor(red: 1, green: 0.9, blue: 0.75, alpha: 0).cgColor] as CFArray
+        if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.55, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: w, y: 0), options: []) }
+        c.restoreGState() } }
+    let t = SKTexture(image: img); TEXCACHE["beam"] = t; return t }
   func torchBeam(_ parent: SKNode) -> SKNode { let n = SKNode(); n.name = "beam"; parent.addChild(n)
-    let p = CGMutablePath(); p.move(to: CGPoint(x: 0, y: 2)); p.addLine(to: CGPoint(x: 230, y: 34)); p.addLine(to: CGPoint(x: 230, y: -40)); p.addLine(to: CGPoint(x: 0, y: -2)); p.closeSubpath()
-    let cone = SKShapeNode(path: p); cone.fillColor = hex("ffe8c0", 0.07); cone.strokeColor = .clear; cone.blendMode = .add; n.addChild(cone)
+    let cone = SKSpriteNode(texture: beamTex()); cone.anchorPoint = CGPoint(x: 0, y: 0.5); cone.size = CGSize(width: 240, height: 96); cone.position = CGPoint(x: 0, y: -3); cone.blendMode = .add; cone.alpha = 0.9; n.addChild(cone)   // soft at its edges and fading with distance
     for i in 0..<14 { let m = SKShapeNode(circleOfRadius: 0.9); m.fillColor = hex("fff0d8", 0.7); m.strokeColor = .clear; m.blendMode = .add; let x0 = CGFloat(20 + i * 15), y0 = CGFloat.random(in: -20...20) * x0 / 230
       m.position = CGPoint(x: x0, y: y0); n.addChild(m); let d = Double.random(in: 2.5...5)
       m.run(.repeatForever(.sequence([.group([.moveBy(x: CGFloat.random(in: -10...10), y: CGFloat.random(in: -8...8), duration: d), .fadeAlpha(to: 0.2, duration: d)]), .group([.move(to: CGPoint(x: x0, y: y0), duration: 0), .fadeAlpha(to: 0.8, duration: 0.8)])]))) }
