@@ -255,6 +255,10 @@ final class GameScene: SKScene {
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -(fx.run[i] == true ? 0.12 : 0.045) * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
         stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) }
       if carry != "" && v.st == nil { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }   // arms full
+      if moving && v.st == nil && v.health < 50 { let ph = fx.phase[i] ?? 0, rg = n.childNode(withName: "rig") ?? n   // a limp: the bad leg swings short, the body drops onto the good one
+        limb(n, "legL")?.zRotation = (limb(n, "legL")?.zRotation ?? 0) * 0.45; limb(n, "shinL")?.zRotation = -0.1
+        rg.position.y -= CGFloat(max(0, sin(ph))) * 2.2; rg.zRotation += CGFloat(max(0, sin(ph))) * 0.05 * (rg.xScale < 0 ? -1 : 1)
+        if v.health < 30 && sin(ph * 0.21 + Double(i)) > 0.985 { rg.zRotation -= 0.22 * (rg.xScale < 0 ? -1 : 1); rg.position.y -= 3 } }   // and now and then a stumble
       n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
