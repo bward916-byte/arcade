@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var wins: [(CGFloat, Int)] = []; var powerOff = 0.0; var powerNext = 60.0; var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0; var idle: [Int: Double] = [:]; var outBreathT = 0.0; var ease: [Int: Double] = [:]; var phase: [Int: Double] = [:]; var tapT = 0.0; var tapP = CGPoint.zero; var run: [Int: Bool] = [:]; var walkRun = false; var nudge: [Int: CGFloat] = [:]; var scam = CGPoint(x: CGFloat.nan, y: 0) }
+final class FXState { var boltIn = 12.0; var wins: [(CGFloat, Int)] = []; var powerOff = 0.0; var powerNext = 60.0; var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0; var idle: [Int: Double] = [:]; var outBreathT = 0.0; var ease: [Int: Double] = [:]; var phase: [Int: Double] = [:]; var tapT = 0.0; var tapP = CGPoint.zero; var run: [Int: Bool] = [:]; var walkRun = false; var nudge: [Int: CGFloat] = [:]; var scam = CGPoint(x: CGFloat.nan, y: 0) }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
@@ -19,7 +19,16 @@ let TALK: [String: [String]] = [
 
 extension GameScene {
   // Sounds from far off, now and then: a shot across the river, a dog, the wind. At home only after dark.
-  func ambientTick(_ dt: Double) { guard let g = game, !shotMode else { return }
+  // Lightning on a wet night or in a storm away from the ash: the sky goes white for a breath, twice, and the thunder comes after,
+  // later the further off it was. Inside a place it shows only at the windows' edges.
+  func lightningTick(_ dt: Double) { guard let g = game, !shotMode, mode == .home || mode == .walk || mode == .scav || mode == .plan else { return }
+    guard g.s.weather == "rain" || (g.s.weather == "storm" && g.s.camp != "ash") else { return }
+    fx.boltIn -= dt; guard fx.boltIn <= 0 else { return }; fx.boltIn = Double.random(in: 14...34)
+    let fl = SKSpriteNode(color: hex("dce6ff"), size: CGSize(width: W * 3, height: H * 3)); fl.position = CGPoint(x: W / 2, y: H / 2); fl.zPosition = 45; fl.blendMode = .add; fl.alpha = 0; addChild(fl)
+    let peak: CGFloat = mode == .scav ? 0.12 : 0.32
+    fl.run(.sequence([.fadeAlpha(to: peak, duration: 0.04), .fadeAlpha(to: 0.02, duration: 0.08), .fadeAlpha(to: peak * 0.8, duration: 0.05), .fadeOut(withDuration: 0.35), .removeFromParent()]))
+    let far = Double.random(in: 0.6...3.2); DispatchQueue.main.asyncAfter(deadline: .now() + far) { Sound.shared.thunder(far) } }
+  func ambientTick(_ dt: Double) { lightningTick(dt); guard let g = game, !shotMode else { return }
     let out = mode == .scav || mode == .walk, night = g.s.hour >= 19.5 || g.s.hour < 6
     guard out || (mode == .home && night) || mode == .plan else { return }
     fx.ambIn -= dt; guard fx.ambIn <= 0 else { return }; fx.ambIn = Double.random(in: 7...19)

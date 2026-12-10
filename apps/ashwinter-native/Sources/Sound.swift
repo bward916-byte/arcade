@@ -77,6 +77,7 @@ final class Sound {
   func squeak() { add(1, 3200, 4200, 0.06, 0.05); add(1, 3600, 2800, 0.05, 0.04) }
   func farShot() { add(4, 500, 200, 0.12, 0.05); add(0, 90, 50, 0.3, 0.05) }
   func bark() { for k in 0..<2 { add(3, 420 - Double(k) * 30, 300, 0.09 + Double(k) * 0.16, 0.035) } }
+  func thunder(_ far: Double) { add(4, 70, 30, 1.6 + far * 0.4, 0.3 / (0.6 + far * 0.4)); add(0, 48, 30, 1.2, 0.18 / (0.6 + far * 0.3)) }
   func gust() { add(4, 300, 140, 2.4, 0.03) }
   func drip() { add(0, 1400, 600, 0.06, 0.04) }
   func creak() { add(3, 180, 130, 0.35, 0.05); add(1, 360, 300, 0.25, 0.03) }
