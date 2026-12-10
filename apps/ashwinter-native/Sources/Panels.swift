@@ -33,7 +33,10 @@ extension GameScene {
   func drawEvent() { guard let g = game, let e = event else { go(.home); return }; let r = panel("AT THE DOOR", "day \(g.s.day)")
     let sw: CGFloat = 170, sh = r.height - 84, scene = SKCropNode(), mask = SKSpriteNode(color: .white, size: CGSize(width: sw, height: sh)); mask.anchorPoint = CGPoint(x: 0, y: 0); scene.maskNode = mask; scene.position = CGPoint(x: r.minX + 24, y: r.minY + 64); ui.addChild(scene); pen = scene
     let sky = skyColors()
-    q(0, 0, sw, sh, "2a231d"); stripes(0, 30, sw, sh - 30, "6a5a48", 11); q(44, 22, 82, sh - 40, "0e0b09"); q(50, 22, 70, sh - 46, sky.0); q(50, 22, 70, (sh - 46) * 0.4, sky.1); soft(85, 50, 170, 150, .white, 0.22); q(50, 22, 70, 9, "15120f")
+    wall(0, 0, sw, sh, "stripes", "3a3028", 51); wall(0, 0, sw, 30, "boards", "2a231d", 52, edges: 3, ao: 0.4); woodPanel(40, 22, 10, sh - 40, "4a3626", 53); woodPanel(120, 22, 10, sh - 40, "4a3626", 54); q(40, sh - 20, 90, 6, "4a3626")
+    q(44, 22, 82, sh - 40, "0e0b09"); q(50, 22, 70, sh - 46, sky.0); q(50, 22, 70, (sh - 46) * 0.4, sky.1); soft(85, 50, 170, 150, .white, 0.22); q(50, 22, 70, 9, "15120f")
+    if g.s.camp != "heat" && (g.outdoorTemp(7) < 0 || g.s.weather == "snow") { q(50, 31, 70, 6, "dfe6ee", 0.9); for i in 0..<6 { let f = SKSpriteNode(color: .white, size: CGSize(width: 1.6, height: 1.6)); let x = 52 + CGFloat(seeded(i * 5)) * 66; f.position = CGPoint(x: x, y: sh - 26); scene.addChild(f)
+        f.run(.sequence([.wait(forDuration: seeded(i) * 2), .repeatForever(.sequence([.move(to: CGPoint(x: x - 6, y: 34), duration: 2.6 + seeded(i + 4)), .move(to: CGPoint(x: x, y: sh - 26), duration: 0)]))])) } }   // snow lying on the step and coming down behind them
     func caller(_ x: CGFloat, _ scale: CGFloat, _ seed: Int, _ coat: String) -> SKNode { let n = person(coat, SKINS[(seed * 5 + 2) % 6], "", seed); n.setScale(scale); n.position = CGPoint(x: x, y: 28); scene.addChild(n); return n }
     switch e.id.hasPrefix("barter:") ? "trader" : (e.id.hasPrefix("move:") ? "move" : (e.id.hasPrefix("memo:") ? "stranger" : (["medbeg", "warm"].contains(e.id) ? "neighbor" : e.id))) {
     case "horde": for k in 0..<4 { let n = caller(62 + CGFloat(k) * 16, 0.8, k + 20, "2a2420"); n.alpha = 0.75; n.position.y = 44 }   // far down the street, several of them
