@@ -9470,6 +9470,16 @@ final class Renderer {
         c.vfill(x0 + 3, y0 + 3, w - 6, h * 0.5, [(0, Col(0xfff8e4, 0.55)), (1, Col(0xfff8e4, 0))])
         c.R(x0 + 16, y0 + 28.4, w - 32, 0.5, Col(0x3a2c1e, 0.22))
         c.poly(Col(0xc89a3a), [W / 2 - 2.6, y0 + 28.6, W / 2, y0 + 26.6, W / 2 + 2.6, y0 + 28.6, W / 2, y0 + 30.6])
+        // fibres in the paper stock, and a small gold bracket in each corner
+        for q in 0..<36 {
+            let pd = Double(q) + w * 0.37
+            c.R(x0 + 6 + hashN(pd) * (w - 14), y0 + 6 + hashN(pd + 1) * (h - 12), 1.2 + hashN(pd + 2) * 1.6, 0.2, Col(0x8a6a3a, 0.1))
+        }
+        let corners: [(Double, Double, Double, Double)] = [(x0 + 6, y0 + 6, 1, 1), (x0 + w - 6, y0 + 6, -1, 1), (x0 + 6, y0 + h - 6, 1, -1), (x0 + w - 6, y0 + h - 6, -1, -1)]
+        for cn in corners {
+            c.R(min(cn.0, cn.0 + cn.2 * 7), cn.1 - 0.2, 7, 0.4, Col(0xc89a3a, 0.7)); c.R(cn.0 - 0.2, min(cn.1, cn.1 + cn.3 * 7), 0.4, 7, Col(0xc89a3a, 0.7))
+            c.circ(cn.0, cn.1, 0.8, Col(0xc89a3a))
+        }
         g.text(title, W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
         g.text(body, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
         return (x0, y0, w, h)
