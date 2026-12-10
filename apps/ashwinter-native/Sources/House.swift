@@ -127,6 +127,11 @@ extension GameScene {
       let pf = x0 + ww * 0.1; q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
+      // upstairs: a crate for a nightstand with a candle stub and a glass, a rag rug, boots by the wardrobe, a child's drawing pinned up
+      let ns = x0 + ww * 0.765; q(ns - 8, b, 16, 13, "6a5438"); q(ns - 8, b + 6, 16, 1, "3a2c1c"); q(ns - 1, b, 2, 13, "8a7050", 0.6); q(ns - 5, b + 13, 3, 4, "e8e0c8"); q(ns - 4, b + 17, 0.8, 1.5, "1a1410"); q(ns + 1, b + 13, 4, 5, "a8c0c8", 0.45)
+      q(x0 + ww * 0.62, b, 60, 1.6, "6a3a3a"); for k in 0..<6 { q(x0 + ww * 0.62 + 4 + CGFloat(k) * 9, b, 4, 1.6, ["8a6a3a", "4a5a6a", "7a4a4a"][k % 3]) }
+      let bt = x0 + ww * 0.255; q(bt, b, 7, 7, "2a2018"); q(bt, b, 10, 2.5, "2a2018"); q(bt + 9, b, 7, 6, "32251a"); q(bt + 9, b, 10, 2.5, "32251a")
+      let dr = x0 + ww * 0.43; q(dr - 6, b + 40, 12, 10, "e8e0c8"); dot(dr - 2, b + 46, 2, "e0a030"); q(dr - 4, b + 41, 8, 0.8, "4a8a4a"); q(dr + 1, b + 42, 1, 3, "8a3a2a"); q(dr + 3, b + 42, 1, 2, "8a3a2a"); dot(dr, b + 49.5, 0.8, "a83a2a")
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 2); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 3)
     }
     grime(f, x0, y, ww, h)
