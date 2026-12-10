@@ -11602,6 +11602,13 @@ final class Renderer {
             c.RR(sx - 2.4, H - 18 - h, 4.8, h, 2.4, Col(0x120c0a)); c.RR(sx - 10, H - 18 - h * 0.62, 3.6, h * 0.3, 1.8, Col(0x120c0a)); c.R(sx - 10, H - 18 - h * 0.34, 9, 3, Col(0x120c0a))
             if q % 2 == 0 { c.RR(sx + 6.4, H - 18 - h * 0.7, 3.6, h * 0.36, 1.8, Col(0x120c0a)); c.R(sx + 2, H - 18 - h * 0.4, 8, 3, Col(0x120c0a)) }
         }
+        // a thin moon over the range, a coyote on the high point singing at it, a meteor now and then
+        moonDisc(W * 0.86, H * 0.17, 5, 0.3)
+        let cyx = W * 0.32, cyy = H - 58
+        c.poly(Col(0x120c0a), [cyx - 5, cyy + 0.4, cyx - 4.6, cyy - 3, cyx - 1, cyy - 4, cyx + 2.4, cyy - 4.4, cyx + 3.4, cyy - 8.6, cyx + 4.4, cyy - 9.4, cyx + 4.6, cyy - 7.6, cyx + 3.8, cyy - 5.2, cyx + 3.2, cyy - 2, cyx + 3.6, cyy + 0.4, cyx + 2.6, cyy + 0.4, cyx + 1.8, cyy - 2, cyx - 3, cyy - 1.6, cyx - 3.6, cyy + 0.4])
+        c.curve(cyx - 4.8, cyy - 2.8, cyx - 7.4, cyy - 2, cyx - 8.6, cyy - 0.2, 1, Col(0x120c0a))
+        let pmt = (NOW * 0.14).truncatingRemainder(dividingBy: 1)
+        if pmt < 0.08 { let mp = pmt / 0.08; c.seg(W * 0.6 - mp * 60, H * 0.08 + mp * 20, W * 0.6 - mp * 60 + 16, H * 0.08 + mp * 20 - 6, 0.6, Col(0xffffff, 0.8 * (1 - mp))) }
         c.R(0, 0, W, H, Col(0x0c0a14, 0.28))
         let l = g.safeL + 14
         let uw = W - g.safeL - g.safeR - 28
