@@ -172,6 +172,8 @@ extension GameScene {
       q(kx, b + 52, 54, 3, "54452f"); q(kx + 4, b + 47, 2, 5, "34281f"); q(kx + 48, b + 47, 2, 5, "34281f")
       let cans = min(6, g.food); for i in 0..<cans { let cxx = kx + 3 + CGFloat(i) * 8; q(cxx, b + 55, 6, 8, i % 2 == 0 ? "a85a44" : "8a8a6a"); q(cxx, b + 58, 6, 2, "e8e0c8", 0.6) }
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 0); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 1)
+      if g.s.flags["need_filter"] == 2 { let fx0 = kx + 22; rr(fx0, b + 26, 9, 14, "c8d8e0", 3, "6a7a84"); q(fx0 + 1, b + 27, 7, 6, "6a9ab8", 0.6); q(fx0 + 2, b + 38, 5, 3, "3a4a54") }   // the filter jug, clean water in it
+      if g.s.flags["need_flue"] == 2, let sp = SPOTS.first(where: { $0.id == "stove" }) { let px = x0 + ww * sp.x + 3; q(px, b + 52, 7, fh - 57, "8a8e94"); q(px + 5, b + 52, 1.5, fh - 57, "c8ccd0", 0.6); q(px - 1, b + 60, 9, 1.6, "5a5e64") }   // the new flue, bright tin
       // the kitchen: a sink let into the counter with its tap, a drying rack, a clock stopped at the hour it all went, a calendar nobody turned
       q(kx + 31, b + 21, 18, 2.5, "8a9094"); q(kx + 32, b + 22, 16, 1, "3a4044"); q(kx + 44, b + 23, 1.6, 7, "a8acb0"); q(kx + 40, b + 29, 6, 1.6, "a8acb0"); dot(kx + 41, b + 26.5, 1, "5a7a90", 0.8)
       for r in 0..<4 { q(kx + 4 + CGFloat(r) * 4.5, b + 26, 1, 9, "8a8474") }; q(kx + 3, b + 26, 17, 1, "8a8474"); rr(kx + 6, b + 27, 9, 7, "c8c2b4", 3, "8a8474")
@@ -184,6 +186,9 @@ extension GameScene {
       let pf = x0 + ww * 0.1; q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
+      if g.s.flags["need_seeds"] == 2 {   // the seed crates under the window, something green coming up, more of it as the days go
+        let cx = x0 + ww * 0.3, grow = CGFloat(min(1, Double(g.s.day % 9 + 3) / 9)); for c in 0..<2 { let bx = cx - 18 + CGFloat(c) * 20; q(bx, b, 18, 8, "6a5438"); q(bx, b + 7, 18, 1.5, "3a2a18"); q(bx + 1, b + 8, 16, 1.5, "2a2016")
+          for s2 in 0..<4 { let sx = bx + 2.5 + CGFloat(s2) * 4.2, sh = (5 + CGFloat(seeded(s2 + c * 5)) * 6) * grow; q(sx, b + 9, 0.9, sh, "4a7a3a"); dot(sx + 1.4, b + 9 + sh, 1.6 * grow + 0.6, "5a9a48"); dot(sx - 1, b + 8 + sh * 0.6, 1.3 * grow + 0.4, "4a8a3a") } } }
       if g.s.weather == "rain" || g.s.weather == "storm" {   // the roof lets the rain in: a bucket under the leak, a drop at a time, the ceiling stained above it
         let bk = x0 + ww * 0.135; poly([(bk - 6, b), (bk + 6, b), (bk + 7.5, b + 11), (bk - 7.5, b + 11)], "5a5e62"); q(bk - 7.5, b + 10, 15, 1.4, "7a7e82"); q(bk - 6, b + 8, 12, 2, "4a6a80", 0.7)
         soft(bk, y + h - 6, 46, 14, hex("4a3418"), 0.6); let dr = SKSpriteNode(color: hex("a8c0d8"), size: CGSize(width: 1.4, height: 2.6)); dr.position = CGPoint(x: bk, y: y + h - 8); pen.addChild(dr)
