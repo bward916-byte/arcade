@@ -229,6 +229,9 @@ extension GameScene {
       poly([(x - 2, y + 65), (x + 16, y + 65), (x + 16, y + 57), (x - 2, y + 61)], "9a9ea4"); q(x + 16, y + 56, 5, 10, "6a4a2e")
       q(x + 25, y + 49, 2, 15, "5a5e64")
     case "door":
+      if g.s.built.contains("trap") {   // the door trap: a wire across just inside at shin height, tins strung on it to rattle, a board of nails on the floor
+        q(x + 9, y + 12, 46, 0.8, "a8acb0"); for t in 0..<3 { let tx = x + 18 + CGFloat(t) * 12; q(tx, y + 6, 5, 6, ["a85a44", "8a8a6a", "8a8e94"][t]); q(tx + 2, y + 12, 0.6, 1, "a8acb0") }
+        q(x + 12, y, 30, 2.5, "5a4630"); for nl in 0..<6 { q(x + 14 + CGFloat(nl) * 4.6, y + 2.5, 0.8, 3, "a8acb0") } }
       q(x - 9, y, 18, 66, "1c1512"); q(x - 7, y, 14, 63, "5a3f2a"); q(x - 5, y + 34, 10, 23, "4a3322"); q(x - 5, y + 6, 10, 23, "4a3322"); dot(x + 4, y + 31, 1.6, "c8a860"); q(x - 7, y, 14, 2, "2a1c12")
     case "win1", "win2":
       let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f")
