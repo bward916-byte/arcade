@@ -388,7 +388,9 @@ final class GameScene: SKScene {
       let want = (v.floor != v.tfloor || left > 0.004) && v.st == nil ? min(1, 0.35 + left / 0.035) : 0   // ease in from standing, ease off into the last steps
       let e0 = fx.ease[i] ?? 0, e = e0 + (want - e0) * min(1, dt * 6); fx.ease[i] = e
       let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * max(0.25, e); var arrived = false
-      fx.phase[i] = (fx.phase[i] ?? 0) + dt * 11 * (fast ? 2 : 1) * max(0.4, e)
+      let ph0 = fx.phase[i] ?? 0; fx.phase[i] = ph0 + dt * 11 * (fast ? 2 : 1) * max(0.4, e)
+      if i == sel && e > 0.2 && Int(ph0 / Double.pi) != Int((fx.phase[i] ?? 0) / Double.pi) { Sound.shared.step() }   // footfalls on the boards, for the one you are following
+      if let t = v.st, i == sel, !(g.link(v.floor, up: (v.sdir ?? 1) > 0).ladder), Int(t * Double(TREADS)) != Int(min(1, t + dt * 0.7) * Double(TREADS)), rnd() < 0.3 { Sound.shared.creak() }   // and a tread that gives
       if v.floor != v.tfloor || v.st != nil { stairStep(&v, dt, sp, g) }
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
       else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
