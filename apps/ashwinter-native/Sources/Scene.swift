@@ -80,6 +80,10 @@ final class GameScene: SKScene {
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
+    if what.hasPrefix("peek_") || what == "room" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i)
+        if let sc = scav { if let old = sc.sit { sc.width = old.door; sc.npcs.removeAll(where: { $0.scene }) }; sc.sit = nil; makeSit(sc, p, g, force: what == "room" ? "hostage" : String(what.dropFirst(5)))
+          if let st = sc.sit { sc.pfloor = st.floor; sc.tfloor = st.floor; sc.px = st.door - 120; sc.tx = sc.px; if what == "room" { st.open = true; sc.glass.append((st.door - 220, st.floor)) } else { sc.peek = true; st.peekT = 6 } }
+          go(.scav) } }; return }
     if what == "raid" { g.s.day = 8; g.s.boards = [2, 1, 0]; let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); shotMode = false; startRaid(); shotMode = true; if let r = raidS { r.raiders[0].delay = 0; r.raiders[0].x = -0.02; r.raiders[0].state = 1; r.raiders[1].delay = 0; r.raiders[1].x = 1.08; layoutRaid(0) }; return }
     switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
   }
@@ -299,6 +303,7 @@ final class GameScene: SKScene {
     let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
     if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
+    let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(nil, live: true); self.afterNight() }
   }

@@ -6,7 +6,7 @@ extension GameScene {
   func autoReport() -> String { var out = ""; let was = shotMode; shotMode = true; let snd = Sound.shared.on; Sound.shared.on = false
     for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }
     for c in CAMPAIGNS { out += autoRaid(c.id) }
-    out += autoHeld(); out += autoStealth()
+    out += autoHeld(); out += autoStealth(); out += autoSit()
     out += autoWalk(); out += autoEvents(); out += autoWardrobe()
     Sound.shared.on = snd; shotMode = was; scav = nil; raidS = nil; Game.clear(); return out }
   // The quiet tools, one at a time: from behind, the thing thrown, a walk that is heard and a creep that is not, glass, the street door.
@@ -30,6 +30,24 @@ extension GameScene {
     let before = sc.npcs.count; sc.px = 700; sc.tx = 700; sc.arrivals = 1; sc.arriveT = 0.2; run(0.5)
     out += "stealth street door: \(sc.npcs.count - before) more came in · \(scav == nil ? "night ended early" : "night goes on")\n"
     scav = nil; msgT = 0; return out }
+  // The locked room, each of the three ways it can be: walk to the door, look, hear them out, then act.
+  func autoSit() -> String { var out = ""
+    for kind in ["hostage", "plotters", "wounded"] { let g = Game.fresh("ash"); game = g; g.s.day = 9; g.add("bat")
+      guard let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" }), let i = g.alive.first else { return "room: no place\n" }
+      g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; startScav(i); guard let sc = scav else { return "room: did not start\n" }
+      sc.npcs.removeAll(); sc.glass.removeAll(); sc.arrivals = 0; if let old = sc.sit { sc.width = old.door }; sc.sit = nil; makeSit(sc, p, g, force: kind)
+      guard let st = sc.sit else { out += "room \(kind): not made\n"; continue }
+      func run(_ secs: Double) { var t = 0.0; while t < secs && scav != nil { updateScav(0.05); t += 0.05 } }
+      sc.pfloor = st.floor; sc.tfloor = st.floor; sc.px = st.door - 200; sc.tx = st.door - 26; sc.toDoor = true; sc.sneak = true; run(4.5)
+      let peeked = sc.peek; run(10); let heard = st.heardAll; var res = ""
+      if kind == "wounded" { sc.pack.append("bandage"); sitGive(false); res = "gave a bandage · pack now [\(sc.pack.joined(separator: ","))]" }
+      else { sitKick(); var t = 0.0
+        while t < 30 && scav != nil && !st.done { if sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 }) { scavHit() }; updateScav(0.05); t += 0.05 }
+        let both = st.captors.allSatisfy({ !$0.alive }), tail = kind == "plotters" ? "no raid tonight \(g.s.flags["noRaid"] == g.s.day)" : "pack now [\(sc.pack.joined(separator: ","))]"
+        res = "door kicked · both down \(both) in \(Int(t))s · health \(Int(sc.health)) · " + tail }
+      out += "room \(kind): walked to the door and looked \(peeked) · heard them out \(heard) · \(res) · done \(st.done) · card \(sc.card.first ?? "none")\n"
+      scav = nil; msgT = 0 }
+    return out }
   func autoScav(_ camp: String, _ run: Int) -> String { let g = Game.fresh(camp); game = g; g.s.day = 6 + run * 6
     let open = g.places.filter { g.reachable($0.id) && $0.id != "relay" }
     guard let p = (run == 0 ? open.max(by: { $0.floors < $1.floors }) : open.max(by: { $0.danger < $1.danger })), let i = g.alive.first else { return "scav \(camp): no place to go\n" }

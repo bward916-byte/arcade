@@ -6,7 +6,7 @@ import UIKit
 extension GameScene {
   // ----- who can be taken from behind: unaware, close, and you at their back (or so close and so calm it makes no difference)
   func scavCanTake(_ sc: Scav) -> ScavNPC? { if sc.climb > 0 { return nil }
-    for q in sc.npcs where q.alive && !q.gone && q.hostile && !q.chase && q.taken < 0 && q.floor == sc.pfloor { let dd = abs(q.x - sc.px)
+    for q in sc.npcs where q.alive && !q.gone && !q.scene && q.hostile && !q.chase && q.taken < 0 && q.floor == sc.pfloor { let dd = abs(q.x - sc.px)
       if dd > (sc.hidden ? 80 : 64) { continue }
       if (sc.px - q.x) * q.dir < 0 || (q.alert < 0.2 && dd < 34) { return q } }
     return nil }
@@ -21,7 +21,7 @@ extension GameScene {
   func scavNoise(_ sc: Scav, _ x: CGFloat, _ f: Int, _ radius: CGFloat, _ kind: String) { guard let g = game else { return }
     var rad = radius; if g.s.weather == "rain" || g.s.weather == "storm" { rad *= 0.65 }
     if kind != "step" || rad > 200 { scavRing(x, f, rad, kind == "glass" || kind == "scream" ? "ff9678" : "d8d2c4") } else { scavRing(x, f, rad, "8a8478") }
-    for q in sc.npcs where q.alive && !q.gone && q.taken < 0 { let dd = abs(q.x - x) + CGFloat(abs(q.floor - f)) * 220; if dd >= rad { continue }
+    for q in sc.npcs where q.alive && !q.gone && !q.scene && q.taken < 0 { let dd = abs(q.x - x) + CGFloat(abs(q.floor - f)) * 220; if dd >= rad { continue }
       if q.hostile { if !q.chase { if !q.look { sc.heard += 1 }; q.look = true; q.lookX = x; q.lookF = f; q.lookT = 0; q.alert = max(q.alert, 0.35) } }
       else if rad > 300 { q.scare = true } } }
   func scavRing(_ x: CGFloat, _ f: Int, _ radius: CGFloat, _ c: String) { guard let b = world.childNode(withName: "bld") else { return }
