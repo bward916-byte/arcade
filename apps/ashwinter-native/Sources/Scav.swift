@@ -45,33 +45,23 @@ extension GameScene {
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }
     box(0, 0, W, H, fill: hex("07080b"), to: world)
-    let b = SKNode(); b.name = "bld"; world.addChild(b)
-    box(-400, scavY(0) - 300, sc.width + 800, 300, fill: hex("0d0c0b"), to: b)
-    for f in 0..<sc.floors { box(0, scavY(f), sc.width, FH, fill: hex(f % 2 == 0 ? "25262a" : "2a2826"), stroke: hex("050505"), to: b); box(0, scavY(f), sc.width, 5, fill: hex("121110"), to: b)
-      var x: CGFloat = 260; var kk = f * 7; while x < sc.width - 80 { box(x, scavY(f) + 5, 3, FH - 5, fill: hex("17171a"), to: b); let ww = 40 + CGFloat(seeded(kk + 40)) * 30; box(x + 60, scavY(f) + 44, ww, 30, fill: hex("11161c"), stroke: hex("0a0a0a"), to: b); kk += 1; x += 250 + CGFloat(seeded(kk)) * 120 } }
+    let b = SKNode(); b.name = "bld"; world.addChild(b); pen = b
     var dk = 0; for u in sc.place.id.unicodeScalars { dk = (dk * 31 + Int(u.value)) % 9973 }
-    let wall = [("2c2a30", "26282c"), ("2e2a24", "292622"), ("24292c", "202528"), ("2c2622", "26221e")][dk % 4]
-    for f in 0..<sc.floors { box(0, scavY(f) + 5, sc.width, FH * 0.34, fill: hex(f % 2 == 0 ? wall.0 : wall.1, 0.55), to: b); box(0, scavY(f) + 5 + FH * 0.34, sc.width, 2, fill: UIColor(white: 0, alpha: 0.3), to: b)
-      var x: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
-      while x < sc.width - 70 { if sc.spots.contains(where: { $0.floor == f && abs($0.x - (x + 30)) < 64 }) || sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (x + 30)) < 50 }) { k += 1; x += 60; continue }
-        let kind = Int(seeded(k) * 7); let y0 = scavY(f) + 5
-        switch kind {
-        case 0: box(x, y0, 50, 64, fill: hex("3a3026"), stroke: hex("120f0c"), to: b); for s in 1...3 { box(x + 2, y0 + CGFloat(s) * 16, 46, 2, fill: hex("120f0c"), to: b); for c in 0..<4 { if seeded(k + s * 5 + c) > 0.45 { box(x + 5 + CGFloat(c) * 11, y0 + CGFloat(s) * 16 - 11, 7, 10, fill: hex(["6a4a3a", "4a5a4a", "5a5a6a"][(k + c) % 3]), to: b) } } }   // shelving, half emptied
-        case 1: box(x, y0 + 22, 62, 4, fill: hex("4a3c2c"), to: b); box(x + 4, y0, 4, 22, fill: hex("3a2e22"), to: b); box(x + 54, y0, 4, 22, fill: hex("3a2e22"), to: b)   // a table
-        case 2: box(x, y0, 68, 12, fill: hex("3c3a40"), stroke: hex("121214"), r: 2, to: b); box(x, y0 + 12, 68, 8, fill: hex("5a5650"), r: 3, to: b); box(x, y0 + 12, 16, 12, fill: hex("8a8478"), r: 3, to: b)   // a bed
-        case 3: for c in 0..<3 { box(x + CGFloat(c % 2) * 24, y0 + CGFloat(c / 2) * 22, 22, 22, fill: hex("4c3e2a"), stroke: hex("161208"), to: b) }   // crates
-        case 4: let br = SKShapeNode(ellipseOf: CGSize(width: 24, height: 34)); br.fillColor = hex("3a3e44"); br.strokeColor = hex("101214"); br.position = CGPoint(x: x + 12, y: y0 + 17); b.addChild(br)   // a drum
-        case 5: box(x, y0 + 50, 30, 38, fill: hex(["5a3a34", "3a4a5a", "56563a"][k % 3], 0.7), stroke: hex("0c0c0c"), to: b)   // a poster
-        default: for c in 0..<5 { let rb = SKShapeNode(circleOfRadius: 3 + CGFloat(seeded(k + c)) * 5); rb.fillColor = hex("38342e"); rb.strokeColor = .clear; rb.position = CGPoint(x: x + CGFloat(c) * 9, y: y0 + 3); b.addChild(rb) } }   // rubble
-        k += 1; x += 130 + CGFloat(seeded(k + 50)) * 150 } }
+    scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
     text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
-    box(-6, scavY(0), 8, 64, fill: hex("5a4630"), to: b); text("door", 4, scavY(0) + 76, 10, GOLD, font: FONTR, to: b)
-    for (f, lx) in sc.ladders.enumerated() { box(lx - 9, scavY(f) + 5, 2, FH, fill: hex("7a6a50"), to: b); box(lx + 7, scavY(f) + 5, 2, FH, fill: hex("7a6a50"), to: b); var y = scavY(f) + 14; while y < scavY(f + 1) { box(lx - 9, y, 18, 2, fill: hex("7a6a50"), to: b); y += 13 } }
-    for sp in sc.spots { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
-      if sp.hide { box(-17, 0, 34, 66, fill: hex("1a1512"), stroke: hex("3a3028"), r: 2, to: n); text("hide", 0, 76, 9.5, hex("8a8478"), font: FONTR, to: n) }
-      else { box(-22, 0, 44, 36, fill: hex("4a3e30"), stroke: hex("14110e"), r: 3, to: n); box(-22, 16, 44, 2, fill: hex("14110e"), to: n); let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: 48); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
+    let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); q(-7, dy, 7, 63, "5a3f2a"); q(-6, dy + 34, 5, 23, "4a3322"); q(-6, dy + 6, 5, 23, "4a3322"); text("door", 4, dy + 76, 10, GOLD, font: FONTR, to: b)
+    for (f, lx) in sc.ladders.enumerated() { q(lx - 9, scavY(f) + 5, 2.5, FH, "7a6a50"); q(lx + 7, scavY(f) + 5, 2.5, FH, "6a5a42"); var y = scavY(f) + 14; while y < scavY(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
+    for (si, sp) in sc.spots.enumerated() { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
+      if sp.hide { hideSpot(si + dk, in: n); text("hide", 0, 79, 9.5, hex("9a9488"), font: FONTR, to: n) }
+      else { let top = container((si + dk) % 4, in: n); let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
+    pen = b
     for (qi, q) in sc.npcs.enumerated() { let n = person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3); b.addChild(n); q.node = n }
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who); me.name = "me"; b.addChild(me)
+    // the dark, the candles of people sheltering here, and the light you carry
+    let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.44; b.addChild(dark)
+    for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
+    let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
     layoutScav(0); drawScavHud()
   }
   func drawScavHud() { guard let sc = scav else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
@@ -91,13 +81,13 @@ extension GameScene {
   func layoutScav(_ t: Double) { guard let sc = scav, let b = world.childNode(withName: "bld") else { return }
     let cx = min(max(sc.px - W / 2, -60), max(-60, sc.width - W + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34)
     b.position = CGPoint(x: -cx, y: -cy)
-    if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1; my += (1 - sc.climb / 0.5) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1
+    if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1; my += (1 - sc.climb / 0.5) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1; if let tc = b.childNode(withName: "torch") { tc.position = CGPoint(x: sc.px, y: my + 34); tc.isHidden = sc.hidden; tc.setScale(sc.sneak ? 0.72 : 1) }
       let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : 11))) * 0.5 : 0; me.childNode(withName: "legL")?.zRotation = sw; me.childNode(withName: "legR")?.zRotation = -sw; me.yScale = sc.sneak ? 0.86 : 1
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = !q.alive; let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : 0.08); n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw
       if let l = n.childNode(withName: "tag") as? SKLabelNode { l.text = q.chase ? "!" : (q.alert > 0.3 ? "?" : ""); l.fontColor = q.chase ? RED : GOLD; l.fontSize = 16 } }
-    for sp in sc.spots where !sp.hide { sp.node?.childNode(withName: "dot")?.isHidden = sp.items.isEmpty }
+    for sp in sc.spots where !sp.hide { sp.node?.childNode(withName: "dot")?.isHidden = sp.items.isEmpty; sp.node?.childNode(withName: "open")?.isHidden = !sp.items.isEmpty }
   }
   func scavTap(_ p: CGPoint) { guard let sc = scav, let b = world.childNode(withName: "bld"), p.y > 60, p.y < H - 44 else { return }
     let wx = p.x - b.position.x, wy = p.y - b.position.y; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
