@@ -76,6 +76,10 @@ extension GameScene {
     pen = b
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
     for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? dogNode(qi) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
+    for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
+      let w = SKNode(); w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)
+      if q.wpn == "bat" { let bt = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); bt.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(bt); let gp = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3.6, height: 5)); gp.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(gp) }
+      else { let hd = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 2.6, height: 5)); hd.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(hd); let bl = SKSpriteNode(color: hex("c8ccd0"), size: CGSize(width: 2.2, height: 9)); bl.anchorPoint = CGPoint(x: 0.5, y: 0); bl.position = CGPoint(x: 0, y: 5); w.addChild(bl) } }
     pen = b; drawSitRoom(sc)
     // the dark, the candles of people sheltering here, and the light you carry
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
