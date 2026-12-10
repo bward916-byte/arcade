@@ -150,6 +150,9 @@ final class Renderer {
                 let orion: [(Double, Double, Double, UInt32)] = [(-6, -10, 1.3, 0xffb090), (6, -9, 1.0, 0xdfe8ff), (-2, -1, 0.9, 0xffffff), (0, 0, 0.9, 0xffffff), (2, 1, 0.9, 0xffffff), (-5, 10, 1.0, 0xdfe8ff), (7, 9, 1.3, 0xbcd4ff), (0.6, 4.6, 0.6, 0xffd0e0)]
                 for st in orion { c.circ(ox + st.0, oy + st.1, st.2 * 0.6, Col(st.3, oa)) }
                 c.circ(ox + 26, oy + 24, 1, Col(0xe8f2ff, oa)); c.glow(ox + 26, oy + 24, 5, Col(0xcfe0ff, 0.3 * oa), Col(0xcfe0ff, 0))
+                // Jupiter riding high, steady and bright, and Venus low in the west while any dusk is left
+                c.circ(W * 0.62, GY * 0.22, 0.9, Col(0xfff4d8, oa)); c.glow(W * 0.62, GY * 0.22, 4, Col(0xfff4d8, 0.25 * oa), Col(0xfff4d8, 0))
+                if dark < 0.85 { c.circ(W * 0.12, GY * 0.7, 1.1, Col(0xffffff, oa)); c.glow(W * 0.12, GY * 0.7, 6, Col(0xffffff, 0.3 * oa), Col(0xffffff, 0)) }
                 // a satellite crossing, steady and silent
                 let sat = (NOW * 0.02).truncatingRemainder(dividingBy: 1.7)
                 if sat < 1 { c.R(W * sat, GY * (0.16 + sat * 0.12), 0.7, 0.7, Col(0xffffff, 0.7 * oa * sin(sat * PI))) }
