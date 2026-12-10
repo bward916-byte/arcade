@@ -212,6 +212,12 @@ extension GameScene {
         gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.3 + Double(k) * 0.07), .fadeAlpha(to: 1, duration: 0.42)]))) }
     } else {
       for f in 1..<3 { for wx in [0.27, 0.9] { soft(x0 + ww * CGFloat(wx), fy(f) + fh * 0.55, 130, 110, .white, 0.16) } }
+      if (h >= 6.5 && h < 10 || h > 15.5 && h < 18.5) && g.s.weather == "clear" {   // low sun through the glass: a shaft of light with dust in it, across the floor
+        let morning = h < 12, warm = hex(g.s.camp == "heat" ? "ffd890" : (morning ? "fff0d0" : "ffc890"))
+        for f in 1..<3 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = fy(f) + fh * 0.5 + 12, sh = SKSpriteNode(texture: softTex); sh.size = CGSize(width: 34, height: fh * 1.4); sh.color = warm; sh.colorBlendFactor = 1; sh.blendMode = .add; sh.alpha = 0.22
+            sh.anchorPoint = CGPoint(x: 0.5, y: 1); sh.position = CGPoint(x: cx, y: cy); sh.zRotation = morning ? 0.75 : -0.75; pen.addChild(sh)
+            for d in 0..<4 { let m = SKShapeNode(circleOfRadius: 0.8); m.fillColor = hex("fff4e0", 0.7); m.strokeColor = .clear; m.blendMode = .add; let p0 = CGPoint(x: cx + (morning ? 1 : -1) * CGFloat(8 + d * 9), y: cy - CGFloat(10 + d * 9)); m.position = p0; pen.addChild(m)
+              m.run(.repeatForever(.sequence([.moveBy(x: 4, y: 5, duration: 2.5 + Double(d) * 0.4), .moveBy(x: -4, y: -5, duration: 2.5 + Double(d) * 0.4)]))) } } } }
     }
     if g.s.built.contains("stove") && g.s.fire > 0, let sp = SPOTS.first(where: { $0.id == "stove" }) {
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: x0 + ww * sp.x, y: fy(sp.floor) + 20); pen.addChild(gl)
