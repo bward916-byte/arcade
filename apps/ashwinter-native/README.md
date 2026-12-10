@@ -8,6 +8,8 @@ Everything is drawn by hand in code, no pictures. Plain rectangles are sprites (
 
 - `House.swift` the house: rooms, furniture, stock you can see (wood, water, tins), and light by the hour. It also holds the drawing pen (`q`, `rr`, `dot`, `poly`, `tilt`) the other files use.
 - `People.swift` every person. `ScavRooms.swift` the buildings searched at night. `Art.swift` the title, the campaign cards, the street on the walk.
+- `Hud.swift` the bars with faces and pictures, the town map, and the small pictures of things made and worn. `Panels.swift` the morning report, the caller at the door, how to play.
+- A push that changes no file under this folder starts no build. To build the branch as it stands, run the workflow by hand (it has a manual trigger); a manual run always uploads to TestFlight.
 - `Sources/Data.swift` is generated from the web game by `gen.js` (places, roads, towns).
 - `Model.swift` is the rules and the saved game; `Scene.swift` every screen; `Scav.swift`, `Raid.swift`, `Walk.swift` the played parts; `App.swift` the app shell.
 - Bundle ID `com.brianward.ashwinter`, team `55NAZA6UKE`, iPhone only, landscape.
