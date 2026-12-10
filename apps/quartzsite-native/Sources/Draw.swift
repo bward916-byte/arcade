@@ -6378,6 +6378,12 @@ final class Renderer {
             // a truck camper: the box sits in the bed and reaches out over the cab
             towTruck(-30, tcol, false)
             c.poly(white, [-32, -16.4, -32, -44, 12, -44, 15, -34, 10, -28.4, -7, -28.4, -7, -16.4])
+            // corner jacks, a ladder up the back, clearance lights, a roof vent and a little awning over the door
+            c.R(-33.6, -22, 1.4, 16, Col(0x3a3a3e)); c.R(-34.4, -6.6, 3, 1, Col(0x3a3a3e))
+            c.R(-35.2, -43, 0.5, 26, Col(0xb8b8b4)); for q in 0..<6 { c.R(-36.4, -41 + Double(q) * 4, 1.8, 0.4, Col(0xb8b8b4)) }
+            for q in 0..<3 { c.RR(4 + Double(q) * 2.4, -45.2, 1.2, 0.7, 0.3, Col(0xf2a03a)) }
+            c.RR(-16, -46.2, 6, 2.2, 0.8, Col(0xf4f4f0))
+            c.poly(acc.shade(0.85), [-18.4, -40, -8.6, -40, -9.6, -38.4, -17.4, -38.4])
             c.R(-32, -29, 25, 1.8, acc); c.RR(-27, -41, 10, 7, 1, GLASS); c.RR(-1, -42, 10, 6, 1, GLASS); c.R(-17, -39, 7, 22, white.shade(0.9))
         case 4:
             // a teardrop behind a small car
@@ -6398,6 +6404,10 @@ final class Renderer {
             c.poly(Col(0x6a6a70), [-54, -8, -72, 0, -70, 0, -54, -5])
             c.seg(4, -9, 14, -8, 1, Col(0x3a3634))
             wheel(-34, 4); wheel(-24, 4)
+            // the ramp let down as a patio: rail posts, a quad parked in the dark garage, fender skirts and a stripe of chrome
+            c.R(-72, -6, 0.5, 6, Col(0x8a8f96)); c.R(-63, -9.6, 0.5, 6, Col(0x8a8f96)); c.seg(-72, -6, -63, -9.6, 0.4, Col(0x8a8f96))
+            c.RR(-52, -11.4, 8, 3.4, 1, Col(0x5a7a3a)); c.circ(-50.6, -8.6, 1.4, Col(0x15120f)); c.circ(-45.4, -8.6, 1.4, Col(0x15120f))
+            c.RR(-38, -9.6, 18, 2, 0.8, white.shade(0.85)); c.R(-54, -8.6, 64, 0.4, Col(0xd8d8d4))
         case 6:
             // an old canned-ham trailer, two-tone, behind a wagon
             towTruck(8, tcol, true)
