@@ -17,10 +17,10 @@ extension GameScene {
     wall(0, y, w, h, pal.1, pal.0, dk * 17 + f * 5)
     if pal.2 == 3 { wall(0, b, w, 34, "tile", "5e6a70", dk + f, ao: 0.35); q(0, b + 34, w, 2, "000000", 0.4) }
     else if pal.2 != 2 { wall(0, b, w, 25, "boards", pal.2 == 0 ? "3a3028" : "2e3430", dk + f * 3, ao: 0.4); q(0, b + 25, w, 2, "000000", 0.4) }
-    var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk
+    var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk; var wins: [CGFloat] = []
     while x < w - 90 {
       if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < ($0.offset == 0 ? SSPAN + 30 : 34) }) { x += 2 * SSPAN + 40 }
-      let wx = x + 70 + CGFloat(seeded(kk + 40)) * 60; if wx < w - 40 { backWindow(wx, y + h * 0.48, 34, 28, kk) }
+      let wx = x + 70 + CGFloat(seeded(kk + 40)) * 60; if wx < w - 40 { backWindow(wx, y + h * 0.48, 34, 28, kk); wins.append(wx) }
       q(x - 3, b + 66, 6, h - 71, "211a16"); q(x - 4, b, 2, 66, "32271f"); q(x + 2, b, 2, 66, "32271f"); q(x - 5, b + 64, 10, 3, "32271f")
       kk += 1; x += 250 + CGFloat(seeded(kk)) * 120 }
     var fx: CGFloat = 110 + CGFloat(seeded(dk + f)) * 60; var k = dk + f * 13
@@ -29,9 +29,43 @@ extension GameScene {
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
       junk(Int(seeded(k) * 9), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+    var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
+    while dx < w - 60 {
+      let clear = !wins.contains(where: { abs($0 - dx) < 46 }) && !sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - dx) < ($0.offset == 0 ? SSPAN + 30 : 30) })
+      if clear { wallDeco(sc.place.id, dx, b, dkk) }
+      dkk += 1; dx += 190 + CGFloat(seeded(dkk + 7)) * 160 }
     grime(f + dk, 0, y, w, h)
     q(0, y, w, 5, "241c15"); q(0, y + 4, w, 1, "000000", 0.5); var jx: CGFloat = 18; while jx < w { q(jx, y, 1, 4, "17110c"); jx += 37 }
     if f > 0 { q(0, y - 3, w, 3, "15100c") } }
+
+  // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
+  // a notice board where people gathered; anywhere, an extinguisher or a dead exit sign.
+  func wallDeco(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
+    let tools = ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter"], shops = ["market", "general", "toyshop", "pawn", "bakery", "barber", "gunshop", "cannery", "arcade", "coldstore"]
+    let sick = ["pharmacy", "hospital", "vet", "dentist"], halls = ["school", "library", "church", "postoffice", "museum", "station", "police", "jail", "bank"]
+    let r = seeded(k * 7 + 3)
+    if tools.contains(id) && r < 0.6 {
+      q(x - 26, b + 46, 52, 30, "6a5a44"); q(x - 26, b + 46, 52, 1, "000000", 0.5); for py in 0..<5 { for px in 0..<9 { q(x - 23 + CGFloat(px) * 5.6, b + 49 + CGFloat(py) * 5.6, 0.9, 0.9, "2a2016", 0.8) } }
+      q(x - 20, b + 54, 2, 16, "8a6a44"); q(x - 23, b + 68, 8, 4, "6a6e74")   // hammer
+      tilt(x - 8, b + 62, 1.6, 18, "8a8e94", 0.25); q(x - 11, b + 54, 4, 5, "a83a2a")   // screwdriver
+      poly([(x + 2, b + 70), (x + 14, b + 70), (x + 13, b + 52), (x + 3, b + 56)], "9a9ea4"); q(x + 12, b + 66, 4, 6, "5a3a22")   // saw
+      dot(x + 20, b + 64, 4, "3a3c40"); dot(x + 20, b + 64, 2.2, "6a6a5a")   // a coil of wire
+    } else if shops.contains(id) && r < 0.7 {
+      q(x - 0.5, b + 70, 1, 12, "2a2622"); q(x - 22, b + 60, 44, 11, "2a4a6a"); q(x - 22, b + 60, 44, 1, "000000", 0.5)
+      let l = SKLabelNode(fontNamed: "AvenirNext-DemiBold"); l.text = "AISLE \(1 + k % 9)"; l.fontSize = 7; l.fontColor = hex("e8e0c8"); l.verticalAlignmentMode = .center; l.position = CGPoint(x: x, y: b + 65.5); pen.addChild(l)
+      if r < 0.3 { tilt(x + 18, b + 58, 8, 1, "2a2622", 0.9) }   // hanging by one wire
+    } else if sick.contains(id) && r < 0.7 {
+      q(x - 11, b + 50, 22, 22, "d8d4c8"); q(x - 3, b + 53, 6, 16, "b83a2a"); q(x - 8, b + 58, 16, 6, "b83a2a"); q(x - 11, b + 50, 22, 1, "000000", 0.4)
+      q(x + 18, b + 46, 12, 18, "c8c2b4"); for l in 0..<5 { q(x + 20, b + 49 + CGFloat(l) * 3, 8, 0.8, "5a5a5a") }   // a chart on a clip
+    } else if halls.contains(id) && r < 0.7 {
+      q(x - 24, b + 44, 48, 30, "5a3a22"); q(x - 22, b + 46, 44, 26, "8a6a44")
+      for n in 0..<5 { let nx = x - 19 + CGFloat(n) * 8.5 + CGFloat(seeded(k + n)) * 3, ny = b + 49 + CGFloat(seeded(k * 3 + n)) * 12; tilt(nx + 3, ny + 5, 7, 9, ["e8e0c8", "e8d890", "c8d8e0"][n % 3], CGFloat(seeded(n + k) - 0.5) * 0.3); dot(nx + 3, ny + 9, 0.9, "a83a2a") }
+    } else if r < 0.5 {
+      q(x - 4, b + 16, 8, 20, "a8281e"); q(x - 4, b + 33, 8, 3, "1a1a1a"); q(x - 1, b + 36, 2, 3, "1a1a1a"); tilt(x + 5, b + 31, 1.2, 8, "1a1a1a", -0.5); q(x - 2, b + 20, 1.5, 12, "e86a5a", 0.4)   // an extinguisher on its bracket
+      q(x - 6, b + 14, 12, 2, "4a4e52")
+    } else {
+      q(x - 12, b + 66, 24, 9, "1e3a26"); let l = SKLabelNode(fontNamed: "AvenirNext-Bold"); l.text = "EXIT"; l.fontSize = 6.5; l.fontColor = hex("4a7a52"); l.verticalAlignmentMode = .center; l.position = CGPoint(x: x, y: b + 70.5); pen.addChild(l)
+    } }
 
   // things nobody came back for. x is the left edge, b the floor
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
