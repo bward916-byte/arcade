@@ -123,6 +123,11 @@ extension GameScene {
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
       if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35 }; if q.dog { n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
+      if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
+        switch q.act { case 0: limb(n, "armR")?.zRotation = 1.25; limb(n, "foreR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 1.1; limb(n, "foreL")?.zRotation = 0.6   // hands out to the candle
+        case 1: n.zRotation = CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.06; limb(n, "armR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 1.9; limb(n, "foreL")?.zRotation = 1.9   // arms wrapped round, rocking
+        default: n.yScale = 0.82; limb(n, "legR")?.zRotation = -1.3; limb(n, "shinR")?.zRotation = -1.5; limb(n, "legL")?.zRotation = -1.3; limb(n, "shinL")?.zRotation = -1.5; limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.6; limb(n, "armL")?.zRotation = 0.9; limb(n, "foreL")?.zRotation = 1.6 } }   // on their knees, hands together
+      else { n.zRotation = 0; n.yScale = 1 }
       if q.scene && !q.hostile { sitPose(n); n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 - 23) }   // on the floor, legs out in front
       if let l = n.childNode(withName: "tag") as? SKLabelNode { l.text = q.chase ? "!" : (q.alert > 0.3 || q.look ? "?" : ""); l.fontColor = q.chase ? RED : GOLD; l.fontSize = 16 } }
     for sp in sc.spots where !sp.hide { sp.node?.childNode(withName: "glint")?.isHidden = sp.items.isEmpty || sp.body; sp.node?.childNode(withName: "dot")?.isHidden = sp.items.isEmpty; sp.node?.childNode(withName: "open")?.isHidden = !sp.items.isEmpty }
