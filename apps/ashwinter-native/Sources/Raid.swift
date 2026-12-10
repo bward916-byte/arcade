@@ -16,7 +16,7 @@ extension GameScene {
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
-    box(0, 0, W, H, fill: hex("04060c", 0.38), to: world)
+    box(0, 0, W, H, fill: hex("04060c", 0.16), to: world)
     for q in r.raiders { let n = person("2a1c1a", "a88868", ""); n.isHidden = true; figs.addChild(n); q.node = n }
     drawRaidHud(); layoutRaid(0); _ = g }
   func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4

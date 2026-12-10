@@ -1,0 +1,199 @@
+import SpriteKit
+import UIKit
+
+// The house, drawn by hand: rooms with their own walls, furniture you can tell apart, stock you can see, and light that follows the hour.
+// Plain rectangles are sprites, which a phone draws many of cheaply; only rounded and angled shapes are shape nodes.
+let LAMPS: [(Int, CGFloat, CGFloat)] = [(2, 0.49, 40), (1, 0.455, 63), (0, 0.615, 29)]   // floor, how far across, how high the flame sits
+
+extension GameScene {
+  // ----- the pen: everything below draws into `pen`
+  @discardableResult func q(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat = 1) -> SKSpriteNode {
+    let n = SKSpriteNode(color: hex(c), size: CGSize(width: w, height: h)); n.anchorPoint = CGPoint(x: 0, y: 0); n.alpha = a; n.position = CGPoint(x: x, y: y); pen.addChild(n); return n }
+  @discardableResult func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ r: CGFloat = 3, _ line: String = "14110e") -> SKShapeNode {
+    let n = box(x, y, w, h, fill: hex(c), stroke: hex(line), r: r, to: pen); n.lineWidth = 1; return n }
+  @discardableResult func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: String, _ a: CGFloat = 1) -> SKShapeNode {
+    let n = SKShapeNode(circleOfRadius: r); n.fillColor = hex(c, a); n.strokeColor = .clear; n.position = CGPoint(x: x, y: y); pen.addChild(n); return n }
+  @discardableResult func poly(_ pts: [(CGFloat, CGFloat)], _ c: String, _ a: CGFloat = 1) -> SKShapeNode {
+    let n = SKShapeNode(); let p = CGMutablePath()
+    for (i, t) in pts.enumerated() { let pt = CGPoint(x: t.0, y: t.1); if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) } }
+    p.closeSubpath(); n.path = p; n.fillColor = hex(c, a); n.strokeColor = .clear; pen.addChild(n); return n }
+  @discardableResult func tilt(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ ang: CGFloat, _ a: CGFloat = 1) -> SKSpriteNode {
+    let n = SKSpriteNode(color: hex(c), size: CGSize(width: w, height: h)); n.alpha = a; n.position = CGPoint(x: cx, y: cy); n.zRotation = ang; pen.addChild(n); return n }
+  func soft(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: UIColor, _ a: CGFloat) {
+    let s = SKSpriteNode(texture: softTex); s.color = c; s.colorBlendFactor = 1; s.size = CGSize(width: w, height: h); s.alpha = a; s.position = CGPoint(x: x, y: y); pen.addChild(s) }
+  func ghost(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { let n = box(x - w / 2, y, w, h, fill: .clear, stroke: hex("8a8a8a", 0.5), r: 3, to: pen); n.lineWidth = 1 }
+  func puffs(_ x: CGFloat, _ y: CGFloat, _ n: Int, _ rise: CGFloat, to parent: SKNode) {
+    for j in 0..<n { let s = SKShapeNode(circleOfRadius: 5 + CGFloat(j) * 1.5); s.fillColor = hex("6a6a6e", 0.3); s.strokeColor = .clear; let p0 = CGPoint(x: x, y: y); s.position = p0; parent.addChild(s)
+      let up = SKAction.group([.move(to: CGPoint(x: p0.x - 22, y: p0.y + rise), duration: 3.2), .fadeOut(withDuration: 3.2), .scale(to: 2.2, duration: 3.2)])
+      let back = SKAction.group([.move(to: p0, duration: 0), .fadeIn(withDuration: 0), .scale(to: 1, duration: 0)])
+      s.run(.sequence([.wait(forDuration: Double(j) * 0.8), .repeatForever(.sequence([up, back]))])) } }
+  func plank(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ k: Int) {   // a board nailed across, never quite straight
+    let ang: CGFloat = k % 2 == 0 ? 0.09 : -0.07
+    let p = tilt(cx, cy, w, 6, k % 2 == 0 ? "8a6a44" : "7c5e3c", ang)
+    let e = SKSpriteNode(color: hex("4a3620"), size: CGSize(width: w, height: 1)); e.position = CGPoint(x: 0, y: -2.5); p.addChild(e)
+    for sx in [-1, 1] { let nl = SKSpriteNode(color: hex("1c140c"), size: CGSize(width: 1.6, height: 1.6)); nl.position = CGPoint(x: CGFloat(sx) * (w / 2 - 3), y: 0.5); p.addChild(nl) } }
+
+  // ----- wall coverings
+  func stripes(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ step: CGFloat) { var xx = x + 4; while xx < x + w - 2 { q(xx, y, 2, h, c, 0.16); xx += step } }
+  func sprigs(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String) { var row = 0; var yy = y + 4
+    while yy < y + h - 3 { let off: CGFloat = row % 2 == 0 ? 0 : 7; var xx = x + 6 + off; while xx < x + w - 3 { q(xx, yy, 2, 2, c, 0.4); xx += 14 }; yy += 9; row += 1 } }
+  func bricks(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { var row = 0; var yy = y
+    while yy < y + h { q(x, yy, w, 1, "171412", 0.7); let off: CGFloat = row % 2 == 0 ? 0 : 15; var xx = x + off; while xx < x + w { q(xx, yy, 1, 9, "171412", 0.55); xx += 30 }; yy += 9; row += 1 } }
+  func tiles(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { q(x, y, w, h, "8a9488", 0.32)
+    var xx = x; while xx < x + w { q(xx, y, 1, h, "20261f", 0.5); xx += 11 }
+    var yy = y; while yy <= y + h { q(x, yy, w, 1, "20261f", 0.5); yy += 11 } }
+  func grime(_ f: Int, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+    for k in 0..<7 { let u = CGFloat(seeded(f * 31 + k)), v = CGFloat(seeded(f * 17 + k + 9)); let gw = 50 + CGFloat(seeded(k + 3)) * 70, gh = 26 + CGFloat(seeded(k + 5)) * 30
+      soft(x + 50 + u * (w - 100), y + 14 + v * (h - 30), gw, gh, .black, 0.55) }
+    for k in 0..<3 { let u = CGFloat(seeded(f * 13 + k + 40)); let cx = x + 30 + u * (w - 60); let ang: CGFloat = k % 2 == 0 ? 0.5 : -0.35; tilt(cx, y + h - 22, 1, 16, "0c0a09", ang, 0.7); tilt(cx + 4, y + h - 32, 1, 9, "0c0a09", -ang, 0.6) } }
+  func backWindow(_ cx: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { let sky = skyColors(), l = cx - w / 2
+    q(l - 3, y - 3, w + 6, h + 6, "241c17"); q(l, y, w, h, sky.1); q(l, y + h / 2, w, h / 2, sky.0, 0.6); q(l, y, w, h, "0a0c10", 0.32)
+    q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(l - 5, y - 5, w + 10, 3, "34281f")
+    tilt(cx - w / 4, y + h * 0.3, 1, h * 0.5, "c8d0d8", 0.5, 0.45)
+    let cloth = k % 2 == 0 ? "5a4a52" : "465360"
+    poly([(l - 5, y + h + 4), (l + 7, y + h + 4), (l + 4, y - 3), (l - 5, y - 6)], cloth, 0.95)
+    poly([(l + w + 5, y + h + 4), (l + w - 7, y + h + 4), (l + w - 3, y + 6), (l + w + 5, y + 2)], cloth, 0.95)
+    q(l - 7, y + h + 4, w + 14, 2, "17120f") }
+
+  // ----- the shell of the house
+  func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
+    q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
+    q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
+    var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
+    let cx = x0 + ww * 0.68; q(cx, top + 3, 14, 26, "2b2320"); q(cx - 2, top + 27, 18, 4, "1a1513"); q(cx, top + 14, 14, 1, "15110f"); q(cx, top + 21, 14, 1, "15110f")
+    if g.s.built.contains("stove") && g.s.fire > 0 { puffs(cx + 7, top + 34, 4, 60, to: pen) }
+    poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
+    poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
+    q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b") }
+
+  // ----- one floor: its walls, what hangs on them, what stands against them but is never used
+  func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
+    if f == 0 {
+      q(x0, y, ww, h, "2b2623"); bricks(x0, b, ww, h - 5)
+      q(x0, y + h - 13, ww, 3, "3a3c40"); q(x0, y + h - 14, ww, 1, "121316", 0.7); var px = x0 + 40; while px < x0 + ww { q(px, y + h - 14, 4, 5, "4a4c52"); px += 96 }
+      q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
+      let bx = x0 + ww * 0.9; q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40")
+      let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
+      for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
+      backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
+    } else if f == 1 {
+      q(x0, y, lw, h, "4c4135"); stripes(x0, b + 26, lw, h - 31, "7a6a54", 11); q(x0, b, lw, 25, "3a3128"); q(x0, b + 25, lw, 2, "251e18")
+      var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
+      q(split, y, rw, h, "3a453d"); tiles(split, b, rw, 33); q(split, b + 33, rw, 2, "232a25")
+      q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
+      let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
+      poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
+      let pf = x0 + ww * 0.5; q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
+      let kx = x0 + ww * 0.705; q(kx, b, 54, 23, "54452f"); q(kx + 2, b + 3, 24, 18, "63523a"); q(kx + 28, b + 3, 24, 18, "63523a"); q(kx + 22, b + 11, 2, 3, "c8a860"); q(kx + 30, b + 11, 2, 3, "c8a860"); q(kx - 2, b + 23, 58, 3, "8a8474"); q(kx - 2, b + 22, 58, 1, "000000", 0.4)
+      let wat = min(5, g.s.inv["water"] ?? 0); for i in 0..<wat { let bxx = kx + 4 + CGFloat(i) * 7; q(bxx, b + 26, 5, 10, "6a9ab8", 0.85); q(bxx + 1.5, b + 36, 2, 3, "c8d8e0") }
+      q(kx, b + 52, 54, 3, "54452f"); q(kx + 4, b + 47, 2, 5, "34281f"); q(kx + 48, b + 47, 2, 5, "34281f")
+      let cans = min(6, g.food); for i in 0..<cans { let cxx = kx + 3 + CGFloat(i) * 8; q(cxx, b + 55, 6, 8, i % 2 == 0 ? "a85a44" : "8a8a6a"); q(cxx, b + 58, 6, 2, "e8e0c8", 0.6) }
+      backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 0); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 1)
+    } else {
+      q(x0, y, lw, h, "3d3644"); stripes(x0, b + 24, lw, h - 29, "6a5c78", 9); q(x0, b, lw, 23, "2e2833"); q(x0, b + 23, lw, 2, "1f1a23")
+      q(split, y, rw, h, "33403f"); sprigs(split, b + 24, rw, h - 30, "6a8a86"); q(split, b, rw, 23, "283231"); q(split, b + 23, rw, 2, "1a2221")
+      let pf = x0 + ww * 0.1; q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
+      let mr = x0 + ww * 0.775; q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
+      q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
+      backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 2); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 3)
+    }
+    grime(f, x0, y, ww, h)
+    q(x0, y + h - 9, ww, 9, "000000", 0.3); q(x0, y + h - 17, ww, 8, "000000", 0.13)
+    for k in 0..<3 { let a: CGFloat = 0.22 - CGFloat(k) * 0.07; q(x0 + CGFloat(k) * 9, y, 9, h, "000000", a); q(x0 + ww - CGFloat(k + 1) * 9, y, 9, h, "000000", a) } }
+
+  // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
+  func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
+    switch sp.id {
+    case "shelves":
+      q(x - 23, y, 46, 50, "241d16"); q(x - 24, y, 3, 52, "5a4630"); q(x + 21, y, 3, 52, "5a4630")
+      for s in 0..<3 { let sy = y + 1 + CGFloat(s) * 17; q(x - 23, sy, 46, 3, "6a5238"); q(x - 23, sy - 1, 46, 1, "000000", 0.4); let cut: Double = full ? 0.2 : 0.78
+        for c in 0..<5 where seeded(s * 7 + c + 3) > cut { let col = ["8a4a3a", "5a7a5a", "6a6a8a", "a89060", "7a7a72"][(s + c * 2) % 5]; let ih: CGFloat = 7 + CGFloat((s + c) % 3) * 2, ix = x - 19 + CGFloat(c) * 8; q(ix, sy + 3, 6, ih, col); q(ix, sy + 1 + ih, 6, 1, "e8e0c8", 0.35) } }
+    case "boxes":
+      q(x - 21, y, 24, 17, "7a6242"); q(x - 21, y + 12, 24, 1, "4a3a26"); q(x - 10, y, 3, 17, "a08a62", 0.7)
+      q(x + 5, y, 17, 13, "6a5438"); q(x + 12, y, 2, 13, "94805a", 0.7)
+      q(x - 15, y + 17, 20, 12, "856a48"); q(x - 6, y + 17, 2, 12, "a89268", 0.7)
+      if full { q(x - 15, y + 26, 20, 1, "4a3a26") } else { poly([(x - 15, y + 29), (x - 20, y + 36), (x - 8, y + 30)], "7a6040"); poly([(x + 5, y + 29), (x + 10, y + 36), (x - 2, y + 30)], "6e5638"); q(x - 13, y + 27, 16, 2, "1c150e") }
+    case "bench":
+      q(x - 34, y, 4, 26, "3a2e22"); q(x + 30, y, 4, 26, "3a2e22"); q(x - 32, y + 9, 64, 3, "4a3a2a"); q(x - 37, y + 26, 74, 5, "6a5238"); q(x - 37, y + 25, 74, 1, "000000", 0.4)
+      q(x - 24, y + 12, 17, 8, "7a3a2e"); q(x - 18, y + 20, 5, 2, "3a3a3e")
+      q(x + 16, y + 31, 12, 6, "4a4e54"); q(x + 20, y + 37, 4, 4, "5a5e64"); q(x + 10, y + 33, 6, 2, "8a8e94")
+      q(x - 31, y + 44, 62, 26, "33291f"); q(x - 31, y + 44, 62, 1, "1a1510")
+      q(x - 24, y + 49, 2, 15, "8a6a44"); q(x - 27, y + 62, 8, 4, "8a8e94")
+      q(x - 12, y + 48, 2, 16, "8a8e94"); q(x - 14, y + 62, 6, 3, "8a8e94")
+      poly([(x - 2, y + 65), (x + 16, y + 65), (x + 16, y + 57), (x - 2, y + 61)], "9a9ea4"); q(x + 16, y + 56, 5, 10, "6a4a2e")
+      q(x + 25, y + 49, 2, 15, "5a5e64")
+    case "door":
+      q(x - 9, y, 18, 66, "1c1512"); q(x - 7, y, 14, 63, "5a3f2a"); q(x - 5, y + 34, 10, 23, "4a3322"); q(x - 5, y + 6, 10, 23, "4a3322"); dot(x + 4, y + 31, 1.6, "c8a860"); q(x - 7, y, 14, 2, "2a1c12")
+    case "win1", "win2":
+      let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f")
+    case "sofa":
+      q(x - 27, y, 3, 4, "2a2018"); q(x + 24, y, 3, 4, "2a2018")
+      rr(x - 30, y + 9, 60, 19, "6a5660", 5); rr(x - 31, y + 3, 62, 11, "5c4a52", 3)
+      rr(x - 27, y + 10, 26, 8, "77636d", 3); rr(x + 1, y + 10, 26, 8, "77636d", 3)
+      rr(x - 34, y + 3, 8, 19, "5c4a52", 3); rr(x + 26, y + 3, 8, 19, "5c4a52", 3)
+      poly([(x + 6, y + 27), (x + 29, y + 28), (x + 31, y + 8), (x + 12, y + 12)], "6a7260", 0.96); q(x - 18, y + 21, 5, 4, "3a2e34")
+      if !full { poly([(x - 26, y + 18), (x - 4, y + 21), (x - 6, y + 12), (x - 27, y + 11)], "8a7680") }
+    case "cupboard":
+      q(x - 18, y, 4, 3, "2a2018"); q(x + 14, y, 4, 3, "2a2018"); rr(x - 20, y + 2, 40, 52, "5a4e3c", 2); q(x - 22, y + 53, 44, 3, "463b2d")
+      q(x - 17, y + 6, 16, 44, "6a5c46"); q(x + 1, y + 6, 16, 44, "6a5c46"); q(x - 15, y + 30, 12, 17, "5a4e3c"); q(x + 3, y + 30, 12, 17, "5a4e3c"); q(x - 15, y + 9, 12, 17, "5a4e3c"); q(x + 3, y + 9, 12, 17, "5a4e3c")
+      dot(x - 3, y + 28, 1.4, "c8a860"); dot(x + 3, y + 28, 1.4, "c8a860")
+      if !full { q(x + 1, y + 6, 16, 44, "1c1712"); q(x + 2, y + 20, 14, 1.5, "463b2d"); q(x + 2, y + 35, 14, 1.5, "463b2d"); q(x + 17, y + 5, 5, 46, "6a5c46") }
+    case "stove":
+      if !built { ghost(x, y, sp.w, sp.h); break }
+      q(x + 3, y + 36, 7, fh - 41, "232327"); q(x + 2, y + 52, 9, 2, "34343a")
+      q(x - 13, y, 3, 5, "1a1a1c"); q(x + 10, y, 3, 5, "1a1a1c"); rr(x - 16, y + 4, 32, 30, "2c2c30", 3, "101012"); q(x - 18, y + 33, 36, 3, "3a3a40")
+      rr(x - 9, y + 9, 18, 14, "161618", 2, "45454c"); q(x - 12, y + 27, 24, 2, "1a1a1c")
+      if g.s.fire > 0 { q(x - 6, y + 11, 12, 10, "ff8a28"); flame(x - 3, y + 11, 5, 9, "ffd060", 1, to: pen); flame(x + 3, y + 11, 5, 8, "ffb038", 2, to: pen) }
+      rr(x - 13, y + 36, 11, 7, "4a4e54", 3, "1a1a1c"); q(x - 3, y + 39, 4, 2, "4a4e54")
+    case "fridge":
+      q(x - 13, y, 4, 2, "1a1a1c"); q(x + 9, y, 4, 2, "1a1a1c"); rr(x - 14, y + 1, 28, 55, "868b8c", 3, "2a2c2e"); q(x - 13, y + 36, 26, 1.5, "44484a"); q(x + 8, y + 40, 2, 11, "c8ccce"); q(x + 8, y + 17, 2, 15, "c8ccce")
+      q(x - 9, y + 3, 3, 14, "7a4a30", 0.45); q(x + 2, y + 2, 2, 8, "7a4a30", 0.35); q(x - 9, y + 44, 6, 6, "e0d8b0", 0.85); q(x - 1, y + 46, 5, 5, "b05a4a", 0.8)
+      if !full { q(x - 13, y + 38, 26, 17, "1e2224"); q(x - 12, y + 46, 24, 1, "5a5e60"); q(x - 18, y + 38, 5, 17, "9a9ea0") }
+    case "wardrobe":
+      q(x - 18, y, 4, 3, "2a2018"); q(x + 14, y, 4, 3, "2a2018"); rr(x - 20, y + 2, 40, 56, "4e3e30", 2); q(x - 23, y + 57, 46, 4, "3c2f24")
+      q(x - 17, y + 6, 16, 48, "5c4a3a"); q(x + 1, y + 6, 16, 48, "5c4a3a"); q(x - 15, y + 10, 12, 40, "4e3e30"); q(x + 3, y + 22, 12, 28, "8a9aa4", 0.45); q(x + 3, y + 10, 12, 10, "4e3e30")
+      dot(x - 2.5, y + 30, 1.4, "c8a860"); dot(x + 2.5, y + 30, 1.4, "c8a860")
+      if !full { q(x - 17, y + 6, 16, 48, "17120e"); q(x - 16, y + 50, 14, 1.5, "8a8474"); q(x - 13, y + 20, 5, 30, "5a6a4a", 0.9); q(x - 6, y + 24, 4, 26, "6a4a3a", 0.9); q(x - 22, y + 5, 5, 50, "5c4a3a") }
+    case "attic":
+      rr(x - 20, y, 40, 22, "5a4630", 3); q(x - 20, y + 14, 40, 1.5, "2a2016"); q(x - 13, y, 4, 22, "3a2c1c"); q(x + 9, y, 4, 22, "3a2c1c"); q(x - 2, y + 10, 4, 6, "c8a860")
+      if !full { poly([(x - 20, y + 15), (x + 20, y + 15), (x + 17, y + 30), (x - 17, y + 30)], "4a3826"); q(x - 17, y + 15, 34, 2, "17120e") }
+    case "bed":
+      if !built { ghost(x, y, sp.w, sp.h); break }
+      q(x - 36, y, 3, 34, "3a3a40"); q(x + 33, y, 3, 22, "3a3a40"); q(x - 36, y + 26, 3, 1, "6a6a72"); q(x - 36, y + 20, 3, 1, "6a6a72"); q(x - 34, y + 8, 68, 3, "3a3a40")
+      rr(x - 33, y + 11, 66, 8, "8a8478", 3); rr(x - 31, y + 17, 17, 7, "c8c2b4", 3); rr(x - 10, y + 12, 43, 10, "4f5f70", 3); q(x - 9, y + 17, 41, 1, "3a4858"); q(x + 4, y + 13, 1, 8, "3a4858")
+    case "radio":
+      if !built { ghost(x, y, sp.w, sp.h); break }
+      q(x - 13, y, 2, 18, "3a2e22"); q(x + 11, y, 2, 18, "3a2e22"); q(x - 16, y + 18, 32, 3, "5a4630"); q(x - 15, y + 21, 4, 5, "22262a")
+      rr(x - 9, y + 21, 22, 13, "3c3a34", 2); for l in 0..<4 { q(x - 6, y + 24 + CGFloat(l) * 2, 9, 1, "1a1916") }; dot(x + 8, y + 28, 2.4, "c8a860"); tilt(x + 11, y + 44, 1, 22, "8a8e94", -0.12)
+    default:
+      if built { rr(x - sp.w / 2, y, sp.w, sp.h, sp.col, 3) } else { ghost(x, y, sp.w, sp.h) }
+    } }
+
+  // ----- what is in front of the rooms: the floors between them, the wall that parts them, the ladder, and what holds a flame
+  func houseFront(_ g: Game) { let x0 = hx, ww = hw
+    for f in 0..<3 { let y = fy(f); q(x0, y, ww, 5, f == 0 ? "1c1a19" : "2e2419"); q(x0, y + 4, ww, 1, "000000", 0.5)
+      if f > 0 { var xx = x0 + 18; while xx < x0 + ww { q(xx, y, 1, 4, "17110c"); xx += 37 }; q(x0, y - 3, ww, 3, "15100c") } }
+    for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f") }
+    for f in 0..<2 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
+    for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
+      if k == 0 { q(px - 5, y + 27, 10, 2, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); q(px - 4, y + 29, 8, 1.5, "8a8474"); q(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8") }
+      else if k == 1 { q(px - 0.5, y + 74, 1, fh - 79, "14100d"); q(px - 5, y + 72, 10, 2, "2a2420"); q(px - 4, y + 60, 8, 12, "c8b070", 0.22); q(px - 4, y + 60, 1, 12, "2a2420"); q(px + 3, y + 60, 1, 12, "2a2420"); q(px - 5, y + 58, 10, 2, "2a2420") }
+      else { q(px - 9, y, 18, 14, "5a452e"); q(px - 9, y + 9, 18, 1, "3a2c1c"); q(px - 2.5, y + 14, 5, 8, "3a5a40"); q(px - 1.2, y + 22, 2.4, 6, "e8e0c8") } } }
+
+  // ----- light: the dark comes down over the rooms and the people in them, and flames push it back
+  func lighting(_ g: Game) { let x0 = hx, ww = hw, h = g.s.hour
+    var dark: CGFloat = 0
+    if h < 5.5 || h > 19 || mode == .raid { dark = 0.46 } else if h < 7.5 { dark = 0.46 * CGFloat((7.5 - h) / 2) } else if h > 17 { dark = 0.46 * CGFloat((h - 17) / 2) }
+    if dark > 0.02 { q(x0, fy(0), ww, fh * 3, "04050a", dark) }
+    if dark > 0.12 {
+      for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, py = fy(lp.0) + 5 + lp.2
+        flame(px, py, 4.5, 8, "ffc860", k, to: pen)
+        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.6, height: fh * 2.6); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 4); pen.addChild(gl)
+        gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.3 + Double(k) * 0.07), .fadeAlpha(to: 1, duration: 0.42)]))) }
+    } else {
+      for f in 1..<3 { for wx in [0.27, 0.9] { soft(x0 + ww * CGFloat(wx), fy(f) + fh * 0.55, 130, 110, .white, 0.16) } }
+    }
+    if g.s.built.contains("stove") && g.s.fire > 0, let sp = SPOTS.first(where: { $0.id == "stove" }) {
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: x0 + ww * sp.x, y: fy(sp.floor) + 20); pen.addChild(gl)
+      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.25), .fadeAlpha(to: 1, duration: 0.36), .fadeAlpha(to: 0.8, duration: 0.2)]))) } }
+}

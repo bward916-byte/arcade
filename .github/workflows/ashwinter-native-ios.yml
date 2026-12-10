@@ -84,6 +84,8 @@ jobs:
           shoot -shot raid ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/raid_ash.png"
           shoot -shot walk storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk.png"
           shoot -shot fire storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk_fire.png"
+          shoot -shot night ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_night.png"
+          shoot -shot built outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_built.png"
           shoot -shot snow ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wx_snow.png"
           shoot -shot rain outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wx_rain.png"
           shoot -shot intro impact; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_impact.png"

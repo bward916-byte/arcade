@@ -29,7 +29,8 @@ final class GameScene: SKScene {
   var mode: Mode = .title
   var game: Game?
   var taps: [(CGRect, () -> Void)] = []
-  let world = SKNode(), figs = SKNode(), ui = SKNode()
+  let world = SKNode(), figs = SKNode(), light = SKNode(), ui = SKNode()
+  var pen = SKNode()
   var safeL: CGFloat = 0, safeR: CGFloat = 0, safeB: CGFloat = 0
   var W: CGFloat { return size.width }
   var H: CGFloat { return size.height }
@@ -60,7 +61,7 @@ final class GameScene: SKScene {
   func fy(_ f: Int) -> CGFloat { return 64 + CGFloat(f) * fh }
 
   override func didMove(to view: SKView) {
-    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(ui); Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
+    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui); Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
     if a.contains("-bot-report") { let t = Game.botReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
     if a.contains("-auto-report") { let t = autoReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("auto.txt"), atomically: true, encoding: .utf8) }; shotMode = true; return }
@@ -73,6 +74,8 @@ final class GameScene: SKScene {
     if what == "intro" { introCamp = camp; introT = 5; go(.intro); return }
     let g = Game.fresh(camp); game = g
     if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
+    if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
+      g.s.fire = 8; g.s.boards = [2, 1, 1]; g.add("wood", 6); g.add("water", 3); g.s.house["cupboard"] = []; g.s.house["fridge"] = []; g.s.house["attic"] = []; g.s.hour = what == "night" ? 22 : 13; go(.home); return }
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
@@ -107,7 +110,7 @@ final class GameScene: SKScene {
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
-    mode = m; ui.removeAllChildren(); taps.removeAll()
+    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll()
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
     case .pick: world.removeAllChildren(); figs.removeAllChildren(); drawPick()
@@ -172,28 +175,23 @@ final class GameScene: SKScene {
   func skyColors() -> (String, String) { guard let g = game else { return ("101418", "202830") }; let h = g.s.hour, day = h > 7 && h < 18
     switch g.s.camp { case "heat": return day ? ("f0c070", "d07a3c") : ("5a3020", "8a4428"); case "impact": return g.impPhase == 1 ? ("3a1410", "a8401c") : (g.impPhase == 2 ? ("3a3028", "6a5440") : ("0a0a0e", "1a1a20")); case "outbreak": return day ? ("5a6a5c", "8a9684") : ("121a16", "22302a"); case "storm": return day ? ("5a7a9a", "9ab0c0") : ("070b1c", "14263a"); default: return day ? ("4a4844", "7a726a") : ("14100f", "2a1e1a") } }
   func drawWorld() {
-    world.removeAllChildren(); figs.removeAllChildren(); guard let g = game else { return }
+    world.removeAllChildren(); figs.removeAllChildren(); light.removeAllChildren(); guard let g = game else { return }
     let sky = skyColors(); gradient(sky.0, sky.1, to: world); skyline(fy(1), seed: 21, to: world)
     box(0, 0, W, fy(1), fill: hex("15120f"), to: world)
     if g.s.camp == "ash" || g.impPhase == 3 { box(0, fy(1) - 3, W, 5, fill: hex("c8ccd2", 0.7), to: world) }
     weather(to: world)
-    for f in 0..<3 { box(hx, fy(f), hw, fh, fill: hex(["2a2826", "3c3833", "38353a"][f]), stroke: hex("0c0c0d"), to: world); box(hx, fy(f), hw, 5, fill: hex("1a1816"), to: world); for d in [0.5, 0.56] { box(hx + hw * CGFloat(d), fy(f), 2, fh * 0.2, fill: hex("1c1a18"), to: world) } }
-    let roof = SKShapeNode(); let p = CGMutablePath(); p.move(to: CGPoint(x: hx - 14, y: fy(3))); p.addLine(to: CGPoint(x: hx + hw / 2, y: fy(3) + 26)); p.addLine(to: CGPoint(x: hx + hw + 14, y: fy(3))); p.closeSubpath(); roof.path = p; roof.fillColor = hex("1c1716"); roof.strokeColor = .clear; world.addChild(roof)
-    for f in 0..<2 { let lx = hx + hw * 0.53; box(lx - 9, fy(f) + 5, 2, fh, fill: hex("7a6a50"), to: world); box(lx + 7, fy(f) + 5, 2, fh, fill: hex("7a6a50"), to: world); var y = fy(f) + 14; while y < fy(f + 1) { box(lx - 9, y, 18, 2, fill: hex("7a6a50"), to: world); y += 13 } }
+    pen = world; houseShell(g); for f in 0..<3 { room(f, g) }
     for sp in SPOTS { let x = hx + hw * sp.x, y = fy(sp.floor) + 5
       let built = !["stove", "bed", "radio"].contains(sp.kind) || g.s.built.contains(sp.kind)
-      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.s.boards[b]; box(x - sp.w / 2, y + (sp.id == "door" ? 0 : 22), sp.w, sp.h, fill: hex(sp.col), stroke: hex("161412"), to: world); for k in 0..<lv { box(x - sp.w / 2 - 5, y + 12 + CGFloat(k) * 17 + (sp.id == "door" ? 0 : 18), sp.w + 10, 6, fill: hex("8a6a44"), stroke: hex("3a2a18"), to: world) } }
-      else { let n = box(x - sp.w / 2, y, sp.w, sp.h, fill: built ? hex(sp.col) : .clear, stroke: built ? hex("161412") : hex("6a6a6a", 0.5), r: 3, to: world); if !built { n.lineWidth = 1 }
-        if sp.kind == "stove" && built && g.s.fire > 0 { box(x - 8, y + 8, 16, 12, fill: hex("ff9a3c"), r: 2, to: world) }
-        if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) } }
-      text(sp.name, x, y + sp.h + (sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8), 9.5, hex("b0aa9c", built ? 0.85 : 0.45), font: FONTR, to: world)
+      furnish(sp, x, y, built, g)
+      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.s.boards[b]; let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
+      if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }
+      let up: CGFloat = sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8
+      text(sp.name, x, y + sp.h + up, 9.5, hex("c4beb0", built ? 0.75 : 0.45), font: FONTR, to: world)
       taps.append((CGRect(x: x - max(26, sp.w / 2 + 8), y: fy(sp.floor), width: max(52, sp.w + 16), height: fh - 6), { self.useSpot(sp) })) }
-    for f in 0..<3 { for wx in [0.27, 0.9] where !(f == 0 && wx > 0.5) { let px = hx + hw * CGFloat(wx); box(px - 14, fy(f) + fh * 0.5, 28, fh * 0.26, fill: hex("11161c"), stroke: hex("0c0c0d"), to: world); box(px - 1, fy(f) + fh * 0.5, 2, fh * 0.26, fill: hex("0c0c0d"), to: world) }
-      box(hx, fy(f) + fh * 0.36, hw, 2, fill: UIColor(white: 0, alpha: 0.18), to: world) }
-    if g.s.hour < 7 || g.s.hour > 17.5 || mode == .raid { for (f, cx) in [(1, 0.46), (2, 0.5), (0, 0.5)] { let px = hx + hw * CGFloat(cx), py = fy(f) + 30; box(px - 1.5, py - 12, 3, 12, fill: hex("e8e0c8"), to: world)
-        let fl = SKShapeNode(ellipseOf: CGSize(width: 5, height: 9)); fl.fillColor = hex("ffc060"); fl.strokeColor = .clear; fl.position = CGPoint(x: px, y: py + 4); world.addChild(fl); fl.run(.repeatForever(.sequence([.scaleY(to: 0.8, duration: 0.13), .scaleY(to: 1.15, duration: 0.19), .scaleY(to: 0.95, duration: 0.11)])))
-        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 4); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.3), .fadeAlpha(to: 1, duration: 0.42)]))) } }
-    if g.s.built.contains("collector") { box(hx + hw + 4, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
+    houseFront(g)
+    if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
+    pen = light; lighting(g); pen = world
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
   }
