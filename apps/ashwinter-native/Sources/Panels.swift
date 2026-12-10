@@ -25,7 +25,7 @@ extension GameScene {
     q(0, 0, sw, sh, "2a231d"); stripes(0, 30, sw, sh - 30, "6a5a48", 11); q(44, 22, 82, sh - 40, "0e0b09"); q(50, 22, 70, sh - 46, sky.0); q(50, 22, 70, (sh - 46) * 0.4, sky.1); soft(85, 50, 170, 150, .white, 0.22); q(50, 22, 70, 9, "15120f")
     func caller(_ x: CGFloat, _ scale: CGFloat, _ seed: Int, _ coat: String) -> SKNode { let n = person(coat, SKINS[(seed * 5 + 2) % 6], "", seed); n.setScale(scale); n.position = CGPoint(x: x, y: 28); scene.addChild(n); return n }
     switch e.id {
-    case "stranger": let n = caller(85, 1.9, 9, "4a4a44"); n.childNode(withName: "armL")?.zRotation = -2.5; n.childNode(withName: "armR")?.zRotation = 2.5
+    case "stranger": let n = caller(85, 1.9, 9, "4a4a44"); limb(n, "armL")?.zRotation = 2.3; limb(n, "armR")?.zRotation = 2.0; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.6   // hands up, where you can see them
     case "trader": _ = caller(78, 1.9, 4, "54483e"); q(100, 28, 24, 20, "6a5438"); q(100, 40, 24, 1.5, "3a2c1c"); q(110, 28, 3, 20, "94805a", 0.7)
     case "neighbor": _ = caller(85, 1.9, 6, "3e4650")
     case "kids": _ = caller(72, 1.25, 7, "6a4b5c"); _ = caller(100, 1.1, 12, "476a66")

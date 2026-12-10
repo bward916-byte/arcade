@@ -49,9 +49,9 @@ extension GameScene {
     scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
-  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1) -> SKNode { let n = SKNode()
+  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
     var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
-    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k)
+    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k, pack: pack)
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = label; n.addChild(l); return n }
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }
@@ -75,7 +75,7 @@ extension GameScene {
     for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
-    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
+    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
   }
   func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
@@ -104,13 +104,13 @@ extension GameScene {
     let cx = min(max(sc.px - W / 2, -60), max(-60, sc.width - W + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34)
     b.position = CGPoint(x: -cx, y: -cy)
     if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1; my += (1 - sc.climb / 0.5) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1; if let tc = b.childNode(withName: "torch") { tc.position = CGPoint(x: sc.px + sc.facing * 40, y: my + 34); tc.isHidden = sc.hidden; tc.setScale(sc.sneak ? 0.72 : 1) }
-      let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : 11))) * 0.5 : 0; me.childNode(withName: "legL")?.zRotation = sw; me.childNode(withName: "legR")?.zRotation = -sw; me.yScale = sc.sneak ? 0.86 : 1
+      let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : 11))) * (sc.sneak ? 0.34 : 0.5) : 0; stride(me, sw, sc.facing); me.yScale = sc.sneak ? 0.88 : 1
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone
       if !q.alive { n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
-      let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : 0.08); n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw
-      if q.scene && !q.hostile { n.childNode(withName: "legL")?.zRotation = 1.45; n.childNode(withName: "legR")?.zRotation = 1.3; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 - 23) }   // on the floor, legs out in front
+      let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
+      if q.scene && !q.hostile { sitPose(n); n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 - 23) }   // on the floor, legs out in front
       if let l = n.childNode(withName: "tag") as? SKLabelNode { l.text = q.chase ? "!" : (q.alert > 0.3 || q.look ? "?" : ""); l.fontColor = q.chase ? RED : GOLD; l.fontSize = 16 } }
     for sp in sc.spots where !sp.hide { sp.node?.childNode(withName: "dot")?.isHidden = sp.items.isEmpty; sp.node?.childNode(withName: "open")?.isHidden = !sp.items.isEmpty }
     if let st = sc.sit { b.childNode(withName: "sitcover")?.isHidden = st.open; b.childNode(withName: "sitdoor")?.isHidden = st.open }

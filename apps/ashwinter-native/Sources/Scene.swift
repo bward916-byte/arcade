@@ -31,6 +31,7 @@ final class GameScene: SKScene {
   var taps: [(CGRect, () -> Void)] = []
   let world = SKNode(), figs = SKNode(), light = SKNode(), ui = SKNode()
   let cardLayer = SKNode(); var cardQ: [(String, String, UIColor)] = []; var cardBusy = false
+  var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
   var pen = SKNode()
   var portraitTex: [String: SKTexture] = [:]
   var safeL: CGFloat = 0, safeR: CGFloat = 0, safeB: CGFloat = 0
@@ -81,6 +82,17 @@ final class GameScene: SKScene {
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
+    if what == "people" { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("2b2622"), to: world)
+      let coats = ["4a5a48", "6a4b5c", "3f5273", "5a5448", "476a66", "6a2a34", "3a2420", "4d5d78"]
+      for k in 0..<8 { let n = person(coats[k], SKINS[k % 6], "", k, pack: k == 0); n.setScale(2.5); n.position = CGPoint(x: W * (0.1 + 0.115 * CGFloat(k)), y: H * 0.53); world.addChild(n)
+        if k == 5 { stride(n, 0.5) }; if k == 6 { stride(n, -0.4, -1) }; if k == 7 { stride(n, 0.25) } }
+      for k in 0..<8 { let n = SKNode(); n.setScale(2.5); n.position = CGPoint(x: W * (0.1 + 0.115 * CGFloat(k)), y: H * 0.09); world.addChild(n)
+        if k == 0 { buildBody(n, hex("5a6a4a"), hex(SKINS[0]), hex(HAIRS[0]), 0, gear: ["vest", "helmet", "boots"]) }
+        else if k == 1 { buildBody(n, hex(coats[2]), hex(SKINS[2]), hex(HAIRS[2]), 2, gear: ["gasmask", "woolhat"]) }
+        else if k == 2 { n.addChild(shadowPerson(3)) }
+        else if k == 3 { buildBody(n, hex(coats[3]), hex(SKINS[3]), hex(HAIRS[3]), 3); sitPose(n); n.position = CGPoint(x: n.position.x, y: H * 0.09 - 23 * 2.5) }
+        else { buildBody(n, hex(coats[(k + 3) % 8]), hex(SKINS[(k + 2) % 6]), hex(HAIRS[(k + 4) % 7]), k + 5); stride(n, CGFloat(k - 5) * 0.22, k % 2 == 0 ? 1 : -1) } }
+      return }
     if what.hasPrefix("peek_") || what == "room" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i)
         if let sc = scav { if let old = sc.sit { sc.width = old.door; sc.npcs.removeAll(where: { $0.scene }) }; sc.sit = nil; makeSit(sc, p, g, force: what == "room" ? "hostage" : String(what.dropFirst(5)))
           if let st = sc.sit { sc.pfloor = st.floor; sc.tfloor = st.floor; sc.px = st.door - 120; sc.tx = sc.px; if what == "room" { st.open = true; sc.glass.append((st.door - 220, st.floor)) } else { sc.peek = true; st.peekT = 6 } }
@@ -149,6 +161,8 @@ final class GameScene: SKScene {
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
+    taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
+      if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: 4); self.addChild(self.fpsLabel) } }))
   }
   func drawPick() {
     box(0, 0, W, H, fill: hex("07080b"), to: world)
@@ -203,23 +217,18 @@ final class GameScene: SKScene {
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
   }
+  func countNodes(_ n: SKNode) -> Int { var c = 1; for k in n.children { c += countNodes(k) }; return c }
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
     let gr = v.gear ?? []; var coat = hex(v.coat); if gr.contains("parka") { coat = hex("5a6a4a") } else if gr.contains("fancycoat") { coat = hex("6a2a34") }
-    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i)
-    if gr.contains("vest") { let vs = SKShapeNode(rect: CGRect(x: -6.6, y: 27, width: 13.2, height: 16), cornerRadius: 2); vs.fillColor = hex("22262a"); vs.strokeColor = hex("0c0c0c"); vs.lineWidth = 0.8; n.addChild(vs)
-      for py in [31.0, 37.0] { let pk = SKSpriteNode(color: hex("34383c"), size: CGSize(width: 4.2, height: 3.6)); pk.position = CGPoint(x: -3, y: py); n.addChild(pk) } }
-    if gr.contains("helmet") || gr.contains("woolhat") { let ht = SKShapeNode(); let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 55.2), radius: 6.1, startAngle: 0, endAngle: CGFloat.pi, clockwise: false); p.closeSubpath(); ht.path = p; ht.fillColor = hex(gr.contains("helmet") ? "4a5240" : "7a3a2a"); ht.strokeColor = hex("14120f"); ht.lineWidth = 0.7; n.addChild(ht) }
-    if gr.contains("gasmask") { let mk = SKShapeNode(rect: CGRect(x: -3.6, y: 48.2, width: 7.2, height: 5.2), cornerRadius: 2.2); mk.fillColor = hex("2a2c2a"); mk.strokeColor = hex("0c0c0c"); mk.lineWidth = 0.7; n.addChild(mk)
-      let can = SKShapeNode(circleOfRadius: 1.7); can.fillColor = hex("3a3e3a"); can.strokeColor = hex("0c0c0c"); can.lineWidth = 0.4; can.position = CGPoint(x: 2.6, y: 49.4); n.addChild(can) }
-    if gr.contains("boots") { for nm in ["legL", "legR"] { if let lg = n.childNode(withName: nm) { let bt = SKShapeNode(rect: CGRect(x: -3.2, y: -27.8, width: 7.2, height: 6.4), cornerRadius: 1.5); bt.fillColor = hex("3a2a1c"); bt.strokeColor = hex("14120f"); bt.lineWidth = 0.5; lg.addChild(bt) } } }
+    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gr)
     let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, sw = moving ? CGFloat(sin(t * 11)) * 0.5 : 0
-      n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw; n.childNode(withName: "armL")?.zRotation = -sw * 0.8 - 0.08; n.childNode(withName: "armR")?.zRotation = sw * 0.8 + 0.08; n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+      stride(n, sw, v.tx > v.x + 0.004 ? 1 : (v.tx < v.x - 0.004 ? -1 : 0)); n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
@@ -321,6 +330,7 @@ final class GameScene: SKScene {
   // ----- touch and time
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { Sound.shared.tap(); taps[k].1(); return }; if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
+    if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
     if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
       if i != introShown { introShown = i; introShot(introCamp, i) }
       if introT < Double(n) * per { capLabel?.text = c.shots[i]; capLabel?.alpha = CGFloat(clamp(min(u / 0.7, (per - u) / 0.7), 0, 1)) } else { capLabel?.alpha = 0; let b = CGFloat(clamp((introT - Double(n) * per) / 0.9, 0, 1)); nameLabel?.alpha = b; subLabel?.alpha = b; introDim?.alpha = b; if introT > Double(n) * per + 3.4 { begin(introCamp) } }

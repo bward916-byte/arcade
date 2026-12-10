@@ -76,7 +76,7 @@ extension GameScene {
     let lampX: CGFloat = st.kind == "wounded" ? 46 : 4; q(lampX - 3, fy, 6, 9, "8a6a3a"); flame(lampX, fy + 9, 5, 10, "ffc860", 3, to: hold)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: rx * 2.2, height: rx * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: lampX, y: fy + 30); hold.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.33), .fadeAlpha(to: 1, duration: 0.41)])))
     func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); n.xScale = 2.1 * face
-      if low { n.childNode(withName: "legL")?.zRotation = 1.45; n.childNode(withName: "legR")?.zRotation = 1.3; n.position = CGPoint(x: x, y: fy + 2 - 23 * 2.1); n.childNode(withName: "armL")?.zRotation = -0.5; n.childNode(withName: "armR")?.zRotation = 0.4 }   // on the floor, legs out in front
+      if low { sitPose(n); n.position = CGPoint(x: x, y: fy + 2 - 23 * 2.1) }   // on the floor, legs out in front
       hold.addChild(n) }
     if st.kind == "hostage" { fig("3a2420", -96, 1, 11, false); fig("6a5a6a", 12, -1, 8, true); fig("2c2a30", 122, -1, 13, false) }
     else if st.kind == "plotters" { fig("3a2420", -60, 1, 11, false); fig("2c2a30", 60, -1, 13, false) }

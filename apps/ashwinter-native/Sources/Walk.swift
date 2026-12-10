@@ -57,9 +57,14 @@ extension GameScene {
     for k in 0..<7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][k % 4], SKINS[(k * 5 + 2) % 6], "", k + 1); let px = 420 + CGFloat(k) * 300 + CGFloat(seeded(k + 70)) * 80; n.position = CGPoint(x: px, y: gy); road.addChild(n)
       switch k % 4 {
       case 0: n.run(.repeatForever(.sequence([.moveBy(x: 1.6, y: 0, duration: 0.05), .moveBy(x: -1.6, y: 0, duration: 0.05)])))   // shaking
-      case 1: n.run(.repeatForever(.sequence([.moveBy(x: 46, y: 0, duration: 1.6), .wait(forDuration: 0.5), .moveBy(x: -46, y: 0, duration: 1.6), .wait(forDuration: 0.8)])))   // pacing
-      case 2: n.yScale = 0.72; n.childNode(withName: "armL")?.zRotation = 2.75; n.childNode(withName: "armR")?.zRotation = -2.75   // sat on the kerb, head in hands
-      default: n.childNode(withName: "armR")?.zRotation = 2.6; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
+      case 1:   // pacing, turning at each end
+        let step = SKAction.customAction(withDuration: 1.6, actionBlock: { node, t in self.stride(node, sin(t * 9) * 0.4) })
+        let right = SKAction.run({ self.stride(n, 0, 1) }), left = SKAction.run({ self.stride(n, 0, -1) }), halt = SKAction.run({ self.stride(n, 0) })
+        let there = SKAction.group([.moveBy(x: 46, y: 0, duration: 1.6), step]), back = SKAction.group([.moveBy(x: -46, y: 0, duration: 1.6), step])
+        n.run(.repeatForever(.sequence([right, there, halt, .wait(forDuration: 0.5), left, back, halt, .wait(forDuration: 0.8)])))
+      case 2: n.position = CGPoint(x: px, y: gy - 12); limb(n, "legL")?.zRotation = 1.25; limb(n, "legR")?.zRotation = 1.1; limb(n, "shinL")?.zRotation = -1.4; limb(n, "shinR")?.zRotation = -1.25
+        limb(n, "armL")?.zRotation = 1.5; limb(n, "armR")?.zRotation = 1.3; limb(n, "foreL")?.zRotation = 1.5; limb(n, "foreR")?.zRotation = 1.6; n.zRotation = -0.12   // sat on the kerb, head in hands
+      default: limb(n, "armR")?.zRotation = 2.5; limb(n, "foreR")?.zRotation = 0.3; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
     pen = road; walkHome(WALK_LEN - 60, gy)
     let v = g.s.survivors[0], me = person(v.coat, SKINS[0], "", 0); me.name = "me"; road.addChild(me)
     layoutWalk(0); drawWalkHud() }
@@ -69,7 +74,7 @@ extension GameScene {
     if msgT > 0 && msg != "" { text(msg, W / 2, H * 0.78, min(20, W / 36), INK, width: W * 0.7) } }
   func layoutWalk(_ t: Double) { guard let road = world.childNode(withName: "road"), let me = road.childNode(withName: "me") else { return }
     road.position = CGPoint(x: -min(max(walkX - W * 0.35, 0), WALK_LEN - W * 0.6), y: 0); me.position = CGPoint(x: walkX, y: H * 0.3)
-    let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * 10)) * 0.5 : 0; me.childNode(withName: "legL")?.zRotation = sw; me.childNode(withName: "legR")?.zRotation = -sw; me.childNode(withName: "armL")?.zRotation = -sw * 0.8; me.childNode(withName: "armR")?.zRotation = sw * 0.8 }
+    let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * 10)) * 0.5 : 0; stride(me, sw, moving ? (walkTX > walkX ? 1 : -1) : 0) }
   func updateWalk(_ dt: Double) { if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if abs(walkX - walkTX) > 2 { walkX += (walkTX > walkX ? 1 : -1) * min(CGFloat(120 * dt), abs(walkTX - walkX)); stepT -= dt; if stepT <= 0 { stepT = 0.42; Sound.shared.step() } }
     if walkCap < WALK_CAPS.count && walkX >= WALK_CAPS[walkCap].0 { msg = WALK_CAPS[walkCap].1; msgT = 6; walkCap += 1; hudT = 1 }

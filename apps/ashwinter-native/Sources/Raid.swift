@@ -39,7 +39,7 @@ extension GameScene {
   func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t)
     for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
       n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
-      let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; n.childNode(withName: "legL")?.zRotation = sw; n.childNode(withName: "legR")?.zRotation = -sw } }
+      let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; stride(n, sw, (q.x < 0.5) == (q.state != 3) ? 1 : -1) } }
   func updateRaid(_ dt: Double) { guard let r = raidS, let g = game else { return }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     r.t += dt; let best = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0
