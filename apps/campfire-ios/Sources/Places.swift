@@ -691,15 +691,6 @@ struct PlacesView: View {
                         }
                         .background(Theme.primary).foregroundColor(.white).cornerRadius(16)
                         .shadow(color: Theme.primary.opacity(0.35), radius: 6, y: 3)
-                        Button {
-                            hintSeen = true
-                            layering = true
-                        } label: {
-                            Label("Layers · \(layerCount) on", systemImage: "square.3.layers.3d").font(.subheadline.weight(.bold))
-                                .padding(.horizontal, 28).padding(.vertical, 9)
-                        }
-                        .background(Color(.systemBackground)).foregroundColor(Theme.primary).cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.primary, lineWidth: 2))
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -723,7 +714,7 @@ struct PlacesView: View {
                         .overlay(Rectangle().fill(a.onBLM == false ? Theme.accent : Theme.primary).frame(width: 5), alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     } else if !hintSeen {
-                        Text("Yellow is BLM land. Tap Layers to show trails, town limits, the reservation and more.")
+                        Text("Yellow is BLM land. Tap the layers button on the right for trails, town limits, the reservation and more.")
                             .font(.caption).foregroundColor(.secondary).padding(.horizontal, 12).padding(.bottom, 6)
                             .frame(maxWidth: .infinity, alignment: .leading).background(Theme.page)
                     }
@@ -739,6 +730,14 @@ struct PlacesView: View {
             .overlay(alignment: .bottomTrailing) {
                 if picked == nil {
                     VStack(spacing: 10) {
+                        // Layers: a round button like the two under it, with the number of layers showing as a badge.
+                        roundButton("square.3.layers.3d", "Map layers, \(layerCount) on") { hintSeen = true; layering = true }
+                            .overlay(alignment: .topTrailing) {
+                                Text("\(layerCount)").font(.caption2.weight(.bold)).foregroundColor(.white)
+                                    .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20)
+                                    .background(Theme.accent).clipShape(Capsule()).offset(x: 4, y: -4)
+                                    .accessibilityHidden(true)
+                            }
                         roundButton(satellite ? "map" : "globe.americas.fill", satellite ? "Show the road map" : "Show satellite") { satellite.toggle() }
                         roundButton("list.bullet", "List of places") { listing = true }
                     }
