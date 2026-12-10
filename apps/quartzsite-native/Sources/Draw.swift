@@ -8099,6 +8099,9 @@ final class Renderer {
         c.circ(x, y, r, Col(0xb8862a))
         c.circ(x, y, r * 0.82, GOLD)
         c.arcStroke(x, y, r * 0.8, PI * 1.05, PI * 1.55, max(0.3, r * 0.1), Col(0xfff2c0, 0.75))
+        // every so often a bar of light sweeps across the face
+        let sw = (NOW * 0.5 + x * 0.01).truncatingRemainder(dividingBy: 1)
+        if sw < 0.25 { c.R(x - r * 0.62 + sw * 4 * r, y - r * 0.6, r * 0.24, r * 1.2, Col(0xffffff, 0.5 * sin(sw * 4 * PI))) }
         c.arcStroke(x, y, r * 0.55, 0, PI * 2, max(0.4, r * 0.12), Col(0xb8862a))
         c.circ(x - r * 0.3, y - r * 0.3, r * 0.22, Col(0xfff2c0, 0.8))
     }
