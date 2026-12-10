@@ -53,6 +53,7 @@ extension GameScene {
     guard let p = (run == 0 ? open.max(by: { $0.floors < $1.floors }) : open.max(by: { $0.danger < $1.danger })), let i = g.alive.first else { return "scav \(camp): no place to go\n" }
     g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; if run == 1 { g.add("bat") }; if run == 2 { g.add("pistol"); g.add("ammo", 6) }; startScav(i)
     guard let sc = scav else { return "scav \(camp): did not start\n" }
+    if run == 2 { for q in sc.npcs where q.hostile { q.chase = true; q.floor = 0; q.x = min(sc.width - 60, 520) } }   // the pistol test: they are already coming, so it has to shoot
     let targets = sc.spots.indices.filter { !sc.spots[$0].hide }; let total = targets.count, hostile = sc.npcs.filter { $0.hostile }.count, folk = sc.npcs.count - hostile
     var ti = 0, t = 0.0, stuck = 0.0, lastX = sc.px, lastF = sc.pfloor, top = 0, back = false, how = "ran out of time in the test"
     while t < 220 {
