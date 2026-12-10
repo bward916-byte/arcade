@@ -46,9 +46,9 @@ extension GameScene {
 
 // The street the walk goes down: dark frontages, dead lamps, cars where they stopped, and the house at the end.
 extension GameScene {
-  func walkStreet(_ gy: CGFloat) {
-    var x: CGFloat = -260; var k = 5
-    while x < WALK_LEN + 520 { let bw = 150 + CGFloat(seeded(k)) * 110, bh = H * (0.3 + CGFloat(seeded(k + 30)) * 0.26), col = ["121318", "16161c", "101216", "17151a"][k % 4]
+  func walkStreet(_ gy: CGFloat, len: CGFloat = WALK_LEN, seed: Int = 5) {
+    var x: CGFloat = -260; var k = seed
+    while x < len + 520 { let bw = 150 + CGFloat(seeded(k)) * 110, bh = H * (0.3 + CGFloat(seeded(k + 30)) * 0.26), col = ["121318", "16161c", "101216", "17151a"][k % 4]
       q(x, gy, bw, bh, col); q(x, gy + bh - 4, bw, 4, "000000", 0.4); q(x + bw - 3, gy, 3, bh, "000000", 0.35)
       var wy = gy + 44; var row = 0
       while wy < gy + bh - 26 { var wx = x + 14; var c = 0
@@ -58,7 +58,7 @@ extension GameScene {
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
       x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
-    var lx: CGFloat = 140; while lx < WALK_LEN + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 } }
+    var lx: CGFloat = 140; while lx < len + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 } }
 
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
     rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)

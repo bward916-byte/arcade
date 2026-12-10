@@ -42,8 +42,9 @@ extension GameScene {
     for k in 0..<6 { let fw = 20 + CGFloat(k % 3) * 6, fh2 = 38 + CGFloat((k * 7) % 4) * 12; flame(x - 56 + CGFloat(k) * 22, gy + 22 - CGFloat(k) * 2, fw, fh2, cols[k], k, to: road) }
     for k in 0..<4 { let fw = 9 + CGFloat(k % 2) * 4, fh2 = 20 + CGFloat(k % 3) * 6; flame(x - 44 + CGFloat(k) * 26, gy + 24, fw, fh2, "ffe9a0", k + 2, to: road) }
   }
-  func startWalk() { walkX = 60; walkTX = 60; walkCap = 0; go(.walk) }
+  func startWalk() { walkOut = -1; walkLen = WALK_LEN; walkX = 60; walkTX = 60; walkCap = 0; go(.walk) }
   func drawWalk() { world.removeAllChildren(); figs.removeAllChildren(); guard let g = game else { return }; let gy = H * 0.3
+    if walkOut >= 0 { drawWalkOut(g, gy); return }
     gradient("070b1c", "14263a", to: world); sky("storm", to: world); skyline(gy, seed: 31, to: world)
     let road = SKNode(); road.name = "road"; world.addChild(road)
     box(-300, 0, WALK_LEN + 900, gy, fill: hex("121214"), to: road); box(-300, gy - 4, WALK_LEN + 900, 4, fill: hex("2a2a2e"), to: road)
@@ -70,16 +71,18 @@ extension GameScene {
     layoutWalk(0); drawWalkHud() }
   func drawWalkHud() { let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - H * 0.08, W, H * 0.08, fill: .black); box(0, 0, W, H * 0.08, fill: .black)
-    text("tap ahead to walk", L, H * 0.04, 12, DIM, align: .left, font: FONTR); button(R - 110, 4, 110, max(26, H * 0.08 - 8), "Skip the walk", size: 12) { self.endWalk() }
+    text("tap ahead to walk", L, H * 0.04, 12, DIM, align: .left, font: FONTR); let skip = walkOut >= 0 ? "Skip to the door" : "Skip the walk"; button(R - 130, 4, 130, max(26, H * 0.08 - 8), skip, size: 12) { self.endWalk() }
     if msgT > 0 && msg != "" { text(msg, W / 2, H * 0.78, min(20, W / 36), INK, width: W * 0.7) } }
   func layoutWalk(_ t: Double) { guard let road = world.childNode(withName: "road"), let me = road.childNode(withName: "me") else { return }
-    road.position = CGPoint(x: -min(max(walkX - W * 0.35, 0), WALK_LEN - W * 0.6), y: 0); me.position = CGPoint(x: walkX, y: H * 0.3)
+    road.position = CGPoint(x: -min(max(walkX - W * 0.35, 0), walkLen - W * 0.6), y: 0); me.position = CGPoint(x: walkX, y: H * 0.3)
     let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * 10)) * 0.5 : 0; stride(me, sw, moving ? (walkTX > walkX ? 1 : -1) : 0) }
   func updateWalk(_ dt: Double) { if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if abs(walkX - walkTX) > 2 { walkX += (walkTX > walkX ? 1 : -1) * min(CGFloat(120 * dt), abs(walkTX - walkX)); stepT -= dt; if stepT <= 0 { stepT = 0.42; Sound.shared.step() } }
-    if walkCap < WALK_CAPS.count && walkX >= WALK_CAPS[walkCap].0 { msg = WALK_CAPS[walkCap].1; msgT = 6; walkCap += 1; hudT = 1 }
+    let caps = walkOut >= 0 ? walkOutCaps() : WALK_CAPS
+    if walkCap < caps.count && walkX >= caps[walkCap].0 { msg = caps[walkCap].1; msgT = 6; walkCap += 1; hudT = 1 }
+    if walkOut >= 0 { walkOutTick(dt) }
     layoutWalk(clock); hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawWalkHud() }
-    if walkX >= WALK_LEN - 50 { endWalk() } }
-  func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(WALK_LEN - 30, max(40, p.x - road.position.x)) }
-  func endWalk() { msgT = 0; msg = ""; go(.home) }
+    if walkX >= walkLen - 50 { endWalk() } }
+  func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)) }
+  func endWalk() { msgT = 0; msg = ""; if walkOut >= 0 { let i = walkOut; walkOut = -1; walkLen = WALK_LEN; startScav(i) } else { go(.home) } }
 }

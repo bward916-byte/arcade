@@ -59,6 +59,7 @@ final class GameScene: SKScene {
   let wxNode = SKNode()
   var wxKey = ""
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
+  var walkOut = -1, walkLen: CGFloat = WALK_LEN, walkFoe: CGFloat = -1, walkFoeDone = false   // a night out starts with the walk there; walkOut is who is going
 
   // ----- layout of the house on the screen
   var hx: CGFloat { return max(safeL, 16) + W * 0.07 }
@@ -92,6 +93,7 @@ final class GameScene: SKScene {
       if let p = g.places.first(where: { $0.id == id }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i)
         if let sc = scav { let th = sc.npcs.filter { $0.floor == 0 && ($0.dog || $0.armed) }.min(by: { $0.x < $1.x }); let x = max(160, (th?.x ?? 520) - 150); sc.px = x; sc.tx = x
           if let q = th, q.armed { q.chase = true; q.aimT = 0.5; q.dir = -1 }; layoutScav(0) } }; return }
+    if what == "walkout" { if let p = g.places.filter({ g.reachable($0.id) && $0.id != "relay" }).max(by: { $0.danger < $1.danger }), let i = g.alive.first { g.s.survivors[i].dest = p.id; g.s.day = 9; startWalkOut(i); walkX = walkLen * 0.45; walkTX = walkX; layoutWalk(0) }; return }
     if what == "home_zoom" { game = Game.fresh(camp); go(.home); camStep(1); return }
     if what == "people" { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("2b2622"), to: world)
       let coats = ["4a5a48", "6a4b5c", "3f5273", "5a5448", "476a66", "6a2a34", "3a2420", "4d5d78"]
@@ -327,7 +329,7 @@ final class GameScene: SKScene {
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
     let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
-    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
+    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
