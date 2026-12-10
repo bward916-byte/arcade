@@ -291,8 +291,8 @@ final class GameScene: SKScene {
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
   }
   func drawPlan() { guard let g = game else { return }; let r = panel("NIGHT · DAY \(g.s.day)", "who does what"); var y = r.maxY - 12
-    for i in g.alive { let v = g.s.survivors[i]; y -= 46; let face = portrait(i, 32); face.position = CGPoint(x: r.minX + 32, y: y + 15); ui.addChild(face); text(v.name, r.minX + 54, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 54, y + 5, 11, DIM, align: .left, font: FONTR)
-      let bx = r.minX + 122, bw = min(96, (r.width - 312) / 3)
+    for i in g.alive { let v = g.s.survivors[i]; y -= 46; text(v.name, r.minX + 18, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 18, y + 5, 11, DIM, align: .left, font: FONTR)
+      let bx = r.minX + 110, bw = min(96, (r.width - 300) / 3)
       button(bx, y, bw, 36, "Sleep", on: v.job == "sleep", size: 14) { g.s.survivors[i].job = "sleep"; self.go(.plan) }
       button(bx + bw + 8, y, bw, 36, "Guard", on: v.job == "guard", size: 14) { g.s.survivors[i].job = "guard"; self.go(.plan) }
       button(bx + (bw + 8) * 2, y, bw, 36, "Go out", on: v.job == "scav", size: 14) { self.planFor = i; self.go(.map) }
