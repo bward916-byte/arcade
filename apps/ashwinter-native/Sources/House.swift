@@ -133,6 +133,10 @@ extension GameScene {
       let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
       for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
+      // stock you can see grow and shrink: scrap heaped by the bench, a box of parts, the ammunition tin
+      let sc = min(9, g.s.inv["scrap"] ?? 0), sx0 = x0 + ww * 0.805; for i in 0..<sc { tilt(sx0 + CGFloat(i % 4) * 5 - 6, b + 2 + CGFloat(i / 4) * 3.5, 9 + CGFloat(seeded(i)) * 5, 2.4, ["6a6e74", "7a6050", "5a5e64"][i % 3], CGFloat(seeded(i * 3) - 0.5) * 1.2) }
+      if (g.s.inv["parts"] ?? 0) > 0 { q(x0 + ww * 0.6 - 9, b, 18, 9, "4a5a3a"); q(x0 + ww * 0.6 - 9, b + 7, 18, 1, "2a3a1e"); for p in 0..<min(4, g.s.inv["parts"] ?? 0) { dot(x0 + ww * 0.6 - 5 + CGFloat(p) * 3.5, b + 10, 1.6, "8a8e94") } }
+      if (g.s.inv["ammo"] ?? 0) > 0 { let ax = x0 + ww * 0.72 + 18; q(ax, b + 31, 14, 7, "4a5a32"); q(ax, b + 36, 14, 1, "2a3a1a"); q(ax + 5, b + 38, 4, 1.4, "8a8e94") }
       // the cellar: sacks slumped in the corner, a spade and a broom against the wall, a puddle under a weeping pipe, cobwebs in the corners
       let sk = x0 + ww * 0.045; for k in 0..<3 { let sx = sk + CGFloat(k) * 13, sh: CGFloat = 16 - CGFloat(k % 2) * 4; poly([(sx - 7, b), (sx + 7, b), (sx + 6, b + sh - 3), (sx + 2, b + sh), (sx - 4, b + sh - 1), (sx - 6, b + sh - 4)], k == 1 ? "6a5a42" : "7a6a4c"); q(sx - 2, b + sh - 4, 4, 1, "3a3020") }
       let tl = x0 + ww * 0.61; tilt(tl, b + 22, 1.6, 44, "6a5038", -0.13); poly([(tl + 1, b), (tl + 7, b + 1), (tl + 6, b + 10), (tl + 1, b + 9)], "6a6e74"); tilt(tl + 12, b + 24, 1.6, 46, "7a6040", -0.1); poly([(tl + 8, b), (tl + 18, b), (tl + 16, b + 8), (tl + 10, b + 8)], "a89060")
@@ -151,6 +155,7 @@ extension GameScene {
       q(st - 7, b + 19.5, 3, 6, "4a5a6a"); q(st - 8, b + 25.5, 5, 0.9, "c8c2b4"); poly([(st - 9, b + 26), (st - 2, b + 26), (st - 4, b + 32), (st - 7, b + 32)], "c8b890", 0.9)
       for k in 0..<3 { q(st + 1 - CGFloat(k), b + 19.5 + CGFloat(k) * 2.2, 9, 2.2, ["7a3a2e", "3a5a4a", "8a7a5a"][k]) }
       let rd = x0 + ww * 0.075; for k in 0..<6 { q(rd + CGFloat(k) * 4, b + 6, 2.6, 16, "5a5e62"); q(rd + CGFloat(k) * 4 + 1.8, b + 6, 0.8, 16, "000000", 0.3) }; q(rd - 1, b + 5, 25, 2, "4a4e52"); q(rd - 1, b + 22, 25, 1.5, "4a4e52")
+      let md = (g.s.inv["meds"] ?? 0) + (g.s.inv["bandage"] ?? 0); if md > 0 { let mx = x0 + ww * 0.38; q(mx - 8, b + 56, 16, 9, "e8e0d0"); q(mx - 1.5, b + 57.5, 3, 6, "b8281e"); q(mx - 4.5, b + 59, 9, 3, "b8281e"); if md > 2 { q(mx + 9, b + 56, 6, 7, "d8d0c0") } }   // the first-aid tin on the cupboard
       let ph = x0 + ww * 0.44; q(ph - 6, b + 50, 12, 9, "8a6a3a"); q(ph - 5, b + 51, 10, 7, "a89a80"); dot(ph - 2, b + 54, 1.6, "5a4a3a"); dot(ph + 2, b + 54.5, 1.4, "5a4a3a"); q(ph - 3.5, b + 51, 7, 2, "c8d0d8", 0.5)
       let kx = x0 + ww * 0.705; q(kx, b, 54, 23, "54452f"); q(kx + 2, b + 3, 24, 18, "63523a"); q(kx + 28, b + 3, 24, 18, "63523a"); q(kx + 22, b + 11, 2, 3, "c8a860"); q(kx + 30, b + 11, 2, 3, "c8a860"); q(kx - 2, b + 23, 58, 3, "8a8474"); q(kx - 2, b + 22, 58, 1, "000000", 0.4)
       let wat = min(5, g.s.inv["water"] ?? 0); for i in 0..<wat { let bxx = kx + 4 + CGFloat(i) * 7; q(bxx, b + 26, 5, 10, "6a9ab8", 0.85); q(bxx + 1.5, b + 36, 2, 3, "c8d8e0") }
