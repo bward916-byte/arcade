@@ -267,16 +267,17 @@ final class GameScene: SKScene {
 
   func drawCraft() { guard let g = game else { return }; let r = panel("WORKBENCH", g.s.survivors[sel].name), cols = 3, cw = (r.width - 32) / CGFloat(cols), rh: CGFloat = min(46, (r.height - 50) / 4)
     for (k, rc) in RECIPES.enumerated() { let cx = r.minX + 12 + CGFloat(k % cols) * (cw + 4), cy = r.maxY - 8 - CGFloat(k / cols + 1) * (rh + 5), have = rc.build ? g.s.built.contains(rc.id) : g.has(rc.id), ok = g.can(rc.cost) && !have
-      box(cx, cy, cw, rh, fill: hex(ok ? "26302a" : "1e2023"), stroke: ok ? GREEN : LINE, r: 6); text(rc.name, cx + 10, cy + rh / 2 + 8, 14, have ? DIM : INK, align: .left)
-      var cs: [String] = []; for ck in rc.cost.keys.sorted() { cs.append("\(rc.cost[ck] ?? 0) " + ck) }; text(have ? "have it" : cs.joined(separator: " · "), cx + 10, cy + rh / 2 - 9, 11, ok ? GREEN : DIM, align: .left, font: FONTR)
+      box(cx, cy, cw, rh, fill: hex(ok ? "26302a" : "1e2023"), stroke: ok ? GREEN : LINE, r: 6); pen = ui; itemPic(rc.id, cx + 20, cy + rh / 2); text(rc.name, cx + 40, cy + rh / 2 + 8, 14, have ? DIM : INK, align: .left)
+      var cs: [String] = []; for ck in rc.cost.keys.sorted() { cs.append("\(rc.cost[ck] ?? 0) " + ck) }; text(have ? "have it" : cs.joined(separator: " · "), cx + 40, cy + rh / 2 - 9, 11, ok ? GREEN : DIM, align: .left, font: FONTR)
       if ok { taps.append((CGRect(x: cx, y: cy, width: cw, height: rh), { g.pay(rc.cost); g.s.survivors[self.sel].busy = rc.hours; g.s.survivors[self.sel].doing = "Building"; g.s.survivors[self.sel].spot = "!make:" + rc.id; self.go(.home) })) } }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
-  func drawWardrobe() { guard let g = game else { return }; let v = g.s.survivors[sel], r = panel("WARDROBE", v.name); var y = r.maxY - 14; var any = false
+  func drawWardrobe() { guard let g = game else { return }; let v = g.s.survivors[sel], r = panel("WARDROBE", v.name); var y = r.maxY - 14; var any = false; pen = ui
+    let pv = figure(sel); pv.childNode(withName: "ring")?.isHidden = true; pv.childNode(withName: "name")?.isHidden = true; pv.childNode(withName: "bar")?.isHidden = true; pv.setScale(2.5); pv.position = CGPoint(x: r.minX + 66, y: r.minY + 62); q(r.minX + 22, r.minY + 56, 88, 6, "000000", 0.35); ui.addChild(pv)
     for gd in GEAR { let on = (v.gear ?? []).contains(gd.id), have = g.has(gd.id); if !on && !have { continue }; any = true; y -= 35
-      box(r.minX + 16, y, r.width - 32, 30, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); text(gd.name, r.minX + 28, y + 15, 15, INK, align: .left); text(gd.note, r.minX + 190, y + 15, 12, DIM, align: .left, font: FONTR)
+      box(r.minX + 122, y, r.width - 138, 30, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); itemPic(gd.id, r.minX + 140, y + 15); text(gd.name, r.minX + 158, y + 15, 15, INK, align: .left); text(gd.note, r.minX + 296, y + 15, 12, DIM, align: .left, font: FONTR)
       button(r.maxX - 126, y + 2, 100, 26, on ? "Take off" : "Wear", primary: !on, size: 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
-    if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX, r.midY, 14, DIM, font: FONTR, width: r.width - 120) }
+    if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
   func drawPause() { guard let g = game else { return }; let r = panel("PAUSED", "day \(g.s.day) · " + campaign(g.s.camp).name.capitalized), bw: CGFloat = 220, x = r.midX - bw / 2; var y = r.maxY - 60
@@ -291,8 +292,8 @@ final class GameScene: SKScene {
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
   }
   func drawPlan() { guard let g = game else { return }; let r = panel("NIGHT · DAY \(g.s.day)", "who does what"); var y = r.maxY - 12
-    for i in g.alive { let v = g.s.survivors[i]; y -= 46; text(v.name, r.minX + 18, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 18, y + 5, 11, DIM, align: .left, font: FONTR)
-      let bx = r.minX + 110, bw = min(96, (r.width - 300) / 3)
+    for i in g.alive { let v = g.s.survivors[i]; y -= 46; let face = portrait(i, 32); face.position = CGPoint(x: r.minX + 32, y: y + 15); ui.addChild(face); text(v.name, r.minX + 54, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 54, y + 5, 11, DIM, align: .left, font: FONTR)
+      let bx = r.minX + 122, bw = min(96, (r.width - 312) / 3)
       button(bx, y, bw, 36, "Sleep", on: v.job == "sleep", size: 14) { g.s.survivors[i].job = "sleep"; self.go(.plan) }
       button(bx + bw + 8, y, bw, 36, "Guard", on: v.job == "guard", size: 14) { g.s.survivors[i].job = "guard"; self.go(.plan) }
       button(bx + (bw + 8) * 2, y, bw, 36, "Go out", on: v.job == "scav", size: 14) { self.planFor = i; self.go(.map) }

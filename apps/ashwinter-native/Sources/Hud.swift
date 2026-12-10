@@ -91,3 +91,34 @@ extension GameScene {
     text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
   }
 }
+
+// Small pictures of the things you make and wear, for the workbench and the wardrobe.
+extension GameScene {
+  @discardableResult func halfDisc(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ c: String) -> SKShapeNode {
+    let p = CGMutablePath(); p.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: 0, endAngle: CGFloat.pi, clockwise: false); p.closeSubpath()
+    let n = SKShapeNode(path: p); n.fillColor = hex(c); n.strokeColor = .clear; pen.addChild(n); return n }
+  func coatPic(_ cx: CGFloat, _ cy: CGFloat, _ c: String, _ trim: String) {
+    poly([(cx - 7, cy - 8), (cx + 7, cy - 8), (cx + 6, cy + 7), (cx - 6, cy + 7)], c); tilt(cx - 8.5, cy, 3.4, 12, c, -0.12); tilt(cx + 8.5, cy, 3.4, 12, c, 0.12); q(cx - 0.4, cy - 8, 0.8, 14, "000000", 0.4); q(cx - 4, cy + 6, 8, 2.6, trim) }
+  func itemPic(_ id: String, _ cx: CGFloat, _ cy: CGFloat) {
+    switch id {
+    case "stove": q(cx + 2, cy + 5, 3, 5, "232327"); rr(cx - 7, cy - 7, 14, 12, "2c2c30", 2, "101012"); q(cx - 3, cy - 4, 6, 5, "ff8a28")
+    case "collector": poly([(cx - 8, cy + 8), (cx + 8, cy + 8), (cx + 2, cy + 1), (cx - 2, cy + 1)], "6a7a86"); rr(cx - 5, cy - 8, 10, 9, "4a5a66", 2)
+    case "bed": q(cx - 9, cy - 6, 2, 11, "5a5a62"); q(cx + 7, cy - 6, 2, 7, "5a5a62"); q(cx - 9, cy - 3, 18, 3, "8a8478"); q(cx - 8, cy, 6, 3, "c8c2b4"); q(cx - 2, cy, 9, 2.4, "4f5f70")
+    case "radio": tilt(cx + 6, cy + 8, 1, 8, "8a8e94", -0.2); rr(cx - 8, cy - 6, 16, 10, "3c3a34", 2); dot(cx + 4, cy - 1, 2, "c8a860"); q(cx - 6, cy - 3, 6, 1, "1a1916"); q(cx - 6, cy - 1, 6, 1, "1a1916")
+    case "trap": q(cx - 9, cy - 6, 18, 2, "5a5e64"); poly([(cx - 8, cy - 4), (cx, cy + 6), (cx - 3, cy - 4)], "8a8e94"); poly([(cx + 8, cy - 4), (cx, cy + 6), (cx + 3, cy - 4)], "8a8e94")
+    case "shovel": tilt(cx + 1, cy + 2, 2, 14, "8a6a44", 0.5); tilt(cx - 4.5, cy - 6, 7, 7, "8a8e94", 0.5)
+    case "crowbar": tilt(cx, cy, 2.4, 17, "8a2a22", 0.6); tilt(cx + 5.5, cy + 7, 5, 2.4, "8a2a22", 0.6)
+    case "cutters": tilt(cx - 2, cy - 3, 2.4, 11, "b04a3a", 0.35); tilt(cx + 2, cy - 3, 2.4, 11, "b04a3a", -0.35); tilt(cx - 1.5, cy + 5, 2, 6, "8a8e94", -0.3); tilt(cx + 1.5, cy + 5, 2, 6, "8a8e94", 0.3)
+    case "knife": tilt(cx + 3, cy + 3, 3, 10, "c8ccce", 0.8); tilt(cx - 4, cy - 4, 3.4, 7, "5a4630", 0.8)
+    case "bat": tilt(cx, cy, 3.6, 18, "a8845a", 0.7); tilt(cx - 5.5, cy - 6.5, 2.4, 5, "5a4630", 0.7)
+    case "backpack": q(cx - 2, cy + 7, 4, 2, "3a2e22"); rr(cx - 6, cy - 7, 12, 14, "5a6a4a", 3); q(cx - 4, cy - 4, 8, 5, "4a5a3c")
+    case "parka": coatPic(cx, cy, "5a6a4a", "c8b890")
+    case "fancycoat": coatPic(cx, cy, "6a2a34", "3a1418"); dot(cx + 2, cy + 2, 0.9, "c8a860"); dot(cx + 2, cy - 3, 0.9, "c8a860")
+    case "woolhat": halfDisc(cx, cy - 4, 7, "7a3a2a"); q(cx - 7.5, cy - 5, 15, 3, "5a2a1e"); dot(cx, cy + 4, 2, "8a4a3a")
+    case "helmet": halfDisc(cx, cy - 3, 7.6, "4a5240"); q(cx - 8.6, cy - 4, 17.2, 2, "363e2e")
+    case "vest": poly([(cx - 7, cy - 7), (cx + 7, cy - 7), (cx + 6, cy + 7), (cx + 3, cy + 7), (cx, cy + 3), (cx - 3, cy + 7), (cx - 6, cy + 7)], "22262a"); q(cx - 5, cy - 4, 4, 4, "3a3e42"); q(cx + 1, cy - 4, 4, 4, "3a3e42")
+    case "boots": poly([(cx - 6, cy - 7), (cx + 7, cy - 7), (cx + 7, cy - 3), (cx - 1, cy - 3), (cx - 1, cy + 7), (cx - 6, cy + 7)], "4a3626"); q(cx - 6, cy - 7, 13, 1.5, "1c140c")
+    case "gasmask": dot(cx + 3.4, cy - 5, 3, "3a3e3a"); dot(cx, cy + 1, 6.5, "2a2c2a"); dot(cx - 2.6, cy + 2.5, 1.8, "8ab0c0", 0.75); dot(cx + 2.6, cy + 2.5, 1.8, "8ab0c0", 0.75)
+    default: break
+    } }
+}
