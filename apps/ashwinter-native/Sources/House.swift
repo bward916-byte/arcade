@@ -167,7 +167,7 @@ extension GameScene {
       let st = x0 + ww * 0.285; q(st - 9, b, 2, 17, "3a2c20"); q(st + 7, b, 2, 17, "3a2c20"); q(st - 11, b + 17, 22, 2.5, "5a4632"); q(st - 9, b + 6, 18, 1.4, "3a2c20")
       q(st - 7, b + 19.5, 3, 6, "4a5a6a"); q(st - 8, b + 25.5, 5, 0.9, "c8c2b4"); poly([(st - 9, b + 26), (st - 2, b + 26), (st - 4, b + 32), (st - 7, b + 32)], "c8b890", 0.9)
       for k in 0..<3 { q(st + 1 - CGFloat(k), b + 19.5 + CGFloat(k) * 2.2, 9, 2.2, ["7a3a2e", "3a5a4a", "8a7a5a"][k]) }
-      let rd = x0 + ww * 0.075; for k in 0..<6 { q(rd + CGFloat(k) * 4, b + 6, 2.6, 16, "5a5e62"); q(rd + CGFloat(k) * 4 + 1.8, b + 6, 0.8, 16, "000000", 0.3) }; q(rd - 1, b + 5, 25, 2, "4a4e52"); q(rd - 1, b + 22, 25, 1.5, "4a4e52")
+      let rd = x0 + ww * 0.118; for k in 0..<6 { q(rd + CGFloat(k) * 4, b + 6, 2.6, 16, "5a5e62"); q(rd + CGFloat(k) * 4 + 1.8, b + 6, 0.8, 16, "000000", 0.3) }; q(rd - 1, b + 5, 25, 2, "4a4e52"); q(rd - 1, b + 22, 25, 1.5, "4a4e52")
       let md = (g.s.inv["meds"] ?? 0) + (g.s.inv["bandage"] ?? 0); if md > 0 { let mx = x0 + ww * 0.38; q(mx - 8, b + 56, 16, 9, "e8e0d0"); q(mx - 1.5, b + 57.5, 3, 6, "b8281e"); q(mx - 4.5, b + 59, 9, 3, "b8281e"); if md > 2 { q(mx + 9, b + 56, 6, 7, "d8d0c0") } }   // the first-aid tin on the cupboard
       let ph = x0 + ww * 0.44; q(ph - 6, b + 50, 12, 9, "8a6a3a"); q(ph - 5, b + 51, 10, 7, "a89a80"); dot(ph - 2, b + 54, 1.6, "5a4a3a"); dot(ph + 2, b + 54.5, 1.4, "5a4a3a"); q(ph - 3.5, b + 51, 7, 2, "c8d0d8", 0.5)
       let kx = x0 + ww * 0.705; q(kx, b, 54, 23, "54452f"); q(kx + 2, b + 3, 24, 18, "63523a"); q(kx + 28, b + 3, 24, 18, "63523a"); q(kx + 22, b + 11, 2, 3, "c8a860"); q(kx + 30, b + 11, 2, 3, "c8a860"); q(kx - 2, b + 23, 58, 3, "8a8474"); q(kx - 2, b + 22, 58, 1, "000000", 0.4)
