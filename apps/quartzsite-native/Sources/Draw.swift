@@ -2454,6 +2454,16 @@ final class Renderer {
         }
         c.roundCaps(false)
         if rider >= 0 && k != 4 { seated(sp.0, sp.1, rider, k >= 5 ? 1.0 : 1.4) }
+        // trail dirt splashed up the lower body, and dust rolling off the back when it's moving
+        if k >= 2 {
+            for q in 0..<9 { let sd = Double(q) + Double(k) * 9 + 5400; c.circ(-tl * 0.45 + hashN(sd) * tl * 0.9, -2.4 - hashN(sd + 1) * 4, 0.3 + hashN(sd + 2) * 0.4, Col(0x8a6a44, 0.45)) }
+        }
+        if spin != 0 {
+            for q in 0..<4 {
+                let p = (NOW * 2 + Double(q) / 4).truncatingRemainder(dividingBy: 1)
+                c.circ(-tl * 0.5 - p * 14, -2 - p * 5, 1.2 + p * 3.4, Col(0xe0c8a0, 0.35 * (1 - p)))
+            }
+        }
         c.restore()
     }
 
