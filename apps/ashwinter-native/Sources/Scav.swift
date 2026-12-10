@@ -3,7 +3,7 @@ import UIKit
 
 // A night out, played: one building in cross-section, searched by hand.
 struct Played { var got: [String]; var health: Double; var kills: Int; var lines: [ReportLine]; var infected = false }
-final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var node: SKNode? }
+final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var node: SKNode? }
 final class ScavNPC { var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
   var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false }   // mind: 0 calm, 1 stunned, 2 come apart
 final class Scav {
@@ -99,7 +99,7 @@ extension GameScene {
     if sc.pfloor == 0 && sc.px < 90 { button(R - 120, 8, 120, 40, "", primary: true) { self.finishScav(false) }; actIcon("out", R - 92, 28, "dff0d8"); text("LEAVE", R - 46, 28, 13, lit) }
     else { let l = text("far left, ground floor", R, 28, 11, DIM, align: .right, font: FONTR); actIcon("out", R - l.frame.width - 18, 28, "8a8478") }
     let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
-    for (pi, k) in sc.pack.enumerated() { let ix = L + 290 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else if WEAPON[k] != nil || k == "ammo" { itemPic(k, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
+    for (pi, k) in sc.pack.enumerated() { let ix = L + 290 + CGFloat(pi) * 17; taps.append((CGRect(x: ix - 8.5, y: 6, width: 17, height: 44), { self.scavDrop(pi) })); if let pc = pics[k] { icon(pc, ix, 28) } else if WEAPON[k] != nil || k == "ammo" { itemPic(k, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
     if sc.hidden { text("HIDDEN", W / 2, H - 58, 13, GREEN) } else if sc.npcs.contains(where: { $0.alive && $0.chase }) { text("SEEN", W / 2, H - 58, 15, RED, font: FONTB) }
     if sc.peek { drawPeek(sc); return }; if sc.card.count >= 2 { drawSitCard(sc); return }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
@@ -154,6 +154,12 @@ extension GameScene {
       if q.hp <= 0 { scavDown(sc, q, false); say(left == 0 ? "Down · that was the last round" : "Down · \(left) left") } else { q.chase = true; q.look = false; say("Hit · \(left) left") } }
     else { q.chase = true; q.look = false; say(left == 0 ? "Missed · out of rounds" : "Missed · \(left) left") }
     hudT = 1; return true }
+  // Tap a thing in the pack to leave it. Standing at something searched but not emptied, the next thing in it goes into the pack in its place.
+  func scavDrop(_ i: Int) { guard let sc = scav, i < sc.pack.count, sc.searching <= 0 else { return }; let it = sc.pack.remove(at: i), nm = (ITEM_NAMES[it] ?? it).lowercased()
+    if let sp = sc.spots.first(where: { !$0.body && !$0.hide && $0.opened && $0.floor == sc.pfloor && abs($0.x - sc.px) < 40 && $0.items.contains(where: { $0 != it }) }), let j = sp.items.firstIndex(where: { $0 != it }) {
+      let got = sp.items.remove(at: j); sp.items.append(it); sc.pack.append(got); Sound.shared.found(); say("Left the " + nm + ", took " + (ITEM_NAMES[got] ?? got).lowercased()) }
+    else { sc.rest.append(it); Sound.shared.tap(); say("Left the " + nm + " here") }
+    hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if sc.peek || sc.card.count >= 2 {   // looking through a door, or reading what came of it: the night waits
@@ -164,7 +170,7 @@ extension GameScene {
     scavThrown(sc, d); scavArrivals(sc, d)
     let chased = sc.npcs.contains(where: { $0.alive && $0.chase })
     if sc.climb > 0 { sc.climb -= d; if sc.climb <= 0 { sc.pfloor += sc.tfloor > sc.pfloor ? 1 : -1 } }
-    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
+    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
     else { let sp: CGFloat = (sc.sneak ? 62 : 150) * d
       var gx = sc.tx; if sc.pfloor != sc.tfloor { gx = sc.ladders[sc.tfloor > sc.pfloor ? sc.pfloor : sc.pfloor - 1] }
