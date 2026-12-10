@@ -49,11 +49,20 @@ extension GameScene {
   func walkStreet(_ gy: CGFloat, len: CGFloat = WALK_LEN, seed: Int = 5) {
     var x: CGFloat = -260; var k = seed
     while x < len + 520 { let bw = 150 + CGFloat(seeded(k)) * 110, bh = H * (0.3 + CGFloat(seeded(k + 30)) * 0.26), col = ["121318", "16161c", "101216", "17151a"][k % 4]
-      q(x, gy, bw, bh, col); q(x, gy + bh - 4, bw, 4, "000000", 0.4); q(x + bw - 3, gy, 3, bh, "000000", 0.35)
+      wall(x, gy, bw, bh, ["brick", "block", "plaster", "brick"][k % 4], ["221a18", "1c1c1e", "1e1e22", "241c1a"][k % 4], k * 7 + 3, edges: 3, ao: 0.8)
+      q(x - 3, gy + bh - 6, bw + 6, 6, "0c0c0e"); q(x - 3, gy + bh - 6, bw + 6, 1, "3a3a40", 0.5); q(x, gy + bh * 0.5, bw, 2, "000000", 0.3)   // the cornice and a string course
       var wy = gy + 44; var row = 0
       while wy < gy + bh - 26 { var wx = x + 14; var c = 0
-        while wx < x + bw - 22 { let lit = seeded(k * 13 + row * 7 + c) > 0.955
-          q(wx, wy, 13, 18, lit ? "8a6636" : "1a242c", lit ? 0.75 : 0.8); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); wx += 27; c += 1 }
+        while wx < x + bw - 22 { let r = seeded(k * 13 + row * 7 + c)   // each window: a candle, dark glass, boarded, smashed, or burning
+          q(wx - 1.5, wy - 1.5, 16, 21, "08080a"); q(wx - 3, wy - 3.5, 19, 2.5, "3a3836")
+          if r > 0.955 { q(wx, wy, 13, 18, "8a6636", 0.8); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 50, height: 50); gl.blendMode = .add; gl.alpha = 0.5; gl.position = CGPoint(x: wx + 6.5, y: wy + 9); pen.addChild(gl) }
+          else if r < 0.018 && wy > gy + 60 { q(wx, wy, 13, 18, "2a0e06"); for j in 0..<2 { flame(wx + 3 + CGFloat(j) * 6, wy + 1, 6, 15 + CGFloat(j) * 3, j == 0 ? "ff8a28" : "ffc040", k + c + j, to: pen) }
+            let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 140, height: 140); gl.blendMode = .add; gl.position = CGPoint(x: wx + 6.5, y: wy + 12); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.25), .fadeAlpha(to: 1, duration: 0.33)])))
+            let sm = SKSpriteNode(texture: softTex); sm.size = CGSize(width: 40, height: 60); sm.color = .black; sm.colorBlendFactor = 1; sm.alpha = 0.7; sm.position = CGPoint(x: wx + 6, y: wy + 40); pen.addChild(sm) }
+          else if r < 0.2 { q(wx, wy, 13, 18, "0a0b0d"); plank(wx + 6.5, wy + 5, 17, c); plank(wx + 6.5, wy + 12, 17, c + 1) }
+          else if r < 0.34 { q(wx, wy, 13, 18, "050608"); poly([(wx, wy + 18), (wx + 5, wy + 18), (wx, wy + 9)], "6a7a84", 0.45); poly([(wx + 13, wy), (wx + 13, wy + 7), (wx + 8, wy)], "6a7a84", 0.4) }
+          else { q(wx, wy, 13, 18, "1a242c", 0.85); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); tilt(wx + 4, wy + 12, 0.8, 7, "8aa0b0", 0.5, 0.35) }
+          wx += 27; c += 1 }
         wy += 34; row += 1 }
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
