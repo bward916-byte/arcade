@@ -275,6 +275,7 @@ final class Game {
     if alive.isEmpty { s.ended = "lose"; return }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
+    for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].job == "scav" && s.survivors[i].dest != "" { s.survivors[i].floor = 1; s.survivors[i].tfloor = 1; s.survivors[i].x = 0.025; s.survivors[i].tx = 0.24 }   // whoever was out comes in at the front door in the morning
     for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = ""; s.survivors[i].st = nil; s.survivors[i].sdir = nil; s.survivors[i].tfloor = s.survivors[i].floor }
     save()
   }
