@@ -168,7 +168,27 @@ struct GatherRow: Identifiable {
 }
 
 // The list: open gatherings for all, and the ask-first ones near the phone once it shares where it is.
+// The Events tab: gatherings campers post, the season's shows and the calendar, one switch apart.
+struct EventsView: View {
+    @AppStorage("eventsPart") private var part = "gather"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Show", selection: $part) {
+                Text("Gatherings").tag("gather")
+                Text("Shows").tag("shows")
+                Text("Calendar").tag("calendar")
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Theme.page)
+            if part == "gather" { GatheringsView(embedded: true) } else { ShowsView(fixed: part) }
+        }
+    }
+}
+
 struct GatheringsView: View {
+    var embedded = false          // inside the Events tab there is nothing to close
     @Environment(\.dismiss) private var dismiss
     @State private var rows: [GatherRow] = []
     @State private var mine: [GatherRow] = []
@@ -235,7 +255,7 @@ struct GatheringsView: View {
             }
             .navigationTitle("Gatherings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { if !embedded { Button("Close") { dismiss() } } } }
             .task { await load(nil) }
             .refreshable { await load(nil) }
         }

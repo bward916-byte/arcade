@@ -118,7 +118,12 @@ struct RootView: View {
             }
         TabView(selection: $tab) {
             GuideView().tabItem { Label("Guide", systemImage: "book") }.tag("guide")
-            ShowsView().tabItem { Label("Shows", systemImage: "calendar") }.tag("shows")
+            // Quartzsite has gatherings, so its tab holds both: shows and gatherings, with a switch at the top.
+            if Region.current.id == "quartzsite" {
+                EventsView().tabItem { Label("Events", systemImage: "flame") }.tag("shows")
+            } else {
+                ShowsView().tabItem { Label("Shows", systemImage: "calendar") }.tag("shows")
+            }
             AlertsView().tabItem { Label("Alerts", systemImage: "bell") }.tag("alerts")
             PlacesView().tabItem { Label("Map", systemImage: "map") }.tag("map")
             TrackerView().tabItem { Label("Tracker", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }.tag("track")
@@ -129,6 +134,7 @@ struct RootView: View {
         .onAppear { CurrentTab.shared.tab = tab }
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
+        .onReceive(NotificationCenter.default.publisher(for: GatherAsk.note)) { _ in tab = "shows" }
         .onOpenURL { url in
             // A GPX file opened from Mail or Files goes to the tracker.
             if url.pathExtension.lowercased() == "gpx" { TrackInbox.shared.url = url; tab = "track" }

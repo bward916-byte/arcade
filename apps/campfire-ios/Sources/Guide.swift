@@ -320,17 +320,21 @@ struct GuideView: View {
 // The big gem, rock and RV shows.
 struct ShowsView: View {
     @EnvironmentObject private var guide: GuideStore
-    @State private var page = ProcessInfo.processInfo.arguments.contains("-demo-calendar") ? "calendar" : "shows"
+    @State private var own = ProcessInfo.processInfo.arguments.contains("-demo-calendar") ? "calendar" : "shows"
+    var fixed: String? = nil      // set by the Events tab, which has the switch itself
+    private var page: String { fixed ?? own }
 
     var body: some View {
         NavigationStack {
             List {
-                Picker("View", selection: $page) {
-                    Text("Shows").tag("shows")
-                    Text("Calendar").tag("calendar")
+                if fixed == nil {
+                    Picker("View", selection: $own) {
+                        Text("Shows").tag("shows")
+                        Text("Calendar").tag("calendar")
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
                 if page == "calendar" {
                     CalendarSection(shows: (guide.data?.shows ?? []) + (guide.data?.calendar ?? []))
                 } else if let shows = guide.data?.shows {

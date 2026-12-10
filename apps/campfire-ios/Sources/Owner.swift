@@ -13,15 +13,19 @@ struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
-// The way into gatherings, at the top of the guide. Quartzsite only: the other towns' sites do not have them yet.
+// A pointer to gatherings at the top of the guide: it jumps to the Events tab. Quartzsite only: the other towns' sites do not have them yet.
+enum GatherAsk {
+    static let note = Notification.Name("gatherAsk")       // the guide's card asks for the Events tab, on gatherings
+}
+
 struct GatheringsRow: View {
-    @State private var open = false
 
     var body: some View {
         if Region.current.id == "quartzsite" {
             Section {
                 Button {
-                    open = true
+                    UserDefaults.standard.set("gather", forKey: "eventsPart")
+                    NotificationCenter.default.post(name: GatherAsk.note, object: nil)
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "flame.fill").font(.title2).foregroundColor(.white)
@@ -35,9 +39,6 @@ struct GatheringsRow: View {
                     }
                     .padding(.vertical, 2)
                 }
-            }
-            .fullScreenCover(isPresented: $open) {
-                GatheringsView()
             }
         }
     }
