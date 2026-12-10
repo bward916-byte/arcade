@@ -135,8 +135,8 @@ extension GameScene {
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
       // stock you can see grow and shrink: scrap heaped by the bench, a box of parts, the ammunition tin
       let sc = min(9, g.s.inv["scrap"] ?? 0), sx0 = x0 + ww * 0.805; for i in 0..<sc { tilt(sx0 + CGFloat(i % 4) * 5 - 6, b + 2 + CGFloat(i / 4) * 3.5, 9 + CGFloat(seeded(i)) * 5, 2.4, ["6a6e74", "7a6050", "5a5e64"][i % 3], CGFloat(seeded(i * 3) - 0.5) * 1.2) }
-      if (g.s.inv["parts"] ?? 0) > 0 { q(x0 + ww * 0.6 - 9, b, 18, 9, "4a5a3a"); q(x0 + ww * 0.6 - 9, b + 7, 18, 1, "2a3a1e"); for p in 0..<min(4, g.s.inv["parts"] ?? 0) { dot(x0 + ww * 0.6 - 5 + CGFloat(p) * 3.5, b + 10, 1.6, "8a8e94") } }
-      if (g.s.inv["ammo"] ?? 0) > 0 { let ax = x0 + ww * 0.72 + 18; q(ax, b + 31, 14, 7, "4a5a32"); q(ax, b + 36, 14, 1, "2a3a1a"); q(ax + 5, b + 38, 4, 1.4, "8a8e94") }
+      if (g.s.inv["parts"] ?? 0) > 0 { q(x0 + ww * 0.585 - 9, b, 18, 9, "4a5a3a"); q(x0 + ww * 0.585 - 9, b + 7, 18, 1, "2a3a1e"); for p in 0..<min(4, g.s.inv["parts"] ?? 0) { dot(x0 + ww * 0.585 - 5 + CGFloat(p) * 3.5, b + 10, 1.6, "8a8e94") } }
+      if (g.s.inv["ammo"] ?? 0) > 0 { let ax = x0 + ww * 0.72 - 33; q(ax, b + 31, 14, 7, "4a5a32"); q(ax, b + 36, 14, 1, "2a3a1a"); q(ax + 5, b + 38, 4, 1.4, "8a8e94") }
       // the cellar: sacks slumped in the corner, a spade and a broom against the wall, a puddle under a weeping pipe, cobwebs in the corners
       let sk = x0 + ww * 0.045; for k in 0..<3 { let sx = sk + CGFloat(k) * 13, sh: CGFloat = 16 - CGFloat(k % 2) * 4; poly([(sx - 7, b), (sx + 7, b), (sx + 6, b + sh - 3), (sx + 2, b + sh), (sx - 4, b + sh - 1), (sx - 6, b + sh - 4)], k == 1 ? "6a5a42" : "7a6a4c"); q(sx - 2, b + sh - 4, 4, 1, "3a3020") }
       let tl = x0 + ww * 0.61; tilt(tl, b + 22, 1.6, 44, "6a5038", -0.13); poly([(tl + 1, b), (tl + 7, b + 1), (tl + 6, b + 10), (tl + 1, b + 9)], "6a6e74"); tilt(tl + 12, b + 24, 1.6, 46, "7a6040", -0.1); poly([(tl + 8, b), (tl + 18, b), (tl + 16, b + 8), (tl + 10, b + 8)], "a89060")
