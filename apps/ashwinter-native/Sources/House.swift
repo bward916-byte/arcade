@@ -81,7 +81,7 @@ extension GameScene {
         if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
       if fy(2) + 50 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
-    neighbours(g)
+    neighbours(g); snowLying(g)
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
@@ -91,6 +91,14 @@ extension GameScene {
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
     q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b")
     houseWinter(g, x0, ww, top) }
+  // Snow lying outside when it is cold: banked against the walls of the row, along the neighbours' broken tops and on their sills, and wet
+  // footprints in from the door after a snowy night.
+  func snowLying(_ g: Game) { guard g.s.camp != "heat", g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow" else { return }
+    let x0 = hx, ww = hw, gy = fy(1), deep = CGFloat(min(1, max(0.35, -g.outdoorTemp(g.s.hour) / 12)))
+    for (l, r) in [(CGFloat(-220), x0 - 7), (x0 + ww + 7, W + 220)] { var pts: [(CGFloat, CGFloat)] = [(l, gy - 2)]; var x = l; var k = Int(l)
+      while x < r { x += 14; k += 1; let nearWall = min(abs(x - (x0 - 7)), abs(x - (x0 + ww + 7))); pts.append((min(x, r), gy + 3 + 5 * deep + CGFloat(seeded(k)) * 3 + max(0, 18 - nearWall) * 0.6 * deep)) }
+      pts.append((r, gy - 2)); poly(pts, "dfe6ee", 0.95); q(l, gy + 1, r - l, 1, "ffffff", 0.35) }
+    for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } } }
   // Below freezing: snow lying on the roof and the chimney cap, icicles along the eaves, frost creeping in at the corners of the walls.
   func houseWinter(_ g: Game, _ x0: CGFloat, _ ww: CGFloat, _ top: CGFloat) {
     guard g.s.camp != "heat", g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow" else { return }
