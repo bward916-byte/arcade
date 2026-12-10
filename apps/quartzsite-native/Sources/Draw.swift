@@ -608,6 +608,23 @@ final class Renderer {
         let k = h < 7.5 ? 1.0 : (9.5 - h) / 2
         // frost: a pale sheen on the ground and a few glints
         c.vfill(0, GY, W, 16, [(0, Col(0xeef4fa, 0.34 * k)), (1, Col(0xeef4fa, 0.08 * k))])
+        // ground mist lying in the low places until the sun gets on it, and frost stars winking on the dirt
+        for q in 0..<6 {
+            let md = Double(q) + 9320
+            let mx = (hashN(md) * (W + 240) + NOW * (2 + hashN(md + 1) * 2)).truncatingRemainder(dividingBy: W + 240) - 120
+            c.ell(mx, GY - 1 - hashN(md + 2) * 5, 46 + hashN(md + 3) * 30, 2.6 + hashN(md + 4) * 1.6, Col(0xeef4fa, 0.13 * k))
+        }
+        var fn = floor(cam / 29) - 1
+        while fn * 29 < cam + W + 29 {
+            let fd = fn + 9340
+            let tw = sin(NOW * 2.4 + fd * 1.7)
+            if tw > 0.7 {
+                let fsx = fn * 29 + hashN(fd) * 29 - cam, fsy = GY + 3 + hashN(fd + 1) * (H - GY - 6)
+                let fa = (tw - 0.7) / 0.3 * k
+                c.R(fsx - 1.3, fsy - 0.12, 2.6, 0.25, Col(0xffffff, 0.8 * fa)); c.R(fsx - 0.12, fsy - 1.3, 0.25, 2.6, Col(0xffffff, 0.8 * fa))
+            }
+            fn += 1
+        }
         for q in 0..<26 { let d2 = Double(q) + 9300; let fx = (hashN(d2) * 1400 - cam * 1.0).truncatingRemainder(dividingBy: W + 40); if fx > 0 && sin(NOW * 3 + d2) > 0.6 { c.circ(fx, GY + 2 + hashN(d2 + 1) * 10, 0.6, Col(0xffffff, 0.8 * k)) } }
         if g.inRig || g.onToy { return }
         // your breath, a soft puff every couple of seconds
