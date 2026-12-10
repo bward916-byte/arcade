@@ -184,10 +184,13 @@ final class GameScene: SKScene {
     gradient("0b0e16", "3a2a26", to: world); titleFires(); skyline(H * 0.14, seed: 3, to: world); pen = world; titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
     for i in 0..<40 { let d = SKShapeNode(circleOfRadius: 1.2); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); world.addChild(d)
       let dur = 7 + seeded(i) * 8; d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
-    text("ASHWINTER", W / 2, H * 0.66, min(72, W / 9), INK, font: FONTB); text("five ways the world ends", W / 2, H * 0.66 - min(46, W / 15), 16, DIM, font: FONTR)
+    let halo = SKSpriteNode(texture: softTex); halo.size = CGSize(width: W * 0.8, height: H * 0.42); halo.color = .black; halo.colorBlendFactor = 1; halo.alpha = 0.55; halo.position = CGPoint(x: W / 2, y: H * 0.64); world.addChild(halo)   // the dark the title sits in
+    text("ASHWINTER".map { String($0) }.joined(separator: "\u{2009}"), W / 2, H * 0.68, min(64, W / 10), INK, font: FONTB)
+    q(W / 2 - 60, H * 0.68 - min(40, W / 17), 120, 1, "c8b898", 0.55); text("five ways the world ends", W / 2, H * 0.68 - min(58, W / 12.5), 15, DIM, font: FONTR)
     let bw: CGFloat = 190, by = H * 0.24
     if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, "CONTINUE · DAY \(g.s.day)", primary: true) { self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }; button(W / 2 + 8, by, bw, 46, "NEW GAME") { self.go(.pick) } }
-    else { button(W / 2 - bw / 2, by, bw, 46, "NEW GAME", primary: true) { self.go(.pick) } }
+    else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
+    for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
