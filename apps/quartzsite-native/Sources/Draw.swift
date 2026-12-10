@@ -1378,6 +1378,14 @@ final class Renderer {
         p.append(W + 5)
         p.append(GY + 1)
         c.poly(col, p)
+        // the skyline catches the light: a thin bright edge along the crest, fading out as night comes on
+        if dark < 0.7 {
+            var i = 2
+            while i + 3 < p.count - 2 {
+                c.seg(p[i], p[i + 1] + 0.3, p[i + 2], p[i + 3] + 0.3, 0.6, col.shade(1.3).alpha(0.5 * (1 - dark)))
+                i += 2
+            }
+        }
     }
 
     // MARK: the drive
