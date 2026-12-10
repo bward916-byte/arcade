@@ -37,7 +37,7 @@ extension GameScene {
     r.t += dt; let best = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0
     for gi in r.guards where g.s.survivors[gi].alive { var v = g.s.survivors[gi]; if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(0.2 * dt, abs(v.tx - v.x)) }; g.s.survivors[gi] = v
       if v.health <= 10 { continue }
-      var target: Raider? = nil; for q in r.raiders where (q.state == 1 || q.state == 2) && q.delay <= 0 && abs(q.x - v.x) < 0.08 { target = q; break }
+      var target: Raider? = nil; for q in r.raiders where q.state == 2 && q.delay <= 0 && abs(q.x - v.x) < 0.08 { target = q; break }
       guard let q = target else { continue }
       let c = (r.gcool[gi] ?? 0) - dt; r.gcool[gi] = c; if c > 0 { continue }
       r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud()
@@ -45,7 +45,7 @@ extension GameScene {
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
       case 0: q.x += (door > q.x ? 1 : -1) * 0.13 * dt; if abs(q.x - door) < 0.01 { q.state = 1; Sound.shared.knock() }
-      case 1: if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock() } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.state = 2 }
+      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock() } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
         if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); hudT = 1 } } }

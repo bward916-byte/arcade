@@ -110,7 +110,7 @@ extension GameScene {
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
     let w = WEAPON.filter { g.has($0.key) }.map { $0.value }.max() ?? 0; var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }
-    q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.x += (q.x > sc.px ? 14 : -14)
+    q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true
     if q.hp <= 0 { q.alive = false; sc.kills += 1; say(w >= 3 ? "One blow. They are down" : "They are down"); sc.lines.append(ReportLine(text: "Someone came at " + g.s.survivors[sc.who].name + " and did not get up", tone: 2)) } else { say("Hit") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
@@ -133,7 +133,7 @@ extension GameScene {
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
       else { q.x += q.dir * 38 * d; if q.x < q.x0 { q.dir = 1 }; if q.x > q.x1 { q.dir = -1 }
         if same && !sc.hidden && dist < range && (facingMe || dist < 46) { q.alert += d * (sc.sneak ? 1.1 : 3.2) } else if same && !sc.hidden && moving && !sc.sneak && dist < 250 { q.alert += d * 0.5 } else { q.alert = max(0, q.alert - d * 0.4) }
-        if q.alert >= 1 { q.chase = true; q.cool = 0.5; Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
+        if q.alert >= 1 { q.chase = true; q.cool = 0.2; Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
     layoutScav(clock)
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
     if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
