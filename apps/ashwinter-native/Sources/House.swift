@@ -46,8 +46,19 @@ extension GameScene {
     for k in 0..<7 { let u = CGFloat(seeded(f * 31 + k)), v = CGFloat(seeded(f * 17 + k + 9)); let gw = 50 + CGFloat(seeded(k + 3)) * 70, gh = 26 + CGFloat(seeded(k + 5)) * 30
       soft(x + 50 + u * (w - 100), y + 14 + v * (h - 30), gw, gh, .black, 0.55) }
     for k in 0..<3 { let u = CGFloat(seeded(f * 13 + k + 40)); let cx = x + 30 + u * (w - 60); let ang: CGFloat = k % 2 == 0 ? 0.5 : -0.35; tilt(cx, y + h - 22, 1, 16, "0c0a09", ang, 0.7); tilt(cx + 4, y + h - 32, 1, 9, "0c0a09", -ang, 0.6) } }
+  // What the weather is doing, seen through the glass: flakes or ash drifting past, rain running down, frost at the edges, fog pressing on it.
+  func windowWeather(_ l: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { guard let g = game else { return }; let wx = g.s.weather, host = pen
+    let crop = SKCropNode(); let m = SKSpriteNode(color: .white, size: CGSize(width: w, height: h)); m.anchorPoint = .zero; m.position = CGPoint(x: l, y: y); crop.maskNode = m; host.addChild(crop)
+    if wx == "snow" || (g.s.camp == "ash" && wx == "storm") { let c = g.s.camp == "ash" && wx != "snow" ? "8a847e" : "eef2f6"
+      for i in 0..<5 { let f = SKSpriteNode(color: hex(c), size: CGSize(width: 1.6, height: 1.6)); let x = l + w * CGFloat(seeded(k * 9 + i)); f.position = CGPoint(x: x, y: y + h + 2); crop.addChild(f); let d = 2.2 + seeded(i + k) * 1.6
+        f.run(.sequence([.wait(forDuration: Double(i) * 0.45), .repeatForever(.sequence([.move(to: CGPoint(x: x - 5, y: y - 2), duration: d), .move(to: CGPoint(x: x, y: y + h + 2), duration: 0)]))])) } }
+    else if wx == "rain" || wx == "storm" { for i in 0..<4 { let r = SKSpriteNode(color: hex("b8c8d8", 0.5), size: CGSize(width: 0.8, height: 5)); let x = l + w * CGFloat(seeded(k * 7 + i * 3)); r.position = CGPoint(x: x, y: y + h); crop.addChild(r); let d = 0.9 + seeded(i * 5 + k) * 1.4
+        r.run(.sequence([.wait(forDuration: Double(i) * 0.5), .repeatForever(.sequence([.move(to: CGPoint(x: x + 1, y: y - 4), duration: d), .move(to: CGPoint(x: x, y: y + h), duration: 0), .wait(forDuration: 0.6)]))])) } }
+    else if wx == "fog" { let f = SKSpriteNode(color: hex("b8bcc0"), size: CGSize(width: w, height: h)); f.anchorPoint = .zero; f.position = CGPoint(x: l, y: y); f.alpha = 0.4; crop.addChild(f) }
+    if g.s.camp != "heat" && g.outdoorTemp(g.s.hour) < -2 { let fr = SKSpriteNode(texture: vignetteTex()); fr.size = CGSize(width: w, height: h); fr.anchorPoint = .zero; fr.position = CGPoint(x: l, y: y); fr.color = hex("dce8f4"); fr.colorBlendFactor = 1; fr.alpha = 0.55; crop.addChild(fr) } }
   func backWindow(_ cx: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { let sky = skyColors(), l = cx - w / 2
     q(l - 3, y - 3, w + 6, h + 6, "241c17"); q(l, y, w, h, sky.1); q(l, y + h / 2, w, h / 2, sky.0, 0.6); q(l, y, w, h, "0a0c10", 0.32)
+    windowWeather(l, y, w, h, k)
     q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(l - 5, y - 5, w + 10, 3, "34281f")
     tilt(cx - w / 4, y + h * 0.3, 1, h * 0.5, "c8d0d8", 0.5, 0.45)
     let cloth = k % 2 == 0 ? "5a4a52" : "465360"
