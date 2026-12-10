@@ -9461,6 +9461,19 @@ final class Renderer {
             } else if k >= 0.25 && k < 0.36 {
                 let bc = [Col(0xf4f1ea), Col(0xb5651d), Col(0x3a6ea5), Col(0x7a9a5a)][Int(hashN(f.d + 9) * 4) % 4].shade(sh)
                 c.RR(hx - 1.6, hy + 1, 3.4, 4, 0.5, bc); c.arcStroke(hx + 0.1, hy + 1, 1, PI, PI * 2, 0.3, bc.shade(0.7))
+            } else if k >= 0.36 && k < 0.42 {
+                // a paper cup of coffee
+                c.RR(hx - 0.7, hy - 0.4, 1.4, 2.2, 0.3, Col(0xf4f1ea).shade(sh)); c.R(hx - 0.7, hy + 0.4, 1.4, 0.7, Col(0x7a4a2a).shade(sh))
+            } else if k >= 0.42 && k < 0.47 {
+                // pulling a little red wagon with the day's rock in it
+                let gx = f.x - f.face * 9
+                c.seg(f.x - f.face * 3.2, hy, gx + f.face * 4, f.b - 3, 0.35, Col(0x3a3a3e))
+                c.RR(gx - 4, f.b - 4.4, 8, 3, 0.5, Col(0xc8281e).shade(sh)); c.circ(gx - 2.6, f.b - 0.9, 1, Col(0x1c1a1a)); c.circ(gx + 2.6, f.b - 0.9, 1, Col(0x1c1a1a))
+                c.ell(gx - 1.4, f.b - 4.8, 1.6, 1, Col(0x8a6a8a).shade(sh)); c.ell(gx + 1.6, f.b - 4.9, 1.4, 0.9, Col(0xb8a890).shade(sh))
+            } else if k >= 0.47 && k < 0.52 {
+                // a camera on a strap
+                c.seg(f.x - f.face * 1, f.b - 17, f.x + f.face * 1.6, f.b - 12.6, 0.25, Col(0x1c1a1a))
+                c.RR(f.x + f.face * 1.6 - 1.2, f.b - 13, 2.4, 1.7, 0.3, Col(0x2a2a2e)); c.circ(f.x + f.face * 2.2, f.b - 12.2, 0.6, Col(0x5a7a9a))
             }
         }
     }
