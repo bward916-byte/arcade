@@ -250,10 +250,10 @@ final class GameScene: SKScene {
         if carry != "" { let c = SKNode(); c.name = "carry"; c.userData = ["k": carry]; c.zPosition = 35; c.position = CGPoint(x: 6, y: 34); (n.childNode(withName: "rig") ?? n).addChild(c)
           if carry == "wood" { for k in 0..<3 { let lg = SKShapeNode(rectOf: CGSize(width: 14, height: 4), cornerRadius: 2); lg.fillColor = hex(["6a4a2e", "7a5838", "5e4228"][k]); lg.strokeColor = hex("2a1c10"); lg.lineWidth = 0.6; lg.position = CGPoint(x: 0, y: CGFloat(k) * 3.6); c.addChild(lg) } }
           else { let pl = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 30, height: 4)); pl.zRotation = 0.5; c.addChild(pl); let pl2 = SKSpriteNode(color: hex("7a5a38"), size: CGSize(width: 28, height: 4)); pl2.zRotation = 0.45; pl2.position = CGPoint(x: 1, y: 4); c.addChild(pl2) } } }
-      if carry != "" { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }
       if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0) }
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -(fx.run[i] == true ? 0.12 : 0.045) * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
-        stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) } n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+        stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) }
+      if carry != "" && v.st == nil { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }   // arms full n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
