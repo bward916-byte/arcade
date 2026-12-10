@@ -549,15 +549,13 @@ struct LayersSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(Preset.all) { preset in
-                                Chip(title: preset.title, symbol: preset.symbol, color: Theme.rust, on: map.matches(preset)) { map.use(preset) }
-                            }
+                    Wrap(spacing: 8) {
+                        ForEach(Preset.all) { preset in
+                            Chip(title: preset.title, symbol: preset.symbol, color: Theme.rust, on: map.matches(preset)) { map.use(preset) }
                         }
-                        .padding(.vertical, 4)
                     }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 0))
+                    .padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                     .listRowBackground(Color.clear)
                 } header: {
                     Text("Quick sets")
@@ -648,6 +646,35 @@ struct LayersSheet: View {
     }
 }
 
+
+// Lays its views out left to right and starts a new row when the next one will not fit.
+struct Wrap: Layout {
+    var spacing: CGFloat = 8
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> (places: [CGPoint], size: CGSize) {
+        var places: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            places.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return (places, CGSize(width: widest, height: y + rowHeight))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        rows(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let places = rows(subviews, width: bounds.width).places
+        for (view, place) in zip(subviews, places) {
+            view.place(at: CGPoint(x: bounds.minX + place.x, y: bounds.minY + place.y), proposal: .unspecified)
+        }
+    }
+}
 
 // A small sample of how a downloaded layer is drawn: a tinted box for an area, a stroke for a route, a dot for a place.
 struct Swatch: View {
