@@ -6,9 +6,30 @@ extension GameScene {
   func autoReport() -> String { var out = ""; let was = shotMode; shotMode = true; let snd = Sound.shared.on; Sound.shared.on = false
     for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }
     for c in CAMPAIGNS { out += autoRaid(c.id) }
-    out += autoHeld()
+    out += autoHeld(); out += autoStealth()
     out += autoWalk(); out += autoEvents(); out += autoWardrobe()
     Sound.shared.on = snd; shotMode = was; scav = nil; raidS = nil; Game.clear(); return out }
+  // The quiet tools, one at a time: from behind, the thing thrown, a walk that is heard and a creep that is not, glass, the street door.
+  func autoStealth() -> String { let g = Game.fresh("ash"); game = g; g.s.day = 9
+    guard let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" }), let i = g.alive.first else { return "stealth: no place\n" }
+    g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; startScav(i); guard let sc = scav else { return "stealth: did not start\n" }
+    sc.npcs.removeAll(); sc.glass.removeAll(); sc.arrivals = 0; sc.width = max(sc.width, 1300)
+    func run(_ secs: Double) { var t = 0.0; while t < secs && scav != nil { updateScav(0.05); t += 0.05 } }
+    let a = ScavNPC(); a.hostile = true; a.x = 400; a.x0 = 395; a.x1 = 900; a.dir = 1; a.wpn = "bat"; sc.npcs.append(a)
+    let b = ScavNPC(); b.hostile = true; b.x = 900; b.x0 = 890; b.x1 = 1000; b.dir = 1; sc.npcs.append(b)
+    sc.px = 372; sc.tx = 372; sc.sneak = true; let offered = scavCanTake(sc) != nil; scavHit(); run(0.8)
+    let body = sc.spots.first(where: { $0.body })
+    var out = "stealth take-down: offered \(offered) · down \(!a.alive) · quiet kills \(sc.downs) · body holds [\(body?.items.joined(separator: ",") ?? "no body")]\n"
+    sc.facing = 1; scavThrow(); run(0.8)
+    out += "stealth throw: landed x \(Int(sc.projX1)) · the other one went to look \(b.look) toward x \(Int(b.lookX)) · seen \(b.chase)\n"
+    b.look = false; b.alert = 0; b.chase = false; b.x = 700; b.x0 = 690; b.x1 = 900; b.dir = 1; sc.heard = 0; sc.px = 500; sc.tx = 590; sc.sneak = true; run(1.6)
+    let creep = sc.heard; b.look = false; b.alert = 0; b.x = 700; b.x0 = 695; b.dir = 1; sc.px = 540; sc.tx = 660; sc.sneak = false; run(1.0)
+    out += "stealth noise: creeping past, heard \(creep) · walking past, heard \(sc.heard) and they turned \(b.look || b.chase)\n"
+    b.look = false; b.alert = 0; b.chase = false; b.x = 900; b.x0 = 890; b.x1 = 1000; b.dir = 1; sc.heard = 0; sc.glass = [(600, 0)]; sc.px = 560; sc.tx = 640; sc.sneak = false; sc.health = 100; run(0.9)
+    out += "stealth glass: walked over it, heard \(sc.heard) from \(Int(b.x - sc.px)) away\n"
+    let before = sc.npcs.count; sc.px = 700; sc.tx = 700; sc.arrivals = 1; sc.arriveT = 0.2; run(0.5)
+    out += "stealth street door: \(sc.npcs.count - before) more came in · \(scav == nil ? "night ended early" : "night goes on")\n"
+    scav = nil; msgT = 0; return out }
   func autoScav(_ camp: String, _ run: Int) -> String { let g = Game.fresh(camp); game = g; g.s.day = 6 + run * 6
     let open = g.places.filter { g.reachable($0.id) && $0.id != "relay" }
     guard let p = (run == 0 ? open.max(by: { $0.floors < $1.floors }) : open.max(by: { $0.danger < $1.danger })), let i = g.alive.first else { return "scav \(camp): no place to go\n" }
@@ -27,7 +48,7 @@ extension GameScene {
       if abs(sc.px - lastX) < 0.3 && sc.pfloor == lastF && sc.searching <= 0 && sc.climb <= 0 { stuck += 0.05 } else { stuck = 0 }; lastX = sc.px; lastF = sc.pfloor
       if stuck > 10 { how = "STUCK at x \(Int(sc.px)) floor \(sc.pfloor) going to x \(Int(sc.tx)) floor \(sc.tfloor)"; scav = nil; break } }
     let emptied = targets.filter { sc.spots[$0].items.isEmpty }.count
-    return "scav \(camp) \(run): \(p.name) floors \(sc.floors) width \(Int(sc.width)) · \(folk) peaceful \(hostile) hostile · spots emptied \(emptied)/\(total) · pack \(sc.pack.count)/\(sc.cap) · top floor reached \(top) · health \(Int(sc.health)) · kills \(sc.kills) · \(Int(t))s · \(how) · then \(mode)\n" }
+    return "scav \(camp) \(run): \(p.name) floors \(sc.floors) width \(Int(sc.width)) · \(folk) peaceful \(hostile) hostile · spots emptied \(emptied)/\(total) · pack \(sc.pack.count)/\(sc.cap) · top floor reached \(top) · health \(Int(sc.health)) · kills \(sc.kills) (quiet \(sc.downs)) · heard \(sc.heard) times · \(sc.infected ? "cut turned · " : "")\(Int(t))s · \(how) · then \(mode)\n" }
   func autoRaid(_ camp: String) -> String { let g = Game.fresh(camp); game = g; g.s.day = 9; g.s.boards = [2, 1, 0]; g.add("canned", 6); g.add("wood", 4)
     let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); startRaid(); guard let r = raidS else { return "raid \(camp): did not start\n" }
     var t = 0.0

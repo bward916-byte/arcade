@@ -30,6 +30,7 @@ extension GameScene {
     case "fist": rr(cx - 8.5, cy - 6, 6, 6, c, 2); rr(cx - 6, cy - 5, 13, 11, c, 3); q(cx - 2.6, cy + 1.5, 1, 4, "14110e", 0.6); q(cx + 0.6, cy + 1.5, 1, 4, "14110e", 0.6); q(cx + 3.8, cy + 1.5, 1, 4, "14110e", 0.6)
     case "door": rr(cx - 6.5, cy - 10, 13, 20, "6a4a30", 1.5); q(cx - 4, cy - 7, 8, 6, "5a3e28"); q(cx - 4, cy + 1, 8, 6, "5a3e28"); dot(cx + 3.6, cy - 0.5, 1.3, "d8b868")
     case "window": rr(cx - 9, cy - 8, 18, 16, "5a7088", 1.5); q(cx - 0.7, cy - 8, 1.4, 16, "14110e"); q(cx - 9, cy - 0.7, 18, 1.4, "14110e")
+    case "throw": dot(cx + 5, cy + 4, 3.2, c); for k in 0..<4 { let u = CGFloat(k); dot(cx - 9 + u * 3.6, cy - 6 + u * 3.4 - u * u * 0.35, 1, c, 0.35 + 0.15 * u) }   // a stone, and the arc it came by
     case "out": rr(cx + 1, cy - 9, 10, 18, "6a4a30", 1.5); dot(cx + 3.6, cy, 1.1, "d8b868"); q(cx - 8, cy - 1, 8, 2, c); poly([(cx - 12, cy), (cx - 7, cy + 4.5), (cx - 7, cy - 4.5)], c)
     default: break
     } }

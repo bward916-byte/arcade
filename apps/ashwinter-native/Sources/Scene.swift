@@ -107,7 +107,7 @@ final class GameScene: SKScene {
     box(x, y, w, h, fill: PANEL, stroke: LINE, r: 10); text(title, x + w / 2, y + h - 22, 20, INK, font: FONTB); if sub != "" { text(sub, x + 16, y + h - 22, 12, DIM, align: .left, font: FONTR) }
     return CGRect(x: x, y: y, width: w, height: h - 42)
   }
-  func say(_ t: String) { msg = t; msgT = 3.2; hudT = 1 }
+  func say(_ t: String, _ secs: Double = 3.2) { msg = t; msgT = secs; hudT = 1 }
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
