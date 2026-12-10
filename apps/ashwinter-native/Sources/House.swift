@@ -247,7 +247,10 @@ extension GameScene {
       q(x0, y + 4, ww, 1, "000000", 0.5)
       if f > 0 { var xx = x0 + 23; while xx < x0 + ww - 8 { q(xx - 3, y - 9, 6, 6, "2a1f15"); q(xx - 3, y - 9, 6, 1, "000000", 0.45); q(xx - 3, y - 4, 6, 1, "5a4632", 0.4); xx += 46 } } }
     q(x0 - 2, fy(3) - 4, ww + 4, 5, "1c1611"); var rx = x0 + 23; while rx < x0 + ww - 8 { q(rx - 3, fy(3) - 10, 6, 6, "2a1f15"); rx += 46 }
-    for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f") }
+    for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f")
+      // the door between the rooms, stood open into the far room: its leaf seen edge-on and swung back, a hinge, a handle, the frame's moulding
+      poly([(sx + 3, y), (sx + 15, y + 3), (sx + 15, y + 59), (sx + 3, y + 62)], f == 1 ? "4a3626" : "3e3a44"); poly([(sx + 5, y + 6), (sx + 13, y + 8), (sx + 13, y + 28), (sx + 5, y + 28)], "000000", 0.2); poly([(sx + 5, y + 34), (sx + 13, y + 34), (sx + 13, y + 54), (sx + 5, y + 56)], "000000", 0.2)
+      dot(sx + 13, y + 31, 1.3, "c8a860"); q(sx + 2.5, y + 12, 1.5, 4, "8a8474"); q(sx + 2.5, y + 48, 1.5, 4, "8a8474"); q(sx - 6, y + 65, 12, 1, "6a5038", 0.6); q(sx - 5, y, 1, 62, "6a5038", 0.4) }
     drawStairs()
     for f in 0..<1 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
     for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
