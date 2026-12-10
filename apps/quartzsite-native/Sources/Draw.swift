@@ -805,6 +805,51 @@ final class Renderer {
             let gy = top + 2 + hashN(d + 1620) * 8
             c.R(gx < 0 ? gx + W + 20 : gx, gy, 3 + hashN(d + 1630) * 5, 0.6, Col(0xffffff, 0.35 * (0.5 + 0.5 * sin(NOW * 2 + d))))
         }
+        // the far bank mirrored dark in the water; mallards trailing wakes, a great blue heron in the shallows, a kayak going by
+        let rs = 1 - dark * 0.5
+        c.vfill(0, top, W, 3.4, [(0, Col(0x2a4a30, 0.35 * rs)), (1, Col(0x2a4a30, 0))])
+        var rn = floor((cam * 0.8) / 150) - 1
+        while rn * 150 < cam * 0.8 + W + 150 {
+            let rx = rn * 150 + hashN(rn + 1640) * 110 - cam * 0.8
+            let rk = hashN(rn + 1650)
+            let ry = top + 3 + hashN(rn + 1660) * 5
+            if rk < 0.4 {
+                for q in 0..<2 {
+                    let dkx = rx + Double(q) * 6 + sin(NOW * 0.5 + rn) * 6, dky = ry + Double(q) * 1.2
+                    c.seg(dkx - 2, dky + 0.4, dkx - 8, dky + 0.5, 0.3, Col(0xffffff, 0.35))
+                    c.ell(dkx, dky, 1.8, 0.8, (q == 0 ? Col(0x8a8478) : Col(0x7a5a3e)).shade(rs))
+                    c.circ(dkx + 1.6, dky - 0.8, 0.6, (q == 0 ? Col(0x2a6a4a) : Col(0x7a5a3e)).shade(rs)); c.R(dkx + 2, dky - 0.9, 0.7, 0.25, Col(0xe8c040))
+                }
+            } else if rk < 0.6 {
+                let hy = GY - 1.5
+                c.seg(rx, hy, rx, hy - 4, 0.3, Col(0x5a5a4a)); c.seg(rx + 0.8, hy, rx + 0.8, hy - 4, 0.3, Col(0x5a5a4a))
+                c.ell(rx, hy - 5, 2.4, 1.3, Col(0x7a8a9a).shade(rs))
+                c.curve(rx + 1.6, hy - 5.4, rx + 3.4, hy - 7, rx + 1.8, hy - 9.4, 0.6, Col(0x9aa8b4).shade(rs))
+                c.circ(rx + 1.9, hy - 9.6, 0.6, Col(0xe8e8e4).shade(rs)); c.seg(rx + 2.2, hy - 9.6, rx + 4.4, hy - 9.2, 0.35, Col(0xe8b040))
+                c.ellStroke(rx + 0.4, hy, 2.4, 0.5, 0.2, Col(0xffffff, 0.3))
+            } else if rk < 0.78 {
+                let kx = rx + sin(NOW * 0.2 + rn) * 30
+                c.ell(kx, ry + 1, 7, 0.6, Col(0x000000, 0.15))
+                c.poly(Col(0xd9412e).shade(rs), [kx - 6, ry, kx - 4, ry + 0.9, kx + 4, ry + 0.9, kx + 6, ry, kx + 4, ry - 0.5, kx - 4, ry - 0.5])
+                c.R(kx - 0.6, ry - 2.6, 1.2, 2.2, Col(0x3a6ea5).shade(rs)); c.circ(kx, ry - 3.2, 0.7, Col(0xe0b89a).shade(rs))
+                c.seg(kx - 3.4, ry - 2.8 + sin(NOW * 2) * 1.4, kx + 3.4, ry - 1.4 - sin(NOW * 2) * 1.4, 0.3, Col(0x2a2420))
+            }
+            rn += 1
+        }
+        // cattails along the near bank, nodding
+        var cn = floor(cam / 37) - 1
+        while cn * 37 < cam + W + 37 {
+            if hashN(cn + 1670) < 0.45 {
+                let cx0 = cn * 37 + hashN(cn + 1680) * 30 - cam
+                for q in 0..<4 {
+                    let cq = Double(q)
+                    let lean = (cq - 1.5) * 0.8 + sin(NOW * 1.3 + cn + cq) * 0.4
+                    c.seg(cx0 + cq * 1.1, GY + 0.5, cx0 + cq * 1.1 + lean, GY - 6 - cq * 0.6, 0.3, Col(0x6a8a4a).shade(rs))
+                    if q % 2 == 0 { c.RR(cx0 + cq * 1.1 + lean - 0.4, GY - 8 - cq * 0.6, 0.8, 2.4, 0.4, Col(0x5a3a22).shade(rs)) }
+                }
+            }
+            cn += 1
+        }
     }
 
     /// The middle distance: rows of RVs at the LTVA, false-front stores in town, buses by the river.
