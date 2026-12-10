@@ -14,7 +14,7 @@ final class Scav {
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
-  var run = false; var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
+  var speed: CGFloat = 0; var run = false; var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
   var wired = -1; var alarmDone = false; var alarmT: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
   var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
@@ -28,8 +28,8 @@ extension GameScene {
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
-    sc.quiet = g.quiet(v); sc.armor = g.armor(v)
-    sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0); sc.soft = v.trait == "quiet"
+    sc.quiet = g.quiet(v); sc.armor = g.armor(v); sc.speed = CGFloat(g.worn(v).reduce(0) { $0 + $1.speed })   // good boots are quicker; a plate carrier slows you
+    sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (g.has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0); sc.soft = v.trait == "quiet"
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
     let been = g.s.left[p.id] != nil, full = max(1, p.loot.count * 3), doneBy = 1 - CGFloat((g.s.left[p.id] ?? []).count) / CGFloat(full)
     if g.s.left[p.id] == nil { g.s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
@@ -188,8 +188,8 @@ extension GameScene {
     if let k = sc.pack.firstIndex(of: "ammo") { sc.pack.remove(at: k) } else { g.add("ammo", -1) }
     let dist = abs(q.x - sc.px), moving = abs(sc.tx - sc.px) > 2, still = !moving && !q.chase
     sc.facing = q.x >= sc.px ? 1 : -1; sc.tx = sc.px; sc.goal = -1; sc.searching = 0; sc.hitCool = gn == "rifle" ? 1.3 : 0.7
-    var hit: Double = still ? 0.95 : 0.7; if dist > gd.range * 0.6 { hit -= 0.2 }; if gn == "rifle" { hit += 0.05 }
-    Sound.shared.shot(); scavNoise(sc, sc.px, sc.pfloor, 900, "shot")
+    var hit: Double = still ? 0.95 : 0.7; if dist > gd.range * 0.6 { hit -= 0.2 }; if gn == "rifle" { hit += 0.05 }; if gn == "rifle" && g.has("scope") { hit += moving ? 0.15 : 0.03 }   // a scope steadies the aim
+    Sound.shared.shot(); scavNoise(sc, sc.px, sc.pfloor, g.has("silencer") ? 320 : 900, "shot")   // suppressed: heard in the next room, not the whole building
     if let b = world.childNode(withName: "bld") { let y = scavY(sc.pfloor) + 44; gunFlash(b, CGPoint(x: sc.px + sc.facing * 14, y: y), CGPoint(x: q.x, y: y - 6)) }
     let left = rounds - 1
     if rnd() < hit { q.hp -= gd.dmg; q.stun = 0.4; q.kb = sc.facing * 30; scavBlood(sc, q.x, q.floor, false)
@@ -217,7 +217,7 @@ extension GameScene {
       if sc.climb <= 0 { sc.pfloor += up ? 1 : -1; if scavIsStair(li) { sc.px = up ? sc.ladders[li] + SSPAN : sc.ladders[li] - SSPAN } } }
     else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
-    else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d
+    else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d * (1 + sc.speed)
       var gx = sc.tx; if sc.pfloor != sc.tfloor { let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1; gx = sc.ladders[li] + (scavIsStair(li) ? (up ? -SSPAN : SSPAN) : 0) }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px))
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }

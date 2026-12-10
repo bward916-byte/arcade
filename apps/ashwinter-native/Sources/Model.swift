@@ -29,7 +29,7 @@ let CAMPAIGNS: [Campaign] = [
 ]
 func campaign(_ id: String) -> Campaign { return CAMPAIGNS.first { $0.id == id } ?? CAMPAIGNS[4] }
 
-let ITEM_NAMES: [String: String] = ["wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
+let ITEM_NAMES: [String: String] = ["patched": "Patched jacket", "wool": "Wool overcoat", "padded": "Padded vest", "stab": "Stab vest", "plate": "Plate carrier", "work": "Work boots", "winter": "Winter boots", "combat": "Combat boots", "hardhat": "Hard hat", "ushanka": "Fur hat", "scope": "Rifle scope", "silencer": "Suppressor", "rucksack": "Framed rucksack", "medbag": "Medic's bag", "wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
 let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
 // Guns take ammunition. A gun with none left is only swung, about as good as a bat. Range is in the night-out building's points.
@@ -55,6 +55,7 @@ let GEAR: [Gear] = [
   Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "two blows in five never reach you", tier: 3, col: "22262c"),
   Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a")
 ]
+let KIT_AT: [String: [String]] = ["scope": ["gunshop", "military"], "silencer": ["gunshop", "bunker"], "rucksack": ["depot", "boathouse", "gym", "station"], "medbag": ["hospital", "firehouse", "vet"]]   // the four kits: a scope, a suppressor, a framed rucksack, a medic's bag
 let GEAR_AT: [String: [String]] = ["patched": ["flats", "laundry", "motel"], "wool": ["church", "bank", "tower"], "parka": ["firehouse", "depot", "lighthouse"], "fancycoat": ["pawn", "cinema", "tavern"],
   "padded": ["garage", "construction", "scrapyard"], "stab": ["police", "jail"], "vest": ["jail", "bunker", "gunshop", "military"], "plate": ["bunker", "powerplant"],
   "work": ["hardware", "construction"], "boots": ["gym", "library"], "winter": ["farm", "boathouse"], "combat": ["gunshop", "bunker", "military"],
@@ -202,7 +203,7 @@ final class Game {
   func gearFind(_ p: Place) -> String? {   // the first time a place is searched, a piece of clothing that is only to be had there
     if s.flags["gt_" + p.id] != nil { return nil }
     let owned = Set(s.inv.keys).union(s.survivors.flatMap { $0.gear ?? [] })
-    let pool = GEAR.filter { (GEAR_AT[$0.id] ?? []).contains(p.id) && !owned.contains($0.id) }.map { $0.id }
+    let pool = GEAR.filter { (GEAR_AT[$0.id] ?? []).contains(p.id) && !owned.contains($0.id) }.map { $0.id } + KIT_AT.keys.sorted().filter { (KIT_AT[$0] ?? []).contains(p.id) && !owned.contains($0) }
     guard !pool.isEmpty else { return nil }; s.flags["gt_" + p.id] = 1
     var k = s.day; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }
     return pool[Int(seeded(k + 7) * Double(pool.count)) % pool.count]
@@ -255,8 +256,8 @@ final class Game {
       } else {
       let piece = gearFind(p)
       if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
-      if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? pc).lowercased(), 3) }
-      let cap = 7 + (has("backpack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0)
+      if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? ITEM_NAMES[pc] ?? pc).lowercased(), 3) }
+      let cap = 7 + (has("backpack") ? 3 : 0) + (has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
       let best = bestWeapon()
