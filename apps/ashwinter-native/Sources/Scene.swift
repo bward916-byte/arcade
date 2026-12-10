@@ -243,6 +243,8 @@ final class GameScene: SKScene {
   func placeFigures(_ t: Double) { guard let g = game else { return }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) * (fx.run[i] == true ? 1.3 : 1) : 0
+      if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }
+        if k > 0 { let off = CGFloat((k + 1) / 2) * 15 * (k % 2 == 1 ? 1 : -1); let cur = fx.nudge[i] ?? 0; fx.nudge[i] = cur + (off - cur) * 0.15; n.position.x += fx.nudge[i] ?? 0 } else { fx.nudge[i] = 0 } } else { fx.nudge[i] = 0 }   // two in one place stand side by side, not inside each other
       if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0) }
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -(fx.run[i] == true ? 0.12 : 0.045) * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
         stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) } n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
