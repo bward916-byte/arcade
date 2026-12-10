@@ -6211,7 +6211,15 @@ final class Renderer {
         c.R(x0, -8, len, 2, col.shade(0.62))
         c.poly(Col(0x3a3a3e), [x0 + len - 14.6, -19.4, x0 + len - 13, -21.4, x0 + len - 11.6, -19.4])
         c.RR(x0 + len - 2.4, -14.6, 2.2, 3, 0.6, Col(0xfff2c0)); c.R(x0 + len - 1, -9, 2.2, 2.6, Col(0xb8bcc0))
+        // door handles, chrome bumpers, a hitch ball, light along the shoulder line, a tail lamp and bed rail on the pickup, wheel-arch lips
+        let dh: [Double] = suv ? [x0 + 16, x0 + 26] : [x0 + 29, x0 + 38]
+        for hx0 in dh { c.RR(hx0, -16, 2.4, 0.8, 0.4, Col(0xd8d8d4)) }
+        c.R(x0 + len - 0.6, -8.6, 1.6, 2.4, Col(0xd8d8d4)); c.R(x0 - 1, -8.6, 1.6, 2.4, Col(0xd8d8d4))
+        c.R(x0 - 2.6, -7.4, 2, 0.8, Col(0x3a3a3e)); c.circ(x0 - 2.8, -7.8, 0.8, Col(0xc8c8c4))
+        c.R(x0 + 2, suv ? -18 : -15.6, len - 8, 0.4, Col(0xffffff, 0.22))
+        if !suv { c.RR(x0 - 0.4, -15.6, 1.2, 3.4, 0.4, Col(0xc8281e)); c.R(x0 + 1, -13, 21, 0.3, col.shade(0.75)) }
         c.circ(rw, -5.6, 7, Col(0x1c1a1a)); c.circ(fw, -5.6, 7, Col(0x1c1a1a))
+        c.arcStroke(rw, -5.6, 7.6, PI, PI * 2, 1, col.shade(0.6)); c.arcStroke(fw, -5.6, 7.6, PI, PI * 2, 1, col.shade(0.6))
         wheel(rw, 5.4); wheel(fw, 5.4)
     }
 
