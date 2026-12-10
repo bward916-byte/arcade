@@ -14,7 +14,19 @@ let NOTES: [String] = [
   "\"Paid in full, the note says. Paid to whom? There is nobody left to owe.\"",
   "\"We buried him under the pear tree. It will flower in spring whether we are here or not.\"",
   "\"Do not drink from the blue barrel.\"",
-  "\"Whoever you are: it was a good street once. We had a party every August.\""
+  "\"Whoever you are: it was a good street once. We had a party every August.\"",
+  "\"Shift report. Generator 2 down. Generator 3 down. Everyone gone home. I am going home too. Lights out at 0400.\"",
+  "\"Ben — the twins are with me. Do not come looking. Do not come looking. Do not come looking.\"",
+  "\"Recipe for nettle soup, as told by Mrs. Okafor: nettles (gloves!), an onion if you have it, salt if you have it, patience.\"",
+  "\"Lost: one grey cat, answers to nothing. Found: three grey cats, answer to everything. Please take one.\"",
+  "\"I owe Jim from the corner shop eleven pounds. If anyone sees Jim, I meant to pay it.\"",
+  "\"The men in the green truck are not the army. Whatever they say. Do not open the door.\"",
+  "\"A list of everyone who slept in this room, so somebody remembers: Pat, Lou, Hassan, little Emma, the old man who never said his name.\"",
+  "\"Water tastes fine boiled twice. The rain from the north is bad. The rain from the south is fine. Nobody knows why.\"",
+  "\"Day 31. Sun today. We sat on the roof for an hour and nobody talked about anything.\"",
+  "\"To the person who left the bread on our step in week two: thank you. We never found out who you were.\"",
+  "\"Gone to the relay. If we are not there, we are on the road. If we are not on the road, light a candle.\"",
+  "\"Please return library books by the 14th.\" Someone has written under it: \"Not likely.\""
 ]
 
 let TRADE_VAL: [String: Double] = ["wood": 1, "scrap": 1, "cloth": 1, "water": 1.5, "raw": 1.5, "canned": 2.5, "meal": 3, "parts": 2.5, "fuel": 3, "bandage": 3, "books": 2, "ammo": 2, "meds": 6, "lockpick": 4]
