@@ -118,6 +118,7 @@ extension GameScene {
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 2); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 3)
     }
     grime(f, x0, y, ww, h)
+    q(x0, b, ww, f == 0 ? 2 : 3.5, f == 0 ? "2e2a26" : "5a4632"); q(x0, b + (f == 0 ? 2 : 3.5), ww, 0.8, "000000", 0.35); if f > 0 { q(x0, b + 3, ww, 0.6, "8a6e4c", 0.5) }
     if f > 0 { q(split - 10, y, 10, h, "000000", 0.18); q(split, y, 10, h, "000000", 0.18) } }
 
   // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
@@ -190,8 +191,11 @@ extension GameScene {
 
   // ----- what is in front of the rooms: the floors between them, the wall that parts them, the ladder, and what holds a flame
   func houseFront(_ g: Game) { let x0 = hx, ww = hw
-    for f in 0..<3 { let y = fy(f); q(x0, y, ww, 5, f == 0 ? "1c1a19" : "2e2419"); q(x0, y + 4, ww, 1, "000000", 0.5)
-      if f > 0 { var xx = x0 + 18; while xx < x0 + ww { q(xx, y, 1, 4, "17110c"); xx += 37 }; q(x0, y - 3, ww, 3, "15100c") } }
+    for f in 0..<3 { let y = fy(f)   // the floors: a concrete slab below, boards on joists above, the joist ends showing under each ceiling
+      if f == 0 { wall(x0, y, ww, 5, "concrete", "2a2826", 3, edges: 0, ao: 0) } else { wall(x0, y - 3, ww, 8, "boards", "3e2e1f", 40 + f, edges: 0, ao: 0); q(x0, y + 4, ww, 1, "8a6a48", 0.25) }
+      q(x0, y + 4, ww, 1, "000000", 0.5)
+      if f > 0 { var xx = x0 + 23; while xx < x0 + ww - 8 { q(xx - 3, y - 9, 6, 6, "2a1f15"); q(xx - 3, y - 9, 6, 1, "000000", 0.45); q(xx - 3, y - 4, 6, 1, "5a4632", 0.4); xx += 46 } } }
+    q(x0 - 2, fy(3) - 4, ww + 4, 5, "1c1611"); var rx = x0 + 23; while rx < x0 + ww - 8 { q(rx - 3, fy(3) - 10, 6, 6, "2a1f15"); rx += 46 }
     for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f") }
     drawStairs()
     for f in 0..<1 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
