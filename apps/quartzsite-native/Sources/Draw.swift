@@ -7097,6 +7097,13 @@ final class Renderer {
         for q in 0..<7 { c.circ(93 + hashN(Double(q) + 9500) * 18, -11.4, 0.6, balls[q]) }
         person(87.4, 0.6, 655, 1, 0, false); c.seg(88.6, -10.4, 96, -12.2, 0.3, Col(0xd8b878))
         person(115.4, 0.6, 660, -1, 0, false); c.seg(116.6, 0, 116, -17, 0.3, Col(0xd8b878))
+        // the air in the room: dust turning in the lamplight, a haze hanging under the ceiling, peanut shells on the tile
+        for q in 0..<26 {
+            let md = Double(q)
+            c.circ(hashN(md + 9690) * RW + sin(NOW * 0.4 + md) * 1.5, -30 + hashN(md + 9691) * 26 + sin(NOW * 0.3 + md * 2) * 1.2, 0.12 + hashN(md + 9692) * 0.1, Col(0xffe8b0, 0.2 + 0.25 * abs(sin(NOW * 0.9 + md))))
+        }
+        c.vfill(0, -31, RW, 7, [(0, Col(0xd8c8a8, 0.16)), (1, Col(0xd8c8a8, 0))])
+        for q in 0..<18 { let md = Double(q); c.ell(hashN(md + 9693) * RW, 1 + hashN(md + 9694) * 10, 0.5, 0.25, Col(0xc8a070, 0.7)) }
         // soft dark at the corners so the lamps do the lighting
         c.poly(Col(0x000000, 0.22), [0, -34, 10, -34, 0, -20]); c.poly(Col(0x000000, 0.22), [RW, -34, RW - 10, -34, RW, -20])
         c.restore()
