@@ -7782,6 +7782,14 @@ final class Renderer {
         c.R(-6, -21, 11, 21, Col(0x7a5a44))
         c.R(-4, -17, 3, 3, Col(0x2a4a8a))
         c.R(-12, -2, 24, 2, wall.shade(0.8))
+        // a shadow alongside, a shingled roof with a vent cap, strap hinges, a latch, the occupied flag, a worn path to the door
+        c.ell(6, 0.6, 15, 1.6, Col(0x000000, 0.14))
+        for q in 0..<5 { c.seg(-12 + Double(q) * 2.4, -26.8 - Double(q) * 0.8, -9.6 + Double(q) * 2.4, -27.6 - Double(q) * 0.8, 0.3, Col(0x4a3222)); c.seg(12 - Double(q) * 2.4, -26.8 - Double(q) * 0.8, 9.6 - Double(q) * 2.4, -27.6 - Double(q) * 0.8, 0.3, Col(0x4a3222)) }
+        c.R(5.4, -37, 3.4, 1.2, Col(0x3a3a3a))
+        c.R(-6, -18, 2.6, 0.7, Col(0x3a3a3a)); c.R(-6, -5, 2.6, 0.7, Col(0x3a3a3a))
+        c.circ(3.6, -10.4, 0.7, Col(0xc8c4bc)); c.R(2.2, -12.6, 2.2, 1.1, Col(0x3fb06a))
+        c.R(-6, -21, 0.5, 21, Col(0x5a3e2c)); c.R(4.5, -21, 0.5, 21, Col(0x5a3e2c))
+        c.ell(-0.5, 1.2, 6, 1, Col(0xe8d4ac, 0.5))
         c.restore()
     }
 
@@ -9278,6 +9286,11 @@ final class Renderer {
         c.seg(x, base, x + sw * 0.4, base - 30, 0.6, Col(0x6a6a6a))
         c.poly(col, [x, base - 8, x + sw * 0.4, base - 30, x + 4 + sw, base - 28.4, x + 5.6 + sw * 0.8, base - 22, x + 5 + sw * 0.5, base - 12, x + 2, base - 8])
         c.poly(col.shade(1.18), [x + 1, base - 26, x + 3.4 + sw, base - 26.4, x + 4.2 + sw * 0.8, base - 22, x + 1, base - 20])
+        // white bars down the sail, a dark sleeve along the pole, a cross-foot stand pinned to the ground
+        for q in 0..<3 { c.R(x + 1.2, base - 18.4 + Double(q) * 2.6, 2.8 + sw * 0.3, 0.9, Col(0xffffff, 0.75).shade(1 - dark * 0.45)) }
+        c.seg(x + 0.3, base - 8, x + 0.3 + sw * 0.4, base - 30, 0.9, col.shade(0.6))
+        c.seg(x - 3, base, x + 3, base, 0.7, Col(0x4a4a4a)); c.circ(x, base - 0.3, 0.8, Col(0x4a4a4a))
+        c.ell(x + 2, base + 0.3, 3.4, 0.5, Col(0x000000, 0.12))
     }
 
     /// The RV show: shiny new rigs lined up with flags and show-price placards.
@@ -9381,6 +9394,15 @@ final class Renderer {
         c.R(x - 14, GY - 22, 2, 22, post); c.R(x + 12, GY - 22, 2, 22, post)
         c.RR(x - 20, GY - 34, 40, 14, 1.5, Col(0x6a4a2e).shade(1 - dark * 0.4))
         c.RR(x - 19, GY - 33, 38, 12, 1, Col(0x5a3a22).shade(1 - dark * 0.4))
+        // a routed board: a cream line cut round the edge, carriage bolts at the posts, post caps, weeds at the feet, a shadow behind
+        c.ell(x + 3, GY + 0.4, 19, 1, Col(0x000000, 0.12))
+        c.R(x - 17.6, GY - 31.8, 35.2, 0.3, Col(0xf2e8c8, 0.5)); c.R(x - 17.6, GY - 22.6, 35.2, 0.3, Col(0xf2e8c8, 0.5))
+        c.R(x - 17.6, GY - 31.8, 0.3, 9.4, Col(0xf2e8c8, 0.5)); c.R(x + 17.3, GY - 31.8, 0.3, 9.4, Col(0xf2e8c8, 0.5))
+        for bx0 in [-13.0, 13.0] {
+            c.circ(x + bx0, GY - 31, 0.5, Col(0xb8b4ac)); c.circ(x + bx0, GY - 23.4, 0.5, Col(0xb8b4ac))
+            c.R(x + bx0 - 1.4, GY - 22.6, 2.8, 0.8, post.shade(0.7))
+            for q in 0..<4 { c.seg(x + bx0 - 1.5 + Double(q), GY, x + bx0 - 2.4 + Double(q) * 1.5, GY - 2.4 - Double(q % 2), 0.3, Col(0xa89a5a).shade(1 - dark * 0.4)) }
+        }
         g.text(name, x, GY - 29, 3.4, Col(0xf2e8c8), bold: true)
         g.text(sub, x, GY - 24.5, 2.4, Col(0xf2e8c8, 0.85))
     }
