@@ -8873,6 +8873,23 @@ final class Renderer {
         c.ell(64, 1.6, 3.6, 1.5, Col(0x8a6a44)); c.circ(67.2, 1.4, 1.2, Col(0x8a6a44)); c.poly(Col(0x6a4e30), [66.6, 0.4, 67.2, -0.5, 67.6, 0.5])
         c.curve(60.6, 1.8, 59, 1.2 + sin(NOW * 3) * 0.3, 58.4, 2.2, 0.5, Col(0x8a6a44))
         c.RR(99.6, 2.2, 1.6, 2.2, 0.3, Col(0x5a3a22)); c.RR(101.4, 2.4, 1.6, 2, 0.3, Col(0x5a3a22))
+        // sun slanting in through the windows with dust turning in it, a cat asleep on the quilt, the kettle on the stove steaming
+        for q in 0..<9 where q % 2 == 0 {
+            let lwx = 14 + Double(q) * 9.4
+            c.poly(Col(0xfff0c0, 0.1), [lwx + 0.5, -RH + 12.5, lwx + 7.1, -RH + 12.5, lwx + 13, 0, lwx + 5, 0])
+        }
+        for q in 0..<24 {
+            let md = Double(q)
+            c.circ(10 + hashN(md + 9685) * 96 + sin(NOW * 0.4 + md) * 1.2, -RH + 8 + hashN(md + 9686) * 15 + sin(NOW * 0.3 + md * 2), 0.12 + hashN(md + 9687) * 0.1, Col(0xfff0c0, 0.25 + 0.3 * abs(sin(NOW * 0.9 + md))))
+        }
+        let catC = Col(0x3a3a3e)
+        c.ell(16, -13.4, 2.4, 1 + sin(NOW * 1.2) * 0.06, catC); c.circ(18.1, -13.8, 0.9, catC)
+        c.poly(catC, [17.5, -14.5, 17.8, -15.3, 18.1, -14.6]); c.poly(catC, [18.2, -14.6, 18.6, -15.3, 18.8, -14.4])
+        c.curve(13.8, -13.2, 12.8, -12.6, 13.6, -12.2, 0.4, catC)
+        for k in 0..<3 {
+            let st = (NOW * 0.6 + Double(k) / 3).truncatingRemainder(dividingBy: 1)
+            c.circ(41.4 + sin(st * 5) * 0.6, -8.6 - st * 5, 0.4 + st * 0.9, Col(0xffffff, (1 - st) * 0.35))
+        }
         // the owners, glad to show it off
         person(47, 3.4, 300 + g.tourBus * 7, 1, 0, false)
         person(86.5, 3.6, 311 + g.tourBus * 5, -1, 0, false)
