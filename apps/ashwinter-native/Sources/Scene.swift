@@ -59,6 +59,7 @@ final class GameScene: SKScene {
   let wxNode = SKNode()
   var wxKey = ""
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
+  var fx = FXState()
   var walkOut = -1, walkLen: CGFloat = WALK_LEN, walkFoe: CGFloat = -1, walkFoeDone = false   // a night out starts with the walk there; walkOut is who is going
 
   // ----- layout of the house on the screen
@@ -141,7 +142,7 @@ final class GameScene: SKScene {
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
-    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll()
+    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true
     if [Mode.title, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
@@ -386,7 +387,7 @@ final class GameScene: SKScene {
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
       else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }
-    placeFigures(clock)
+    placeFigures(clock); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
     if g.s.hour >= 20 { say(""); msgT = 0; go(.plan) }
     if g.alive.isEmpty { g.s.ended = "lose"; go(.end) }

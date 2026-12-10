@@ -205,7 +205,7 @@ extension GameScene {
         let facingMe = (dx > 0) == (q.dir > 0)
         if same && !sc.hidden && dist < range && (facingMe || dist < 46 || q.dog) { q.alert += d * (sc.sneak ? 1.1 : 3.2) * (q.dog ? 1.8 : 1) } else if !q.look { q.alert = max(0, q.alert - d * 0.4) }
         if q.alert >= 1 { q.chase = true; q.look = false; q.cool = 0.7; q.aimT = 0; say(q.dog ? "A dog has your scent · it is coming" : (q.armed ? "A guard has seen you · get out of his line" : "Someone has seen you · hit back, hide, or run for the door")); Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
-    layoutScav(clock)
+    layoutScav(clock); scavPulse(sc, dt)
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
     if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
     _ = g }

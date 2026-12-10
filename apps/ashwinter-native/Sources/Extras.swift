@@ -1,0 +1,85 @@
+import SpriteKit
+
+// Small things from the web game that make the house and the night feel lived in:
+// the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
+// and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0 }
+
+let TALK: [String: [String]] = [
+  "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
+  "tired": ["I could sleep standing up.", "Just ten minutes. That is all I ask.", "My eyes are full of sand."],
+  "hurt": ["It only hurts when I breathe.", "Does this look infected to you?", "I have had worse. I think."],
+  "sad": ["What are we even holding out for?", "I cannot remember their voices.", "Leave me be for a while."],
+  "cold": ["I cannot feel my hands.", "We need that stove lit.", "You can see your breath in here."],
+  "storm": ["Listen to that wind.", "Nobody will come out in this. I hope."],
+  "hot": ["Keep the shutters closed. Keep the heat out.", "Is there any water left?", "Even the walls are warm."],
+  "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?"]
+]
+
+extension GameScene {
+  func homeExtras(_ dt: Double) { guard let g = game else { return }; homeTalk(g, dt); homeCat(g, dt) }
+
+  // Every half minute or so someone says something, picked from how they are.
+  func homeTalk(_ g: Game, _ dt: Double) {
+    if fx.talkT >= 0 { fx.talkT += dt
+      guard let b = figs.childNode(withName: "talk") else { fx.talkT = -1; return }
+      if let n = figs.childNode(withName: "f\(fx.talkWho)") { b.position = CGPoint(x: n.position.x, y: n.position.y + 92) }
+      if fx.talkT > 4.2 || !g.s.survivors.indices.contains(fx.talkWho) || !g.s.survivors[fx.talkWho].alive { b.removeFromParent(); fx.talkT = -1 }
+      return }
+    fx.talkIn -= dt; guard fx.talkIn <= 0 else { return }; fx.talkIn = 16 + Double.random(in: 0...14)
+    let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
+    let cold = g.s.camp != "heat" && g.s.fire <= 0 && g.outdoorTemp(g.s.hour) < 2
+    let k = v.sick || v.health < 50 ? "hurt" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : "fine"))))))
+    var line = TALK[k]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
+    let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)
+    let l = SKLabelNode(fontNamed: FONTR); l.text = line; l.fontSize = 11; l.fontColor = hex("e8e2d0"); l.verticalAlignmentMode = .center
+    let w = l.frame.width + 18, bg = SKShapeNode(rectOf: CGSize(width: w, height: 22), cornerRadius: 8); bg.fillColor = hex("18191c", 0.92); bg.strokeColor = .clear
+    let tail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: -5, y: -10)); p.addLine(to: CGPoint(x: 0, y: -17)); p.addLine(to: CGPoint(x: 5, y: -10)); p.closeSubpath(); return p }()); tail.fillColor = hex("18191c", 0.92); tail.strokeColor = .clear
+    b.addChild(bg); b.addChild(tail); b.addChild(l); b.alpha = 0; b.run(.sequence([.fadeIn(withDuration: 0.25), .wait(forDuration: 3.4), .fadeOut(withDuration: 0.5)]))
+    if let n = figs.childNode(withName: "f\(i)") { b.position = CGPoint(x: n.position.x, y: n.position.y + 92) }
+    fx.talkWho = i; fx.talkT = 0 }
+
+  // From the second day a stray cat lives on the ground floor. With the stove lit it sleeps beside it.
+  func homeCat(_ g: Game, _ dt: Double) {
+    guard g.s.day >= 2 else { return }
+    let stoveX = SPOTS.first(where: { $0.id == "stove" })?.x ?? 0.66, warm = g.s.fire > 0 && g.s.built.contains("stove"), homeX = warm ? stoveX - 0.06 : 0.4
+    var c = figs.childNode(withName: "cat"); if c == nil { let n = catNode(); n.name = "cat"; n.zPosition = 4; figs.addChild(n); c = n }
+    fx.catT -= dt
+    if fx.catT <= 0 { if fx.catSt == "walk" { fx.catSt = abs(fx.catX - homeX) < 0.03 && warm ? "sleep" : "sit"; fx.catT = 6 + Double.random(in: 0...12) }
+      else { fx.catSt = "walk"; fx.catTX = rnd() < 0.6 ? homeX + (rnd() - 0.5) * 0.04 : 0.3 + rnd() * 0.45; fx.catT = 30 } }
+    if fx.catSt == "walk" { let d = fx.catTX - fx.catX; fx.catFace = d >= 0 ? 1 : -1; fx.catX += Double(fx.catFace) * min(abs(d), 0.035 * dt); if abs(d) < 0.003 { fx.catT = 0 } }
+    guard let n = c else { return }; n.position = CGPoint(x: hx + hw * CGFloat(fx.catX), y: fy(1) + 5); n.xScale = fx.catFace
+    n.childNode(withName: "up")?.isHidden = fx.catSt == "sleep"; n.childNode(withName: "curl")?.isHidden = fx.catSt != "sleep"
+    let step = fx.catSt == "walk" ? CGFloat(sin(clock * 11)) * 0.5 : 0; n.childNode(withName: "up")?.childNode(withName: "legF")?.zRotation = step; n.childNode(withName: "up")?.childNode(withName: "legB")?.zRotation = -step }
+
+  func catNode() -> SKNode { let n = SKNode(), up = SKNode(), curl = SKNode(); up.name = "up"; curl.name = "curl"; n.addChild(up); n.addChild(curl)
+    let c = hex("2a2622"), c2 = hex("3a342e")
+    func sh(_ s: SKShapeNode, _ p: CGPoint, _ to: SKNode, _ col: UIColor = hex("2a2622")) { s.fillColor = col; s.strokeColor = .clear; s.position = p; to.addChild(s) }
+    for (nm, x) in [("legB", CGFloat(-6)), ("legF", CGFloat(6))] { let l = SKNode(); l.name = nm; l.position = CGPoint(x: x, y: 8); up.addChild(l); let s = SKSpriteNode(color: c, size: CGSize(width: 2.6, height: 8)); s.anchorPoint = CGPoint(x: 0.5, y: 1); l.addChild(s) }
+    sh(SKShapeNode(ellipseOf: CGSize(width: 20, height: 9)), CGPoint(x: 0, y: 10), up)
+    sh(SKShapeNode(circleOfRadius: 4.6), CGPoint(x: 10, y: 15), up, c2)
+    for ex in [CGFloat(8), 12] { sh(SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: ex - 2, y: 18)); p.addLine(to: CGPoint(x: ex, y: 22.5)); p.addLine(to: CGPoint(x: ex + 2, y: 18)); p.closeSubpath(); return p }()), .zero, up, c2) }
+    sh(SKShapeNode(circleOfRadius: 0.9), CGPoint(x: 12, y: 15.5), up, hex("c8b040"))
+    let tail = SKSpriteNode(color: c, size: CGSize(width: 2.2, height: 12)); tail.anchorPoint = CGPoint(x: 0.5, y: 0); tail.position = CGPoint(x: -9, y: 11); tail.zRotation = 0.5; up.addChild(tail)
+    tail.run(.repeatForever(.sequence([.rotate(toAngle: 0.8, duration: 1.1), .rotate(toAngle: 0.35, duration: 1.3)])))
+    sh(SKShapeNode(ellipseOf: CGSize(width: 20, height: 10)), CGPoint(x: 0, y: 5), curl); sh(SKShapeNode(circleOfRadius: 4), CGPoint(x: 7, y: 6), curl, c2)
+    curl.run(.repeatForever(.sequence([.scaleY(to: 1.05, duration: 1.6), .scaleY(to: 1, duration: 1.6)])))
+    return n }
+
+  // A night out: the screen's edge beats red while anyone is coming for you, slower and fainter when you are only badly hurt.
+  func scavPulse(_ sc: Scav, _ dt: Double) {
+    let hunted = sc.npcs.contains(where: { $0.alive && !$0.gone && $0.chase && $0.hostile }), hurt = sc.health < 30
+    let target: CGFloat = hunted ? 1 : (hurt ? 0.55 : 0); fx.pulseA += (target - fx.pulseA) * CGFloat(min(1, dt * 2))
+    var v = childNode(withName: "pulse") as? SKSpriteNode
+    if fx.pulseA < 0.03 { v?.isHidden = true; return }
+    if v == nil { let s = SKSpriteNode(texture: vignetteTex()); s.name = "pulse"; s.size = CGSize(width: W, height: H); s.position = CGPoint(x: W / 2, y: H / 2); s.zPosition = 870; s.color = hex("96140f"); s.colorBlendFactor = 1; addChild(s); v = s }
+    let rate: CGFloat = hunted ? 2.3 : 1.4, before = fx.pulsePh; fx.pulsePh = (fx.pulsePh + CGFloat(dt) * rate).truncatingRemainder(dividingBy: 1); if fx.pulsePh < before { Sound.shared.beat(Double(fx.pulseA)) }
+    let beat = pow(1 - fx.pulsePh, 3) + 0.5 * pow(max(0, 1 - abs(fx.pulsePh - 0.28) * 9), 2)
+    v?.isHidden = false; v?.alpha = fx.pulseA * (0.35 + 0.5 * beat) }
+
+  func vignetteTex() -> SKTexture { let sz = CGSize(width: 256, height: 128)
+    let img = UIGraphicsImageRenderer(size: sz).image { ctx in let cs = CGColorSpaceCreateDeviceRGB()
+      let gr = CGGradient(colorsSpace: cs, colors: [UIColor(white: 1, alpha: 0).cgColor, UIColor(white: 1, alpha: 0).cgColor, UIColor(white: 1, alpha: 1).cgColor] as CFArray, locations: [0, 0.55, 1])!
+      ctx.cgContext.scaleBy(x: 1, y: 0.5); ctx.cgContext.drawRadialGradient(gr, startCenter: CGPoint(x: 128, y: 128), startRadius: 0, endCenter: CGPoint(x: 128, y: 128), endRadius: 150, options: .drawsAfterEndLocation) }
+    return SKTexture(image: img) }
+}
