@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0 }
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0 }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
@@ -17,7 +17,24 @@ let TALK: [String: [String]] = [
 ]
 
 extension GameScene {
-  func homeExtras(_ dt: Double) { guard let g = game else { return }; homeTalk(g, dt); homeCat(g, dt) }
+  func homeExtras(_ dt: Double) { guard let g = game else { return }; homeTalk(g, dt); homeCat(g, dt); homeBodies(g, dt) }
+
+  // How each person is, shown on them: breath in a cold house, shivering with no fire, z's when resting,
+  // a bandage round the head when badly hurt, sweat on the sick.
+  func homeBodies(_ g: Game, _ dt: Double) {
+    let cold = g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 6, freezing = cold && g.indoorTemp(g.s.hour) < 1
+    fx.breathT -= dt; let puff = fx.breathT <= 0; if puff { fx.breathT = 1.4 }
+    for i in g.alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
+      let face: CGFloat = (n.childNode(withName: "rig")?.xScale ?? 1) < 0 ? -1 : 1
+      if freezing && v.busy <= 0 { n.position.x += CGFloat(sin(clock * 47 + Double(i))) * 0.7 }
+      if cold && puff && !(v.busy > 0 && v.doing == "Resting") { let b = SKShapeNode(circleOfRadius: 2.2); b.fillColor = hex("e8eef4", 0.5); b.strokeColor = .clear; b.position = CGPoint(x: n.position.x + face * 7, y: n.position.y + 58); b.zPosition = 50; figs.addChild(b)
+        b.run(.sequence([.group([.moveBy(x: face * 10, y: 7, duration: 1.1), .scale(to: 2.8, duration: 1.1), .fadeOut(withDuration: 1.1)]), .removeFromParent()])) }
+      if v.busy > 0 && v.doing == "Resting" && puff { let z = SKLabelNode(fontNamed: FONTB); z.text = "z"; z.fontSize = 10; z.fontColor = hex("c8d0dc", 0.8); z.position = CGPoint(x: n.position.x + 8, y: n.position.y + 62); z.zPosition = 50; figs.addChild(z)
+        z.run(.sequence([.group([.moveBy(x: 8, y: 16, duration: 1.6), .scale(to: 1.6, duration: 1.6), .fadeOut(withDuration: 1.6)]), .removeFromParent()])) }
+      let band = n.childNode(withName: "band"); if v.health < 45 && band == nil { let bd = SKSpriteNode(color: hex("e8e2d4"), size: CGSize(width: 13, height: 3)); bd.name = "band"; bd.position = CGPoint(x: 0, y: 62); bd.zPosition = 40; n.addChild(bd)
+        let st = SKSpriteNode(color: hex("a83028"), size: CGSize(width: 3, height: 2.4)); st.position = CGPoint(x: 3, y: 0); bd.addChild(st) } else if v.health >= 45 { band?.removeFromParent() }
+      if v.sick && puff && rnd() < 0.5 { let d = SKShapeNode(circleOfRadius: 1.1); d.fillColor = hex("bcd8f0", 0.8); d.strokeColor = .clear; d.position = CGPoint(x: n.position.x - face * 3, y: n.position.y + 62); d.zPosition = 50; figs.addChild(d)
+        d.run(.sequence([.group([.moveBy(x: 0, y: -12, duration: 0.8), .fadeOut(withDuration: 0.8)]), .removeFromParent()])) } } }
 
   // Every half minute or so someone says something, picked from how they are.
   func homeTalk(_ g: Game, _ dt: Double) {
