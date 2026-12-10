@@ -9694,6 +9694,28 @@ final class Renderer {
         c.RR(fx + 30, GY - 4, 9, 5, 1, Col(0x3a6ea5)); c.R(fx + 30, GY - 4.6, 9, 1, Col(0xf4f1ea))
         c.R(fx + 46, GY - 7, 18, 1.2, Col(0xe8e0d0)); c.R(fx + 47, GY - 6, 0.8, 6, Col(0x8a8a88)); c.R(fx + 62, GY - 6, 0.8, 6, Col(0x8a8a88))
         c.circ(fx + 50, GY - 8, 1.4, Col(0xd9412e)); c.R(fx + 55, GY - 9.6, 2, 2.6, Col(0xf2c14e)); c.circ(fx + 60, GY - 8, 1.2, Col(0x4f9a5a))
+        // a checked cloth hanging off the table, a pie, a kettle grill smoking off to the side, a speaker thumping, paper lanterns on the string
+        let psh = 1 - dark * 0.4
+        for q in 0..<9 { c.R(fx + 46 + Double(q) * 2, GY - 5.8, 1, 1.6, Col(0xc8281e, q % 2 == 0 ? 0.75 : 0.3)) }
+        c.ell(fx + 47.6, GY - 7.5, 1.8, 0.6, Col(0xc8a070).shade(psh)); c.ell(fx + 47.6, GY - 7.7, 1.2, 0.35, Col(0x8a3a2a).shade(psh))
+        c.seg(fx - 94, GY - 4, fx - 95.4, GY, 0.4, Col(0x3a3a3e)); c.seg(fx - 90, GY - 4, fx - 88.6, GY, 0.4, Col(0x3a3a3e))
+        c.arcFill(fx - 92, GY - 6, 3.6, 0, PI, Col(0x2e2a28)); c.dome(fx - 92, GY - 6, 3.6, Col(0x24211f)); c.R(fx - 92.6, GY - 10.6, 1.2, 1, Col(0x5a3a22))
+        for k in 0..<3 {
+            let st = (NOW * 0.5 + Double(k) / 3).truncatingRemainder(dividingBy: 1)
+            c.circ(fx - 92 + sin(st * 5 + Double(k)) * 2, GY - 11 - st * 16, 1.4 + st * 2.6, Col(0xe8e4dc, (1 - st) * 0.3))
+        }
+        c.RR(fx - 108, GY - 9, 6, 9, 0.8, Col(0x24211f)); c.circ(fx - 105, GY - 3.2, 1.8 + sin(NOW * 12) * 0.25, Col(0x4a4a4e)); c.circ(fx - 105, GY - 7, 0.9, Col(0x4a4a4e))
+        for q in 0..<2 {
+            let wp = (NOW * 1.5 + Double(q) * 0.5).truncatingRemainder(dividingBy: 1)
+            c.arcStroke(fx - 102, GY - 5, 3 + wp * 6, -0.6, 0.6, 0.4, CREAM.alpha(0.5 * (1 - wp)))
+        }
+        for q in 0..<4 {
+            let lt = 0.14 + Double(q) * 0.24
+            let lnx = fx - 40 + 132 * lt, lny = GY - 25 + sin(PI * lt) * 5 + 2.6
+            let lc = [Col(0xf28a1e), Col(0xe25a8a), Col(0x4ab0c0), Col(0xf2d23a)][q]
+            c.ell(lnx, lny, 1.9, 2.3, lc.alpha(dark > 0.3 ? 1 : 0.8)); c.R(lnx - 0.9, lny - 2.6, 1.8, 0.5, Col(0x3a2c1e)); c.R(lnx - 0.9, lny + 2.1, 1.8, 0.5, Col(0x3a2c1e))
+            if dark > 0.3 { c.glow(lnx, lny, 7, lc.alpha(0.4), lc.alpha(0)) }
+        }
         // the guests: chairs on the fire's left, people standing and talking on the right
         let seats: [(Double, Bool)] = [(-46, true), (-34, true), (-22, true), (-58, true), (16, false), (24, false), (68, false), (76, false), (84, false), (104, false), (112, false), (-70, false), (122, false), (40, true)]
         for (i, s) in seats.enumerated() {
