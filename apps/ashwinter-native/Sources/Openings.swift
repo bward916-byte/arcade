@@ -96,10 +96,7 @@ extension GameScene {
       glow(-W * 0.04, H * 0.62, H * 1.3, 0.9); dot(-W * 0.04, H * 0.62, H * 0.07, "fff3c2")
       let ex = W * 0.76, ey = H * 0.56, r = H * 0.2
       haze(ex, ey, r * 3.0, r * 3.0, "4a90ff", 0.3, true)
-      dot(ex, ey, r, "07101c"); dot(ex - r * 0.09, ey + r * 0.02, r * 0.9, "1d5584")
-      dot(ex - r * 0.4, ey + r * 0.3, r * 0.24, "3a6a44"); dot(ex - r * 0.1, ey - r * 0.32, r * 0.2, "3a6a44"); dot(ex - r * 0.55, ey - r * 0.2, r * 0.13, "4a7450"); dot(ex + r * 0.2, ey + r * 0.4, r * 0.15, "3a6a44")
-      q(ex - r * 0.7, ey + r * 0.05, r * 0.7, 2.5, "ffffff", 0.3); q(ex - r * 0.45, ey - r * 0.5, r * 0.6, 2.5, "ffffff", 0.25); q(ex - r * 0.3, ey + r * 0.6, r * 0.5, 2, "ffffff", 0.25)
-      dot(ex + r * 0.42, ey, r * 0.56, "07101c", 0.6)   // the night side
+      let earth = SKSpriteNode(texture: earthTex(r)); earth.size = CGSize(width: r * 2.4, height: r * 2.4); earth.position = CGPoint(x: ex, y: ey); n.addChild(earth)
       for s in 0..<9 { let off = CGFloat(s) - 4, y0 = ey + off * H * 0.055, b = haze(-W * 0.1, y0, H * 0.3, H * 0.22, s % 2 == 0 ? "ff9a60" : "ff6a70", 0.55, true)
         let lag = Double(abs(s - 4)) * 0.12
         b.run(.sequence([.wait(forDuration: 0.3 + lag), .move(to: CGPoint(x: ex - r * 0.9, y: y0), duration: 3.2), .fadeAlpha(to: 0.15, duration: 0.8)])) }

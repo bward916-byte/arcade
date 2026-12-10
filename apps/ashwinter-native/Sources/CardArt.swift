@@ -128,3 +128,33 @@ func sunTex(_ R: CGFloat) -> SKTexture {
       c.setFillColor(UIColor(red: 0.2, green: 0.07, blue: 0.02, alpha: 0.9).cgColor); c.fillEllipse(in: CGRect(x: px - s, y: py - s * 0.8, width: s * 2, height: s * 1.6)) }
     c.restoreGState() }
   let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
+
+// The Earth from far off, for the storm's second shot: deep blue sea, brown and green land, white cloud in bands and curls, a pale
+// cap at the pole, the thin blue air round the edge, and night coming over the far side.
+func earthTex(_ r: CGFloat) -> SKTexture {
+  let key = "earth|\(Int(r))"
+  if let t = TEXCACHE[key] { return t }
+  let S = r * 2.4, fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = false
+  let img = UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: fmt).image { ctx in
+    let c = ctx.cgContext, o = CGPoint(x: S / 2, y: S / 2); var d = Dice(Int(r) * 17 + 3); let space = CGColorSpaceCreateDeviceRGB()
+    if let g = CGGradient(colorsSpace: space, colors: [UIColor(red: 0.35, green: 0.6, blue: 1, alpha: 0.55).cgColor, UIColor(red: 0.3, green: 0.5, blue: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1]) {
+      c.drawRadialGradient(g, startCenter: o, startRadius: r * 0.98, endCenter: o, endRadius: r * 1.14, options: []) }   // the air
+    c.saveGState(); c.addEllipse(in: CGRect(x: o.x - r, y: o.y - r, width: r * 2, height: r * 2)); c.clip()
+    if let g = CGGradient(colorsSpace: space, colors: [UIColor(red: 0.16, green: 0.42, blue: 0.66, alpha: 1).cgColor, UIColor(red: 0.04, green: 0.16, blue: 0.34, alpha: 1).cgColor] as CFArray, locations: [0, 1]) {
+      c.drawRadialGradient(g, startCenter: CGPoint(x: o.x - r * 0.3, y: o.y + r * 0.25), startRadius: 0, endCenter: o, endRadius: r * 1.05, options: []) }
+    for (lx, ly, s) in [(-0.45, 0.3, 0.42), (-0.15, -0.35, 0.36), (0.25, 0.4, 0.3), (-0.6, -0.25, 0.2), (0.35, -0.2, 0.22)] as [(CGFloat, CGFloat, CGFloat)] {   // land: many overlapping lumps
+      for k in 0..<26 { let a = d.r(0, .pi * 2), dd = r * s * sqrt(d.f()), rr = r * s * d.r(0.18, 0.4)
+        let cx = o.x + lx * r + cos(a) * dd, cy = o.y + ly * r + sin(a) * dd * 0.7
+        c.setFillColor(UIColor(red: d.r(0.32, 0.5), green: d.r(0.38, 0.5), blue: d.r(0.2, 0.28), alpha: 1).cgColor); c.fillEllipse(in: CGRect(x: cx - rr, y: cy - rr * 0.75, width: rr * 2, height: rr * 1.5))
+        if k % 3 == 0 { c.setFillColor(UIColor(red: 0.62, green: 0.52, blue: 0.34, alpha: 0.6).cgColor); c.fillEllipse(in: CGRect(x: cx - rr * 0.5, y: cy - rr * 0.3, width: rr, height: rr * 0.6)) } } }
+    c.setFillColor(UIColor(white: 0.95, alpha: 0.9).cgColor); c.fillEllipse(in: CGRect(x: o.x - r * 0.5, y: o.y + r * 0.86, width: r, height: r * 0.3))   // the cap
+    c.setLineCap(.round)
+    for _ in 0..<40 { let y = o.y + d.r(-0.9, 0.9) * r, x0 = o.x + d.r(-1, 0.6) * r, l = r * d.r(0.15, 0.6)   // cloud
+      c.setStrokeColor(UIColor(white: 1, alpha: d.r(0.25, 0.6)).cgColor); c.setLineWidth(r * d.r(0.02, 0.06))
+      c.move(to: CGPoint(x: x0, y: y)); c.addQuadCurve(to: CGPoint(x: x0 + l, y: y + d.r(-0.08, 0.08) * r), control: CGPoint(x: x0 + l / 2, y: y + d.r(-0.12, 0.12) * r)); c.strokePath() }
+    for _ in 0..<4 { let cx = o.x + d.r(-0.6, 0.4) * r, cy = o.y + d.r(-0.6, 0.6) * r, rr = r * d.r(0.06, 0.12)
+      c.setStrokeColor(UIColor(white: 1, alpha: 0.5).cgColor); c.setLineWidth(r * 0.025); c.addArc(center: CGPoint(x: cx, y: cy), radius: rr, startAngle: 0, endAngle: 4.4, clockwise: false); c.strokePath() }
+    if let g = CGGradient(colorsSpace: space, colors: [UIColor(red: 0.01, green: 0.03, blue: 0.07, alpha: 0).cgColor, UIColor(red: 0.01, green: 0.03, blue: 0.07, alpha: 0.93).cgColor] as CFArray, locations: [0, 1]) {
+      c.drawLinearGradient(g, start: CGPoint(x: o.x + r * 0.05, y: o.y), end: CGPoint(x: o.x + r * 0.7, y: o.y), options: [.drawsAfterEndLocation]) }   // night on the far side
+    c.restoreGState() }
+  let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
