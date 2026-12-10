@@ -9787,6 +9787,13 @@ final class Renderer {
         c.ell(x + 15, base - 24.6, 3.2, 1.6, col)
         c.roundCaps(false)
         c.R(x - 4, base - 21, 7, 1.4, Col(0xd9412e))
+        // a fringed saddle blanket, knobby knees, a tufted tail, an ear, a heavy-lidded eye, and its shadow on the street
+        c.ell(x, base + 0.4, 12, 1, Col(0x000000, 0.14))
+        c.RR(x - 5, base - 19.6, 9, 5.4, 1, Col(0x3a6ea5).shade(1 - dark * 0.4)); c.R(x - 5, base - 17.4, 9, 0.8, Col(0xf2c14e).shade(1 - dark * 0.4))
+        for q in 0..<5 { c.R(x - 4.6 + Double(q) * 2, base - 14.2, 0.5, 1.4, Col(0xf2c14e).shade(1 - dark * 0.4)) }
+        for lx in [-7.0, -4.0, 5.0, 8.0] { c.circ(x + lx + (lx == -7 || lx == 8 ? sw : -sw) * 0.5, base - 6, 0.95, col.shade(0.78)) }
+        c.curve(x - 10.6, base - 14.6, x - 13, base - 12, x - 12.4 + sw * 0.2, base - 8.6, 0.6, col.shade(0.8)); c.circ(x - 12.4 + sw * 0.2, base - 8.2, 0.7, col.shade(0.6))
+        c.circ(x + 13.2, base - 26, 0.7, col.shade(0.85)); c.circ(x + 15.6, base - 25, 0.35, INK); c.R(x + 15, base - 25.6, 1.2, 0.3, col.shade(0.7))
     }
 
     // MARK: weather
@@ -9912,6 +9919,11 @@ final class Renderer {
         c.seg(x + 3.4, y - 0.8, hx, hy, 1.6, tan)
         c.ell(hx + 0.8, hy, 1.7, 1.1, tan); c.circ(hx + 2.2, hy + 0.4, 0.6, Col(0xf0e8dc).shade(sd))
         if ram { c.arcStroke(hx - 0.2, hy - 0.2, 1.6, PI * 0.9, PI * 2.4, 1, Col(0x7a6448).shade(sd)) } else { c.seg(hx, hy - 0.8, hx - 0.8, hy - 2.6, 0.6, Col(0x7a6448).shade(sd)) }
+        // a pale belly, dark hooves, an eye, and growth ridges on the ram's curl
+        c.ell(x - 0.4, y + 1.3, 3, 0.8, Col(0xf0e8dc).shade(sd))
+        for lx in [-3.0, -1.6, 2.0, 3.4] { c.R(x + lx - 0.5, y + 5, 1, 0.6, Col(0x2a2018)) }
+        c.circ(hx + 1, hy - 0.3, 0.28, INK)
+        if ram { c.arcStroke(hx - 0.2, hy - 0.2, 1.1, PI * 0.9, PI * 2.2, 0.3, Col(0x5a4630).shade(sd)) }
     }
 
     private func critters(_ ar: Area) {
@@ -10036,6 +10048,7 @@ final class Renderer {
         let hop = abs(sin(ph)) * 5
         let air = hop > 2
         let y = base - hop
+        c.ell(x, base + 0.2, 5 - hop * 0.3, 0.7 - hop * 0.05, Col(0x000000, 0.15))
         c.roundCaps(true)
         // hind leg folded when sitting, stretched back in the air
         if air { c.seg(x + 2.4, y - 3, x + 7, y - 1, 1.3, col.shade(0.86)); c.seg(x + 7, y - 1, x + 9.6, y - 0.4, 0.8, col.shade(0.86)) }
@@ -10519,6 +10532,7 @@ final class Renderer {
         let sh = 1 - dark * 0.4
         let col = Col(0x443c36).shade(sh), dk = Col(0x2a2420).shade(sh)
         let sw = sin(ph) * 0.8
+        c.ell(x - 0.6, base + 0.2, 5, 0.6, Col(0x000000, 0.14))
         c.roundCaps(true)
         for (lx, a) in [(-1.6, sw), (2.4, -sw), (-2.6, -sw), (1.4, sw)] { c.seg(x + lx, base - 2.6, x + lx + a, base - 0.2, 0.75, dk) }
         c.ell(x + 0.4, base - 3.9, 4.2, 2.4, col)
@@ -10535,6 +10549,7 @@ final class Renderer {
         if x < -6 || x > W + 6 { return }
         let sh = 1 - dark * 0.4
         let grey = Col(0x7a7e88).shade(sh)
+        c.ell(x, base + 0.2, 2.4, 0.5, Col(0x000000, 0.14))
         let y = base - abs(sin(ph)) * 0.6
         c.seg(x - 0.4, y - 1, x - 0.4 + sin(ph) * 0.6, base, 0.3, Col(0x4a4a4a)); c.seg(x + 0.4, y - 1, x + 0.4 - sin(ph) * 0.6, base, 0.3, Col(0x4a4a4a))
         c.ell(x, y - 2.2, 2.3, 1.7, grey); c.poly(grey, [x - 2, y - 2.6, x - 3.6, y - 1.6, x - 1.6, y - 1.2])
@@ -10550,6 +10565,9 @@ final class Renderer {
         let sh = 1 - dark * 0.4
         let col = Col(0x6a5a4a).shade(sh), buff = Col(0xd8c8a4).shade(sh)
         let sw = sin(ph) * 1.8
+        // its shadow racing under it, and puffs of dust kicked up behind
+        c.ell(x, base + 0.2, 4.5, 0.6, Col(0x000000, 0.14))
+        for q in 0..<3 { let dq = Double(q); c.circ(x - 6 - dq * 3, base - 0.6 - dq * 0.5, 0.8 + dq * 0.5, Col(0xe8d0a8, 0.3 - dq * 0.08)) }
         c.roundCaps(true)
         c.seg(x - 0.4, base - 3, x + sw, base - 0.2, 0.45, Col(0x5a6a7a)); c.seg(x + 0.4, base - 3, x - sw, base - 0.2, 0.45, Col(0x5a6a7a))
         c.seg(x + sw, base - 0.2, x + sw + 1, base - 0.1, 0.35, Col(0x5a6a7a)); c.seg(x - sw, base - 0.2, x - sw + 1, base - 0.1, 0.35, Col(0x5a6a7a))
