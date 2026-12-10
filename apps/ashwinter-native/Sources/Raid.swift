@@ -24,6 +24,11 @@ extension GameScene {
       switch qi % 3 { case 0: let p = SKSpriteNode(color: hex("5a5e64"), size: CGSize(width: 2.6, height: 24)); p.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(p)
       case 1: let b = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); b.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(b)
       default: let h = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3, height: 7)); h.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(h); let bl = SKSpriteNode(color: hex("a8acb0"), size: CGSize(width: 4, height: 18)); bl.anchorPoint = CGPoint(x: 0.5, y: 0); bl.position = CGPoint(x: 0, y: 7); w.addChild(bl) } }
+    for (qi, q) in r.raiders.enumerated() where qi % 2 == 0 { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // every other one carries a burning torch: it lights the snow, the wall and the face behind it
+      let t = SKNode(); t.position = CGPoint(x: -8, y: 30); t.zRotation = 0.35; t.zPosition = 29; rig.addChild(t)
+      let stick = SKSpriteNode(color: hex("4a3020"), size: CGSize(width: 2.4, height: 20)); stick.anchorPoint = CGPoint(x: 0.5, y: 0); t.addChild(stick); let rag = SKSpriteNode(color: hex("3a2a20"), size: CGSize(width: 4, height: 4)); rag.position = CGPoint(x: 0, y: 20); t.addChild(rag)
+      flame(-1.5, 21, 5, 11, "ff9a30", qi, to: t); flame(1.5, 21, 4, 9, "ffd060", qi + 1, to: t)
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 150, height: 150); gl.blendMode = .add; gl.position = CGPoint(x: 0, y: 26); t.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.65, duration: 0.18), .fadeAlpha(to: 1, duration: 0.27)]))) }
     drawRaidHud(); layoutRaid(0); _ = g }
   func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); let left = r.raiders.filter { $0.state < 3 }.count
