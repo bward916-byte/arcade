@@ -41,6 +41,10 @@ extension GameScene {
     for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
+  // A blow: the arm goes back and comes down.
+  func swing(_ n: SKNode?) { guard let n = n, let a = limb(n, "armR") else { return }; a.removeAction(forKey: "swing")
+    a.run(.sequence([.rotate(toAngle: 2.6, duration: 0.09), .rotate(toAngle: -0.5, duration: 0.11), .rotate(toAngle: 0.05, duration: 0.2)]), withKey: "swing")
+    limb(n, "foreR")?.run(.sequence([.rotate(toAngle: 0.2, duration: 0.09), .rotate(toAngle: 0.9, duration: 0.11), .rotate(toAngle: 0.16, duration: 0.2)])) }
   // The boards on the door and the window split as they are hit, and hang open once they are through.
   func raidBoards(_ r: Raid) { for o in 0..<2 { let name = "cracks\(o)"; var c = figs.childNode(withName: name)
       if c == nil { let n = SKNode(); n.name = name; n.zPosition = 20; n.position = CGPoint(x: hx + hw * (o == 0 ? 0.035 : 0.965), y: fy(1) + 5); figs.addChild(n); c = n
@@ -66,6 +70,8 @@ extension GameScene {
     let f = SKSpriteNode(color: hex("fff4d8"), size: CGSize(width: W * 2, height: H * 2)); f.position = CGPoint(x: W / 2, y: H / 2); f.alpha = 0.22; f.zPosition = 900; addChild(f)
     f.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
   func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t); raidBoards(r)
+    for (qi, q) in r.raiders.enumerated() where q.state == 4 && figs.childNode(withName: "pool\(qi)") == nil, let n = q.node {   // where one fell, it spreads
+      let p = SKShapeNode(ellipseOf: CGSize(width: 20, height: 4)); p.name = "pool\(qi)"; p.fillColor = hex("4a0c08", 0.85); p.strokeColor = .clear; p.position = CGPoint(x: n.position.x + 14, y: fy(1) + 6); p.zPosition = -0.5; p.setScale(0.3); figs.addChild(p); p.run(.scaleX(to: 2.2, duration: 3)) }
     for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
       n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
       let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; stride(n, sw, (q.x < 0.5) == (q.state != 3) ? 1 : -1) } }
@@ -81,7 +87,7 @@ extension GameScene {
       if let gn = g.gun() { r.gcool[gi] = 1.5; g.add("ammo", -1); Sound.shared.shot(); raidShot(v.x, q.x)
         if rnd() < 0.8 { q.hp -= GUNS[gn]?.dmg ?? 3 } else { say("Missed · \(g.s.inv["ammo"] ?? 0) rounds left") }
         if g.s.inv["ammo"] == nil { say("Out of ammunition") } }
-      else { r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud() }
+      else { r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud(); swing(figs.childNode(withName: "f\(gi)")); if let qn = q.node { qn.run(.sequence([.moveBy(x: (q.x > v.x ? 1 : -1) * 8, y: 0, duration: 0.08), .moveBy(x: (q.x > v.x ? -1 : 1) * 8, y: 0, duration: 0.2)])) } }
       if q.hp <= 0 { q.state = 4; r.downed += 1; say(v.name + " put one down") } else if q.hp == 1 && rnd() < 0.25 { q.state = 3; say("One of them runs") } ; hudT = 1 }
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
@@ -89,7 +95,7 @@ extension GameScene {
       case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
-        if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); hudT = 1 } } }
+        if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); swing(q.node); hudT = 1 } } }
         else { q.x += (0.5 > q.x ? 1 : -1) * 0.07 * dt; q.steal += dt; if q.steal >= 2 { r.took += 2; q.state = 3; say("They are taking things"); hudT = 1 } }
       case 3: q.x += q.side * 0.2 * dt
       default: break } }
