@@ -21,11 +21,18 @@ extension GameScene {
     drawRaidHud(); layoutRaid(0); _ = g }
   func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); let left = r.raiders.filter { $0.state < 3 }.count
-    text("RAID", L, H - 20, 18, RED, align: .left, font: FONTB); text("\(left) at the house · door boards \(g.s.boards[0]) · window boards \(g.s.boards[1])", L + 70, H - 20, 13, INK, align: .left, font: FONTR)
+    text("RAID", L, H - 20, 18, RED, align: .left, font: FONTB); text("\(left) at the house", L + 70, H - 20, 13, INK, align: .left, font: FONTR)
     box(0, 0, W, 58, fill: UIColor(white: 0, alpha: 0.62)); var x = L
-    for gi in r.guards { let v = g.s.survivors[gi]; button(x, 8, 96, 42, v.name + " \(Int(v.health))", on: gi == r.sel, size: 13) { r.sel = gi; self.hudT = 1 }; x += 104 }
-    button(R - 250, 8, 120, 42, "TO THE DOOR", primary: true, size: 13) { g.s.survivors[r.sel].tx = 0.06; Sound.shared.tap() }
-    button(R - 122, 8, 122, 42, "TO THE WINDOW", primary: true, size: 13) { g.s.survivors[r.sel].tx = 0.94; Sound.shared.tap() }
+    let lit = hex("dff0d8")
+    for gi in r.guards { let v = g.s.survivors[gi]; button(x, 8, 96, 42, "", on: gi == r.sel) { r.sel = gi; self.hudT = 1 }
+      let pf = portrait(gi, 34); pf.position = CGPoint(x: x + 20, y: 29); ui.addChild(pf)
+      text(v.name, x + 64, 35, 12, gi == r.sel ? lit : INK); box(x + 41, 17, 46, 5, fill: hex("101113")); box(x + 41, 17, 46 * CGFloat(v.health / 100), 5, fill: hex("d8644e")); x += 104 }
+    // where to stand: the door or the window, each with the boards still on it
+    pen = ui; let dx = R - 250, wx = R - 122
+    button(dx, 8, 120, 42, "", primary: true) { g.s.survivors[r.sel].tx = 0.06; Sound.shared.tap() }; actIcon("door", dx + 20, 29, ""); text("DOOR", dx + 57, 29, 13, lit)
+    for b in 0..<min(3, g.s.boards[0]) { self.q(dx + 86 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
+    button(wx, 8, 122, 42, "", primary: true) { g.s.survivors[r.sel].tx = 0.94; Sound.shared.tap() }; actIcon("window", wx + 20, 29, ""); text("WINDOW", wx + 63, 29, 12, lit)
+    for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
   func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t)

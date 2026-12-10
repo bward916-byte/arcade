@@ -21,6 +21,19 @@ extension GameScene {
     default: break
     } }
 
+  // ----- what a button does, drawn on it: about 20 points across
+  func actIcon(_ what: String, _ cx: CGFloat, _ cy: CGFloat, _ c: String) {
+    switch what {
+    case "sneak":   // two footprints, set down one at a time
+      for k in 0..<2 { let sx: CGFloat = k == 0 ? -4.5 : 4.5, sy: CGFloat = k == 0 ? -3 : 4
+        let e = SKShapeNode(ellipseOf: CGSize(width: 5.5, height: 8.5)); e.fillColor = hex(c); e.strokeColor = .clear; e.position = CGPoint(x: cx + sx, y: cy + sy + 2); pen.addChild(e); dot(cx + sx, cy + sy - 4.6, 2.1, c) }
+    case "fist": rr(cx - 8.5, cy - 6, 6, 6, c, 2); rr(cx - 6, cy - 5, 13, 11, c, 3); q(cx - 2.6, cy + 1.5, 1, 4, "14110e", 0.6); q(cx + 0.6, cy + 1.5, 1, 4, "14110e", 0.6); q(cx + 3.8, cy + 1.5, 1, 4, "14110e", 0.6)
+    case "door": rr(cx - 6.5, cy - 10, 13, 20, "6a4a30", 1.5); q(cx - 4, cy - 7, 8, 6, "5a3e28"); q(cx - 4, cy + 1, 8, 6, "5a3e28"); dot(cx + 3.6, cy - 0.5, 1.3, "d8b868")
+    case "window": rr(cx - 9, cy - 8, 18, 16, "5a7088", 1.5); q(cx - 0.7, cy - 8, 1.4, 16, "14110e"); q(cx - 9, cy - 0.7, 18, 1.4, "14110e")
+    case "out": rr(cx + 1, cy - 9, 10, 18, "6a4a30", 1.5); dot(cx + 3.6, cy, 1.1, "d8b868"); q(cx - 8, cy - 1, 8, 2, c); poly([(cx - 12, cy), (cx - 7, cy + 4.5), (cx - 7, cy - 4.5)], c)
+    default: break
+    } }
+
   // ----- a face for each card: drawn once from the same person who walks the house, then kept
   func portrait(_ i: Int, _ size: CGFloat) -> SKNode { guard let g = game, g.s.survivors.indices.contains(i) else { return SKNode() }; let v = g.s.survivors[i]
     let key = "\(i)|" + v.coat + "|" + (v.gear ?? []).joined(separator: ",")
@@ -109,6 +122,8 @@ extension GameScene {
     case "shovel": tilt(cx + 1, cy + 2, 2, 14, "8a6a44", 0.5); tilt(cx - 4.5, cy - 6, 7, 7, "8a8e94", 0.5)
     case "crowbar": tilt(cx, cy, 2.4, 17, "8a2a22", 0.6); tilt(cx + 5.5, cy + 7, 5, 2.4, "8a2a22", 0.6)
     case "cutters": tilt(cx - 2, cy - 3, 2.4, 11, "b04a3a", 0.35); tilt(cx + 2, cy - 3, 2.4, 11, "b04a3a", -0.35); tilt(cx - 1.5, cy + 5, 2, 6, "8a8e94", -0.3); tilt(cx + 1.5, cy + 5, 2, 6, "8a8e94", 0.3)
+    case "pistol": q(cx - 7, cy + 1, 14, 4, "3a3e42"); tilt(cx - 4, cy - 4, 4.4, 8, "2a2c30", 0.2); q(cx - 1, cy - 1, 3, 2, "2a2c30")
+    case "rifle": tilt(cx + 1, cy + 1, 22, 2.4, "3a3e42", 0.5); tilt(cx - 6.5, cy - 3.5, 9, 4.4, "6a4a30", 0.5)
     case "knife": tilt(cx + 3, cy + 3, 3, 10, "c8ccce", 0.8); tilt(cx - 4, cy - 4, 3.4, 7, "5a4630", 0.8)
     case "bat": tilt(cx, cy, 3.6, 18, "a8845a", 0.7); tilt(cx - 5.5, cy - 6.5, 2.4, 5, "5a4630", 0.7)
     case "backpack": q(cx - 2, cy + 7, 4, 2, "3a2e22"); rr(cx - 6, cy - 7, 12, 14, "5a6a4a", 3); q(cx - 4, cy - 4, 8, 5, "4a5a3c")

@@ -48,7 +48,7 @@ jobs:
       - name: Screenshots and bot in the simulator
         if: steps.archive.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 18
+        timeout-minutes: 26
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/shots"
@@ -72,7 +72,7 @@ jobs:
           }
           shoot ; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
           shoot -shot pick ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pick.png"
-          shoot -shot intro heat; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro.png"
+          for C in storm heat outbreak impact ash; do for K in 0 1 2 3; do shoot -shot intro$K $C; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_${C}_$K.png"; done; done
           shoot -shot home storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_storm.png"
           shoot -shot home heat; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_heat.png"
           shoot -shot craft ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/craft.png"
@@ -88,10 +88,6 @@ jobs:
           shoot -shot built outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_built.png"
           shoot -shot snow ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wx_snow.png"
           shoot -shot rain outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wx_rain.png"
-          shoot -shot intro impact; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_impact.png"
-          shoot -shot intro storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_storm.png"
-          shoot -shot intro ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_ash.png"
-          shoot -shot intro outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_outbreak.png"
           shoot -shot event ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/event.png"
           shoot -shot help ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/help.png"
           shoot -shot end storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/end.png"

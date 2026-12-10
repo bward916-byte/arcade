@@ -64,17 +64,20 @@ extension GameScene {
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
   }
-  func drawScavHud() { guard let sc = scav else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
+  func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); text(sc.place.name.uppercased(), L, H - 20, 16, INK, align: .left, font: FONTB)
     text("dawn", L + 190, H - 20, 11, DIM, align: .left, font: FONTR); box(L + 222, H - 24, 110, 7, fill: hex("101113")); box(L + 222, H - 24, 110 * max(0, sc.time / 150), 7, fill: sc.time < 30 ? RED : hex("6a9ad0"))
     text("health", L + 350, H - 20, 11, DIM, align: .left, font: FONTR); box(L + 390, H - 24, 90, 7, fill: hex("101113")); box(L + 390, H - 24, 90 * CGFloat(sc.health / 100), 7, fill: hex("d8644e"))
     text("pack \(sc.pack.count)/\(sc.cap)", R, H - 20, 14, sc.pack.count >= sc.cap ? GOLD : INK, align: .right)
     box(0, 0, W, 56, fill: UIColor(white: 0, alpha: 0.6))
-    button(L, 8, 84, 40, sc.sneak ? "SNEAKING" : "SNEAK", on: sc.sneak, size: 13) { sc.sneak.toggle(); self.hudT = 1 }
+    pen = ui; let lit = hex("dff0d8")
+    button(L, 8, 84, 40, "", on: sc.sneak) { sc.sneak.toggle(); self.hudT = 1 }; actIcon("sneak", L + 19, 28, sc.sneak ? "dff0d8" : "c8c2b6"); text(sc.sneak ? "QUIET" : "SNEAK", L + 56, 28, 12, sc.sneak ? lit : INK)
     let near = sc.npcs.contains { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 }
-    button(L + 92, 8, 70, 40, "HIT", primary: near, size: 14) { self.scavHit() }
-    if sc.pfloor == 0 && sc.px < 90 { button(R - 120, 8, 120, 40, "LEAVE", primary: true, size: 14) { self.finishScav(false) } } else { text("the door is at the far left, ground floor", R, 28, 11, DIM, align: .right, font: FONTR) }
-    pen = ui; let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
+    button(L + 92, 8, 70, 40, "", primary: near) { self.scavHit() }; let held = ["rifle", "pistol", "bat", "knife"].first(where: { g.has($0) }) ?? ""
+    if held != "" { itemPic(held, L + 111, 28) } else { actIcon("fist", L + 111, 28, "c8a888") }; text("HIT", L + 139, 28, 13, near ? lit : INK)
+    if sc.pfloor == 0 && sc.px < 90 { button(R - 120, 8, 120, 40, "", primary: true) { self.finishScav(false) }; actIcon("out", R - 92, 28, "dff0d8"); text("LEAVE", R - 46, 28, 13, lit) }
+    else { let l = text("far left, ground floor", R, 28, 11, DIM, align: .right, font: FONTR); actIcon("out", R - l.frame.width - 18, 28, "8a8478") }
+    let pics = ["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"]
     for (pi, k) in sc.pack.enumerated() { let ix = L + 184 + CGFloat(pi) * 17; if let pc = pics[k] { icon(pc, ix, 28) } else { rr(ix - 5, 23, 10, 10, "8a7a52", 2, "3a3020"); self.q(ix - 5, 27.5, 10, 1.2, "3a3020") } }
     if sc.hidden { text("HIDDEN", W / 2, H - 58, 13, GREEN) } else if sc.npcs.contains(where: { $0.alive && $0.chase }) { text("SEEN", W / 2, H - 58, 15, RED, font: FONTB) }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }

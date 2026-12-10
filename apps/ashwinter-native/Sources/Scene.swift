@@ -72,7 +72,7 @@ final class GameScene: SKScene {
   func shot(_ what: String, _ camp: String) {
     if what == "pick" { go(.pick); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
-    if what == "intro" { introCamp = camp; introT = 5; go(.intro); return }
+    if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
     let g = Game.fresh(camp); game = g
     if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
@@ -134,7 +134,7 @@ final class GameScene: SKScene {
 
   // ----- title and the five campaigns
   func drawTitle() {
-    gradient("0b0e16", "3a2a26", to: world); titleFires(); skyline(H * 0.14, seed: 3, to: world); titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
+    gradient("0b0e16", "3a2a26", to: world); titleFires(); skyline(H * 0.14, seed: 3, to: world); pen = world; titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
     for i in 0..<40 { let d = SKShapeNode(circleOfRadius: 1.2); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); world.addChild(d)
       let dur = 7 + seeded(i) * 8; d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     text("ASHWINTER", W / 2, H * 0.66, min(72, W / 9), INK, font: FONTB); text("five ways the world ends", W / 2, H * 0.66 - min(46, W / 15), 16, DIM, font: FONTR)
@@ -161,10 +161,13 @@ final class GameScene: SKScene {
       box(x + 10, y0 + 10, cw - 20, 26, fill: hex("2f4a34"), r: 6); text("PLAY", x + cw / 2, y0 + 23, 13, hex("cfe8c8"), font: FONTB)
       taps.append((CGRect(x: x, y: y0, width: cw, height: ch), { self.introCamp = c.id; self.introT = 0; self.go(.intro) })) }
   }
-  var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?
+  var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?, introDim: SKShapeNode?
+  var introShown = -1
   func drawIntro() {
-    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); if introCamp == "storm" { cityLights(H * 0.16, 11, false) }; introScene(introCamp, H * 0.16); box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
-    capLabel = text("", W / 2, H * 0.56, min(24, W / 30), INK, width: W * 0.74); let c = campaign(introCamp)
+    introShown = -1; box(0, 0, W, H, fill: .black, to: world); let c = campaign(introCamp)
+    box(0, H * 0.07, W, H * 0.15, fill: UIColor(white: 0, alpha: 0.45))
+    introDim = box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.55)); introDim?.alpha = 0
+    capLabel = text("", W / 2, H * 0.145, min(19, W / 40), INK, width: W * 0.86)
     nameLabel = text(c.name, W / 2, H * 0.58, min(56, W / 11), INK, font: FONTB); subLabel = text(c.sub.lowercased(), W / 2, H * 0.58 - 44, 15, DIM, font: FONTR); nameLabel?.alpha = 0; subLabel?.alpha = 0
     box(0, H - H * 0.07, W, H * 0.07, fill: .black); box(0, 0, W, H * 0.07, fill: .black); text("tap to skip", W - max(safeR, 12) - 8, 14, 11, UIColor(white: 1, alpha: 0.4), align: .right, font: FONTR)
     taps.append((CGRect(x: 0, y: 0, width: W, height: H), { self.begin(self.introCamp) }))
@@ -301,7 +304,7 @@ final class GameScene: SKScene {
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
-    if won { cityLights(H * 0.14, 5, true) }
+    if won { pen = world; cityLights(H * 0.14, 5, true) }
     if won { for i in 0..<8 { let n = shadowPerson(i); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) } }
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
     text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
@@ -312,8 +315,9 @@ final class GameScene: SKScene {
   // ----- touch and time
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { Sound.shared.tap(); taps[k].1(); return }; if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
-    if mode == .intro { if shotMode { introT = max(introT, 5) } else { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
-      if introT < Double(n) * per { capLabel?.text = c.shots[i]; capLabel?.alpha = CGFloat(clamp(min(u / 0.7, (per - u) / 0.7), 0, 1)) } else { capLabel?.alpha = 0; let b = CGFloat(clamp((introT - Double(n) * per) / 0.9, 0, 1)); nameLabel?.alpha = b; subLabel?.alpha = b; if introT > Double(n) * per + 3.4 { begin(introCamp) } }
+    if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
+      if i != introShown { introShown = i; introShot(introCamp, i) }
+      if introT < Double(n) * per { capLabel?.text = c.shots[i]; capLabel?.alpha = CGFloat(clamp(min(u / 0.7, (per - u) / 0.7), 0, 1)) } else { capLabel?.alpha = 0; let b = CGFloat(clamp((introT - Double(n) * per) / 0.9, 0, 1)); nameLabel?.alpha = b; subLabel?.alpha = b; introDim?.alpha = b; if introT > Double(n) * per + 3.4 { begin(introCamp) } }
       return }
     if !shotMode { Sound.shared.music(dt, mode == .raid ? 3 : (mode == .scav ? 2 : 1)) }
     if mode == .walk && !shotMode { updateWalk(dt); return }

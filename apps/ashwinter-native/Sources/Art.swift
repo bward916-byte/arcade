@@ -6,13 +6,13 @@ extension GameScene {
   func titleFires() {   // the city is still burning, three places along the horizon
     for (i, fx) in [0.1, 0.63, 0.93].enumerated() { let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: H * 1.0, height: H * 0.9); gl.blendMode = .add; gl.position = CGPoint(x: W * CGFloat(fx), y: H * 0.2); world.addChild(gl)
       gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 0.9 + Double(i) * 0.3), .fadeAlpha(to: 1, duration: 1.2)]))) } }
-  func titleHouse() { pen = world; let gy = H * 0.14, x0 = W * 0.075, w: CGFloat = 150, h = H * 0.27
+  func titleHouse() { let host: SKNode = pen; let gy = H * 0.14, x0 = W * 0.075, w: CGFloat = 150, h = H * 0.27
     q(x0, gy, w, h, "0b0a0a"); poly([(x0 - 12, gy + h), (x0 + w / 2, gy + h + 46), (x0 + w + 12, gy + h)], "0b0a0a"); q(x0 + w * 0.68, gy + h + 8, 15, 44, "0b0a0a"); q(x0 + w * 0.68 - 2, gy + h + 50, 19, 4, "0b0a0a")
     let wx = x0 + 34, wy = gy + h * 0.4
-    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: wx + 13, y: wy + 15); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.33), .fadeAlpha(to: 1, duration: 0.46)])))
+    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: wx + 13, y: wy + 15); host.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.33), .fadeAlpha(to: 1, duration: 0.46)])))
     q(wx - 2, wy - 2, 30, 34, "1a1410"); q(wx, wy, 26, 30, "e0a860"); q(wx + 12, wy, 2, 30, "1a1410"); q(wx, wy + 14, 26, 2, "1a1410")
     q(x0 + w - 44, gy, 22, 46, "060505"); dot(x0 + w - 27, gy + 22, 1.4, "5a4a30")
-    puffs(x0 + w * 0.68 + 7, gy + h + 56, 5, 80, to: world) }
+    puffs(x0 + w * 0.68 + 7, gy + h + 56, 5, 80, to: host) }
 
   func cardArt(_ id: String, _ w: CGFloat, _ h: CGFloat) {   // one small picture for each way it ends
     func town(_ seed: Int) { var x: CGFloat = 0; var k = seed; while x < w { let bw = 9 + CGFloat(seeded(k)) * 11, bh = h * (0.14 + CGFloat(seeded(k + 50)) * 0.3); q(x, 0, bw, bh, "08080a"); x += bw + 1; k += 1 } }
@@ -75,7 +75,7 @@ extension GameScene {
 
 // Windows across the skyline: going dark one by one when the power dies, coming on one by one when it is over.
 extension GameScene {
-  func cityLights(_ base: CGFloat, _ seed: Int, _ comingOn: Bool) { pen = world; var x: CGFloat = -6; var k = seed; var n = 0
+  func cityLights(_ base: CGFloat, _ seed: Int, _ comingOn: Bool) { var x: CGFloat = -6; var k = seed; var n = 0
     while x < W { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26); var wy = base + 8
       while wy < base + bh - 6 {
         if seeded(k * 7 + n) > 0.5 { let lw = q(x + 3 + CGFloat(n % 2) * 6, wy, 3, 4, "ffd890", comingOn ? 0 : 0.9); let wait = 0.8 + seeded(k + n * 3) * 8
@@ -86,7 +86,7 @@ extension GameScene {
 
 // What stands in front of the skyline in each opening.
 extension GameScene {
-  func introScene(_ camp: String, _ base: CGFloat) { pen = world
+  func introScene(_ camp: String, _ base: CGFloat) { let host: SKNode = pen
     if camp == "heat" {
       poly([(0, base), (0, base + H * 0.05), (W * 0.22, base + H * 0.1), (W * 0.5, base + H * 0.04), (W * 0.78, base + H * 0.11), (W, base + H * 0.05), (W, base)], "3a1c12")
       for (i, fx) in [0.14, 0.58, 0.86].enumerated() { let tx = W * CGFloat(fx), ty = base + H * 0.05; tilt(tx, ty + 22, 3, 46, "1a0c08", 0.05 * CGFloat(i - 1)); tilt(tx - 8, ty + 40, 2, 22, "1a0c08", 0.7); tilt(tx + 9, ty + 34, 2, 20, "1a0c08", -0.8); tilt(tx + 4, ty + 50, 1.5, 14, "1a0c08", -0.4) }
@@ -95,7 +95,7 @@ extension GameScene {
       q(0, base + 30, W, 1.5, "3a4a3a"); q(0, base + 18, W, 1.5, "3a4a3a"); var x: CGFloat = 20; var k = 0
       while x < W { q(x, base, 3, 40, "1a2a1e"); if k % 5 == 2 { tilt(x + 20, base + 24, 15, 15, "d8c040", 0.785); dot(x + 20, base + 24, 3, "1a1a12") }; x += 40; k += 1 }
     } else if camp == "impact" {
-      for (i, fx) in [0.18, 0.47, 0.8].enumerated() { let px = W * CGFloat(fx), py = base + H * (0.1 + 0.05 * CGFloat(i % 2)); flame(px - 5, py, 8, 16, "ff8a28", i, to: world); flame(px + 4, py, 7, 13, "ffc040", i + 1, to: world)
-        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 160, height: 160); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 8); world.addChild(gl) }
+      for (i, fx) in [0.18, 0.47, 0.8].enumerated() { let px = W * CGFloat(fx), py = base + H * (0.1 + 0.05 * CGFloat(i % 2)); flame(px - 5, py, 8, 16, "ff8a28", i, to: host); flame(px + 4, py, 7, 13, "ffc040", i + 1, to: host)
+        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 160, height: 160); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 8); host.addChild(gl) }
     } }
 }
