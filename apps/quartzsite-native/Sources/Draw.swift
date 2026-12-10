@@ -305,6 +305,16 @@ final class Renderer {
         let dirt = paved ? Col(0xd2b488) : (ar == .trail ? Col(0xd4b282) : Col(0xdcbc8c))
         c.vfill(0, GY, W, H - GY, [(0, dirt), (1, Col(0xb48a5a))])
         c.R(0, GY, W, 1, Col(0xf0d8ac, 0.7))
+        // far off, traffic on the interstate after dark: a crawl of headlights one way and tail lights the other along the foot of the ranges
+        if dark > 0.4 && !g.inPast {
+            for q in 0..<7 {
+                let tq = Double(q)
+                let dirq = q % 2 == 0 ? 1.0 : -1.0
+                let raw = (hashN(tq + 7950) * (W + 40) + NOW * (5 + tq * 1.3) * dirq - cam * 0.05).truncatingRemainder(dividingBy: W + 40)
+                let tfx = (raw < 0 ? raw + W + 40 : raw) - 20
+                c.R(tfx, GY - 1.4 - Double(q % 2) * 0.5, 1, 0.5, (dirq > 0 ? Col(0xfff2c0) : Col(0xff5040)).alpha(0.8 * dark))
+            }
+        }
         // cloud shadows sliding slowly over the flats on a fair day
         if dark < 0.25 && wx < 2 {
             for q in 0..<3 {
