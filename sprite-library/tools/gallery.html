@@ -123,8 +123,9 @@ function save() { try { localStorage.setItem('spritelib', JSON.stringify({ game,
 
 function render() {
   const inGame = all.filter(s => game === 'All' || s.game === game)
-  if (group !== 'All' && !inGame.some(s => s.group === group)) group = 'All'
+  if (game === 'All' || !inGame.some(s => s.group === group)) group = 'All'
   chips($('#games'), counts(all, 'game'), game, k => { game = k; group = 'All'; save(); render() })
+  $('#groups').hidden = game === 'All'
   chips($('#groups'), counts(inGame, 'group'), group, k => { group = k; save(); render() })
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = inGame.filter(s => (group === 'All' || s.group === group) && words.every(w => (s.name + ' ' + s.group + ' ' + s.game).toLowerCase().includes(w)))
@@ -165,7 +166,7 @@ function parade() {
     'far-horizon/sailor-1-walking', 'dustfall-iii/longhorn-walking', 'quartzsite-winter/roadrunner', 'floor-zero/cole-running', 'dunefall/raider-on-camel']
   const list = pick.map(id => all.find(s => s.id === id)).filter(Boolean)
   $('#parade').hidden = !list.length
-  $('#parade').innerHTML = list.map((s, i) => `<div class="walker" style="--dur:${18 + (i % 3) * 4}s;--delay:-${i * 2.6}s">${sprite(s, fit(s, 140, 110, 2.4))}</div>`).join('')
+  $('#parade').innerHTML = list.map((s, i) => `<div class="walker" style="--dur:26s;--delay:-${(i * 26 / list.length).toFixed(2)}s">${sprite(s, fit(s, 140, 110, 2.4))}</div>`).join('')
 }
 
 $('#main').onclick = e => { const t = e.target.closest('.tile'); if (t) open(all[+t.dataset.i]) }
