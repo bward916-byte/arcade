@@ -2449,6 +2449,14 @@ final class Renderer {
             c.dome(x + 0.3, hy - 1.1, 2.1, lk.hat == 4 ? hair : lk.hatCol)
             if lk.hat != 4 && lk.hat != 1 { c.ell(x + 0.7, hy - 1.2, 3.6, 0.55, lk.hatCol.shade(0.9)) }
         }
+        // an ear, a light in the eye, a shaded side to the shirt, a belt, the knee catching the light, the shoe's sole
+        c.circ(x - 0.4, hy + 0.3, 0.55, skin.shade(0.84))
+        c.R(x + 1.35, hy - 0.45, 0.2, 0.2, Col(0xffffff, 0.8))
+        c.RR(x - 2.6, hip - 8.6, 1.6, 9, 0.8, Col(0x000000, 0.1))
+        c.R(x - 2.6, hip - 0.9, 5.2, 0.8, Col(0x2a1c14, 0.7))
+        c.circ(x + 4.4, hip - 0.4, 1.15, pants.shade(1.12))
+        c.R(x + 4.5, hip + 5.1, 3.1, 0.35, Col(0x1c1410, 0.6))
+        if reach > 1.2 { c.R(x + 1.6, hy - 0.8, 1.2, 0.3, Col(0xffffff, 0.5)) }
     }
 
 
@@ -2457,6 +2465,7 @@ final class Renderer {
         c.circ(x, base - r, r + 1, Col(0x15120f))
         c.circ(x, base - r, r, TIRE)
         c.circ(x, base - r, r * 0.5, HUB)
+        c.circ(x, base - r, r * 0.2, Col(0x8a8a88)); c.arcStroke(x, base - r, r * 0.78, PI * 1.1, PI * 1.6, max(0.3, r * 0.12), Col(0xffffff, 0.16))
     }
 
     /// Colours and headwear for a look: 0–3 are the player looks; higher numbers are townsfolk, each a little different.
