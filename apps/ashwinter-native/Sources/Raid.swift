@@ -70,7 +70,7 @@ extension GameScene {
     let f = SKSpriteNode(color: hex("fff4d8"), size: CGSize(width: W * 2, height: H * 2)); f.position = CGPoint(x: W / 2, y: H / 2); f.alpha = 0.22; f.zPosition = 900; addChild(f)
     f.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
   func layoutRaid(_ t: Double) { guard let r = raidS else { return }; placeFigures(t); raidBoards(r)
-    for (qi, q) in r.raiders.enumerated() where q.state == 4 && figs.childNode(withName: "pool\(qi)") == nil, let n = q.node {   // where one fell, it spreads
+    for (qi, q) in r.raiders.enumerated() where q.state == 4 && figs.childNode(withName: "pool\(qi)") == nil { guard let n = q.node else { continue }   // where one fell, it spreads
       let p = SKShapeNode(ellipseOf: CGSize(width: 20, height: 4)); p.name = "pool\(qi)"; p.fillColor = hex("4a0c08", 0.85); p.strokeColor = .clear; p.position = CGPoint(x: n.position.x + 14, y: fy(1) + 6); p.zPosition = -0.5; p.setScale(0.3); figs.addChild(p); p.run(.scaleX(to: 2.2, duration: 3)) }
     for q in r.raiders { guard let n = q.node else { continue }; n.isHidden = q.delay > 0 || (q.state == 3 && abs(q.x - 0.5) > 0.72)
       n.position = CGPoint(x: hx + hw * CGFloat(q.x), y: fy(1) + 5); n.zRotation = q.state == 4 ? CGFloat.pi / 2 : 0
