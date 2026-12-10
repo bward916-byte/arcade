@@ -211,8 +211,8 @@ extension GameScene {
         let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.6, height: fh * 2.6); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 4); pen.addChild(gl)
         gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.3 + Double(k) * 0.07), .fadeAlpha(to: 1, duration: 0.42)])))
         // now and then a draught catches a flame: it gutters almost out, and the room goes dark around it for a moment
-        let gutter = SKAction.sequence([.wait(forDuration: 9 + Double(k) * 5, withRange: 10), .run { gl.speed = 0 }, .group([.run { gl.alpha = 0.18 }, .wait(forDuration: 0.5)]), .fadeAlpha(to: 0.6, duration: 0.25), .run { gl.speed = 1 }])
-        gl.run(.repeatForever(gutter), withKey: "gutter") }
+        let holder = SKNode(); gl.removeFromParent(); holder.addChild(gl); pen.addChild(holder)   // the flicker is on the glow; the gutter dims the holder around it
+        holder.run(.repeatForever(.sequence([.wait(forDuration: 9 + Double(k) * 5, withRange: 10), .fadeAlpha(to: 0.2, duration: 0.08), .wait(forDuration: 0.5), .fadeAlpha(to: 1, duration: 0.3)]))) }
     } else {
       for f in 1..<3 { for wx in [0.27, 0.9] { soft(x0 + ww * CGFloat(wx), fy(f) + fh * 0.55, 130, 110, .white, 0.16) } }
       if (h >= 6.5 && h < 10 || h > 15.5 && h < 18.5) && g.s.weather == "clear" {   // low sun through the glass: a shaft of light with dust in it, across the floor
