@@ -3,7 +3,7 @@ import UIKit
 
 // The buildings you search at night, drawn by hand: every floor its own walls and rooms, things left behind, containers that stay open once emptied,
 // and the dark, which only the light you carry pushes back.
-let WALLS: [(String, String, Int)] = [("3a3540", "5f5470", 0), ("46403a", "6f6252", 0), ("34403c", "5f7f78", 1), ("3c3936", "000000", 2), ("3a4046", "8a9aa4", 3)]   // wall, pattern colour, pattern
+let WALLS: [(String, String, Int)] = [("3a3540", "stripes", 0), ("46403a", "plaster", 0), ("34403c", "damask", 1), ("3e322c", "brick", 2), ("3a4046", "plaster", 3), ("4a4a46", "block", 2), ("3c3a36", "concrete", 2)]   // wall, surface, what runs along the bottom (0 boards, 1 boards, 2 nothing, 3 tile)
 
 extension GameScene {
   func scavShell(_ sc: Scav) { let w = sc.width, base = scavY(0), top = scavY(sc.floors)
@@ -13,10 +13,10 @@ extension GameScene {
     q(-14, top, w + 28, 6, "151110") }
 
   func scavFloor(_ f: Int, _ sc: Scav, _ dk: Int) { let w = sc.width, y = scavY(f), b = scavY(f) + 5, h = FH
-    let pal = WALLS[(dk + f * 2) % 5]
-    q(0, y, w, h, pal.0)
-    if pal.2 == 0 { stripes(0, b + 26, w, h - 31, pal.1, 10) } else if pal.2 == 1 { sprigs(0, b + 26, w, h - 32, pal.1) } else if pal.2 == 2 { bricks(0, b, w, h - 5) } else { tiles(0, b, w, 34) }
-    if pal.2 != 2 { q(0, b, w, 25, "000000", 0.22); q(0, b + 25, w, 2, "000000", 0.4) }
+    let pal = WALLS[(dk + f * 2) % WALLS.count]
+    wall(0, y, w, h, pal.1, pal.0, dk * 17 + f * 5)
+    if pal.2 == 3 { wall(0, b, w, 34, "tile", "5e6a70", dk + f, ao: 0.35); q(0, b + 34, w, 2, "000000", 0.4) }
+    else if pal.2 != 2 { wall(0, b, w, 25, "boards", pal.2 == 0 ? "3a3028" : "2e3430", dk + f * 3, ao: 0.4); q(0, b + 25, w, 2, "000000", 0.4) }
     var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk
     while x < w - 90 {
       if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < ($0.offset == 0 ? SSPAN + 30 : 34) }) { x += 2 * SSPAN + 40 }
@@ -30,7 +30,6 @@ extension GameScene {
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
       junk(Int(seeded(k) * 9), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     grime(f + dk, 0, y, w, h)
-    q(0, y + h - 9, w, 9, "000000", 0.3); q(0, y + h - 17, w, 8, "000000", 0.13)
     q(0, y, w, 5, "241c15"); q(0, y + 4, w, 1, "000000", 0.5); var jx: CGFloat = 18; while jx < w { q(jx, y, 1, 4, "17110c"); jx += 37 }
     if f > 0 { q(0, y - 3, w, 3, "15100c") } }
 

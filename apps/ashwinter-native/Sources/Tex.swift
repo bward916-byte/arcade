@@ -21,6 +21,7 @@ func linGrad(_ c: CGContext, _ from: CGPoint, _ to: CGPoint, _ col: CGColor, _ a
 func surfaceTex(_ kind: String, _ base: String, _ w: CGFloat, _ h: CGFloat, _ seed: Int, edges: Int = 0, ao: CGFloat = 1) -> SKTexture {
   let key = "\(kind)|\(base)|\(Int(w))|\(Int(h))|\(seed)|\(edges)|\(ao)"
   if let t = TEXCACHE[key] { return t }
+  if TEXCACHE.count > 40 { TEXCACHE.removeAll() }   // a few places' worth; the ones on screen are held by their nodes
   let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = true
   let img = UIGraphicsImageRenderer(size: CGSize(width: max(2, w), height: max(2, h)), format: fmt).image { ctx in
     let c = ctx.cgContext; var d = Dice(seed &+ Int(w) &* 7)
