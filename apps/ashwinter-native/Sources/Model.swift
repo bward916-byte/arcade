@@ -252,7 +252,7 @@ final class Game {
     }
     // the cold
     let tn = indoorTemp(2, noFire: true)
-    if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 6 + (s.flags["need_flue"] == 2 ? 2 : 0)) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + " kept the stove fed through the night", 1) } }
+    if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 6 + (s.flags["need_flue"] == 2 ? 2 : 0)) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + (s.fire >= 10 ? " kept the stove fed through the night" : " fed the stove until the wood ran out"), s.fire >= 10 ? 1 : 0) } }
     let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10)
     if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
