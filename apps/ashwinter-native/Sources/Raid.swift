@@ -66,7 +66,7 @@ extension GameScene {
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
       case 0: q.x += (door > q.x ? 1 : -1) * 0.13 * dt; if abs(q.x - door) < 0.01 { q.state = 1; Sound.shared.knock() }
-      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock() } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
+      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
         if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); hudT = 1 } } }

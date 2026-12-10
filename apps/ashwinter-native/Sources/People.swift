@@ -39,7 +39,7 @@ extension GameScene {
 
   // Builds a standing person into n, facing right, feet at the origin. k picks everything that varies. gear adds what is worn over it; pack is the bag for a night out.
   func buildBody(_ n: SKNode, _ coat: UIColor, _ skin: UIColor, _ hair: UIColor, _ k: Int, gear: [String] = [], pack: Bool = false) {
-    let rig = SKNode(); rig.name = "rig"; n.addChild(rig)
+    footShadow(n); let rig = SKNode(); rig.name = "rig"; n.addChild(rig)
     let trousers = hex(["2e2e36", "3a342c", "2a3038", "3c3a34"][k % 4])
     let shoe = hex(["1c1a18", "3a2a1c", "22262a"][k % 3])
     let shirt = hex(["8a8474", "5a6a7a", "7a5a4a", "6a7a5a", "a89a80"][k % 5])

@@ -142,7 +142,7 @@ final class GameScene: SKScene {
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
-    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true
+    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
     if [Mode.title, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
@@ -213,7 +213,7 @@ final class GameScene: SKScene {
     switch g.s.camp { case "heat": return day ? ("f0c070", "d07a3c") : ("5a3020", "8a4428"); case "impact": return g.impPhase == 1 ? ("3a1410", "a8401c") : (g.impPhase == 2 ? ("3a3028", "6a5440") : ("0a0a0e", "1a1a20")); case "outbreak": return day ? ("5a6a5c", "8a9684") : ("121a16", "22302a"); case "storm": return day ? ("5a7a9a", "9ab0c0") : ("070b1c", "14263a"); default: return day ? ("4a4844", "7a726a") : ("14100f", "2a1e1a") } }
   func drawWorld() {
     world.removeAllChildren(); figs.removeAllChildren(); light.removeAllChildren(); guard let g = game else { return }
-    let sky = skyColors(); gradient(sky.0, sky.1, to: world); skyline(fy(1), seed: 21, to: world)
+    let sky = skyColors(); gradient(sky.0, sky.1, to: world); homeSky(g); skyline(fy(1), seed: 21, to: world)
     box(0, 0, W, fy(1), fill: hex("15120f"), to: world)
     if g.s.camp == "ash" || g.impPhase == 3 { box(0, fy(1) - 3, W, 5, fill: hex("c8ccd2", 0.7), to: world) }
     weather(to: world)
@@ -365,7 +365,7 @@ final class GameScene: SKScene {
     let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
     let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
-  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
+  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt)
     camStep(dt)
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
     if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per

@@ -74,6 +74,7 @@ extension GameScene {
     text("tap ahead to walk", L, H * 0.04, 12, DIM, align: .left, font: FONTR); let skip = walkOut >= 0 ? "Skip to the door" : "Skip the walk"; button(R - 130, 4, 130, max(26, H * 0.08 - 8), skip, size: 12) { self.endWalk() }
     if msgT > 0 && msg != "" { text(msg, W / 2, H * 0.78, min(20, W / 36), INK, width: W * 0.7) } }
   func layoutWalk(_ t: Double) { guard let road = world.childNode(withName: "road"), let me = road.childNode(withName: "me") else { return }
+    walkForegroundMove()
     road.position = CGPoint(x: -min(max(walkX - W * 0.35, 0), walkLen - W * 0.6), y: 0); me.position = CGPoint(x: walkX, y: H * 0.3)
     let moving = abs(walkX - walkTX) > 2, sw = moving ? CGFloat(sin(t * 10)) * 0.5 : 0; stride(me, sw, moving ? (walkTX > walkX ? 1 : -1) : 0) }
   func updateWalk(_ dt: Double) { if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }

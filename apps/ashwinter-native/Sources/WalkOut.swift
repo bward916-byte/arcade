@@ -51,6 +51,7 @@ extension GameScene {
       for b in 0..<(4 + f % 3) { let p = pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
         p.run(.repeatForever(.sequence([.wait(forDuration: 0.4 + seeded(b + f) * 1.2), .rotate(toAngle: 0.35, duration: 0.08), .rotate(toAngle: 0, duration: 0.1)]))) } }
     let v = g.s.survivors[walkOut], me = person(v.coat, SKINS[walkOut % 6], "", walkOut, pack: true); me.name = "me"; road.addChild(me)
+    walkForeground(road, walkLen, k); if g.s.weather == "snow" || g.s.camp == "ash" { bokeh(g.s.camp == "ash" && g.s.weather != "snow" ? "ash" : "snow") }
     layoutWalk(0); drawWalkHud() }
 
   func pigeon() -> SKNode { let n = SKNode(), c = hex(["5a5a60", "6a6a70", "4a4a50"][Int.random(in: 0...2)])

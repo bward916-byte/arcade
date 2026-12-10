@@ -29,7 +29,7 @@ extension GameScene {
     func leg(_ x: CGFloat, _ name: String) { let l = SKNode(); l.name = name; l.position = CGPoint(x: x, y: 20); rig.addChild(l)
       let s = SKSpriteNode(color: coat, size: CGSize(width: 4.5, height: 20)); s.anchorPoint = CGPoint(x: 0.5, y: 1); l.addChild(s)
       let paw = SKSpriteNode(color: dark, size: CGSize(width: 6, height: 2.5)); paw.position = CGPoint(x: 1.2, y: -19.5); l.addChild(paw) }
-    leg(-13, "legL"); leg(12, "legR")
+    footShadow(n, 44); leg(-13, "legL"); leg(12, "legR")
     let body = SKShapeNode(ellipseOf: CGSize(width: 40, height: 15)); body.fillColor = coat; body.strokeColor = dark; body.lineWidth = 0.8; body.position = CGPoint(x: 0, y: 24); rig.addChild(body)
     let neck = SKShapeNode(ellipseOf: CGSize(width: 12, height: 15)); neck.fillColor = coat; neck.strokeColor = .clear; neck.position = CGPoint(x: 18, y: 30); neck.zRotation = -0.5; rig.addChild(neck)
     let head = SKShapeNode(ellipseOf: CGSize(width: 15, height: 11)); head.fillColor = coat; head.strokeColor = dark; head.lineWidth = 0.8; head.position = CGPoint(x: 24, y: 36); rig.addChild(head)
