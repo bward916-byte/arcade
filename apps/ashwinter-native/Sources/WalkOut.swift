@@ -45,6 +45,7 @@ extension GameScene {
     q(fx + 50, gy, 42, 66, "0a0a0c"); q(fx + 54, gy, 34, 62, "2a221c"); dot(fx + 84, gy + 32, 1.8, "c8a860")
     q(fx + 10, gy + 82, 140, 26, "201c18"); text(p.name.uppercased(), fx + 80, gy + 95, 12, hex("c8b898"), font: FONTB, to: road)
     for wx in [fx - 20, fx + 170] { q(wx, gy + 40, 30, 40, "0f1418"); q(wx + 14, gy + 40, 2, 40, "16151a") }
+    pen = road; placeYard(p.id, fx, gy)
     // pigeons picking at the road: they go up when you come close, and anyone ahead looks round
     for f in 0..<max(1, Int(walkLen / 700)) { let fx0 = 380 + CGFloat(f) * 700 + CGFloat(seeded(k + f * 7)) * 160; if fx0 > walkLen - 400 { break }
       let flock = SKNode(); flock.name = "birds\(f)"; flock.position = CGPoint(x: fx0, y: gy); road.addChild(flock)
@@ -54,6 +55,42 @@ extension GameScene {
     walkForeground(road, walkLen, k); if g.s.weather == "snow" || g.s.camp == "ash" { bokeh(g.s.camp == "ash" && g.s.weather != "snow" ? "ash" : "snow") }
     layoutWalk(0); drawWalkHud() }
 
+  // What stands in front of each kind of place, so you know it before you read the sign.
+  func placeYard(_ id: String, _ fx: CGFloat, _ gy: CGFloat) {
+    switch id {
+    case "station":   // the canopy on its posts, two pumps, a dead price board
+      q(fx - 150, gy + 96, 150, 10, "2a2c30"); q(fx - 150, gy + 92, 150, 4, "8a2a22"); for px in [fx - 140, fx - 22] { q(px, gy, 6, 92, "1e2024") }
+      for px in [fx - 110, fx - 62] { rr(px, gy, 18, 36, "3a3e44", 2, "121316"); q(px + 4, gy + 22, 10, 7, "101214"); q(px + 16, gy + 10, 4, 14, "1a1c20") }
+      q(fx - 190, gy, 5, 70, "1e2024"); q(fx - 204, gy + 70, 34, 30, "2a2c30"); for r in 0..<3 { q(fx - 198, gy + 75 + CGFloat(r) * 8, 22, 4, "4a2a26") }
+    case "hospital", "general":   // an ambulance left with its doors open, and the cross over the entrance
+      rr(fx - 150, gy + 6, 104, 40, "c8c4bc", 3, "4a4844"); rr(fx - 58, gy + 6, 30, 28, "c8c4bc", 3, "4a4844"); q(fx - 54, gy + 20, 20, 11, "1a2028")
+      q(fx - 150, gy + 22, 104, 6, "a83028"); q(fx - 108, gy + 30, 14, 4, "a83028"); q(fx - 103, gy + 25, 4, 14, "a83028")
+      for wx in [fx - 128, fx - 52] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3, "3a3a3e") }; q(fx - 160, gy + 8, 9, 34, "bcb8b0")
+      q(fx + 62, gy + 118, 18, 6, "a83028"); q(fx + 68, gy + 112, 6, 18, "a83028")
+    case "police", "jail":   // a patrol car across the kerb, its light bar dead, and the blue lamp over the door
+      rr(fx - 140, gy + 6, 100, 18, "1e2430", 5, "0a0c10"); rr(fx - 118, gy + 22, 54, 16, "e8e8e4", 4, "0a0c10"); q(fx - 112, gy + 25, 20, 10, "11161c"); q(fx - 88, gy + 25, 20, 10, "11161c")
+      q(fx - 104, gy + 38, 26, 4, "2a3a6a"); q(fx - 92, gy + 38, 12, 4, "6a2a2a"); for wx in [fx - 120, fx - 60] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3, "3a3a3e") }
+      rr(fx + 64, gy + 112, 14, 12, "2a3a6a", 2, "101420")
+    case "pharmacy":   // the green cross, dark, and shutters half down
+      q(fx + 154, gy + 96, 22, 7, "2a6a3a"); q(fx + 161, gy + 89, 8, 21, "2a6a3a"); q(fx - 24, gy + 54, 38, 26, "3a3a3e"); for r in 0..<5 { q(fx - 24, gy + 56 + CGFloat(r) * 5, 38, 1, "202024") }
+    case "market", "store", "general_store":   // a torn awning and an overturned trolley
+      for k in 0..<7 { q(fx - 30 + CGFloat(k) * 18, gy + 78, 18, 14, k % 2 == 0 ? "6a2a26" : "c8c0b0") }; poly([(fx - 30, gy + 78), (fx + 96, gy + 78), (fx + 80, gy + 70), (fx - 14, gy + 72)], "2a1a18")
+      q(fx - 120, gy + 4, 30, 2, "6a6a70"); q(fx - 120, gy + 4, 2, 16, "6a6a70"); q(fx - 92, gy + 4, 2, 16, "6a6a70"); q(fx - 120, gy + 18, 30, 2, "6a6a70"); dot(fx - 116, gy + 2, 2.4, "1a1a1c"); dot(fx - 96, gy + 2, 2.4, "1a1a1c")
+    case "school":   // a flagpole with nothing on it, and the playground fence
+      q(fx - 90, gy, 3, 150, "6a6a70"); dot(fx - 88.5, gy + 150, 3, "8a8a90")
+      for k in 0..<9 { q(fx - 200 + CGFloat(k) * 12, gy, 1.5, 40, "3a3a40") }; q(fx - 200, gy + 38, 100, 1.5, "3a3a40"); q(fx - 200, gy + 20, 100, 1, "3a3a40")
+    case "military", "bunker":   // sandbags and a striped barrier pole
+      for r in 0..<3 { for k in 0..<(5 - r) { rr(fx - 150 + CGFloat(k) * 22 + CGFloat(r) * 11, gy + CGFloat(r) * 10, 22, 11, "6a6040", 4, "2a2618") } }
+      q(fx - 30, gy, 6, 34, "3a3e3a"); for k in 0..<6 { q(fx - 24 + CGFloat(k) * 14, gy + 28, 14, 5, k % 2 == 0 ? "c8c0b0" : "8a2a22") }
+    case "kennel":   // a run of chain-link with a hole cut in it
+      for k in 0..<12 { q(fx - 190 + CGFloat(k) * 14, gy, 1.2, 56, "4a4e52") }; for r in 0..<4 { q(fx - 190, gy + 4 + CGFloat(r) * 16, 168, 1, "4a4e52") }; q(fx - 130, gy, 30, 34, "0e0e10")
+    case "hardware", "garage":   // a pallet stack and a dead forklift
+      for r in 0..<3 { q(fx - 130, gy + CGFloat(r) * 10, 60, 8, "6a5438"); q(fx - 130, gy + CGFloat(r) * 10 + 8, 60, 2, "2a2018") }
+      rr(fx - 56, gy + 4, 36, 26, "a88a2a", 3, "2a2208"); q(fx - 24, gy, 3, 62, "3a3a3e"); q(fx - 20, gy + 4, 14, 2.5, "3a3a3e"); dot(fx - 48, gy + 4, 6, "0a0a0b"); dot(fx - 28, gy + 4, 5, "0a0a0b")
+    default:   // a skip full of what people threw out
+      q(fx - 130, gy, 70, 30, "3a4a3a"); poly([(fx - 136, gy + 30), (fx - 54, gy + 30), (fx - 60, gy + 24), (fx - 130, gy + 24)], "2a362a"); for k in 0..<5 { q(fx - 126 + CGFloat(k) * 13, gy + 30, 9, 4 + CGFloat(k % 3) * 3, ["5a4a3a", "4a4a50", "6a5a4a"][k % 3]) }
+    }
+  }
   func pigeon() -> SKNode { let n = SKNode(), c = hex(["5a5a60", "6a6a70", "4a4a50"][Int.random(in: 0...2)])
     let body = SKShapeNode(ellipseOf: CGSize(width: 9, height: 5.5)); body.fillColor = c; body.strokeColor = .clear; body.position = CGPoint(x: 0, y: 3.5); n.addChild(body)
     let head = SKShapeNode(circleOfRadius: 2.2); head.fillColor = c; head.strokeColor = .clear; head.position = CGPoint(x: 4.5, y: 6); n.addChild(head)
