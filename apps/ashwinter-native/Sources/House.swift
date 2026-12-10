@@ -87,7 +87,7 @@ extension GameScene {
         if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
       if fy(2) + 50 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
-    neighbours(g); snowLying(g); graves(g)
+    neighbours(g); snowLying(g); graves(g); yard(g)
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
@@ -120,6 +120,12 @@ extension GameScene {
       while x < r { x += 14; k += 1; let nearWall = min(abs(x - (x0 - 7)), abs(x - (x0 + ww + 7))); pts.append((min(x, r), gy + 3 + 5 * deep + CGFloat(seeded(k)) * 3 + max(0, 18 - nearWall) * 0.6 * deep)) }
       pts.append((r, gy - 2)); poly(pts, "dfe6ee", 0.95); q(l, gy + 1, r - l, 1, "ffffff", 0.35) }
     for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } } }
+  // Out the side of the house on the row: a drum someone keeps burning at night, a hydrant, and the light of the fire on the wall
+  func yard(_ g: Game) { let gx = hx + hw + 40, gy = fy(1), night = g.s.hour >= 18.5 || g.s.hour < 6.5
+    _ = prop("street_hydrant", gx + 22, gy, 0.6)
+    if prop("drum", gx - 6, gy, 0.56) != nil && night { for j in 0..<3 { flame(gx - 11 + CGFloat(j) * 5, gy + 24, 6, 12 + CGFloat(j % 2) * 5, ["ff8a28", "ffc040", "ff9a30"][j], j, to: pen) }
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 200, height: 200); gl.blendMode = .add; gl.position = CGPoint(x: gx - 6, y: gy + 28); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
+      puffs(gx - 6, gy + 40, 3, 50, to: pen) } }
   // The ones who did not make it are buried by the wall: a mound, a cross made of two boards, their name scratched on it, and in the cold
   // a cap of snow on the crossbar. The newest has a candle stub at its foot for a few days.
   func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive }; guard !dead.isEmpty else { return }
