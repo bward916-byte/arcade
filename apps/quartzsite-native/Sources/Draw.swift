@@ -7391,6 +7391,16 @@ final class Renderer {
             let a = -1.2 + sin(NOW * 0.6) * 0.25
             c.seg(x + 38, GY - 16, x + 38 + cos(a) * 160, GY - 16 + sin(a) * 160, 0.5, Col(0x5aff6a, 0.7 * (1 - lp / 0.6)))
         }
+        // a folding table under a red lamp, a star chart held down by a thermos, a step stool for the big scope, and now and then a shooting star
+        c.R(x + 12, GY - 8, 12, 0.8, Col(0x4a4a4e)); c.seg(x + 13, GY - 7.4, x + 14, GY, 0.4, Col(0x4a4a4e)); c.seg(x + 23, GY - 7.4, x + 22, GY, 0.4, Col(0x4a4a4e))
+        c.R(x + 13.4, GY - 8.5, 6.4, 0.5, Col(0x8a3a3a)); c.RR(x + 21, GY - 11.4, 1.6, 3.4, 0.5, Col(0x3a5a4a)); c.glow(x + 17, GY - 9, 7, Col(0xff3a2a, 0.22), Col(0xff3a2a, 0))
+        c.R(x - 34, GY - 3, 5, 3, Col(0x6a4a2e)); c.R(x - 33, GY - 5.4, 3, 2.4, Col(0x6a4a2e))
+        let mt = (NOW * 0.13).truncatingRemainder(dividingBy: 1)
+        if mt < 0.08 {
+            let mp = mt / 0.08
+            let mx0 = x - 60 + mp * 70, my0 = GY * 0.2 + mp * 22
+            c.seg(mx0, my0, mx0 - 16, my0 - 5, 0.5, Col(0xffffff, 0.8 * (1 - mp))); c.circ(mx0, my0, 0.7, Col(0xffffff, 1 - mp))
+        }
     }
     private func palmTrailhead() {
         let sh = 1 - dark * 0.5
