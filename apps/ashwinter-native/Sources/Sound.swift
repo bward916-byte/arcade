@@ -79,6 +79,7 @@ final class Sound {
   func bark() { for k in 0..<2 { add(3, 420 - Double(k) * 30, 300, 0.09 + Double(k) * 0.16, 0.035) } }
   func gust() { add(4, 300, 140, 2.4, 0.03) }
   func drip() { add(0, 1400, 600, 0.06, 0.04) }
+  func creak() { add(3, 180, 130, 0.35, 0.05); add(1, 360, 300, 0.25, 0.03) }
   func click() { add(1, 1800, 1500, 0.03, 0.1) }
   func thud() { buzz(true); add(4, 200, 200, 0.12, 0.3); add(0, 90, 50, 0.18, 0.4) }
   func glass() { add(4, 2400, 1800, 0.09, 0.14); add(1, 3100, 2500, 0.06, 0.07) }

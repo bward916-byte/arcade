@@ -14,7 +14,7 @@ final class Scav {
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
-  var pickT: CGFloat = 0; var rats: [Rat] = []
+  var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
   var wired = -1; var alarmDone = false; var alarmT: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
   var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
@@ -192,6 +192,8 @@ extension GameScene {
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }
         if !sc.sneak {   // a walk is heard; a creep is not. Glass is heard through the whole floor
           sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased ? 240 : 130) * (sc.quiet ? 0.78 : 1), "step") }
+          sc.creakT -= d; if sc.creakT <= 0 { sc.creakT = 2 + CGFloat(rnd()) * 3   // the boards upstairs give under weight; creeping, much less often
+            if sc.pfloor > 0 && rnd() < (sc.sneak ? 0.12 : 0.45) { Sound.shared.creak(); scavNoise(sc, sc.px, sc.pfloor, 170, "step"); scavRing(sc.px, sc.pfloor, 90, "c8b898") } }
           if sc.glassCd <= 0 && sc.glass.contains(where: { $0.1 == sc.pfloor && abs($0.0 - sc.px) < 26 }) { sc.glassCd = 0.55; scavNoise(sc, sc.px, sc.pfloor, 380, "glass"); Sound.shared.glass(); say("Glass underfoot · creep across it") } } }
       else if sc.pfloor != sc.tfloor { sc.climb = 0.5 }
       else if sc.toDoor { sc.toDoor = false; if let st = sc.sit, !st.open { sc.peek = true; st.peekT = 0; st.peeked = true; Sound.shared.tap(); hudT = 1 } }
