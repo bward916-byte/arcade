@@ -555,6 +555,8 @@ final class Renderer {
             for l in lights {
                 c.glow(l.0, l.1, l.2, Col(0xffb050, 0.5 * dark), Col(0xffb050, 0))
                 c.glow(l.0, l.1, l.2 * 0.42, Col(0xffe0a0, 0.26 * dark), Col(0xffe0a0, 0))
+                // and each one lays a pool of light on the ground beneath it
+                if l.1 > GY - 60 { c.ell(l.0, GY + 3, l.2 * 0.9, 2.2, Col(0xffb050, 0.07 * dark)) }
             }
         }
 
@@ -2614,6 +2616,8 @@ final class Renderer {
         c.ell(hx, hy, 2.0, 2.3, skin)
         c.circ(hx - face * 0.6, hy + 0.3, 0.55, skin.shade(0.84))
         c.poly(skin, [hx + face * 1.7, hy - 0.3, hx + face * 2.5, hy + 0.7, hx + face * 1.6, hy + 0.9])
+        // a little colour in the cheek
+        c.circ(hx + face * 0.5, hy + 0.8, 0.65, Col(0xe07a6a, 0.22))
         // eyes that blink now and then, a light in them, a shine on the hair
         let blink = sin(NOW * 0.9 + hl * 3.1) > 0.985
         c.R(hx + face * 1.0 - 0.3, hy - (blink ? 0.3 : 0.5), 0.6, blink ? 0.18 : 0.6, Col(0x2a1c14))
