@@ -7211,6 +7211,17 @@ final class Renderer {
                 if q % 3 == 0 { c.seg(px - 3, py, px + 3, py + 0.5, 0.3, Col(0xc8b088, 0.7)) }
                 else { let r = 0.5 + hashN(dq + 9830) * (0.8 + v * 1.4); c.ell(px, py, r, r * 0.7, [Col(0x8a8078), Col(0xb0a090), Col(0x6a5a50)][q % 3].shade(1 - dark * 0.5)) }
             }
+            // ripple marks left by the last flood, and a line of coyote tracks wandering down the sand
+            for q in 0..<7 {
+                let v = 0.12 + Double(q) * 0.125
+                let lx = tl + (bl - tl) * v, rx = tr + (br - tr) * v, py = GY + v * d
+                c.curve(lx + 4, py, (lx + rx) / 2, py + 1.2 + v * 1.4, rx - 4, py, 0.3, Col(0xd8c49a, 0.8).shade(1 - dark * 0.5))
+            }
+            for q in 0..<9 {
+                let v = 0.1 + Double(q) * 0.1
+                let lx = tl + (bl - tl) * v, rx = tr + (br - tr) * v
+                c.ell(lx + (rx - lx) * 0.68 + (q % 2 == 0 ? 0.8 : -0.8), GY + v * d, 0.5 + v * 0.4, 0.3 + v * 0.2, Col(0x8a6a48, 0.5))
+            }
             let vd = 0.55
             c.roundCaps(true)
             c.seg(tl + (bl - tl) * vd + 6, GY + vd * d, tl + (bl - tl) * vd + 22, GY + vd * d - 1.6, 1.2, Col(0x9a8a78).shade(1 - dark * 0.5))
