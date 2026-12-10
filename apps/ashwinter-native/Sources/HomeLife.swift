@@ -60,3 +60,44 @@ extension GameScene {
     let w = SKLabelNode(fontNamed: FONTR); w.text = "found at the " + sc.place.name.lowercased(); w.fontSize = 10; w.fontColor = hex("6a5a40"); w.position = CGPoint(x: 0, y: -50); n.addChild(w)
     n.alpha = 0; n.run(.sequence([.fadeIn(withDuration: 0.3), .wait(forDuration: 6.5), .fadeOut(withDuration: 0.6), .removeFromParent()])); Sound.shared.tap() }
 }
+
+// More callers at the door, and the ones who come back: kindness is repaid, a door shut in someone's face is not forgotten.
+let MORE_EVENTS: [GEvent] = [
+  GEvent(id: "medbeg", text: "A man begs for medicine for his daughter.", yes: "Give medicine", no: "Refuse"),
+  GEvent(id: "warm", text: "A half-frozen traveller asks to sit by your stove.", yes: "Let him warm up", no: "Keep the door shut"),
+  GEvent(id: "horde", text: "A gang is sweeping the street. Stay quiet today.", yes: "OK", no: "")
+]
+let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
+  "med+": ("The father you gave medicine to is back. His girl lived. He leaves what he can spare.", "Take it", ["canned": 2, "bandage": 1, "ammo": 2], "gift"),
+  "med-": ("The man you turned away buried his daughter. He has told the gang where you live.", "OK", [:], "grudge"),
+  "kids+": ("The two children are back, with something they dug out of the rubble for you.", "Take it", ["parts": 2, "fuel": 1], "gift"),
+  "kids-": ("The children you sent away talked. The gang knows there is food in this house.", "OK", [:], "grudge"),
+  "nb+": ("Your neighbour knocks: a gang is coming tonight. She has brought boards.", "Thank her", ["wood": 4], "warn"),
+  "str-": ("The stranger you turned away is back at the end of the street. He is not alone.", "OK", [:], "grudge")
+]
+
+extension Game {
+  // A deed to be answered some days from now. Stored as the day it comes due.
+  func remember(_ k: String, _ lo: Int, _ hi: Int) { s.flags["memo_" + k] = s.day + Int.random(in: lo...hi) }
+  func memoEvent() -> GEvent? { for k in MEMO.keys.sorted() { if let due = s.flags["memo_" + k], due <= s.day, let m = MEMO[k] { s.flags["memo_" + k] = nil; return GEvent(id: "memo:" + k, text: m.text, yes: m.yes, no: "") } }; return nil }
+  func memoFor(_ id: String, _ yes: Bool) {
+    switch id { case "medbeg": remember(yes ? "med+" : "med-", 2, 4); case "kids": remember(yes ? "kids+" : "kids-", 2, 3)
+    case "neighbor": if yes { remember("nb+", 2, 5) }; case "stranger": if !yes { remember("str-", 3, 5) }; default: break } }
+  func moreEvents() -> [GEvent] { var out: [GEvent] = []
+    if has("meds") { out.append(MORE_EVENTS[0]) }
+    if s.built.contains("stove") && s.fire > 0 && s.camp != "heat" { out.append(MORE_EVENTS[1]) }
+    if s.day > 4 { out.append(MORE_EVENTS[2]) }
+    return out }
+  func applyMore(_ e: GEvent, _ yes: Bool) -> String? {
+    func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
+    if e.id.hasPrefix("memo:") { let k = String(e.id.dropFirst(5)); guard let m = MEMO[k] else { return "" }
+      switch m.kind {
+      case "gift": for (it, n) in m.give { add(it, n) }; mood(8); return "A kindness repaid · " + m.give.keys.sorted().map { "\(m.give[$0] ?? 0) " + (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", ")
+      case "warn": for (it, n) in m.give { add(it, n) }; s.flags["warned"] = 1; return "+4 wood · board up and post a guard tonight"
+      default: s.flags["warned"] = 1; s.flags["horde"] = 1; mood(-6); return "Board up · they will come tonight" } }
+    switch e.id {
+    case "medbeg": if !yes { mood(-13); return "Nobody speaks for a while" }; add("meds", -1); mood(14); return "He will not forget it"
+    case "warm": if !yes { mood(-6); return "He went on into the cold" }; let gift = ["bandage", "ammo", "fuel", "parts"].randomElement() ?? "parts"; add(gift); mood(6); return "He left something behind: " + (ITEM_NAMES[gift] ?? gift).lowercased()
+    case "horde": s.flags["horde"] = 1; return "Keep the noise down · a raid is likelier tonight"
+    default: return nil } }
+}

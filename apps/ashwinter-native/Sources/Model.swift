@@ -290,6 +290,7 @@ final class Game {
     if s.flags["follower"] == 1 { s.flags["follower"] = nil; if s.survivors.count < 4 && s.survivors.count < PEOPLE.count { return EVENTS[0] } }
     if s.camp == "storm" && [3, 6, 9].contains(d) && s.survivors.count < 4 { return EVENTS[0] }
     if let mv = moveEvent() { return mv }
+    if let me = memoEvent() { return me }
     if d < 3 || rnd() > 0.45 { return nil }
     var pool: [GEvent] = []
     if s.survivors.count < 4 && s.survivors.count < PEOPLE.count && s.camp != "storm" { pool.append(EVENTS[0]) }
@@ -300,10 +301,12 @@ final class Game {
     if s.camp != "heat" { pool.append(EVENTS[5]) }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX { pool.append(EVENTS[6]) }
     if d > 2, let b = barterEvent() { pool.append(b) }
+    pool += moreEvents()
     return pool.randomElement()
   }
   func applyEvent(_ e: GEvent, _ yes: Bool) -> String {
     func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
+    memoFor(e.id, yes); if let r = applyMore(e, yes) { return r }
     if e.id.hasPrefix("barter:") { return applyBarter(e.id, yes) }
     if e.id.hasPrefix("move:") { return applyMove(e.id, yes) }
     switch e.id {
@@ -337,12 +340,12 @@ final class Game {
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
-  func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; return min(0.8, 0.18 + Double(s.day) * 0.035) * (s.lastRaid == s.day - 1 ? 0.4 : 1) }
+  func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) }
   func raidStrength() -> Int {
     let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }
     if s.flags["noRaid"] == s.day { s.flags["warned"] = nil; return 0 }   // the ones who meant to come are dead in a locked room
     let warned = s.flags["warned"] == 1; s.flags["warned"] = nil
-    let chance = warned ? 1 : raidChance()
+    let chance = warned ? 1 : raidChance(); s.flags["horde"] = nil   // a gang on the street lasts the one night
     if rnd() > chance { return 0 }
     s.lastRaid = s.day; let n = alive.count
     return min(1 + Int(rnd() * 3), min(2 + s.day / 5, n + (n > 1 ? 2 : 1)))
