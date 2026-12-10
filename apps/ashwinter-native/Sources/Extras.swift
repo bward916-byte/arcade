@@ -3,7 +3,7 @@ import SpriteKit
 // Small things from the web game that make the house and the night feel lived in:
 // the survivors say what is on their minds, a stray cat moves in and sleeps by the stove,
 // and on a night out the edge of the screen beats red while someone is hunting you or you are badly hurt.
-final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0 }
+final class FXState { var talkIn = 9.0; var talkT = -1.0; var talkWho = -1; var catX = 0.5; var catTX = 0.5; var catT = 0.0; var catSt = "sit"; var catFace: CGFloat = 1; var pulseA: CGFloat = 0; var pulsePh: CGFloat = 0; var flareIn = 8.0; var beamX: CGFloat = -9999; var beamDir: CGFloat = -1; var beamHold = 0.0; var starIn = 6.0; var breathT = 0.0; var ambIn = 6.0; var lastPrint: CGFloat = -999; var printSide = false; var litterIn = 2.0; var idle: [Int: Double] = [:] }
 
 let TALK: [String: [String]] = [
   "hungry": ["My stomach thinks my throat is cut.", "Is there anything left in a tin?", "I keep dreaming about bread."],
@@ -32,6 +32,14 @@ extension GameScene {
     let cold = g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 6, freezing = cold && g.indoorTemp(g.s.hour) < 1
     fx.breathT -= dt; let puff = fx.breathT <= 0; if puff { fx.breathT = 1.4 }
     for i in g.alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
+      let still = abs(v.x - v.tx) <= 0.004 && v.floor == v.tfloor && v.busy <= 0
+      fx.idle[i] = still ? (fx.idle[i] ?? 0) + dt : 0
+      if still, let t = fx.idle[i], t > 2.5 {   // standing about: weight shifts, a look over the shoulder, arms folded against the cold
+        let rig = n.childNode(withName: "rig") ?? n; rig.zRotation = CGFloat(sin(clock * 0.9 + Double(i) * 2)) * 0.025
+        if Int(t / 7) % 2 == 1 && sin(Double(i) * 3.1 + floor(t / 7)) > 0.3 { rig.xScale = -abs(rig.xScale) } else if Int(t / 7) % 2 == 1 { rig.xScale = abs(rig.xScale) }
+        if cold || v.morale < 40 { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.8; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.9 }
+        if v.morale < 30 { rig.zRotation = 0.08 } }   // shoulders down
+      else { (n.childNode(withName: "rig") ?? n).zRotation = 0 }
       let face: CGFloat = (n.childNode(withName: "rig")?.xScale ?? 1) < 0 ? -1 : 1
       if freezing && v.busy <= 0 { n.position.x += CGFloat(sin(clock * 47 + Double(i))) * 0.7 }
       if cold && puff && !(v.busy > 0 && v.doing == "Resting") { let b = SKShapeNode(circleOfRadius: 2.2); b.fillColor = hex("e8eef4", 0.5); b.strokeColor = .clear; b.position = CGPoint(x: n.position.x + face * 7, y: n.position.y + 58); b.zPosition = 50; figs.addChild(b)
