@@ -34,7 +34,7 @@ extension GameScene {
     fx.ambIn -= dt; guard fx.ambIn <= 0 else { return }; fx.ambIn = Double.random(in: 7...19)
     let r = rnd(); if r < 0.3 && g.s.camp != "storm" { Sound.shared.farShot(); if rnd() < 0.5 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sound.shared.farShot() } } }
     else if r < 0.55 { Sound.shared.bark() } else if g.s.camp != "heat" { Sound.shared.gust() } }
-  func homeExtras(_ dt: Double) { guard let g = game else { return }; homeTalk(g, dt); homeCat(g, dt); homeBodies(g, dt); if g.s.hour >= 19.5 || g.s.hour < 5.5 { walkStars(dt) } }   // falling stars over the house too
+  func homeExtras(_ dt: Double) { guard let g = game else { return }; firesideTick(g); homeTalk(g, dt); homeCat(g, dt); homeBodies(g, dt); if g.s.hour >= 19.5 || g.s.hour < 5.5 { walkStars(dt) } }   // falling stars over the house too
 
   // How each person is, shown on them: breath in a cold house, shivering with no fire, z's when resting,
   // a bandage round the head when badly hurt, sweat on the sick.
