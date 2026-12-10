@@ -195,7 +195,8 @@ final class GameScene: SKScene {
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
-    button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
+    button(W - max(safeR, 12) - 4 - 230, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
+    button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.startMission() }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
       if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: 4); self.addChild(self.fpsLabel) } }))
