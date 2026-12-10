@@ -10971,6 +10971,13 @@ final class Renderer {
         c.RR(sx - 6, GY - 66, 64, 28, 3, Col(0xf4f4f0)); c.RR(sx - 5, GY - 65, 62, 26, 2.6, Col(0x1f6b3a))
         g.text("EXIT 17", sx + 26, GY - 58, 5.6, CREAM, bold: true)
         g.text("QUARTZSITE", sx + 26, GY - 47.4, 6, CREAM, bold: true)
+        // white edge lines on the interstate, and a skein of birds crossing the sunset
+        c.R(0, GY + 6.8, W, 0.5, Col(0xf4f4f0, 0.6)); c.R(0, GY + 19, W, 0.5, Col(0xf4f4f0, 0.6))
+        for q in 0..<7 {
+            let bq = Double(q)
+            let bvx = W * 0.3 + u * 40 + bq * 7, bvy = GY * 0.3 + abs(bq - 3) * 3, fl = sin(NOW * 5 + bq) * 1.2
+            c.seg(bvx - 2.2, bvy - fl, bvx, bvy, 0.5, INK.alpha(0.7)); c.seg(bvx, bvy, bvx + 2.2, bvy - fl, 0.5, INK.alpha(0.7))
+        }
         let rk = g.rig == .tent ? RigKind.minivan : g.rig
         rig(rk, W * 0.42, GY + 18, g.panels, 1)
         for k in 0..<4 { let d = Double(k); c.circ(W * 0.42 - RIGS[rk.rawValue].len / 2 - 6 - d * 8, GY + 16 - d, 3 + d * 1.6, Col(0xe8c8a0, 0.25 - d * 0.05)) }
@@ -10997,6 +11004,15 @@ final class Renderer {
                 k += 1
             }
         }
+        // supper fires starting up along the rows: thin smoke standing in the still air, a few windows already lit
+        for q in 0..<9 {
+            let sq = Double(q)
+            let smx = (hashN(sq + 880) * (W + 60) - cam * 0.4).truncatingRemainder(dividingBy: W + 60)
+            let smx1 = smx < 0 ? smx + W + 60 : smx
+            let smy = GY - 10 + hashN(sq + 881) * 26
+            c.curve(smx1, smy, smx1 + 3 + sin(NOW * 0.5 + sq) * 2, smy - 14, smx1 + 9, smy - 30, 1.2, Col(0xe8dcd0, 0.16))
+            c.R(smx1 + 12, smy - 2, 1.4, 1, Col(0xffd68a, 0.9)); c.glow(smx1 + 12.7, smy - 1.5, 5, Col(0xffd68a, 0.3), Col(0xffd68a, 0))
+        }
         // the foreground garden, lit gold from the low sun
         dark = 0
         for k in 0..<5 {
@@ -11013,6 +11029,18 @@ final class Renderer {
         for i in 0..<120 {
             let n = Double(i)
             c.R(hashN(n + 5) * W, hashN(n + 205) * H * 0.7, 0.9, 0.9, Col(0xffffff, 0.3 + 0.6 * hashN(n + 405) * (0.6 + 0.4 * sin(NOW * 2 + n))))
+        }
+        // the Milky Way standing up out of the horizon, and now and then a meteor
+        for i in 0..<170 {
+            let n = Double(i)
+            let mu = hashN(n + 610)
+            let mwx = W * (0.2 + mu * 0.6) + (hashN(n + 611) - 0.5) * 46, mwy = H * 0.66 * (1 - mu) + (hashN(n + 612) - 0.5) * 30
+            c.circ(mwx, mwy, 0.4 + hashN(n + 613) * 1.6, Col(0xdfe6ff, 0.05 + hashN(n + 614) * 0.07))
+        }
+        let mt = (NOW * 0.2).truncatingRemainder(dividingBy: 1)
+        if mt < 0.1 {
+            let mp = mt / 0.1
+            c.seg(W * 0.7 - mp * 60, H * 0.12 + mp * 24, W * 0.7 - mp * 60 + 18, H * 0.12 + mp * 24 - 7, 0.6, Col(0xffffff, 0.8 * (1 - mp)))
         }
         c.R(0, H * 0.68, W, H, Col(0x1a1418))
         let fx = W * 0.5, fy = H * 0.78
@@ -11032,7 +11060,17 @@ final class Renderer {
         dark = 0
         let sy = GY * 0.95 - u * 30
         c.glow(W * 0.5, sy, 90, Col(0xffe0a0, 0.6), Col(0xffe0a0, 0))
+        // the first rays fanning up over the ridge, and doves leaving the roost
+        for q in 0..<9 {
+            let ra = -PI + Double(q + 1) / 10 * PI
+            c.poly(Col(0xffe0a0, 0.07), [W * 0.5, sy, W * 0.5 + cos(ra - 0.05) * W, sy + sin(ra - 0.05) * W, W * 0.5 + cos(ra + 0.05) * W, sy + sin(ra + 0.05) * W])
+        }
         c.circ(W * 0.5, sy, 10, Col(0xfff2d0))
+        for q in 0..<5 {
+            let bq = Double(q)
+            let dvx = W * 0.2 + u * 120 + bq * 11, dvy = GY * 0.5 - u * 20 + sin(bq * 2) * 6, fl = sin(NOW * 9 + bq) * 1.4
+            c.seg(dvx - 2, dvy - fl, dvx, dvy, 0.5, Col(0x3a2a30, 0.8)); c.seg(dvx, dvy, dvx + 2, dvy - fl, 0.5, Col(0x3a2a30, 0.8))
+        }
         ridge(0.1, 1.7, GY - 2, 40, Col(0x6a4a5a))
         c.R(0, GY, W, H - GY, Col(0x9a7454))
         for k in 0..<7 { let d = Double(k); cholla(d * W / 6 + 10, H - 8 - hashN(d) * 10, 1.8 + hashN(d + 3) * 0.8, d + 20) }
@@ -11076,6 +11114,18 @@ final class Renderer {
         }
         saguaro(W * 0.3, GY + 20, 64, 61, SAG, true)
         if g.rig != .tent { rig(g.rig, W * 0.66, GY + 16, g.panels, -1) }
+        // the ground cracked into plates, a vulture wheeling on the thermal, a tumbleweed stuck against nothing
+        for q in 0..<16 {
+            let cq = Double(q)
+            let ckx = hashN(cq + 700) * W, cky = GY + 6 + hashN(cq + 701) * (H - GY - 10)
+            c.seg(ckx, cky, ckx + 8 + hashN(cq + 702) * 8, cky + (hashN(cq + 703) - 0.5) * 3, 0.35, Col(0xa88a62, 0.7))
+            c.seg(ckx + 5, cky, ckx + 7, cky + 3 + hashN(cq + 704) * 3, 0.3, Col(0xa88a62, 0.6))
+        }
+        let va = NOW * 0.4
+        let vx = W * 0.22 + cos(va) * 34, vy = GY * 0.34 + sin(va) * 10, vt = sin(va) * 1.6
+        c.seg(vx - 7, vy - 1.6 - vt, vx, vy, 0.9, INK.alpha(0.8)); c.seg(vx, vy, vx + 7, vy - 1.6 + vt, 0.9, INK.alpha(0.8))
+        c.ell(W * 0.5, GY + 30.6, 4.4, 0.8, Col(0x000000, 0.12))
+        for q in 0..<7 { let ta = Double(q) / 7 * PI * 2; c.arcStroke(W * 0.5 + cos(ta) * 1.2, GY + 27 + sin(ta) * 1.2, 2.6, ta, ta + 2.4, 0.3, Col(0x8a6a44)) }
         g.text("110°", W * 0.84, GY * 0.3, 14, Col(0xd9412e, 0.85), bold: true)
     }
 
