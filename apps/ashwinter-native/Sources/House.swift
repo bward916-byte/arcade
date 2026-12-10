@@ -96,6 +96,11 @@ extension GameScene {
       let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
       for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
+      // the cellar: sacks slumped in the corner, a spade and a broom against the wall, a puddle under a weeping pipe, cobwebs in the corners
+      let sk = x0 + ww * 0.045; for k in 0..<3 { let sx = sk + CGFloat(k) * 13, sh: CGFloat = 16 - CGFloat(k % 2) * 4; poly([(sx - 7, b), (sx + 7, b), (sx + 6, b + sh - 3), (sx + 2, b + sh), (sx - 4, b + sh - 1), (sx - 6, b + sh - 4)], k == 1 ? "6a5a42" : "7a6a4c"); q(sx - 2, b + sh - 4, 4, 1, "3a3020") }
+      let tl = x0 + ww * 0.61; tilt(tl, b + 22, 1.6, 44, "6a5038", -0.13); poly([(tl + 1, b), (tl + 7, b + 1), (tl + 6, b + 10), (tl + 1, b + 9)], "6a6e74"); tilt(tl + 12, b + 24, 1.6, 46, "7a6040", -0.1); poly([(tl + 8, b), (tl + 18, b), (tl + 16, b + 8), (tl + 10, b + 8)], "a89060")
+      let pd = x0 + ww * 0.36; q(pd - 14, b - 0.5, 28, 1.6, "4a5a6a", 0.55); q(pd - 9, b + 0.5, 12, 0.6, "a8c0d0", 0.4); q(pd + 2, y + h - 12, 2, 3, "3a3c40")
+      for (cx, dir) in [(x0 + 2, CGFloat(1)), (x0 + ww - 2, CGFloat(-1))] { for k in 0..<4 { tilt(cx + dir * CGFloat(4 + k * 3), y + h - 18 + CGFloat(k) * 2, 0.5, CGFloat(10 + k * 4), "d0d0d0", dir * (0.6 + CGFloat(k) * 0.15), 0.25) } }
     } else if f == 1 {
       wall(x0, y, lw, h, "stripes", "4c4135", 21, edges: 1); wall(x0, b, lw, 25, "boards", "3a3128", 24, edges: 1, ao: 0.4); q(x0, b + 25, lw, 2, "251e18")
       var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
