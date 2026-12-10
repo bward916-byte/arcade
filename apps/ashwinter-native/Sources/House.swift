@@ -145,7 +145,7 @@ extension GameScene {
       wall(x0, y, ww, h, "brick", "3e322c", 11)
       q(x0, y + h - 13, ww, 3, "3a3c40"); q(x0, y + h - 14, ww, 1, "121316", 0.7); var px = x0 + 40; while px < x0 + ww { q(px, y + h - 14, 4, 5, "4a4c52"); px += 96 }
       q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
-      let bx = x0 + ww * 0.9; q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40")
+      let bx = x0 + ww * 0.9; if prop("prop_boiler", bx, b, fh / 150 * 0.86) == nil { q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40") }   // the boiler, painted as the web game paints it
       let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
       for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
@@ -217,6 +217,10 @@ extension GameScene {
 
   // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
   func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
+    // the web game's own paintings of each piece, where there is one; searched and emptied, it sits a shade darker
+    let kh = fh / 150, pic: [String: String] = ["shelves": "prop_garshelf", "boxes": "prop_crates", "bench": "prop_bench", "sofa": "prop_sofa", "cupboard": "prop_cabinet", "fridge": "prop_fridge", "wardrobe": "hide_closet", "attic": "hide_crate", "bed": "prop_bedframe", "radio": "st_radio"]
+    if sp.id == "stove" && built, prop(g.s.fire > 0 ? "st_stove_lit" : "st_stove_cold", x, y, kh * 0.95) != nil { let top = propTop("st_stove_lit", kh * 0.95); q(x - 2.4, y + top - 3, 4.8, fh - top - 2, "4a4c4a"); q(x - 2.4, y + top - 3, 1.2, fh - top - 2, "7a7c7a", 0.6); return }   // the flue on up through the ceiling
+    if let nm = pic[sp.id], built || !["bed", "radio"].contains(sp.id), prop(nm, x, y, kh, dim: sp.kind == "search" && !full ? 0.35 : 0) != nil { return }
     switch sp.id {
     case "shelves":
       q(x - 23, y, 46, 50, "241d16"); q(x - 24, y, 3, 52, "5a4630"); q(x + 21, y, 3, 52, "5a4630")
