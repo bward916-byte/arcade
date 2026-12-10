@@ -101,6 +101,9 @@ extension GameScene {
       q(x, b, 56, 76, "241d16"); q(x - 1, b, 3, 78, "5a4630"); q(x + 54, b, 3, 78, "5a4630")
       for sh in 0..<5 { let sy = b + 1 + CGFloat(sh) * 15; q(x, sy, 56, 2.5, "6a5238"); var bx = x + 2; var j = 0; while bx < x + 52 { let bw = 2.5 + CGFloat(seeded(k + sh * 13 + j)) * 2.5, bh = 8 + CGFloat(seeded(k * 3 + j + sh)) * 4; if seeded(k + j * 7 + sh) > 0.18 { q(bx, sy + 2.5, bw, bh, ["6a3a2e", "3a4a5a", "4a5a3a", "7a6a4a", "5a3a4a"][(j + sh) % 5]) }; bx += bw + 0.6; j += 1 } }
       for f in 0..<4 { tilt(x + 66 + CGFloat(f) * 7, b + 1.5, 7, 2.5, ["6a3a2e", "3a4a5a", "e8e0c8"][f % 3], CGFloat(seeded(f + k)) * 2) }; return true
+    case "market", "general", "pharmacy", "cannery", "coldstore" where prop("prop_storeshelf", x + 36, b, FH / 150) != nil: return true
+    case "library", "museum", "printworks", "postoffice" where prop("prop_bookcase", x + 30, b, FH / 150) != nil: return true
+    case "hardware", "garage", "scrapyard", "construction" where prop("prop_garshelf", x + 36, b, FH / 150) != nil: return true
     case "market", "general", "pharmacy", "cannery", "coldstore":
       q(x, b, 64, 50, "3a3e44"); for sh in 0..<3 { let sy = b + 4 + CGFloat(sh) * 15; q(x, sy, 64, 2, "8a8e94"); for c in 0..<7 where seeded(k + sh * 9 + c) > 0.55 { q(x + 3 + CGFloat(c) * 8.5, sy + 2, 6, 8, ["a85a44", "8a8a6a", "5a7a9a", "c8a860"][(c + sh) % 4]); q(x + 3 + CGFloat(c) * 8.5, sy + 5, 6, 2, "e8e0c8", 0.5) } }
       q(x + 2, b + 50, 60, 6, "a83a2a"); for t in 0..<3 { tilt(x + 76 + CGFloat(t) * 6, b + 2, 5, 6, "a85a44", CGFloat(t)) }; return true
@@ -113,6 +116,8 @@ extension GameScene {
 
   // things nobody came back for. x is the left edge, b the floor
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
+    let ks = FH / 150, pics: [Int: (String, CGFloat)] = [0: ("prop_bookcase", 25), 1: ("prop_table", 30), 2: ("prop_bedframe", 36), 3: ("prop_crates", 24), 7: ("prop_sofa", 30), 8: ("prop_desk", 28)]   // the web game's paintings where it has one
+    if let pc = pics[kind], prop(pc.0, x + pc.1, b, ks, flip: k % 2 == 1) != nil { return }
     if kind != 5 { soft(x + 30, b + 1, 80, 9, .black, 0.55) }
     switch kind {
     case 0:
@@ -149,6 +154,10 @@ extension GameScene {
   // something worth opening. Drawn about its own middle; "open" shows once it has been emptied
   func container(_ kind: Int, in n: SKNode) -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
+    let ks = FH / 150, nm = ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk"][kind % 4]   // the web game's painting of it; emptied, a darker copy shows over it
+    if prop(nm, 0, 0, ks, to: n) != nil { n.addChild(o); _ = prop(nm, 0, 0, ks, dim: 0.5, to: o)
+      for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
+      return propTop(nm, ks) + 4 }
     pen = o; for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; tilt(sx + (sx > 0 ? 14 : -14), 1, 3 + CGFloat(seeded(j + kind)) * 5, 1.4 + CGFloat(seeded(j * 3)) * 1.6, c, CGFloat(seeded(j * 5 + kind)) * 3, 0.85) }; pen = n   // what was turned out of it onto the floor
     switch kind {
     case 0:
@@ -166,6 +175,7 @@ extension GameScene {
     } }
 
   func hideSpot(_ kind: Int, in n: SKNode) { pen = n
+    if kind % 2 == 0, prop("hide_closet", 0, 0, FH / 150, to: n) != nil { return }
     if kind % 2 == 0 { q(-16, 0, 4, 3, "2a2018"); q(12, 0, 4, 3, "2a2018"); rr(-18, 2, 36, 66, "3e3228", 2); q(-21, 67, 42, 4, "2e251d"); q(-15, 6, 30, 58, "0f0c0a"); woodPanel(-15, 6, 13, 58, "4a3c30", 31); woodPanel(9, 5, 9, 60, "4a3c30", 32); dot(-4, 34, 1.4, "c8a860") }
     else { q(-18, 0, 36, 68, "0f0c0a"); q(-21, 66, 42, 3, "2a221c"); cloth(poly([(-19, 67), (-2, 67), (-5, 2), (-20, 0)], "4a3a44", 0.97), "drape", "4a3a44", 33); cloth(poly([(4, 67), (19, 67), (20, 0), (8, 3)], "4a3a44", 0.97), "drape", "4a3a44", 34); q(-21, 66, 42, 2, "6a6a70"); q(-12, 2, 1, 64, "000000", 0.3); q(12, 2, 1, 64, "000000", 0.3) } }
 }
