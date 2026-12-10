@@ -161,7 +161,8 @@ final class Game {
     }
   }
   var insulation: Double { return Double(s.boards.reduce(0, +)) / 9.0 }
-  func indoorTemp(_ hour: Double, noFire: Bool = false) -> Double { if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation }; return outdoorTemp(hour) + 5 + 4 * insulation + (!noFire && s.fire > 0 ? 16 : 0) }
+  func indoorTemp(_ hour: Double, noFire: Bool = false) -> Double { let ins = SHELTERS[min(SHELTERS.count - 1, homeTier)].ins   // a better shelter holds the heat (or keeps it out)
+    if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation - ins }; return outdoorTemp(hour) + 5 + 4 * insulation + ins + (!noFire && s.fire > 0 ? 16 : 0) }
   func worn(_ v: Survivor) -> [Gear] { return (v.gear ?? []).compactMap { gearDef($0) } }
   func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
   func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
@@ -214,7 +215,7 @@ final class Game {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
       if !s.visited.contains(p.id) { s.visited.append(p.id) }
-      if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name) }
+      if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
       if let pl = played {
         s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
         if pl.infected && !s.survivors[i].sick && pl.health > 8 { s.survivors[i].sick = true; line(v.name + " came back cut, and the cut has turned · medicine", 2) }
@@ -288,6 +289,7 @@ final class Game {
     let d = s.day; if s.ended != "" { return nil }
     if s.flags["follower"] == 1 { s.flags["follower"] = nil; if s.survivors.count < 4 && s.survivors.count < PEOPLE.count { return EVENTS[0] } }
     if s.camp == "storm" && [3, 6, 9].contains(d) && s.survivors.count < 4 { return EVENTS[0] }
+    if let mv = moveEvent() { return mv }
     if d < 3 || rnd() > 0.45 { return nil }
     var pool: [GEvent] = []
     if s.survivors.count < 4 && s.survivors.count < PEOPLE.count && s.camp != "storm" { pool.append(EVENTS[0]) }
@@ -297,10 +299,13 @@ final class Game {
     if (s.inv["wood"] ?? 0) >= 4 { pool.append(EVENTS[4]) }
     if s.camp != "heat" { pool.append(EVENTS[5]) }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX { pool.append(EVENTS[6]) }
+    if d > 2, let b = barterEvent() { pool.append(b) }
     return pool.randomElement()
   }
   func applyEvent(_ e: GEvent, _ yes: Bool) -> String {
     func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
+    if e.id.hasPrefix("barter:") { return applyBarter(e.id, yes) }
+    if e.id.hasPrefix("move:") { return applyMove(e.id, yes) }
     switch e.id {
     case "stranger": if !yes { mood(-4); return "They went back down the road" }; let p = PEOPLE[min(PEOPLE.count - 1, s.survivors.count)]; var v = Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3); v.hunger = 45; v.x = 0.3; v.tx = 0.3; s.survivors.append(v); return p.0 + " joined the house"
     case "trader": if !yes { return "The trader moved on" }; add("scrap", -3); add("canned", 2); return "Traded: 3 scrap for 2 canned food"

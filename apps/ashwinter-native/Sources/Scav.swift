@@ -173,7 +173,7 @@ extension GameScene {
     scavThrown(sc, d); scavArrivals(sc, d)
     let chased = sc.npcs.contains(where: { $0.alive && $0.chase })
     if sc.climb > 0 { sc.climb -= d; if sc.climb <= 0 { sc.pfloor += sc.tfloor > sc.pfloor ? 1 : -1 } }
-    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
+    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
     else { let sp: CGFloat = (sc.sneak ? 62 : 150) * d
       var gx = sc.tx; if sc.pfloor != sc.tfloor { gx = sc.ladders[sc.tfloor > sc.pfloor ? sc.pfloor : sc.pfloor - 1] }

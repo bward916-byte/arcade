@@ -50,7 +50,7 @@ extension GameScene {
     let night = s.hour < 6.5 || s.hour > 18.5; icon(night ? "moon" : "sun", L + 80, H - 21); text(time12(s.hour), L + 92, H - 21, 15, GOLD, align: .left)
     let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, bad ? RED : INK, align: .left)
     if s.weather == "clear" { icon(night ? "moon" : "sun", L + 222, H - 21) } else { icon(s.weather, L + 222, H - 21) }
-    text(s.weather, L + 234, H - 21, 13, hex("c8c2b6"), align: .left, font: FONTR); text(g.townName, L + 282, H - 21, 12, DIM, align: .left, font: FONTR)
+    text(s.weather, L + 234, H - 21, 13, hex("c8c2b6"), align: .left, font: FONTR); text(g.homeTier > 0 ? SHELTERS[g.homeTier].name + " · " + g.townName : g.townName, L + 282, H - 21, 12, g.homeTier > 0 ? GOLD : DIM, align: .left, font: FONTR)
     button(R - 78, H - 37, 78, 30, "    NIGHT", primary: true, size: 13) { self.go(.plan) }; dot(R - 62, H - 22, 5, "e8e0c8"); dot(R - 59.6, H - 20.8, 4.4, "2f4a34")
     button(R - 78 - 62, H - 37, 54, 30, "", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
     let fc = fast ? "dff0d8" : "efe8dc", fx = R - 113, fy0 = H - 22; poly([(fx - 9, fy0 - 5), (fx - 9, fy0 + 5), (fx - 2, fy0)], fc); poly([(fx, fy0 - 5), (fx, fy0 + 5), (fx + 7, fy0)], fc, fast ? 1 : 0.35)
