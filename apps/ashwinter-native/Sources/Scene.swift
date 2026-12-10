@@ -332,6 +332,7 @@ final class GameScene: SKScene {
       let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1); var arrived = false
       if v.floor != v.tfloor { if abs(v.x - 0.53) > 0.006 { v.x += (0.53 > v.x ? 1 : -1) * min(sp, abs(0.53 - v.x)) } else { v.floor += v.tfloor > v.floor ? 1 : -1 } }
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
+      else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }
     placeFigures(clock)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }

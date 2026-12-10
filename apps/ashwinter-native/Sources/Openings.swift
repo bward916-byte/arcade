@@ -107,7 +107,7 @@ extension GameScene {
       for fx in lamps { q(W * fx, base, 2.5, H * 0.3, "0c0d12"); q(W * fx, base + H * 0.3, 22, 2.5, "0c0d12"); q(W * fx + 16, base + H * 0.3 - 3, 8, 3, "1c1e24") }
       let cars: [CGFloat] = [0.1, 0.33, 0.7]
       for (k, fx) in cars.enumerated() { walkCar(W * fx, base - 2, k + 1) }
-      q(-30, -30, W + 60, base + 80, "04060c", 0.5)   // no lamp is lit, no headlight either
+      q(-30, -30, W + 60, base + 80, "04060c", 0.66)   // no lamp is lit, no headlight either
       sil(W * 0.56, base, 1.25, 0); haze(W * 0.56, base + 50, 150, 190, "5affaa", 0.12, true) }
     pen = n }
 
@@ -152,7 +152,7 @@ extension GameScene {
     } else {   // after dark, for water
       gradient("140c1c", "6a2c22", to: n); pen = n; stars(40, 5, H * 0.5)
       dot(W * 0.8, H * 0.78, H * 0.05, "e8dcc0"); haze(W * 0.8, H * 0.78, H * 0.4, H * 0.4, "e8dcc0", 0.25, true)
-      town(base, 11, "0c0808", 1); q(-30, -30, W + 60, base + 30, "0a0706")
+      town(base, 11, "32181a", 1); q(-30, -30, W + 60, base + 30, "0a0706")
       let tx = W * 0.72   // a tank on legs with one tap, and a lantern hung on it
       q(tx - 34, base, 4, 46, "14100e"); q(tx + 30, base, 4, 46, "14100e"); wire(tx - 32, base + 4, tx + 32, base + 44, "14100e"); wire(tx + 32, base + 4, tx - 32, base + 44, "14100e")
       rr(tx - 42, base + 46, 84, 44, "2a2622", 8, "0c0a09"); q(tx - 42, base + 60, 84, 2, "14100e"); q(tx - 42, base + 76, 84, 2, "14100e"); q(tx - 50, base + 50, 10, 4, "3a3632"); q(tx - 50, base + 44, 3, 8, "3a3632")
@@ -251,8 +251,11 @@ extension GameScene {
       dot(W * 0.5, H * 0.86, H * 0.05, "fffbea"); glow(W * 0.5, H * 0.86, H * 0.6, 0.7)
       for k in 0..<4 { haze(W * (0.15 + 0.24 * CGFloat(k)), H * (0.6 + 0.05 * CGFloat(k % 2)), W * 0.3, H * 0.1, "ffffff", 0.5) }
       let x0 = W * 1.02, y0 = H * 0.98, x1 = W * 0.16, y1 = base + H * 0.1
-      for k in 0..<16 { let u = CGFloat(k) / 15, b = haze(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 50 - 22 * u, 28 - 12 * u, "fff4e0", 0)
-        b.run(.sequence([.wait(forDuration: 0.5 + Double(u) * 1.9), .fadeAlpha(to: 0.85, duration: 0.2)])) }
+      for k in 0..<16 { let u = CGFloat(k) / 15, b = haze(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 120 - 50 * u, 54 - 24 * u, "fff4e0", 0)
+        b.run(.sequence([.wait(forDuration: 0.5 + Double(u) * 1.9), .fadeAlpha(to: 0.7, duration: 0.2)])) }
+      let tdx = x1 - x0, tdy = y1 - y0, tr = SKSpriteNode(color: hex("fffaf0"), size: CGSize(width: sqrt(tdx * tdx + tdy * tdy), height: 4))
+      tr.anchorPoint = CGPoint(x: 0, y: 0.5); tr.position = CGPoint(x: x0, y: y0); tr.zRotation = atan2(tdy, tdx); tr.xScale = 0.001; tr.alpha = 0.9; n.addChild(tr)
+      tr.run(.sequence([.wait(forDuration: 0.5), .scaleX(to: 1, duration: 1.9)]))
       let head = glow(x0, y0, 130, 1); head.run(.sequence([.wait(forDuration: 0.5), .move(to: CGPoint(x: x1, y: y1), duration: 1.9), .fadeOut(withDuration: 0.1)]))
       let fl = glow(x1, y1, 80, 0); fl.run(.sequence([.wait(forDuration: 2.4), .fadeAlpha(to: 1, duration: 0.1), .scale(to: 9, duration: 1.6)]))
       town(base, 11, "39424c", 1); q(-30, -30, W + 60, base + 30, "20262c")
@@ -293,11 +296,11 @@ extension GameScene {
       let white = q(-30, -30, W + 60, H + 60, "fff6e0", 0); white.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: 0.85, duration: 0.1), .fadeAlpha(to: 0.12, duration: 1.8)]))
     } else if i == 1 {   // the cloud, standing
       gradient("1a1014", "7a3e26", to: n); pen = n
-      let mx = W * 0.6, my = base + H * 0.04, R = H * 0.15, cy = my + H * 0.5
+      let mx = W * 0.6, my = base + H * 0.04, R = H * 0.14, cy = my + H * 0.39
       glow(mx, my, H * 1.4, 0.9)
       let cl = SKNode(); n.addChild(cl); pen = cl
-      poly([(mx - R * 0.6, my), (mx - R * 0.22, my + H * 0.2), (mx - R * 0.3, my + H * 0.46), (mx + R * 0.3, my + H * 0.46), (mx + R * 0.22, my + H * 0.2), (mx + R * 0.6, my)], "6a4434")
-      q(mx - R * 0.1, my, R * 0.2, H * 0.46, "b0704a", 0.5)
+      poly([(mx - R * 0.6, my), (mx - R * 0.22, my + H * 0.16), (mx - R * 0.3, my + H * 0.36), (mx + R * 0.3, my + H * 0.36), (mx + R * 0.22, my + H * 0.16), (mx + R * 0.6, my)], "6a4434")
+      q(mx - R * 0.1, my, R * 0.2, H * 0.36, "b0704a", 0.5)
       func blob(_ w: CGFloat, _ h: CGFloat, _ y: CGFloat, _ c: UIColor) { let e = SKShapeNode(ellipseOf: CGSize(width: w, height: h)); e.fillColor = c; e.strokeColor = .clear; e.position = CGPoint(x: mx, y: y); cl.addChild(e) }
       blob(R * 2.3, R * 0.4, cy - R * 0.55, hex("5a3a2e"))
       for k in 0..<11 { let an = CGFloat(k) * 0.314, px = mx + cos(an) * R * 1.35, py = cy + sin(an) * R * 0.62, rad = R * (0.5 + 0.1 * CGFloat(k % 3)), t = 0.9 + Double(k % 4) * 0.3

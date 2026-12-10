@@ -8,6 +8,7 @@ Everything is drawn by hand in code, no pictures. Plain rectangles are sprites (
 
 - `House.swift` the house: rooms, furniture, stock you can see (wood, water, tins), and light by the hour. It also holds the drawing pen (`q`, `rr`, `dot`, `poly`, `tilt`) the other files use.
 - `People.swift` every person. `ScavRooms.swift` the buildings searched at night. `Art.swift` the title, the campaign cards, the street on the walk.
+- `Openings.swift` the openings: four pictures for each campaign, one under each line (`introShot`). A test shot `-shot intro2 heat` shows the third picture of that opening.
 - `Hud.swift` the bars with faces and pictures, the town map, and the small pictures of things made and worn. `Panels.swift` the morning report, the caller at the door, how to play.
 - A push that changes no file under this folder starts no build. To build the branch as it stands, run the workflow by hand (it has a manual trigger); a manual run always uploads to TestFlight.
 - `Sources/Data.swift` is generated from the web game by `gen.js` (places, roads, towns).
@@ -21,6 +22,7 @@ Each build is uploaded to BrowserStack under the custom id `ashwinter`. The game
 
 - Taps are in points on an 852 x 393 landscape screen, y from the top; screenshots are three times that.
 - A pause at the END of a tap sequence is dropped, so a screenshot straight after it shows the moment of the last tap. To wait, end the sequence with a pause and then a tap on a dead spot (the top bar of a night out, for one).
+- In the house, tapping a thing the selected person already stands at uses it again (the wardrobe opens on the second tap, after it has been searched).
 - A tap on a box upstairs sends the player to the ladder first, which may be off the screen. That is not a missed tap.
 - Raids are random (about one night in four early on); set people to Guard and run nights until one comes.
 - A long tap sequence has twice left the app on the phone's home screen, still running. Bring it back with launch_app and carry on with shorter sequences.
