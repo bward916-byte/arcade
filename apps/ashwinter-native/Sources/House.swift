@@ -279,7 +279,13 @@ extension GameScene {
     for f in 0..<1 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
     for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
       if k == 0 { q(px - 5, y + 27, 10, 2, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); q(px - 4, y + 29, 8, 1.5, "8a8474"); q(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8") }
-      else if k == 1 { q(px - 0.5, y + 74, 1, fh - 79, "14100d"); q(px - 5, y + 72, 10, 2, "2a2420"); q(px - 4, y + 60, 8, 12, "c8b070", 0.22); q(px - 4, y + 60, 1, 12, "2a2420"); q(px + 3, y + 60, 1, 12, "2a2420"); q(px - 5, y + 58, 10, 2, "2a2420") }
+      else if k == 1 {   // a hurricane lantern on a hook: the chain, the brass cap and handle, the glass globe with a shine, the fount below
+        var cy = y + 76; while cy < fy(2) - 2 { q(px - 0.8, cy, 1.6, 2.2, "5a4a32"); cy += 3 }
+        let hd = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: px, y: y + 72), radius: 5, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); hd.strokeColor = hex("8a6a3a"); hd.lineWidth = 1; hd.fillColor = .clear; pen.addChild(hd)
+        poly([(px - 5, y + 70), (px + 5, y + 70), (px + 3, y + 73), (px - 3, y + 73)], "8a6a3a"); q(px - 5.5, y + 69, 11, 1.6, "6a5028")
+        let gl = SKShapeNode(ellipseOf: CGSize(width: 10, height: 13)); gl.fillColor = hex("e8d8b0", 0.2); gl.strokeColor = hex("c8b890", 0.5); gl.lineWidth = 0.6; gl.position = CGPoint(x: px, y: y + 62.5); pen.addChild(gl)
+        q(px - 3, y + 60, 1, 6, "ffffff", 0.35); q(px - 5, y + 57, 1, 12, "6a5028"); q(px + 4, y + 57, 1, 12, "6a5028")
+        rr(px - 6, y + 52, 12, 5, "8a6a3a", 2, "4a3418"); q(px - 4, y + 53.5, 8, 1, "c8a060", 0.6) }
       else { q(px - 9, y, 18, 14, "5a452e"); q(px - 9, y + 9, 18, 1, "3a2c1c"); q(px - 2.5, y + 14, 5, 8, "3a5a40"); q(px - 1.2, y + 22, 2.4, 6, "e8e0c8") } } }
 
   // ----- light: the dark comes down over the rooms and the people in them, and flames push it back
