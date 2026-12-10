@@ -11217,11 +11217,17 @@ final class Renderer {
         let cols: [Col] = [Col(0x7a2a1e), Col(0x5a5a5e), Col(0xc8902e), Col(0x3a6ea5), Col(0x8a6a4a), Col(0xb5452f)]
         let col = cols[k % 6].shade(1 - dark * 0.4)
         c.R(x - 12, base - 2, 24, 2, Col(0x8a8580))
+        // a concrete plinth with a lit edge and a bronze plaque, weeds at its foot, the sculpture's shadow thrown across
+        c.R(x - 12, base - 2, 24, 0.5, Col(0xa8a49c)); c.RR(x - 3, base - 1.5, 6, 1.1, 0.2, Col(0x8a6a2a)); c.ell(x + 3, base + 0.4, 14, 0.9, Col(0x000000, 0.14))
+        for q in 0..<4 { c.seg(x - 12.6 + Double(q) * 0.5, base, x - 13.6 + Double(q) * 0.9, base - 2.4 - Double(q % 2), 0.3, Col(0xa89a5a).shade(1 - dark * 0.4)) }
         if k == 0 {
             // the Red Ghost, built of wheel rims
             c.ellStroke(x, base - 15, 8, 5, 1.2, col); c.ellStroke(x - 2, base - 21, 3.2, 3.2, 1, col)
             c.seg(x + 7, base - 17, x + 12, base - 26, 1.2, col); c.ellStroke(x + 13, base - 27, 2.6, 1.6, 1, col)
             for q in [-6.0, -3.0, 3.0, 6.0] { c.seg(x + q, base - 11, x + q, base - 2, 1, col) }
+            // spokes still in the rims, and weld beads where they meet
+            for q in 0..<6 { let a = Double(q) / 6 * PI; c.seg(x - cos(a) * 8, base - 15 - sin(a) * 5, x + cos(a) * 8, base - 15 + sin(a) * 5, 0.3, col.shade(0.8)) }
+            c.circ(x + 7, base - 17, 0.8, col.shade(1.3)); c.circ(x - 2, base - 18, 0.8, col.shade(1.3)); c.circ(x, base - 15, 1, col.shade(0.7))
             return
         }
         let sw = 0.0
@@ -11232,6 +11238,11 @@ final class Renderer {
         c.curve(x + 8, base - 15, x + 12, base - 20, x + 12, base - 26, 2, col)
         c.ell(x + 14, base - 26.6, 3, 1.6, col)
         if k == 3 { for j in 0..<4 { c.circ(x - 5 + Double(j) * 3.4, base - 15, 1, [Col(0xf2c14e), Col(0xd9412e), Col(0xf4f1ea), Col(0x4f9a5a)][j]) } }
+        // plate steel: a row of rivets, a welded seam over the back, a sheen along the top, an eye and an ear
+        for q in 0..<6 { c.circ(x - 6 + Double(q) * 2.4, base - 12.4, 0.3, col.shade(0.6)) }
+        c.curve(x - 8, base - 15, x, base - 17, x + 8, base - 15, 0.3, col.shade(0.7))
+        c.poly(Col(0xffffff, 0.14), [x - 7, base - 17.6, x + 2, base - 19, x + 2, base - 17.6, x - 7, base - 16.4])
+        c.circ(x + 14.6, base - 27, 0.4, Col(0x1c1410)); c.circ(x + 12.2, base - 28, 0.6, col.shade(0.85))
     }
 
     /// A medium dog trotting along, tail going.
