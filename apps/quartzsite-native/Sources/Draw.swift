@@ -5834,6 +5834,11 @@ final class Renderer {
                 pts.append(fx + cos(b) * fan); pts.append(fy + sin(b) * fan)
             }
             c.poly(i % 2 == 0 ? leaf2 : leaf, pts)
+            // the fan palms' white threads hanging off the leaf edges, and a sunlit rib down each fan
+            if kind != 2 {
+                c.seg(fx - cos(a) * 1.5, fy - sin(a) * 1.5, fx + cos(a) * fan * 0.8, fy + sin(a) * fan * 0.8, 0.3, leaf.shade(1.35))
+                for q in 0..<3 { let tx2 = fx + cos(a + (Double(q) - 1) * 0.5) * fan; let ty2 = fy + sin(a + (Double(q) - 1) * 0.5) * fan; c.seg(tx2, ty2, tx2 + 0.3, ty2 + 2.4, 0.15, Col(0xf4f0e4, 0.6)) }
+            }
         }
     }
 
