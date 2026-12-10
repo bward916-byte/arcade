@@ -26,7 +26,8 @@ extension GameScene {
       let ph = SKShapeNode(ellipseOf: CGSize(width: hw0, height: hw0 * 0.18)); ph.fillColor = hex("060607", 0.85); ph.strokeColor = hex("2a2a2e", 0.6); ph.lineWidth = 0.8; ph.position = CGPoint(x: hx0, y: hy); road.addChild(ph)
       let cr = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: hx0 + hw0 * 0.5, y: hy)); var cx = hx0 + hw0 * 0.5, cy = hy; for j in 0..<5 { cx += 8 + CGFloat(seeded(hk + j)) * 10; cy += CGFloat(seeded(hk * 3 + j) - 0.5) * 6; p.addLine(to: CGPoint(x: cx, y: cy)) }; return p }()); cr.strokeColor = hex("050506", 0.8); cr.lineWidth = 0.7; road.addChild(cr)
       hx0 += 220 + CGFloat(seeded(hk + 9)) * 260 }
-    var x: CGFloat = 0; while x < walkLen + 400 { box(x, gy * 0.5, 46, 3, fill: hex("2e2e28"), to: road); x += 120 }
+    var x: CGFloat = 0; while x < walkLen + 400 { box(x, gy * 0.5, 46, 3, fill: hex("4a4a40", 0.55), to: road); box(x + 30, gy * 0.5, 9, 3, fill: hex("111113", 0.8), to: road); x += 120 }   // the centre line, worn through in places
+    var mh: CGFloat = 300; while mh < walkLen { let m = SKShapeNode(ellipseOf: CGSize(width: 26, height: 5)); m.fillColor = hex("1c1c1e"); m.strokeColor = hex("3a3a3e"); m.lineWidth = 1; m.position = CGPoint(x: mh, y: gy * 0.72); road.addChild(m); mh += 640 }   // manhole covers
     pen = road; walkStreet(gy, len: walkLen - 260, seed: k % 50 + 3)
     let cars = Int(walkLen / 360); for c in 0..<cars { let cx = 300 + CGFloat(c) * 360 + CGFloat(seeded(k + c * 3)) * 80; if cx > walkLen - 420 { break }; walkCar(cx, gy, c + k) }
     // puddles in the road: black water that holds the firelight, or skinned over with cracked ice on a cold night
