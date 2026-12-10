@@ -306,6 +306,11 @@ extension GameScene {
       for k in 0..<11 { let an = CGFloat(k) * 0.314, px = mx + cos(an) * R * 1.35, py = cy + sin(an) * R * 0.62, rad = R * (0.5 + 0.1 * CGFloat(k % 3)), t = 0.9 + Double(k % 4) * 0.3
         let d = dot(px, py, rad, k % 2 == 0 ? "8c5e48" : "7a4e3c"); d.run(.repeatForever(.sequence([.scale(to: 1.1, duration: t), .scale(to: 0.94, duration: t)]))) }
       blob(R * 2.6, R * 1.3, cy + R * 0.1, hex("9a6a52")); blob(R * 1.5, R * 0.6, cy + R * 0.2, hex("d89a6a", 0.8)); blob(W * 0.34, H * 0.1, my, hex("5a4034"))
+      // the cloud given body: lit hot from beneath, its top in shadow, turbulence boiling round the rim, the stem glowing inside
+      func hot(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat) { let g = SKSpriteNode(texture: softTex); g.size = CGSize(width: w, height: h); g.color = hex(c); g.colorBlendFactor = 1; g.blendMode = .add; g.alpha = a; g.position = CGPoint(x: x, y: y); cl.addChild(g) }
+      hot(mx, cy - R * 0.45, R * 3, R * 0.9, "ff8a40", 0.6); hot(mx, my + H * 0.18, R * 0.8, H * 0.36, "ff9a50", 0.45); hot(mx, cy + R * 0.15, R * 1.4, R * 0.7, "ffc080", 0.35)
+      let top = SKSpriteNode(texture: softTex); top.size = CGSize(width: R * 2.8, height: R * 1.2); top.color = .black; top.colorBlendFactor = 1; top.alpha = 0.35; top.position = CGPoint(x: mx, y: cy + R * 0.6); cl.addChild(top)
+      for k in 0..<9 { let an = CGFloat(k) / 8 * .pi, px = mx + cos(an) * R * 1.25, py = cy + sin(an) * R * 0.75 + R * 0.1; let d = dot(px, py, R * 0.22, k % 2 == 0 ? "a8765a" : "94644c", 0.9); d.run(.repeatForever(.sequence([.scale(to: 1.15, duration: 1.3 + Double(k % 3) * 0.4), .scale(to: 0.9, duration: 1.1 + Double(k % 2) * 0.5)]))) }
       cl.run(.moveBy(x: 0, y: 8, duration: 6)); pen = n
       town(base, 11, "08080a", 1); q(-30, -30, W + 60, base + 30, "050506")
     } else if i == 2 {   // grey, and warm to the touch
