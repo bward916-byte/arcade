@@ -49,7 +49,7 @@ extension GameScene {
     if dg >= 2 { for f in 0..<sc.floors where r() < 0.6 { sc.glass.append((180 + (sc.width - 260) * r(), f)) } }
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
-    fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
@@ -270,3 +270,11 @@ extension GameScene {
     for i in Swift.stride(from: 0, through: TREADS, by: 4) { let u = CGFloat(i) / CGFloat(TREADS); q(x0 + (x1 - x0) * u - 1, y0 + (y1 - y0 - 4) * u, 2.2, 32, "3a2c20") } }
 }
 let SSPAN: CGFloat = 72   // half the run of a flight of stairs in a ruin
+extension GameScene {
+  // Going in: black, then the door opening on the dark inside, a slit of grey that widens, a creak
+  func doorIn() { guard !shotMode else { return }; let n = SKNode(); n.zPosition = 900; addChild(n)
+    let bk = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); bk.position = CGPoint(x: W / 2, y: H / 2); n.addChild(bk)
+    let slit = SKSpriteNode(color: hex("3a4048"), size: CGSize(width: 2, height: H)); slit.position = CGPoint(x: W * 0.5, y: H / 2); slit.alpha = 0; n.addChild(slit)
+    slit.run(.sequence([.wait(forDuration: 0.25), .fadeIn(withDuration: 0.1), .resize(toWidth: W * 1.1, duration: 0.7)]))
+    Sound.shared.creak(); n.run(.sequence([.wait(forDuration: 0.75), .fadeOut(withDuration: 0.5), .removeFromParent()])) }
+}
