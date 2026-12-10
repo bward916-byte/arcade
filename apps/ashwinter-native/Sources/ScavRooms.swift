@@ -28,7 +28,7 @@ extension GameScene {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
-      junk(Int(seeded(k) * 9), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+      junk(Int(seeded(k) * 12), fx, b, k); k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
@@ -105,6 +105,13 @@ extension GameScene {
       for c in 0..<6 { let u = CGFloat(seeded(k + c)); dot(x + CGFloat(c) * 9, b + 3, 3 + u * 5, "38342e") }; tilt(x + 20, b + 9, 30, 4, "4a3a2a", 0.3); tilt(x + 34, b + 5, 22, 3, "5a5a5e", -0.2); q(x + 4, b, 44, 2, "2a2622")
     case 7:
       rr(x, b + 9, 56, 18, "4a4a56", 5); rr(x - 1, b + 3, 58, 10, "3e3e4a", 3); rr(x - 4, b + 3, 8, 18, "3e3e4a", 3); rr(x + 52, b + 3, 8, 18, "3e3e4a", 3); q(x + 14, b + 18, 6, 4, "24242c"); tilt(x + 36, b + 15, 16, 5, "8a8478", 0.2)
+    case 9:   // a chair on its back
+      q(x, b, 26, 3, "4a3a2a"); q(x + 22, b, 3, 24, "4a3a2a"); tilt(x + 6, b + 9, 2.5, 18, "4a3a2a", 1.2); tilt(x + 16, b + 9, 2.5, 18, "4a3a2a", 1.2); woodPanel(x + 24, b + 3, 3, 20, "5a4630", k)
+    case 10:   // a slab of ceiling down, its rebar bent out of it, and the hole above
+      poly([(x, b), (x + 58, b), (x + 52, b + 9), (x + 6, b + 12)], "4a4644"); q(x + 6, b + 11, 46, 1, "6a6662", 0.6); for r in 0..<4 { tilt(x + 12 + CGFloat(r) * 11, b + 14, 1, 9, "6a4a3a", CGFloat(r) * 0.3 - 0.4) }
+      q(x + 10, b + FH - 10, 40, 8, "050506"); for r in 0..<3 { tilt(x + 16 + CGFloat(r) * 12, b + FH - 14, 1, 8, "6a4a3a", 0.3) }; for d in 0..<6 { dot(x + 4 + CGFloat(d) * 10, b + 1.5, 1.6 + CGFloat(seeded(k + d)) * 2, "5a5652") }
+    case 11:   // a mattress stood against the wall, stained
+      cloth(rr(x, b, 30, 58, "8a8478", 6), "fabric", "8a8478", k); soft(x + 14, b + 30, 18, 22, hex("5a4020"), 0.5); for t in 0..<4 { dot(x + 8 + CGFloat(t % 2) * 14, b + 14 + CGFloat(t / 2) * 26, 1, "5a5448") }
     default:
       q(x + 2, b, 3, 24, "3a3e44"); q(x + 51, b, 3, 24, "3a3e44"); q(x, b + 24, 56, 4, "5a5e64"); q(x + 34, b + 4, 18, 18, "4a4e54"); q(x + 40, b + 12, 6, 2, "8a8e94")
       tilt(x + 12, b + 29, 12, 8, "c8c2b4", 0.2); tilt(x + 70, b + 2, 11, 8, "c8c2b4", 0.5, 0.8); tilt(x + 84, b + 2, 10, 7, "b8b2a4", -0.3, 0.8)
