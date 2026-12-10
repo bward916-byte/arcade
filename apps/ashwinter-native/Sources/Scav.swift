@@ -38,12 +38,10 @@ extension GameScene {
     for _ in 0..<n { let q = ScavNPC(); q.floor = Int(r() * CGFloat(sc.floors)) % sc.floors; q.x = 320 + (sc.width - 400) * r(); q.hostile = r() > peace; q.hp = dg >= 4 ? 3 : 2; let mh = Int(r() * 100); q.mind = mh < 12 ? 0 : (mh < 88 ? 1 : 2); q.act = Int(r() * 3) % 3; q.x0 = max(120, q.x - 160); q.x1 = min(sc.width - 40, q.x + 160); q.dir = r() < 0.5 ? -1 : 1; sc.npcs.append(q) }
     scav = sc; note = ""; go(.scav); say(p.name + " · search it and get back to the door")
   }
-  func person(_ coat: String, _ skin: String, _ label: String) -> SKNode { let n = SKNode()
-    for s in [-1, 1] { let leg = SKShapeNode(rect: CGRect(x: -2.5, y: -20, width: 5, height: 20), cornerRadius: 2); leg.fillColor = hex("2e2e36"); leg.strokeColor = .clear; leg.position = CGPoint(x: CGFloat(s) * 3.5, y: 21); leg.name = s < 0 ? "legL" : "legR"; n.addChild(leg) }
-    let body = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 24), cornerRadius: 5); body.fillColor = hex(coat); body.strokeColor = hex("0c0b0a"); body.lineWidth = 1; n.addChild(body)
-    let head = SKShapeNode(circleOfRadius: 7); head.fillColor = hex(skin); head.strokeColor = hex("0c0b0a"); head.lineWidth = 1; head.position = CGPoint(x: 0, y: 50); n.addChild(head)
-    var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; dress(n, hex(coat), hex(["3a2a1e", "1a1410", "6b4a2a", "2a2a2a"][hk % 4]), hk)
-    let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 62); l.text = label; n.addChild(l); return n }
+  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1) -> SKNode { let n = SKNode()
+    var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
+    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k)
+    let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = label; n.addChild(l); return n }
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }
     box(0, 0, W, H, fill: hex("07080b"), to: world)
@@ -72,8 +70,8 @@ extension GameScene {
     for sp in sc.spots { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
       if sp.hide { box(-17, 0, 34, 66, fill: hex("1a1512"), stroke: hex("3a3028"), r: 2, to: n); text("hide", 0, 76, 9.5, hex("8a8478"), font: FONTR, to: n) }
       else { box(-22, 0, 44, 36, fill: hex("4a3e30"), stroke: hex("14110e"), r: 3, to: n); box(-22, 16, 44, 2, fill: hex("14110e"), to: n); let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: 48); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
-    for q in sc.npcs { let n = person(q.hostile ? "3a2420" : "4a4a44", "b89878", ""); b.addChild(n); q.node = n }
-    let v = g.s.survivors[sc.who], me = person(v.coat, "c9a07a", v.name); me.name = "me"; b.addChild(me)
+    for (qi, q) in sc.npcs.enumerated() { let n = person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3); b.addChild(n); q.node = n }
+    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who); me.name = "me"; b.addChild(me)
     layoutScav(0); drawScavHud()
   }
   func drawScavHud() { guard let sc = scav else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4

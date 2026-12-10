@@ -52,7 +52,7 @@ extension GameScene {
       for wx in [cx + 18, cx + 72] { let w = SKShapeNode(circleOfRadius: 7); w.fillColor = hex("0a0a0b"); w.strokeColor = hex("2a2a2a"); w.position = CGPoint(x: wx, y: gy + 6); road.addChild(w) }
       if k % 2 == 0 { for j in 0..<4 { let s = SKShapeNode(circleOfRadius: 6 + CGFloat(j) * 2); s.fillColor = hex("8a8a8a", 0.28); s.strokeColor = .clear; let p0 = CGPoint(x: cx + 6, y: gy + 26); s.position = p0; road.addChild(s)
           s.run(.sequence([.wait(forDuration: Double(j) * 0.7), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 26, y: p0.y + 90), duration: 2.8), .fadeOut(withDuration: 2.8), .scale(to: 2.2, duration: 2.8)]), .group([.move(to: p0, duration: 0), .fadeIn(withDuration: 0), .scale(to: 1, duration: 0)])]))])) } } }
-    for k in 0..<7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][k % 4], ["c9a07a", "a3744f", "e0b89a"][k % 3], ""); let px = 420 + CGFloat(k) * 300 + CGFloat(seeded(k + 70)) * 80; n.position = CGPoint(x: px, y: gy); road.addChild(n)
+    for k in 0..<7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][k % 4], SKINS[(k * 5 + 2) % 6], "", k + 1); let px = 420 + CGFloat(k) * 300 + CGFloat(seeded(k + 70)) * 80; n.position = CGPoint(x: px, y: gy); road.addChild(n)
       switch k % 4 {
       case 0: n.run(.repeatForever(.sequence([.moveBy(x: 1.6, y: 0, duration: 0.05), .moveBy(x: -1.6, y: 0, duration: 0.05)])))   // shaking
       case 1: n.run(.repeatForever(.sequence([.moveBy(x: 46, y: 0, duration: 1.6), .wait(forDuration: 0.5), .moveBy(x: -46, y: 0, duration: 1.6), .wait(forDuration: 0.8)])))   // pacing
@@ -60,7 +60,7 @@ extension GameScene {
       default: n.childNode(withName: "armR")?.zRotation = 2.6; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
     let hxp = WALK_LEN - 60; box(hxp, gy, 150, 120, fill: hex("1c1a18"), stroke: hex("0a0a0a"), to: road); box(hxp + 20, gy, 26, 50, fill: hex("3a2c22"), to: road); box(hxp + 80, gy + 60, 34, 30, fill: hex("11161c"), to: road)
     let rf = SKShapeNode(); let p = CGMutablePath(); p.move(to: CGPoint(x: hxp - 12, y: gy + 120)); p.addLine(to: CGPoint(x: hxp + 75, y: gy + 160)); p.addLine(to: CGPoint(x: hxp + 162, y: gy + 120)); p.closeSubpath(); rf.path = p; rf.fillColor = hex("141110"); rf.strokeColor = .clear; road.addChild(rf)
-    let v = g.s.survivors[0], me = person(v.coat, "c9a07a", ""); me.name = "me"; road.addChild(me)
+    let v = g.s.survivors[0], me = person(v.coat, SKINS[0], "", 0); me.name = "me"; road.addChild(me)
     layoutWalk(0); drawWalkHud() }
   func drawWalkHud() { let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - H * 0.08, W, H * 0.08, fill: .black); box(0, 0, W, H * 0.08, fill: .black)

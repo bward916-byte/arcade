@@ -17,7 +17,7 @@ extension GameScene {
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
     box(0, 0, W, H, fill: hex("04060c", 0.16), to: world)
-    for q in r.raiders { let n = person("2a1c1a", "a88868", ""); n.isHidden = true; figs.addChild(n); q.node = n }
+    for (qi, q) in r.raiders.enumerated() { let n = person("2a1c1a", SKINS[(qi * 5 + 1) % 6], "", qi + 5); n.isHidden = true; figs.addChild(n); q.node = n }
     drawRaidHud(); layoutRaid(0); _ = g }
   func drawRaidHud() { guard let r = raidS, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); let left = r.raiders.filter { $0.state < 3 }.count

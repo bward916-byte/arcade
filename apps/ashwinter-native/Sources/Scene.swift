@@ -195,27 +195,18 @@ final class GameScene: SKScene {
     for i in g.s.survivors.indices where g.s.survivors[i].alive { figs.addChild(figure(i)) }
     placeFigures(0)
   }
-  func dress(_ n: SKNode, _ coat: UIColor, _ hair: UIColor, _ k: Int) {   // arms, hair, a collar and a worn hem: enough to tell people apart
-    for sd in [-1, 1] { let arm = SKShapeNode(rect: CGRect(x: -2, y: -17, width: 4, height: 17), cornerRadius: 2); arm.fillColor = coat; arm.strokeColor = hex("14120f"); arm.lineWidth = 0.8; arm.position = CGPoint(x: CGFloat(sd) * 9.5, y: 41); arm.zRotation = CGFloat(sd) * 0.08; arm.name = sd < 0 ? "armL" : "armR"; n.addChild(arm)
-      let hand = SKShapeNode(circleOfRadius: 2.2); hand.fillColor = hex("c9a07a"); hand.strokeColor = .clear; hand.position = CGPoint(x: 0, y: -18); arm.addChild(hand) }
-    let hr = SKShapeNode(); let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 51), radius: 7.6, startAngle: 0.15, endAngle: CGFloat.pi - 0.15, clockwise: false); p.closeSubpath(); hr.path = p; hr.fillColor = hair; hr.strokeColor = .clear; n.addChild(hr)
-    if k % 3 == 1 { let bun = SKShapeNode(circleOfRadius: 3.4); bun.fillColor = hair; bun.strokeColor = .clear; bun.position = CGPoint(x: -5, y: 57); n.addChild(bun) }
-    if k % 3 == 0 { let beard = SKShapeNode(rect: CGRect(x: -4.5, y: 43, width: 9, height: 4), cornerRadius: 2); beard.fillColor = hair; beard.strokeColor = .clear; n.addChild(beard) }
-    let hem = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 3)); hem.fillColor = UIColor(white: 0, alpha: 0.25); hem.strokeColor = .clear; n.addChild(hem)
-    for e in [-2.6, 2.6] { let eye = SKShapeNode(circleOfRadius: 0.9); eye.fillColor = hex("1a1410"); eye.strokeColor = .clear; eye.position = CGPoint(x: e, y: 50.5); n.addChild(eye) } }
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
-    for s in [-1, 1] { let leg = SKShapeNode(rect: CGRect(x: -2.5, y: -20, width: 5, height: 20), cornerRadius: 2); leg.fillColor = hex("2e2e36"); leg.strokeColor = .clear; leg.position = CGPoint(x: CGFloat(s) * 3.5, y: 21); leg.name = s < 0 ? "legL" : "legR"; n.addChild(leg) }
-    let body = SKShapeNode(rect: CGRect(x: -8, y: 19, width: 16, height: 24), cornerRadius: 5); body.fillColor = hex(v.coat); body.strokeColor = hex("14120f"); body.lineWidth = 1; n.addChild(body)
-    let head = SKShapeNode(circleOfRadius: 7); head.fillColor = hex(["c9a07a", "a3744f", "e0b89a", "f0cdb0", "b98a66", "8a5e44"][i % 6]); head.strokeColor = hex("14120f"); head.lineWidth = 1; head.position = CGPoint(x: 0, y: 50); n.addChild(head)
-    let gr = v.gear ?? []; if gr.contains("parka") { body.fillColor = hex("5a6a4a") } else if gr.contains("fancycoat") { body.fillColor = hex("6a2a34") }
-    dress(n, body.fillColor, hex(["3a2a1e", "1a1410", "6b4a2a", "c9a060", "2a2a2a", "4a3424"][i % 6]), i)
-    if gr.contains("vest") { let vs = SKShapeNode(rect: CGRect(x: -7, y: 24, width: 14, height: 15), cornerRadius: 2); vs.fillColor = hex("22262a"); vs.strokeColor = hex("0c0c0c"); vs.lineWidth = 0.8; n.addChild(vs) }
-    if gr.contains("helmet") || gr.contains("woolhat") { let ht = SKShapeNode(); let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 51), radius: 8.4, startAngle: 0, endAngle: CGFloat.pi, clockwise: false); p.closeSubpath(); ht.path = p; ht.fillColor = hex(gr.contains("helmet") ? "4a5240" : "7a3a2a"); ht.strokeColor = hex("14120f"); ht.lineWidth = 0.8; n.addChild(ht) }
-    if gr.contains("gasmask") { let mk = SKShapeNode(rect: CGRect(x: -4.5, y: 43.5, width: 9, height: 6), cornerRadius: 2.5); mk.fillColor = hex("2a2c2a"); mk.strokeColor = hex("0c0c0c"); mk.lineWidth = 0.8; n.addChild(mk) }
-    if gr.contains("boots") { for sx in [-3.5, 3.5] { let bt = SKShapeNode(rect: CGRect(x: sx - 3.5, y: 0, width: 7, height: 5), cornerRadius: 1.5); bt.fillColor = hex("3a2a1c"); bt.strokeColor = .clear; n.addChild(bt) } }
-    let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 62); nm.text = v.name; n.addChild(nm)
-    let bar = SKShapeNode(rect: CGRect(x: -14, y: 74, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
+    let gr = v.gear ?? []; var coat = hex(v.coat); if gr.contains("parka") { coat = hex("5a6a4a") } else if gr.contains("fancycoat") { coat = hex("6a2a34") }
+    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i)
+    if gr.contains("vest") { let vs = SKShapeNode(rect: CGRect(x: -6.6, y: 27, width: 13.2, height: 16), cornerRadius: 2); vs.fillColor = hex("22262a"); vs.strokeColor = hex("0c0c0c"); vs.lineWidth = 0.8; n.addChild(vs)
+      for py in [31.0, 37.0] { let pk = SKSpriteNode(color: hex("34383c"), size: CGSize(width: 4.2, height: 3.6)); pk.position = CGPoint(x: -3, y: py); n.addChild(pk) } }
+    if gr.contains("helmet") || gr.contains("woolhat") { let ht = SKShapeNode(); let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 55.2), radius: 6.1, startAngle: 0, endAngle: CGFloat.pi, clockwise: false); p.closeSubpath(); ht.path = p; ht.fillColor = hex(gr.contains("helmet") ? "4a5240" : "7a3a2a"); ht.strokeColor = hex("14120f"); ht.lineWidth = 0.7; n.addChild(ht) }
+    if gr.contains("gasmask") { let mk = SKShapeNode(rect: CGRect(x: -3.6, y: 48.2, width: 7.2, height: 5.2), cornerRadius: 2.2); mk.fillColor = hex("2a2c2a"); mk.strokeColor = hex("0c0c0c"); mk.lineWidth = 0.7; n.addChild(mk)
+      let can = SKShapeNode(circleOfRadius: 1.7); can.fillColor = hex("3a3e3a"); can.strokeColor = hex("0c0c0c"); can.lineWidth = 0.4; can.position = CGPoint(x: 2.6, y: 49.4); n.addChild(can) }
+    if gr.contains("boots") { for nm in ["legL", "legR"] { if let lg = n.childNode(withName: nm) { let bt = SKShapeNode(rect: CGRect(x: -3.2, y: -27.8, width: 7.2, height: 6.4), cornerRadius: 1.5); bt.fillColor = hex("3a2a1c"); bt.strokeColor = hex("14120f"); bt.lineWidth = 0.5; lg.addChild(bt) } } }
+    let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
+    let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
@@ -362,7 +353,7 @@ final class GameScene: SKScene {
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)
     if won { for i in 0..<9 { let d = SKShapeNode(circleOfRadius: 2.2); d.fillColor = hex("ffd890"); d.strokeColor = .clear; d.position = CGPoint(x: W * (0.2 + 0.07 * CGFloat(i)), y: H * 0.2); d.alpha = 0; world.addChild(d); d.run(.sequence([.wait(forDuration: 0.5 + Double(i) * 0.35), .fadeIn(withDuration: 0.6)])) } }
-    if won { for i in 0..<8 { let n = person("14161a", "14161a", ""); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) } }
+    if won { for i in 0..<8 { let n = shadowPerson(i); n.position = CGPoint(x: W * (0.18 + 0.085 * CGFloat(i)), y: H * 0.14); n.setScale(0.8 + CGFloat(seeded(i + 5)) * 0.25); world.addChild(n) } }
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
     text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
     text("\(c.name.capitalized) · day \(g.s.day) · \(g.s.visited.count) places · \(g.alive.count) alive · \(g.s.lost) lost", W / 2, H * 0.4, 13, DIM, font: FONTR)
