@@ -2769,6 +2769,17 @@ final class Renderer {
             g.text(name, x, sy, 3.5, bc.r > 0.8 ? INK : CREAM, bold: true)
             let tag = ["FULL HOOKUPS", "55+ · PETS OK", "DAILY · WEEKLY · MONTHLY", "SHOWERS · LAUNDRY", "NO VACANCY", "DRY CAMPING"][Int(hashN(d + 18) * 6) % 6]
             c.RR(x - 20, sy + 6, 40, 5, 1, Col(0xf4f1ea).shade(sh)); g.text(tag, x, sy + 8.5, 2.3, INK, bold: true)
+            // a spotlight on the sign after dark, a bank of mailboxes, a SLOW 5 sign at the drive, and a flag over the office
+            if dark > 0.3 {
+                c.glow(x, sy, bw * 0.7, Col(0xfff2c0, 0.3 * dark), Col(0xfff2c0, 0)); c.RR(x - 2, GY - 2.4, 4, 2.4, 0.8, Col(0x3a3a3e)); c.poly(Col(0xfff2c0, 0.08 * dark), [x - 1, GY - 2.4, x + 1, GY - 2.4, x + bw / 2, sy + 5, x - bw / 2, sy + 5])
+            }
+            c.R(x - 8.4, GY - 7, 0.6, 7, Col(0x5a5a5e).shade(sh)); for q in 0..<4 { c.RR(x - 11 + Double(q) * 1.6, GY - 9.6, 1.4, 2.6, 0.3, Col(0xb8bcc0).shade(sh)) }
+            c.R(x + 7.6, GY - 9, 0.5, 9, Col(0x8a8f96)); c.RR(x + 5.6, GY - 13.6, 4.6, 4.6, 0.5, Col(0xf4f4f0).shade(sh)); g.text("SLOW", x + 7.9, GY - 12.3, 1.3, INK, bold: true); g.text("5", x + 7.9, GY - 10.4, 2, INK, bold: true)
+            if hashN(d + 14) < 0.45 {
+                c.R(x + 37, GY - 30, 0.5, 15, Col(0xc8c8c4)); let fw = sin(NOW * 4 + d) * 0.6
+                for q in 0..<5 { c.R(x + 37.5, GY - 30 + Double(q) * 0.8 + fw * Double(q % 2) * 0.3, 6, 0.8, (q % 2 == 0 ? Col(0xc8281e) : Col(0xf4f4f0)).shade(sh)) }
+                c.R(x + 37.5, GY - 30, 2.6, 2.4, Col(0x24324a).shade(sh))
+            }
         }
     }
     /// One piece on a dealer's table, drawn as what it is. `y` is the table top it sits on.
