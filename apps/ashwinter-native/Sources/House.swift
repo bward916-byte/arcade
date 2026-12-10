@@ -199,7 +199,14 @@ extension GameScene {
       q(x + 3, y + 36, 7, fh - 41, "232327"); q(x + 2, y + 52, 9, 2, "34343a")
       q(x - 13, y, 3, 5, "1a1a1c"); q(x + 10, y, 3, 5, "1a1a1c"); rr(x - 16, y + 4, 32, 30, "2c2c30", 3, "101012"); q(x - 18, y + 33, 36, 3, "3a3a40")
       rr(x - 9, y + 9, 18, 14, "161618", 2, "45454c"); q(x - 12, y + 27, 24, 2, "1a1a1c")
-      if g.s.fire > 0 { q(x - 6, y + 11, 12, 10, "ff8a28"); flame(x - 3, y + 11, 5, 9, "ffd060", 1, to: pen); flame(x + 3, y + 11, 5, 8, "ffb038", 2, to: pen) }
+      if g.s.fire > 0 { q(x - 6, y + 11, 12, 10, "ff8a28"); flame(x - 3, y + 11, 5, 9, "ffd060", 1, to: pen); flame(x + 3, y + 11, 5, 8, "ffb038", 2, to: pen)
+        for gx in 0..<4 { q(x - 7 + CGFloat(gx) * 4.2, y + 9, 1.4, 14, "161618") }   // the grate bars in front of the fire
+        let fl = SKSpriteNode(texture: softTex); fl.size = CGSize(width: 70, height: 10); fl.color = hex("ff9a40"); fl.colorBlendFactor = 1; fl.blendMode = .add; fl.alpha = 0.55; fl.position = CGPoint(x: x, y: y + 1); pen.addChild(fl)   // the floor lit in front of it
+        fl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.2), .fadeAlpha(to: 0.6, duration: 0.3), .fadeAlpha(to: 0.45, duration: 0.15)])))
+        for e in 0..<5 { let em = SKSpriteNode(color: hex("ffb050"), size: CGSize(width: 1.2, height: 1.2)); em.blendMode = .add; em.alpha = 0; let p0 = CGPoint(x: x - 4 + CGFloat(e) * 2, y: y + 22); em.position = p0; pen.addChild(em)   // sparks out of the door now and then
+          let out = SKAction.group([.moveBy(x: CGFloat(seeded(e * 7) - 0.3) * 18, y: 10 + CGFloat(seeded(e)) * 12, duration: 0.9), .sequence([.fadeAlpha(to: 0.9, duration: 0.1), .fadeOut(withDuration: 0.8)])])
+          em.run(.repeatForever(.sequence([.wait(forDuration: 1.5 + seeded(e + 3) * 4), out, .move(to: p0, duration: 0)]))) } }
+      else { for gx in 0..<4 { q(x - 7 + CGFloat(gx) * 4.2, y + 9, 1.4, 14, "2a2a2e") }; q(x - 6, y + 10, 12, 3, "3a3634"); dot(x - 2, y + 12, 1.2, "5a2a1a", 0.8) }   // cold: grey ash and one ember
       rr(x - 13, y + 36, 11, 7, "4a4e54", 3, "1a1a1c"); q(x - 3, y + 39, 4, 2, "4a4e54")
     case "fridge":
       q(x - 13, y, 4, 2, "1a1a1c"); q(x + 9, y, 4, 2, "1a1a1c"); rr(x - 14, y + 1, 28, 55, "868b8c", 3, "2a2c2e"); q(x - 13, y + 36, 26, 1.5, "44484a"); q(x + 8, y + 40, 2, 11, "c8ccce"); q(x + 8, y + 17, 2, 15, "c8ccce")
