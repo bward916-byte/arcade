@@ -10673,6 +10673,12 @@ final class Renderer {
         c.seg(x - 3 * s, base - 4 * s, x - 1 * s, base - 2 * s, 0.5 * s, red)
         c.seg(x - 1 * s, base - 2 * s, x + 1 * s, base - 4.4 * s, 0.5 * s, red)
         c.seg(x + 1 * s, base - 4.4 * s, x + 3 * s, base - 2.4 * s, 0.5 * s, red)
+        // the round of the pot: shadowed on one side, lit on the other, a rim lip, a band of dots, and its shadow on the ground
+        c.ell(x + 0.6 * s, base + 0.2, 3.4 * s, 0.6 * s, Col(0x000000, 0.16))
+        c.arcFill(x, base - 3.4 * s, 3.6 * s, -PI * 0.4, PI * 0.4, Col(0x000000, 0.12))
+        c.ell(x - 1.4 * s, base - 4.6 * s, 0.8 * s, 1.4 * s, Col(0xffffff, 0.16))
+        c.R(x - 2.1 * s, base - 8.4 * s, 4.2 * s, 0.6 * s, buff.shade(1.12))
+        for q in 0..<5 { c.circ(x - 2 * s + Double(q) * s, base - 6.2 * s, 0.25 * s, red) }
     }
 
     /// One of the river people at work: rabbit-skin robe for the cold, a willow-bark skirt, long hair.
@@ -10686,6 +10692,7 @@ final class Renderer {
         let robe = (hashN(seed) < 0.5 ? Col(0xd8c8a8) : Col(0xb89a74)).shade(sh)
         let skirt = Col(0xc8a878).shade(sh)
         let sash = [Col(0xb5452f), Col(0x2f7f86), Col(0xc8902e)][Int(hashN(seed + 3) * 3) % 3].shade(sh)
+        c.ell(x + 1, base + 0.3, 4.4, 0.6, Col(0x000000, 0.14))
         func head(_ hx: Double, _ hy: Double) {
             c.ell(hx - 1.2, hy + 1.8, 1.4, 3.4, hair)
             c.ell(hx - 0.6, hy - 0.1, 1.9, 2.2, hair)
