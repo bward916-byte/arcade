@@ -204,7 +204,7 @@ final class GameScene: SKScene {
     q(W / 2 - 60, H * 0.68 - min(40, W / 17), 120, 1, "c8b898", 0.55); text("five ways the world ends", W / 2, H * 0.68 - min(58, W / 12.5), 15, DIM, font: FONTR)
     let bw: CGFloat = 190, by = H * 0.24
     if let g = Game.load() { button(W / 2 - bw - 8, by, bw, 46, "CONTINUE · DAY \(g.s.day)", primary: true) { self.game = g; self.sel = g.alive.first ?? 0; self.go(.home) }; button(W / 2 + 8, by, bw, 46, "NEW GAME") { self.go(.pick) } }
-    else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
+    else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; pen = ui; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }

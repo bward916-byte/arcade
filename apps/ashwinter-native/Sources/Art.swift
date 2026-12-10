@@ -62,7 +62,7 @@ extension GameScene {
         while wx < x + bw - 22 { let r = seeded(k * 13 + row * 7 + c)   // each window: a candle, dark glass, boarded, smashed, or burning
           q(wx - 1.5, wy - 1.5, 16, 21, "08080a"); q(wx - 3, wy - 3.5, 19, 2.5, "3a3836")
           if r > 0.955 { q(wx, wy, 13, 18, "8a6636", 0.8); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 50, height: 50); gl.blendMode = .add; gl.alpha = 0.5; gl.position = CGPoint(x: wx + 6.5, y: wy + 9); pen.addChild(gl) }
-          else if r < 0.018 && wy > gy + 60 { q(wx, wy, 13, 18, "2a0e06"); for j in 0..<2 { flame(wx + 3 + CGFloat(j) * 6, wy + 1, 6, 15 + CGFloat(j) * 3, j == 0 ? "ff8a28" : "ffc040", k + c + j, to: pen) }
+          else if r < 0.018 && wy > gy + 60 && seeded(k * 31 + c * 7 + row) < 0.25 { q(wx, wy, 13, 18, "2a0e06"); for j in 0..<2 { flame(wx + 3 + CGFloat(j) * 6, wy + 1, 6, 15 + CGFloat(j) * 3, j == 0 ? "ff8a28" : "ffc040", k + c + j, to: pen) }
             let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 140, height: 140); gl.blendMode = .add; gl.position = CGPoint(x: wx + 6.5, y: wy + 12); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.25), .fadeAlpha(to: 1, duration: 0.33)])))
             let sm = SKSpriteNode(texture: softTex); sm.size = CGSize(width: 40, height: 60); sm.color = .black; sm.colorBlendFactor = 1; sm.alpha = 0.7; sm.position = CGPoint(x: wx + 6, y: wy + 40); pen.addChild(sm) }
           else if r < 0.2 { q(wx, wy, 13, 18, "0a0b0d"); plank(wx + 6.5, wy + 5, 17, c); plank(wx + 6.5, wy + 12, 17, c + 1) }
