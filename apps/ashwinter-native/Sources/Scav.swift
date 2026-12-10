@@ -79,7 +79,7 @@ extension GameScene {
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
     for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
-    _ = torchBeam(b); setupRats(sc, b)
+    _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
     let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
