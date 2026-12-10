@@ -37,8 +37,34 @@ extension GameScene {
     q(fx + 50, gy, 42, 66, "0a0a0c"); q(fx + 54, gy, 34, 62, "2a221c"); dot(fx + 84, gy + 32, 1.8, "c8a860")
     q(fx + 10, gy + 82, 140, 26, "201c18"); text(p.name.uppercased(), fx + 80, gy + 95, 12, hex("c8b898"), font: FONTB, to: road)
     for wx in [fx - 20, fx + 170] { q(wx, gy + 40, 30, 40, "0f1418"); q(wx + 14, gy + 40, 2, 40, "16151a") }
+    // pigeons picking at the road: they go up when you come close, and anyone ahead looks round
+    for f in 0..<max(1, Int(walkLen / 700)) { let fx0 = 380 + CGFloat(f) * 700 + CGFloat(seeded(k + f * 7)) * 160; if fx0 > walkLen - 400 { break }
+      let flock = SKNode(); flock.name = "birds\(f)"; flock.position = CGPoint(x: fx0, y: gy); road.addChild(flock)
+      for b in 0..<(4 + f % 3) { let p = pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
+        p.run(.repeatForever(.sequence([.wait(forDuration: 0.4 + seeded(b + f) * 1.2), .rotate(toAngle: 0.35, duration: 0.08), .rotate(toAngle: 0, duration: 0.1)]))) } }
     let v = g.s.survivors[walkOut], me = person(v.coat, SKINS[walkOut % 6], "", walkOut, pack: true); me.name = "me"; road.addChild(me)
     layoutWalk(0); drawWalkHud() }
+
+  func pigeon() -> SKNode { let n = SKNode(), c = hex(["5a5a60", "6a6a70", "4a4a50"][Int.random(in: 0...2)])
+    let body = SKShapeNode(ellipseOf: CGSize(width: 9, height: 5.5)); body.fillColor = c; body.strokeColor = .clear; body.position = CGPoint(x: 0, y: 3.5); n.addChild(body)
+    let head = SKShapeNode(circleOfRadius: 2.2); head.fillColor = c; head.strokeColor = .clear; head.position = CGPoint(x: 4.5, y: 6); n.addChild(head)
+    let beak = SKSpriteNode(color: hex("8a7a5a"), size: CGSize(width: 1.8, height: 0.9)); beak.position = CGPoint(x: 7, y: 5.8); n.addChild(beak); return n }
+  // The birds go up all at once when you come within reach, and the noise makes anyone near look round.
+  func walkBirds() { guard let road = world.childNode(withName: "road") else { return }
+    for f in 0..<8 { guard let fl = road.childNode(withName: "birds\(f)"), fl.userData == nil, abs(fl.position.x - walkX) < 80 else { continue }; fl.userData = ["up": 1]
+      Sound.shared.flap(); for (i, b) in fl.children.enumerated() { b.removeAllActions(); let dx: CGFloat = (walkX < fl.position.x ? 1 : -1) * (160 + CGFloat(i) * 30)
+        b.run(.sequence([.wait(forDuration: Double(i) * 0.05), .group([.moveBy(x: dx, y: 160 + CGFloat(i) * 22, duration: 1.6), .sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5)])]), .removeFromParent()]))
+        b.run(.repeatForever(.sequence([.scaleY(to: 0.4, duration: 0.06), .scaleY(to: 1, duration: 0.06)]))) }
+      if walkFoe > 0 && !walkFoeDone && abs(walkFoe - fl.position.x) < 420 { msg = "The birds went up · the man ahead is looking this way"; msgT = 3.5; hudT = 1 } } }
+  // Now and then a parachute flare hangs over the street and lights everything for a few seconds.
+  func walkFlare(_ dt: Double) { fx.flareIn -= dt; guard fx.flareIn <= 0, let road = world.childNode(withName: "road") else { return }; fx.flareIn = 22 + Double.random(in: 0...20)
+    let x = walkX + CGFloat.random(in: -120...260), f = SKNode(); f.position = CGPoint(x: x, y: H * 0.95); f.zPosition = 30; road.addChild(f)
+    let core = SKShapeNode(circleOfRadius: 3); core.fillColor = hex("fff0d0"); core.strokeColor = .clear; core.glowWidth = 5; f.addChild(core)
+    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 360, height: 360); gl.blendMode = .add; gl.color = hex("ffd8a0"); gl.colorBlendFactor = 1; gl.alpha = 0.8; f.addChild(gl)
+    let chute = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 16), radius: 8, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); chute.strokeColor = hex("8a8478", 0.7); chute.lineWidth = 1; f.addChild(chute)
+    f.run(.sequence([.group([.moveBy(x: 40, y: -H * 0.4, duration: 9), .sequence([.wait(forDuration: 6.5), .fadeOut(withDuration: 2.5)])]), .removeFromParent()]))
+    let lit = SKSpriteNode(color: hex("ffe0b0"), size: CGSize(width: W, height: H)); lit.position = CGPoint(x: W / 2, y: H / 2); lit.zPosition = 860; lit.blendMode = .add; lit.alpha = 0; addChild(lit)
+    lit.run(.sequence([.fadeAlpha(to: 0.12, duration: 0.6), .wait(forDuration: 5.5), .fadeOut(withDuration: 2.5), .removeFromParent()])); Sound.shared.flareHiss() }
 
   // Someone in the road: he turns when you come close. With a weapon in hand he lets you by; without one he takes a swing as you pass.
   func walkOutTick(_ dt: Double) { guard walkFoe > 0, !walkFoeDone, let g = game, walkOut >= 0 else { return }
