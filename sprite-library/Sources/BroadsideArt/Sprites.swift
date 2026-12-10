@@ -48,11 +48,12 @@ public enum BroadsideSprites: SpriteSet {
         let sheets: [(String, String, Int)] = [("boy", "Boy", 3), ("captain", "Captain", 3), ("sailor", "Sailor", 3), ("mate", "Mate", 2),
                                                ("mate2", "Mate (red)", 2), ("merchant", "Merchant", 2), ("towns", "Townsman", 2),
                                                ("towns2", "Townsman (blue)", 2), ("worker", "Worker", 2)]
-        let rowNames = ["walking", "idle", "third row"]
+        
         for (file, label, rows) in sheets {
             for r in 0..<rows {
-                out.append(painted("hero_" + file, label + " " + rowNames[r], row: r))
-                out.append(painted("hero_" + file + "_night", label + " " + rowNames[r] + " (night)", row: r))
+                let what = rows == 3 ? ["walking", "running", "standing"][r] : ["walking", "standing"][r]
+                out.append(painted("hero_" + file, label + " " + what, row: r))
+                out.append(painted("hero_" + file + "_night", label + " " + what + " (night)", row: r))
             }
         }
         // ---- the code-drawn islanders the game falls back on
@@ -88,7 +89,7 @@ public enum BroadsideSprites: SpriteSet {
             ("Town house", HouseStyle(wall: "plaster", roof: "tile", rh: 16, wins: [(-14, -22), (14, -22)], chimney: true, timber: true), 64, 44),
             ("Stone hall", HouseStyle(wall: "stone", roof: "tile", rh: 18, wins: [(16, -22), (-16, -22)], chimney: true), 80, 46)]
         for (label, st, w, h) in houses {
-            out.append(make(label, "Buildings", Int(w) + 40, Int(h + st.rh) + 30, scale: 2) { c, wx, _ in g.drawHouse(c, wx, w, h, st, 1) })
+            out.append(make(label, "Buildings", Int(w) + 90, Int(h + st.rh) + 30, scale: 2) { c, wx, _ in g.drawHouse(c, wx, w, h, st, 1) })
         }
         // ---- ships at anchor
         out.append(make("Your ship", "Ships", 220, 200, frames: 12, loop: TAU / 1.2, scale: 2, foot: 40, sea: true) { c, wx, _ in

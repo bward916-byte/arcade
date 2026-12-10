@@ -52,7 +52,7 @@ public enum FloorZeroSprites: SpriteSet {
                 let seed = 0.13 + Double(v) * 0.21
                 out.append(make(label + (kind == .zed ? " \(v + 1)" : "") + " walking", "Zombies", w, h, frames: 12, loop: 1.2,
                                 foot: kind == .crow ? 30 : 10) { c, x, y, u in
-                    let z = Zed(id: v, kind: kind, x: x, depth: 0, seed: seed)
+                    let z = Zed(id: v, kind: kind, x: kind == .crawler ? x + 40 : x, depth: 0, seed: seed)
                     z.face = 1; z.aware = true; z.walk = u * TAU / rate
                     r.drawZed(c, z, y, u * 1.2)
                 })

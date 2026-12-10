@@ -45,8 +45,8 @@ public enum QuartzsiteSprites: SpriteSet {
             }
         }
         let camperNames = ["Fifth wheel", "Travel trailer", "Airstream", "Truck camper", "Teardrop", "Toy hauler", "Canned-ham trailer",
-                           "Box-truck build", "Camper 8", "Bus conversion", "Overland pickup", "Expedition truck", "Egg trailer",
-                           "1980s mini motorhome", "Pop-top van", "Camper 15", "Camper 16"]
+                           "Box-truck build", "Small travel trailer", "Bus conversion", "Overland pickup", "Expedition truck", "Egg trailer",
+                           "1980s mini motorhome", "Pop-top van", "1970s motorhome", "Off-road trailer"]
         for (i, n) in camperNames.enumerated() {
             out.append(make(n, "Rigs", 170, 70) { r, x, b, _ in r.camper(i, x, b, 1, Double(i) * 7 + 3, 1) })
         }
@@ -74,7 +74,7 @@ public enum QuartzsiteSprites: SpriteSet {
         out.append(make("Mesquite", "Plants", 70, 60) { r, x, b, _ in r.mesquite(x, b, 13) })
         out.append(make("Ironwood", "Plants", 70, 60) { r, x, b, _ in r.ironwood(x, b, 14) })
         out.append(make("Cottonwood", "Plants", 80, 90) { r, x, b, _ in r.cottonwood(x, b, 15) })
-        out.append(make("Palm", "Plants", 60, 80) { r, x, b, _ in r.palm(x, b, 60, 16) })
+        out.append(make("Palm", "Plants", 90, 130) { r, x, b, _ in r.palm(x, b, 60, 16) })
         out.append(make("Joshua tree", "Plants", 50, 50) { r, x, b, _ in r.joshua(x, b, 38, 17) })
         out.append(make("Juniper", "Plants", 40, 34) { r, x, b, _ in r.juniper(x, b, 1.1, 18) })
         // ---- desert animals

@@ -58,7 +58,7 @@ public enum FarHorizonSprites: SpriteSet {
                 var p = Pose(); p.ang = -1.25; p.pang = -1.25; p.lean = -0.05; p.crouch = 0.2; duel.fighter(c, x - 20, y, 120, 1, p, style)
             })
             out.append(make(who + " beaten", "Duel", 220, 160, scale: 2, foot: 10) { c, x, y, _ in
-                var p = Pose(); p.fall = 1; p.limp = 1; p.noSword = true; duel.fighter(c, x - 20, y, 120, 1, p, style)
+                var p = Pose(); p.fall = 1; p.limp = 1; p.noSword = true; duel.fighter(c, x + 50, y, 120, 1, p, style)
             })
         }
         return out

@@ -79,7 +79,6 @@ public enum DunefallSprites: SpriteSet {
         out.append(make("Date palm", "Plants", 50, 60) { r, x, _ in r.palm(x, 40, 1, 7, true) })
         out.append(make("Palm", "Plants", 50, 60) { r, x, _ in r.palm(x, 34, 1, 21, false) })
         out.append(make("Fire", "Props", 20, 24, frames: 8, loop: 0.5, foot: 4) { r, x, _ in r.fire(x, Double(20), 1) })
-        out.append(make("Dust devil", "Props", 40, 70, frames: 10, loop: 1.4) { r, x, u in r.devil(x, r.GY, 60, u * TAU, 3) })
         out.append(make("Urn", "Props", 16, 16) { r, x, _ in r.urn(Urn(x: x, n: 1)) })
         // ---- buildings: every level from empty plot to the top
         let town: [BType] = [.market, .tea, .guard, .pen, .well, .temple, .gw, .bank]
@@ -94,7 +93,7 @@ public enum DunefallSprites: SpriteSet {
             }
         }
         for (t, draw) in [(BType.sphinx, { (r: Renderer, b: Building) in r.sphinx(b) }), (.tomb, { r, b in r.tomb(b) }),
-                          (.hermit, { r, b in r.hermit(b) }), (.btemple, { r, b in r.btemple(b) }), (.dock, { r, b in r.dock(b) })] {
+                          (.hermit, { r, b in r.hermit(b) }), (.btemple, { r, b in r.btemple(b) })] {
             guard let d = DEF[t] else { continue }
             for lv in 0...d.cost.count {
                 let w = Int(d.w) + 40, h = Int(d.h.max() ?? 40) + 50
