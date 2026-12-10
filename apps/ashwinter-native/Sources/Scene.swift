@@ -96,7 +96,10 @@ final class GameScene: SKScene {
       if let p = g.places.first(where: { $0.id == id }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i)
         if let sc = scav { let th = sc.npcs.filter { $0.floor == 0 && ($0.dog || $0.armed) }.min(by: { $0.x < $1.x }); let x = max(160, (th?.x ?? 520) - 150); sc.px = x; sc.tx = x
           if let q = th, q.armed { q.chase = true; q.aimT = 0.5; q.dir = -1 }; layoutScav(0) } }; return }
-    if what == "walkout" { if let p = g.places.filter({ g.reachable($0.id) && $0.id != "relay" }).max(by: { $0.danger < $1.danger }), let i = g.alive.first { g.s.survivors[i].dest = p.id; g.s.day = 9; startWalkOut(i); walkX = walkLen * 0.45; walkTX = walkX; layoutWalk(0) }; return }
+    if what == "areas" { game = nil; go(.areas); return }
+    if what == "scav_hospital" { if let p = PLACES.first(where: { $0.id == "hospital" }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 330; sc.tx = 330; layoutScav(0) } }; return }   // the strip lights where the power is on
+    if what == "walkout_rain" { g.s.weather = "rain" }
+    if what == "walkout" || what == "walkout_rain" { if let p = g.places.filter({ g.reachable($0.id) && $0.id != "relay" }).max(by: { $0.danger < $1.danger }), let i = g.alive.first { g.s.survivors[i].dest = p.id; g.s.day = 9; startWalkOut(i); walkX = walkLen * 0.45; walkTX = walkX; layoutWalk(0) }; return }
     if what == "stairs" { let g2 = Game.fresh(camp); game = g2; g2.s.flags["stairsOut"] = nil; g2.s.hour = 13   // one halfway up the flight, one halfway up the cellar ladder
       if g2.s.survivors.count > 0 { g2.s.survivors[0].floor = 1; g2.s.survivors[0].tfloor = 2; g2.s.survivors[0].st = 0.5; g2.s.survivors[0].sdir = 1; g2.s.survivors[0].tx = 0.7 }
       if g2.s.survivors.count > 1 { g2.s.survivors[1].floor = 0; g2.s.survivors[1].tfloor = 1; g2.s.survivors[1].st = 0.45; g2.s.survivors[1].sdir = 1; g2.s.survivors[1].tx = 0.3 }
