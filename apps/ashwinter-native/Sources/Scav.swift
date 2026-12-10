@@ -49,7 +49,7 @@ extension GameScene {
     if dg >= 2 { for f in 0..<sc.floors where r() < 0.6 { sc.glass.append((180 + (sc.width - 260) * r(), f)) } }
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
-    scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    fx.scam = CGPoint(x: CGFloat.nan, y: 0); scav = sc; note = ""; go(.scav); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
@@ -111,7 +111,11 @@ extension GameScene {
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
   }
   func layoutScav(_ t: Double) { guard let sc = scav, let b = world.childNode(withName: "bld") else { return }
-    let zs = zoomScav, vw = W / zs, cx = min(max(sc.px - vw / 2, -60), max(-60, sc.width - vw + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34 / zs)
+    let zs = zoomScav, vw = W / zs, lead = sc.facing * vw * 0.08, cx0 = min(max(sc.px + lead - vw / 2, -60), max(-60, sc.width - vw + 60))
+    var my0 = scavY(sc.pfloor); if sc.climb > 0 { my0 += (1 - sc.climb / sc.climbDur) * FH * (sc.tfloor > sc.pfloor ? 1 : -1) }   // follow the climb, not the floor numbers
+    let cy0 = max(0, my0 - H * 0.34 / zs)
+    if fx.scam.x.isNaN || t == 0 { fx.scam = CGPoint(x: cx0, y: cy0) } else { fx.scam.x += (cx0 - fx.scam.x) * 0.09; fx.scam.y += (cy0 - fx.scam.y) * 0.12 }   // the camera trails a little, and looks ahead
+    let cx = fx.scam.x, cy = fx.scam.y
     b.setScale(zs); b.position = CGPoint(x: -cx * zs, y: -cy * zs)   // a pinch brings the building closer or shows more of it
     if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; var onStair = false; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1, li = up > 0 ? sc.pfloor : sc.pfloor - 1, u = 1 - sc.climb / sc.climbDur; onStair = scavIsStair(li); let n = CGFloat(TREADS), s = u * n, k = s.rounded(.down); my += (onStair ? (k + min(1, (s - k) * 1.6)) / n : u) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1; if let tc = b.childNode(withName: "torch") { tc.position = CGPoint(x: sc.px + sc.facing * 40, y: my + 34); tc.isHidden = sc.hidden; if let bm = b.childNode(withName: "beam") { bm.position = CGPoint(x: sc.px + sc.facing * 9, y: my + 42); bm.xScale = sc.facing; bm.isHidden = sc.hidden || sc.climb > 0 }; tc.setScale(sc.sneak ? 0.72 : 1) }
       let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : (sc.run ? 16 : 11)))) * (sc.sneak ? 0.34 : (sc.run ? 0.66 : 0.5)) : 0; stride(me, sw, 0); turn(me, sc.facing); me.yScale = sc.sneak ? 0.88 : 1
