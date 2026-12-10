@@ -11,6 +11,10 @@ struct LayersScreen: View {
     let routeNote: (RouteLayer) -> String     // the name, with its count once loaded
     let toggleRoute: (String) -> Void
     let mineCount: Int
+    @Binding var nationalOn: Bool
+    @Binding var wildOn: Bool
+    @Binding var fireOn: Bool
+    @ObservedObject var live: LiveStore
     @Environment(\.dismiss) private var dismiss
 
     private func row<Swatch: View>(_ name: String, _ about: String, isOn: Binding<Bool>, @ViewBuilder swatch: () -> Swatch) -> some View {
@@ -76,6 +80,36 @@ struct LayersScreen: View {
                     Text("Who manages the land")
                 } footer: {
                     Text("Shaded areas. Press and hold any spot on the map to ask whose land it is.")
+                }
+                Section {
+                    row("Public land everywhere",
+                        "BLM's national map of who manages the land. Yellow is BLM, as it is here. It carries the colors on past this area when you zoom out.",
+                        isOn: $nationalOn) {
+                        RoundedRectangle(cornerRadius: 5).fill(Color(red: 0.95, green: 0.86, blue: 0.6))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(red: 0.71, green: 0.54, blue: 0), lineWidth: 2))
+                    }
+                    row(wildOn && !live.wild.isEmpty ? "Wilderness areas \(live.wild.count)" : "Wilderness areas",
+                        "BLM wilderness areas within about 400 miles, outlined in green. No vehicles or bikes inside." + (wildOn && !live.wildNote.isEmpty ? " " + live.wildNote : ""),
+                        isOn: $wildOn) {
+                        RoundedRectangle(cornerRadius: 5).fill(Color(wildColor).opacity(0.3))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(wildColor), style: StrokeStyle(lineWidth: 2, dash: [4, 3])))
+                    }
+                } header: {
+                    Text("Across the whole country")
+                } footer: {
+                    Text("These come live from BLM, so they need a signal.")
+                }
+                Section {
+                    row(fireOn && !live.fires.isEmpty ? "Wildfires \(live.fires.count)" : "Wildfires",
+                        "Outlines of fires burning now within about 400 miles, from the National Interagency Fire Center." + (fireOn && !live.fireNote.isEmpty ? " " + live.fireNote : ""),
+                        isOn: $fireOn) {
+                        Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 28, height: 28).background(Color(fireColor)).clipShape(Circle())
+                    }
+                } header: {
+                    Text("Happening now")
+                } footer: {
+                    Text("An outline can lag the fire. Follow evacuation orders and road closures, not this map. Needs a signal.")
                 }
                 Section {
                     ForEach(routeLayers) { layer in

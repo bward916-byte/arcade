@@ -236,6 +236,8 @@ struct CampMap: UIViewRepresentable {
     var onMine: (Mine) -> Void = { _ in }
     var districts: [MKPolygon] = []                          // approximate mining district outlines
     var districtLabels: [DistrictLabel] = []
+    var live: [MKOverlay] = []                               // public land everywhere, wilderness areas and wildfires, when switched on
+    var liveKey = ""
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -283,10 +285,11 @@ struct CampMap: UIViewRepresentable {
             map.removeAnnotations(map.annotations.filter { $0 is MineSpot })
             map.addAnnotations(mines.map { MineSpot($0) })
         }
-        let lineKey = landKey + "/" + overlays.map { $0.title ?? "" }.joined(separator: "|") + "/d\(districts.count)"
+        let lineKey = landKey + "/" + overlays.map { $0.title ?? "" }.joined(separator: "|") + "/d\(districts.count)/" + liveKey
         if lineKey != c.lineKey {
             c.lineKey = lineKey
             map.removeOverlays(map.overlays)
+            map.addOverlays(live, level: .aboveRoads)      // the live layers at the very bottom
             map.addOverlays(land, level: .aboveRoads)      // land underneath, route lines on top
             map.addOverlays(districts, level: .aboveRoads)
             map.removeAnnotations(map.annotations.filter { $0 is DistrictLabel })
@@ -494,7 +497,20 @@ struct CampMap: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
+            if let tiles = overlay as? MKTileOverlay {
+                let r = MKTileOverlayRenderer(tileOverlay: tiles)
+                if tiles is NationalLand { r.alpha = 0.45 }
+                return r
+            }
+            if let shape = overlay as? MKPolygon, shape.title == "wild" || shape.title == "fire" {
+                let color = shape.title == "fire" ? fireColor : wildColor
+                let r = MKPolygonRenderer(polygon: shape)
+                r.fillColor = color.withAlphaComponent(0.24)
+                r.strokeColor = color
+                r.lineWidth = 2
+                if shape.title == "wild" { r.lineDashPattern = [6, 4] }
+                return r
+            }
             if let shape = overlay as? MKPolygon, shape.title == "district" {
                 let r = MKPolygonRenderer(polygon: shape)
                 r.fillColor = mineColor.withAlphaComponent(0.08)
@@ -562,6 +578,15 @@ struct PlacesView: View {
     @State private var finding = false
     @State private var heldSpot = false      // the answer showing is for a spot the camper pressed, not for where they are
     @AppStorage("layHint") private var hintSeen = false
+    @AppStorage("layNational") private var nationalOn = true
+    @AppStorage("layWild") private var wildOn = false
+    @AppStorage("layFire") private var fireOn = false
+    @StateObject private var liveStore = LiveStore()
+
+    private var liveShown: [MKOverlay] {
+        (nationalOn ? [liveStore.land] : []) + (wildOn ? liveStore.wild : []) + (fireOn ? liveStore.fires : [])
+    }
+    private var liveKey: String { "\(nationalOn)/\(wildOn ? liveStore.wild.count : -1)/\(fireOn ? liveStore.fires.count : -1)" }
 
     private var landShown: [MKOverlay] {
         landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] }
@@ -569,7 +594,7 @@ struct PlacesView: View {
     private var landKey: String {
         landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",")
     }
-    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) }
+    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) + (nationalOn ? 1 : 0) + (wildOn ? 1 : 0) + (fireOn ? 1 : 0) }
 
     private var pins: [Pin] {
         (guide.data?.pins ?? []).filter { on.contains(pinGroup($0.kind).id) }
@@ -598,12 +623,17 @@ struct PlacesView: View {
                         }
                     },
                     mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 },
-                    districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [])
+                    districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [],
+                    live: liveShown, liveKey: liveKey)
             .task {
                 await landStore.load()
                 if !routes.isEmpty { await trails.load() }      // layers left on last time
                 if minesOn || districtsOn { await mineStore.load() }
+                if wildOn { await liveStore.loadWild() }
+                if fireOn { await liveStore.loadFires() }
             }
+            .onChange(of: wildOn) { on in if on { Task { await liveStore.loadWild() } } }
+            .onChange(of: fireOn) { on in if on { Task { await liveStore.loadFires() } } }
             .onChange(of: minesOn) { on in if on { Task { await mineStore.load() } } }
             .onChange(of: districtsOn) { on in if on { Task { await mineStore.load() } } }
             .onChange(of: landOn) { LayerMemory.save("layLand", $0) }
@@ -726,7 +756,8 @@ struct PlacesView: View {
             .fullScreenCover(isPresented: $layering) {
                 LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn, districtsOn: $districtsOn,
                              landHave: Set(landStore.overlays.keys), routeNote: { routeName($0) }, toggleRoute: { toggleRoute($0) },
-                             mineCount: mineStore.mines.count)
+                             mineCount: mineStore.mines.count,
+                             nationalOn: $nationalOn, wildOn: $wildOn, fireOn: $fireOn, live: liveStore)
             }
             .navigationTitle("Places")
             .toolbar(.hidden, for: .navigationBar)
