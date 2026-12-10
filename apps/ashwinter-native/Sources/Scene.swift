@@ -318,10 +318,10 @@ final class GameScene: SKScene {
     }
     _ = nm }
   func finish(_ i: Int) { guard let g = game else { return }; let id = String(g.s.survivors[i].spot.dropFirst()); g.s.survivors[i].spot = ""; g.s.survivors[i].doing = ""; let nm = g.s.survivors[i].name
-    if id.hasPrefix("make:") { let rid = String(id.dropFirst(5)); if let r = RECIPES.first(where: { $0.id == rid }) { if r.build { g.s.built.append(r.id) } else { g.add(r.id) }; say(nm + " made: " + r.name.lowercased()) }; drawWorldKeepTaps(); return }
+    if id.hasPrefix("make:") { let rid = String(id.dropFirst(5)); if let r = RECIPES.first(where: { $0.id == rid }) { if r.build { g.s.built.append(r.id); if ["stove", "radio", "bed"].contains(r.id) { titleCard(["stove": "THE STOVE IS IN", "radio": "THE RADIO WORKS", "bed": "A REAL BED"][r.id] ?? "", ["stove": "a fire you can keep, if you keep it fed", "radio": "listen once a night, for whoever is out there", "bed": "proper sleep, for one of you at a time"][r.id] ?? "", hex("e0c890")) } } else { g.add(r.id) }; say(nm + " made: " + r.name.lowercased()) }; drawWorldKeepTaps(); return }
     guard let sp = SPOTS.first(where: { $0.id == id }) else { return }
     switch sp.kind {
-    case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
+    case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); titleCard("THE STAIRS HOLD", "the top floor is yours again", hex("e0c890")); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
