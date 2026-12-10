@@ -2582,6 +2582,12 @@ final class Renderer {
     private func gem(_ x: Double, _ y: Double, _ r: Double, _ col: Col) {
         c.poly(col, [x - r, y, x - r * 0.4, y - r * 1.3, x + r * 0.5, y - r * 1.1, x + r, y])
         c.poly(col.shade(1.35), [x - r * 0.4, y - r * 1.3, x, y - r * 0.4, x - r, y])
+        // a third facet in shade, a dark girdle along the base, and now and then a star of light off the crown
+        c.poly(col.shade(0.75), [x + r * 0.5, y - r * 1.1, x + r, y, x, y - r * 0.4])
+        c.R(x - r, y - 0.1, r * 2, max(0.2, r * 0.1), col.shade(0.55))
+        if sin(NOW * 3 + x * 0.7) > 0.85 {
+            c.R(x - r * 0.9, y - r * 1.3 - 0.1, r, 0.2, Col(0xffffff, 0.9)); c.R(x - r * 0.4 - 0.1, y - r * 1.8, 0.2, r, Col(0xffffff, 0.9))
+        }
     }
     /// The rest of the town's RV parks: each a short frontage with its sign, a fence or wall, and rigs parked in rows behind it.
     private func parkRow(_ names: [String], _ x0: Double) {
@@ -2674,6 +2680,13 @@ final class Renderer {
         c.poly(bone, [x - 2.6 * s, y - 5 * s, x + 2.6 * s, y - 5 * s, x + 1.2 * s, y, x - 1.2 * s, y])
         c.circ(x - 1.2 * s, y - 3.6 * s, 0.7 * s, Col(0x2a1c14))
         c.circ(x + 1.2 * s, y - 3.6 * s, 0.7 * s, Col(0x2a1c14))
+        // sun-bleached: darker horn tips, the nasal opening, a crack down the brow, a row of teeth, a shadow under the jaw
+        c.circ(x - 6.5 * s, y - 9 * s, 0.5 * s, Col(0x8a7a5e)); c.circ(x + 6.5 * s, y - 9 * s, 0.5 * s, Col(0x8a7a5e))
+        c.poly(Col(0x2a1c14, 0.8), [x - 0.5 * s, y - 1.8 * s, x + 0.5 * s, y - 1.8 * s, x, y - 0.5 * s])
+        c.seg(x, y - 5 * s, x + 0.3 * s, y - 3 * s, 0.2 * s, Col(0x8a7a5e))
+        for q in 0..<3 { c.R(x - 0.9 * s + Double(q) * 0.7 * s, y - 0.3 * s, 0.4 * s, 0.5 * s, Col(0xc8bca4)) }
+        c.ell(x, y + 0.3 * s, 2.6 * s, 0.5 * s, Col(0x000000, 0.14))
+        c.poly(Col(0xffffff, 0.35), [x - 2.4 * s, y - 4.9 * s, x - 0.6 * s, y - 4.9 * s, x - 0.9 * s, y - 2.6 * s])
     }
 
     // MARK: the places along the strip
