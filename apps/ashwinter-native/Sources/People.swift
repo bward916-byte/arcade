@@ -32,7 +32,10 @@ extension GameScene {
     limb(rig, "legR")?.zRotation = sw; limb(rig, "legL")?.zRotation = -sw
     limb(rig, "shinR")?.zRotation = -(max(0, -sw) * 0.9 + a * 0.25); limb(rig, "shinL")?.zRotation = -(max(0, sw) * 0.9 + a * 0.25)
     limb(rig, "armR")?.zRotation = -sw * 0.8 + 0.05; limb(rig, "armL")?.zRotation = sw * 0.8 - 0.05
-    limb(rig, "foreR")?.zRotation = 0.16 + a * 0.5; limb(rig, "foreL")?.zRotation = 0.12 + a * 0.5 }
+    limb(rig, "foreR")?.zRotation = 0.16 + a * 0.5; limb(rig, "foreL")?.zRotation = 0.12 + a * 0.5
+    // the body rides up over the planted leg and drops as the stride opens; the head steadies against it
+    rig.position.y = sw == 0 ? 0 : (0.55 - min(0.55, a)) * 3.2
+    limb(rig, "head")?.zRotation = sw == 0 ? 0 : -a * 0.08 + 0.02 }
   // Sat on the floor, legs out in front. The caller lowers the person by 23.
   func sitPose(_ n: SKNode) { limb(n, "legL")?.zRotation = 1.45; limb(n, "legR")?.zRotation = 1.3; limb(n, "shinL")?.zRotation = -0.1; limb(n, "shinR")?.zRotation = -0.25
     limb(n, "armL")?.zRotation = 0.3; limb(n, "armR")?.zRotation = 0.5; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.7 }
