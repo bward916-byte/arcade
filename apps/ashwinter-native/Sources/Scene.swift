@@ -267,6 +267,9 @@ final class GameScene: SKScene {
     houseFront(g)
     if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     pen = light; lighting(g); pen = world
+    if g.s.flags["dog"] == 1, let st = SPOTS.first(where: { $0.id == "stove" }) {   // the dog, lying by the stove, its tail going now and then; on its feet and facing the door in a raid
+      let dn = dogNode(5); dn.name = "dog"; dn.setScale(0.9); dn.position = CGPoint(x: hx + hw * (mode == .raid ? 0.12 : st.x - 0.06), y: fy(1) + 5); if mode != .raid { dn.yScale = 0.62 } else { dn.xScale = -0.9 }; figs.addChild(dn)
+      if let tail = dn.childNode(withName: "//tail") { tail.run(.repeatForever(.sequence([.wait(forDuration: 3, withRange: 4), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15)]))) } }
     for i in g.s.survivors.indices where g.s.survivors[i].alive && !(mode == .raid && g.s.survivors[i].job == "scav" && g.s.survivors[i].dest != "") { figs.addChild(figure(i)) }   // whoever is out tonight is not in the house when the raid comes
     placeFigures(0)
   }

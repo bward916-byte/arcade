@@ -372,7 +372,7 @@ final class Game {
   func raidLoss(_ take: Int) -> Int { var took = 0; for _ in 0..<take { let ks = ["canned", "meal", "water", "wood", "meds", "bandage", "parts", "scrap", "fuel", "raw"].filter { has($0) }; if let k = ks.randomElement() { add(k, -1); took += 1 } }; return took }
   func raid(_ st: Int, _ guards: [Int]) {
     let strength = Double(st)
-    var def = Double(s.boards.reduce(0, +)) * 0.45 + (s.built.contains("trap") ? 1 : 0)
+    var def = Double(s.boards.reduce(0, +)) * 0.45 + (s.built.contains("trap") ? 1 : 0) + (s.flags["dog"] == 1 ? 0.6 : 0)   // a dog hears them first
     let best = bestWeapon()
     for _ in guards { def += 1.3 + best * 0.2 }
     if !guards.isEmpty && gun() != nil { let n = min(s.inv["ammo"] ?? 0, 1 + Int(strength) / 3); add("ammo", -n); line("Shots in the night · \(n) round" + (n == 1 ? "" : "s") + " spent", 1) }

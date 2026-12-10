@@ -46,6 +46,8 @@ extension GameScene {
         f.run(.sequence([.wait(forDuration: seeded(i) * 2), .repeatForever(.sequence([.move(to: CGPoint(x: x - 6, y: 34), duration: 2.6 + seeded(i + 4)), .move(to: CGPoint(x: x, y: sh - 26), duration: 0)]))])) } }   // snow lying on the step and coming down behind them
     func caller(_ x: CGFloat, _ scale: CGFloat, _ seed: Int, _ coat: String) -> SKNode { let n = person(coat, SKINS[(seed * 5 + 2) % 6], "", seed); n.setScale(scale); n.position = CGPoint(x: x, y: 28); scene.addChild(n); return n }
     switch e.id.hasPrefix("barter:") ? "trader" : (e.id.hasPrefix("move:") ? "move" : (e.id.hasPrefix("memo:") ? "stranger" : (["medbeg", "warm"].contains(e.id) ? "neighbor" : e.id))) {
+    case "dog": let dn = dogNode(5); dn.setScale(2.2); dn.position = CGPoint(x: 85, y: 30); scene.addChild(dn)   // on the step, waiting
+      let rope = SKSpriteNode(color: hex("8a7a5a"), size: CGSize(width: 2, height: 22)); rope.zRotation = 0.6; rope.position = CGPoint(x: 60, y: 92); scene.addChild(rope)
     case "horde": for k in 0..<4 { let n = caller(62 + CGFloat(k) * 16, 0.8, k + 20, "2a2420"); n.alpha = 0.75; n.position.y = 44 }   // far down the street, several of them
     case "move": _ = caller(70, 1.9, 2, "5a5448"); _ = caller(104, 1.7, 6, "476a66")   // the household, packed to go
     case "stranger": let j = g.s.survivors.count, isNew = e.id == "stranger" && j < PEOPLE.count   // the one at the door looks as they will in the house
