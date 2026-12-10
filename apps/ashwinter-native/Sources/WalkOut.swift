@@ -18,7 +18,7 @@ extension GameScene {
 
   func drawWalkOut(_ g: Game, _ gy: CGFloat) { guard let p = g.place(g.s.survivors[walkOut].dest) else { return }
     var k = g.s.day * 13; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 9973 }
-    gradient("03050c", "0e1522", to: world); if g.s.weather == "clear" || g.s.weather == "rain" { nightSky(world, k, dim: g.s.camp == "ash" ? 0.4 : (g.s.weather == "rain" ? 0.3 : 1)) }; sky(g.s.camp, to: world); skyline(gy, seed: k % 97, to: world)
+    gradient("03050c", "0e1522", to: world); if g.s.weather == "clear" || g.s.weather == "rain" { nightSky(world, k, dim: g.s.camp == "ash" ? 0.4 : (g.s.weather == "rain" ? 0.3 : 1)) }; sky(g.s.camp, to: world); walkBackFires(gy, k); skyline(gy, seed: k % 97, to: world)
     let road = SKNode(); road.name = "road"; world.addChild(road)
     pen = road; wall(-300, 0, walkLen + 900, gy - 14, "concrete", "111113", k % 50, edges: 0, ao: 0.4)   // the road: worn asphalt, cracked, patched, with holes in it
     wall(-300, gy - 14, walkLen + 900, 14, "block", "1c1c20", k % 50 + 1, edges: 0, ao: 0.2); box(-300, gy - 14, walkLen + 900, 2.5, fill: hex("2e2e34"), to: road); box(-300, gy - 16, walkLen + 900, 2, fill: hex("000000", 0.5), to: road)
@@ -72,6 +72,11 @@ extension GameScene {
     walkForeground(road, walkLen, k); if g.s.weather == "snow" || g.s.camp == "ash" { bokeh(g.s.camp == "ash" && g.s.weather != "snow" ? "ash" : "snow") }
     layoutWalk(0); drawWalkHud() }
 
+  // Far off behind the roofs, something still burning: a glow on the underside of the smoke, the smoke leaning with the wind, a spark going up
+  func walkBackFires(_ gy: CGFloat, _ k: Int) { for i in 0..<(1 + k % 3) { let fx0 = W * CGFloat(0.15 + 0.35 * Double(i) + seeded(k + i) * 0.2)
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: H * 0.9, height: H * 0.6); gl.blendMode = .add; gl.alpha = 0.8; gl.position = CGPoint(x: fx0, y: gy + H * 0.12); world.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 1.1), .fadeAlpha(to: 0.85, duration: 1.4)])))
+      for sm in 0..<5 { let s = SKSpriteNode(texture: softTex); s.color = .black; s.colorBlendFactor = 1; s.size = CGSize(width: 60 + CGFloat(sm) * 26, height: 50 + CGFloat(sm) * 20); s.alpha = 0.55 - CGFloat(sm) * 0.08; s.position = CGPoint(x: fx0 - CGFloat(sm) * 22, y: gy + H * (0.22 + 0.1 * CGFloat(sm))); world.addChild(s)
+        s.run(.repeatForever(.sequence([.moveBy(x: -10, y: 3, duration: 5 + Double(sm)), .moveBy(x: 10, y: -3, duration: 5 + Double(sm))]))) } } }
   // What stands in front of each kind of place, so you know it before you read the sign.
   func placeYard(_ id: String, _ fx: CGFloat, _ gy: CGFloat) {
     switch id {
