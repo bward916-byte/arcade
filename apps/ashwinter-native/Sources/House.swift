@@ -104,6 +104,12 @@ extension GameScene {
       let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
       let pf = x0 + ww * 0.5; q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
+      // the front room: a side table under the window with a dead lamp and a stack of books, a radiator gone cold, a photo of better days
+      let st = x0 + ww * 0.285; q(st - 9, b, 2, 17, "3a2c20"); q(st + 7, b, 2, 17, "3a2c20"); q(st - 11, b + 17, 22, 2.5, "5a4632"); q(st - 9, b + 6, 18, 1.4, "3a2c20")
+      q(st - 7, b + 19.5, 3, 6, "4a5a6a"); q(st - 8, b + 25.5, 5, 0.9, "c8c2b4"); poly([(st - 9, b + 26), (st - 2, b + 26), (st - 4, b + 32), (st - 7, b + 32)], "c8b890", 0.9)
+      for k in 0..<3 { q(st + 1 - CGFloat(k), b + 19.5 + CGFloat(k) * 2.2, 9, 2.2, ["7a3a2e", "3a5a4a", "8a7a5a"][k]) }
+      let rd = x0 + ww * 0.075; for k in 0..<6 { q(rd + CGFloat(k) * 4, b + 6, 2.6, 16, "5a5e62"); q(rd + CGFloat(k) * 4 + 1.8, b + 6, 0.8, 16, "000000", 0.3) }; q(rd - 1, b + 5, 25, 2, "4a4e52"); q(rd - 1, b + 22, 25, 1.5, "4a4e52")
+      let ph = x0 + ww * 0.44; q(ph - 6, b + 50, 12, 9, "8a6a3a"); q(ph - 5, b + 51, 10, 7, "a89a80"); dot(ph - 2, b + 54, 1.6, "5a4a3a"); dot(ph + 2, b + 54.5, 1.4, "5a4a3a"); q(ph - 3.5, b + 51, 7, 2, "c8d0d8", 0.5)
       let kx = x0 + ww * 0.705; q(kx, b, 54, 23, "54452f"); q(kx + 2, b + 3, 24, 18, "63523a"); q(kx + 28, b + 3, 24, 18, "63523a"); q(kx + 22, b + 11, 2, 3, "c8a860"); q(kx + 30, b + 11, 2, 3, "c8a860"); q(kx - 2, b + 23, 58, 3, "8a8474"); q(kx - 2, b + 22, 58, 1, "000000", 0.4)
       let wat = min(5, g.s.inv["water"] ?? 0); for i in 0..<wat { let bxx = kx + 4 + CGFloat(i) * 7; q(bxx, b + 26, 5, 10, "6a9ab8", 0.85); q(bxx + 1.5, b + 36, 2, 3, "c8d8e0") }
       q(kx, b + 52, 54, 3, "54452f"); q(kx + 4, b + 47, 2, 5, "34281f"); q(kx + 48, b + 47, 2, 5, "34281f")
