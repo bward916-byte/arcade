@@ -107,3 +107,290 @@ func plainMat(_ color: Any, rough: CGFloat = 0.8, metal: CGFloat = 0) -> SCNMate
     m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear
     return m
 }
+
+// MARK: drawn art
+
+/// What the painted sky looks like for one run.
+struct SkyArt {
+    let top: C4
+    let mid: C4
+    let horizon: C4
+    let below: C4
+    let cloudLit: C4
+    let cloudShade: C4
+    let ranges: [C4]      // far to near
+    let rangeHeight: Float
+    let mesas: Bool
+    let volcano: Bool
+    let snowCaps: Bool
+    let sea: C4?
+    let seed: Int
+}
+
+extension Tex {
+    private static func cg(_ c: C4, _ a: CGFloat = 1) -> CGColor {
+        return UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: a).cgColor
+    }
+
+    /// Draws a shape at every wrap-around copy so the texture tiles without seams.
+    private static func wrap(_ w: CGFloat, _ h: CGFloat, _ draw: (CGFloat, CGFloat) -> Void) {
+        for dx in [-w, 0, w] { for dy in [-h, 0, h] { draw(dx, dy) } }
+    }
+
+    /// Long brush strokes running down the chute; they streak past and show speed.
+    static func strokes(_ seed: Int) -> UIImage {
+        let ck = "strokes\(seed)"
+        if let c = cache[ck] { return c }
+        var rg = Rng(seed)
+        let W: CGFloat = 256, H: CGFloat = 512
+        let im = img(Int(W), Int(H), opaque: true) { g in
+            g.setFillColor(UIColor(white: 0.9, alpha: 1).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: H))
+            g.setLineCap(.round)
+            for i in 0..<150 {
+                let x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * H
+                let len = 30 + CGFloat(rg.f()) * 260
+                let wd = 1 + CGFloat(rg.f()) * 3.5
+                let light = i % 3 != 0
+                let a = 0.25 + CGFloat(rg.f()) * 0.5
+                g.setStrokeColor(UIColor(white: light ? 1 : 0.72, alpha: a).cgColor)
+                g.setLineWidth(wd)
+                let bend = (CGFloat(rg.f()) - 0.5) * 6
+                wrap(W, H) { dx, dy in
+                    g.move(to: CGPoint(x: x + dx, y: y + dy))
+                    g.addQuadCurve(to: CGPoint(x: x + dx + bend, y: y + dy + len), control: CGPoint(x: x + dx + bend * 2, y: y + dy + len / 2))
+                    g.strokePath()
+                }
+            }
+        }
+        cache[ck] = im
+        return im
+    }
+
+    /// Soft dabs of paint for the land.
+    static func dabs(_ seed: Int) -> UIImage {
+        let ck = "dabs\(seed)"
+        if let c = cache[ck] { return c }
+        var rg = Rng(seed)
+        let W: CGFloat = 256
+        let im = img(256, 256, opaque: true) { g in
+            g.setFillColor(UIColor(white: 0.92, alpha: 1).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: W))
+            for i in 0..<260 {
+                let x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * W
+                let rw = 4 + CGFloat(rg.f()) * 14, rh = 2 + CGFloat(rg.f()) * 5
+                let ang = CGFloat(rg.f()) * 0.8 - 0.4
+                g.setFillColor(UIColor(white: i % 2 == 0 ? 1 : 0.8, alpha: 0.35).cgColor)
+                wrap(W, W) { dx, dy in
+                    g.saveGState()
+                    g.translateBy(x: x + dx, y: y + dy); g.rotate(by: ang)
+                    g.fillEllipse(in: CGRect(x: -rw, y: -rh, width: rw * 2, height: rh * 2))
+                    g.restoreGState()
+                }
+            }
+        }
+        cache[ck] = im
+        return im
+    }
+
+    /// Curved white ripple marks for water.
+    static func waves() -> UIImage {
+        if let c = cache["waves"] { return c }
+        var rg = Rng(77)
+        let W: CGFloat = 256
+        let im = img(256, 256, opaque: true) { g in
+            g.setFillColor(UIColor(white: 0.85, alpha: 1).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: W))
+            g.setLineCap(.round)
+            for _ in 0..<70 {
+                let x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * W
+                let len = 10 + CGFloat(rg.f()) * 30
+                g.setStrokeColor(UIColor(white: 1, alpha: 0.5 + CGFloat(rg.f()) * 0.5).cgColor)
+                g.setLineWidth(1.5 + CGFloat(rg.f()) * 2)
+                wrap(W, W) { dx, dy in
+                    g.move(to: CGPoint(x: x + dx - len, y: y + dy))
+                    g.addQuadCurve(to: CGPoint(x: x + dx + len, y: y + dy), control: CGPoint(x: x + dx, y: y + dy - len * 0.35))
+                    g.strokePath()
+                }
+            }
+        }
+        cache["waves"] = im
+        return im
+    }
+
+    /// Glowing cracks for the lava run: black with orange lines.
+    static func cracks() -> UIImage {
+        if let c = cache["cracks"] { return c }
+        var rg = Rng(31)
+        let W: CGFloat = 256, H: CGFloat = 512
+        let im = img(256, 512, opaque: true) { g in
+            g.setFillColor(UIColor.black.cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: H))
+            g.setLineCap(.round); g.setLineJoin(.round)
+            for k in 0..<22 {
+                var x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * H
+                var pts = [CGPoint(x: x, y: y)]
+                var dir = CGFloat(rg.f()) * 6.28
+                for _ in 0..<(6 + Int(rg.f() * 10)) {
+                    dir += (CGFloat(rg.f()) - 0.5) * 1.4
+                    x += cos(dir) * 14; y += sin(dir) * 14
+                    pts.append(CGPoint(x: x, y: y))
+                }
+                for (wd, col) in [(CGFloat(6), UIColor(red: 0.9, green: 0.25, blue: 0.05, alpha: 0.5)), (CGFloat(2.2), UIColor(red: 1, green: 0.75, blue: 0.3, alpha: 1))] {
+                    g.setStrokeColor(col.cgColor); g.setLineWidth(wd * (k % 3 == 0 ? 1.3 : 0.8))
+                    wrap(W, H) { dx, dy in
+                        g.move(to: CGPoint(x: pts[0].x + dx, y: pts[0].y + dy))
+                        for p in pts.dropFirst() { g.addLine(to: CGPoint(x: p.x + dx, y: p.y + dy)) }
+                        g.strokePath()
+                    }
+                }
+            }
+        }
+        cache["cracks"] = im
+        return im
+    }
+
+    /// A glowing pool of lava: bright centre, ragged dark rim.
+    static func lavaPool() -> UIImage {
+        if let c = cache["lavapool"] { return c }
+        var rg = Rng(9)
+        let im = img(128, 128) { g in
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let grad = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.85, blue: 0.4, alpha: 1).cgColor, UIColor(red: 1, green: 0.4, blue: 0.08, alpha: 1).cgColor, UIColor(red: 0.6, green: 0.1, blue: 0.02, alpha: 0.9).cgColor, UIColor(red: 0.2, green: 0.03, blue: 0, alpha: 0).cgColor] as CFArray, locations: [0, 0.45, 0.8, 1])!
+            g.drawRadialGradient(grad, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: [])
+            g.setFillColor(UIColor(red: 0.12, green: 0.06, blue: 0.05, alpha: 0.85).cgColor)
+            for _ in 0..<14 {
+                let a = CGFloat(rg.f()) * 6.28, r = 18 + CGFloat(rg.f()) * 26
+                let s = 4 + CGFloat(rg.f()) * 8
+                g.fillEllipse(in: CGRect(x: 64 + cos(a) * r - s, y: 64 + sin(a) * r - s * 0.6, width: s * 2, height: s * 1.2))
+            }
+        }
+        cache["lavapool"] = im
+        return im
+    }
+
+    /// A crisp oval shadow, drawn style.
+    static func ellipse() -> UIImage {
+        if let c = cache["ellipse"] { return c }
+        let im = img(64, 64) { g in
+            g.setFillColor(UIColor(white: 0, alpha: 0.5).cgColor)
+            g.fillEllipse(in: CGRect(x: 4, y: 4, width: 56, height: 56))
+            g.setFillColor(UIColor(white: 0, alpha: 0.25).cgColor)
+            g.fillEllipse(in: CGRect(x: 1, y: 1, width: 62, height: 62))
+        }
+        cache["ellipse"] = im
+        return im
+    }
+
+    /// A beam of sunlight: bright through the middle, fading at the ends and sides.
+    static func shaft() -> UIImage {
+        if let c = cache["shaft"] { return c }
+        let im = img(64, 256) { g in
+            for y in 0..<256 {
+                let v = CGFloat(y) / 255
+                let along = min(1, v / 0.25) * (1 - max(0, (v - 0.55) / 0.45))
+                for x in 0..<16 {
+                    let u = (CGFloat(x) + 0.5) / 16
+                    let across = pow(sin(u * .pi), 2)
+                    g.setFillColor(UIColor(white: 1, alpha: along * across).cgColor)
+                    g.fill(CGRect(x: CGFloat(x) * 4, y: CGFloat(y), width: 4, height: 1))
+                }
+            }
+        }
+        cache["shaft"] = im
+        return im
+    }
+
+    /// A four-point twinkle for sparkles.
+    static func star() -> UIImage {
+        if let c = cache["star"] { return c }
+        let im = img(64, 64) { g in
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let grad = CGGradient(colorsSpace: cs, colors: [UIColor.white.cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
+            g.drawRadialGradient(grad, startCenter: CGPoint(x: 32, y: 32), startRadius: 0, endCenter: CGPoint(x: 32, y: 32), endRadius: 10, options: [])
+            g.setFillColor(UIColor.white.cgColor)
+            let p = CGMutablePath()
+            p.move(to: CGPoint(x: 32, y: 0)); p.addLine(to: CGPoint(x: 35, y: 29)); p.addLine(to: CGPoint(x: 64, y: 32)); p.addLine(to: CGPoint(x: 35, y: 35))
+            p.addLine(to: CGPoint(x: 32, y: 64)); p.addLine(to: CGPoint(x: 29, y: 35)); p.addLine(to: CGPoint(x: 0, y: 32)); p.addLine(to: CGPoint(x: 29, y: 29)); p.closeSubpath()
+            g.addPath(p); g.fillPath()
+        }
+        cache["star"] = im
+        return im
+    }
+
+    /// A painted sky all the way round: gradient, stylised clouds and layered distant ranges.
+    static func sky(_ a: SkyArt) -> UIImage {
+        let W: CGFloat = 2048, H: CGFloat = 1024, hz: CGFloat = 512
+        var rg = Rng(a.seed)
+        return img(2048, 1024, opaque: true) { g in
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let grad = CGGradient(colorsSpace: cs, colors: [cg(a.top), cg(a.mid), cg(a.horizon)] as CFArray, locations: [0, 0.62, 1])!
+            g.drawLinearGradient(grad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: hz), options: [])
+            g.setFillColor(cg(a.below)); g.fill(CGRect(x: 0, y: hz, width: W, height: H - hz))
+            if let sea = a.sea {
+                let sg = CGGradient(colorsSpace: cs, colors: [cg(mix4(sea, a.horizon, 0.55)), cg(sea)] as CFArray, locations: [0, 1])!
+                g.drawLinearGradient(sg, start: CGPoint(x: 0, y: hz), end: CGPoint(x: 0, y: hz + 60), options: [.drawsAfterEndLocation])
+            }
+            // clouds: flat-bottomed puffs, shaded underneath, lit on top
+            for _ in 0..<16 {
+                let cx = CGFloat(rg.f()) * W, cy = 200 + CGFloat(rg.f()) * 230
+                let sc = 0.6 + CGFloat(rg.f()) * 1.1
+                var puffs: [CGRect] = []
+                let n = 5 + Int(rg.f() * 5)
+                for i in 0..<n {
+                    let px = (CGFloat(i) - CGFloat(n) / 2) * 34 * sc + CGFloat(rg.f()) * 12
+                    let r = (22 + CGFloat(rg.f()) * 26) * sc * (1 - abs(CGFloat(i) - CGFloat(n) / 2) / CGFloat(n))
+                    puffs.append(CGRect(x: px - r, y: -r * 1.2, width: r * 2, height: r * 2))
+                }
+                let fade = 0.55 + 0.45 * (cy - 200) / 230
+                for dx in [-W, 0, W] {
+                    g.saveGState()
+                    g.translateBy(x: cx + dx, y: cy)
+                    g.clip(to: CGRect(x: -400, y: -300, width: 800, height: 300 + 6 * sc))
+                    g.setFillColor(cg(mix4(a.cloudShade, a.horizon, Float(1 - fade) * 0.6)))
+                    for p in puffs { g.fillEllipse(in: p) }
+                    g.setFillColor(cg(mix4(a.cloudLit, a.horizon, Float(1 - fade) * 0.5)))
+                    for p in puffs { g.fillEllipse(in: p.insetBy(dx: p.width * 0.08, dy: p.height * 0.08).offsetBy(dx: -3 * sc, dy: -7 * sc)) }
+                    g.restoreGState()
+                }
+            }
+            // distant ranges, far ones paler
+            for (k, col) in a.ranges.enumerated() {
+                let fk = Float(k) / Float(max(1, a.ranges.count - 1))
+                let hgt = CGFloat(a.rangeHeight) * CGFloat(0.55 + 0.45 * (1 - fk))
+                let f1 = CGFloat(2 + k * 2 + Int(rg.f() * 3)), f2 = f1 * 2 + 1, f3 = f1 * 4 + 3
+                let p1 = CGFloat(rg.f()) * 6.28, p2 = CGFloat(rg.f()) * 6.28, p3 = CGFloat(rg.f()) * 6.28
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: 0, y: hz + 8))
+                var x: CGFloat = 0
+                var tops: [CGPoint] = []
+                while x <= W {
+                    let t = x / W * 2 * .pi
+                    let s1: CGFloat = 0.3 * sin(t * f1 + p1)
+                    let s2: CGFloat = 0.14 * sin(t * f2 + p2) + 0.06 * sin(t * f3 + p3)
+                    var h: CGFloat = 0.5 + s1 + s2
+                    h = 1 - abs(h * 2 - 1) * 0.6
+                    if a.mesas { h = (h * 4).rounded() / 4 }
+                    let y = hz - hgt * max(0.05, h) + CGFloat(k) * 6
+                    path.addLine(to: CGPoint(x: x, y: y))
+                    tops.append(CGPoint(x: x, y: y))
+                    x += 6
+                }
+                path.addLine(to: CGPoint(x: W, y: hz + 8)); path.closeSubpath()
+                g.addPath(path); g.setFillColor(cg(col)); g.fillPath()
+                if a.snowCaps && k < a.ranges.count - 1 {
+                    g.setFillColor(cg(mix4(C4(1, 1, 1, 1), col, 0.25)))
+                    let peak = tops.map { $0.y }.min() ?? hz
+                    for p in tops where p.y < peak + hgt * 0.22 { g.fill(CGRect(x: p.x - 3, y: p.y, width: 6, height: max(2, peak + hgt * 0.22 - p.y))) }
+                }
+            }
+            if a.volcano {
+                let vx = W * 0.25
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: vx - 330, y: hz + 4)); path.addLine(to: CGPoint(x: vx - 50, y: hz - 230))
+                path.addLine(to: CGPoint(x: vx + 50, y: hz - 226)); path.addLine(to: CGPoint(x: vx + 340, y: hz + 4)); path.closeSubpath()
+                g.addPath(path); g.setFillColor(cg(a.ranges.last ?? a.below)); g.fillPath()
+                let glow = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.55, blue: 0.2, alpha: 0.9).cgColor, UIColor(red: 1, green: 0.3, blue: 0.05, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
+                g.drawRadialGradient(glow, startCenter: CGPoint(x: vx, y: hz - 232), startRadius: 0, endCenter: CGPoint(x: vx, y: hz - 232), endRadius: 120, options: [])
+                g.setStrokeColor(UIColor(red: 1, green: 0.5, blue: 0.15, alpha: 0.9).cgColor); g.setLineWidth(5)
+                g.move(to: CGPoint(x: vx - 10, y: hz - 228)); g.addLine(to: CGPoint(x: vx - 40, y: hz - 150)); g.addLine(to: CGPoint(x: vx - 30, y: hz - 90)); g.strokePath()
+            }
+        }
+    }
+}

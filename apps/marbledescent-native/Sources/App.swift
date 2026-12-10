@@ -215,7 +215,8 @@ final class GameViewController: UIViewController {
                 let dx = Float(steerC.x - steerO.x) / 62
                 steer = clampf(dx, -1, 1)
                 if abs(steer) < 0.06 { steer = 0 }
-                brake = Float(steerC.y - steerO.y) > 46 || extraTouches > 0
+                let pull = Float(steerC.y - steerO.y), sideways = abs(Float(steerC.x - steerO.x))
+                brake = (pull > 75 && pull > sideways) || extraTouches > 0
                 if abs(dx) > 0.15 || brake { moved = true }
             }
             g.update(dt, steer, brake)

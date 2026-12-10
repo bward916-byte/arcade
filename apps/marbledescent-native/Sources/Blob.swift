@@ -74,6 +74,21 @@ final class Blob {
         root.castsShadow = true
     }
 
+    private var solidBody = false
+
+    /// A drawn ink line round him; the jelly turns opaque so the line does not show through.
+    func outline(_ c: UIColor) {
+        let s = SCNSphere(radius: CGFloat(R * 1.09)); s.segmentCount = 32
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = c; m.cullMode = .front
+        s.firstMaterial = m
+        let n = SCNNode(geometry: s); n.renderingOrder = 1
+        tilt.addChildNode(n)
+        solidBody = true
+        bodyMat.transparency = 1
+        bodyMat.transparencyMode = .default
+        body.renderingOrder = 0
+    }
+
     func setColor() {
         let c = BLOB_COLOR
         bodyMat.diffuse.contents = Tex.mix(c, .white, 0.18)
@@ -105,7 +120,7 @@ final class Blob {
         if abs(wetK - shownWet) > 0.04 {
             shownWet = wetK
             bodyMat.roughness.contents = 0.14 - 0.12 * wetK
-            bodyMat.transparency = CGFloat(0.82 + 0.1 * wetK)
+            bodyMat.transparency = solidBody ? 1 : CGFloat(0.82 + 0.1 * wetK)
         }
         if abs(dustK + mudK * 2 - shownDust) > 0.04 {
             shownDust = dustK + mudK * 2

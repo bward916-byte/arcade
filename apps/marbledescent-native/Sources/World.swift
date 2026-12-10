@@ -2,76 +2,109 @@ import SceneKit
 import UIKit
 import simd
 
-/// How one stretch of the mountain looks and sounds.
+/// How one run looks: its palette, the hour of its light, and what grows there. Everything is drawn in flat
+/// colours with two-tone shading, ink outlines and glowing lights.
 struct Look {
-    let sky: String
-    let fog: UIColor
+    let sky: SkyArt
+    let sunEl: Float            // sun height above the horizon, degrees
+    let sunAz: Float            // degrees off the run's overall direction
+    let sunCol: C4
+    let hi: C4                  // light on faces turned to the sun
+    let mid: C4                 // ordinary daylight
+    let shade: C4               // faces turned away
+    let ink: C4
     let fogEnd: CGFloat
-    let sun: UIColor
-    let sunI: CGFloat
-    let env: CGFloat
-    let chuteTex: String
-    let chuteTint: C4
-    let chuteDeep: C4
-    let chuteRough: CGFloat
-    let fastTint: C4
-    let groundTex: String
+    let chuteBed: C4
+    let chuteLip: C4
+    let fastLane: C4
     let groundA: C4
     let groundB: C4
     let steep: C4
-    let rockTex: String
-    let rockTint: C4
+    let rock: C4
     let snowCap: Bool
-    let patchTex: String
-    let patchTint: C4
+    let patch: C4
     let trees: [(String, Float)]
     let treeCount: Int
     let rockCount: Int
-    let tufts: [String]
+    let tufts: C4?
     let tuftCount: Int
     let stream: Bool
     let sea: Bool
+    let lava: Bool
+    let lanterns: Bool
+    let shafts: Bool
+    let motes: String           // "sparkle", "pollen", "dust", "embers"
     let spray: UIColor
     let ambience: Int
     let music: Int
 }
 
 let LOOKS: [String: Look] = [
-    "glacier": Look(sky: "ice", fog: rgb(188, 202, 220), fogEnd: 300, sun: rgb(255, 244, 228), sunI: 1250, env: 1.0,
-                    chuteTex: "ice", chuteTint: c4(196, 232, 250), chuteDeep: c4(96, 170, 220), chuteRough: 0.14, fastTint: c4(120, 200, 255),
-                    groundTex: "snow", groundA: c4(250, 252, 255), groundB: c4(224, 234, 248), steep: c4(120, 128, 142),
-                    rockTex: "rock", rockTint: c4(168, 174, 186), snowCap: true, patchTex: "snow", patchTint: c4(255, 255, 255),
-                    trees: [], treeCount: 0, rockCount: 300, tufts: [], tuftCount: 0, stream: false, sea: false,
+    // crisp blue morning on the ice
+    "glacier": Look(sky: SkyArt(top: c4(58, 128, 214), mid: c4(132, 190, 238), horizon: c4(220, 236, 246), below: c4(214, 230, 244),
+                                cloudLit: c4(255, 255, 255), cloudShade: c4(186, 210, 236), ranges: [c4(176, 204, 232), c4(132, 166, 210), c4(96, 132, 184)],
+                                rangeHeight: 150, mesas: false, volcano: false, snowCaps: true, sea: nil, seed: 11),
+                    sunEl: 32, sunAz: 70, sunCol: c4(255, 246, 226), hi: C4(1.1, 1.07, 1.0, 1), mid: C4(0.97, 0.98, 1.0, 1), shade: C4(0.56, 0.68, 0.9, 1),
+                    ink: c4(28, 46, 84), fogEnd: 300,
+                    chuteBed: c4(128, 204, 244), chuteLip: c4(232, 248, 255), fastLane: c4(90, 176, 255),
+                    groundA: c4(250, 252, 255), groundB: c4(226, 236, 250), steep: c4(112, 126, 152), rock: c4(128, 140, 162), snowCap: true,
+                    patch: c4(255, 255, 255), trees: [], treeCount: 0, rockCount: 300, tufts: nil, tuftCount: 0,
+                    stream: false, sea: false, lava: false, lanterns: false, shafts: false, motes: "sparkle",
                     spray: UIColor(white: 1, alpha: 0.9), ambience: 4, music: 1),
-    "pines": Look(sky: "ice", fog: rgb(190, 204, 220), fogEnd: 270, sun: rgb(255, 240, 220), sunI: 1250, env: 1.0,
-                  chuteTex: "ice", chuteTint: c4(206, 234, 248), chuteDeep: c4(120, 182, 222), chuteRough: 0.18, fastTint: c4(120, 200, 255),
-                  groundTex: "snow", groundA: c4(250, 252, 255), groundB: c4(226, 236, 248), steep: c4(118, 122, 132),
-                  rockTex: "rock", rockTint: c4(160, 164, 174), snowCap: true, patchTex: "snow", patchTint: c4(255, 255, 255),
-                  trees: [("pinesnow", 1)], treeCount: 620, rockCount: 90, tufts: [], tuftCount: 0, stream: false, sea: false,
+    // low golden sun through snowy pines
+    "pines": Look(sky: SkyArt(top: c4(70, 136, 206), mid: c4(170, 200, 226), horizon: c4(255, 222, 172), below: c4(236, 226, 214),
+                              cloudLit: c4(255, 238, 206), cloudShade: c4(196, 196, 214), ranges: [c4(196, 200, 216), c4(140, 158, 190), c4(92, 116, 150)],
+                              rangeHeight: 130, mesas: false, volcano: false, snowCaps: true, sea: nil, seed: 23),
+                  sunEl: 16, sunAz: 50, sunCol: c4(255, 214, 150), hi: C4(1.16, 1.04, 0.86, 1), mid: C4(1.0, 0.97, 0.93, 1), shade: C4(0.52, 0.62, 0.86, 1),
+                  ink: c4(26, 44, 70), fogEnd: 270,
+                  chuteBed: c4(150, 210, 240), chuteLip: c4(240, 248, 255), fastLane: c4(100, 180, 255),
+                  groundA: c4(252, 250, 248), groundB: c4(232, 236, 246), steep: c4(110, 118, 136), rock: c4(124, 130, 146), snowCap: true,
+                  patch: c4(255, 255, 255), trees: [("pinesnow", 1)], treeCount: 560, rockCount: 90, tufts: nil, tuftCount: 0,
+                  stream: false, sea: false, lava: false, lanterns: false, shafts: true, motes: "sparkle",
                   spray: UIColor(white: 1, alpha: 0.9), ambience: 4, music: 1),
-    "timber": Look(sky: "forest", fog: rgb(184, 200, 204), fogEnd: 250, sun: rgb(255, 236, 204), sunI: 1300, env: 1.0,
-                   chuteTex: "planks", chuteTint: c4(232, 208, 172), chuteDeep: c4(150, 122, 92), chuteRough: 0.5, fastTint: c4(255, 236, 190),
-                   groundTex: "moss", groundA: c4(255, 255, 255), groundB: c4(196, 206, 170), steep: c4(120, 112, 100),
-                   rockTex: "rock", rockTint: c4(140, 146, 130), snowCap: false, patchTex: "forest", patchTint: c4(170, 140, 110),
-                   trees: [("pine", 3), ("leafy", 1)], treeCount: 620, rockCount: 80, tufts: ["fern", "grass"], tuftCount: 900, stream: true, sea: false,
+    // warm afternoon in the woods, wooden flume
+    "timber": Look(sky: SkyArt(top: c4(82, 152, 212), mid: c4(156, 204, 230), horizon: c4(236, 238, 206), below: c4(196, 214, 170),
+                               cloudLit: c4(255, 255, 248), cloudShade: c4(200, 212, 222), ranges: [c4(170, 196, 190), c4(110, 150, 130), c4(70, 110, 90)],
+                               rangeHeight: 110, mesas: false, volcano: false, snowCaps: false, sea: nil, seed: 37),
+                   sunEl: 28, sunAz: 60, sunCol: c4(255, 236, 190), hi: C4(1.14, 1.06, 0.88, 1), mid: C4(1.0, 0.98, 0.92, 1), shade: C4(0.5, 0.6, 0.72, 1),
+                   ink: c4(40, 36, 30), fogEnd: 250,
+                   chuteBed: c4(196, 140, 88), chuteLip: c4(240, 196, 132), fastLane: c4(250, 214, 150),
+                   groundA: c4(120, 176, 84), groundB: c4(160, 196, 92), steep: c4(126, 110, 92), rock: c4(140, 140, 128), snowCap: false,
+                   patch: c4(130, 96, 66), trees: [("pine", 3), ("leafy", 2)], treeCount: 600, rockCount: 80, tufts: c4(110, 170, 70), tuftCount: 900,
+                   stream: true, sea: false, lava: false, lanterns: false, shafts: true, motes: "pollen",
                    spray: UIColor(white: 1, alpha: 0.85), ambience: 1, music: 0),
-    "canyon": Look(sky: "desert", fog: rgb(226, 196, 166), fogEnd: 320, sun: rgb(255, 238, 208), sunI: 1500, env: 1.1,
-                   chuteTex: "sandstone", chuteTint: c4(255, 222, 190), chuteDeep: c4(214, 150, 110), chuteRough: 0.42, fastTint: c4(255, 240, 214),
-                   groundTex: "sand", groundA: c4(255, 240, 222), groundB: c4(236, 196, 160), steep: c4(190, 104, 68),
-                   rockTex: "sandstone", rockTint: c4(214, 128, 88), snowCap: false, patchTex: "sand", patchTint: c4(255, 236, 200),
-                   trees: [("cactus", 3), ("dead", 1)], treeCount: 200, rockCount: 260, tufts: ["sage", "grass"], tuftCount: 700, stream: false, sea: false,
+    // golden hour in red rock country, lanterns lit
+    "canyon": Look(sky: SkyArt(top: c4(52, 112, 184), mid: c4(150, 176, 206), horizon: c4(255, 188, 120), below: c4(232, 170, 120),
+                               cloudLit: c4(255, 214, 160), cloudShade: c4(206, 150, 140), ranges: [c4(222, 160, 130), c4(186, 104, 80), c4(140, 70, 56)],
+                               rangeHeight: 140, mesas: true, volcano: false, snowCaps: false, sea: nil, seed: 41),
+                   sunEl: 11, sunAz: 35, sunCol: c4(255, 196, 120), hi: C4(1.2, 1.0, 0.78, 1), mid: C4(1.04, 0.95, 0.86, 1), shade: C4(0.46, 0.5, 0.8, 1),
+                   ink: c4(60, 30, 24), fogEnd: 320,
+                   chuteBed: c4(224, 136, 86), chuteLip: c4(252, 196, 140), fastLane: c4(255, 222, 170),
+                   groundA: c4(240, 196, 146), groundB: c4(226, 166, 116), steep: c4(196, 96, 60), rock: c4(204, 112, 76), snowCap: false,
+                   patch: c4(250, 226, 186), trees: [("cactus", 3), ("dead", 1)], treeCount: 200, rockCount: 260, tufts: c4(170, 170, 100), tuftCount: 600,
+                   stream: false, sea: false, lava: false, lanterns: true, shafts: false, motes: "dust",
                    spray: rgb(232, 196, 150, 0.85), ambience: 2, music: 2),
-    "lava": Look(sky: "lava", fog: rgb(104, 88, 80), fogEnd: 240, sun: rgb(255, 204, 160), sunI: 1500, env: 1.4,
-                 chuteTex: "basalt", chuteTint: c4(150, 150, 164), chuteDeep: c4(70, 70, 84), chuteRough: 0.2, fastTint: c4(255, 170, 110),
-                 groundTex: "ash", groundA: c4(230, 224, 220), groundB: c4(168, 160, 156), steep: c4(70, 62, 60),
-                 rockTex: "basalt", rockTint: c4(96, 90, 92), snowCap: false, patchTex: "ash", patchTint: c4(210, 200, 196),
-                 trees: [("dead", 1)], treeCount: 170, rockCount: 320, tufts: [], tuftCount: 0, stream: false, sea: false,
-                 spray: rgb(120, 112, 108, 0.8), ambience: 5, music: 2),
-    "coast": Look(sky: "coast", fog: rgb(190, 220, 238), fogEnd: 340, sun: rgb(255, 246, 226), sunI: 1450, env: 1.1,
-                  chuteTex: "sand", chuteTint: c4(250, 244, 230), chuteDeep: c4(200, 196, 180), chuteRough: 0.35, fastTint: c4(200, 240, 255),
-                  groundTex: "grass", groundA: c4(255, 255, 255), groundB: c4(214, 226, 170), steep: c4(206, 186, 140),
-                  rockTex: "rock", rockTint: c4(214, 204, 184), snowCap: false, patchTex: "sand", patchTint: c4(214, 190, 150),
-                  trees: [("palm", 3), ("leafy", 1)], treeCount: 320, rockCount: 110, tufts: ["grass", "sage"], tuftCount: 900, stream: true, sea: true,
+    // dusk on black rock, lava glowing in the cracks
+    "lava": Look(sky: SkyArt(top: c4(30, 44, 74), mid: c4(96, 84, 96), horizon: c4(240, 118, 60), below: c4(96, 60, 50),
+                             cloudLit: c4(255, 140, 90), cloudShade: c4(70, 62, 76), ranges: [c4(110, 70, 66), c4(66, 46, 48), c4(40, 30, 34)],
+                             rangeHeight: 120, mesas: false, volcano: true, snowCaps: false, sea: nil, seed: 53),
+                 sunEl: 5, sunAz: 30, sunCol: c4(255, 140, 70), hi: C4(1.1, 0.78, 0.6, 1), mid: C4(0.86, 0.74, 0.7, 1), shade: C4(0.36, 0.38, 0.52, 1),
+                 ink: c4(14, 10, 12), fogEnd: 230,
+                 chuteBed: c4(70, 70, 82), chuteLip: c4(118, 116, 128), fastLane: c4(150, 90, 70),
+                 groundA: c4(92, 86, 88), groundB: c4(68, 64, 68), steep: c4(44, 40, 44), rock: c4(80, 74, 78), snowCap: false,
+                 patch: c4(150, 140, 136), trees: [("dead", 1)], treeCount: 150, rockCount: 320, tufts: nil, tuftCount: 0,
+                 stream: false, sea: false, lava: true, lanterns: true, shafts: false, motes: "embers",
+                 spray: rgb(140, 128, 122, 0.8), ambience: 5, music: 2),
+    // sunset over the sea
+    "coast": Look(sky: SkyArt(top: c4(56, 126, 198), mid: c4(160, 190, 214), horizon: c4(255, 204, 140), below: c4(40, 122, 166),
+                              cloudLit: c4(255, 210, 160), cloudShade: c4(200, 164, 170), ranges: [c4(150, 170, 186), c4(110, 140, 150)],
+                              rangeHeight: 40, mesas: false, volcano: false, snowCaps: false, sea: c4(36, 118, 162), seed: 67),
+                  sunEl: 9, sunAz: 30, sunCol: c4(255, 208, 140), hi: C4(1.18, 1.03, 0.84, 1), mid: C4(1.02, 0.98, 0.92, 1), shade: C4(0.46, 0.56, 0.8, 1),
+                  ink: c4(30, 40, 48), fogEnd: 340,
+                  chuteBed: c4(226, 212, 186), chuteLip: c4(255, 246, 226), fastLane: c4(180, 226, 255),
+                  groundA: c4(118, 176, 88), groundB: c4(160, 194, 98), steep: c4(226, 200, 150), rock: c4(210, 198, 176), snowCap: false,
+                  patch: c4(240, 220, 176), trees: [("palm", 3), ("leafy", 1)], treeCount: 300, rockCount: 110, tufts: c4(120, 178, 80), tuftCount: 900,
+                  stream: true, sea: true, lava: false, lanterns: true, shafts: false, motes: "pollen",
                   spray: UIColor(white: 1, alpha: 0.85), ambience: 3, music: 0)
 ]
 
@@ -100,29 +133,46 @@ final class Mesh {
         return Int32(v.count - 1)
     }
 
-    /// A cut-out card seen from both sides. foot is the middle of its bottom edge, rt half its width, up its full height.
-    func card(_ foot: V3, _ rt: V3, _ up: V3, _ nrm: V3, _ col: C4) {
+    /// Copies another mesh in. push moves every point out along its normal (for ink outlines); col overrides the colour.
+    func append(_ o: Mesh, push: Float = 0, col: C4? = nil) {
+        let base = Int32(v.count)
+        for i in 0..<o.v.count {
+            let p = o.v[i], nn = o.n[i]
+            v.append(SCNVector3(p.x + nn.x * push, p.y + nn.y * push, p.z + nn.z * push))
+            n.append(nn); t.append(o.t[i]); c.append(col ?? o.c[i])
+        }
+        for i in o.idx { idx.append(i + base) }
+    }
+
+    /// Recolours every point from its colour and normal.
+    func recolor(_ f: (C4, V3) -> C4) {
+        for i in 0..<c.count { c[i] = f(c[i], V3(n[i].x, n[i].y, n[i].z)) }
+    }
+
+    /// A flat shape seen from both sides. foot is the middle of its bottom edge, rt half its width, up its full height.
+    func card(_ foot: V3, _ rt: V3, _ up: V3, _ nrm: V3, _ col: C4, top: C4? = nil) {
         let b = add(foot - rt, nrm, CGPoint(x: 0, y: 1), col)
         add(foot + rt, nrm, CGPoint(x: 1, y: 1), col)
-        add(foot - rt + up, nrm, CGPoint(x: 0, y: 0), col)
-        add(foot + rt + up, nrm, CGPoint(x: 1, y: 0), col)
+        add(foot - rt + up, nrm, CGPoint(x: 0, y: 0), top ?? col)
+        add(foot + rt + up, nrm, CGPoint(x: 1, y: 0), top ?? col)
         for q: Int32 in [0, 1, 2, 1, 3, 2, 0, 2, 1, 1, 2, 3] { idx.append(b + q) }
     }
 
-    /// A flat patch lying on a slope with normal nrm.
-    func decal(_ mid: V3, _ nrm: V3, _ r: Float) {
+    /// A flat patch lying on a slope with normal nrm. r is its half size along its two sides.
+    func decal(_ mid: V3, _ nrm: V3, _ r: Float, _ r2: Float? = nil, col: C4 = C4(1, 1, 1, 1)) {
         let ref: V3 = abs(nrm.x) < 0.9 ? V3(1, 0, 0) : V3(0, 0, 1)
         let t1 = simd_normalize(simd_cross(ref, nrm))
         let t2 = simd_cross(nrm, t1)
-        let b = add(mid - t1 * r - t2 * r, nrm, CGPoint(x: 0, y: 0))
-        add(mid + t1 * r - t2 * r, nrm, CGPoint(x: 1, y: 0))
-        add(mid - t1 * r + t2 * r, nrm, CGPoint(x: 0, y: 1))
-        add(mid + t1 * r + t2 * r, nrm, CGPoint(x: 1, y: 1))
-        for q: Int32 in [0, 1, 2, 1, 3, 2] { idx.append(b + q) }
+        let rb = r2 ?? r
+        let b = add(mid - t1 * r - t2 * rb, nrm, CGPoint(x: 0, y: 0), col)
+        add(mid + t1 * r - t2 * rb, nrm, CGPoint(x: 1, y: 0), col)
+        add(mid - t1 * r + t2 * rb, nrm, CGPoint(x: 0, y: 1), col)
+        add(mid + t1 * r + t2 * rb, nrm, CGPoint(x: 1, y: 1), col)
+        for q: Int32 in [0, 2, 1, 1, 2, 3] { idx.append(b + q) }
     }
 
     /// A tapering round limb from a to b.
-    func tube(_ a: V3, _ b: V3, _ r0: Float, _ r1: Float, sides: Int, col: C4, wrap: Float = 1) {
+    func tube(_ a: V3, _ b: V3, _ r0: Float, _ r1: Float, sides: Int, col: C4, top: C4? = nil) {
         let ax = b - a
         let len = simd_length(ax)
         if len < 1e-4 { return }
@@ -134,9 +184,9 @@ final class Mesh {
         for k in 0...sides {
             let ang = Float(k) / Float(sides) * 2 * Float.pi
             let o = e1 * cos(ang) + e2 * sin(ang)
-            let uu = CGFloat(Float(k) / Float(sides) * wrap)
+            let uu = CGFloat(Float(k) / Float(sides))
             add(a + o * r0, o, CGPoint(x: uu, y: 0), col)
-            add(b + o * r1, o, CGPoint(x: uu, y: CGFloat(len * 0.5)), col)
+            add(b + o * r1, o, CGPoint(x: uu, y: 1), top ?? col)
         }
         for k in 0..<sides {
             let a0 = base + Int32(k * 2), b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3
@@ -144,9 +194,33 @@ final class Mesh {
         }
     }
 
-    /// A lumpy boulder. rad is its size along each axis; col picks a colour from the outward direction.
-    func lump(_ mid: V3, _ rad: V3, seed: Int, bump: Float, uvs: Float, col: (V3) -> C4) {
-        let rows = 7, cols = 10
+    /// A cone standing on base, with a floor so it is solid from below.
+    func cone(_ base: V3, _ r: Float, _ h: Float, sides: Int, col: C4, tip: C4? = nil, lean: V3 = V3(0, 0, 0)) {
+        let apex = base + V3(0, h, 0) + lean
+        let slope = r / h
+        let b0 = Int32(v.count)
+        for k in 0...sides {
+            let a = Float(k) / Float(sides) * 2 * Float.pi
+            let o = V3(cos(a), 0, sin(a))
+            let nn = simd_normalize(V3(o.x, slope, o.z))
+            add(base + o * r, nn, CGPoint(x: CGFloat(Float(k) / Float(sides)), y: 1), col)
+            add(apex, nn, CGPoint(x: CGFloat(Float(k) / Float(sides)), y: 0), tip ?? col)
+        }
+        for k in 0..<sides {
+            let a0 = b0 + Int32(k * 2)
+            idx += [a0, a0 + 1, a0 + 2]
+        }
+        let ctr = add(base, V3(0, -1, 0), CGPoint(x: 0.5, y: 0.5), col)
+        let r0 = Int32(v.count)
+        for k in 0...sides {
+            let a = Float(k) / Float(sides) * 2 * Float.pi
+            add(base + V3(cos(a), 0, sin(a)) * r, V3(0, -1, 0), CGPoint(x: 0.5, y: 0.5), col)
+        }
+        for k in 0..<sides { idx += [ctr, r0 + Int32(k), r0 + Int32(k + 1)] }
+    }
+
+    /// A lumpy round shape. rad is its size along each axis; col picks a colour from the outward direction.
+    func lump(_ mid: V3, _ rad: V3, seed: Int, bump: Float, rows: Int = 7, cols: Int = 10, col: (V3) -> C4) {
         let base = Int32(v.count)
         for i in 0...rows {
             let th = Float(i) / Float(rows) * Float.pi
@@ -158,7 +232,7 @@ final class Mesh {
                 let k = 1 + bump * (rnf(key, seed) - 0.5) * 2
                 let p = mid + dir * rad * k
                 let nn = simd_normalize(dir / rad)
-                add(p, nn, CGPoint(x: CGFloat(Float(j) / Float(cols) * uvs), y: CGFloat(Float(i) / Float(rows) * uvs * 0.6)), col(nn))
+                add(p, nn, CGPoint(x: CGFloat(Float(j) / Float(cols)), y: CGFloat(Float(i) / Float(rows))), col(nn))
             }
         }
         let w = Int32(cols + 1)
@@ -184,19 +258,27 @@ final class Mesh {
     }
 }
 
-/// Builds the 3D scene for a run and moves the camera, the blob and the spray each frame.
+/// Builds the drawn 3D scene for a run and moves the camera, the blob, the sun and the effects each frame.
 final class World {
     let scene = SCNScene()
     let cam = SCNNode()
     let blob = Blob()
     let T: Track
     let look: Look
+    let sunDir: V3
     private let sun = SCNNode()
+    private let sunDisc = SCNNode()
     private let trailN = SCNNode()
+    private let moteN = SCNNode()
+    private let speedN = SCNNode()
+    private let shadowN = SCNNode()
     private var spray = SCNParticleSystem()
     private var chips = SCNParticleSystem()
-    private var meshes: [String: Mesh] = [:]
-    private var waterMats: [SCNMaterial] = []
+    private var speedLines = SCNParticleSystem()
+    private var streamMat: SCNMaterial?
+    private var seaMat: SCNMaterial?
+    private var glowMats: [(SCNMaterial, CGFloat)] = []
+    private var chuteMat = SCNMaterial()
     private var tSec: Float = 0
     private var camPos = V3(0, 0, 0)
     private var camAim = V3(0, 0, 0)
@@ -204,24 +286,113 @@ final class World {
     private var camRoll: Float = 0
     private var camInit = false
     private let white = C4(1, 1, 1, 1)
+    private let chunkLen: Float = 160
+    // one solid mesh and one ink mesh for each stretch of the run
+    private var solid: [Int: Mesh] = [:]
+    private var ink: [Int: Mesh] = [:]
+    private var extra: [String: Mesh] = [:]
+    private var halos: [(V3, Float, C4)] = []
 
     init(_ track: Track) {
         T = track
         look = LOOKS[track.def.theme] ?? LOOKS["glacier"]!
+        // the sun sits off to one side of the way down
+        let a = track.S[0].p, b = track.S[track.L].p
+        var fw = V3(b.x - a.x, 0, b.z - a.z)
+        fw = simd_length(fw) > 1 ? simd_normalize(fw) : V3(0, 0, 1)
+        let az = look.sunAz * Float.pi / 180, el = look.sunEl * Float.pi / 180
+        let rt = V3(-fw.z, 0, fw.x)
+        let flat = fw * cos(az) + rt * sin(az)
+        sunDir = simd_normalize(flat * cos(el) + V3(0, sin(el), 0))
         buildSky()
         buildChute()
         buildLand()
         buildScenery()
         buildItems()
+        flush()
         buildFX()
+        blob.outline(ui(look.ink))
         scene.rootNode.addChildNode(blob.root)
         scene.rootNode.addChildNode(cam)
+    }
+
+    // MARK: drawn shading
+
+    /// Two-tone shading with a bright edge on faces turned to the sun.
+    func toon(_ base: C4, _ nn: V3) -> C4 {
+        let d = simd_dot(nn, sunDir)
+        let flat = sunDir.y
+        let s1 = sstep(-0.06, 0.04, d)
+        let s2 = sstep(flat + 0.1, flat + 0.18, d)
+        var k = look.shade
+        k = mix4(k, look.mid, s1)
+        k = mix4(k, look.hi, s2)
+        var c = base * k
+        c.w = 1
+        return c
+    }
+
+    private func solidMat(_ tex: UIImage? = nil) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = tex ?? UIColor.white
+        m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+        return m
+    }
+
+    private func inkMat() -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = ui(look.ink)
+        m.cullMode = .front
+        return m
+    }
+
+    private func glowMat(_ col: UIColor, _ k: CGFloat) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = UIColor.black
+        m.emission.contents = col
+        m.emission.intensity = k
+        return m
+    }
+
+    private func addMat(_ tex: UIImage, _ tint: UIColor) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = tex
+        m.multiply.contents = tint
+        m.blendMode = .add
+        m.writesToDepthBuffer = false
+        m.isDoubleSided = true
+        return m
+    }
+
+    private func chunk(_ s: Float) -> Int { return max(0, Int(s / chunkLen)) }
+
+    /// Adds a drawn object: shaded, into the stretch's solid mesh, with an ink outline of width w.
+    private func put(_ m: Mesh, _ s: Float, outline w: Float) {
+        m.recolor { c, nn in self.toon(c, nn) }
+        let k = chunk(s)
+        let sm = solid[k] ?? Mesh(); solid[k] = sm
+        sm.append(m)
+        if w > 0 {
+            let im = ink[k] ?? Mesh(); ink[k] = im
+            im.append(m, push: w)
+        }
+    }
+
+    private func extraMesh(_ name: String, _ s: Float) -> Mesh {
+        let key = name + "#" + String(chunk(s))
+        if let m = extra[key] { return m }
+        let m = Mesh(); extra[key] = m
+        return m
     }
 
     // MARK: sheets of ground
 
     /// A surface from a grid of points, cut into strips along its rows so far parts are not drawn.
-    private func sheet(_ pos: [[V3]], rowsPer: Int, mat: SCNMaterial, shadow: Bool, uv: (Int, Int, V3) -> CGPoint, col: (Int, Int, V3, V3) -> C4, keep: ((Int, Int) -> Bool)? = nil) {
+    private func sheet(_ pos: [[V3]], rowsPer: Int, mat: SCNMaterial, uv: (Int, Int, V3) -> CGPoint, col: (Int, Int, V3, V3) -> C4, keep: ((Int, Int) -> Bool)? = nil) {
         let R = pos.count
         guard R >= 2, let C = pos.first?.count, C >= 2 else { return }
         var nrm = [[V3]](repeating: [V3](repeating: V3(0, 1, 0), count: C), count: R)
@@ -254,15 +425,14 @@ final class World {
                     if simd_cross(pb - pa, pd - pa).y >= 0 { m.idx += [a, b, d, b, e, d] } else { m.idx += [a, d, b, b, d, e] }
                 }
             }
-            if let nd = m.node(mat) { nd.castsShadow = shadow; scene.rootNode.addChildNode(nd) }
+            if let nd = m.node(mat) { nd.castsShadow = false; scene.rootNode.addChildNode(nd) }
             r0 = r1
         }
     }
 
     private func groundCol(_ x: Float, _ z: Float) -> C4 {
-        let k = fbm(x * 0.035, z * 0.035, T.def.seed + 40)
-        let f = 0.9 + 0.1 * vnoise(x * 0.4, z * 0.4, T.def.seed + 41)
-        var c = mix4(look.groundA, look.groundB, sstep(0.3, 0.7, k)) * f
+        let k = fbm(x * 0.03, z * 0.03, T.def.seed + 40)
+        var c = mix4(look.groundA, look.groundB, sstep(0.38, 0.62, k))
         c.w = 1
         return c
     }
@@ -287,25 +457,55 @@ final class World {
             rows.append(row); info.append(c); us.append(ur)
             s += 2
         }
-        let mat = photoMat(look.chuteTex, rough: look.chuteRough, relief: 0.35)
+        chuteMat = solidMat(Tex.strokes(T.def.seed))
+        if look.lava {
+            chuteMat.emission.contents = Tex.cracks()
+            chuteMat.emission.intensity = 1.6
+            chuteMat.emission.wrapS = .repeat; chuteMat.emission.wrapT = .repeat; chuteMat.emission.mipFilter = .linear
+            glowMats.append((chuteMat, 1.6))
+        }
         let lk = look, tr = T
-        sheet(rows, rowsPer: 40, mat: mat, shadow: false, uv: { r, c, _ in
-            return CGPoint(x: CGFloat(us[r][c] * 0.42), y: CGFloat(Float(r) * 2 * 0.42))
-        }, col: { r, c, _, _ in
+        sheet(rows, rowsPer: 40, mat: chuteMat, uv: { r, c, _ in
+            return CGPoint(x: CGFloat(us[r][c] * 0.22), y: CGFloat(Float(r) * 2 * 0.045))
+        }, col: { [unowned self] r, c, _, nn in
             let cs = info[r], u = us[r][c]
             let a = abs(u) / tr.halfw(cs)
-            var col = mix4(lk.chuteDeep, lk.chuteTint, sstep(0.0, 0.85, a))
+            var col = mix4(lk.chuteBed, lk.chuteLip, sstep(0.55, 0.95, a))
             if cs.fk > 0.05 {
-                if (u < 0) == (cs.fs < 0) { col = mix4(col, lk.fastTint, cs.fk * 0.6) }
+                if (u < 0) == (cs.fs < 0) { col = mix4(col, lk.fastLane, cs.fk * 0.7) }
                 let e = (u - cs.fs * 0.9 * cs.fk) / (0.8 + 1.5 * cs.fk)
                 col = mix4(col, lk.steep, cs.fk * exp(-e * e) * 0.9)
             }
-            return col
+            return self.toon(col, nn)
         })
+
+        // ink lines along both rims
+        let rim = Mesh()
+        for sg: Float in [-1, 1] {
+            let j = sg < 0 ? 0 : NC
+            let base = Int32(rim.v.count)
+            for (r, c) in info.enumerated() {
+                let p = rows[r][j]
+                let out = c.right * sg
+                let a = p + out * 0.22 + V3(0, 0.05, 0)
+                let b = p + V3(0, 0.05, 0)
+                let d = p - out * 0.07 - V3(0, 0.14, 0)
+                let v = CGFloat(Float(r) * 2)
+                rim.add(a, V3(0, 1, 0), CGPoint(x: 0, y: v)); rim.add(b, V3(0, 1, 0), CGPoint(x: 0.5, y: v)); rim.add(d, V3(0, 1, 0), CGPoint(x: 1, y: v))
+            }
+            for r in 0..<(info.count - 1) {
+                for q in 0..<2 {
+                    let a0 = base + Int32(r * 3 + q), a1 = a0 + 1, b0 = a0 + 3, b1 = a0 + 4
+                    rim.idx += [a0, b0, a1, a1, b0, b1, a0, a1, b0, a1, b1, b0]
+                }
+            }
+        }
+        let rm = SCNMaterial(); rm.lightingModel = .constant; rm.diffuse.contents = ui(look.ink); rm.isDoubleSided = true
+        if let nd = rim.node(rm) { scene.rootNode.addChildNode(nd) }
 
         // the banks either side, running out into the land
         let offs: [Float] = [0, 0.8, 2, 4, 6.5, 9.5, 9.6]
-        let gm = photoMat(look.groundTex, rough: 0.92, relief: 0.8)
+        let gm = solidMat(Tex.dabs(T.def.seed))
         for sg: Float in [-1, 1] {
             var bank: [[V3]] = []
             for c in info {
@@ -322,10 +522,10 @@ final class World {
                 }
                 bank.append(row)
             }
-            sheet(bank, rowsPer: 40, mat: gm, shadow: false, uv: { _, _, p in
-                return CGPoint(x: CGFloat(p.x * 0.11), y: CGFloat(p.z * 0.11))
-            }, col: { [unowned self] _, _, p, _ in
-                return self.groundCol(p.x, p.z)
+            sheet(bank, rowsPer: 40, mat: gm, uv: { _, _, p in
+                return CGPoint(x: CGFloat(p.x * 0.09), y: CGFloat(p.z * 0.09))
+            }, col: { [unowned self] _, _, p, nn in
+                return self.toon(self.groundCol(p.x, p.z), nn)
             })
         }
 
@@ -343,24 +543,23 @@ final class World {
                 water.append(row)
             }
             let wm = SCNMaterial()
-            wm.lightingModel = .physicallyBased
-            wm.diffuse.contents = rgb(70, 130, 150)
-            wm.roughness.contents = 0.04; wm.metalness.contents = 0
-            wm.transparency = 0.38
-            wm.normal.intensity = 0.5
-            wm.normal.contents = Tex.file("n_water"); wm.normal.wrapS = .repeat; wm.normal.wrapT = .repeat; wm.normal.mipFilter = .linear
+            wm.lightingModel = .constant
+            wm.diffuse.contents = Tex.waves()
+            wm.multiply.contents = rgb(96, 186, 214)
+            wm.diffuse.wrapS = .repeat; wm.diffuse.wrapT = .repeat; wm.diffuse.mipFilter = .linear
+            wm.transparency = 0.82
             wm.writesToDepthBuffer = false
-            waterMats.append(wm)
-            sheet(water, rowsPer: 40, mat: wm, shadow: false, uv: { r, c, _ in
-                return CGPoint(x: CGFloat(wu[c] * 0.25), y: CGFloat(Float(r) * 0.5))
+            streamMat = wm
+            sheet(water, rowsPer: 40, mat: wm, uv: { r, c, _ in
+                return CGPoint(x: CGFloat(wu[c] * 0.3), y: CGFloat(Float(r) * 0.35))
             }, col: { _, _, _, _ in return C4(1, 1, 1, 1) }, keep: { r, _ in
                 return info[r].fk < 0.08 && info[min(info.count - 1, r + 1)].fk < 0.08
             })
         }
 
         // drifts and soft patches that slow you down
-        let pm = photoMat(look.patchTex, rough: 1.0, relief: 1.0)
-        let ptint = look.patchTint
+        let pm = solidMat(Tex.dabs(T.def.seed + 5))
+        let ptint = look.patch
         for pt in T.patches {
             var grid: [[V3]] = []
             let n = max(2, Int(pt.s1 - pt.s0))
@@ -376,9 +575,9 @@ final class World {
                 }
                 grid.append(row)
             }
-            sheet(grid, rowsPer: 200, mat: pm, shadow: false, uv: { _, _, p in
+            sheet(grid, rowsPer: 200, mat: pm, uv: { _, _, p in
                 return CGPoint(x: CGFloat(p.x * 0.3), y: CGFloat(p.z * 0.3))
-            }, col: { _, _, _, _ in return ptint })
+            }, col: { [unowned self] _, _, _, nn in return self.toon(ptint, nn) })
         }
     }
 
@@ -407,13 +606,13 @@ final class World {
                 far[r][c] = b.d
             }
         }
-        let gm = photoMat(look.groundTex, rough: 0.92, relief: 0.8)
+        let gm = solidMat(Tex.dabs(T.def.seed))
         let steep = look.steep
-        sheet(pos, rowsPer: 14, mat: gm, shadow: false, uv: { _, _, p in
-            return CGPoint(x: CGFloat(p.x * 0.11), y: CGFloat(p.z * 0.11))
+        sheet(pos, rowsPer: 14, mat: gm, uv: { _, _, p in
+            return CGPoint(x: CGFloat(p.x * 0.09), y: CGFloat(p.z * 0.09))
         }, col: { [unowned self] _, _, p, nn in
-            let rocky = sstep(0.16, 0.34, 1 - nn.y)
-            return mix4(self.groundCol(p.x, p.z), steep, rocky)
+            let rocky = sstep(0.2, 0.3, 1 - nn.y)
+            return self.toon(mix4(self.groundCol(p.x, p.z), steep, rocky), nn)
         }, keep: { r, c in
             let g = min(min(gap[r][c], gap[r][c + 1]), min(gap[r + 1][c], gap[r + 1][c + 1]))
             let f = min(min(far[r][c], far[r][c + 1]), min(far[r + 1][c], far[r + 1][c + 1]))
@@ -422,153 +621,175 @@ final class World {
         if look.sea {
             let pl = SCNPlane(width: 6000, height: 6000)
             let m = SCNMaterial()
-            m.lightingModel = .physicallyBased
-            m.diffuse.contents = rgb(28, 110, 150)
-            m.roughness.contents = 0.08; m.metalness.contents = 0
-            m.normal.contents = Tex.file("n_water"); m.normal.wrapS = .repeat; m.normal.wrapT = .repeat; m.normal.mipFilter = .linear
-            m.normal.contentsTransform = SCNMatrix4MakeScale(500, 500, 1)
-            m.normal.intensity = 0.6
+            m.lightingModel = .constant
+            m.diffuse.contents = Tex.waves()
+            m.multiply.contents = ui(look.sky.sea ?? c4(36, 118, 162))
+            m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear
+            m.diffuse.contentsTransform = SCNMatrix4MakeScale(300, 300, 1)
+            seaMat = m
             pl.firstMaterial = m
             let n = SCNNode(geometry: pl)
             n.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
             let e = T.S[T.L].p
             n.position = SCNVector3(e.x, e.y - 0.4, e.z)
-            n.castsShadow = false
             scene.rootNode.addChildNode(n)
+        }
+        if look.lava {
+            // glowing pools out in the black rock
+            var rg = Rng(T.def.seed * 5 + 1)
+            var made = 0, tries = 0
+            while made < 40 && tries < 400 {
+                tries += 1
+                let s = rg.f() * Float(T.L)
+                let c = T.samp(s)
+                let sd: Float = rg.f() < 0.5 ? -1 : 1
+                let q = c.p + c.right * (sd * (T.halfw(c) + 14 + rg.f() * 90))
+                let tb = T.terrainBase(q.x, q.z)
+                if tb.d < tb.h + 12 { continue }
+                let y = tb.y + T.relief(q.x, q.z, tb.d)
+                let r = 3 + rg.f() * 6
+                extraMesh("lava", s).decal(V3(q.x, y + 0.15, q.z), V3(0, 1, 0), r, r * (0.6 + rg.f() * 0.4))
+                made += 1
+            }
         }
     }
 
-    // MARK: trees, rocks and plants
-    private func mesh(_ name: String, _ chunk: Int) -> Mesh {
-        let key = name + "#" + String(chunk)
-        if let m = meshes[key] { return m }
-        let m = Mesh(); meshes[key] = m
-        return m
-    }
-
-    private func cardMat(_ name: String) -> SCNMaterial {
-        let m = SCNMaterial()
-        m.lightingModel = .physicallyBased
-        var file = name
-        if name == "pinesnow" { file = "pine"; m.multiply.contents = rgb(206, 222, 232) }
-        m.diffuse.contents = Tex.file("c_" + file, "png") ?? rgb(70, 120, 50)
-        m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 4
-        m.roughness.contents = 0.9; m.metalness.contents = 0
-        m.blendMode = .replace
-        m.shaderModifiers = [
-            .surface: "if (_surface.diffuse.a < 0.5) { discard_fragment(); }\n_surface.diffuse.rgb /= max(_surface.diffuse.a, 0.5);\n_surface.diffuse.a = 1.0;",
-            .geometry: "float t = scn_frame.time;\n_geometry.position.x += sin(t * 1.3 + _geometry.position.y * 0.9 + _geometry.position.z * 0.4) * 0.03;\n_geometry.position.z += cos(t * 1.1 + _geometry.position.x * 0.5) * 0.02;"
-        ]
-        return m
-    }
-
+    // MARK: drawn trees, rocks and plants
     private func slope(_ x: Float, _ z: Float, _ y: Float) -> V3 {
         let e: Float = 1.2
         let yx = T.terrainY(x + e, z), yz = T.terrainY(x, z + e)
         return simd_normalize(V3(-(yx - y) / e, 1, -(yz - y) / e))
     }
 
-    private func pine(_ ch: Int, _ b: V3, _ h: Float, _ rg: inout Rng, snowy: Bool) {
-        let bark = mesh("bark", ch), cards = mesh(snowy ? "pinesnow" : "pine", ch)
-        bark.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.9, 0), h * 0.026 + 0.05, 0.02, sides: 6, col: white)
-        let tiers = 7, nb = 5
-        let rot0 = rg.f() * 6.283
+    private func pine(_ s: Float, _ b: V3, _ h: Float, _ rg: inout Rng, snowy: Bool) {
+        let m = Mesh()
+        let bark = c4(92, 64, 44)
+        let g1 = snowy ? c4(36, 92, 82) : c4(40, 104, 66), g2 = snowy ? c4(58, 120, 104) : c4(70, 140, 80)
+        m.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.3, 0), h * 0.035 + 0.05, h * 0.03, sides: 6, col: bark)
+        let tiers = 3
+        let lean = V3(rg.f() - 0.5, 0, rg.f() - 0.5) * (h * 0.04)
         for t in 0..<tiers {
-            let ft = Float(t) / Float(tiers - 1)
-            let y = h * (0.2 + 0.7 * ft)
-            let len = h * (0.3 * (1 - ft) + 0.08)
-            let droop: Float = 0.3 + 0.3 * (1 - ft)
-            let shadeK: Float = 0.62 + 0.38 * ft
-            let col = C4(shadeK, shadeK, shadeK, 1)
-            for q in 0..<nb {
-                let a = rot0 + Float(t) * 0.9 + Float(q) * 6.2832 / Float(nb)
-                let out = V3(cos(a), 0, sin(a)), tan = V3(-sin(a), 0, cos(a))
-                let dir = simd_normalize(out * cos(droop) - V3(0, sin(droop), 0))
-                cards.card(b + V3(0, y, 0), tan * (len * 0.55), dir * len, simd_normalize(V3(0, 0.8, 0) + out * 0.6), col)
-            }
+            let ft = Float(t) / Float(tiers)
+            let y = h * (0.18 + 0.27 * ft)
+            let r = h * (0.36 - 0.09 * Float(t))
+            let ch = h * (0.52 - 0.06 * Float(t))
+            let tip = snowy ? c4(240, 246, 255) : g2
+            m.cone(b + V3(0, y, 0) + lean * ft, r, ch, sides: 9, col: g1, tip: tip, lean: lean * 0.5)
         }
-        for q in 0..<2 {
-            let a = rot0 + Float(q) * 1.5708
-            cards.card(b + V3(0, h * 0.74, 0), V3(cos(a), 0, sin(a)) * (h * 0.1), V3(0, h * 0.3, 0), V3(0, 1, 0), white)
-        }
+        put(m, s, outline: 0.07 + h * 0.006)
     }
 
-    private func leafy(_ ch: Int, _ b: V3, _ h: Float, _ rg: inout Rng) {
-        let bark = mesh("bark", ch), cards = mesh("leaf", ch)
-        bark.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.6, 0), h * 0.035 + 0.06, h * 0.015, sides: 6, col: white)
-        for _ in 0..<9 {
-            let a = rg.f() * 6.283, rr = sqrt(rg.f()) * h * 0.26
-            let mid = b + V3(cos(a) * rr, h * (0.5 + rg.f() * 0.38), sin(a) * rr)
-            let sz = h * (0.3 + rg.f() * 0.14)
-            let k: Float = 0.7 + 0.3 * rg.f()
-            let col = C4(k, k, k, 1)
-            let ya = rg.f() * 3.14
-            for q in 0..<2 {
-                let yy = ya + Float(q) * 1.5708
-                cards.card(mid - V3(0, sz * 0.5, 0), V3(cos(yy), 0, sin(yy)) * (sz * 0.5), V3(0, sz, 0), V3(0, 1, 0), col)
-            }
+    private func leafy(_ s: Float, _ b: V3, _ h: Float, _ rg: inout Rng) {
+        let m = Mesh()
+        m.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.55, 0), h * 0.04 + 0.06, h * 0.02, sides: 6, col: c4(100, 70, 48))
+        let leaf = c4(78, 150, 70)
+        for k in 0..<4 {
+            let a = rg.f() * 6.283, rr = k == 0 ? 0 : h * (0.14 + rg.f() * 0.12)
+            let mid = b + V3(cos(a) * rr, h * (0.62 + rg.f() * 0.2) + (k == 0 ? h * 0.08 : 0), sin(a) * rr)
+            let sz = h * (k == 0 ? 0.3 : 0.2 + rg.f() * 0.06)
+            m.lump(mid, V3(sz, sz * 0.85, sz), seed: k * 7 + Int(rg.f() * 100), bump: 0.1, rows: 6, cols: 9) { _ in leaf }
         }
+        put(m, s, outline: 0.07 + h * 0.006)
     }
 
-    private func palm(_ ch: Int, _ b: V3, _ h: Float, _ rg: inout Rng) {
-        let bark = mesh("bark", ch), cards = mesh("frond", ch)
-        let lean = rg.f() * 6.283, la = 0.1 + rg.f() * 0.2
+    private func palm(_ s: Float, _ b: V3, _ h: Float, _ rg: inout Rng) {
+        let m = Mesh()
+        let lean = rg.f() * 6.283, la = 0.12 + rg.f() * 0.2
         var p = b - V3(0, 0.4, 0)
         let segs = 5
         for i in 0..<segs {
             let f = Float(i + 1) / Float(segs)
             let q = b + V3(cos(lean) * la * h * f * f, h * f, sin(lean) * la * h * f * f)
-            bark.tube(p, q, 0.2 - 0.07 * (f - 0.2), 0.2 - 0.07 * f, sides: 6, col: white)
+            let shadeK: Float = i % 2 == 0 ? 1 : 0.86
+            let col = C4(0.62 * shadeK, 0.48 * shadeK, 0.34 * shadeK, 1)
+            m.tube(p, q, 0.2 - 0.07 * (f - 0.2), 0.2 - 0.07 * f, sides: 6, col: col)
             p = q
         }
-        let nfr = 9
+        put(m, s, outline: 0.06)
+        // fronds: drooping flat leaves, drawn without outlines
+        let fr = Mesh()
+        let nfr = 8
+        let g1 = c4(52, 132, 70), g2 = c4(110, 176, 80)
         for q in 0..<nfr {
             let a = Float(q) * 6.2832 / Float(nfr) + lean
-            let out = V3(cos(a), 0, sin(a)), tan = V3(-sin(a), 0, cos(a))
-            let up: Float = q % 2 == 0 ? 0.35 : -0.15
-            let dir = simd_normalize(out * cos(up) + V3(0, sin(up), 0))
-            let len = h * 0.42
-            cards.card(p, tan * (len * 0.4), dir * len, simd_normalize(V3(0, 1, 0) + out * 0.3), white)
+            let out = V3(cos(a), 0, sin(a)), side = V3(-sin(a), 0, cos(a))
+            let len = h * 0.45
+            var prev = p
+            let rise: Float = q % 2 == 0 ? 0.35 : 0.1
+            for k in 1...4 {
+                let f = Float(k) / 4
+                let nxt = p + out * (len * f) + V3(0, len * (rise * f - 0.55 * f * f), 0)
+                let w0 = len * 0.16 * (1 - (f - 0.25) * 0.8), w1 = len * 0.16 * (1 - f * 0.8)
+                let nn = simd_normalize(V3(0, 1, 0) + out * 0.2)
+                let col = mix4(g2, g1, f)
+                let i0 = fr.add(prev - side * w0, nn, .zero, col)
+                fr.add(prev + side * w0, nn, .zero, col)
+                fr.add(nxt - side * w1, nn, .zero, col)
+                fr.add(nxt + side * w1, nn, .zero, col)
+                fr.idx += [i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2, i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3]
+                prev = nxt
+            }
         }
+        put(fr, s, outline: 0)
     }
 
-    private func cactus(_ ch: Int, _ b: V3, _ h: Float, _ rg: inout Rng) {
-        let m = mesh("cactus", ch)
+    private func cactus(_ s: Float, _ b: V3, _ h: Float, _ rg: inout Rng) {
+        let m = Mesh()
+        let g = c4(80, 150, 92)
         let r: Float = 0.2 + h * 0.03
-        m.tube(b - V3(0, 0.3, 0), b + V3(0, h * 0.9, 0), r, r * 0.95, sides: 8, col: white, wrap: 3)
-        m.tube(b + V3(0, h * 0.9, 0), b + V3(0, h, 0), r * 0.95, r * 0.4, sides: 8, col: white, wrap: 3)
+        m.tube(b - V3(0, 0.3, 0), b + V3(0, h * 0.9, 0), r, r * 0.95, sides: 8, col: g)
+        m.lump(b + V3(0, h * 0.9, 0), V3(r * 0.95, r * 0.7, r * 0.95), seed: 3, bump: 0, rows: 4, cols: 8) { _ in g }
         let arms = Int(rg.f() * 2.99)
         for k in 0..<arms {
             let a = rg.f() * 6.283
             let out = V3(cos(a), 0, sin(a))
-            let y0 = h * (0.35 + 0.2 * Float(k)), reach = r + 0.55
+            let y0 = h * (0.35 + 0.2 * Float(k)), reach = r + 0.5
             let elbow = b + V3(0, y0, 0) + out * reach
-            m.tube(b + V3(0, y0 - 0.1, 0), elbow, r * 0.75, r * 0.75, sides: 7, col: white, wrap: 3)
+            m.tube(b + V3(0, y0 - 0.1, 0), elbow, r * 0.72, r * 0.72, sides: 7, col: g)
             let top = elbow + V3(0, h * (0.25 + 0.15 * rg.f()), 0)
-            m.tube(elbow - V3(0, r * 0.6, 0), top, r * 0.75, r * 0.7, sides: 7, col: white, wrap: 3)
-            m.tube(top, top + V3(0, r * 0.5, 0), r * 0.7, r * 0.3, sides: 7, col: white, wrap: 3)
+            m.tube(elbow - V3(0, r * 0.6, 0), top, r * 0.72, r * 0.7, sides: 7, col: g)
+            m.lump(top, V3(r * 0.7, r * 0.5, r * 0.7), seed: 5, bump: 0, rows: 4, cols: 7) { _ in g }
         }
+        put(m, s, outline: 0.05)
     }
 
-    private func dead(_ ch: Int, _ b: V3, _ h: Float, _ rg: inout Rng) {
-        let bark = mesh("bark", ch), cards = mesh("dead", ch)
-        let grey = C4(0.6, 0.56, 0.52, 1)
-        bark.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.5, 0), h * 0.03 + 0.04, h * 0.02, sides: 5, col: grey)
-        let ya = rg.f() * 3.14
-        for q in 0..<3 {
-            let yy = ya + Float(q) * 1.047
-            cards.card(b + V3(0, h * 0.3, 0), V3(cos(yy), 0, sin(yy)) * (h * 0.4), V3(0, h * 0.75, 0), V3(0, 1, 0), white)
+    private func dead(_ s: Float, _ b: V3, _ h: Float, _ rg: inout Rng) {
+        let m = Mesh()
+        let wood = look.lava ? c4(46, 40, 40) : c4(150, 126, 104)
+        let top = b + V3((rg.f() - 0.5) * 0.4, h * 0.6, (rg.f() - 0.5) * 0.4)
+        m.tube(b - V3(0, 0.4, 0), top, h * 0.04 + 0.05, h * 0.02, sides: 5, col: wood)
+        for _ in 0..<4 {
+            let a = rg.f() * 6.283
+            let from = b + V3(0, h * (0.3 + rg.f() * 0.3), 0)
+            let to = from + V3(cos(a) * h * 0.3, h * (0.2 + rg.f() * 0.2), sin(a) * h * 0.3)
+            m.tube(from, to, h * 0.018, h * 0.006, sides: 4, col: wood)
         }
+        put(m, s, outline: 0.04)
     }
 
-    private func boulder(_ ch: Int, _ mid: V3, _ rad: V3, _ seed: Int) {
-        let tint = look.rockTint, cap = look.snowCap, snow = look.groundA
-        mesh("rock", ch).lump(mid, rad, seed: seed, bump: 0.2, uvs: max(1, rad.x * 0.8)) { nn in
-            let k: Float = 0.82 + 0.18 * rnf(seed, Int(nn.x * 7 + nn.z * 5))
-            var c = tint * k
-            c.w = 1
-            if cap { c = mix4(c, snow, sstep(0.45, 0.7, nn.y)) }
+    private func boulder(_ s: Float, _ mid: V3, _ rad: V3, _ seed: Int) {
+        let m = Mesh()
+        let tint = look.rock, cap = look.snowCap
+        m.lump(mid, rad, seed: seed, bump: 0.18) { nn in
+            var c = tint
+            if cap && nn.y > 0.55 { c = C4(0.97, 0.98, 1.0, 1) }
             return c
+        }
+        put(m, s, outline: 0.04 + rad.x * 0.05)
+    }
+
+    private func tuft(_ s: Float, _ b: V3, _ sz: Float, _ col: C4, _ rg: inout Rng) {
+        let m = extraMesh("blades", s)
+        for _ in 0..<5 {
+            let a = rg.f() * 6.283
+            let dir = V3(cos(a), 0, sin(a))
+            let side = V3(-sin(a), 0, cos(a))
+            let tip = b + dir * (sz * 0.35) + V3(0, sz * (0.7 + rg.f() * 0.5), 0)
+            let lo = toon(col * 0.75, V3(0, 1, 0)), hi = toon(mix4(col, C4(1, 1, 0.8, 1), 0.3), sunDir)
+            let i0 = m.add(b - side * (sz * 0.07), V3(0, 1, 0), .zero, lo)
+            m.add(b + side * (sz * 0.07), V3(0, 1, 0), .zero, lo)
+            m.add(tip, V3(0, 1, 0), .zero, hi)
+            m.idx += [i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 1]
         }
     }
 
@@ -593,20 +814,20 @@ final class World {
             var pick = rg.f() * wsum
             var kind = look.trees.first?.0 ?? ""
             for t in look.trees { if pick < t.1 { kind = t.0; break }; pick -= t.1 }
-            let ch = Int(s / 160)
             let big = 0.75 + rg.f() * 0.7
             var h: Float = 6
             switch kind {
-            case "pine": h = 9 * big; pine(ch, b, h, &rg, snowy: false)
-            case "pinesnow": h = 8.5 * big; pine(ch, b, h, &rg, snowy: true)
-            case "leafy": h = 6.5 * big; leafy(ch, b, h, &rg)
-            case "palm": h = 7 * big; palm(ch, b, h, &rg)
-            case "cactus": h = 3.6 * big; cactus(ch, b, h, &rg)
-            case "dead": h = 4.5 * big; dead(ch, b, h, &rg)
+            case "pine": h = 9 * big; pine(s, b, h, &rg, snowy: false)
+            case "pinesnow": h = 8.5 * big; pine(s, b, h, &rg, snowy: true)
+            case "leafy": h = 6.5 * big; leafy(s, b, h, &rg)
+            case "palm": h = 7 * big; palm(s, b, h, &rg)
+            case "cactus": h = 3.6 * big; cactus(s, b, h, &rg)
+            case "dead": h = 4.5 * big; dead(s, b, h, &rg)
             default: break
             }
             let nn = slope(q.x, q.z, y)
-            mesh("shade", ch).decal(b + nn * 0.1, nn, kind == "cactus" || kind == "dead" ? h * 0.22 : h * 0.34)
+            let rr: Float = kind == "cactus" || kind == "dead" ? h * 0.2 : h * 0.3
+            extraMesh("shade", s).decal(b + nn * 0.08 - V3(sunDir.x, 0, sunDir.z) * (rr * 0.6), nn, rr, rr * 0.8)
             made += 1
         }
         // boulders and outcrops
@@ -623,36 +844,30 @@ final class World {
             if tb.d < tb.h + 1.5 + r { continue }
             let y = tb.y + T.relief(q.x, q.z, tb.d)
             let rad = V3(r * (0.9 + rg.f() * 0.5), r * (0.6 + rg.f() * 0.6), r * (0.9 + rg.f() * 0.5))
-            boulder(Int(s / 160), V3(q.x, y + rad.y * 0.2, q.z), rad, made * 13 + 3)
+            boulder(s, V3(q.x, y + rad.y * 0.2, q.z), rad, made * 13 + 3)
             made += 1
         }
-        // small plants close to the chute
+        // grass close to the chute
         made = 0; tries = 0
-        while made < look.tuftCount && tries < look.tuftCount * 3 && !look.tufts.isEmpty {
-            tries += 1
-            let s = rg.f() * L
-            let c = T.samp(s)
-            let sd: Float = rg.f() < 0.5 ? -1 : 1
-            let dist = 1.2 + pow(rg.f(), 1.6) * 26
-            let q = c.p + c.right * (sd * (T.halfw(c) + dist))
-            let tb = T.terrainBase(q.x, q.z)
-            if tb.d < tb.h + 1.0 { continue }
-            let y = T.ground(q.x, q.z, Int(s)).y
-            let name = look.tufts[Int(rg.f() * Float(look.tufts.count) * 0.999)]
-            let sz: Float = (name == "sage" ? 1.1 : 0.7) * (0.7 + rg.f() * 0.7)
-            let cards = mesh(name, Int(s / 160))
-            let ya = rg.f() * 3.14
-            let k: Float = 0.75 + 0.25 * rg.f()
-            for i in 0..<2 {
-                let yy = ya + Float(i) * 1.5708
-                cards.card(V3(q.x, y - 0.05, q.z), V3(cos(yy), 0, sin(yy)) * (sz * 0.6), V3(0, sz, 0), V3(0, 1, 0), C4(k, k, k, 1))
+        if let tc = look.tufts {
+            while made < look.tuftCount && tries < look.tuftCount * 3 {
+                tries += 1
+                let s = rg.f() * L
+                let c = T.samp(s)
+                let sd: Float = rg.f() < 0.5 ? -1 : 1
+                let dist = 1.2 + pow(rg.f(), 1.6) * 26
+                let q = c.p + c.right * (sd * (T.halfw(c) + dist))
+                let tb = T.terrainBase(q.x, q.z)
+                if tb.d < tb.h + 1.0 { continue }
+                let y = T.ground(q.x, q.z, Int(s)).y
+                tuft(s, V3(q.x, y - 0.05, q.z), 0.6 + rg.f() * 0.5, tc, &rg)
+                made += 1
             }
-            made += 1
         }
         // boulders lying in the chute, and stones on the islands of the forks
         for (k, rk) in T.rocks.enumerated() {
             let y = T.ground(rk.p.x, rk.p.z, Int(rk.s)).y
-            boulder(Int(rk.s / 160), V3(rk.p.x, y + rk.r * 0.3, rk.p.z), V3(rk.r * 1.1, rk.r * 0.95, rk.r * 1.1), k * 29 + 900)
+            boulder(rk.s, V3(rk.p.x, y + rk.r * 0.3, rk.p.z), V3(rk.r * 1.1, rk.r * 0.95, rk.r * 1.1), k * 29 + 900)
         }
         var s: Float = 0
         var q = 0
@@ -662,133 +877,221 @@ final class World {
                 let u0 = c.fs * 0.9 * c.fk + (rnf(q, 5) - 0.5) * 0.8
                 let r = 0.35 + rnf(q, 6) * 0.45
                 let p = c.p + c.right * u0 + V3(0, T.prof(c, u0) + r * 0.2, 0)
-                boulder(Int(s / 160), p, V3(r, r * 0.8, r), q * 17 + 400)
+                boulder(s, p, V3(r, r * 0.8, r), q * 17 + 400)
             }
             s += 3.5 + rnf(q, 7) * 3; q += 1
         }
-        // one node for each material in each stretch
-        let shadeM = SCNMaterial()
-        shadeM.lightingModel = .constant
-        shadeM.diffuse.contents = Tex.shade()
-        shadeM.blendMode = .alpha; shadeM.writesToDepthBuffer = false
-        let barkM = photoMat("bark", rough: 0.95), cactusM = photoMat("cactus", rough: 0.8), rockM = photoMat(look.rockTex, rough: 0.9)
-        var cardMats: [String: SCNMaterial] = [:]
-        for (key, m) in meshes {
-            let name = String(key.split(separator: "#").first ?? "")
-            var mat: SCNMaterial
-            var shadow = true
-            switch name {
-            case "bark": mat = barkM
-            case "cactus": mat = cactusM
-            case "rock": mat = rockM
-            case "shade": mat = shadeM; shadow = false
-            default:
-                if let cm = cardMats[name] { mat = cm } else { mat = cardMat(name); cardMats[name] = mat }
-                shadow = false
-            }
-            if let nd = m.node(mat) {
-                nd.castsShadow = shadow
-                if name == "shade" { nd.renderingOrder = 3 }
-                scene.rootNode.addChildNode(nd)
+        // shafts of sunlight slanting down between the trees
+        if look.shafts {
+            var k: Float = 40
+            while k < L - 40 {
+                let c = T.samp(k)
+                let sd: Float = rg.f() < 0.5 ? -1 : 1
+                let q = c.p + c.right * (sd * (T.halfw(c) + 3 + rg.f() * 22))
+                let y = T.terrainY(q.x, q.z)
+                let b = V3(q.x, y - 1, q.z)
+                let len: Float = 46
+                let top = b + sunDir * len
+                let ax = simd_normalize(top - b)
+                let p1 = simd_normalize(simd_cross(ax, V3(0, 1, 0)))
+                let p2 = simd_normalize(simd_cross(ax, p1))
+                let w = 1.6 + rg.f() * 2.2
+                let m = extraMesh("shaft", k)
+                m.card(b, p1 * w, top - b, V3(0, 1, 0), white)
+                m.card(b, p2 * w, top - b, V3(0, 1, 0), white)
+                k += 26 + rg.f() * 30
             }
         }
-        meshes.removeAll()
     }
 
-    // MARK: gates
+    // MARK: gates and lanterns
+    private func lantern(_ s: Float, _ base: V3, _ height: Float) {
+        let m = Mesh()
+        let wood = look.lava ? c4(40, 34, 34) : c4(80, 56, 40)
+        let top = base + V3(0, height, 0)
+        m.tube(base - V3(0, 0.5, 0), top, 0.09, 0.07, sides: 6, col: wood)
+        m.tube(top, top + V3(0, 0.08, 0), 0.2, 0.2, sides: 6, col: wood)
+        m.cone(top + V3(0, 0.5, 0), 0.24, 0.24, sides: 6, col: wood)
+        put(m, s, outline: 0.035)
+        extraMesh("glow", s).lump(top + V3(0, 0.3, 0), V3(0.16, 0.2, 0.16), seed: 1, bump: 0, rows: 5, cols: 7) { _ in C4(1, 1, 1, 1) }
+        halos.append((top + V3(0, 0.3, 0), 2.6, C4(1, 0.7, 0.35, 1)))
+    }
+
     private func gateAt(_ s: Float, _ cloth: UIImage) {
         let c = T.samp(s)
         let H = T.halfw(c)
-        let n = SCNNode()
-        n.position = V(c.p)
-        n.eulerAngles = SCNVector3(0, c.hd, 0)
-        let wood = photoMat("bark", rough: 0.9)
         let base = min(T.prof(c, -H), T.prof(c, H)) - 0.6
         let top = max(T.prof(c, -H), T.prof(c, H)) + 3.4
         let span = H + 0.7
-        for sd: Float in [-1, 1] {
-            let post = SCNCylinder(radius: 0.2, height: CGFloat(top - base))
-            post.firstMaterial = wood
-            let pn = SCNNode(geometry: post)
-            pn.position = SCNVector3(sd * span, (top + base) / 2, 0)
-            n.addChildNode(pn)
+        let m = Mesh()
+        let wood = c4(120, 84, 56)
+        let L = c.p + c.right * (-span), R = c.p + c.right * span
+        m.tube(L + V3(0, base, 0), L + V3(0, top, 0), 0.22, 0.2, sides: 7, col: wood)
+        m.tube(R + V3(0, base, 0), R + V3(0, top, 0), 0.22, 0.2, sides: 7, col: wood)
+        m.tube(L + V3(0, top - 0.1, 0) - c.right * 0.4, R + V3(0, top - 0.1, 0) + c.right * 0.4, 0.15, 0.15, sides: 6, col: wood)
+        put(m, s, outline: 0.05)
+        for p in [L, R] {
+            extraMesh("glow", s).lump(p + V3(0, top + 0.35, 0), V3(0.2, 0.24, 0.2), seed: 1, bump: 0, rows: 5, cols: 7) { _ in C4(1, 1, 1, 1) }
+            halos.append((p + V3(0, top + 0.35, 0), 3.2, C4(1, 0.72, 0.38, 1)))
         }
-        let bar = SCNBox(width: CGFloat(span * 2 + 0.6), height: 0.22, length: 0.22, chamferRadius: 0.04)
-        bar.firstMaterial = wood
-        let bn = SCNNode(geometry: bar); bn.position = SCNVector3(0, top - 0.1, 0); n.addChildNode(bn)
         let cm = SCNMaterial()
-        cm.lightingModel = .physicallyBased
+        cm.lightingModel = .constant
         cm.diffuse.contents = cloth
-        cm.roughness.contents = 0.8; cm.metalness.contents = 0
         cm.isDoubleSided = true
         let ban = SCNPlane(width: CGFloat(span * 2 - 0.3), height: 1.1)
         ban.firstMaterial = cm
-        let cn = SCNNode(geometry: ban); cn.position = SCNVector3(0, top - 0.85, 0); n.addChildNode(cn)
-        scene.rootNode.addChildNode(n)
+        let cn = SCNNode(geometry: ban)
+        cn.position = V(c.p + V3(0, top - 0.85, 0))
+        cn.eulerAngles = SCNVector3(0, c.hd, 0)
+        scene.rootNode.addChildNode(cn)
     }
 
     private func buildItems() {
         gateAt(T.startS + 3, Tex.banner(false, rgb(46, 150, 90)))
         for g in T.gates { gateAt(g, Tex.banner(false, rgb(232, 120, 40))) }
         gateAt(T.finishS, Tex.banner(true, .white))
+        if look.lanterns {
+            var s: Float = T.startS + 30
+            var side: Float = 1
+            while s < T.finishS - 10 {
+                let c = T.samp(s)
+                if c.fk < 0.05 {
+                    let H = T.halfw(c)
+                    let p = c.p + c.right * (side * (H + 1.1))
+                    let y = T.ground(p.x, p.z, Int(s)).y
+                    lantern(s, V3(p.x, y, p.z), 2.0)
+                    // a warm pool of light on the chute floor beside it
+                    let u = side * (H - 1.3)
+                    let fp = c.p + c.right * u + V3(0, T.prof(c, u) + 0.12, 0)
+                    extraMesh("pool", s).decal(fp, V3(0, 1, 0), 2.6, 2.6)
+                    side = -side
+                }
+                s += 34
+            }
+        }
     }
 
-    // MARK: sky, light and camera
+    /// Turns the gathered meshes into scene nodes.
+    private func flush() {
+        let sm = solidMat(), im = inkMat()
+        for (_, m) in solid { if let nd = m.node(sm) { scene.rootNode.addChildNode(nd) } }
+        for (_, m) in ink { if let nd = m.node(im) { scene.rootNode.addChildNode(nd) } }
+        solid.removeAll(); ink.removeAll()
+        let shadeM = SCNMaterial()
+        shadeM.lightingModel = .constant
+        shadeM.diffuse.contents = Tex.ellipse()
+        shadeM.multiply.contents = ui(look.shade * 0.35)
+        shadeM.blendMode = .alpha; shadeM.writesToDepthBuffer = false
+        let bladeM = solidMat(); bladeM.isDoubleSided = true
+        let glowM = glowMat(rgb(255, 196, 110), 3.2)
+        glowMats.append((glowM, 3.2))
+        let poolM = addMat(Tex.dot(), ui(C4(0.55, 0.36, 0.16, 1)))
+        let shaftM = addMat(Tex.shaft(), ui(look.sunCol * (look.motes == "sparkle" ? 0.22 : 0.3)))
+        let lavaM = SCNMaterial()
+        lavaM.lightingModel = .constant
+        lavaM.diffuse.contents = UIColor.black
+        lavaM.transparent.contents = Tex.lavaPool()
+        lavaM.emission.contents = Tex.lavaPool()
+        lavaM.emission.intensity = 2.4
+        lavaM.writesToDepthBuffer = false
+        glowMats.append((lavaM, 2.4))
+        for (key, m) in extra {
+            let name = String(key.split(separator: "#").first ?? "")
+            var mat: SCNMaterial
+            var order = 0
+            switch name {
+            case "shade": mat = shadeM; order = 3
+            case "blades": mat = bladeM
+            case "glow": mat = glowM
+            case "pool": mat = poolM; order = 4
+            case "shaft": mat = shaftM; order = 6
+            case "lava": mat = lavaM; order = 3
+            default: mat = solidMat()
+            }
+            if let nd = m.node(mat) { nd.renderingOrder = order; scene.rootNode.addChildNode(nd) }
+        }
+        extra.removeAll()
+        // soft halos round every lamp
+        let hm = addMat(Tex.dot(), ui(C4(1, 0.62, 0.3, 1)))
+        for (p, sz, _) in halos {
+            let pl = SCNPlane(width: CGFloat(sz), height: CGFloat(sz))
+            pl.firstMaterial = hm
+            let n = SCNNode(geometry: pl)
+            n.position = V(p)
+            n.constraints = [SCNBillboardConstraint()]
+            n.renderingOrder = 7
+            scene.rootNode.addChildNode(n)
+        }
+        halos.removeAll()
+    }
+
+    // MARK: sky, sun, light and camera
     private func buildSky() {
-        var sky: Any = look.fog
-        if let im = Tex.file("sky_" + look.sky) { sky = im }
+        let sky = Tex.sky(look.sky)
         scene.background.contents = sky
         scene.lightingEnvironment.contents = sky
-        scene.lightingEnvironment.intensity = look.env
-        scene.fogColor = look.fog
-        scene.fogStartDistance = 45
+        scene.lightingEnvironment.intensity = 1.0
+        scene.fogColor = ui(look.sky.horizon)
+        scene.fogStartDistance = 40
         scene.fogEndDistance = look.fogEnd
-        scene.fogDensityExponent = 1.4
+        scene.fogDensityExponent = 1.25
+        // the sun's light only falls on the blob; the land is drawn with its light painted in
         let l = SCNLight()
         l.type = .directional
-        l.color = look.sun
-        l.intensity = look.sunI
-        l.castsShadow = true
-        l.shadowMode = .forward
-        l.shadowSampleCount = 8
-        l.shadowRadius = 3
-        l.shadowColor = UIColor(red: 0.03, green: 0.05, blue: 0.14, alpha: 0.55)
-        l.shadowMapSize = CGSize(width: 2048, height: 2048)
-        l.automaticallyAdjustsShadowProjection = true
-        l.shadowCascadeCount = 3
-        l.maximumShadowDistance = 110
-        l.shadowCascadeSplittingFactor = 0.25
+        l.color = ui(look.sunCol)
+        l.intensity = 1400
+        l.castsShadow = false
         sun.light = l
-        sun.eulerAngles = SCNVector3(-0.85, 0.9, 0)
+        sun.simdPosition = V3(0, 0, 0)
+        sun.simdLook(at: -sunDir)
         scene.rootNode.addChildNode(sun)
         let amb = SCNLight()
         amb.type = .ambient
-        amb.color = look.fog
-        amb.intensity = 120
+        amb.color = ui(look.shade * 0.8)
+        amb.intensity = 500
         let an = SCNNode(); an.light = amb; scene.rootNode.addChildNode(an)
+        // the sun itself: a glowing disc in a wide halo, always behind the land
+        let disc = SCNPlane(width: 2.6, height: 2.6)
+        let dm = SCNMaterial()
+        dm.lightingModel = .constant
+        dm.diffuse.contents = Tex.dot(false)
+        dm.multiply.contents = ui(mix4(look.sunCol, C4(1, 1, 1, 1), 0.5))
+        dm.blendMode = .add
+        disc.firstMaterial = dm
+        let halo = SCNPlane(width: 22, height: 22)
+        halo.firstMaterial = addMat(Tex.dot(), ui(look.sunCol * 0.75))
+        let wide = SCNPlane(width: 60, height: 60)
+        wide.firstMaterial = addMat(Tex.dot(), ui(look.sunCol * 0.3))
+        for (k, g) in [wide, halo, disc].enumerated() {
+            g.firstMaterial?.readsFromDepthBuffer = false
+            g.firstMaterial?.writesToDepthBuffer = false
+            let n = SCNNode(geometry: g)
+            n.renderingOrder = -30 + k
+            n.castsShadow = false
+            sunDisc.addChildNode(n)
+        }
+        sunDisc.constraints = [SCNBillboardConstraint()]
+        scene.rootNode.addChildNode(sunDisc)
         let camera = SCNCamera()
         camera.fieldOfView = 68
         camera.zNear = 0.25
         camera.zFar = 4000
         camera.wantsHDR = true
-        camera.bloomIntensity = 0.3
-        camera.bloomThreshold = 1.2
-        camera.bloomBlurRadius = 12
-        camera.vignettingIntensity = 0.3
-        camera.vignettingPower = 0.7
-        camera.contrast = 0.08
+        camera.bloomIntensity = 0.9
+        camera.bloomThreshold = 0.92
+        camera.bloomBlurRadius = 14
+        camera.vignettingIntensity = 0.45
+        camera.vignettingPower = 0.8
+        camera.saturation = 1.12
+        camera.contrast = 0.06
         camera.wantsExposureAdaptation = false
-        if ProcessInfo.processInfo.physicalMemory > 3_500_000_000 {
-            camera.screenSpaceAmbientOcclusionIntensity = 0.7
-            camera.screenSpaceAmbientOcclusionRadius = 0.8
-        }
         cam.camera = camera
     }
 
-    // MARK: spray
+    // MARK: spray, drifting motes and speed lines
     private func trail(_ life: CGFloat, _ size: CGFloat, _ vel: CGFloat, _ spread: CGFloat, _ color: UIColor) -> SCNParticleSystem {
         let ps = SCNParticleSystem()
-        ps.particleImage = Tex.dot()
+        ps.particleImage = Tex.dot(false)
         ps.birthRate = 0
         ps.particleLifeSpan = life; ps.particleLifeSpanVariation = life * 0.4
         ps.particleSize = size; ps.particleSizeVariation = size * 0.5
@@ -808,13 +1111,72 @@ final class World {
         scene.rootNode.addChildNode(trailN)
         spray = trail(0.7, 0.22, 2.4, 50, look.spray)
         chips = trail(0.5, 0.1, 5, 70, look.spray)
+        // drifting motes round the camera: sparkles on snow, pollen in the woods, dust, embers
+        let ps = SCNParticleSystem()
+        ps.emitterShape = SCNBox(width: 46, height: 14, length: 46, chamferRadius: 0)
+        ps.birthLocation = .volume
+        ps.particleLifeSpan = 4; ps.particleLifeSpanVariation = 2
+        ps.spreadingAngle = 180
+        ps.blendMode = .additive
+        let op = CAKeyframeAnimation(); op.values = [0.0, 1.0, 1.0, 0.0]; op.keyTimes = [0, 0.2, 0.7, 1]
+        ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
+        switch look.motes {
+        case "sparkle":
+            ps.particleImage = Tex.star(); ps.birthRate = 90; ps.particleSize = 0.16; ps.particleSizeVariation = 0.08
+            ps.particleLifeSpan = 1.0; ps.particleLifeSpanVariation = 0.5; ps.particleVelocity = 0.05
+            ps.particleColor = .white; ps.particleIntensity = 3
+            ps.emitterShape = SCNBox(width: 34, height: 3, length: 34, chamferRadius: 0)
+        case "embers":
+            ps.particleImage = Tex.dot(false); ps.birthRate = 70; ps.particleSize = 0.07; ps.particleSizeVariation = 0.04
+            ps.particleVelocity = 1.4; ps.particleVelocityVariation = 0.8; ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = 30
+            ps.acceleration = SCNVector3(0.3, 0.6, 0)
+            ps.particleColor = rgb(255, 140, 60); ps.particleIntensity = 4
+        case "dust":
+            ps.particleImage = Tex.dot(); ps.birthRate = 40; ps.particleSize = 0.09; ps.particleSizeVariation = 0.05
+            ps.particleVelocity = 0.4; ps.particleColor = ui(look.sunCol); ps.particleIntensity = 1.6
+        default:
+            ps.particleImage = Tex.dot(); ps.birthRate = 45; ps.particleSize = 0.07; ps.particleSizeVariation = 0.04
+            ps.particleVelocity = 0.3; ps.particleColor = rgb(255, 236, 170); ps.particleIntensity = 2
+        }
+        moteN.addParticleSystem(ps)
+        scene.rootNode.addChildNode(moteN)
+        // speed lines rushing past the edge of the view when going fast
+        let sl = SCNParticleSystem()
+        sl.particleImage = Tex.dot(false)
+        sl.emitterShape = SCNTube(innerRadius: 4.5, outerRadius: 7.5, height: 0.5)
+        sl.birthLocation = .volume
+        sl.birthRate = 0
+        sl.particleLifeSpan = 0.6
+        sl.particleSize = 0.035
+        sl.particleVelocity = 70
+        sl.emittingDirection = SCNVector3(0, 1, 0); sl.spreadingAngle = 0
+        sl.stretchFactor = 0.08
+        sl.particleColor = UIColor(white: 1, alpha: 0.5)
+        sl.blendMode = .additive
+        sl.isLocal = true
+        speedLines = sl
+        speedN.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+        speedN.position = SCNVector3(0, 0, -30)
+        speedN.addParticleSystem(sl)
+        cam.addChildNode(speedN)
+        // the blob's drawn shadow
+        let sp = SCNPlane(width: 1.0, height: 1.0)
+        let sm = SCNMaterial()
+        sm.lightingModel = .constant
+        sm.diffuse.contents = Tex.ellipse()
+        sm.multiply.contents = ui(look.shade * 0.3)
+        sm.blendMode = .alpha; sm.writesToDepthBuffer = false
+        sp.firstMaterial = sm
+        shadowN.geometry = sp
+        shadowN.renderingOrder = 5
+        scene.rootNode.addChildNode(shadowN)
     }
 
     /// A burst where the blob flies off the chute.
     func puff(at p: V3) {
         let n = SCNNode(); n.position = SCNVector3(p.x, p.y + 0.4, p.z)
         let ps = SCNParticleSystem()
-        ps.particleImage = Tex.dot()
+        ps.particleImage = Tex.dot(false)
         ps.birthRate = 500; ps.emissionDuration = 0.15; ps.loops = false
         ps.particleLifeSpan = 1.3; ps.particleLifeSpanVariation = 0.5
         ps.particleSize = 0.5; ps.particleSizeVariation = 0.3
@@ -829,7 +1191,7 @@ final class World {
         scene.rootNode.addChildNode(n)
     }
 
-    /// Streamers over the finish line.
+    /// Glowing streamers over the finish line.
     func confetti(at s: Float) {
         let c = T.samp(s)
         let n = SCNNode(); n.position = SCNVector3(c.p.x, c.p.y + 3.5, c.p.z)
@@ -843,8 +1205,9 @@ final class World {
             ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = 50
             ps.acceleration = SCNVector3(0, -7, 0); ps.dampingFactor = 1.2
             ps.particleColor = col
+            ps.particleIntensity = 2
             ps.emitterShape = SCNBox(width: CGFloat(T.halfw(c) * 2), height: 0.1, length: 0.5, chamferRadius: 0); ps.birthLocation = .volume
-            ps.blendMode = .alpha
+            ps.blendMode = .additive
             n.addParticleSystem(ps)
         }
         n.eulerAngles = SCNVector3(0, c.hd, 0)
@@ -854,14 +1217,21 @@ final class World {
     /// Drops the costliest effects when the phone cannot hold its frame rate.
     func setQuality(_ q: Int) {
         guard let c = cam.camera else { return }
-        if q >= 1 { c.screenSpaceAmbientOcclusionIntensity = 0 }
-        if q >= 2, let l = sun.light { l.shadowMapSize = CGSize(width: 1024, height: 1024); l.shadowSampleCount = 4; l.shadowCascadeCount = 2 }
+        if q >= 1 { c.bloomBlurRadius = 8 }
+        if q >= 2 { c.bloomIntensity = 0.5; moteN.particleSystems?.forEach { $0.birthRate *= 0.5 } }
     }
 
     // MARK: each frame
     func update(_ g: Game, _ dt: Float, title: Bool) {
         tSec += dt
-        for m in waterMats { m.normal.contentsTransform = SCNMatrix4MakeTranslation(0, -tSec * 1.6, 0) }
+        streamMat?.diffuse.contentsTransform = SCNMatrix4MakeTranslation(0, -tSec * 1.4, 0)
+        if let m = seaMat {
+            var tf = SCNMatrix4MakeScale(300, 300, 1)
+            tf.m42 = -tSec * 0.03
+            m.diffuse.contentsTransform = tf
+        }
+        let pulse = CGFloat(1 + 0.12 * sin(tSec * 2.3) + 0.05 * sin(tSec * 7.1))
+        for (m, base) in glowMats { m.emission.intensity = base * pulse }
         // the blob sits on the surface and leans with it
         blob.root.simdPosition = g.p
         blob.root.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: g.n)
@@ -869,6 +1239,9 @@ final class World {
         if wiping { blob.tumble(dt) }
         let grow: Float = g.spawnT > 0 ? max(0.05, 1 - g.spawnT / 0.45) : 1
         blob.update(dt, vx: g.v.x, vy: g.v.y, vz: g.v.z, air: false, scale: grow, fast: g.speed > 14)
+        shadowN.simdPosition = g.p + g.n * 0.04 - V3(sunDir.x, 0, sunDir.z) * 0.25
+        shadowN.simdOrientation = simd_quatf(from: V3(0, 0, 1), to: g.n)
+        shadowN.isHidden = wiping
         // spray thrown up behind
         trailN.simdPosition = g.p + V3(0, 0.1, 0)
         let moving = (g.mode == .play || g.mode == .clear) && g.speed > 2
@@ -877,7 +1250,10 @@ final class World {
         if g.inPatch && moving { rate = 500 }
         spray.birthRate = CGFloat(rate)
         chips.birthRate = g.scrape > 0 && moving ? 350 : 0
+        speedLines.birthRate = moving ? CGFloat(max(0, min(90, (g.speed - 18) * 9))) : 0
         follow(g, dt, title: title)
+        moteN.simdPosition = cam.simdPosition + V3(0, -2, 0)
+        sunDisc.simdPosition = cam.simdPosition + sunDir * 34
     }
 
     private func follow(_ g: Game, _ dt: Float, title: Bool) {
@@ -899,6 +1275,6 @@ final class World {
         cam.simdPosition = camPos
         let upv = simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
-        cam.camera?.fieldOfView = CGFloat(66 + min(16, camSp * 0.5))
+        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55))
     }
 }
