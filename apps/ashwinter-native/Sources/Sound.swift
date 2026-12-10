@@ -79,6 +79,8 @@ final class Sound {
   func bark() { for k in 0..<2 { add(3, 420 - Double(k) * 30, 300, 0.09 + Double(k) * 0.16, 0.035) } }
   func thunder(_ far: Double) { add(4, 70, 30, 1.6 + far * 0.4, 0.3 / (0.6 + far * 0.4)); add(0, 48, 30, 1.2, 0.18 / (0.6 + far * 0.3)) }
   func radioStatic() { add(4, 3000, 2000, 1.8, 0.05); add(4, 1200, 900, 1.2, 0.03); add(1, 880, 760, 0.3, 0.03) }
+  func rain(_ v: Double) { add(4, 5200, 4200, 1.9, 0.022 * v); add(4, 2400, 2000, 1.9, 0.012 * v) }
+  func wind(_ v: Double) { add(4, 220, 380, 1.4, 0.03 * v); add(4, 380, 200, 1.4, 0.025 * v); add(2, 160, 210, 2.6, 0.012 * v) }
   func gust() { add(4, 300, 140, 2.4, 0.03) }
   func drip() { add(0, 1400, 600, 0.06, 0.04) }
   func creak() { add(3, 180, 130, 0.35, 0.05); add(1, 360, 300, 0.25, 0.03) }
