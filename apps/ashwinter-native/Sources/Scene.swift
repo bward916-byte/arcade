@@ -253,7 +253,8 @@ final class GameScene: SKScene {
       if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0) }
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -(fx.run[i] == true ? 0.12 : 0.045) * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
         stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) }
-      if carry != "" && v.st == nil { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }   // arms full n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
+      if carry != "" && v.st == nil { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }   // arms full
+      n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
