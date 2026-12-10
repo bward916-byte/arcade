@@ -9512,6 +9512,17 @@ final class Renderer {
             c.RR(x + 20, GY - 24, 22, 11, 1, Col(0xf4f1ea))
             g.text("SHOW", x + 31, GY - 20.8, 2.8, REDC, bold: true)
             g.text("PRICE", x + 31, GY - 16.6, 2.8, REDC, bold: true)
+            // a strip of red carpet to the door, a salesman waiting, balloons tied to the sign post, a starburst on the placard
+            c.R(x - 12, GY + 0.6, 20, 1.6, Col(0xa8281e).shade(1 - dark * 0.4))
+            person(x + 14, GY + 2, 870 + k, -1, 0, false)
+            for j in 0..<3 {
+                let bob = sin(NOW * 2 + Double(j + k)) * 0.8
+                let bx0 = x + 28 + Double(j) * 2.6 + bob, by0 = GY - 33 - Double(j % 2) * 2
+                c.seg(x + 30.5, GY - 24, bx0, by0 + 2, 0.2, Col(0x6a6a6a))
+                c.ell(bx0, by0, 1.8, 2.2, [Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5)][j]); c.circ(bx0 - 0.5, by0 - 0.8, 0.5, Col(0xffffff, 0.5))
+            }
+            for j in 0..<8 { let sa = Double(j) / 8 * PI * 2; c.seg(x + 40, GY - 23, x + 40 + cos(sa) * 2.2, GY - 23 + sin(sa) * 2.2, 0.5, Col(0xf2c14e)) }
+            c.circ(x + 40, GY - 23, 1.3, Col(0xf2c14e))
         }
     }
 
