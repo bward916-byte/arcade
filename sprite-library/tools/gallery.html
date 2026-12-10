@@ -176,8 +176,14 @@ $('#x').onclick = () => $('#dlg').close()
 $('#dlg').onclick = e => { if (e.target === $('#dlg')) $('#dlg').close() }
 $('#step').onclick = step
 $('#copy').onclick = async e => { try { await navigator.clipboard.writeText($('#code').textContent); e.target.textContent = 'Copied' } catch (err) { e.target.textContent = 'Select and copy' } setTimeout(() => e.target.textContent = 'Copy Swift', 1500) }
-fetch('sprites.json').then(r => r.json()).then(d => {
-  all = d
+fetch('sprites.json').then(r => r.json()).then(async d => {
+  // each game's pictures come in one pack: the sprite list first, then the packs, with progress
+  const names = [...new Set(d.map(s => s.pack))]
+  let got = 0
+  const packs = await Promise.all(names.map(n => fetch(n).then(r => r.json()).then(p => { got++; $('#load').textContent = `Loading sprites… ${got} of ${names.length} games`; return [n, p] })))
+  const by = Object.fromEntries(packs)
+  for (const s of d) s.src = by[s.pack][s.id]
+  all = d.filter(s => s.src)
   const games = new Set(all.map(s => s.game)).size
   $('#lede').textContent = `${all.length} hand-drawn sprites from ${games} native games, drawn by each game's own code. Tap one to watch it frame by frame.`
   if (game !== 'All' && !all.some(s => s.game === game)) game = 'All'
