@@ -97,3 +97,34 @@ func cardPainting(_ id: String, _ w: CGFloat, _ h: CGFloat) -> SKTexture {
     }
   }
   let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
+
+// The Sun close up, for the storm's first shot: brighter at the middle and darkening to red at the rim, the boiling grain of its
+// surface, bright patches near the edge, dark spots with their grey fringe, and loops of fire standing off the limb.
+func sunTex(_ R: CGFloat) -> SKTexture {
+  let key = "sun|\(Int(R))"
+  if let t = TEXCACHE[key] { return t }
+  let S = R * 2.5, fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = false
+  let img = UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: fmt).image { ctx in
+    let c = ctx.cgContext, o = CGPoint(x: S / 2, y: S / 2); var d = Dice(Int(R) * 31 + 7)
+    let space = CGColorSpaceCreateDeviceRGB()
+    for k in 0..<22 { let a = CGFloat(k) / 22 * .pi * 2 + d.r(-0.1, 0.1), l = R * d.r(0.06, 0.16), w = R * d.r(0.05, 0.12)   // loops of fire off the limb
+      let p0 = CGPoint(x: o.x + cos(a - w / R) * R * 0.98, y: o.y + sin(a - w / R) * R * 0.98), p1 = CGPoint(x: o.x + cos(a + w / R) * R * 0.98, y: o.y + sin(a + w / R) * R * 0.98)
+      let cp = CGPoint(x: o.x + cos(a) * (R + l * 2), y: o.y + sin(a) * (R + l * 2))
+      c.setStrokeColor(UIColor(red: 1, green: d.r(0.35, 0.6), blue: 0.15, alpha: d.r(0.25, 0.6)).cgColor); c.setLineWidth(d.r(1.5, 4)); c.setLineCap(.round)
+      c.move(to: p0); c.addQuadCurve(to: p1, control: cp); c.strokePath() }
+    if let g = CGGradient(colorsSpace: space, colors: [UIColor(red: 1, green: 0.55, blue: 0.15, alpha: 0.5).cgColor, UIColor(red: 1, green: 0.4, blue: 0.1, alpha: 0).cgColor] as CFArray, locations: [0, 1]) {
+      c.drawRadialGradient(g, startCenter: o, startRadius: R * 0.98, endCenter: o, endRadius: R * 1.18, options: []) }   // the corona close in
+    c.saveGState(); c.addEllipse(in: CGRect(x: o.x - R, y: o.y - R, width: R * 2, height: R * 2)); c.clip()
+    let cols = [UIColor(red: 1, green: 0.98, blue: 0.86, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.48, alpha: 1), UIColor(red: 1, green: 0.66, blue: 0.22, alpha: 1), UIColor(red: 0.86, green: 0.36, blue: 0.08, alpha: 1)].map { $0.cgColor } as CFArray
+    if let g = CGGradient(colorsSpace: space, colors: cols, locations: [0, 0.45, 0.8, 1]) { c.drawRadialGradient(g, startCenter: o, startRadius: 0, endCenter: o, endRadius: R, options: []) }
+    for _ in 0..<Int(R * 9) { let a = d.r(0, .pi * 2), rr = R * sqrt(d.f()), s = R * d.r(0.012, 0.026)   // the grain
+      let bright = d.f() < 0.5; c.setFillColor(bright ? UIColor(red: 1, green: 0.96, blue: 0.8, alpha: 0.12).cgColor : UIColor(red: 0.7, green: 0.3, blue: 0.05, alpha: 0.1).cgColor)
+      c.fillEllipse(in: CGRect(x: o.x + cos(a) * rr - s, y: o.y + sin(a) * rr - s, width: s * 2, height: s * 2)) }
+    for _ in 0..<14 { let a = d.r(0, .pi * 2), rr = R * d.r(0.8, 0.95), s = R * d.r(0.03, 0.07)   // bright patches near the rim
+      c.setFillColor(UIColor(red: 1, green: 0.95, blue: 0.75, alpha: 0.22).cgColor); c.fillEllipse(in: CGRect(x: o.x + cos(a) * rr - s, y: o.y + sin(a) * rr - s * 0.6, width: s * 2, height: s * 1.2)) }
+    for k in 0..<7 { let a = d.r(0.3, 1.5) + (k % 2 == 0 ? 0 : 3.1), rr = R * d.r(0.25, 0.75), s = R * d.r(0.015, 0.04)   // spots: grey fringe, dark heart
+      let px = o.x + cos(a) * rr, py = o.y + sin(a) * rr
+      c.setFillColor(UIColor(red: 0.55, green: 0.24, blue: 0.06, alpha: 0.7).cgColor); c.fillEllipse(in: CGRect(x: px - s * 1.9, y: py - s * 1.6, width: s * 3.8, height: s * 3.2))
+      c.setFillColor(UIColor(red: 0.2, green: 0.07, blue: 0.02, alpha: 0.9).cgColor); c.fillEllipse(in: CGRect(x: px - s, y: py - s * 0.8, width: s * 2, height: s * 1.6)) }
+    c.restoreGState() }
+  let t = SKTexture(image: img); TEXCACHE[key] = t; return t }

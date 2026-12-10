@@ -83,9 +83,8 @@ extension GameScene {
     if i == 0 {   // the Sun, and what left it
       q(-30, -30, W + 60, H + 60, "020204"); stars(90, 2, 0)
       let cx = W * 0.26, cy = -H * 0.2, R = H * 0.74
-      glow(cx, cy, R * 3.6, 0.9); dot(cx, cy, R, "c75a10"); dot(cx, cy, R * 0.97, "f08a22"); dot(cx, cy, R * 0.9, "ffc050"); dot(cx, cy, R * 0.66, "ffd880"); dot(cx, cy, R * 0.4, "fff3c2")
-      for s in 0..<46 { let an = CGFloat(seeded(s * 5 + 1)) * 3.14, d = R * CGFloat(sqrt(seeded(s * 5 + 2))) * 0.94, sr = R * (0.012 + CGFloat(seeded(s * 5 + 3)) * 0.03)
-        dot(cx + cos(an) * d, cy + sin(an) * d, sr, s % 2 == 0 ? "fff0b4" : "aa460a", 0.18) }
+      glow(cx, cy, R * 3.6, 0.9); let sun = SKSpriteNode(texture: sunTex(R)); sun.size = CGSize(width: R * 2.5, height: R * 2.5); sun.position = CGPoint(x: cx, y: cy); n.addChild(sun)
+      sun.run(.repeatForever(.sequence([.scale(to: 1.006, duration: 2.2), .scale(to: 1, duration: 2.2)])))   // it seethes
       let fa: CGFloat = 0.85, nx = cos(fa), ny = sin(fa), fx = cx + nx * R * 0.93, fy = cy + ny * R * 0.93
       dot(fx - R * 0.05, fy - R * 0.05, R * 0.03, "46180a", 0.8); dot(fx + R * 0.02, fy - R * 0.08, R * 0.02, "46180a", 0.8)   // the spots it came from
       let fl = glow(fx, fy, R * 0.5, 0); fl.run(.sequence([.wait(forDuration: 1.2), .fadeAlpha(to: 1, duration: 0.25), .scale(to: 2.2, duration: 0.5), .fadeAlpha(to: 0.45, duration: 1.6)]))
