@@ -14,7 +14,7 @@ final class Scav {
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
-  var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
+  var run = false; var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
   var wired = -1; var alarmDone = false; var alarmT: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
   var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
@@ -114,7 +114,7 @@ extension GameScene {
     let zs = zoomScav, vw = W / zs, cx = min(max(sc.px - vw / 2, -60), max(-60, sc.width - vw + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34 / zs)
     b.setScale(zs); b.position = CGPoint(x: -cx * zs, y: -cy * zs)   // a pinch brings the building closer or shows more of it
     if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; var onStair = false; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1, li = up > 0 ? sc.pfloor : sc.pfloor - 1, u = 1 - sc.climb / sc.climbDur; onStair = scavIsStair(li); let n = CGFloat(TREADS), s = u * n, k = s.rounded(.down); my += (onStair ? (k + min(1, (s - k) * 1.6)) / n : u) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1; if let tc = b.childNode(withName: "torch") { tc.position = CGPoint(x: sc.px + sc.facing * 40, y: my + 34); tc.isHidden = sc.hidden; if let bm = b.childNode(withName: "beam") { bm.position = CGPoint(x: sc.px + sc.facing * 9, y: my + 42); bm.xScale = sc.facing; bm.isHidden = sc.hidden || sc.climb > 0 }; tc.setScale(sc.sneak ? 0.72 : 1) }
-      let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : 11))) * (sc.sneak ? 0.34 : 0.5) : 0; stride(me, sw, 0); turn(me, sc.facing); me.yScale = sc.sneak ? 0.88 : 1
+      let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : (sc.run ? 16 : 11)))) * (sc.sneak ? 0.34 : (sc.run ? 0.66 : 0.5)) : 0; stride(me, sw, 0); turn(me, sc.facing); me.yScale = sc.sneak ? 0.88 : 1
       if sc.searching > 0 { me.yScale = 0.8; let k = CGFloat(sin(clock * 7)); limb(me, "armR")?.zRotation = -1.15 + k * 0.35; limb(me, "foreR")?.zRotation = 0.6 - k * 0.3; limb(me, "armL")?.zRotation = -0.9 - k * 0.25; limb(me, "foreL")?.zRotation = 0.5; limb(me, "legR")?.zRotation = -0.5; limb(me, "shinR")?.zRotation = -0.9 }   // down on one knee, hands in it
       if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
@@ -138,7 +138,11 @@ extension GameScene {
     sc.hidden = false; sc.goal = -1; sc.searching = 0; sc.tfloor = f; sc.tx = min(sc.width - 20, max(20, wx))
     for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { sc.goal = k; sc.tx = sp.x }
     sc.toDoor = false; if let st = sc.sit, !st.open, f == st.floor, wx > st.door - 40 { sc.goal = -1; sc.tx = st.door - 26; sc.toDoor = true }   // a locked door: go and put an eye to it
-    if f > sc.pfloor { say("To the ladder first, then up") } else if f < sc.pfloor { say("To the ladder first, then down") }
+    sc.run = isDoubleTap(p) && !sc.sneak; if sc.run { say("Running · everyone will hear", 1.6) }
+    let way = scavIsStair(f > sc.pfloor ? sc.pfloor : sc.pfloor - 1) ? "stairs" : "ladder"
+    if f > sc.pfloor { say("To the " + way + " first, then up") } else if f < sc.pfloor { say("To the " + way + " first, then down") }
+    let m = SKShapeNode(ellipseOf: CGSize(width: 22, height: 6)); m.strokeColor = hex("e0b860", 0.9); m.lineWidth = 1.5; m.position = CGPoint(x: sc.tx, y: scavY(f) + 6); m.zPosition = 3; b.addChild(m)   // where you are going
+    m.run(.sequence([.group([.scale(to: 1.6, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()]))
   }
   func scavHit() { guard let sc = scav, let g = game, sc.hitCool <= 0 else { return }; sc.hitCool = 0.8
     if let t = scavCanTake(sc) { sc.hidden = false; sc.px = min(sc.width - 20, max(20, t.x - t.dir * 24)); sc.tx = sc.px; sc.tfloor = sc.pfloor; sc.goal = -1; sc.searching = 0; sc.facing = t.dir; t.taken = 0.5; t.look = false; t.alert = 0; Sound.shared.tap(); say("From behind, without a sound"); hudT = 1; return }
@@ -188,12 +192,12 @@ extension GameScene {
       if sc.climb <= 0 { sc.pfloor += up ? 1 : -1; if scavIsStair(li) { sc.px = up ? sc.ladders[li] + SSPAN : sc.ladders[li] - SSPAN } } }
     else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
-    else { let sp: CGFloat = (sc.sneak ? 62 : 150) * d
+    else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d
       var gx = sc.tx; if sc.pfloor != sc.tfloor { let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1; gx = sc.ladders[li] + (scavIsStair(li) ? (up ? -SSPAN : SSPAN) : 0) }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px))
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }
         if !sc.sneak {   // a walk is heard; a creep is not. Glass is heard through the whole floor
-          sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased ? 240 : 130) * (sc.quiet ? 0.78 : 1), "step") }
+          sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased || sc.run ? 260 : 130) * (sc.quiet ? 0.78 : 1), "step") }
           sc.creakT -= d; if sc.creakT <= 0 { sc.creakT = 2 + CGFloat(rnd()) * 3   // the boards upstairs give under weight; creeping, much less often
             if sc.pfloor > 0 && rnd() < (sc.sneak ? 0.12 : 0.45) { Sound.shared.creak(); scavNoise(sc, sc.px, sc.pfloor, 170, "step"); scavRing(sc.px, sc.pfloor, 90, "c8b898") } }
           if sc.glassCd <= 0 && sc.glass.contains(where: { $0.1 == sc.pfloor && abs($0.0 - sc.px) < 26 }) { sc.glassCd = 0.55; scavNoise(sc, sc.px, sc.pfloor, 380, "glass"); Sound.shared.glass(); say("Glass underfoot · creep across it") } } }
