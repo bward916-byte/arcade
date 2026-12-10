@@ -81,7 +81,7 @@ final class GameScene: SKScene {
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
     if what == "raid" { g.s.day = 8; g.s.boards = [2, 1, 0]; let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); shotMode = false; startRaid(); shotMode = true; if let r = raidS { r.raiders[0].delay = 0; r.raiders[0].x = -0.02; r.raiders[0].state = 1; r.raiders[1].delay = 0; r.raiders[1].x = 1.08; layoutRaid(0) }; return }
-    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); default: go(.home) }
+    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
   }
   func relayout() { if mode != .title || !shotMode { go(mode) } }
 
@@ -163,7 +163,7 @@ final class GameScene: SKScene {
   }
   var capLabel: SKLabelNode?, nameLabel: SKLabelNode?, subLabel: SKLabelNode?
   func drawIntro() {
-    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); if introCamp == "storm" { cityLights(H * 0.16, 11, false) }; box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
+    let sky = CAMP_SKY[introCamp] ?? ("101010", "303030"); gradient(sky.0, sky.1, to: world); self.sky(introCamp, to: world); skyline(H * 0.16, seed: 11, to: world); if introCamp == "storm" { cityLights(H * 0.16, 11, false) }; introScene(introCamp, H * 0.16); box(0, 0, W, H * 0.16, fill: hex("050506"), to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.28), to: world)
     capLabel = text("", W / 2, H * 0.56, min(24, W / 30), INK, width: W * 0.74); let c = campaign(introCamp)
     nameLabel = text(c.name, W / 2, H * 0.58, min(56, W / 11), INK, font: FONTB); subLabel = text(c.sub.lowercased(), W / 2, H * 0.58 - 44, 15, DIM, font: FONTR); nameLabel?.alpha = 0; subLabel?.alpha = 0
     box(0, H - H * 0.07, W, H * 0.07, fill: .black); box(0, 0, W, H * 0.07, fill: .black); text("tap to skip", W - max(safeR, 12) - 8, 14, 11, UIColor(white: 1, alpha: 0.4), align: .right, font: FONTR)
@@ -286,11 +286,6 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
   }
-  func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY")
-    let lines = ["By day: tap a person at the bottom, then tap something in the house. They walk over and use it.", "Gold dots are places not yet searched. Board the door and windows with wood. Build at the workbench.", "NIGHT: choose who sleeps, who guards, and who goes out, and where.", "Out at night: tap to walk, tap a box to search it, tap a doorway marked hide. SNEAK is slower and quieter. Get back to the door.", "Most people you meet are frightened, not dangerous. A few are not.", "A raid: send whoever is on guard to the door or the window. Boards buy time.", "Build the radio and listen every day. When you have a bearing, go to the Relay Station."]
-    var y = r.maxY - 16; for l in lines { let lb = text(l, r.minX + 24, y, 13, INK, align: .left, font: FONTR, width: r.width - 48); lb.verticalAlignmentMode = .top; y -= max(20, lb.frame.height + 7) }
-    button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
-  }
   func drawPlan() { guard let g = game else { return }; let r = panel("NIGHT · DAY \(g.s.day)", "who does what"); var y = r.maxY - 12
     for i in g.alive { let v = g.s.survivors[i]; y -= 46; let face = portrait(i, 32); face.position = CGPoint(x: r.minX + 32, y: y + 15); ui.addChild(face); text(v.name, r.minX + 54, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 54, y + 5, 11, DIM, align: .left, font: FONTR)
       let bx = r.minX + 122, bw = min(96, (r.width - 312) / 3)
@@ -303,16 +298,6 @@ final class GameScene: SKScene {
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
     button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { if g.s.hour >= 20 { self.say("It is dark") }; self.go(g.s.hour >= 20 ? .plan : .home) }
     button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startScav(i); return }; g.endDay(nil, live: true); self.afterNight() }
-  }
-  func drawDawn() { guard let g = game else { return }; let r = panel(g.s.ended == "" ? "DAWN · DAY \(g.s.day)" : "THE NIGHT", g.s.weather); var y = r.maxY - 16; let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 70) / CGFloat(max(6, lines.count)))
-    for l in lines.prefix(14) { text(l.text, r.midX, y, min(15, lh * 0.66), [INK, GREEN, RED, GOLD][min(3, l.tone)], font: l.tone == 0 ? FONTR : FONT); y -= lh }
-    button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) }
-  }
-  func drawEvent() { guard let g = game, let e = event else { go(.home); return }; let r = panel("AT THE DOOR", "day \(g.s.day)")
-    text(e.text, r.midX, r.midY + 20, 17, INK, font: FONTR, width: min(r.width - 80, 520))
-    let done: (Bool) -> Void = { yes in let m = g.applyEvent(e, yes); self.event = nil; g.save(); self.go(.home); self.say(m) }
-    if e.no == "" { button(r.midX - 90, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) } }
-    else { button(r.midX - 190, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) }; button(r.midX + 10, r.minY + 14, 180, 42, e.no) { done(false) } }
   }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)
     gradient(won ? "060912" : "0a0808", won ? "172334" : "241412", to: world); skyline(H * 0.14, seed: 5, to: world); box(0, 0, W, H * 0.14, fill: hex("050506"), to: world)

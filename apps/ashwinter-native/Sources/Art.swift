@@ -83,3 +83,19 @@ extension GameScene {
         wy += 11; n += 1 }
       x += bw + 2; k += 1 } }
 }
+
+// What stands in front of the skyline in each opening.
+extension GameScene {
+  func introScene(_ camp: String, _ base: CGFloat) { pen = world
+    if camp == "heat" {
+      poly([(0, base), (0, base + H * 0.05), (W * 0.22, base + H * 0.1), (W * 0.5, base + H * 0.04), (W * 0.78, base + H * 0.11), (W, base + H * 0.05), (W, base)], "3a1c12")
+      for (i, fx) in [0.14, 0.58, 0.86].enumerated() { let tx = W * CGFloat(fx), ty = base + H * 0.05; tilt(tx, ty + 22, 3, 46, "1a0c08", 0.05 * CGFloat(i - 1)); tilt(tx - 8, ty + 40, 2, 22, "1a0c08", 0.7); tilt(tx + 9, ty + 34, 2, 20, "1a0c08", -0.8); tilt(tx + 4, ty + 50, 1.5, 14, "1a0c08", -0.4) }
+      for i in 0..<3 { let hz = q(0, base + H * (0.12 + 0.05 * CGFloat(i)), W, 2, "fff0c8", 0.10); let d = 1.3 + Double(i) * 0.3; hz.run(.repeatForever(.sequence([.moveBy(x: 0, y: 5, duration: d), .moveBy(x: 0, y: -5, duration: d)]))) }
+    } else if camp == "outbreak" {
+      q(0, base + 30, W, 1.5, "3a4a3a"); q(0, base + 18, W, 1.5, "3a4a3a"); var x: CGFloat = 20; var k = 0
+      while x < W { q(x, base, 3, 40, "1a2a1e"); if k % 5 == 2 { tilt(x + 20, base + 24, 15, 15, "d8c040", 0.785); dot(x + 20, base + 24, 3, "1a1a12") }; x += 40; k += 1 }
+    } else if camp == "impact" {
+      for (i, fx) in [0.18, 0.47, 0.8].enumerated() { let px = W * CGFloat(fx), py = base + H * (0.1 + 0.05 * CGFloat(i % 2)); flame(px - 5, py, 8, 16, "ff8a28", i, to: world); flame(px + 4, py, 7, 13, "ffc040", i + 1, to: world)
+        let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 160, height: 160); gl.blendMode = .add; gl.position = CGPoint(x: px, y: py + 8); world.addChild(gl) }
+    } }
+}

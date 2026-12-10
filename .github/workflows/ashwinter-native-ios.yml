@@ -91,6 +91,9 @@ jobs:
           shoot -shot intro impact; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_impact.png"
           shoot -shot intro storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_storm.png"
           shoot -shot intro ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_ash.png"
+          shoot -shot intro outbreak; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/intro_outbreak.png"
+          shoot -shot event ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/event.png"
+          shoot -shot help ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/help.png"
           shoot -shot end storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/end.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report

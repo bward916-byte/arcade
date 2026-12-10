@@ -1,0 +1,63 @@
+import SpriteKit
+import UIKit
+
+// The morning report, whoever is at the door, and how to play: each with a picture, and fewer words.
+extension GameScene {
+  func mark(_ tone: Int, _ x: CGFloat, _ y: CGFloat) {   // good, bad, worth noticing, or plain
+    if tone == 1 { tilt(x - 2.4, y - 1.6, 2, 5, "9ccc8c", 0.75); tilt(x + 1.8, y + 0.6, 2, 9.5, "9ccc8c", -0.6) }
+    else if tone == 2 { poly([(x - 5, y - 4), (x + 5, y - 4), (x, y + 5.5)], "e0705a"); q(x - 0.6, y - 1.2, 1.2, 3.6, "1a1010"); q(x - 0.6, y - 3, 1.2, 1.1, "1a1010") }
+    else if tone == 3 { tilt(x, y, 6.5, 6.5, "e0b860", 0.785) }
+    else { dot(x, y, 1.8, "9a958a") } }
+
+  func drawDawn() { guard let g = game else { return }; let r = panel(g.s.ended == "" ? "DAWN · DAY \(g.s.day)" : "THE NIGHT", g.s.weather)
+    let sw = r.width - 40, strip = SKCropNode(), mask = SKSpriteNode(color: .white, size: CGSize(width: sw, height: 30)); mask.anchorPoint = CGPoint(x: 0, y: 0); strip.maskNode = mask; strip.position = CGPoint(x: r.minX + 20, y: r.maxY - 36); ui.addChild(strip); pen = strip
+    q(0, 0, sw, 30, "1a2230"); q(0, 0, sw, 13, "5a3a2a", 0.8); soft(sw * 0.5, 2, 170, 80, hex("ffb060"), 0.9); dot(sw * 0.5, 0, 11, "ffd890")
+    var bx: CGFloat = 0; var k = g.s.day; while bx < sw { let bw = 10 + CGFloat(seeded(k)) * 18, bh = 5 + CGFloat(seeded(k + 9)) * 16; q(bx, 0, bw, bh, "0a0a0c"); bx += bw + 1; k += 1 }
+    pen = ui
+    let lines = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, lh = min(24, (r.height - 110) / CGFloat(max(6, lines.count))); var y = r.maxY - 56
+    for l in lines.prefix(14) { let lb = text(l.text, r.midX + 8, y, min(15, lh * 0.66), [INK, GREEN, RED, GOLD][min(3, l.tone)], font: l.tone == 0 ? FONTR : FONT); mark(l.tone, r.midX + 8 - lb.frame.width / 2 - 13, y); y -= lh }
+    button(r.midX - 70, r.minY + 8, 140, 38, "OK", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) }
+  }
+
+  func drawEvent() { guard let g = game, let e = event else { go(.home); return }; let r = panel("AT THE DOOR", "day \(g.s.day)")
+    let sw: CGFloat = 170, sh = r.height - 84, scene = SKCropNode(), mask = SKSpriteNode(color: .white, size: CGSize(width: sw, height: sh)); mask.anchorPoint = CGPoint(x: 0, y: 0); scene.maskNode = mask; scene.position = CGPoint(x: r.minX + 24, y: r.minY + 64); ui.addChild(scene); pen = scene
+    let sky = skyColors()
+    q(0, 0, sw, sh, "2a231d"); stripes(0, 30, sw, sh - 30, "6a5a48", 11); q(44, 22, 82, sh - 40, "0e0b09"); q(50, 22, 70, sh - 46, sky.0); q(50, 22, 70, (sh - 46) * 0.4, sky.1); soft(85, 50, 170, 150, .white, 0.22); q(50, 22, 70, 9, "15120f")
+    func caller(_ x: CGFloat, _ scale: CGFloat, _ seed: Int, _ coat: String) -> SKNode { let n = person(coat, SKINS[(seed * 5 + 2) % 6], "", seed); n.setScale(scale); n.position = CGPoint(x: x, y: 28); scene.addChild(n); return n }
+    switch e.id {
+    case "stranger": let n = caller(85, 1.9, 9, "4a4a44"); n.childNode(withName: "armL")?.zRotation = -2.5; n.childNode(withName: "armR")?.zRotation = 2.5
+    case "trader": _ = caller(78, 1.9, 4, "54483e"); q(100, 28, 24, 20, "6a5438"); q(100, 40, 24, 1.5, "3a2c1c"); q(110, 28, 3, 20, "94805a", 0.7)
+    case "neighbor": _ = caller(85, 1.9, 6, "3e4650")
+    case "kids": _ = caller(72, 1.25, 7, "6a4b5c"); _ = caller(100, 1.1, 12, "476a66")
+    case "woodtrade": _ = caller(76, 1.9, 10, "4a5248"); let pn = SKNode(); pn.setScale(1.8); pn.position = CGPoint(x: 106, y: 44); scene.addChild(pn); pen = pn; icon("parts", 0, 0); pen = scene
+    case "rain": for i in 0..<16 { tilt(54 + CGFloat(seeded(i * 3 + 1)) * 62, 40 + CGFloat(seeded(i * 5 + 2)) * (sh - 80), 1.2, 14, "a8c0d8", -0.18, 0.6) }; q(74, 28, 22, 18, "5a6a76"); q(72, 45, 26, 2.5, "7a8a96"); q(76, 40, 18, 4, "8ab0d8", 0.8)
+    default: let pn = SKNode(); pn.setScale(4.5); pn.position = CGPoint(x: 85, y: 70); scene.addChild(pn); pen = pn; itemPic("radio", 0, 0); pen = scene
+    }
+    q(0, 0, sw, 24, "2a2018"); q(0, 23, sw, 1, "000000", 0.5); poly([(44, 24), (28, 10), (28, sh - 26), (44, sh - 18)], "4a3322"); q(126, 22, 4, sh - 40, "34281f"); q(40, 22, 4, sh - 40, "34281f"); q(40, sh - 20, 90, 4, "34281f")
+    pen = ui
+    let tx = r.minX + 210 + (r.width - 234) / 2
+    text(e.text, tx, r.midY + 20, 17, INK, font: FONTR, width: min(r.width - 270, 420))
+    let done: (Bool) -> Void = { yes in let m = g.applyEvent(e, yes); self.event = nil; g.save(); self.go(.home); self.say(m) }
+    if e.no == "" { button(tx - 90, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) } }
+    else { button(tx - 190, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) }; button(tx + 10, r.minY + 14, 180, 42, e.no) { done(false) } }
+  }
+
+  func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY"); pen = ui
+    let rows = ["Tap a person, then tap a thing in the house.", "A gold dot means not searched yet.", "Wood boards the door and the windows.", "NIGHT: each person sleeps, guards, or goes out.", "Out at night: tap to walk, tap a box to search, tap HIDE to hide. Get back to the door.", "Most people you meet are frightened. A few are not.", "A raid: send a guard to the door or the window.", "Build the radio. Follow the signal to the Relay Station."]
+    let cw = (r.width - 48) / 2, rh = (r.height - 64) / 4
+    for (k, line) in rows.enumerated() { let x = r.minX + 24 + CGFloat(k / 4) * cw, y = r.maxY - 24 - CGFloat(k % 4) * rh, ix = x + 14
+      box(x, y - rh / 2 + 4, cw - 10, rh - 8, fill: hex("1e2023"), stroke: LINE, r: 6)
+      switch k {
+      case 0: q(ix - 3.5, y - 9, 7, 9, "5a6a4a"); dot(ix, y + 3.5, 3.6, SKINS[0])
+      case 1: dot(ix, y, 4.5, "e0b860")
+      case 2: plank(ix, y, 20, 0)
+      case 3: icon("moon", ix, y)
+      case 4: soft(ix, y, 44, 44, hex("ffb060"), 0.8); q(ix - 5, y - 6, 10, 8, "5a4e3c"); q(ix - 5, y + 2, 10, 2, "463b2d")
+      case 5: mark(2, ix, y)
+      case 6: q(ix - 5, y - 9, 10, 18, "5a3f2a"); dot(ix + 2.5, y, 1.2, "c8a860"); plank(ix, y + 3, 16, 1)
+      default: itemPic("radio", ix, y)
+      }
+      let lb = text(line, x + 34, y, 12.5, INK, align: .left, font: FONTR, width: cw - 54); lb.verticalAlignmentMode = .center }
+    button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
+  }
+}
