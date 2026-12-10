@@ -7085,6 +7085,12 @@ final class Renderer {
         }
         c.seg(-15 - ext, -12, -17 - ext, -30, 0.3, Col(0x8a8a88)); c.poly(Col(0xff6a2a), [-17 - ext, -30, -22 - ext, -28.4, -17 - ext, -27])
         c.RR(17.6, -9.4, 1.8, 1.8, 0.5, Col(0xfff2c0))
+        // a hard top on the cage with an LED bar, door nets, fender flares, a spare strapped on behind, a skid plate and the number plate
+        c.R(-12 - ext, -23.2, 16.4 + ext, 1.4, cage); c.RR(-6, -24.8, 9, 1.4, 0.6, Col(0x2a2a2e)); c.R(-5.4, -24.4, 7.8, 0.6, dark > 0.3 ? Col(0xfffbe0) : Col(0xd8e0e8))
+        for q in 0..<3 { c.seg(-7 - ext + Double(q) * 2.4, -12.6, -6 - ext + Double(q) * 2.4, -19, 0.25, Col(0x2a2a2e, 0.8)) }
+        c.arcStroke(-11 - ext, -4.6, 6, PI, PI * 2, 1.2, trim.shade(0.5)); c.arcStroke(12, -4.6, 6, PI, PI * 2, 1.2, trim.shade(0.5))
+        c.circ(-19.4 - ext, -11, 3.2, Col(0x15120f)); c.circ(-19.4 - ext, -11, 1.4, Col(0x6a6a6a)); c.R(-19.8 - ext, -14.4, 0.8, 6.8, Col(0xf2c14e, 0.8))
+        c.R(4, -4.2, 14, 1, Col(0x6a6a70)); c.RR(-17.8 - ext, -8, 2.4, 1.6, 0.3, Col(0xf4f4f0))
         wheel(-11 - ext, 4.6); wheel(12, 4.6)
         c.restore()
         if dark > 0.3 { lights.append((cx + dir * 22, base - 8, 16)) }
