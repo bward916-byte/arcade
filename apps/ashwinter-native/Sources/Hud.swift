@@ -92,6 +92,14 @@ extension GameScene {
     rr(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, "1c1d1a", 6, "33342e")
     var gx = r.minX + 28; while gx < r.maxX - 12 { q(gx, r.minY + 47, 1, r.height - 52, "ffffff", 0.035); gx += 26 }
     var gy = r.minY + 60; while gy < r.maxY - 6 { q(r.minX + 11, gy, r.width - 22, 1, "ffffff", 0.035); gy += 26 }
+    // the paper under the routes: a river winding across, a park, blocks of streets in faint ink, a compass, a stain where a mug stood, folds
+    let rv = CGMutablePath(); rv.move(to: CGPoint(x: r.minX + 12, y: r.minY + 46 + (r.height - 50) * 0.32)); rv.addCurve(to: CGPoint(x: r.maxX - 12, y: r.minY + 46 + (r.height - 50) * 0.18), control1: CGPoint(x: r.minX + r.width * 0.35, y: r.minY + (r.height) * 0.62), control2: CGPoint(x: r.minX + r.width * 0.62, y: r.minY + 30))
+    let river = SKShapeNode(path: rv); river.strokeColor = hex("2a3a4a", 0.8); river.lineWidth = 9; river.lineCap = .round; ui.addChild(river); let rl = SKShapeNode(path: rv); rl.strokeColor = hex("4a6a80", 0.35); rl.lineWidth = 1; ui.addChild(rl)
+    rr(r.minX + r.width * 0.7, r.minY + 56, 70, 34, "22301e", 10, "2a3a24"); for t in 0..<6 { dot(r.minX + r.width * 0.7 + 10 + CGFloat(t % 3) * 22, r.minY + 66 + CGFloat(t / 3) * 14, 3.4, "2e4228") }
+    for b in 0..<26 { let bx = r.minX + 24 + CGFloat(seeded(b * 7 + 1)) * (r.width - 60), by = r.minY + 56 + CGFloat(seeded(b * 11 + 2)) * (r.height - 80); q(bx, by, 10 + CGFloat(seeded(b)) * 14, 7 + CGFloat(seeded(b + 9)) * 9, "ffffff", 0.025) }
+    let cpx = r.maxX - 34, cpy = r.maxY - 22; poly([(cpx, cpy + 12), (cpx - 3, cpy), (cpx + 3, cpy)], "c8b898", 0.7); poly([(cpx, cpy - 12), (cpx - 3, cpy), (cpx + 3, cpy)], "5a5448", 0.7); text("N", cpx, cpy + 18, 8, hex("c8b898", 0.7), font: FONTB)
+    let ring = SKShapeNode(circleOfRadius: 16); ring.strokeColor = hex("6a4a2a", 0.25); ring.lineWidth = 2.5; ring.fillColor = .clear; ring.position = CGPoint(x: r.minX + 46, y: r.minY + 70); ui.addChild(ring)
+    q(r.midX, r.minY + 47, 1, r.height - 52, "000000", 0.25); q(r.minX + 11, r.minY + 46 + (r.height - 50) / 2, r.width - 22, 1, "000000", 0.2)
     var drawnRoads: Set<String> = []
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
     for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd)
