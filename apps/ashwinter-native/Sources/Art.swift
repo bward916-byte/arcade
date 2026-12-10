@@ -5,7 +5,13 @@ import UIKit
 extension GameScene {
   func titleFires() {   // the city is still burning, three places along the horizon
     for (i, fx) in [0.1, 0.63, 0.93].enumerated() { let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: H * 1.0, height: H * 0.9); gl.blendMode = .add; gl.position = CGPoint(x: W * CGFloat(fx), y: H * 0.2); world.addChild(gl)
-      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 0.9 + Double(i) * 0.3), .fadeAlpha(to: 1, duration: 1.2)]))) } }
+      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 0.9 + Double(i) * 0.3), .fadeAlpha(to: 1, duration: 1.2)])))
+      // embers going up off each fire, drifting with the wind and winking out; a column of smoke leaning over it
+      for e in 0..<8 { let em = SKSpriteNode(color: hex(e % 3 == 0 ? "ffd070" : "ff8a30"), size: CGSize(width: 1.6, height: 1.6)); em.blendMode = .add; em.alpha = 0; let p0 = CGPoint(x: W * CGFloat(fx) + CGFloat(seeded(i * 9 + e) - 0.5) * 60, y: H * 0.16); em.position = p0; world.addChild(em)
+        let up = SKAction.group([.moveBy(x: -40 - CGFloat(seeded(e + i)) * 50, y: H * (0.35 + 0.3 * CGFloat(seeded(e * 3 + i))), duration: 4 + seeded(e) * 3), .sequence([.fadeAlpha(to: 0.9, duration: 0.4), .wait(forDuration: 2), .fadeOut(withDuration: 1.6)])])
+        em.run(.sequence([.wait(forDuration: seeded(e * 5 + i) * 5), .repeatForever(.sequence([up, .move(to: p0, duration: 0)]))])) }
+      for sm in 0..<5 { let s = SKSpriteNode(texture: softTex); s.color = .black; s.colorBlendFactor = 1; s.size = CGSize(width: 70 + CGFloat(sm) * 30, height: 60 + CGFloat(sm) * 24); s.alpha = 0.5 - CGFloat(sm) * 0.07; s.position = CGPoint(x: W * CGFloat(fx) - CGFloat(sm) * 26, y: H * (0.3 + 0.12 * CGFloat(sm))); world.addChild(s)
+        s.run(.repeatForever(.sequence([.moveBy(x: -12, y: 4, duration: 6 + Double(sm)), .moveBy(x: 12, y: -4, duration: 6 + Double(sm))]))) } } }
   func titleHouse() { let host: SKNode = pen; let gy = H * 0.14, x0 = W * 0.075, w: CGFloat = 150, h = H * 0.27
     q(x0, gy, w, h, "0b0a0a"); poly([(x0 - 12, gy + h), (x0 + w / 2, gy + h + 46), (x0 + w + 12, gy + h)], "0b0a0a"); q(x0 + w * 0.68, gy + h + 8, 15, 44, "0b0a0a"); q(x0 + w * 0.68 - 2, gy + h + 50, 19, 4, "0b0a0a")
     let wx = x0 + 34, wy = gy + h * 0.4
