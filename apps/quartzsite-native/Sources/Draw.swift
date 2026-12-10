@@ -6896,6 +6896,15 @@ final class Renderer {
         c.RR(t.x - 11, t.y - 11, t.w + 22, t.h + 22, 5, Col(0x7a4a2c))
         c.RR(t.x - 5, t.y - 5, t.w + 10, t.h + 10, 3, Col(0x1f6a44))
         c.vfill(t.x, t.y, t.w, t.h, [(0, Col(0x2a8a58)), (0.5, Col(0x2f9660)), (1, Col(0x27824f))])
+        // the lamp over the table pooling light on the felt, a shadow under each cushion, grain in the rails, brass corners, a cube of chalk
+        c.glow(t.x + t.w / 2, t.y + t.h / 2, t.w * 0.55, Col(0xfff2c0, 0.12), Col(0xfff2c0, 0))
+        c.vfill(t.x, t.y, t.w, 3, [(0, Col(0x000000, 0.22)), (1, Col(0x000000, 0))]); c.vfill(t.x, t.y + t.h - 3, t.w, 3, [(0, Col(0x000000, 0)), (1, Col(0x000000, 0.16))])
+        for q in 0..<4 {
+            c.R(t.x - 9, t.y - 11.6 + Double(q) * 1.5, t.w + 18, 0.25, Col(0x3a2010, 0.3)); c.R(t.x - 9, t.y + t.h + 6 + Double(q) * 1.5, t.w + 18, 0.25, Col(0x3a2010, 0.3))
+        }
+        let brass: [(Double, Double)] = [(t.x - 13, t.y - 13), (t.x + t.w + 7, t.y - 13), (t.x - 13, t.y + t.h + 7), (t.x + t.w + 7, t.y + t.h + 7)]
+        for b0 in brass { c.RR(b0.0, b0.1, 6, 6, 1.5, Col(0xc8a04a)); c.circ(b0.0 + 3, b0.1 + 3, 0.8, Col(0x8a6a2a)) }
+        c.RR(t.x + t.w * 0.56, t.y + t.h + 6.2, 3.4, 3.4, 0.5, Col(0x3a6ea5)); c.R(t.x + t.w * 0.56 + 0.8, t.y + t.h + 7, 1.8, 1.8, Col(0x8ab4e8))
         for q in 1..<8 where q != 4 { let dx = t.x + t.w * Double(q) / 8; c.circ(dx, t.y - 8, 0.9, Col(0xf4f1ea)); c.circ(dx, t.y + t.h + 8, 0.9, Col(0xf4f1ea)) }
         for q in 1..<4 { let dy = t.y + t.h * Double(q) / 4; c.circ(t.x - 8, dy, 0.9, Col(0xf4f1ea)); c.circ(t.x + t.w + 8, dy, 0.9, Col(0xf4f1ea)) }
         c.R(t.x + t.w * 0.25, t.y, 0.5, t.h, Col(0xffffff, 0.14)); c.circ(t.x + t.w * 0.7, t.y + t.h / 2, 0.9, Col(0xffffff, 0.3))
@@ -6907,6 +6916,7 @@ final class Renderer {
             if b.k == 7 { c.circ(b.x, b.y, 1.7, Col(0xf6f2e6)); g.text("8", b.x, b.y + 0.3, 2.2, INK, bold: true) }
             else if b.k > 0 { c.circ(b.x, b.y, 1.5, Col(0xf6f2e6, 0.9)) }
             c.circ(b.x - 1.4, b.y - 1.5, 1.1, Col(0xffffff, 0.65))
+            c.arcStroke(b.x, b.y, R - 0.5, PI * 0.05, PI * 0.6, 1, Col(0x000000, 0.2))
         }
         // aiming: a guide line out from the white ball, and the cue drawn back behind it
         if let a = g.poolAim, let cue = g.balls.first, !cue.inn {
