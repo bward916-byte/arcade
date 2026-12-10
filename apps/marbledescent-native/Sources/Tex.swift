@@ -391,6 +391,7 @@ extension Tex {
                     g.addPath(snow); g.fillPath()
                     g.restoreGState()
                 }
+            }
             if a.volcano {
                 let vx = W * 0.25
                 let path = CGMutablePath()
