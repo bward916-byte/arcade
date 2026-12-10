@@ -8,7 +8,10 @@ let WALK_CAPS: [(CGFloat, String)] = [(120, "The car died on the ring road. So d
 extension GameScene {
   func sky(_ camp: String, to parent: SKNode) {   // what moves in the sky of each ending
     switch camp {
-    case "storm": for i in 0..<10 { let b = box(W * CGFloat(i) / 10, H * 0.42, W / 10, H * 0.52, fill: hex(i % 3 == 0 ? "e6466e" : "5affaa", 0.10), to: parent); b.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 1.4 + Double(i % 4) * 0.4), .fadeAlpha(to: 1, duration: 1.7 + Double(i % 3) * 0.3)]))) }
+    case "storm": for i in 0..<9 { let a = SKSpriteNode(texture: softTex); a.size = CGSize(width: W * 0.26, height: H * 1.0); a.color = hex(i % 3 == 0 ? "e6466e" : "5affaa"); a.colorBlendFactor = 1; a.blendMode = .add; a.alpha = 0.7
+        a.position = CGPoint(x: W * (0.04 + 0.115 * CGFloat(i)), y: H * 0.72); parent.addChild(a); let slow = 5 + Double(i % 3)
+        a.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 1.6 + Double(i % 4) * 0.5), .fadeAlpha(to: 0.7, duration: 1.9 + Double(i % 3) * 0.4)])))
+        a.run(.repeatForever(.sequence([.moveBy(x: 26, y: 0, duration: slow), .moveBy(x: -26, y: 0, duration: slow)]))) }
     case "heat": for (k, rr) in [0.30, 0.22, 0.15].enumerated() { let s = SKShapeNode(circleOfRadius: H * CGFloat(rr)); s.fillColor = hex(["ffd98a", "ffe9b0", "fff6d8"][k], k == 2 ? 1 : 0.35); s.strokeColor = .clear; s.position = CGPoint(x: W * 0.5, y: H * 0.62); parent.addChild(s); s.run(.repeatForever(.sequence([.scale(to: 1.04, duration: 2.2), .scale(to: 1, duration: 2.2)]))) }
     case "outbreak": for i in 0..<14 { let d = SKShapeNode(circleOfRadius: 3 + CGFloat(seeded(i)) * 5); d.fillColor = .clear; d.strokeColor = hex("96dc78", 0.5); d.lineWidth = 1.2; let x = CGFloat(seeded(i * 5 + 1)) * W; d.position = CGPoint(x: x, y: -10); parent.addChild(d); let dur = 9 + seeded(i + 30) * 8
         d.run(.sequence([.wait(forDuration: seeded(i + 60) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x + 30, y: H + 10), duration: dur), .move(to: CGPoint(x: x, y: -10), duration: 0)]))])) }
@@ -20,13 +23,30 @@ extension GameScene {
         d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     }
   }
+  func flame(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, _ k: Int, to parent: SKNode) {   // one tongue of fire, standing on its base
+    let f = SKShapeNode(ellipseIn: CGRect(x: -w / 2, y: 0, width: w, height: h)); f.fillColor = hex(col, 0.9); f.strokeColor = .clear; f.position = CGPoint(x: x, y: y); parent.addChild(f)
+    let d = 0.09 + Double(k % 4) * 0.03
+    f.run(.repeatForever(.sequence([.scaleY(to: 0.62, duration: d), .scaleY(to: 1.18, duration: d * 1.4), .scaleY(to: 0.85, duration: d * 0.8), .scaleY(to: 1.05, duration: d * 1.2)])))
+    f.run(.repeatForever(.sequence([.scaleX(to: 0.8, duration: d * 1.7), .scaleX(to: 1.12, duration: d * 2.1)]))) }
+  func wreck(_ x: CGFloat, _ gy: CGFloat, to road: SKNode) {   // what came down past the flats: a tail section, still burning
+    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 440, height: 440); gl.blendMode = .add; gl.position = CGPoint(x: x, y: gy + 40); road.addChild(gl)
+    gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.21), .fadeAlpha(to: 1, duration: 0.33), .fadeAlpha(to: 0.82, duration: 0.17)])))
+    for j in 0..<5 { let s = SKShapeNode(circleOfRadius: 12 + CGFloat(j) * 3); s.fillColor = hex("5a5a5e", 0.32); s.strokeColor = .clear; let p0 = CGPoint(x: x + CGFloat(j % 3) * 14 - 14, y: gy + 60); s.position = p0; road.addChild(s)
+      s.run(.sequence([.wait(forDuration: Double(j) * 0.8), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 70, y: p0.y + 190), duration: 4), .fadeOut(withDuration: 4), .scale(to: 2.6, duration: 4)]), .group([.move(to: p0, duration: 0), .fadeIn(withDuration: 0), .scale(to: 1, duration: 0)])]))])) }
+    let body = SKShapeNode(rect: CGRect(x: -70, y: 0, width: 140, height: 30), cornerRadius: 14); body.fillColor = hex("26282c"); body.strokeColor = hex("0a0a0b"); body.zRotation = -0.16; body.position = CGPoint(x: x, y: gy + 4); road.addChild(body)
+    let fin = SKShapeNode(); let p = CGMutablePath(); p.move(to: CGPoint(x: x + 30, y: gy + 20)); p.addLine(to: CGPoint(x: x + 78, y: gy + 92)); p.addLine(to: CGPoint(x: x + 96, y: gy + 88)); p.addLine(to: CGPoint(x: x + 74, y: gy + 12)); p.closeSubpath(); fin.path = p; fin.fillColor = hex("2e3036"); fin.strokeColor = hex("0a0a0b"); road.addChild(fin)
+    for k in 0..<4 { box(x - 52 + CGFloat(k) * 20, gy + 18 - CGFloat(k) * 3, 9, 7, fill: hex("ff9a3c", 0.8), to: road) }
+    let cols = ["ff7a20", "ff9a30", "ffc040", "ff8a28", "ffd060", "ffb038"]
+    for k in 0..<6 { let fw = 20 + CGFloat(k % 3) * 6, fh2 = 38 + CGFloat((k * 7) % 4) * 12; flame(x - 56 + CGFloat(k) * 22, gy + 22 - CGFloat(k) * 2, fw, fh2, cols[k], k, to: road) }
+    for k in 0..<4 { let fw = 9 + CGFloat(k % 2) * 4, fh2 = 20 + CGFloat(k % 3) * 6; flame(x - 44 + CGFloat(k) * 26, gy + 24, fw, fh2, "ffe9a0", k + 2, to: road) }
+  }
   func startWalk() { walkX = 60; walkTX = 60; walkCap = 0; go(.walk) }
   func drawWalk() { world.removeAllChildren(); figs.removeAllChildren(); guard let g = game else { return }; let gy = H * 0.3
     gradient("070b1c", "14263a", to: world); sky("storm", to: world); skyline(gy, seed: 31, to: world)
     let road = SKNode(); road.name = "road"; world.addChild(road)
     box(-300, 0, WALK_LEN + 900, gy, fill: hex("121214"), to: road); box(-300, gy - 4, WALK_LEN + 900, 4, fill: hex("2a2a2e"), to: road)
     var x: CGFloat = 0; while x < WALK_LEN + 400 { box(x, gy * 0.5, 46, 3, fill: hex("3a3a30"), to: road); x += 120 }
-    let fire = SKShapeNode(circleOfRadius: 90); fire.fillColor = hex("ff7a28", 0.22); fire.strokeColor = .clear; fire.position = CGPoint(x: 1560, y: gy + 30); road.addChild(fire); fire.run(.repeatForever(.sequence([.fadeAlpha(to: 0.55, duration: 0.5), .fadeAlpha(to: 1, duration: 0.7)])))
+    wreck(1560, gy, to: road)
     for k in 0..<7 { let cx = 230 + CGFloat(k) * 330 + CGFloat(seeded(k + 3)) * 90, col = hex(["3a4450", "503a34", "44483a"][k % 3])
       box(cx, gy + 6, 92, 20, fill: col, stroke: hex("0c0c0e"), r: 5, to: road); box(cx + 20, gy + 26, 46, 16, fill: col, stroke: hex("0c0c0e"), r: 4, to: road); box(cx + 26, gy + 29, 34, 10, fill: hex("11161c"), to: road)
       for wx in [cx + 18, cx + 72] { let w = SKShapeNode(circleOfRadius: 7); w.fillColor = hex("0a0a0b"); w.strokeColor = hex("2a2a2a"); w.position = CGPoint(x: wx, y: gy + 6); road.addChild(w) }

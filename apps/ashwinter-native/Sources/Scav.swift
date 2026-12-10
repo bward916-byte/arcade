@@ -105,6 +105,7 @@ extension GameScene {
     let wx = p.x - b.position.x, wy = p.y - b.position.y; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
     sc.hidden = false; sc.goal = -1; sc.searching = 0; sc.tfloor = f; sc.tx = min(sc.width - 20, max(20, wx))
     for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { sc.goal = k; sc.tx = sp.x }
+    if f > sc.pfloor { say("To the ladder first, then up") } else if f < sc.pfloor { say("To the ladder first, then down") }
   }
   func scavHit() { guard let sc = scav, let g = game, sc.hitCool <= 0 else { return }; sc.hitCool = 0.8; sc.hidden = false
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }

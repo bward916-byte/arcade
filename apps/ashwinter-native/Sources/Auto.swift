@@ -6,6 +6,7 @@ extension GameScene {
   func autoReport() -> String { var out = ""; let was = shotMode; shotMode = true; let snd = Sound.shared.on; Sound.shared.on = false
     for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }
     for c in CAMPAIGNS { out += autoRaid(c.id) }
+    out += autoHeld()
     out += autoWalk(); out += autoEvents(); out += autoWardrobe()
     Sound.shared.on = snd; shotMode = was; scav = nil; raidS = nil; Game.clear(); return out }
   func autoScav(_ camp: String, _ run: Int) -> String { let g = Game.fresh(camp); game = g; g.s.day = 6 + run * 6
@@ -35,6 +36,10 @@ extension GameScene {
       updateRaid(0.05); t += 0.05 }
     let hp = gs.map { "\(Int(g.s.survivors[$0].health))" }.joined(separator: "/")
     return "raid \(camp): \(gs.count) on guard · \(Int(t))s · " + (raidS == nil ? "ended" : "NEVER ENDED") + " · took \(r.took) · downed \(r.downed) · through door \(r.broke[0]) window \(r.broke[1]) · guards' health \(hp) · boards now \(g.s.boards) · then \(mode) day \(g.s.day)\n" }
+  func autoHeld() -> String { let g = Game.fresh("ash"); game = g; g.s.day = 9; g.s.boards = [3, 3, 0]; let gs = Array(g.alive.prefix(1)); g.pendingRaid = (1, gs); startRaid(); guard let r = raidS else { return "raid held: did not start\n" }
+    var t = 0.0; while raidS != nil && t < 90 { updateRaid(0.05); t += 0.05 }
+    let how = raidS == nil ? "ended" : "NEVER ENDED"
+    return "raid held: 1 raider on 3 boards · \(Int(t))s · " + how + " · took \(r.took) · through door \(r.broke[0]) window \(r.broke[1]) · boards now \(g.s.boards)\n" }
   func autoWalk() -> String { game = Game.fresh("storm"); note = ""; startWalk(); var t = 0.0; walkTX = WALK_LEN - 30
     while mode == .walk && t < 60 { updateWalk(0.05); t += 0.05 }
     return "walk: \(Int(t))s · captions shown \(walkCap)/\(WALK_CAPS.count) · ended in \(mode)\n" }

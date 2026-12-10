@@ -45,6 +45,12 @@ final class GameScene: SKScene {
       let cols = [UIColor(red: 1, green: 0.7, blue: 0.38, alpha: 0.30).cgColor, UIColor(red: 1, green: 0.66, blue: 0.34, alpha: 0.10).cgColor, UIColor(red: 1, green: 0.62, blue: 0.3, alpha: 0).cgColor] as CFArray
       if let gr = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.4, 1]) { c.cgContext.drawRadialGradient(gr, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } }
     return SKTexture(image: img) }()
+  lazy var softTex: SKTexture = { let sz = CGSize(width: 128, height: 128); let img = UIGraphicsImageRenderer(size: sz).image { c in
+      let cols = [UIColor(red: 1, green: 1, blue: 1, alpha: 0.5).cgColor, UIColor(red: 1, green: 1, blue: 1, alpha: 0.18).cgColor, UIColor(red: 1, green: 1, blue: 1, alpha: 0).cgColor] as CFArray
+      if let gr = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.45, 1]) { c.cgContext.drawRadialGradient(gr, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } }
+    return SKTexture(image: img) }()
+  let wxNode = SKNode()
+  var wxKey = ""
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
 
   // ----- layout of the house on the screen
@@ -63,9 +69,10 @@ final class GameScene: SKScene {
   }
   func shot(_ what: String, _ camp: String) {
     if what == "pick" { go(.pick); return }
-    if what == "walk" { game = Game.fresh("storm"); walkX = 900; walkTX = 900; walkCap = 2; msg = WALK_CAPS[1].1; msgT = 9; go(.walk); walkX = 900; walkTX = 900; layoutWalk(0); return }
+    if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what == "intro" { introCamp = camp; introT = 5; go(.intro); return }
     let g = Game.fresh(camp); game = g
+    if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
@@ -139,7 +146,7 @@ final class GameScene: SKScene {
     let x0 = max(safeL, 12) + 4, tw = W - x0 - max(safeR, 12) - 4, gap: CGFloat = 8, n = CGFloat(CAMPAIGNS.count), cw = (tw - gap * (n - 1)) / n, ch = H - 70, y0: CGFloat = max(safeB, 10) + 4
     text("CHOOSE HOW IT ENDS", W / 2, H - 24, 20, INK, font: FONTB)
     button(x0, H - 40, 70, 30, "Back", size: 13) { self.go(.title) }
-    for (i, c) in CAMPAIGNS.enumerated() { let x = x0 + CGFloat(i) * (cw + gap), ah = ch * 0.36, sky = CAMP_SKY[c.id] ?? ("202020", "404040")
+    for (i, c) in CAMPAIGNS.enumerated() { let x = x0 + CGFloat(i) * (cw + gap), ah = ch * 0.31, sky = CAMP_SKY[c.id] ?? ("202020", "404040")
       box(x, y0, cw, ch, fill: hex("1b1d21"), stroke: LINE, r: 9)
       box(x + 3, y0 + ch - ah - 3, cw - 6, ah, fill: hex(sky.1)); box(x + 3, y0 + ch - ah * 0.55 - 3, cw - 6, ah * 0.55, fill: hex(sky.0))
       let sun = SKShapeNode(circleOfRadius: c.id == "heat" ? 16 : 5); sun.fillColor = hex(["heat": "fff0c8", "impact": "ffd9a0", "outbreak": "96dc78", "storm": "5affaa"][c.id] ?? "d8a070"); sun.strokeColor = .clear; sun.position = CGPoint(x: x + cw * 0.62, y: y0 + ch - ah * 0.5); ui.addChild(sun)
@@ -169,6 +176,7 @@ final class GameScene: SKScene {
     let sky = skyColors(); gradient(sky.0, sky.1, to: world); skyline(fy(1), seed: 21, to: world)
     box(0, 0, W, fy(1), fill: hex("15120f"), to: world)
     if g.s.camp == "ash" || g.impPhase == 3 { box(0, fy(1) - 3, W, 5, fill: hex("c8ccd2", 0.7), to: world) }
+    weather(to: world)
     for f in 0..<3 { box(hx, fy(f), hw, fh, fill: hex(["2a2826", "3c3833", "38353a"][f]), stroke: hex("0c0c0d"), to: world); box(hx, fy(f), hw, 5, fill: hex("1a1816"), to: world); for d in [0.5, 0.56] { box(hx + hw * CGFloat(d), fy(f), 2, fh * 0.2, fill: hex("1c1a18"), to: world) } }
     let roof = SKShapeNode(); let p = CGMutablePath(); p.move(to: CGPoint(x: hx - 14, y: fy(3))); p.addLine(to: CGPoint(x: hx + hw / 2, y: fy(3) + 26)); p.addLine(to: CGPoint(x: hx + hw + 14, y: fy(3))); p.closeSubpath(); roof.path = p; roof.fillColor = hex("1c1716"); roof.strokeColor = .clear; world.addChild(roof)
     for f in 0..<2 { let lx = hx + hw * 0.53; box(lx - 9, fy(f) + 5, 2, fh, fill: hex("7a6a50"), to: world); box(lx + 7, fy(f) + 5, 2, fh, fill: hex("7a6a50"), to: world); var y = fy(f) + 14; while y < fy(f + 1) { box(lx - 9, y, 18, 2, fill: hex("7a6a50"), to: world); y += 13 } }
@@ -242,6 +250,30 @@ final class GameScene: SKScene {
     default: let b = Int(String(sp.kind.last!)) ?? 0; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
     }
     drawWorldKeepTaps() }
+  // ----- the weather, outside the house. It is kept between redraws so the rain does not start again every time the house is drawn
+  func weather(to parent: SKNode) { guard let g = game else { return }
+    let wx = g.s.weather, key = g.s.camp + wx + "\(Int(W))"
+    wxNode.removeFromParent(); parent.addChild(wxNode); if key == wxKey { return }
+    wxKey = key; wxNode.removeAllChildren()
+    if wx == "rain" { streaks(46, 0.85) }
+    else if wx == "snow" { flakes(54, 8, 24) }
+    else if wx == "storm" { flakes(110, 3.2, 150) }
+    else if wx == "fog" { for i in 0..<4 { let f = SKSpriteNode(texture: softTex); f.size = CGSize(width: W * 0.9, height: H * 0.36); f.alpha = 0.3
+        let fx = W * (0.2 + 0.25 * CGFloat(i)), lift = H * 0.08 * CGFloat(i % 2); f.position = CGPoint(x: fx, y: fy(1) + H * 0.06 + lift); wxNode.addChild(f)
+        let dx = W * 0.16, d = 9 + Double(i) * 2; f.run(.repeatForever(.sequence([.moveBy(x: dx, y: 0, duration: d), .moveBy(x: -dx, y: 0, duration: d)]))) } }
+    else if wx == "smoke" { box(0, 0, W, H, fill: hex("40302a", 0.28), to: wxNode) }
+    else if wx == "haze" { box(0, 0, W, H, fill: hex("f0c070", 0.14), to: wxNode) }
+  }
+  func streaks(_ n: Int, _ dur: Double) { let ground = fy(1) - 4
+    for i in 0..<n { let s = SKShapeNode(rect: CGRect(x: 0, y: 0, width: 1.2, height: 16)); s.fillColor = hex("a8c0d8", 0.42); s.strokeColor = .clear; s.zRotation = -0.18
+      let x = CGFloat(seeded(i * 11 + 5)) * (W + 60); let d = dur * (0.8 + seeded(i + 200) * 0.5); s.position = CGPoint(x: x, y: H + 20); wxNode.addChild(s)
+      let fall = SKAction.sequence([.move(to: CGPoint(x: x - 60, y: ground), duration: d), .move(to: CGPoint(x: x, y: H + 20), duration: 0)])
+      s.run(.sequence([.wait(forDuration: seeded(i + 300) * d), .repeatForever(fall)])) } }
+  func flakes(_ n: Int, _ dur: Double, _ drift: CGFloat) { let ground = fy(1) - 2
+    for i in 0..<n { let s = SKShapeNode(circleOfRadius: 1.1 + CGFloat(seeded(i + 40)) * 1.1); s.fillColor = hex("dcdad4", 0.75); s.strokeColor = .clear
+      let x = CGFloat(seeded(i * 13 + 7)) * (W + drift); let d = dur * (0.7 + seeded(i + 500) * 0.7); s.position = CGPoint(x: x, y: H + 10); wxNode.addChild(s)
+      let fall = SKAction.sequence([.move(to: CGPoint(x: x - drift, y: ground), duration: d), .move(to: CGPoint(x: x, y: H + 10), duration: 0)])
+      s.run(.sequence([.wait(forDuration: seeded(i + 600) * d), .repeatForever(fall)])) } }
   func drawWorldKeepTaps() { if mode == .home { go(.home) } }
 
   func drawHud() { guard let g = game else { return }; let s = g.s, L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
