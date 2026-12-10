@@ -79,6 +79,8 @@ extension GameScene {
     pen = b; drawSitRoom(sc)
     // the dark, the candles of people sheltering here, and the light you carry
     let dark = SKSpriteNode(color: hex("03040a"), size: CGSize(width: sc.width + 800, height: CGFloat(sc.floors) * FH + 320)); dark.anchorPoint = CGPoint(x: 0, y: 0); dark.position = CGPoint(x: -400, y: scavY(0) - 300); dark.alpha = 0.38; dark.name = "dark"; b.addChild(dark)
+    for npc in sc.npcs where !npc.hostile && !npc.dog { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b   // where they sleep: a bedroll, a pot on a can stove, a bag
+      cloth(rr(cx - 46, cy, 30, 5, "4a5a4a", 2), "fabric", "4a5a4a", npc.floor); rr(cx - 50, cy + 2, 7, 5, "8a8478", 2); self.q(cx + 8, cy, 7, 5, "5a5e64"); self.q(cx + 7, cy + 5, 9, 4, "3a3c40"); rr(cx + 22, cy, 11, 9, "5a4a32", 3, "2a2016") }
     for npc in sc.npcs where !npc.hostile { let cx = npc.x0 + 14, cy = scavY(npc.floor) + 5; pen = b; self.q(cx - 1.5, cy, 3, 6, "e8e0c8"); flame(cx, cy + 6, 4.5, 8, "ffc860", Int(npc.x0), to: b)
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 190, height: 190); gl.blendMode = .add; gl.position = CGPoint(x: cx, y: cy + 10); b.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.31), .fadeAlpha(to: 1, duration: 0.42)]))) }
     if g.s.weather != "storm" && g.s.weather != "fog" { for (wi, wn) in fx.wins.enumerated() {   // moonlight, cold, slanting in at each window and lying on the floor, with dust in it
