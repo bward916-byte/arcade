@@ -52,8 +52,8 @@ extension GameScene {
       q(x, gy, bw, bh, col); q(x, gy + bh - 4, bw, 4, "000000", 0.4); q(x + bw - 3, gy, 3, bh, "000000", 0.35)
       var wy = gy + 44; var row = 0
       while wy < gy + bh - 26 { var wx = x + 14; var c = 0
-        while wx < x + bw - 22 { let lit = seeded(k * 13 + row * 7 + c) > 0.93
-          q(wx, wy, 13, 18, lit ? "c89a50" : "1a242c", lit ? 0.9 : 0.8); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); wx += 27; c += 1 }
+        while wx < x + bw - 22 { let lit = seeded(k * 13 + row * 7 + c) > 0.955
+          q(wx, wy, 13, 18, lit ? "8a6636" : "1a242c", lit ? 0.75 : 0.8); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); wx += 27; c += 1 }
         wy += 34; row += 1 }
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
