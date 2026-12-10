@@ -12,7 +12,26 @@ extension GameScene {
     let s = SKSpriteNode(texture: softTex); s.color = hex(c); s.colorBlendFactor = 1; s.size = CGSize(width: w, height: h); s.alpha = a; s.position = CGPoint(x: x, y: y); if add { s.blendMode = .add }; pen.addChild(s); return s }
   func town(_ base: CGFloat, _ seed: Int, _ c: String, _ tall: CGFloat) {
     var x: CGFloat = -30; var k = seed
-    while x < W + 30 { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26) * tall; q(x, base, bw, bh, c); x += bw + 2; k += 1 } }
+    // painted once as one picture: each block with its roof things (a tank on legs, an aerial, a chimney stack, a stepped top), the dark
+    // grid of its windows, and a thin edge of sky light along the top
+    let key = "town|\(seed)|\(c)|\(Int(tall * 100))|\(Int(W))|\(Int(H))"
+    let tex: SKTexture
+    if let t = TEXCACHE[key] { tex = t } else {
+      let tw = W + 60, th = H * 0.5 * tall + 40, fmt = UIGraphicsImageRendererFormat(); fmt.scale = 2; fmt.opaque = false
+      let img = UIGraphicsImageRenderer(size: CGSize(width: tw, height: th), format: fmt).image { ctx in let g = ctx.cgContext; g.translateBy(x: 0, y: th); g.scaleBy(x: 1, y: -1)
+        while x < W + 30 { let bw = 14 + CGFloat(seeded(k)) * 30, bh = H * (0.08 + CGFloat(seeded(k + 500)) * 0.26) * tall, bx = x + 30, r = seeded(k + 900)
+          g.setFillColor(hex(c).cgColor); g.fill(CGRect(x: bx, y: 0, width: bw, height: bh))
+          if r < 0.16 { g.fill(CGRect(x: bx + bw * 0.25, y: bh, width: bw * 0.5, height: 7)); g.fill(CGRect(x: bx + bw * 0.2, y: bh + 7, width: bw * 0.6, height: 3)); g.fill(CGRect(x: bx + bw * 0.28, y: bh - 1, width: 1, height: 3)) }
+          else if r < 0.36 { g.fill(CGRect(x: bx + bw * 0.6, y: bh, width: 1.2, height: 16)); g.fill(CGRect(x: bx + bw * 0.6 - 4, y: bh + 11, width: 9, height: 1)); g.fill(CGRect(x: bx + bw * 0.6 - 2.5, y: bh + 6, width: 6, height: 1)) }
+          else if r < 0.52 { g.fill(CGRect(x: bx + bw * 0.12, y: bh, width: 4, height: 6)); g.fill(CGRect(x: bx + bw * 0.12 - 0.8, y: bh + 6, width: 5.6, height: 1.4)) }
+          else if r < 0.64 { g.fill(CGRect(x: bx + bw * 0.2, y: bh, width: bw * 0.6, height: 8)) }
+          g.setFillColor(UIColor(white: 1, alpha: 0.05).cgColor); var wy: CGFloat = 8
+          while wy < bh - 6 { var wx = bx + 3; while wx < bx + bw - 5 { g.fill(CGRect(x: wx, y: wy, width: 3, height: 4)); wx += 6 }; wy += 11 }
+          g.setFillColor(UIColor(white: 0, alpha: 0.25).cgColor); g.fill(CGRect(x: bx + bw - 3, y: 0, width: 3, height: bh))   // the shaded side
+          g.setFillColor(UIColor(red: 0.7, green: 0.76, blue: 0.86, alpha: 0.14).cgColor); g.fill(CGRect(x: bx, y: bh - 1, width: bw, height: 1))   // sky light on the parapet
+          x += bw + 2; k += 1 } }
+      tex = SKTexture(image: img); TEXCACHE[key] = tex }
+    let sp = SKSpriteNode(texture: tex); sp.anchorPoint = .zero; sp.position = CGPoint(x: -30, y: base); sp.size = tex.size(); pen.addChild(sp) }
   // Lit windows on that same town. `out` is when they start to die; 0 leaves them lit.
   func townLights(_ base: CGFloat, _ seed: Int, _ tall: CGFloat, _ out: Double, _ spread: Double) {
     var x: CGFloat = -30; var k = seed; var n = 0
