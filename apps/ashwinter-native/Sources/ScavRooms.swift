@@ -36,7 +36,10 @@ extension GameScene {
       if clear { wallDeco(sc.place.id, dx, b, dkk) }
       dkk += 1; dx += 190 + CGFloat(seeded(dkk + 7)) * 160 }
     grime(f + dk, 0, y, w, h)
-    q(0, y, w, 5, "241c15"); q(0, y + 4, w, 1, "000000", 0.5); var jx: CGFloat = 18; while jx < w { q(jx, y, 1, 4, "17110c"); jx += 37 }
+    if f == 0 { wall(0, y, w, 5, "concrete", "2a2622", dk + 5, edges: 0, ao: 0) } else { wall(0, y - 3, w, 8, "boards", "3a2c1e", dk + f * 9, edges: 0, ao: 0) }
+    q(0, y + 4, w, 1, "000000", 0.5); q(0, b, w, 2.5, "3a2e22"); q(0, b + 2.5, w, 0.7, "000000", 0.35)   // skirting
+    var rb: CGFloat = 40; var rk = dk + f * 23; while rb < w - 20 { rk += 1; for j in 0..<3 { q(rb + CGFloat(j) * 4 + CGFloat(seeded(rk + j)) * 6, b, 1.5 + CGFloat(seeded(rk * 3 + j)) * 2.5, 1.2 + CGFloat(seeded(rk + j * 5)) * 1.6, ["4a4440", "3a3430", "5a5048"][j]) }; rb += 70 + CGFloat(seeded(rk)) * 140 }   // grit and plaster crumbs along the wall
+    if f < sc.floors - 1 { var jx: CGFloat = 23; while jx < w - 8 { q(jx - 3, y + h - 9, 6, 6, "2a1f15"); q(jx - 3, y + h - 9, 6, 1, "000000", 0.45); jx += 46 } }   // joist ends under the floor above
     if f > 0 { q(0, y - 3, w, 3, "15100c") } }
 
   // Under each ceiling: a duct or a run of pipe, cables come loose and hanging in loops, dead strip lights, one tube dangling.
