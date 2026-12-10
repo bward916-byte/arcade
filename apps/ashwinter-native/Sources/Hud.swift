@@ -54,6 +54,10 @@ extension GameScene {
     button(R - 78, H - 37, 78, 30, "    NIGHT", primary: true, size: 13) { self.go(.plan) }; dot(R - 62, H - 22, 5, "e8e0c8"); dot(R - 59.6, H - 20.8, 4.4, "2f4a34")
     button(R - 78 - 62, H - 37, 54, 30, "", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
     let fc = fast ? "dff0d8" : "efe8dc", fx = R - 113, fy0 = H - 22; poly([(fx - 9, fy0 - 5), (fx - 9, fy0 + 5), (fx - 2, fy0)], fc); poly([(fx, fy0 - 5), (fx, fy0 + 5), (fx + 7, fy0)], fc, fast ? 1 : 0.35)
+    let zx = R - 78 - 62 - 46 - 44, close = zoomHome > 1.2   // the zoom button: close on one person, or the whole house
+    button(zx, H - 37, 38, 30, "", on: close) { self.zoomHome = close ? 1 : 1.5; UserDefaults.standard.set(Double(self.zoomHome), forKey: "ashwinter_zoom"); self.go(.home) }
+    let zr = SKShapeNode(circleOfRadius: 5.2); zr.fillColor = .clear; zr.strokeColor = hex("efe8dc"); zr.lineWidth = 1.6; zr.position = CGPoint(x: zx + 17, y: H - 20.5); ui.addChild(zr)
+    tilt(zx + 23.2, H - 27.4, 6.5, 2.2, "efe8dc", -0.85); q(zx + 14.4, H - 21.1, 5.2, 1.3, "efe8dc"); if !close { q(zx + 16.35, H - 23.1, 1.3, 5.2, "efe8dc") }
     button(R - 78 - 62 - 46, H - 37, 38, 30, "", size: 13) { self.go(.pause) }; q(R - 171, H - 27, 3, 10, "efe8dc"); q(R - 166, H - 27, 3, 10, "efe8dc")
     q(0, 0, W, 58, "000000", 0.6)
     var x = L

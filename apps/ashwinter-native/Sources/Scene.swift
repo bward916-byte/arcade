@@ -31,6 +31,9 @@ final class GameScene: SKScene {
   var taps: [(CGRect, () -> Void)] = []
   let world = SKNode(), figs = SKNode(), light = SKNode(), ui = SKNode()
   let cardLayer = SKNode(); var cardQ: [(String, String, UIColor)] = []; var cardBusy = false
+  // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
+  var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
+  var touchStart: CGPoint? = nil, touchMoved = false
   var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
   var pen = SKNode()
   var portraitTex: [String: SKTexture] = [:]
@@ -64,7 +67,9 @@ final class GameScene: SKScene {
   func fy(_ f: Int) -> CGFloat { return 64 + CGFloat(f) * fh }
 
   override func didMove(to view: SKView) {
-    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui); Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
+    backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui)
+    let zs = UserDefaults.standard.double(forKey: "ashwinter_zoom"); if zs >= 1 { zoomHome = CGFloat(min(2.4, zs)) }
+    if (view.gestureRecognizers ?? []).isEmpty { view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(onPinch(_:)))) }; Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
     if a.contains("-bot-report") { let t = Game.botReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
     if a.contains("-auto-report") { let t = autoReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("auto.txt"), atomically: true, encoding: .utf8) }; shotMode = true; return }
@@ -72,6 +77,7 @@ final class GameScene: SKScene {
     go(.title)
   }
   func shot(_ what: String, _ camp: String) {
+    zoomHome = what == "home_zoom" ? 1.6 : 1   // test shots show the whole house unless they ask for the close view
     if what == "pick" { go(.pick); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
@@ -82,6 +88,7 @@ final class GameScene: SKScene {
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
+    if what == "home_zoom" { game = Game.fresh(camp); go(.home); camStep(1); return }
     if what == "people" { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("2b2622"), to: world)
       let coats = ["4a5a48", "6a4b5c", "3f5273", "5a5448", "476a66", "6a2a34", "3a2420", "4d5d78"]
       for k in 0..<8 { let n = person(coats[k], SKINS[k % 6], "", k, pack: k == 0); n.setScale(2.5); n.position = CGPoint(x: W * (0.1 + 0.115 * CGFloat(k)), y: H * 0.53); world.addChild(n)
@@ -129,6 +136,7 @@ final class GameScene: SKScene {
 
   func go(_ m: Mode) {
     mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll()
+    if [Mode.title, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
     case .pick: world.removeAllChildren(); figs.removeAllChildren(); drawPick()
@@ -328,8 +336,30 @@ final class GameScene: SKScene {
   }
 
   // ----- touch and time
-  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let p = t.location(in: self); for k in taps.indices.reversed() where taps[k].0.contains(p) { Sound.shared.tap(); taps[k].1(); return }; if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
+  // A tap counts when the finger lifts without having moved, so that a pinch or a drag is never also a tap.
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; touchStart = t.location(in: self); touchMoved = false }
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first, let s = touchStart else { return }; let p = t.location(in: self), p0 = t.previousLocation(in: self)
+    if !touchMoved && hypot(p.x - s.x, p.y - s.y) > 14 { touchMoved = true }
+    if touchMoved && mode == .home && camZ > 1.02 { camOff.x = min(W, max(-W, camOff.x - (p.x - p0.x) / camZ)); camOff.y = min(H, max(-H, camOff.y - (p.y - p0.y) / camZ)) } }
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { guard let s = touchStart else { return }; touchStart = nil; if !touchMoved { tapAt(s) } }
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchStart = nil }
+  func tapAt(_ p: CGPoint) {
+    for k in taps.indices.reversed() { var at = p
+      if mode == .home && k < SPOTS.count { if p.y < 62 || p.y > H - 46 { continue }; at = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ) }   // the things in the house sit under the camera
+      if taps[k].0.contains(at) { if mode == .home && k < SPOTS.count { camOff = .zero }; Sound.shared.tap(); taps[k].1(); return } }
+    if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) } }
+  @objc func onPinch(_ g: UIPinchGestureRecognizer) { if g.state == .began { pinch0 = mode == .scav ? zoomScav : zoomHome; touchStart = nil }
+    if mode == .home { zoomHome = min(2.4, max(1, pinch0 * g.scale)); if g.state == .ended { UserDefaults.standard.set(Double(zoomHome), forKey: "ashwinter_zoom"); go(.home) } }
+    else if mode == .scav { zoomScav = min(1.8, max(0.7, pinch0 * g.scale)) } }
+  // Moves the house under the camera. Only the day at home is seen close; panels over the house leave it where it was.
+  func camStep(_ dt: Double) { if mode != .home { return }
+    if sel != camSel { camSel = sel; camOff = .zero }
+    var f = CGPoint(x: W / 2, y: H / 2); if let n = figs.childNode(withName: "f\(sel)") { f = CGPoint(x: n.position.x + camOff.x, y: n.position.y + 30 + camOff.y) }
+    let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
+    let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
+    for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt
+    camStep(dt)
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
     if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
       if i != introShown { introShown = i; introShot(introCamp, i) }

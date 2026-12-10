@@ -84,6 +84,7 @@ jobs:
           for K in hostage plotters wounded; do shoot -shot peek_$K ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/peek_$K.png"; done
           shoot -shot room ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/room.png"
           shoot -shot people ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/people.png"
+          shoot -shot home_zoom ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/home_zoom.png"
           shoot -shot raid ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/raid_ash.png"
           shoot -shot walk storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk.png"
           shoot -shot fire storm; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk_fire.png"

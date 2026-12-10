@@ -101,8 +101,8 @@ extension GameScene {
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 82, 13, INK, font: FONTR); let bw = l.frame.width + 24; let bb = box(W / 2 - bw / 2, H - 95, bw, 26, fill: UIColor(white: 0, alpha: 0.78), r: 8); bb.zPosition = 1; l.zPosition = 2 }
   }
   func layoutScav(_ t: Double) { guard let sc = scav, let b = world.childNode(withName: "bld") else { return }
-    let cx = min(max(sc.px - W / 2, -60), max(-60, sc.width - W + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34)
-    b.position = CGPoint(x: -cx, y: -cy)
+    let zs = zoomScav, vw = W / zs, cx = min(max(sc.px - vw / 2, -60), max(-60, sc.width - vw + 60)), cy = max(0, scavY(sc.pfloor) - H * 0.34 / zs)
+    b.setScale(zs); b.position = CGPoint(x: -cx * zs, y: -cy * zs)   // a pinch brings the building closer or shows more of it
     if let me = b.childNode(withName: "me") { var my = scavY(sc.pfloor) + 5; if sc.climb > 0 { let up: CGFloat = sc.tfloor > sc.pfloor ? 1 : -1; my += (1 - sc.climb / 0.5) * FH * up }; me.position = CGPoint(x: sc.px, y: my); me.alpha = sc.hidden ? 0.35 : 1; if let tc = b.childNode(withName: "torch") { tc.position = CGPoint(x: sc.px + sc.facing * 40, y: my + 34); tc.isHidden = sc.hidden; tc.setScale(sc.sneak ? 0.72 : 1) }
       let moving = abs(sc.px - sc.tx) > 2 && sc.searching <= 0, sw = moving ? CGFloat(sin(t * (sc.sneak ? 6 : 11))) * (sc.sneak ? 0.34 : 0.5) : 0; stride(me, sw, sc.facing); me.yScale = sc.sneak ? 0.88 : 1
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
@@ -116,7 +116,7 @@ extension GameScene {
     if let st = sc.sit { b.childNode(withName: "sitcover")?.isHidden = st.open; b.childNode(withName: "sitdoor")?.isHidden = st.open }
   }
   func scavTap(_ p: CGPoint) { guard let sc = scav, let b = world.childNode(withName: "bld"), p.y > 60, p.y < H - 44, !sc.peek, sc.card.isEmpty else { return }
-    let wx = p.x - b.position.x, wy = p.y - b.position.y; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
+    let wx = (p.x - b.position.x) / zoomScav, wy = (p.y - b.position.y) / zoomScav; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
     sc.hidden = false; sc.goal = -1; sc.searching = 0; sc.tfloor = f; sc.tx = min(sc.width - 20, max(20, wx))
     for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { sc.goal = k; sc.tx = sp.x }
     sc.toDoor = false; if let st = sc.sit, !st.open, f == st.floor, wx > st.door - 40 { sc.goal = -1; sc.tx = st.door - 26; sc.toDoor = true }   // a locked door: go and put an eye to it
