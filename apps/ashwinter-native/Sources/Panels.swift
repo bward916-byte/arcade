@@ -2,6 +2,13 @@ import SpriteKit
 import UIKit
 
 // The morning report, whoever is at the door, and how to play: each with a picture, and fewer words.
+let INTROS: [String: String] = [
+  "Noor": "A woman in running shoes at first light, breathing hard. She says her name is Noor and she can be anywhere in the district in ten minutes.",
+  "Teo": "A young man with a first-aid bag that is mostly empty. He is Teo; he was a nurse. He asks if anyone here is hurt before he asks to come in.",
+  "Ines": "Ines, from the bakery on Mill Lane, with a frying pan tied to her pack. She can make a meal out of almost nothing, she says, and she is very hungry.",
+  "Marek": "A big man called Marek, a docker, hands raw from the cold. He says he can carry anything, and asks very quietly for somewhere to sleep.",
+  "Asha": "Asha, who barely speaks above a whisper. She has been sleeping in the library. She moves without making a sound."
+]
 extension GameScene {
   func mark(_ tone: Int, _ x: CGFloat, _ y: CGFloat) {   // good, bad, worth noticing, or plain
     if tone == 1 { tilt(x - 2.4, y - 1.6, 2, 5, "9ccc8c", 0.75); tilt(x + 1.8, y + 0.6, 2, 9.5, "9ccc8c", -0.6) }
@@ -52,7 +59,8 @@ extension GameScene {
     q(0, 0, sw, 24, "2a2018"); q(0, 23, sw, 1, "000000", 0.5); poly([(44, 24), (28, 10), (28, sh - 26), (44, sh - 18)], "4a3322"); q(126, 22, 4, sh - 40, "34281f"); q(40, 22, 4, sh - 40, "34281f"); q(40, sh - 20, 90, 4, "34281f")
     pen = ui
     let tx = r.minX + 210 + (r.width - 234) / 2
-    text(e.text, tx, r.midY + 20, 17, INK, font: FONTR, width: min(r.width - 270, 420))
+    var et = e.text; if e.id == "stranger", g.s.survivors.count < PEOPLE.count, let intro = INTROS[PEOPLE[g.s.survivors.count].0] { et = intro }   // who it is at the door, in a line or two
+    text(et, tx, r.midY + 20, 17, INK, font: FONTR, width: min(r.width - 270, 420))
     let done: (Bool) -> Void = { yes in let n0 = g.s.survivors.count, s0 = g.s.signal, m = g.applyEvent(e, yes); self.event = nil; g.save(); self.go(.home); self.say(m)
       if g.s.survivors.count > n0, let nv = g.s.survivors.last { self.titleCard(nv.name.uppercased() + " JOINS YOU", TRAIT_DESC[nv.trait] ?? "", hex("bfe0b0")) }
       if g.s.signal >= SIGNAL_MAX && s0 < SIGNAL_MAX { self.titleCard("A BEARING", "The Relay Station is on the map  ·  go at night", GOLD) } }
