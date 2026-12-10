@@ -242,6 +242,7 @@ final class GameScene: SKScene {
     pen = world; houseShell(g); for f in 0..<3 { room(f, g) }
     for sp in SPOTS { let x = hx + hw * sp.x, y = fy(sp.floor) + 5
       let built = !["stove", "bed", "radio"].contains(sp.kind) || g.s.built.contains(sp.kind)
+      if built && !["door", "win1", "win2", "stairs"].contains(sp.id) { soft(x, y + 1, sp.w * 1.35, 9, .black, 0.6) }   // where it stands on the floor, a shadow
       furnish(sp, x, y, built, g)
       if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.s.boards[b]; let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
       if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }

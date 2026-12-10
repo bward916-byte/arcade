@@ -81,6 +81,7 @@ extension GameScene {
 
   // things nobody came back for. x is the left edge, b the floor
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
+    if kind != 5 { soft(x + 30, b + 1, 80, 9, .black, 0.55) }
     switch kind {
     case 0:
       q(x, b, 50, 64, "241d16"); q(x - 1, b, 3, 66, "5a4630"); q(x + 48, b, 3, 66, "5a4630")
@@ -108,6 +109,7 @@ extension GameScene {
 
   // something worth opening. Drawn about its own middle; "open" shows once it has been emptied
   func container(_ kind: Int, in n: SKNode) -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
+    soft(0, 1, 62, 9, .black, 0.65)
     switch kind {
     case 0:
       q(-18, 0, 4, 3, "2a2018"); q(14, 0, 4, 3, "2a2018"); rr(-20, 2, 40, 38, "5a4e3c", 2); q(-22, 39, 44, 3, "463b2d"); q(-17, 5, 16, 32, "6a5c46"); q(1, 5, 16, 32, "6a5c46"); dot(-3, 21, 1.4, "c8a860"); dot(3, 21, 1.4, "c8a860")
