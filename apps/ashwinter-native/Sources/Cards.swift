@@ -26,6 +26,8 @@ extension GameScene {
   func dawnCards() { guard let g = game, !shotMode else { return }
     for v in g.s.survivors where !v.alive && g.s.flags["mourn_" + v.name] == nil { g.s.flags["mourn_" + v.name] = 1; titleCard(v.name.uppercased(), "did not see day \(g.s.day)", hex("c9685c")) }
     let n = g.alive.count, wx = g.s.weather, t = Int(g.outdoorTemp(8).rounded())
+    let marks: [Int: (String, String)] = [7: ("ONE WEEK", "nobody thought the house would last this long"), 14: ("TWO WEEKS", "the street has learned there are people here"), 21: ("THREE WEEKS", "the days are getting longer, or it feels that way"), 30: ("A MONTH", "a month of nights, and still the stove")]
+    if n > 0, let m = marks[g.s.day], g.s.flags["mark\(g.s.day)"] == nil { g.s.flags["mark\(g.s.day)"] = 1; titleCard(m.0, m.1, GOLD) }   // the milestones, marked once
     if n > 0 { titleCard("DAY \(g.s.day)", wx.prefix(1).uppercased() + String(wx.dropFirst()) + "  ·  \(t)° outside  ·  " + (n == 1 ? "one of you left" : "\(n) of you"), hex("efe0c0")) }
     let sun = SKSpriteNode(texture: glowTex); sun.size = CGSize(width: W * 1.3, height: H * 2.2); sun.blendMode = .add; sun.alpha = 0; sun.zPosition = 40; sun.position = CGPoint(x: -W * 0.6, y: H * 0.5); addChild(sun)
     sun.run(.sequence([.group([.moveTo(x: W * 1.6, duration: 2.2), .sequence([.fadeAlpha(to: 0.3, duration: 1.1), .fadeOut(withDuration: 1.1)])]), .removeFromParent()])) }
