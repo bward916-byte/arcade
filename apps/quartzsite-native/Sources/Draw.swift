@@ -5203,6 +5203,7 @@ final class Renderer {
         let bark = Col(0x7fa35c).shade(k)
         let n = 3 + Int(hashN(seed + 3) * 2)
         let y0 = base - h * 0.1
+        c.ell(x + sunLean * h * 0.3, base + 0.6, h * 0.42, 1.8 * s, Col(0x000000, shadowA * 0.8))
         var tips: [(Double, Double, Double)] = []
         for i in 0..<n {
             let f = Double(i) / Double(n - 1) - 0.5
@@ -5229,6 +5230,11 @@ final class Renderer {
                 c.seg(t.0, t.1, t.0 + cos(a) * L, t.1 + sin(a) * L, tw, twig)
             }
         }
+        // in spring the whole crown goes yellow with blossom, and petals lie under the tree
+        if g.day >= 75 && g.day <= 115 {
+            for t in tips { c.circ(t.0, t.1 - h * 0.02, h * 0.06, Col(0xf2d23a, 0.45).shade(k)) }
+            for q in 0..<10 { let e = Double(q); c.circ(x + (hashN(seed + e + 90) - 0.5) * h * 0.7, base + 0.4 + hashN(seed + e + 91) * 1.6, 0.4, Col(0xf2d23a, 0.7).shade(k)) }
+        }
     }
 
     /// Velvet mesquite: crooked near-black trunks leaning apart, a low wide crown, thin olive leaves that hang and sway.
@@ -5238,6 +5244,7 @@ final class Renderer {
         let h = 38 * s * (0.85 + hashN(seed + 1) * 0.3)
         let bark = Col(0x3e3026).shade(1 - dark * 0.35)
         let n = 2 + Int(hashN(seed + 4) * 2)
+        c.ell(x + sunLean * h * 0.3, base + 0.6, h * 0.5, 1.9 * s, Col(0x000000, shadowA * 0.85))
         var tips: [(Double, Double, Double)] = []
         var unused: [(Double, Double, Double)] = []
         for pass in 0..<2 {
@@ -5269,6 +5276,11 @@ final class Renderer {
                 c.seg(lx, ly, lx + (hashN(seed + d + e) - 0.5) * 1.5 * s + sway, ly + drop, lw, q % 2 == 0 ? leaf2 : leaf)
             }
         }
+        // tan bean pods hanging under the twigs, and often a dark clump of desert mistletoe with its red berries
+        for (i, t) in tips.enumerated() where i % 3 == 0 { c.seg(t.0, t.1 + h * 0.02, t.0 + 0.6 * s, t.1 + h * 0.09, 0.35 * s + 0.1, Col(0xc8a86a).shade(k)) }
+        if hashN(seed + 60) < 0.6, let mt = tips.first {
+            c.circ(mt.0, mt.1 + h * 0.05, h * 0.07, Col(0x6a4a2e, 0.85).shade(k)); c.circ(mt.0 - h * 0.02, mt.1 + h * 0.03, h * 0.022, Col(0xc85a4a, 0.8).shade(k)); c.circ(mt.0 + h * 0.03, mt.1 + h * 0.07, h * 0.022, Col(0xc85a4a, 0.8).shade(k))
+        }
         c.roundCaps(false)
     }
 
@@ -5279,6 +5291,7 @@ final class Renderer {
         let h = 46 * s * (0.85 + hashN(seed + 1) * 0.3)
         let bark = Col(0x857e74).shade(k)
         let y0 = base - h * 0.16
+        c.ell(x + sunLean * h * 0.3, base + 0.6, h * 0.42, 2 * s, Col(0x000000, shadowA * 0.9))
         var tips: [(Double, Double, Double)] = []
         var unused: [(Double, Double, Double)] = []
         for i in 0..<3 {
@@ -5302,6 +5315,13 @@ final class Renderer {
         for t in tips { c.circ(t.0 + (mx - t.0) * 0.45 - r * 0.2, t.1 + (my - t.1) * 0.45 - r * 0.2, r * 0.85, mid) }
         for (i, t) in tips.enumerated() { c.circ(t.0 - r * 0.2 + (hashN(seed + Double(i)) - 0.5) * r * 0.5, t.1 - r * 0.15, r * 0.8, mid) }
         for (i, t) in tips.enumerated() where hashN(seed + Double(i) + 50) < 0.6 { c.circ(t.0 - r * 0.35, t.1 - r * 0.5, r * 0.42, top) }
+        // a phainopepla, glossy black with a ragged crest, perched on top where it can watch its mistletoe
+        if hashN(seed + 70) < 0.5 && dark < 0.5 {
+            let py = my - h * 0.16
+            c.ell(mx, py, 1.4 * s, 0.9 * s, INK); c.circ(mx + 1.1 * s, py - 0.8 * s, 0.6 * s, INK)
+            c.seg(mx + 1 * s, py - 1.2 * s, mx + 0.6 * s, py - 2.2 * s, 0.3, INK); c.seg(mx - 1.2 * s, py + 0.2 * s, mx - 3 * s, py + 0.8 * s, 0.5 * s, INK)
+            c.circ(mx + 1.3 * s, py - 0.9 * s, 0.18 * s, Col(0xd8282e))
+        }
     }
 
     /// Fremont cottonwood by the river: a pale trunk, big bare limbs in winter, the last gold leaves hanging on.
@@ -5318,6 +5338,14 @@ final class Renderer {
         }
         let gold = Col(0xd9b23c, 0.8).shade(k)
         let twig = bark.shade(1.1)
+        // a long shadow, gold leaves letting go and drifting down, more of them lying in the dirt underneath
+        c.ell(x + sunLean * h * 0.3, base + 0.6, h * 0.34, 2, Col(0x000000, shadowA * 0.8))
+        for q in 0..<5 {
+            let e = Double(q)
+            let p = (NOW * 0.12 + hashN(seed + e + 80)).truncatingRemainder(dividingBy: 1)
+            c.R(x - 14 + hashN(seed + e + 81) * 30 + sin(NOW * 2 + e) * 2, base - h * 0.8 * (1 - p), 0.9, 0.6, gold)
+        }
+        for q in 0..<9 { let e = Double(q); c.R(x - 16 + hashN(seed + e + 84) * 34, base + 0.2 + hashN(seed + e + 85) * 1.8, 0.9, 0.5, gold) }
         for (i, t) in tips.enumerated() {
             let d = Double(i)
             for q in 0..<4 {
