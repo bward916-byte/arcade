@@ -67,7 +67,18 @@ extension GameScene {
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
       x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
-    var lx: CGFloat = 140; while lx < len + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 } }
+    var lx: CGFloat = 140; while lx < len + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 }
+    // what is left along the pavement: cones round a hole, a bin on its side, a post box, sandbags, a bus shelter with its glass out
+    var sx: CGFloat = 330; var sk = seed * 7
+    while sx < len - 100 { sk += 1
+      switch sk % 5 {
+      case 0: for c in 0..<3 { let cx = sx + CGFloat(c) * 13; poly([(cx - 5, gy), (cx + 5, gy), (cx + 1.2, gy + 16), (cx - 1.2, gy + 16)], "c85a1e"); q(cx - 3.4, gy + 6, 6.8, 2.4, "e8e0d8"); q(cx - 6, gy, 12, 1.6, "2a2622") }
+      case 1: rr(sx, gy, 24, 13, "2a3a2e", 3, "0c0c0e"); q(sx + 22, gy + 1, 3, 11, "1a2a1e"); for b in 0..<4 { tilt(sx + 30 + CGFloat(b) * 6, gy + 1.5, 6, 3, ["5a5448", "3a3a3e", "6a5a44"][b % 3], CGFloat(b) * 0.4) }
+      case 2: rr(sx, gy, 12, 30, "8a1e18", 5, "1a0a08"); q(sx + 2, gy + 21, 8, 1.6, "1a0a08"); q(sx - 1, gy + 28, 14, 3, "6a1612")
+      case 3: for r in 0..<3 { for c in 0..<(4 - r) { rr(sx + CGFloat(c) * 11 + CGFloat(r) * 5.5, gy + CGFloat(r) * 6.5, 12, 7, ["6a5e44", "5e5440", "726448"][(r + c) % 3], 3, "2a2418") } }
+      default: q(sx, gy, 2.5, 40, "2a2a30"); q(sx + 44, gy, 2.5, 40, "2a2a30"); q(sx - 2, gy + 40, 50, 3, "2a2a30"); q(sx + 2, gy + 10, 42, 1.6, "2a2a30"); q(sx + 4, gy + 22, 18, 16, "6a7a84", 0.18); poly([(sx + 24, gy + 22), (sx + 32, gy + 38), (sx + 24, gy + 38)], "6a7a84", 0.25)
+        for gl in 0..<4 { tilt(sx + 8 + CGFloat(gl) * 9, gy + 1, 4, 1.2, "a8b8c0", CGFloat(gl), 0.6) } }
+      sx += 300 + CGFloat(seeded(sk)) * 260 } }
 
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
     rr(cx, gy + 6, 96, 19, col, 6, "0c0c0e"); rr(cx + 20, gy + 23, 50, 17, col, 5, "0c0c0e"); q(cx + 25, gy + 26, 18, 11, "11161c"); q(cx + 46, gy + 26, 19, 11, "11161c"); q(cx + 2, gy + 9, 92, 2, "000000", 0.3)
