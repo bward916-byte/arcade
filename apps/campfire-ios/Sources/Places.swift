@@ -238,6 +238,7 @@ struct CampMap: UIViewRepresentable {
     var districtLabels: [DistrictLabel] = []
     var live: [MKOverlay] = []                               // public land everywhere, wilderness areas and wildfires, when switched on
     var liveKey = ""
+    var onArea: (String, String) -> Void = { _, _ in }       // a wilderness area or wildfire was tapped: its kind and name
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -259,6 +260,11 @@ struct CampMap: UIViewRepresentable {
                 scale.topAnchor.constraint(equalTo: map.safeAreaLayoutGuide.topAnchor, constant: 10)])
         }
         map.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:))))
+        // A tap on a wilderness area or a wildfire names it. The tap still reaches pins and the map as usual.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        tap.delegate = context.coordinator.touch
+        tap.cancelsTouchesInView = false
+        map.addGestureRecognizer(tap)
         // Notices a finger moving the map, so following you can wait a moment and then pick up again.
         for watcher in [UIPanGestureRecognizer(target: context.coordinator.touch, action: #selector(TouchWatcher.moved)),
                         UIPinchGestureRecognizer(target: context.coordinator.touch, action: #selector(TouchWatcher.moved))] as [UIGestureRecognizer] {
@@ -404,6 +410,21 @@ struct CampMap: UIViewRepresentable {
         let locator = CLLocationManager()
 
         init(_ parent: CampMap) { self.parent = parent }
+
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            guard tap.state == .ended, let map = tap.view as? MKMapView else { return }
+            let at = tap.location(in: map)
+            var under: UIView? = map.hitTest(at, with: nil)
+            while let view = under { if view is MKAnnotationView { return }; under = view.superview }     // a pin was tapped, not the ground
+            let point = MKMapPoint(map.convert(at, toCoordinateFrom: map))
+            // Fires first: one burning inside a wilderness area is the more urgent name.
+            for kind in ["fire", "wild"] {
+                for case let shape as MKPolygon in map.overlays where shape.title == kind && shape.boundingMapRect.contains(point) {
+                    let outline = MKPolygonRenderer(polygon: shape)
+                    if outline.path?.contains(outline.point(for: point)) == true { parent.onArea(kind, shape.subtitle ?? ""); return }
+                }
+            }
+        }
 
         @objc func held(_ press: UILongPressGestureRecognizer) {
             guard press.state == .began, let map = press.view as? MKMapView else { return }
@@ -624,7 +645,14 @@ struct PlacesView: View {
                     },
                     mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 },
                     districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [],
-                    live: liveShown, liveKey: liveKey)
+                    live: liveShown, liveKey: liveKey,
+                    onArea: { kind, name in
+                        finding = false
+                        heldSpot = true
+                        landAnswer = LandAnswer(onBLM: nil, words: kind == "fire"
+                            ? (name.isEmpty ? "A wildfire" : name + " fire") + ", burning now. The outline can lag the fire. Follow evacuation orders and road closures, not this map."
+                            : (name.isEmpty ? "A BLM wilderness area" : name) + ". BLM wilderness: no vehicles, bikes or drones inside. Walking in and backpack camping are allowed.")
+                    })
             .task {
                 await landStore.load()
                 if !routes.isEmpty { await trails.load() }      // layers left on last time
