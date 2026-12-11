@@ -5437,6 +5437,11 @@ final class Renderer {
             if dark > 0.3 { lights.append((x - 3, GY - 42, 24)); lights.append((x - 10, GY - 14, 30)) }
             label = false
             top = 66
+            // Carl's Sr.: the menu board lit at night, a trash can and a bench out front, a palm in the planter, the line of cars backed round the lane at noon
+            c.RR(x - 34, GY - 4, 3.6, 4, 0.5, Col(0x8a8f96)); c.R(x - 28, GY - 4, 10, 1, Col(0xc8281e)); c.R(x - 27, GY - 3, 0.6, 3, Col(0x8a8f96)); c.R(x - 19.6, GY - 3, 0.6, 3, Col(0x8a8f96))
+            palm(x - 46, GY + 1, 30, 87)
+            if dark > 0.3 { c.glow(x + 42, GY - 13, 10, Col(0xfff2c0, 0.4), Col(0xfff2c0, 0)) }
+            if g.phase == .play && g.hour() > 11.5 && g.hour() < 13.5 { toy(4, x + 6, GY + 2, 1, 741, 0, carTint(sp.x + 3)) }
         case .terribles:
             // Horrible's (the game's joke name for the travel centre chain off the exit). A long canopy over rows of pumps, the store with a
             // coffee counter inside, a line of EV chargers along the side
