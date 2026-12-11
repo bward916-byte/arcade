@@ -4523,6 +4523,12 @@ final class Renderer {
                 for q in [-3.4, -1.6, 1.8, 3.4] { c.seg(x + q, GY - 35, x + q, GY - 30.6, 0.7, cu) }
                 c.R(x - 6, GY - 10, 12, 5, Col(0x6a5040)); g.text("HI JOLLY", x, GY - 7.6, 2.6, CREAM, bold: true)
                 top = 52
+                // Hi Jolly's grave: the plaque set in the stone, a fence of white posts round it, offerings left at the foot, the town cemetery's gate behind
+                let lk = 1 - dark * 0.4
+                c.RR(x - 4, GY - 20, 8, 5, 0.6, Col(0x8a6a2a).shade(lk)); c.R(x - 3, GY - 18.6, 6, 0.4, Col(0xd8b048)); c.R(x - 3, GY - 17.2, 6, 0.4, Col(0xd8b048))
+                for q in 0..<7 { c.R(x - 21 + Double(q) * 7, GY - 6, 0.9, 6, Col(0xf4f1ea).shade(lk)) }; c.R(x - 21, GY - 4.6, 43, 0.6, Col(0xf4f1ea).shade(lk))
+                c.circ(x - 6, GY - 0.6, 0.7, Col(0xd9412e)); c.circ(x - 4.6, GY - 0.9, 0.6, Col(0xf2c14e)); c.R(x + 4, GY - 2, 1.4, 2, Col(0xf4f4f0))
+                c.R(x + 30, GY - 16, 1, 16, Col(0x5a4a3a).shade(lk)); c.R(x + 48, GY - 16, 1, 16, Col(0x5a4a3a).shade(lk)); c.curve(x + 30, GY - 16, x + 39.5, GY - 21, x + 49, GY - 16, 0.6, Col(0x3a3a3e)); g.text("CEMETERY", x + 39.5, GY - 17.6, 1.4, Col(0x3a3a3e), bold: true)
             } else if sp.arg == 1 {
                 // Reader's Oasis: the desert bookstore with tables of books out front
                 // weathered brown wood, a flat roof with a long sign across the front, a shaded porch
