@@ -3135,6 +3135,14 @@ final class Renderer {
             if dark > 0.3 { lights.append((x - 30, GY - 16, 30)); lights.append((x + 30, GY - 16, 30)) }
             label = false
             top = 56
+            // out front: a rack of firewood bundles for sale, newspaper boxes, two carts left by the door, a bench in the arcade's shade
+            let msd = 1 - dark * 0.45
+            c.R(x - 64, GY - 10, 10, 10, Col(0x8a8f96, 0.5).shade(msd)); for q in 0..<6 { c.RR(x - 63.4 + Double(q % 3) * 3.2, GY - 9 + Double(q / 3) * 4.4, 3, 3.8, 0.4, Col(0x9a6a3e).shade(msd)) }
+            g.text("FIREWOOD", x - 59, GY - 11.6, 1.6, Col(0xf4f1ea), bold: true)
+            c.RR(x + 32, GY - 8, 4, 8, 0.4, Col(0x2e5a9a).shade(msd)); c.RR(x + 37, GY - 8, 4, 8, 0.4, Col(0xd9a81e).shade(msd)); c.R(x + 32.6, GY - 6.4, 2.8, 1.8, Col(0xf4f1ea, 0.8)); c.R(x + 37.6, GY - 6.4, 2.8, 1.8, Col(0xf4f1ea, 0.8))
+            for q in 0..<2 { let cx0 = x + 14 + Double(q) * 2.2; c.R(cx0, GY - 6, 6, 3.6, Col(0xb8bcc0, 0.8)); c.seg(cx0 + 6, GY - 6, cx0 + 7, GY - 8, 0.4, Col(0xc8281e)); c.circ(cx0 + 1, GY - 0.6, 0.6, Col(0x2a2a2e)); c.circ(cx0 + 5, GY - 0.6, 0.6, Col(0x2a2a2e)) }
+            c.R(x - 37, GY - 5, 14, 1.2, wood.shade(msd)); c.R(x - 36, GY - 4, 0.8, 4, wood.shade(msd)); c.R(x - 24.6, GY - 4, 0.8, 4, wood.shade(msd))
+            c.vfill(x - 60, GY - 2, 120, 3, [(0, Col(0x000000, 0.14)), (1, Col(0x000000, 0))])
         case .tour:
             // a converted bus with its door open and an A-frame sign out front
             rig(.skoolie, x, GY, 2, 1, 1)
