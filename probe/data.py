@@ -92,3 +92,70 @@ if what == "extras":
             print(name, "records", n, "of", get(url + "/query?where=1%3D1&returnCountOnly=true&f=json").get("count"), "| first:", json.dumps(first)[:900], flush=True)
         except BaseException as e:
             print(name, "FAILED", type(e).__name__, str(e)[:200], flush=True)
+
+# osm: fuel, drinking water and RV dump stations from OpenStreetMap (ODbL: credit "OpenStreetMap contributors").
+if what == "osm":
+    import urllib.error
+    API = "https://overpass-api.de/api/interpreter"
+    def ask(q):
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(API, data=urllib.parse.urlencode({"data": q}).encode(), headers=AGENT)
+                return json.load(urllib.request.urlopen(req, timeout=300))
+            except Exception as e:
+                print("  retry", attempt, str(e)[:100], flush=True); time.sleep(30 + attempt * 30)
+        return {"elements": []}
+    seen, counts = set(), {}
+    fuel = gzip.open(f"{out}/osm_fuel.jsonl.gz", "wt", encoding="utf-8")
+    water = gzip.open(f"{out}/osm_water.jsonl.gz", "wt", encoding="utf-8")
+    for lat in range(24, 50, 4):
+        for lon in range(-126, -66, 6):
+            box = f"({lat},{lon},{lat + 4},{lon + 6})"
+            q = f'[out:json][timeout:240];(nwr["amenity"="fuel"]{box};nwr["amenity"~"^(drinking_water|water_point|sanitary_dump_station)$"]{box};node["man_made"="water_tap"]{box};);out center tags;'
+            got = ask(q).get("elements", [])
+            for e in got:
+                key = (e["type"], e["id"])
+                if key in seen: continue
+                seen.add(key)
+                t = e.get("tags", {})
+                if t.get("access") in ("private", "no") or t.get("disused") == "yes" or "disused:amenity" in t: continue
+                la, lo = e.get("lat", (e.get("center") or {}).get("lat")), e.get("lon", (e.get("center") or {}).get("lon"))
+                if la is None: continue
+                a = t.get("amenity") or "water_tap"
+                if a == "fuel":
+                    bits = [b for b in [t.get("brand") if t.get("name") and t.get("brand") != t.get("name") else None, "diesel" if t.get("fuel:diesel") == "yes" else None,
+                                        "open 24 hours" if t.get("opening_hours") == "24/7" else None] if b]
+                    p = {"name": t.get("name") or t.get("brand") or "Fuel", "kind": ", ".join(["Fuel"] + bits)}
+                    f = fuel
+                else:
+                    label = {"drinking_water": "Drinking water", "water_point": "Water fill point", "sanitary_dump_station": "RV dump station", "water_tap": "Water tap"}[a]
+                    if a == "water_tap" and t.get("drinking_water") == "no": label = "Water tap (not for drinking)"
+                    if t.get("fee") == "yes": label += ", fee"
+                    if t.get("seasonal") == "yes": label += ", seasonal"
+                    p = {"name": t.get("name") or label.split(",")[0], "kind": label}
+                    f = water
+                counts[a] = counts.get(a, 0) + 1
+                f.write(json.dumps({"type": "Feature", "properties": p, "geometry": {"type": "Point", "coordinates": [round(lo, 5), round(la, 5)]}}, separators=(",", ":")) + "\n")
+            print(box, len(got), flush=True)
+            time.sleep(4)
+    fuel.close(); water.close()
+    print("kept", counts, flush=True)
+
+# fossils: BLM's Potential Fossil Yield Classification, how likely each rock formation is to hold fossils.
+if what == "fossils":
+    url = "https://gis.blm.gov/natlprograms/rest/services/geophysical/BLM_Natl_PFYC/MapServer/1"
+    meta = get(url + "?f=json")
+    oid = next((f["name"] for f in meta.get("fields", []) if f.get("type") == "esriFieldTypeOID"), "OBJECTID")
+    keep = [f["name"] for f in meta.get("fields", []) if f.get("type") in ("esriFieldTypeString", "esriFieldTypeInteger", "esriFieldTypeSmallInteger") and not f["name"].lower().startswith("shape")]
+    print("fields", keep, "count", get(url + "/query?where=1%3D1&returnCountOnly=true&f=json").get("count"), flush=True)
+    n, first, stop = 0, None, time.time() + 100 * 60
+    with gzip.open(f"{out}/blm_fossils.jsonl.gz", "wt", encoding="utf-8") as f:
+        for g in walk(url, oid, "1=1", keep, 300, {"geometryPrecision": 4, "maxAllowableOffset": 0.0008}):
+            if not g.get("geometry"): continue
+            g["properties"] = {k: v for k, v in g["properties"].items() if v not in (None, "", " ") and k != oid}
+            if first is None: first = g["properties"]; print("first", json.dumps(first)[:900], flush=True)
+            f.write(json.dumps(g, separators=(",", ":")) + "\n")
+            n += 1
+            if n % 5000 == 0: print(n, flush=True)
+            if time.time() > stop: print("STOPPED EARLY at", n, flush=True); break
+    print("records", n, flush=True)
