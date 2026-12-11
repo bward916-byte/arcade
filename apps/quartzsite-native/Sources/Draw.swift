@@ -4727,6 +4727,11 @@ final class Renderer {
                 c.poly(Col(0x2e2a2a).shade(sd), [x + 30, GY + 1, x + 38, GY - 8, x + 50, GY - 10, x + 60, GY + 1])
                 label = true
                 top = 44
+                // the smelter: glassy black slag catching the light, a rusted ore car tipped on its side, a few firebricks scattered, a swallow's mud nest under the arch
+                for q in 0..<6 { if sin(NOW * 1.5 + Double(q) * 1.9) > 0.6 { c.circ(x + 36 + Double(q) * 3.4, GY - 3 - Double(q % 3) * 1.8, 0.5, Col(0xc8d8e8)) } }
+                c.save(); c.translate(x - 54, GY - 2); c.rotate(-0.4); c.poly(Col(0x6a3a22).shade(sd), [-5, -4, 5, -4, 4, 2, -4, 2]); c.restore(); c.circ(x - 50, GY - 0.6, 1.2, TIRE)
+                for q in 0..<5 { c.RR(x - 16 + Double(q) * 5, GY - 1.4 - Double(q % 2), 2.6, 1.2, 0.2, Col(0xd8b890).shade(sd)) }
+                c.ell(x - 33, GY - 23.4, 1.6, 1.2, Col(0x8a6a4a).shade(sd))
             } else if sp.arg == 22 {
                 // the cemetery: rock-piled graves, a few weathered crosses, a sagging wire fence
                 let sd = 1 - dark * 0.4
