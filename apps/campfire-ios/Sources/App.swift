@@ -78,6 +78,7 @@ struct RootView: View {
     }()
 
     // A question nobody has answered yet, shown above every tab. A new one is picked each time the tab changes.
+    @State private var linked: LinkedGather?
     @State private var asking: String?
     @State private var waitingCount = 0
     @State private var answering = false
@@ -135,6 +136,16 @@ struct RootView: View {
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
         .onReceive(NotificationCenter.default.publisher(for: GatherAsk.note)) { _ in tab = "shows" }
+        // A gathering link tapped in Messages, Mail or Safari opens here, on that gathering.
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL { linked = LinkedGather(url) }
+        }
+        .sheet(item: $linked) { link in
+            NavigationStack {
+                GatheringDetail(id: link.id)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { linked = nil } } }
+            }
+        }
         .onOpenURL { url in
             // A GPX file opened from Mail or Files goes to the tracker.
             if url.pathExtension.lowercased() == "gpx" { TrackInbox.shared.url = url; tab = "track" }

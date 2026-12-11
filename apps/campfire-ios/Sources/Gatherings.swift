@@ -48,6 +48,19 @@ enum GatherAPI {
     }
 }
 
+// A gathering link such as qcampfire.com/g/<id>?i=<invite code>. An invite code in it is kept, so the guest is let in as invited.
+struct LinkedGather: Identifiable {
+    let id: String
+
+    init?(_ url: URL) {
+        let parts = url.pathComponents
+        guard parts.count == 3, parts[1] == "g", parts[2].range(of: "^[A-Za-z0-9_-]{4,60}$", options: .regularExpression) != nil else { return nil }
+        id = parts[2]
+        let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "i" }?.value ?? ""
+        if code.range(of: "^[a-z0-9]{8,24}$", options: .regularExpression) != nil { GatherKeys.set("i", id, code) }
+    }
+}
+
 // The keys this phone holds: h for a gathering it posted, r for a request it made, i for an invite it opened.
 enum GatherKeys {
     private static func name(_ kind: String) -> String { "gather." + kind }

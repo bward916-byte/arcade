@@ -108,6 +108,8 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          # The archive is unsigned, so it carries no entitlements. This stamps them on, and the export keeps them when it signs for real.
+          codesign --force --sign - --entitlements Campfire.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/Campfire.app"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
