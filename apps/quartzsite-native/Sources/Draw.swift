@@ -4855,6 +4855,12 @@ final class Renderer {
                 c.poly(Col(0xf4f0e8).shade(sd), [bx - 8, GY - 6, bx + 8, GY - 6, bx + 6, GY - 3, bx - 6, GY - 3]); c.R(bx - 3, GY - 9, 6, 3, Col(0x2a6a9a).shade(sd))
                 label = true
                 top = 52
+                // the bridge: lamplight reflected and broken on the water, pigeons on the parapet, a jet ski's wake, Union Jacks along the top
+                for q in 0..<9 { let lx = x - 84 + Double(q) * 21; if dark > 0.3 { c.R(lx - 0.6, GY - 9 + sin(NOW * 3 + Double(q)) * 0.4, 1.8, 0.4, Col(0xfff2c0, 0.6)); c.R(lx - 1, GY - 6.6, 2.4, 0.3, Col(0xfff2c0, 0.4)) } }
+                for q in 0..<5 { c.ell(x - 60 + Double(q) * 23, GY - 37, 1, 0.7, Col(0x8a8a90).shade(sd)); c.circ(x - 59 + Double(q) * 23, GY - 37.8, 0.45, Col(0x6a6a70).shade(sd)) }
+                let jx = x + 100 - (NOW * 30).truncatingRemainder(dividingBy: 200)
+                c.RR(jx - 2.4, GY - 5, 4.8, 1.6, 0.6, Col(0xf2c14e).shade(sd)); seated(jx - 0.6, GY - 5, 860, 1.4); for q in 0..<5 { c.R(jx + 3 + Double(q) * 3, GY - 3.6, 3, 0.4, Col(0xffffff, 0.6 - Double(q) * 0.1)) }
+                for q in 0..<3 { let fx = x - 40 + Double(q) * 40; c.R(fx, GY - 44, 0.5, 8, Col(0x6a6a6a)); c.R(fx + 0.5, GY - 44, 4, 2.6, Col(0x24324a)); c.R(fx + 0.5, GY - 42.9, 4, 0.5, Col(0xc8281e)); c.R(fx + 2.3, GY - 44, 0.5, 2.6, Col(0xc8281e)) }
             } else if sp.arg == 29 {
                 // the channel walk: a palm-lined promenade with benches and a lamp
                 let sd = 1 - dark * 0.4
