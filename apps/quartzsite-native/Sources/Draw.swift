@@ -4031,6 +4031,17 @@ final class Renderer {
                 label = false
                 top = 44
             }
+            // the grounds between canopies: row markers on poles, a barrel for trash, a golf-cart tram ferrying people down the aisle
+            if g.phase == .play && g.tysonShow() != nil {
+                let vsd = 1 - dark * 0.4
+                for (q, row) in ["ROW A", "ROW B"].enumerated() {
+                    let rx = x - 70 + Double(q) * 140
+                    c.R(rx, GY - 24, 0.6, 24, Col(0x8a8f96)); c.RR(rx - 6, GY - 28, 12, 5, 0.6, Col(0x2e5a9a).shade(vsd)); g.text(row, rx, GY - 25.5, 1.8, Col(0xf4f1ea), bold: true)
+                }
+                c.RR(x + 70, GY - 6, 4.4, 6, 0.6, Col(0x3a5a3a).shade(vsd))
+                let tx = x - 80 + (NOW * 9).truncatingRemainder(dividingBy: 200)
+                golfCart(tx, GY + 4, 1, 11)
+            }
         case .office:
             let tc = Col(0xefe9dc)
             c.RR(x - 22, GY - 22, 44, 18, 4, tc)
