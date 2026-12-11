@@ -4272,6 +4272,12 @@ final class Renderer {
             if g.phase == .play && g.resident { c.RR(x - 14, GY - 18, 28, 7, 1, GOLD); g.text("YOUR SITE", x, GY - 14.6, 3.2, INK, bold: true) }
             label = false
             top = 58
+            // bougainvillea spilling over the wall, the gate arm at the drive, office hours on a little sign, the pool umbrellas peeking over
+            for q in 0..<18 { let d = Double(q) + 7720; c.circ(x - 78 + hashN(d) * 40, GY - 7 - hashN(d + 1) * 3, 1 + hashN(d + 2) * 0.8, Col(0xd02a7a, 0.85).shade(sh)) }
+            for q in 0..<10 { let d = Double(q) + 7740; c.circ(x + 40 + hashN(d) * 36, GY - 7 - hashN(d + 1) * 3, 1 + hashN(d + 2) * 0.8, Col(0xe04a8a, 0.85).shade(sh)) }
+            c.R(x - 4, GY - 4, 0.8, 4, Col(0x3a3a3e)); c.R(x - 4, GY - 4.4, 18, 0.8, (Int(NOW * 2) % 2 == 0 ? Col(0xc8281e) : Col(0xf4f4f0)).shade(sh))
+            c.RR(x + 26, GY - 20, 10, 6, 0.4, Col(0xf4f1ea).shade(sh)); g.text("OFFICE", x + 31, GY - 18.4, 1.4, INK, bold: true); g.text("8-4", x + 31, GY - 16.2, 1.4, Col(0x2f6a5a), bold: true)
+            for q in 0..<2 { let ux = x + 50 + Double(q) * 12; c.R(ux, GY - 12, 0.5, 5, Col(0x8a8a88)); c.poly(Col(0x3a8ac8).shade(sh), [ux - 5, GY - 11, ux + 0.25, GY - 14, ux + 5.5, GY - 11]) }
         case .house:
             // a small block house with a carport and a gravel yard
             let wall = Col(0xe2d0ac)
