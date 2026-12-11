@@ -4903,6 +4903,11 @@ final class Renderer {
                 c.R(x - 10, GY - 37, 20, 0.8, Col(0x6a4a2a).shade(sd))
                 label = true
                 top = 54
+                // the guard tower: a flag on the lookout, a stair cut in the bluff, a bench for the view, the river glinting below
+                c.R(x + 2, GY - 66, 0.5, 10, Col(0x6a6a6a)); c.R(x + 2.5, GY - 66, 5, 3, Col(0xb22234)); c.R(x + 2.5, GY - 65, 5, 0.8, Col(0xf4f0e8)); c.R(x + 2.5, GY - 66, 2, 1.6, Col(0x3c3b6e))
+                for q in 0..<6 { c.R(x - 30 + Double(q) * 3, GY - 2 - Double(q) * 2.4, 3.2, 0.8, Col(0x9a8a78).shade(sd)) }
+                c.R(x + 30, GY - 4, 10, 1, wood.shade(sd)); c.R(x + 31, GY - 3, 0.6, 3, wood.shade(sd)); c.R(x + 38.4, GY - 3, 0.6, 3, wood.shade(sd))
+                for q in 0..<4 { if sin(NOW * 2 + Double(q) * 1.4) > 0.5 { c.R(x + 50 + Double(q) * 6, GY - 1, 3, 0.4, Col(0xffffff, 0.6)) } }
             } else if sp.arg == 32 {
                 // Parker Dam: a concrete arch across the gorge, the gate towers along the top, the road across it, the powerplant below
                 let sd = 1 - dark * 0.4
