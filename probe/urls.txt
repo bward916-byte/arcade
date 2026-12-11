@@ -1,4 +1,12 @@
-natl https://gis.blm.gov/natl/rest/services
-natlprograms https://gis.blm.gov/natlprograms/rest/services
-natlplss https://gis.blm.gov/natlplss/rest/services
-legacy https://gis.blm.gov/arcgis/rest/services
+natl_admin_boundaries https://gis.blm.gov/natl/rest/services/admin_boundaries
+natl_lands https://gis.blm.gov/natl/rest/services/lands
+natl_range https://gis.blm.gov/natl/rest/services/range
+natl_recreation https://gis.blm.gov/natl/rest/services/recreation
+natl_transportation https://gis.blm.gov/natl/rest/services/transportation
+prog_admin_boundaries https://gis.blm.gov/natlprograms/rest/services/admin_boundaries
+prog_energy https://gis.blm.gov/natlprograms/rest/services/energy
+prog_geophysical https://gis.blm.gov/natlprograms/rest/services/geophysical
+prog_lands https://gis.blm.gov/natlprograms/rest/services/lands
+prog_range https://gis.blm.gov/natlprograms/rest/services/range
+prog_recreation https://gis.blm.gov/natlprograms/rest/services/recreation
+plss https://gis.blm.gov/natlplss/rest/services/Cadastral
