@@ -4937,6 +4937,12 @@ final class Renderer {
                 for q in 0..<5 { let cx = x + 40 + Double(q) * 18; c.RR(cx, GY - 7, 14, 5, 1.5, carTint(Double(q) + 8400).shade(sd)); c.circ(cx + 3, GY - 2, 1.6, Col(0x1e1e1e)); c.circ(cx + 11, GY - 2, 1.6, Col(0x1e1e1e)) }
                 label = false
                 top = 44
+                // the Andrade crossing: folks walking back with bags from the pharmacy and the dentist, a water vendor, a shade tent at the gate
+                if g.phase == .play && dark < 0.5 {
+                    for q in 0..<4 { let px = x - 50 + Double(q) * 10 + sin(NOW * 0.3 + Double(q)) * 6; person(px, GY + 3, 900 + q + g.day, q % 2 == 0 ? 1 : -1, NOW * 6 + Double(q), true); c.RR(px + 2.4, GY - 8, 2.4, 3, 0.4, Col(0xf4f4f0)) }
+                }
+                c.poly(Col(0xf4f4f0).shade(sd), [x - 14, GY - 14, x, GY - 18, x + 14, GY - 14]); c.R(x - 13, GY - 14, 0.5, 14, Col(0x8a8f96)); c.R(x + 12.5, GY - 14, 0.5, 14, Col(0x8a8f96))
+                c.RR(x + 18, GY - 5, 7, 5, 0.6, Col(0x3a6ea5).shade(sd)); g.text("AGUA", x + 21.5, GY - 7, 1.5, CREAM, bold: true)
             } else if sp.arg == 34 {
                 // Senator Wash: the reservoir shore, a few ducks, a fisherman on a bucket
                 let sd = 1 - dark * 0.4
