@@ -5365,6 +5365,12 @@ final class Renderer {
             }
             g.text("PANELS · BATTERIES · INVERTERS", x, GY + 6, 2.6, CREAM.alpha(0.8))
             top = 52
+            // Solar Bill: a tech on a ladder bolting panels to a rig's roof in the bay, a battery bank on a pallet, cable reels, the sun glinting off the panels
+            let ssd = 1 - dark * 0.4
+            if g.phase == .play && dark < 0.5 && g.hour() > 8 && g.hour() < 16 { c.seg(x + 38, GY, x + 34, GY - 16, 0.5, Col(0xb8b8b4)); c.seg(x + 41, GY, x + 37, GY - 16, 0.5, Col(0xb8b8b4)); for q in 0..<5 { c.seg(x + 37.2 - Double(q) * 0.8, GY - 3 - Double(q) * 3, x + 40.2 - Double(q) * 0.8, GY - 3 - Double(q) * 3, 0.4, Col(0xb8b8b4)) }; person(x + 34, GY - 14, 980, -1, 0, false) }
+            c.R(x + 40, GY - 1.6, 14, 1.6, Col(0x8a6238).shade(ssd)); for q in 0..<4 { c.RR(x + 40.6 + Double(q) * 3.4, GY - 6, 3, 4.4, 0.4, Col(0x2a2a2e).shade(ssd)); c.R(x + 41 + Double(q) * 3.4, GY - 6.6, 0.8, 0.6, Col(0xc8281e)) }
+            c.ellStroke(x - 48, GY - 3, 3, 3, 1.4, Col(0x2a2a2e).shade(ssd)); c.ellStroke(x - 48, GY - 3, 1, 1, 0.6, Col(0x8a6238).shade(ssd))
+            if dark < 0.3 && sin(NOW * 1.3) > 0.85 { c.R(x - 20, GY - 29, 6, 0.4, Col(0xffffff, 0.9)); c.R(x - 17.2, GY - 31.8, 0.4, 6, Col(0xffffff, 0.9)) }
         case .beerbelly:
             // Beer Belly's Adult Day Care: an open-air bar under shade cloth, a little stage, string lights
             for q in 0..<5 { c.R(x - 52 + Double(q) * 26 - 0.7, GY - 28, 1.4, 28, wood) }
