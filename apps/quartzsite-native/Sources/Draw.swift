@@ -4869,6 +4869,11 @@ final class Renderer {
                 for q in 0..<2 { let bx = x - 24 + Double(q) * 44; c.R(bx, GY - 7, 12, 1.4, Col(0x6a4a2a).shade(sd)); c.R(bx, GY - 11, 12, 1, Col(0x6a4a2a).shade(sd)); c.R(bx + 1, GY - 6, 0.8, 6, Col(0x2a2a28)); c.R(bx + 10, GY - 6, 0.8, 6, Col(0x2a2a28)) }
                 label = true
                 top = 40
+                // the channel walk: ducks paddling, a family on the bench, a boat tied at the dock cleat, the lamp's glow after dark
+                c.vfill(x - 60, GY, 120, 6, [(0, Col(0x3a7aa8).shade(sd)), (1, Col(0x2a5a88).shade(sd))])
+                for q in 0..<3 { let dx = x - 30 + Double(q) * 9 + sin(NOW * 0.4 + Double(q)) * 4; c.ell(dx, GY + 2.4, 1.6, 0.7, Col(0x7a5a3e).shade(sd)); c.circ(dx + 1.4, GY + 1.6, 0.55, Col(0x2a6a4a).shade(sd)); c.ellStroke(dx - 2, GY + 2.8, 1.6, 0.3, 0.2, Col(0xffffff, 0.4)) }
+                if g.phase == .play && dark < 0.6 { seated(x - 20, GY - 7, 870, 0); seated(x - 14, GY - 7, 871, 0.2) }
+                c.poly(Col(0xf4f0e8).shade(sd), [x + 30, GY + 1, x + 50, GY + 1, x + 47, GY + 4, x + 33, GY + 4]); c.R(x + 36, GY - 1.6, 6, 2.6, Col(0x2a6a9a).shade(sd))
             } else if sp.arg == 30 {
                 // the prison: the sally port gate in thick adobe walls, the cell block with strap-iron doors
                 let sd = 1 - dark * 0.4
