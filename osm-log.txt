@@ -1,0 +1,120 @@
+  retry 0 HTTP Error 502: Bad Gateway
+(24,-126,28,-120) 0
+(24,-120,28,-114) 3
+  retry 0 HTTP Error 502: Bad Gateway
+(24,-114,28,-108) 249
+(24,-108,28,-102) 506
+(24,-102,28,-96) 1794
+(24,-96,28,-90) 0
+(24,-90,28,-84) 0
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+(24,-84,28,-78) 3341
+  retry 0 HTTP Error 502: Bad Gateway
+(24,-78,28,-72) 83
+(24,-72,28,-66) 0
+  retry 0 HTTP Error 502: Bad Gateway
+(28,-126,32,-120) 0
+(28,-120,32,-114) 74
+(28,-114,32,-108) 449
+(28,-108,32,-102) 974
+(28,-102,32,-96) 3412
+  retry 0 HTTP Error 502: Bad Gateway
+(28,-96,32,-90) 4893
+  retry 0 HTTP Error 504: Gateway Timeout
+(28,-90,32,-84) 1958
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+(28,-84,32,-78) 3732
+(28,-78,32,-72) 0
+  retry 0 HTTP Error 502: Bad Gateway
+(28,-72,32,-66) 0
+  retry 0 HTTP Error 502: Bad Gateway
+(32,-126,36,-120) 255
+(32,-120,36,-114) 7951
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+(32,-114,36,-108) 2715
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+(32,-108,36,-102) 1136
+(32,-102,36,-96) 5197
+(32,-96,36,-90) 2889
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 504: Gateway Timeout
+  retry 2 HTTP Error 502: Bad Gateway
+(32,-90,36,-84) 6558
+  retry 0 HTTP Error 502: Bad Gateway
+(32,-84,36,-78) 6824
+(32,-78,36,-72) 523
+(32,-72,36,-66) 0
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+  retry 2 HTTP Error 502: Bad Gateway
+(36,-126,40,-120) 6050
+(36,-120,40,-114) 1898
+  retry 0 HTTP Error 502: Bad Gateway
+(36,-114,40,-108) 939
+(36,-108,40,-102) 2322
+  retry 0 HTTP Error 504: Gateway Timeout
+  retry 1 HTTP Error 502: Bad Gateway
+(36,-102,40,-96) 1309
+  retry 0 HTTP Error 504: Gateway Timeout
+  retry 1 HTTP Error 502: Bad Gateway
+(36,-96,40,-90) 4217
+  retry 0 HTTP Error 502: Bad Gateway
+(36,-90,40,-84) 6110
+(36,-84,40,-78) 5037
+  retry 0 HTTP Error 502: Bad Gateway
+(36,-78,40,-72) 6484
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+  retry 2 HTTP Error 504: Gateway Timeout
+  retry 3 HTTP Error 502: Bad Gateway
+(36,-72,40,-66) 0
+(40,-126,44,-120) 975
+  retry 0 HTTP Error 502: Bad Gateway
+(40,-120,44,-114) 543
+  retry 0 HTTP Error 504: Gateway Timeout
+  retry 1 HTTP Error 502: Bad Gateway
+(40,-114,44,-108) 2162
+  retry 0 HTTP Error 504: Gateway Timeout
+  retry 1 HTTP Error 429: Too Many Requests
+(40,-108,44,-102) 962
+  retry 0 HTTP Error 504: Gateway Timeout
+  retry 1 HTTP Error 504: Gateway Timeout
+(40,-102,44,-96) 1505
+(40,-96,44,-90) 2850
+(40,-90,44,-84) 9401
+(40,-84,44,-78) 10730
+  retry 0 HTTP Error 502: Bad Gateway
+(40,-78,44,-72) 11996
+  retry 0 HTTP Error 502: Bad Gateway
+(40,-72,44,-66) 3083
+(44,-126,48,-120) 4757
+(44,-120,48,-114) 1184
+(44,-114,48,-108) 577
+(44,-108,48,-102) 326
+(44,-102,48,-96) 591
+(44,-96,48,-90) 3464
+(44,-90,48,-84) 1863
+  retry 0 HTTP Error 502: Bad Gateway
+(44,-84,48,-78) 1883
+  retry 0 HTTP Error 502: Bad Gateway
+(44,-78,48,-72) 5075
+(44,-72,48,-66) 1893
+(48,-126,52,-120) 3299
+(48,-120,52,-114) 1180
+(48,-114,52,-108) 545
+(48,-108,52,-102) 483
+  retry 0 HTTP Error 502: Bad Gateway
+  retry 1 HTTP Error 502: Bad Gateway
+(48,-102,52,-96) 731
+(48,-96,52,-90) 262
+  retry 0 HTTP Error 502: Bad Gateway
+(48,-90,52,-84) 185
+(48,-84,52,-78) 187
+  retry 0 HTTP Error 502: Bad Gateway
+(48,-78,52,-72) 91
+(48,-72,52,-66) 398
+kept {'fuel': 122940, 'drinking_water': 32657, 'water_point': 905, 'water_tap': 3874, 'sanitary_dump_station': 2063}
