@@ -149,6 +149,8 @@ struct RootView: View {
         .onOpenURL { url in
             // A GPX file opened from Mail or Files goes to the tracker.
             if url.pathExtension.lowercased() == "gpx" { TrackInbox.shared.url = url; tab = "track" }
+            // A gathering link can also arrive this way, depending on how the phone hands it over.
+            else if url.scheme == "https", let link = LinkedGather(url) { linked = link }
         }
         .onReceive(NotificationCenter.default.publisher(for: CampWords.note)) { _ in comparing = true }
         .environment(\.openURL, OpenURLAction { url in
