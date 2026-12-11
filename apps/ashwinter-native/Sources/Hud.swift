@@ -45,7 +45,7 @@ extension GameScene {
     let f = SKShapeNode(circleOfRadius: size * 0.3); f.fillColor = hex(SKINS[i % 6]); f.strokeColor = hex("14120f"); return f }
 
   func drawHud() { guard let g = game else { return }; let s = g.s, L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4; pen = ui
-    q(0, H - 42, W, 42, "000000", 0.55); q(0, H - 42, W, 1, "c8b898", 0.12); q(0, H - 43, W, 1, "000000", 0.5)
+    q(0, H - 42, W, 42, "0a0c10", 0.94); q(0, H - 42, W, 1, "c8b898", 0.12); q(0, H - 43, W, 1, "000000", 0.5)
     text("DAY \(s.day)", L, H - 21, 19, INK, align: .left, font: FONTB)
     let night = s.hour < 6.5 || s.hour > 18.5; icon(night ? "moon" : "sun", L + 80, H - 21); text(time12(s.hour), L + 92, H - 21, 15, GOLD, align: .left)
     let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, bad ? RED : INK, align: .left)
@@ -128,8 +128,11 @@ extension GameScene {
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]
       var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
       let bh = mapBuilding(c, p.floors, ok && !empty, p.id == "relay" || need, many)
-      let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); let pill = box(c.x - nl.frame.width / 2 - 4, c.y - 8 - nl.frame.height / 2 - 2, nl.frame.width + 8, nl.frame.height + 4, fill: hex("15161a", 0.82), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3; nl.zPosition = 0.5   // each name on its own label
-      if !many { var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }; text(dl, c.x, c.y - 19, 9, dc, font: FONTR) }
+      // each place on its own label: the name, and under it in the same label how dangerous it is, so no label hides another's words
+      var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }
+      let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); nl.zPosition = 0.5; var pw = nl.frame.width, pbot = c.y - 8 - nl.frame.height / 2 - 2
+      if !many { let sl = text(dl, c.x, c.y - 19, 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
+      let pill = box(c.x - pw / 2 - 4, pbot, pw + 8, c.y - 8 + nl.frame.height / 2 + 2 - pbot, fill: hex("15161a", 0.86), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3
       if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
     text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
