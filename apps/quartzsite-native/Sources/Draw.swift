@@ -11119,6 +11119,14 @@ final class Renderer {
             let a = NOW * 7 + Double(k) * 1.3
             c.circ(x + cos(a) * 8, base - 10 - Double(k) * 7, 0.7, Col(0x8a6a44, 0.6))
         }
+        // the ring it scours on the ground, its shadow, leaves and a scrap of paper caught spinning in it
+        c.ellStroke(x, base + 0.6, 12 + sin(NOW * 3) * 1.5, 2, 0.6, Col(0xc8a070, 0.4)); c.ell(x + 4, base + 1, 9, 1.2, Col(0x000000, 0.08))
+        for k in 0..<6 {
+            let a = NOW * 6 + Double(k) * 1.05
+            let ly = base - 6 - Double(k) * 6
+            c.save(); c.translate(x + cos(a) * (4 + Double(k) * 1.2), ly); c.rotate(a * 2)
+            c.R(-0.8, -0.3, 1.6, 0.6, k == 3 ? Col(0xf4f1ea, 0.8) : Col(0xb8924a, 0.8)); c.restore()
+        }
     }
     private func ravens() {
         if dark > 0.5 { return }
