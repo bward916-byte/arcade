@@ -5193,6 +5193,9 @@ final class Renderer {
             g.text("PLEASE STAY OUTSIDE", x, GY - 17.6, 2.4, Col(0xf2e8c8, 0.85))
             label = false
             top = 36
+            // the giant: a photographer on the viewing step, a dust devil far out on the pavement, a raven walking the cable
+            if g.phase == .play && dark < 0.5 { person(x + 40, GY + 2, 960, -1, 0, false); c.RR(x + 35, GY - 12, 2.6, 1.8, 0.3, Col(0x2a2a2e)) }
+            if dark < 0.4 { let rx = x + 120 + sin(NOW * 0.2) * 40; c.ell(rx, GY - 4.4, 1.6, 1, INK); c.circ(rx + 1.4, GY - 5.2, 0.7, INK); c.seg(rx + 2, GY - 5, rx + 3.2, GY - 4.8, 0.4, INK) }
         case .bar:
             // the Desert Bar: a hand-built steel church, a long bar under shade, solar panels, a little stage
             let steel = Col(0xb8bcc0).shade(1 - dark * 0.5)
