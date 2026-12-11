@@ -77,8 +77,43 @@ struct ParcelInfo: Equatable {
     var elevation = ""
     var spot: CLLocationCoordinate2D? = nil
     var area = ""          // which county file the parcel came from, e.g. az_la_paz
+    var acres = ""         // rough size worked out from the drawn outline
     static func == (a: ParcelInfo, b: ParcelInfo) -> Bool {
-        a.area == b.area && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
+        a.area == b.area && a.acres == b.acres && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
+    }
+}
+
+extension MapBox.Coordinator {
+    // The size of the lit outline in acres. The outline comes from the map tiles, which simplify shapes and cut
+    // lots at tile edges, so this is a rough figure and is worded as one.
+    static func acresText(_ shapes: [MLNShape]) -> String {
+        func ring(_ points: [CLLocationCoordinate2D]) -> Double {
+            guard points.count > 2 else { return 0 }
+            let k = 111_320.0, lat0 = points[0].latitude * .pi / 180
+            var sum = 0.0
+            for i in 0..<points.count {
+                let a = points[i], b = points[(i + 1) % points.count]
+                sum += (a.longitude * k * cos(lat0)) * (b.latitude * k) - (b.longitude * k * cos(lat0)) * (a.latitude * k)
+            }
+            return abs(sum) / 2
+        }
+        func coords(_ p: MLNPolygon) -> [CLLocationCoordinate2D] {
+            var out = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: Int(p.pointCount))
+            p.getCoordinates(&out, range: NSRange(location: 0, length: Int(p.pointCount)))
+            return out
+        }
+        func area(_ p: MLNPolygon) -> Double {
+            ring(coords(p)) - (p.interiorPolygons ?? []).reduce(0) { $0 + ring(coords($1)) }
+        }
+        var metres = 0.0
+        for shape in shapes {
+            if let p = shape as? MLNPolygon { metres += area(p) }
+            if let m = shape as? MLNMultiPolygon { metres += m.polygons.reduce(0) { $0 + area($1) } }
+        }
+        let acres = metres / 4046.86
+        guard acres > 0.01 else { return "" }
+        if acres < 10 { return String(format: "About %.1f acres", acres) }
+        return "About " + NumberFormatter.localizedString(from: NSNumber(value: Int(acres.rounded())), number: .decimal) + " acres"
     }
 }
 
@@ -985,7 +1020,9 @@ struct MapBox: UIViewRepresentable {
                             let key = "\(piece.coordinate.latitude),\(piece.coordinate.longitude)"
                             return seen.insert(key).inserted ? piece as? MLNShape : nil
                         }
-                        show(ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "", area: area))
+                        var info = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "", area: area)
+                        info.acres = Self.acresText(lit)
+                        show(info)
                         return
                     }
                 }

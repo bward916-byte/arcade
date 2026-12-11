@@ -358,7 +358,7 @@ struct ParcelCard: View {
                 if info.layer.isEmpty {
                     Text(info.owner.isEmpty ? "Private parcel" : info.owner.capitalized).font(.headline).lineLimit(2)
                     if !info.id.isEmpty {
-                        Text("Parcel " + info.id).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                        Text("Parcel " + info.id + (info.acres.isEmpty ? "" : "  ·  " + info.acres)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                         HStack(spacing: 8) {
                             if let url = lookup {
                                 Link(destination: url) {
