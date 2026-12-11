@@ -14,7 +14,7 @@ const POSES = [
   ['dead', 'dead', 0, 1, 1, {}, 'dead']
 ];
 (async () => {
-  const OUT = process.argv[2] || path.resolve(__dirname, 'Art'), only = process.argv[3] || '';
+  const OUT = process.argv[2] || path.resolve(__dirname, 'Art'), only = process.argv[3] || '', onlyPose = process.argv[4] || '';   // a pose name here captures just that pose, each in its own cell, the rest left empty
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 852, height: 393 } }); p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('file://' + path.resolve(__dirname, '../../ashwinter/index.html')); await p.waitForTimeout(4000);
@@ -24,18 +24,19 @@ const POSES = [
   fs.writeFileSync(path.join(__dirname, 'heroes.json'), JSON.stringify({ cell: [CW, CH], origin: [OX, OY], lying: [LX, LY], cols: COLS, scale: S, frames: at, poses: idx, looks }, null, 1));
   for (const look of looks) { if (only && look !== only) continue;
     await p.reload(); await p.waitForTimeout(3500);
-    const r = await p.evaluate(({ look, POSES, S, CW, CH, OX, OY, COLS, SETUP, LX, LY }) => { eval(SETUP);
+    const r = await p.evaluate(({ look, POSES, S, CW, CH, OX, OY, COLS, SETUP, LX, LY, onlyPose }) => { eval(SETUP);
       const total = POSES.reduce((n, q) => n + q[3], 0), rows = Math.ceil(total / COLS), P = HERO.ppu, log = [];
       const cv = document.createElement('canvas'); cv.width = CW * S * COLS; cv.height = CH * S * rows; const g = cv.getContext('2d');
       const tmp = document.createElement('canvas'); tmp.width = CW * S; tmp.height = CH * S; const tg = tmp.getContext('2d'), keep = ctx; let n = 0;
       const small = document.createElement('canvas'); small.width = 32; small.height = 44; const sg = small.getContext('2d');
       const sig = () => { sg.clearRect(0, 0, 32, 44); sg.drawImage(tmp, 0, 0, 32, 44); return sg.getImageData(0, 0, 32, 44).data; };
       const put = () => { g.drawImage(tmp, (n % COLS) * CW * S, Math.floor(n / COLS) * CH * S); n++; };
-      for (const [name, pose, sp, cnt, gap, ex, setup] of POSES) {
+      for (const [name, pose, sp, cnt, gap, ex, setup] of POSES) { if (onlyPose && name !== onlyPose) { n += cnt; continue; }
         const a = Object.assign({}, window.__L[look]); a.x = 0; a.y = 0; a.facing = 1; a.alive = setup !== 'dead'; a.hurtT = 0; const lying = name === 'dead' || name === 'sleep'; if (setup === 'low') a.searchLow = true; if (a.zombie && ex.weapon) a.wpn = ex.weapon;
         const step = (ps) => { _T += 1 / 30; a.x += sp * P / 30; 
           tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, tmp.width, tmp.height); if (lying) tg.setTransform(0, -S, S, 0, LX * S, LY * S); else tg.setTransform(S, 0, 0, S, (OX - a.x) * S, (OY - a.y) * S); ctx = tg;
           try { drawPerson(a, ps || pose, _T, ex); } catch (e) { if (log.length < 4) log.push(name + ': ' + e.message); } ctx = keep; };
+        if (setup === 'climb') { for (let k = 0; k < 20; k++) step(); for (let f = 0; f < cnt; f++) { a.climbPh = f / cnt; for (let k = 0; k < 3; k++) step(); put(); } continue; }   // hand over hand: the web game drives the climb by how far up the rung they are
         if (setup === 'strike') { for (let k = 0; k < 30; k++) step('idle'); for (let f = 0; f < cnt; f++) { for (let k = 0; k < gap; k++) step(); put(); } continue; }
         for (let k = 0; k < 45; k++) step();
         if (gap === 0) {   // one stride: step on until the picture comes back to where it started, then take the frames evenly from that span
@@ -45,7 +46,7 @@ const POSES = [
         } else for (let f = 0; f < cnt; f++) { for (let k = 0; k < gap; k++) step(); put(); }
       }
       return { png: cv.toDataURL('image/png'), log };
-    }, { look, POSES, S, CW, CH, OX, OY, COLS, SETUP, LX, LY });
+    }, { look, POSES, S, CW, CH, OX, OY, COLS, SETUP, LX, LY, onlyPose });
     fs.writeFileSync(path.join(OUT, 'hero_' + look + '.png'), Buffer.from(r.png.split(',')[1], 'base64')); console.log(look, r.log.join(' | '));
   }
   await b.close();
