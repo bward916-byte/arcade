@@ -3917,6 +3917,18 @@ final class Renderer {
                 label = false
             }
             top = 44
+            // a swing set with a swing going, a drinking fountain, a picnic table, a trash can and a dog walker crossing the grass
+            let psd = 1 - dark * 0.4
+            let sx0 = x - 84.0
+            c.seg(sx0 - 8, GY, sx0 - 5, GY - 16, 0.7, Col(0x8a8f96)); c.seg(sx0 - 2, GY, sx0 - 5, GY - 16, 0.7, Col(0x8a8f96))
+            c.seg(sx0 + 8, GY, sx0 + 5, GY - 16, 0.7, Col(0x8a8f96)); c.seg(sx0 + 2, GY, sx0 + 5, GY - 16, 0.7, Col(0x8a8f96)); c.R(sx0 - 5, GY - 16.4, 10, 0.8, Col(0x8a8f96))
+            let swa = sin(NOW * 2.2) * 0.4
+            c.seg(sx0 - 2, GY - 16, sx0 - 2 + sin(swa) * 11, GY - 16 + cos(swa) * 11, 0.25, Col(0x3a3a3e)); c.seg(sx0 + 2, GY - 16, sx0 + 2 + sin(swa) * 11, GY - 16 + cos(swa) * 11, 0.25, Col(0x3a3a3e))
+            c.R(sx0 - 2.4 + sin(swa) * 11, GY - 5.4 + cos(swa) * 0.2, 4.8, 0.8, Col(0xc8281e).shade(psd))
+            c.RR(x + 70, GY - 6, 2.6, 6, 0.6, Col(0x8a8f96).shade(psd)); c.R(x + 69.4, GY - 6.6, 3.8, 0.8, Col(0x8a8f96).shade(psd))
+            c.R(x + 76, GY - 4.4, 12, 0.9, wood.shade(psd)); c.seg(x + 78, GY - 3.6, x + 80, GY, 0.5, wood.shade(psd)); c.seg(x + 86, GY - 3.6, x + 84, GY, 0.5, wood.shade(psd)); c.R(x + 75, GY - 2, 14, 0.6, wood.shade(psd))
+            c.RR(x + 92, GY - 5, 3.6, 5, 0.5, Col(0x3a5a3a).shade(psd))
+            if g.phase == .play && dark < 0.5 { let dw = x - 30 + sin(NOW * 0.15) * 40; person(dw, GY + 3, 733, cos(NOW * 0.15) > 0 ? 1 : -1, NOW * 6, true); dog(dw + (cos(NOW * 0.15) > 0 ? 12 : -12), GY + 3, cos(NOW * 0.15) > 0 ? 1 : -1, NOW * 8, false) }
         case .yacht:
             // the Quartzsite Yacht Club: a low white bar with blue trim and a grey roof, nowhere near water. A tall sign
             // with an anchor and a readerboard, strings of signal flags, blue-and-white bunting on the rail, a sailboat on a trailer
