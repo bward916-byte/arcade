@@ -4799,6 +4799,10 @@ final class Renderer {
                 g.text("YOU'RE BEYOND HOPE", x, GY - 24.6, 2.8, CREAM, bold: true)
                 label = false
                 top = 40
+                // the Hope sign: bullet holes and stickers, a reply someone painted on the back of the post, a creosote, a hubcap in the ditch
+                for q in 0..<5 { c.circ(x - 22 + hashN(Double(q) + 4600) * 44, GY - 33 + hashN(Double(q) + 4601) * 12, 0.35, Col(0x2a2a2e)) }
+                for q in 0..<3 { c.RR(x - 18 + Double(q) * 2.6, GY - 15 + Double(q) * 2, 2.2, 1.4, 0.3, [Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5)][q]) }
+                creosote(x + 34, GY + 1, 26); c.ellStroke(x - 34, GY + 1.4, 2.2, 0.8, 0.5, Col(0xc8c8c4))
             } else if sp.arg == 26 {
                 // Dick Wick Hall's stone obelisk between two saguaros, and the roadside marker
                 let sd = 1 - dark * 0.4
