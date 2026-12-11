@@ -359,10 +359,10 @@ struct StatusBanner: View {
                     pill(Text(downloads.note + "  (tap to hide)").foregroundColor(.orange), spinning: false)
                 }
                 .buttonStyle(.plain)
-            } else if map.loading {
-                pill(Text("Loading map…"), spinning: true)
             } else if map.showParcels, !map.parcelAreas.isEmpty, map.zoom >= 9, map.zoom < 13 {
                 pill(Text("Zoom in closer to see parcel lines"), spinning: false)
+            } else if map.loading {
+                pill(Text("Loading map…"), spinning: true)
             } else if map.offlineLayers.contains(where: { !map.offlineHidden.contains($0) }), map.zoom >= 6, map.zoom < 10 {
                 pill(Text("Zoom in to see downloaded layers"), spinning: false)
             }

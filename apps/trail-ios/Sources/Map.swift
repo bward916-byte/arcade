@@ -269,6 +269,11 @@ final class MapModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 guard let self, !Task.isCancelled, self.rawLoading else { return }
                 self.loading = true
+                // A tile that never arrives (no signal, a server that is down) keeps the map "loading" for good.
+                // The note gives up after a while instead of sitting on screen and hiding the other hints.
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                guard !Task.isCancelled else { return }
+                self.loading = false
             }
         } else if loading {
             loading = false
