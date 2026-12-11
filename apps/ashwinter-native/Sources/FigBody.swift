@@ -146,15 +146,22 @@ final class FigBody {
 
   @discardableResult func add(_ bn: String, _ n: SCNNode) -> SCNNode { guard let b = bone(bn) else { return n }; b.addChildNode(n); parts.append(n); return n }
 
-  func setLook(_ L: FigLook) { look = L; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false; marksN = [0, 0]
+  // The painted pictures (cloth, skin, the face) take a moment to make, so they are painted off to the side and put on when ready; until
+  // then the figure wears plain colours. now: paint them before going on (for a portrait, taken at once).
+  static let paintQueue = DispatchQueue(label: "ashwinter.fig.paint", qos: .userInitiated)
+  var lookGen = 0
+  func paint(_ m: SCNMaterial, _ now: Bool, _ make: @escaping () -> UIImage) { if now { m.diffuse.contents = make(); return }; let gen = lookGen
+    FigBody.paintQueue.async { let img = make(); DispatchQueue.main.async { [weak self] in if self?.lookGen == gen { m.diffuse.contents = img } } } }
+
+  func setLook(_ L: FigLook, now: Bool = false) { look = L; lookGen += 1; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false; marksN = [0, 0]
     var skinM = figMat(hex(L.skin)), topM = figMat(hex(L.top)), botM = figMat(hex(L.bottom)), shoeM = figMat(hex(L.shoes)), hatM = figMat(hex(L.hatColor))
     let hairM = figMat(hex(L.hairColor), shine: 8, spec: 0.08), beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
     var topL = topM, botL = botM, shoeL = shoeM   // the left arm and leg wear a different stretch of the same cloth
     if L.wear > 0 && FIG_WORN { let sd = max(1, L.wearSeed), wTop: Float = L.coat.isEmpty ? L.wear : 0.15
-      func tx(_ col: String, _ k: Int, _ wr: Float, _ un: String) -> SCNMaterial { let m = figMat(.white, shine: 5, spec: 0.05); m.diffuse.contents = figClothImage(col, sd * 31 + k * 977, wr, un); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .clamp; m.diffuse.mipFilter = .linear; return m }
+      func tx(_ col: String, _ k: Int, _ wr: Float, _ un: String) -> SCNMaterial { let m = figMat(hex(col), shine: 5, spec: 0.05); paint(m, now) { figClothImage(col, sd * 31 + k * 977, wr, un) }; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .clamp; m.diffuse.mipFilter = .linear; return m }
       topM = tx(L.top, 1, wTop, L.skin); botM = tx(L.bottom, 2, min(1, L.wear * 1.1), L.skin); shoeM = tx(L.shoes, 3, L.wear * 0.6, "14110f"); hatM = tx(L.hatColor, 4, L.wear * 0.5, "14110f")
       topL = tx(L.top, 5, wTop, L.skin); botL = tx(L.bottom, 6, min(1, L.wear * 1.1), L.skin); shoeL = shoeM
-      skinM = figMat(.white, shine: 12, spec: 0.08); skinM.diffuse.contents = figSkinImage(L.skin, sd, L.wear); skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
+      skinM = figMat(hex(L.skin), shine: 12, spec: 0.08); let wr = L.wear, sk = L.skin; paint(skinM, now) { figSkinImage(sk, sd, wr) }; skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
     let b = fclamp(L.build, 0, 1), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
     if !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
@@ -186,7 +193,7 @@ final class FigBody {
     // head: skull with a painted face, ears, hair, beard, hat, glasses
     let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H); headG = H; trunk = [16.4 * bw, 13, 11.3 * fat, 0, 5, 0]
     let rx: Float = 8.9 * L.faceWidth, ry: Float = 11.9 * L.faceLength, rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
-    for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = figFaceImage(L, closed: shutEyes); m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
+    for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = hex(L.skin); paint(m, now) { figFaceImage(L, closed: shutEyes) }; m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
     let sk = SCNNode(geometry: figWith(figSphere(96, 64, shape: figHeadShape(L, plain: false)), faceM[0])); sk.simdScale = FV(rx, ry, rz); sk.simdPosition = FV(0, cy, cz); H.addChildNode(sk); skull = sk
     let er = L.earSize; H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, -rx + 0.15, cy - 2.2, cz - 0.8)); H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, rx - 0.15, cy - 2.2, cz - 0.8))
     func dome(_ m: SCNMaterial, _ s: Float, _ th: Float, _ tilt: Float, _ yo: Float = 0) -> SCNNode { let ca = cos(-tilt), sa = sin(-tilt)   // tipped back first, then stretched: the cap follows the skull whatever its shape

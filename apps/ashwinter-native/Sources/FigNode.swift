@@ -17,11 +17,16 @@ final class FigNode: SKNode {
 
   init(_ look: FigLook, mode: Int) { super.init()
     body.setLook(look); body.apply()
-    let S = 3.4 * FIG_UNIT; baseY = 0.42 * S
-    if mode == 1 { let r = SCNRenderer(device: nil, options: nil); r.scene = body.scene; r.pointOfView = body.cam; r.autoenablesDefaultLighting = false; ren = r
-      let s = SKSpriteNode(color: .clear, size: CGSize(width: S, height: S)); s.position = CGPoint(x: 0, y: baseY); addChild(s); spr = s; snap() }
-    else { let d = SK3DNode(viewportSize: CGSize(width: S, height: S)); d.scnScene = body.scene; d.pointOfView = body.cam; d.autoenablesDefaultLighting = false; d.isPlaying = true; d.position = CGPoint(x: 0, y: baseY); addChild(d); d3 = d }
+    baseY = 0.42 * 3.4 * FIG_UNIT
+    if mode == 1 { asPicture() } else { let S = 3.4 * FIG_UNIT, d = SK3DNode(viewportSize: CGSize(width: S, height: S)); d.scnScene = body.scene; d.pointOfView = body.cam; d.autoenablesDefaultLighting = false; d.isPlaying = true; d.position = CGPoint(x: 0, y: baseY); addChild(d); d3 = d }
     FIG_ALL.add(self) }
+  // Drawn to a picture first and the picture shown: slower, but it works where a 3D figure cannot be drawn straight in (behind a mask or an effect).
+  func asPicture() { if ren != nil { return }; d3?.removeFromParent(); d3 = nil; let S = 3.4 * FIG_UNIT
+    let r = SCNRenderer(device: nil, options: nil); r.scene = body.scene; r.pointOfView = body.cam; r.autoenablesDefaultLighting = false; ren = r
+    let s = SKSpriteNode(color: .clear, size: CGSize(width: S, height: S)); s.position = CGPoint(x: 0, y: baseY); addChild(s); spr = s; snap() }
+  weak var placedIn: SKNode? = nil
+  func checkPlace(_ own: SKNode) { if own === placedIn { return }; placedIn = own; var p: SKNode? = own
+    while let q = p { if q is SKCropNode || (q is SKEffectNode && !(q is SKScene)) { asPicture(); return }; p = q.parent } }
   required init?(coder: NSCoder) { fatalError("not from a file") }
 
   // Struck: the body takes the blow and keeps the mark of it.
@@ -32,6 +37,7 @@ final class FigNode: SKNode {
 
   // One frame: what the game last asked for becomes motion.
   func step(_ dt: Double) { guard let own = parent, !isHidden else { lastX = nil; return }
+    checkPlace(own)
     let rig = body.rig, face = (own.childNode(withName: "rig")?.xScale ?? 1) < 0 ? -1 : 1, x = own.position.x, sc = max(0.01, abs(own.xScale)); var vx: Float = 0
     if let lx = lastX, dt > 0.0001 { vx = Float((x - lx) / CGFloat(dt) / (FIG_UNIT * sc)) }; lastX = x
     if abs(vx) > 12 { vx = 0 }   // put somewhere new, not walked there
@@ -92,7 +98,7 @@ func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let
 
 // A face for a card: the live figure turned a little toward us, the picture taken close on the head.
 func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }
-  let b = FigBody(); b.setLook(look); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+  let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
   r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
   b.cam.camera?.orthographicScale = 0.215; b.cam.simdPosition = FV(hp.x + 0.03, hp.y + 0.115, 12); b.scene.background.contents = hex("3e4046")
   let ren = SCNRenderer(device: nil, options: nil); ren.scene = b.scene; ren.pointOfView = b.cam; ren.autoenablesDefaultLighting = false
