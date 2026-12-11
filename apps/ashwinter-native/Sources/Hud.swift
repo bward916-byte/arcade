@@ -23,6 +23,7 @@ extension GameScene {
 
   // ----- what a button does, drawn on it: about 20 points across
   func actIcon(_ what: String, _ cx: CGFloat, _ cy: CGFloat, _ c: String) {
+    if let nm = ["sneak": "ic_sneak", "throw": "ic_throw", "fist": "ic_fight", "out": "ic_exit"][what], let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 24, height: 24); s.position = CGPoint(x: cx, y: cy); s.color = hex(c); s.colorBlendFactor = 0.6; pen.addChild(s); return }
     switch what {
     case "sneak":   // two footprints, set down one at a time
       for k in 0..<2 { let sx: CGFloat = k == 0 ? -4.5 : 4.5, sy: CGFloat = k == 0 ? -3 : 4
@@ -147,6 +148,9 @@ extension GameScene {
   func coatPic(_ cx: CGFloat, _ cy: CGFloat, _ c: String, _ trim: String) {
     poly([(cx - 7, cy - 8), (cx + 7, cy - 8), (cx + 6, cy + 7), (cx - 6, cy + 7)], c); tilt(cx - 8.5, cy, 3.4, 12, c, -0.12); tilt(cx + 8.5, cy, 3.4, 12, c, 0.12); q(cx - 0.4, cy - 8, 0.8, 14, "000000", 0.4); q(cx - 4, cy + 6, 8, 2.6, trim) }
   func itemPic(_ id: String, _ cx: CGFloat, _ cy: CGFloat) {
+    // the web game's own icon for it, where it has one
+    let alias = ["fancycoat": "g_leather", "woolhat": "g_beanie", "gasmask": "g_helmet"]
+    for nm in ["ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy); pen.addChild(s); return } }
     switch id {
     case "stove": q(cx + 2, cy + 5, 3, 5, "232327"); rr(cx - 7, cy - 7, 14, 12, "2c2c30", 2, "101012"); q(cx - 3, cy - 4, 6, 5, "ff8a28")
     case "collector": poly([(cx - 8, cy + 8), (cx + 8, cy + 8), (cx + 2, cy + 1), (cx - 2, cy + 1)], "6a7a86"); rr(cx - 5, cy - 8, 10, 9, "4a5a66", 2)
