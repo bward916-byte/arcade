@@ -4992,6 +4992,12 @@ final class Renderer {
                 c.R(x - 98, GY - 2, 196, 2, Col(0x6a4e36).shade(sd))
                 label = true
                 top = 48
+                // Castle Dome City: a hitching rail with a mule, an old wagon, a water trough, lanterns on the boardwalk posts, a tumbleweed against the saloon
+                c.R(x - 90, GY - 6, 16, 0.8, Col(0x6a4a2e).shade(sd)); c.R(x - 89, GY - 6, 0.8, 6, Col(0x6a4a2e).shade(sd)); c.R(x - 75, GY - 6, 0.8, 6, Col(0x6a4a2e).shade(sd))
+                burro(x - 82, GY + 1, 3)
+                c.RR(x + 98, GY - 4, 10, 4, 0.5, Col(0x6a4a2e).shade(sd)); c.R(x + 99, GY - 3.4, 8, 0.8, Col(0x5a7a8a, 0.8))
+                c.poly(Col(0x7a5a3a).shade(sd), [x + 110, GY - 4, x + 126, GY - 4, x + 124, GY - 9, x + 112, GY - 9]); c.ellStroke(x + 113, GY - 2, 3, 3, 0.6, Col(0x4a3424).shade(sd)); c.ellStroke(x + 123, GY - 2, 3, 3, 0.6, Col(0x4a3424).shade(sd))
+                for q in 0..<4 { let lx = x - 70 + Double(q) * 48; c.RR(lx, GY - 16, 1.4, 2, 0.4, Col(0x3a3a3e)); if dark > 0.3 { c.circ(lx + 0.7, GY - 15, 0.6, Col(0xffd68a)); lights.append((lx, GY - 15, 10)) } }
             } else if sp.arg == 12 {
                 // the barbershop: a small board shack, every inch inside signed in marker
                 let sd = 1 - dark * 0.4
