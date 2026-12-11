@@ -2953,6 +2953,14 @@ final class Renderer {
             c.R(x + 9, GY - 13, 1.8, 3.8, Col(0x3a3a3a)); c.circ(x + 9.9, GY - 13.4, 1.6, Col(0xffe7a0))
             if dark > 0.3 { lights.append((x + 10, GY - 13, 18)) }
             top = 28
+            // pendants hanging off the umbrella's edge, turning in the breeze, a cash box and an OPEN card leaning on the table leg
+            for q in 0..<5 {
+                let px = x + 2 + Double(q) * 5.4, sw = sin(NOW * 2 + Double(q)) * 0.6
+                c.seg(px, GY - 24.6, px + sw, GY - 20.6, 0.15, Col(0xd9b46a))
+                gem(px + sw, GY - 19.4, 0.9, [Col(0x2fa7a0), Col(0x8a5ad8), Col(0xd9412e), Col(0x4ad0c0), Col(0xf2c14e)][q])
+            }
+            c.RR(x - 4.6, GY - 11.6, 4, 2.6, 0.4, Col(0x3a6a4a).shade(1 - dark * 0.4)); c.R(x - 4.6, GY - 11, 4, 0.3, Col(0x2a4a3a))
+            c.poly(Col(0xf4f1ea).shade(1 - dark * 0.4), [x - 14, GY, x - 13, GY - 5, x - 9, GY - 5, x - 10, GY]); g.text("OPEN", x - 11.5, GY - 2.6, 1.3, Col(0xc8281e), bold: true)
         case .fire:
             rig(.minivan, x - 62, GY, 0, -1)
             rig(.van, x + 70, GY, 1, 1)
