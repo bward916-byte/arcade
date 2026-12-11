@@ -4378,6 +4378,12 @@ final class Renderer {
             g.text("COMPUTER CORNER", x - 8, GY - 33, 3, Col(0x8ad0f0), bold: true)
             label = false
             top = 44
+            // monitors glowing in the window, a sign of what they fix, a cat asleep on the sill, cables everywhere
+            let csd = 1 - dark * 0.4
+            for q in 0..<2 { c.RR(x - 20 + Double(q) * 4.6, GY - 15, 3.6, 2.6, 0.3, Col(0x2a2a2e)); c.R(x - 19.6 + Double(q) * 4.6, GY - 14.6, 2.8, 1.8, Col(0x8ad0f0, 0.8)) }
+            c.RR(x + 28, GY - 18, 14, 10, 0.6, Col(0xf4f1ea).shade(csd)); g.text("REPAIRS", x + 35, GY - 15.6, 1.5, Col(0x3a6ea5), bold: true); g.text("WIFI", x + 35, GY - 13.2, 1.5, Col(0x3a6ea5), bold: true); g.text("PRINTING", x + 35, GY - 10.8, 1.3, Col(0x3a6ea5), bold: true)
+            c.ell(x + 15, GY - 10.6, 2, 0.8, Col(0x3a3a3e).shade(csd)); c.circ(x + 13.2, GY - 11, 0.8, Col(0x3a3a3e).shade(csd))
+            c.curve(x + 14, GY - 32, x + 20, GY - 26, x + 24, GY - 4, 0.3, Col(0x1a1a1a))
         case .circle:
             if g.phase == .play && !g.on(EV_SKOOL) { top = 28; label = false; break }
             fire(x, GY + 3)
