@@ -12,7 +12,7 @@ let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "searc
 final class FigNode: SKNode {
   let body = FigBody()
   var d3: SK3DNode? = nil, spr: SKSpriteNode? = nil, ren: SCNRenderer? = nil
-  var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, faceTo: Int? = nil   // faceTo: turned toward us (0) or away (2) whatever way they walk
+  var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, faceTo: Int? = nil, carry = "", armed = ""   // armed: the weapon they go about with; carry: wood or planks in their arms; faceTo: turned toward us (0) or away (2) whatever way they walk
   var stair: (run: CGFloat, rise: CGFloat, foot: Double, u: Double, up: Bool)? = nil   // set every frame they are on a flight: its run (minus: it climbs to the left) and rise in points, how far up from the foot, how far through the trip
 
   init(_ look: FigLook, mode: Int) { super.init()
@@ -69,7 +69,7 @@ final class FigNode: SKNode {
       let n = Double(TREADS), s = st.u * n, k = s.rounded(.down), stepped = (k + min(1, (s - k) * 1.6)) / n; lift = CGFloat(st.u - stepped) * st.rise * (st.up ? 1 : -1) / sc }   // the game lifts them a tread at a time; the live figure glides and lets its feet find the treads
     else if pose == "idle" || pose == "walk" || pose == "run" || pose == "sneak" { m.ground = { _ in 0 } }
     stair = nil
-    body.hold(tool)
+    body.hold(tool.isEmpty && !lying && !m.climbing ? (carry.isEmpty ? armed : carry) : tool); body.dim(Float(pow(max(0.05, min(1, own.alpha)), 0.7)))
     if lying { if rig.ko == nil { rig.knock(pose == "dead" && seenAlive ? "crumple" : "back", lying: !(pose == "dead" && seenAlive)) }
       if let k = rig.ko { k.t += Float(dt); if k.phase == "fly" && k.t > (k.style == "crumple" ? 0.64 : 0.5) { k.phase = "lie"; k.t = 0 } } }
     else { seenAlive = true; rig.revive()   // a blow starts when the pose does, and again each time it winds back
@@ -80,6 +80,15 @@ final class FigNode: SKNode {
     if ren != nil { snapT += dt; if snapT >= 1.0 / 30 { snapT = 0; snap() } } }
 }
 func clockNow() -> Double { return CACurrentMediaTime() }
+
+// The game redraws a room by throwing its people away and standing them up again. A live figure is too much work to rebuild each time,
+// and would lose its place in its stride, so the figures are kept: asked for again by the same name, the one already made comes back.
+var FIG_POOL: [String: [FigNode]] = [:]
+func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let k = key + "|\(FIG_MODE)\(FIG_SKIN ? 1 : 0)\(FIG_WORN ? 1 : 0)"
+  for f in FIG_POOL[k] ?? [] where f.parent == nil || f.scene == nil { f.removeFromParent(); f.stair = nil; f.faceTo = nil; f.carry = ""; f.armed = ""; return f }
+  var n = 0; for (_, v) in FIG_POOL { n += v.count }
+  if n > 28 { for (kk, v) in FIG_POOL { FIG_POOL[kk] = v.filter { $0.parent != nil && $0.scene != nil } } }   // more than a house and a place's worth: let go of whoever is not standing anywhere
+  let f = FigNode(look(), mode: FIG_MODE); FIG_POOL[k, default: []].append(f); return f }
 
 // A face for a card: the live figure turned a little toward us, the picture taken close on the head.
 func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }

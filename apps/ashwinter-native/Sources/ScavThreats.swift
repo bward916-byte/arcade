@@ -60,6 +60,7 @@ extension GameScene {
     let beam = SKSpriteNode(texture: softTex); beam.name = "gbeam"; beam.anchorPoint = CGPoint(x: 0, y: 0.5); beam.size = CGSize(width: 190, height: 70); beam.color = hex("fff0c8"); beam.colorBlendFactor = 1; beam.blendMode = .add; beam.alpha = 0.22; beam.position = CGPoint(x: 22, y: -2.5); beam.zRotation = -0.3; gun.addChild(beam)
     beam.run(.repeatForever(.sequence([.rotate(toAngle: -0.45, duration: 1.8), .rotate(toAngle: -0.15, duration: 1.8)])))
     if heroOf(n) != nil { barrel.isHidden = true; stock.isHidden = true; lamp.isHidden = true }   // the captured guard carries his own rifle
+    figOf(n)?.armed = "rifle"
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = ""; n.addChild(l)
     return n }
 

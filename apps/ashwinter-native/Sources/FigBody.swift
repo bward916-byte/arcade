@@ -90,11 +90,11 @@ func figItem(_ name: String) -> SCNNode? { let g = SCNNode()
 final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()
   var bones: [SCNNode] = [], parts: [SCNNode] = [], skull: SCNNode? = nil, faceM: [SCNMaterial] = [], blinkT = Float.random(in: 2..<5), heldNode: SCNNode? = nil, heldName = "", look = FigLook(), shut = false
-  var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0]
+  var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0], lights: [(SCNLight, CGFloat)] = [], dimK: Float = 1
 
   init() { let D = RigData.shared
     scene.background.contents = UIColor.clear
-    func light(_ type: SCNLight.LightType, _ col: UIColor, _ k: CGFloat, _ from: FV?) { let l = SCNLight(); l.type = type; l.color = col; l.intensity = 1000 * k; let n = SCNNode(); n.light = l
+    func light(_ type: SCNLight.LightType, _ col: UIColor, _ k: CGFloat, _ from: FV?) { let l = SCNLight(); l.type = type; l.color = col; l.intensity = 1000 * k; lights.append((l, 1000 * k)); let n = SCNNode(); n.light = l
       if let p = from { n.simdPosition = p; n.simdLook(at: FV(0, 0, 0)) }; scene.rootNode.addChildNode(n) }
     // the web figure's light: sky above and warm ground below, a warm key from the front right, a cool fill from the left
     light(.ambient, UIColor(red: 0.775, green: 0.751, blue: 0.735, alpha: 1), 0.74, nil)
@@ -105,6 +105,9 @@ final class FigBody {
     scene.rootNode.addChildNode(holder); holder.addChildNode(spin); spin.addChildNode(model); model.addChildNode(chr)
     for i in 0..<D.names.count { let n = SCNNode(); n.name = D.names[i]; n.simdPosition = i == 0 ? D.restHips : D.pos[i]; n.simdOrientation = D.rest[i]; bones.append(n); let p = D.parent[i]; (p < 0 ? chr : bones[p]).addChildNode(n) }
     apply() }
+
+  // Seen less clearly (another floor, a dark room): the light on the figure is turned down.
+  func dim(_ k: Float) { if abs(k - dimK) < 0.01 { return }; dimK = k; for (l, base) in lights { l.intensity = base * CGFloat(k) } }
 
   func bone(_ n: String) -> SCNNode? { if let i = RigData.shared.index[n] { return bones[i] }; return nil }
   func bonePos(_ n: String) -> FV? { if let i = RigData.shared.index[n] { return RigData.shared.pos[i] }; return nil }
@@ -117,6 +120,10 @@ final class FigBody {
     let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count == 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] } }
 
   func hold(_ name: String, pose: String = "low") { if name == heldName { return }; heldName = name; heldNode?.removeFromParentNode(); heldNode = nil; rig.held = nil
+    if name == "wood" || name == "plank" { guard let chest = bone("Spine2") else { return }; let g = SCNNode(); g.simdPosition = FV(0, -8, 27)   // an armful, carried in front in both arms
+      if name == "wood" { for (k, c) in ["6a4a2e", "7a5838", "5e4228"].enumerated() { let lg = figCyl(figMat(hex(c), shine: 4, spec: 0.04), 4.2, 4.2, 44, 8); lg.simdOrientation = fqZ(.pi / 2); lg.simdPosition = FV(0, Float(k) * 7.4 - 4, k == 1 ? 3 : 0); g.addChildNode(lg) } }
+      else { g.addChildNode(figBox(figMat(hex("8a6a44"), shine: 4, spec: 0.04), 76, 3, 11, 0, 0, 0)); g.addChildNode(figBox(figMat(hex("7a5a38"), shine: 4, spec: 0.04), 72, 3, 11, 2, 3.4, 1)) }
+      chest.addChildNode(g); heldNode = g; rig.held = ("Right", "both"); return }
     guard !name.isEmpty, let it = figItem(name), let hand = bone("RightHand") else { return }; hand.addChildNode(it); heldNode = it; rig.held = ("Right", pose) }
 
   // A mark left on them: a bruise, blood, dirt or a cut, on the head or the body. Small and matte; they stay until the look is set again.

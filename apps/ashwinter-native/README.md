@@ -51,4 +51,17 @@ Each build is uploaded to BrowserStack under the custom id `ashwinter`. The game
 ## Build tags
 - Plain push: compile only (quick). `[wip]` also skips the TestFlight upload. `[skip ci]` skips the build.
 - `[shots]` in the commit message adds the simulator screenshots and the automated players (slow).
+- `[figs]` adds only the screenshots that show the people (the live figures on their own, then the house, stairs, a place, a raid), and no automated players.
 
+
+## People drawn live
+
+People are 3D figures drawn every frame (switch: REVIEW, EXTRAS, "People drawn live in 3D"), the web game's figure engine rebuilt here:
+
+- `Art/hero_rig.json`: the skeleton (25 bones), how it rests, and three recorded motions (idle, walk, run), taken from the web game's model.
+- `Sources/FigRig.swift`: mixes the recorded motions by speed and lays poses on top: breathing, tasks, climbing, stairs with planted feet, blows, falls.
+- `Sources/FigLook.swift`: who each person is. Survivors have their own look; everyone else is dealt one from a name, so no two strangers are alike.
+- `Sources/FigBody.swift`, `FigFace.swift`, `FigCloth.swift`: the body on the bones, the painted face, worn cloth, and what is worn or carried.
+- `Sources/FigNode.swift`: stands a figure in the game and turns what the game asks for ("walk", "hammer", "dead") into motion.
+
+The captured frames (`Art/hero_*.png`, `Sources/Hero.swift`) are still there underneath: with the live switch off, or for a pose the live figure does not know, those are shown instead.

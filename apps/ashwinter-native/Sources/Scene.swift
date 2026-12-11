@@ -312,7 +312,8 @@ final class GameScene: SKScene {
       if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }
         if k > 0 { let off = CGFloat((k + 1) / 2) * 15 * (k % 2 == 1 ? 1 : -1); let cur = fx.nudge[i] ?? 0; fx.nudge[i] = cur + (off - cur) * 0.15; n.position.x += fx.nudge[i] ?? 0 } else { fx.nudge[i] = 0 } } else { fx.nudge[i] = 0 }   // two in one place stand side by side, not inside each other
       let kind = SPOTS.first(where: { $0.id == v.spot })?.kind ?? "", carry = moving ? (kind == "stove" ? "wood" : (kind.hasPrefix("board") ? "plank" : "")) : ""   // on the way to feed the stove or board a window, it shows in their arms
-      if (n.childNode(withName: "carry")?.userData?["k"] as? String ?? "") != carry { n.childNode(withName: "carry")?.removeFromParent()
+      if let fg = figOf(n) { fg.carry = carry }   // the live figure carries it in its own arms
+      else if (n.childNode(withName: "carry")?.userData?["k"] as? String ?? "") != carry { n.childNode(withName: "carry")?.removeFromParent()
         if carry != "" { let c = SKNode(); c.name = "carry"; c.userData = ["k": carry]; c.zPosition = 35; c.position = CGPoint(x: 6, y: 34); (n.childNode(withName: "rig") ?? n).addChild(c)
           if carry == "wood" { for k in 0..<3 { let lg = SKShapeNode(rectOf: CGSize(width: 14, height: 4), cornerRadius: 2); lg.fillColor = hex(["6a4a2e", "7a5838", "5e4228"][k]); lg.strokeColor = hex("2a1c10"); lg.lineWidth = 0.6; lg.position = CGPoint(x: 0, y: CGFloat(k) * 3.6); c.addChild(lg) } }
           else { let pl = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 30, height: 4)); pl.zRotation = 0.5; c.addChild(pl); let pl2 = SKSpriteNode(color: hex("7a5a38"), size: CGSize(width: 28, height: 4)); pl2.zRotation = 0.45; pl2.position = CGPoint(x: 1, y: 4); c.addChild(pl2) } } }

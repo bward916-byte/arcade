@@ -38,7 +38,7 @@ extension GameScene {
     footShadow(n); let rig = SKNode(); rig.name = "rig"; n.addChild(rig)
     let s = SKSpriteNode(texture: fr[0]); s.name = "hero"; s.size = CGSize(width: HERO_W * HERO_K, height: HERO_H * HERO_K); s.anchorPoint = CGPoint(x: 0.5, y: 1 - 84 / HERO_H)
     s.userData = ["look": look, "pose": "idle", "amp": 0.0, "at": 0.0]; rig.addChild(s)
-    if extraOn("live") && RigData.shared.ok { let f = FigNode(figLookNamed(look, gear, seed, coat), mode: FIG_MODE); f.name = "fig"; f.isHidden = true; n.addChild(f) }   // the live figure waits beside the picture until a pose is asked for
+    if extraOn("live") && RigData.shared.ok { let f = figTake(look + "|" + gear.joined(separator: ",") + "|" + seed + "|" + coat, figLookNamed(look, gear, seed, coat)); f.name = "fig"; f.isHidden = true; n.addChild(f) }   // the live figure waits beside the picture until a pose is asked for
     return true }
 
   // Shows a pose. ph < 0: the pose runs on the clock at its own rate; otherwise ph (0 to 1) picks how far through it is.
