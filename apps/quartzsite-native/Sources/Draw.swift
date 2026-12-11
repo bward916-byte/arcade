@@ -6891,6 +6891,9 @@ final class Renderer {
         c.poly(fur, [9.2, -14.4, 9.4, -17.6, 11, -15]); c.poly(dk, [9.7, -15, 9.8, -16.8, 10.6, -15.2])
         c.poly(fur, [11, -14.8, 11.8, -17.4, 12.8, -14.6])
         c.circ(12.4, -13.4, 0.42, Col(0xe8c040)); c.circ(12.5, -13.4, 0.2, INK)
+        // a pale ruff at the throat, whiskers, and after dark the eyes throwing back the light
+        c.ell(8.6, -9.8, 1.6, 1.2, under.alpha(0.8)); c.seg(15.6, -11.9, 17.6, -11.4, 0.12, Col(0xe8e0d0, 0.6)); c.seg(15.6, -11.7, 17.4, -10.8, 0.12, Col(0xe8e0d0, 0.6))
+        if dark > 0.55 { c.glow(12.4, -13.4, 1.8, Col(0xd8f0a0, 0.8), Col(0xd8f0a0, 0)); c.circ(12.4, -13.4, 0.45, Col(0xeaffc8)) }
         c.roundCaps(false)
         c.restore()
     }
