@@ -5049,6 +5049,9 @@ final class Renderer {
                 c.ell(x + 34, GY - 1, 3, 2, Col(0x6a5a4a).shade(sd))
                 label = true
                 top = 26
+                // grinding holes: a mano stone left in one, rainwater standing in another, a lizard sunning on the shelf
+                c.ell(x - 4, GY - 4, 1.4, 0.8, Col(0x9a8a78).shade(sd)); c.ell(x + 8, GY - 3.6, 1.8, 0.5, Col(0x6a8aa8, 0.6))
+                c.seg(x + 18, GY - 5, x + 22, GY - 5.4, 0.7, Col(0x8a7a5a).shade(sd)); c.circ(x + 22.4, GY - 5.6, 0.45, Col(0x8a7a5a).shade(sd)); c.seg(x + 18, GY - 5, x + 15.6, GY - 4.6, 0.3, Col(0x8a7a5a).shade(sd))
             } else if sp.arg == 8 {
                 // the arrastre: a ring of flat paving stones, the drag stone, the post in the middle
                 let sd = 1 - dark * 0.4
