@@ -1000,6 +1000,7 @@ struct GatherPostForm: View {
     @State private var email = ""
     @State private var text = ""
     @State private var pick: PhotosPickerItem?
+    @State private var typing = false
     @State private var photo: Data?
     @State private var note = ""
     @State private var texting = false
@@ -1039,15 +1040,21 @@ struct GatherPostForm: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
             }
 
-            Button {
-                Task { await forward() }
-            } label: {
-                Text(busy ? "Posting…" : step == 1 ? "Next: where" : step == 2 ? "Next: about you" : "Post the gathering")
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+            // While the keyboard is up the button steps aside, so it never sits on top of the box being typed in.
+            // Done on the keyboard brings it back.
+            if !typing {
+                Button {
+                    Task { await forward() }
+                } label: {
+                    Text(busy ? "Posting…" : step == 1 ? "Next: where" : step == 2 ? "Next: about you" : "Post the gathering")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy || done)
+                .padding(.horizontal, 16).padding(.vertical, 10)
             }
-            .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy || done)
-            .padding(.horizontal, 16).padding(.vertical, 10)
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Host a gathering")
         .navigationBarTitleDisplayMode(.inline)
