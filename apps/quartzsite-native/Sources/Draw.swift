@@ -3067,6 +3067,17 @@ final class Renderer {
             c.R(x - 46, GY - 14, 0.8, 14, wood); c.RR(x - 54, GY - 21, 17, 8, 1, Col(0x5a4a3a))
             g.text("HOST", x - 45.5, GY - 17, 3.8, CREAM, bold: true)
             top = 48
+            // the host's porch: a whiteboard of what's on this week, a rock-bordered cactus bed, a wind spinner, a golf cart with a sign on it
+            if sp.arg == 0 {
+                let hsd = 1 - dark * 0.45
+                c.R(x - 62, GY - 9, 0.6, 9, Col(0x6a6a6a)); c.R(x - 70, GY - 17, 17, 9, Col(0xf4f4f0).shade(hsd)); c.R(x - 70, GY - 17, 17, 0.6, Col(0x8a8f96))
+                g.text("POTLUCK SAT 5PM", x - 61.5, GY - 14.4, 1.4, Col(0x2e5a9a), bold: true); g.text("HAPPY HOUR DAILY", x - 61.5, GY - 11.6, 1.4, Col(0xc8281e), bold: true)
+                for q in 0..<7 { c.circ(x - 32 + Double(q) * 2.6, GY + 1.5, 0.8, Col(0xd8d0c0).shade(hsd)) }
+                c.RR(x - 28, GY - 4, 2.6, 4, 1.2, Col(0x5a8a4a).shade(hsd)); c.RR(x - 23, GY - 3, 2, 3, 1, Col(0x6a9a5a).shade(hsd))
+                let wa = NOW * 3; c.R(x - 18, GY - 9, 0.3, 9, Col(0x8a8a88))
+                for q in 0..<4 { let a = wa + Double(q) * PI / 2; c.seg(x - 18, GY - 9, x - 18 + cos(a) * 2, GY - 9 + sin(a) * 2, 0.5, [Col(0xf2c14e), Col(0xd9412e), Col(0x3a6ea5), Col(0x3fb06a)][q]) }
+                golfCart(x + 44, GY + 1, -1, 3)
+            }
         case .outhouse:
             outhouse(x, GY, 1)
             top = 40
