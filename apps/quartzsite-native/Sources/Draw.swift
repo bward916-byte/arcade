@@ -5488,6 +5488,11 @@ final class Renderer {
             if dark > 0.3 { lights.append((x - 121, GY - 78, 28)); lights.append((x - 69, GY - 16, 36)) }
             label = false
             top = 94
+            // Horrible's: a semi idling at the diesel island with its stack puffing, the ice chest by the door, a dog-walk patch, wind-sock on the canopy
+            let hs = 1 - dark * 0.4
+            for q in 0..<3 { let p = (NOW * 0.9 + Double(q) / 3).truncatingRemainder(dividingBy: 1); c.circ(x - 60 + sin(p * 4) * 1.5, GY - 30 - p * 12, 1 + p * 2.4, Col(0x5a5a5e, 0.35 * (1 - p))) }
+            c.RR(x - 30, GY - 8, 10, 8, 0.6, Col(0xf4f4f8).shade(hs)); g.text("ICE", x - 25, GY - 4.6, 2.4, Col(0x3a6ea5), bold: true)
+            c.R(x + 140, GY - 1, 20, 1.4, Col(0x6a9a4a).shade(hs)); c.R(x + 150, GY - 8, 0.5, 8, Col(0x6a6a6a)); c.RR(x + 148.6, GY - 10.6, 3.4, 2.6, 0.3, Col(0x3fb06a))
         case .pool:
             // Rice Ranch RV Park and its new pool: a gate sign, a low block wall, blue water, umbrellas and palms
             palm(x - 64, GY + 1, 40, 21); palm(x + 66, GY + 1, 34, 23)
