@@ -41,7 +41,8 @@ extension GameScene {
     let key = "\(i)|" + v.coat + "|" + (v.gear ?? []).joined(separator: ",")
     if portraitTex[key] == nil { let n = figure(i); n.childNode(withName: "ring")?.isHidden = true; n.childNode(withName: "name")?.isHidden = true; n.childNode(withName: "bar")?.isHidden = true
       n.setScale(6); let holder = SKNode(); holder.addChild(n)
-      if let vw = view, let t = vw.texture(from: holder, crop: CGRect(x: -60, y: 250, width: 120, height: 120)) { portraitTex[key] = t } }
+      let crop = heroOf(n) != nil ? CGRect(x: -40, y: 278, width: 80, height: 80) : CGRect(x: -60, y: 250, width: 120, height: 120)   // the captured figure is slighter: closer in on the head and shoulders
+      if let vw = view, let t = vw.texture(from: holder, crop: crop) { portraitTex[key] = t } }
     if let t = portraitTex[key] { let s = SKSpriteNode(texture: t); s.size = CGSize(width: size, height: size); return s }
     let f = SKShapeNode(circleOfRadius: size * 0.3); f.fillColor = hex(SKINS[i % 6]); f.strokeColor = hex("14120f"); return f }
 
