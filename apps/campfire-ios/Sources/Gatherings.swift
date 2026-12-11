@@ -192,7 +192,7 @@ struct GatheringsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var rows: [GatherRow] = []
     @State private var mine: [GatherRow] = []
-    @State private var note = "Loading…"
+    @State private var note = ""
     @State private var placed = false
     @State private var busy = false
     @State private var locator = WhereAmI()
@@ -224,22 +224,15 @@ struct GatheringsView: View {
                     .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 } footer: {
-                    Text(!note.isEmpty && !shown.isEmpty ? note : "Uses where you are once, to list what is close. It is not kept.")
+                    if !note.isEmpty { Text(note) }      // only an answer to the button: nothing near, or no location
                 }
 
-                Section {
-                    if shown.isEmpty {
-                        VStack(spacing: 8) {
-                            Image(systemName: "flame").font(.system(size: 34)).foregroundColor(Theme.accent)
-                            Text(note.isEmpty ? "No gatherings right now." : note).font(.subheadline).multilineTextAlignment(.center)
-                            Text("Be the first. Post one below.").font(.footnote).foregroundColor(.secondary)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                    } else {
+                if !shown.isEmpty {
+                    Section {
                         ForEach(shown) { row in line(row) }
+                    } header: {
+                        Text("Coming up")
                     }
-                } header: {
-                    Text("Coming up")
                 }
 
                 // Posting: the three kinds as pictures, each opening the form already set to that kind.
@@ -353,7 +346,7 @@ struct GatheringsView: View {
             let raw = try await GatherAPI.call("gather/near", body) as? [Any] ?? []
             rows = raw.compactMap { GatherRow($0) }
             placed = at != nil
-            note = shown.isEmpty ? (placed ? "No gatherings near you right now." : "None open to everyone right now. Tap the button above for ones near you.") : ""
+            note = shown.isEmpty && placed ? "No gatherings near you right now. Be the first: post one below." : ""
         } catch {
             note = error.localizedDescription
         }
