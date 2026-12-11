@@ -7167,6 +7167,12 @@ final class Renderer {
             c.R(-43, -46, 0.8, 37, Col(0x5a5a5e))
             c.R(-38, -50, 44, 2, Col(0x1c2f6b))
             c.circ(-24, -6.4, 7.6, Col(0x1c1a1a)); wheel(-24, 6.2); c.circ(30, -6.4, 7.6, Col(0x1c1a1a)); wheel(30, 6.2)
+            // the expedition truck: two spares hung on the back, jerry cans, solar on the roof, mud caked up the box, window frames, a satellite dome
+            c.circ(-45, -30, 5, Col(0x1c1a1a)); c.circ(-45, -30, 2.4, Col(0x5a5a5e)); c.circ(-45, -16, 5, Col(0x1c1a1a)); c.circ(-45, -16, 2.4, Col(0x5a5a5e))
+            c.RR(8, -16, 3, 5, 0.5, Col(0x3a5a3a)); c.RR(4.4, -16, 3, 5, 0.5, Col(0xc8281e))
+            for q in 0..<3 { c.R(-36 + Double(q) * 14, -51, 12, 1.2, Col(0x1c2f6b)) }
+            for q in 0..<14 { let d = Double(q) + 7810; c.ell(-38 + hashN(d) * 48, -10 - hashN(d + 1) * 8, 1 + hashN(d + 2) * 1.6, 0.6, Col(0x8a6a44, 0.5)) }
+            c.dome(6, -50, 2.4, Col(0xf4f4f0))
         case 12:
             // a little fiberglass egg trailer behind an SUV
             towTruck(6, tcol, true)
