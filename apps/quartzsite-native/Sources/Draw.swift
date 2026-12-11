@@ -3879,6 +3879,16 @@ final class Renderer {
             }
             label = false
             top = 76
+            // the lot: somebody pushing a flatbed cart of rough, a couple carrying flats to the car, a forklift by the yard, a banner on the fence
+            if g.phase == .play && dark < 0.5 {
+                let gsd = 1 - dark * 0.4
+                let wx0 = x - 70 + sin(NOW * 0.2) * 20
+                person(wx0, GY + 2, 720, 1, NOW * 6, true)
+                c.R(wx0 + 4, GY - 4, 10, 1, Col(0x6a6e72)); c.circ(wx0 + 5, GY - 2.6, 0.9, INK); c.circ(wx0 + 13, GY - 2.6, 0.9, INK); c.R(wx0 + 4, GY - 7, 0.6, 3, Col(0x6a6e72))
+                for q in 0..<4 { c.circ(wx0 + 6 + Double(q) * 2, GY - 5, 1, [Col(0x9a5ad0), Col(0xe8a8b8), Col(0x8a7456), Col(0xf0f0f4)][q].shade(gsd)) }
+                person(x + 60, GY + 2, 721, -1, 0, false); c.RR(x + 54.6, GY - 12, 5, 2.4, 0.3, Col(0xb8925e).shade(gsd))
+            }
+            c.R(x - 150, GY - 7, 36, 5, Col(0x2e5a9a).shade(1 - dark * 0.4)); g.text("OPEN 7 DAYS", x - 132, GY - 4.4, 2, Col(0xf4f1ea), bold: true)
         case .park:
             // Town Park: shade ramadas and palms; banners and a crowd during the Rubber Tramp Rendezvous
             let rtr = g.phase == .play && g.on(EV_RTR)
