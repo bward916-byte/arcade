@@ -4952,6 +4952,10 @@ final class Renderer {
                 c.seg(x + 42, GY - 7, x + 26, GY - 18, 0.5, Col(0x5a4a3a)); c.seg(x + 26, GY - 18, x + 24, GY - 6, 0.2, Col(0xe8e8e8, 0.7))
                 label = true
                 top = 22
+                // Senator Wash: a heron working the shallows, a kayak, a cooler by the fisherman, reeds along the shore, a bobber twitching
+                c.seg(x + 40, GY - 2, x + 40, GY - 6, 0.3, Col(0x5a5a4a)); c.ell(x + 40, GY - 7, 2.4, 1.3, Col(0x7a8a9a).shade(sd)); c.curve(x + 41.6, GY - 7.4, x + 43, GY - 9, x + 41.6, GY - 11, 0.6, Col(0x9aa8b4).shade(sd)); c.seg(x + 41.8, GY - 11.2, x + 44, GY - 10.8, 0.35, Col(0xe8b040))
+                for q in 0..<8 { c.seg(x - 64 + Double(q) * 1.4, GY, x - 64 + Double(q) * 1.4 + sin(NOW + Double(q)) * 0.5, GY - 6 - Double(q % 3), 0.3, Col(0x6a8a4a).shade(sd)) }
+                c.circ(x + 14, GY - 4 + sin(NOW * 4) * 0.4, 0.6, Col(0xd9412e)); c.RR(x - 2, GY - 4, 5, 3, 0.4, Col(0xc8281e).shade(sd))
             } else if sp.arg == 35 {
                 // Oldsmobile Hill: a huge sand face with side-by-sides and dirt bikes climbing, flags on whips, a crowd up top
                 let sd = 1 - dark * 0.4
