@@ -4346,6 +4346,11 @@ final class Renderer {
             if g.phase == .play && g.hasDog { top = 20; label = false; break }
             dog(x, GY + 2, -1, NOW * 1.5, false)
             top = 22
+            // an agility jump, a bench for the owners, a bag dispenser on a post, a tennis ball rolling
+            c.R(x - 36, GY - 6, 0.6, 6, Col(0xf2c14e)); c.R(x - 28, GY - 6, 0.6, 6, Col(0xf2c14e)); c.R(x - 36, GY - 4, 8.6, 0.6, Col(0x3a6ea5))
+            c.R(x + 28, GY - 4, 12, 1, wood); c.R(x + 29, GY - 3, 0.8, 3, wood); c.R(x + 38, GY - 3, 0.8, 3, wood)
+            c.R(x + 44, GY - 10, 0.6, 10, Col(0x6a6a6a)); c.RR(x + 42.6, GY - 13, 3.6, 3.6, 0.4, Col(0x3fb06a)); c.R(x + 43.4, GY - 11.4, 2, 0.4, Col(0xf4f4f0))
+            let bp = (NOW * 0.3).truncatingRemainder(dividingBy: 1); c.circ(x - 40 + bp * 80, GY + 0.4 - abs(sin(bp * PI * 6)) * 3, 0.8, Col(0xd8f05a))
         case .cleanup:
             // a cleanup crew's pickup with trash bags, a sign and a couple of volunteers
             c.poly(Col(0x9a3a2a), [x - 26, GY - 4, x - 26, GY - 12, x - 4, GY - 12, x, GY - 17, x + 12, GY - 17, x + 16, GY - 11, x + 24, GY - 10, x + 24, GY - 4])
