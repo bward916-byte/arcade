@@ -3783,6 +3783,16 @@ final class Renderer {
             g.text("DUMP · WATER", x, GY - 29.6, 3.6, CREAM, bold: true)
             label = false
             top = 42
+            // a wet patch under each faucet with a drip falling, the hoses coiled on their hooks, the rules sign, a grate at the dump inlet
+            let ssd = 1 - dark * 0.45
+            for side in [-18.0, 18.0] {
+                c.ell(x + side, GY + 0.6, 4, 0.8, Col(0x5a4a3a, 0.5))
+                let dp = (NOW * 1.5 + side).truncatingRemainder(dividingBy: 1); c.circ(x + side, GY - 11 + dp * 10, 0.35, Col(0x8ab4e8, 0.8 * (1 - dp)))
+                c.ellStroke(x + side + (side < 0 ? -3.4 : 3.4), GY - 8, 1.8, 2.4, 0.5, side < 0 ? Col(0x3a8a4a) : Col(0x2e5a9a))
+            }
+            for q in 0..<4 { c.R(x - 3.4 + Double(q) * 2, GY - 1.6, 0.5, 1, Col(0x1a1a1a)) }
+            c.R(x + 32, GY - 12, 0.6, 12, Col(0x8a8f96)); c.R(x + 28, GY - 20, 10, 8, Col(0xf4f4f0).shade(ssd))
+            g.text("NOT FOR", x + 33, GY - 17.6, 1.3, Col(0xc8281e), bold: true); g.text("DRINKING", x + 33, GY - 15.8, 1.3, Col(0xc8281e), bold: true); g.text("RINSE HOSE", x + 33, GY - 13.6, 1.1, INK)
         case .gemworld:
             // Gem World on Main Street: a plain, tall metal warehouse. Tan ribbed siding, a low-pitched roof, a
             // simple sign, big roll-up doors. Out by the left corner stands the camel somebody welded from tire rims.
