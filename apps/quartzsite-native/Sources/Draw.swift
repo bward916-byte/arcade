@@ -4816,6 +4816,11 @@ final class Renderer {
                 g.text("WHERE SHE DANCED", x + 41, GY - 17.8, 1.4, Col(0xf2c14e), bold: true)
                 label = true
                 top = 38
+                // Salome: a camp chair facing the obelisk, a horned toad on the base, a little cairn of visitors' stones, the old frog-sign joke hand-lettered on a board
+                c.ellStroke(x - 12, GY - 1, 1.4, 0.7, 0.4, Col(0x8a7a5a).shade(sd)); c.circ(x - 10.4, GY - 1.4, 0.5, Col(0x8a7a5a).shade(sd))
+                for q in 0..<4 { c.ell(x + 14, GY - 0.8 - Double(q) * 1.2, 2 - Double(q) * 0.4, 0.7, Col(0x9a8a78).shade(sd * (0.9 + Double(q) * 0.05))) }
+                c.R(x - 46, GY - 10, 0.8, 10, wood.shade(sd)); c.RR(x - 54, GY - 17, 17, 7.6, 0.6, Col(0xe8dcc4).shade(sd))
+                g.text("FROG THAT", x - 45.5, GY - 15, 1.4, Col(0x3a2a1e), bold: true); g.text("NEVER LEARNED", x - 45.5, GY - 13, 1.2, Col(0x3a2a1e), bold: true); g.text("TO SWIM", x - 45.5, GY - 11, 1.3, Col(0x3a2a1e), bold: true)
             } else if sp.arg == 27 {
                 // the Poston memorial: a tall white column on a round base, the kiosk beside it, and trees planted by families
                 let sd = 1 - dark * 0.4
