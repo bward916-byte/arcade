@@ -4366,10 +4366,6 @@ final class Renderer {
             for vx in [x + 34.0, x + 46.0] { c.RR(vx - 2.2, GY - 15, 4.4, 5, 0.8, Col(0xff7a1a, 0.9)); c.R(vx - 2.2, GY - 13, 4.4, 0.5, Col(0xf4f4f0, 0.9)); c.seg(vx - 3, GY - 10, vx - 6, GY + 1, 0.4, Col(0x8a8f96)) }
             for q in 0..<4 { c.circ(x - 34 + Double(q % 2) * 4, GY - 2 - Double(q / 2) * 3, 2.2, Col(0x2a2a2a)) }
             for q in 0..<3 { let cx0 = x + 58 + Double(q) * 8; c.poly(Col(0xff7a1a), [cx0 - 2, GY, cx0, GY - 5, cx0 + 2, GY]); c.R(cx0 - 1, GY - 3, 2, 0.6, Col(0xf4f4f0)) }
-            // orange safety vests on the volunteers, grabbers in hand, a pile of full bags by the tailgate, cones out on the road edge
-            for vx in [x + 34.0, x + 46.0] { c.RR(vx - 2.2, GY - 15, 4.4, 5, 0.8, Col(0xff7a1a, 0.9)); c.R(vx - 2.2, GY - 13, 4.4, 0.5, Col(0xf4f4f0, 0.9)); c.seg(vx - 3, GY - 10, vx - 6, GY + 1, 0.4, Col(0x8a8f96)) }
-            for q in 0..<4 { c.circ(x - 34 + Double(q % 2) * 4, GY - 2 - Double(q / 2) * 3, 2.2, Col(0x2a2a2a)) }
-            for q in 0..<3 { let cx0 = x + 58 + Double(q) * 8; c.poly(Col(0xff7a1a), [cx0 - 2, GY, cx0, GY - 5, cx0 + 2, GY]); c.R(cx0 - 1, GY - 3, 2, 0.6, Col(0xf4f4f0)) }
         case .computer:
             // The Computer Corner: a small shop with a dish on the roof
             let wall = Col(0xd8d4cc)
@@ -4388,12 +4384,6 @@ final class Renderer {
             c.RR(x + 28, GY - 18, 14, 10, 0.6, Col(0xf4f1ea).shade(csd)); g.text("REPAIRS", x + 35, GY - 15.6, 1.5, Col(0x3a6ea5), bold: true); g.text("WIFI", x + 35, GY - 13.2, 1.5, Col(0x3a6ea5), bold: true); g.text("PRINTING", x + 35, GY - 10.8, 1.3, Col(0x3a6ea5), bold: true)
             c.ell(x + 15, GY - 10.6, 2, 0.8, Col(0x3a3a3e).shade(csd)); c.circ(x + 13.2, GY - 11, 0.8, Col(0x3a3a3e).shade(csd))
             c.curve(x + 14, GY - 32, x + 20, GY - 26, x + 24, GY - 4, 0.3, Col(0x1a1a1a))
-            // monitors glowing in the window, a sign of what they fix, a cat asleep on the sill, cables everywhere
-            let csd = 1 - dark * 0.4
-            for q in 0..<2 { c.RR(x - 20 + Double(q) * 4.6, GY - 15, 3.6, 2.6, 0.3, Col(0x2a2a2e)); c.R(x - 19.6 + Double(q) * 4.6, GY - 14.6, 2.8, 1.8, Col(0x8ad0f0, 0.8)) }
-            c.RR(x + 28, GY - 18, 14, 10, 0.6, Col(0xf4f1ea).shade(csd)); g.text("REPAIRS", x + 35, GY - 15.6, 1.5, Col(0x3a6ea5), bold: true); g.text("WIFI", x + 35, GY - 13.2, 1.5, Col(0x3a6ea5), bold: true); g.text("PRINTING", x + 35, GY - 10.8, 1.3, Col(0x3a6ea5), bold: true)
-            c.ell(x + 15, GY - 10.6, 2, 0.8, Col(0x3a3a3e).shade(csd)); c.circ(x + 13.2, GY - 11, 0.8, Col(0x3a3a3e).shade(csd))
-            c.curve(x + 14, GY - 32, x + 20, GY - 26, x + 24, GY - 4, 0.3, Col(0x1a1a1a))
         case .circle:
             if g.phase == .play && !g.on(EV_SKOOL) { top = 28; label = false; break }
             fire(x, GY + 3)
@@ -4404,14 +4394,6 @@ final class Renderer {
             c.R(x + 30, GY - 8, 18, 1.4, wood); c.R(x + 31, GY - 6.6, 1, 6.6, wood); c.R(x + 46, GY - 6.6, 1, 6.6, wood)
             for q in 0..<4 { c.ell(x + 34 + Double(q) * 3.6, GY - 9, 1.6, 0.9, [Col(0xd9412e), Col(0xf2c14e), Col(0x6aa84a), Col(0xb5651d)][q]) }
             top = 36
-            // the circle at night: sparks going up, a guitar and a hand drum, a dog stretched out by the warm stones, firelight on the ground
-            if !(g.phase == .play && !g.on(EV_SKOOL)) {
-                for k in 0..<6 { let p = (NOW * 0.7 + Double(k) / 6).truncatingRemainder(dividingBy: 1); c.circ(x + sin(NOW * 2 + Double(k) * 2) * 3, GY - 6 - p * 30, 0.4, Col(0xffb040, 1 - p)) }
-                c.ell(x, GY + 3, 30, 3, Col(0xff9a4a, 0.12 * (0.6 + dark)))
-                c.ell(x - 14, GY - 3, 2.4, 3, Col(0xb8742e)); c.R(x - 14.4, GY - 11, 0.8, 6, Col(0x5a3a22))
-                c.RR(x + 12, GY - 3, 3, 3.4, 0.8, Col(0x8a5a32)); c.ell(x + 13.5, GY - 3, 1.6, 0.5, Col(0xe8dcc4))
-                dog(x + 4, GY + 6, -1, 0, false)
-            }
             // the circle at night: sparks going up, a guitar and a hand drum, a dog stretched out by the warm stones, firelight on the ground
             if !(g.phase == .play && !g.on(EV_SKOOL)) {
                 for k in 0..<6 { let p = (NOW * 0.7 + Double(k) / 6).truncatingRemainder(dividingBy: 1); c.circ(x + sin(NOW * 2 + Double(k) * 2) * 3, GY - 6 - p * 30, 0.4, Col(0xffb040, 1 - p)) }
@@ -4442,13 +4424,6 @@ final class Renderer {
             c.poly(Col(0x6a3a22), [x - 24, GY, x - 20, GY - 5, x - 16, GY]); c.seg(x - 22, GY - 5, x - 18, GY - 5, 0.4, Col(0x4a2a18))
             c.ell(x + 40, GY - 4, 10, 2, Col(0xb8642e, 0.4)); c.ell(x + 54, GY - 2, 6, 1.4, Col(0xd8b040, 0.35))
             for k in 0..<3 { c.R(x - 8, GY - 22 + Double(k) * 6 + sin(NOW * 3 + Double(k)) * 0.4, 16, 0.4, Col(0xffffff, 0.06)) }
-            // the warnings the BLM puts up, a rusted winch drum, an ore bucket, tailings stained red and yellow, cool air wavering at the adit
-            c.R(x - 60, GY - 12, 0.8, 12, wood); c.RR(x - 66, GY - 20, 13, 9, 0.6, Col(0xf4f4f0).shade(1 - dark * 0.4)); c.R(x - 66, GY - 20, 13, 2.6, Col(0xc8281e))
-            g.text("DANGER", x - 59.5, GY - 18.7, 1.6, Col(0xf4f4f0), bold: true); g.text("STAY OUT", x - 59.5, GY - 15.6, 1.4, INK, bold: true); g.text("STAY ALIVE", x - 59.5, GY - 13.2, 1.3, INK, bold: true)
-            c.RR(x + 48, GY - 8, 10, 6, 1, Col(0x6a3a22)); c.ellStroke(x + 48, GY - 5, 1.4, 3, 0.6, Col(0x4a2a18)); c.R(x + 50, GY - 2, 1, 2, Col(0x4a2a18)); c.R(x + 55, GY - 2, 1, 2, Col(0x4a2a18))
-            c.poly(Col(0x6a3a22), [x - 24, GY, x - 20, GY - 5, x - 16, GY]); c.seg(x - 22, GY - 5, x - 18, GY - 5, 0.4, Col(0x4a2a18))
-            c.ell(x + 40, GY - 4, 10, 2, Col(0xb8642e, 0.4)); c.ell(x + 54, GY - 2, 6, 1.4, Col(0xd8b040, 0.35))
-            for k in 0..<3 { c.R(x - 8, GY - 22 + Double(k) * 6 + sin(NOW * 3 + Double(k)) * 0.4, 16, 0.4, Col(0xffffff, 0.06)) }
         case .detect:
             // old placer diggings: spoil piles and a cabin with the roof gone
             for j in 0..<4 { let d = Double(j); c.ell(x - 30 + d * 18, GY, 8 + hashN(d + 60) * 4, 4 + hashN(d + 61) * 3, Col(0xb99068)) }
@@ -4457,14 +4432,6 @@ final class Renderer {
             c.seg(x + 22, GY - 16, x + 34, GY - 20, 1.2, Col(0x5a4230))
             c.R(x - 4, GY - 3, 8, 1.2, Col(0x7a6a5a))
             top = 34
-            // a detectorist sweeping the old spoil, a little flag on his last hole, and a dry washer chugging on its stand
-            let dsd = 1 - dark * 0.4
-            let swp = sin(NOW * 1.6) * 4
-            person(x - 14, GY + 2, 905, 1, 0, false); c.seg(x - 11, GY - 10, x - 6 + swp, GY - 1, 0.5, Col(0x3a3a3e)); c.ell(x - 6 + swp, GY - 0.6, 2.4, 0.7, Col(0x2a2a2e))
-            c.ell(x + 6, GY + 0.4, 2, 0.7, Col(0x5a4230)); c.R(x + 8, GY - 4, 0.3, 4, Col(0x6a6a6a)); c.poly(Col(0xff5a2a), [x + 8.3, GY - 4, x + 10.6, GY - 3.4, x + 8.3, GY - 2.8])
-            c.poly(Col(0x8a8f96).shade(dsd), [x + 50, GY - 14, x + 60, GY - 14, x + 57, GY - 8, x + 53, GY - 8]); c.poly(Col(0x6a6e72).shade(dsd), [x + 46, GY - 8, x + 62, GY - 4, x + 62, GY - 3, x + 46, GY - 7])
-            c.R(x + 47, GY - 7, 0.6, 7, Col(0x5a5a5e)); c.R(x + 60, GY - 3.6, 0.6, 3.6, Col(0x5a5a5e)); c.RR(x + 64, GY - 4, 5, 4, 0.6, Col(0xc8281e).shade(dsd))
-            for k in 0..<3 { let p = (NOW * 1.4 + Double(k) / 3).truncatingRemainder(dividingBy: 1); c.circ(x + 63 + p * 8, GY - 4 - p * 4, 0.8 + p * 2, Col(0xd8b88a, 0.4 * (1 - p))) }
             // a detectorist sweeping the old spoil, a little flag on his last hole, and a dry washer chugging on its stand
             let dsd = 1 - dark * 0.4
             let swp = sin(NOW * 1.6) * 4
@@ -4497,12 +4464,6 @@ final class Renderer {
             }
             c.seg(x + 30, GY - 4, x + 36, GY - 14, 0.9, Col(0x6a4a2a)); c.R(x + 34, GY - 15.6, 5, 1.6, Col(0x5a5a5a))
             top = 36
-            // the kit you'd really carry: a five-gallon bucket with the day's keepers, a spray bottle to wet a rock and see its colour, a kneeling pad, a loupe on a cord
-            c.RR(x - 46, GY - 5.6, 4.6, 5.6, 0.6, Col(0xf28a1e).shade(sh)); c.R(x - 46.4, GY - 6, 5.4, 0.8, Col(0xd8701a).shade(sh)); c.arcStroke(x - 43.7, GY - 6, 2.4, PI, PI * 2, 0.3, Col(0x8a8f96))
-            for q in 0..<3 { c.circ(x - 45 + Double(q) * 1.4, GY - 6.2, 0.7, [Col(0xb5452f), Col(0x9a8a78), Col(0xe8d8c0)][q].shade(sh)) }
-            c.RR(x - 38, GY - 4.4, 2, 4.4, 0.6, Col(0xf4f4f0, 0.8)); c.R(x - 37.6, GY - 5.6, 1.2, 1.2, Col(0x3a6ea5))
-            c.RR(x - 34, GY - 0.6, 6, 1.4, 0.6, Col(0x3a6ea5).shade(sh))
-            c.ellStroke(x - 26, GY - 1, 0.8, 0.8, 0.3, Col(0x2a2a2e)); c.curve(x - 26, GY - 1.8, x - 24, GY - 3, x - 22, GY - 1, 0.15, Col(0x2a2a2e))
             // the kit you'd really carry: a five-gallon bucket with the day's keepers, a spray bottle to wet a rock and see its colour, a kneeling pad, a loupe on a cord
             c.RR(x - 46, GY - 5.6, 4.6, 5.6, 0.6, Col(0xf28a1e).shade(sh)); c.R(x - 46.4, GY - 6, 5.4, 0.8, Col(0xd8701a).shade(sh)); c.arcStroke(x - 43.7, GY - 6, 2.4, PI, PI * 2, 0.3, Col(0x8a8f96))
             for q in 0..<3 { c.circ(x - 45 + Double(q) * 1.4, GY - 6.2, 0.7, [Col(0xb5452f), Col(0x9a8a78), Col(0xe8d8c0)][q].shade(sh)) }
