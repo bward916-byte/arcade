@@ -5277,6 +5277,11 @@ final class Renderer {
             c.R(x + 30, GY - 12, 1.4, 12, post); c.RR(x + 26, GY - 18, 10, 7, 1, Col(0x8a8a88))
             label = false
             top = 46
+            // Palm Canyon trailhead: a water warning sign, a bighorn crossing sign, gravel parking curbs, a hiker sitting on the tailgate lacing boots
+            let tsd = 1 - dark * 0.4
+            c.R(x - 36, GY - 12, 0.8, 12, post); c.RR(x - 42, GY - 19, 13, 7, 0.6, Col(0xf2c14e).shade(tsd)); g.text("CARRY", x - 35.5, GY - 16.6, 1.6, INK, bold: true); g.text("WATER", x - 35.5, GY - 14.4, 1.6, INK, bold: true)
+            c.R(x + 46, GY - 12, 0.8, 12, post); c.poly(Col(0xf2c14e).shade(tsd), [x + 46.4, GY - 20, x + 51, GY - 15.4, x + 46.4, GY - 10.8, x + 41.8, GY - 15.4]); bighorn(x + 46.4, GY - 16, 3, true)
+            for q in 0..<4 { c.R(x - 60 + Double(q) * 9, GY - 0.6, 6, 1.2, Col(0xc8c0b0).shade(tsd)) }
         case .camelkiss:
             // Camelpalooza: live camels in town for the week, and one who gives kisses for the camera
             let on = g.phase == .play && g.on(EV_CAMEL)
