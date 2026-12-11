@@ -11423,6 +11423,13 @@ final class Renderer {
             let x = W * 0.5 + (1 - t) * W * 0.12
             rig([RigKind.classA, .classC, .skoolie, .classB, .van, .classA][k], x, y, 0, 1, sc)
         }
+        // the sun going down where the road meets the sky, power poles marching away beside it, tail lights in the dusk
+        c.glow(W * 0.5, GY - 2, 60, Col(0xffc080, 0.5), Col(0xffc080, 0)); c.arcFill(W * 0.5, GY, 8, PI, PI * 2, Col(0xfff0c8))
+        for k in 0..<9 {
+            let t = Double(k) / 8
+            let px = W * 0.56 + (1 - t) * W * 0.36, py = GY + (1 - t) * (H - GY), ph = 6 + (1 - t) * 40
+            c.R(px - 0.4 - (1 - t) * 0.6, py - ph, 0.8 + (1 - t) * 1.2, ph, Col(0x2a1e1e)); c.R(px - 2 - (1 - t) * 5, py - ph + 1, 4 + (1 - t) * 10, 0.6 + (1 - t), Col(0x2a1e1e))
+        }
         c.R(W * 0.2 - 1, GY - 20, 2, 26, Col(0x8a8f96)); c.RR(W * 0.2 - 14, GY - 30, 28, 12, 2, Col(0xf4f4f0))
         g.text("95 NORTH", W * 0.2, GY - 24, 4.4, INK, bold: true)
         saguaro(W * 0.88, H, 80, 51, Col(0x2a2a24), false)
