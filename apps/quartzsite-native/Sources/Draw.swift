@@ -3237,6 +3237,15 @@ final class Renderer {
             for wx in [-23.0, -4.0] { c.circ(x + wx, GY + 0.4, 2.4, TIRE); c.circ(x + wx, GY + 0.4, 1, HUB) }
             label = false
             top = 56
+            // the laundromat's dryer vents puffing warm air, a folding bench out front, a soda machine glowing, a laundry cart parked by the door
+            let lsd = 1 - dark * 0.4
+            for q in 0..<2 {
+                let vx = x + 20 + Double(q) * 6; c.RR(vx - 1.4, GY - 22, 2.8, 2.4, 0.6, Col(0xb8bcc0).shade(lsd))
+                let p = (NOW * 0.9 + Double(q) * 0.5).truncatingRemainder(dividingBy: 1); c.circ(vx + 2 + p * 6, GY - 21 - p * 4, 1 + p * 2.2, Col(0xffffff, 0.35 * (1 - p)))
+            }
+            c.RR(x + 26, GY - 13, 6, 13, 0.6, Col(0x2e7a9a).shade(lsd)); c.R(x + 27, GY - 11.6, 4, 5, Col(0xd8f0ff, dark > 0.3 ? 0.9 : 0.6)); if dark > 0.3 { lights.append((x + 29, GY - 9, 12)) }
+            c.R(x - 10.6, GY - 7, 5.6, 4, Col(0x3a6ea5, 0.8)); c.R(x - 10.6, GY - 3, 5.6, 0.5, Col(0x8a8f96)); c.circ(x - 10, GY - 0.6, 0.6, Col(0x2a2a2e)); c.circ(x - 5.6, GY - 0.6, 0.6, Col(0x2a2a2e))
+            c.ell(x - 8, GY - 7.4, 2.6, 1, Col(0xf4f1ea).shade(lsd))
         case .shop:
             label = false
             switch sp.arg {
