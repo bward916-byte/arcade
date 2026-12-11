@@ -2969,6 +2969,13 @@ final class Renderer {
             person(x + 15, GY + 3, 3, -1, 0, false)
             person(x + 24, GY + 2, 2, -1, 0, false)
             top = 34
+            // a log to sit on, a marshmallow on a stick turning gold over the coals, a guitar on its stand, a cooler with the lid up
+            let fsd = 1 - dark * 0.4
+            c.RR(x - 30, GY + 1.4, 12, 2.4, 1.2, Col(0x6a4a2e).shade(fsd)); c.circ(x - 30, GY + 2.6, 1.2, Col(0xc8a070).shade(fsd))
+            c.seg(x - 13, GY - 9, x - 2, GY - 2, 0.3, Col(0x8a6238)); c.RR(x - 2.6, GY - 3, 1.8, 1.4, 0.6, Col(0xe8b060))
+            c.seg(x + 34, GY, x + 35, GY - 3, 0.4, Col(0x3a3a3e)); c.seg(x + 37, GY, x + 36, GY - 3, 0.4, Col(0x3a3a3e))
+            c.ell(x + 35.5, GY - 5.6, 2.4, 3, Col(0xb8742e).shade(fsd)); c.circ(x + 35.5, GY - 5.6, 0.7, Col(0x2a1a14)); c.R(x + 35.1, GY - 15, 0.8, 7, Col(0x5a3a22))
+            c.RR(x - 46, GY - 3.6, 7, 4.4, 0.6, Col(0x3a6ea5).shade(fsd)); c.poly(Col(0xf4f1ea).shade(fsd), [x - 46, GY - 3.6, x - 47, GY - 7.4, x - 40, GY - 8.4, x - 39, GY - 3.6])
         case .host where sp.arg == 1:
             // the La Posa LTVA contact station at the entrance: a small block office with a drive-up window under an
             // awning, the fee board, a flag, and a rig waiting its turn to check in
