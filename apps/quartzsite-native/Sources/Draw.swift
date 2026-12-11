@@ -4971,6 +4971,10 @@ final class Renderer {
                 for q in 0..<7 { c.circ(x - 10 + Double(q) * 4, GY - 60, 1.4, [Col(0xd85a6a), Col(0x5a8ad8), Col(0x2a2a2a)][q % 3].shade(sd)) }
                 label = true
                 top = 66
+                // the hill: a crowd under canopies cheering up top, a flagger at the bottom, dust hanging over the face, a tow strap ready on a quad
+                for q in 0..<4 { canopy(x + 40 + Double(q) * 26, 10, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4f9a5a)][q], Col(0xf4f1ea)) }
+                c.R(x - 86, GY - 12, 0.5, 12, Col(0x6a6a6a)); c.poly(Col(0x3fb06a), [x - 85.5, GY - 12, x - 81, GY - 11 + sin(NOW * 6), x - 85.5, GY - 9])
+                for q in 0..<5 { let p = (NOW * 0.15 + Double(q) / 5).truncatingRemainder(dividingBy: 1); c.circ(x - 70 + Double(q) * 14, GY - 20 - p * 30, 6 + p * 10, Col(0xe0c8a0, 0.12 * (1 - p))) }
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
