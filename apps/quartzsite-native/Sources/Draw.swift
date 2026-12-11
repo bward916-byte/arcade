@@ -3746,6 +3746,13 @@ final class Renderer {
             }
             if g.phase == .play, let nx = g.nextRig() { rig(nx, x + 4, GY, 0, -1) } else { rig(.classC, x + 4, GY, 0, -1) }
             top = 66
+            // the sales office trailer, a salesman out front, feather flags along the curb, a TRADE-INS WELCOME banner on the fence
+            let lsd = 1 - dark * 0.4
+            c.RR(x - 66, GY - 14, 22, 12, 2, Col(0xf4f1ea).shade(lsd)); c.R(x - 66, GY - 9, 22, 1, Col(0x2e5a9a).shade(lsd)); pane(x - 62, GY - 12, 5, 3.4); c.R(x - 52, GY - 12, 4.4, 10, Col(0xd8d0c0).shade(lsd))
+            g.text("SALES", x - 55, GY - 15.4, 2, Col(0x2e5a9a), bold: true)
+            for q in 0..<3 { featherFlag(x - 40 + Double(q) * 44, GY + 1, q + 1, Double(q) + 40) }
+            if g.phase == .play && dark < 0.5 { person(x - 34, GY + 3, 880, 1, 0, false) }
+            c.R(x + 46, GY - 14, 24, 6, Col(0xc8281e).shade(lsd)); g.text("TRADE-INS WELCOME", x + 58, GY - 11, 1.8, Col(0xf4f1ea), bold: true)
         case .rides:
             c.seg(x - 40, GY, x - 40, GY - 30, 1, Col(0xdddddd))
             c.seg(x + 40, GY, x + 40, GY - 30, 1, Col(0xdddddd))
