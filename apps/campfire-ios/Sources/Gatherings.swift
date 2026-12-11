@@ -238,7 +238,7 @@ struct GatheringsView: View {
                 // Posting: the three kinds as pictures, each opening the form already set to that kind.
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Host your own").font(.title3.weight(.bold))
+                        Text("Host a gathering").font(.title3.weight(.bold))
                         Text("Pick who can come. You can change it on the next screen.").font(.footnote).foregroundColor(.secondary)
                         HStack(spacing: 8) {
                             kindTile("megaphone.fill", "Open", "Everyone welcome", "open")
@@ -346,7 +346,7 @@ struct GatheringsView: View {
             let raw = try await GatherAPI.call("gather/near", body) as? [Any] ?? []
             rows = raw.compactMap { GatherRow($0) }
             placed = at != nil
-            note = shown.isEmpty && placed ? "No gatherings near you right now. Be the first: post one below." : ""
+            note = shown.isEmpty && placed ? "No gatherings near you right now. Be the first: host one below." : ""
         } catch {
             note = error.localizedDescription
         }
