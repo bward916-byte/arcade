@@ -4631,6 +4631,11 @@ final class Renderer {
                 c.R(x - 52, GY - 8, 96, 0.6, Col(0x8a8a86).shade(sd)); c.R(x - 52, GY - 5, 96, 0.6, Col(0x8a8a86).shade(sd))
                 label = true
                 top = 20
+                // the arrow site: the brass survey disc in the concrete, a kiosk that tells the airmail story, a beacon tower's footing
+                c.circ(x + 30, GY - 1.6, 1, Col(0xb8862a).shade(sd)); c.circ(x + 30, GY - 1.6, 0.5, Col(0x8a6a2a).shade(sd))
+                c.R(x + 50, GY - 12, 0.8, 12, wood); c.R(x + 60, GY - 12, 0.8, 12, wood); c.RR(x + 47, GY - 20, 17, 9, 0.6, Col(0x5a3e2a).shade(sd))
+                g.text("AIRMAIL", x + 55.5, GY - 17.4, 1.7, CREAM, bold: true); g.text("ROUTE 1929", x + 55.5, GY - 14.6, 1.4, Col(0xf2c14e), bold: true)
+                c.R(x - 62, GY - 3, 10, 3, Col(0xb8b2a6).shade(sd)); for q in 0..<4 { c.circ(x - 61 + Double(q) * 2.6, GY - 3, 0.5, Col(0x6a6a66).shade(sd)) }
             } else if sp.arg == 17 {
                 // the Bouse Fisherman: pale scraped lines in the dark desert pavement, a low fence, the BLM sign
                 let sd = 1 - dark * 0.4
