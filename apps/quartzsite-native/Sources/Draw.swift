@@ -3723,6 +3723,16 @@ final class Renderer {
             c.R(x + 49, GY - 48, 4, 4, Col(0x2a3a7a))
             label = false
             top = 50
+            // a bronze plaque by the door, agave in a planter, a bench, a bike at the rack, the council notice in a glass case
+            let tsd = 1 - dark * 0.4
+            c.RR(x + 9, GY - 18, 5, 4, 0.6, Col(0x8a6a2a).shade(tsd)); c.R(x + 9.8, GY - 16.6, 3.4, 0.3, Col(0xd8b048)); c.R(x + 9.8, GY - 15.6, 3.4, 0.3, Col(0xd8b048))
+            for px in [x - 22.0, x + 22.0] {
+                c.RR(px - 3.4, GY - 3.6, 6.8, 3.6, 0.6, Col(0xb88a5a).shade(tsd))
+                for q in 0..<7 { let a = -PI + Double(q) / 6 * PI; c.seg(px, GY - 3.4, px + cos(a) * 4, GY - 3.4 + sin(a) * 4.2, 0.6, Col(0x6a8a6a).shade(tsd)) }
+            }
+            c.R(x - 54, GY - 5, 12, 1.2, wood.shade(tsd)); c.R(x - 53, GY - 4, 0.8, 4, Col(0x3a3a3e)); c.R(x - 43.4, GY - 4, 0.8, 4, Col(0x3a3a3e))
+            c.ellStroke(x + 31, GY - 2, 2, 2, 0.4, Col(0x2a2a2e)); c.ellStroke(x + 37, GY - 2, 2, 2, 0.4, Col(0x2a2a2e)); c.seg(x + 31, GY - 2, x + 34, GY - 5, 0.5, Col(0x2e5a9a)); c.seg(x + 34, GY - 5, x + 37, GY - 2, 0.5, Col(0x2e5a9a)); c.seg(x + 34, GY - 5, x + 35.6, GY - 6, 0.4, Col(0x2a2a2e))
+            c.RR(x + 36, GY - 22, 8, 9, 0.6, Col(0x3a3a3e).shade(tsd)); c.R(x + 37, GY - 21, 6, 7, Col(0xdcd4c0).shade(tsd)); for q in 0..<4 { c.R(x + 37.8, GY - 20 + Double(q) * 1.5, 4.4, 0.3, Col(0x3a3a3e, 0.6)) }
         case .lot:
             c.seg(x - 72, GY, x - 72, GY - 58, 1.2, Col(0xdddddd))
             c.seg(x + 72, GY, x + 72, GY - 58, 1.2, Col(0xdddddd))
