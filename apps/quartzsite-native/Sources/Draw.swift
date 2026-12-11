@@ -5525,6 +5525,11 @@ final class Renderer {
             if dark > 0.35 { c.glow(x, GY - 3, 44, Col(0x6ad0ff, 0.35), Col(0x6ad0ff, 0)) }
             label = false
             top = 46
+            // the new pool: a lifeguard-style chair, a beach ball drifting, wet footprints on the deck, the POOL RULES sign
+            c.R(x + 30, GY - 12, 0.6, 12, Col(0xf4f4f0)); c.R(x + 34, GY - 12, 0.6, 12, Col(0xf4f4f0)); c.R(x + 29.6, GY - 12, 5.4, 1, Col(0xf4f4f0))
+            let bbx = x - 10 + sin(NOW * 0.3) * 12; c.circ(bbx, GY - 1, 1.6, Col(0xf4f4f0)); c.arcFill(bbx, GY - 1, 1.6, 0, PI * 0.66, Col(0xd9412e)); c.arcFill(bbx, GY - 1, 1.6, PI * 0.66, PI * 1.33, Col(0x3a6ea5))
+            for q in 0..<5 { c.ell(x + 40 + Double(q) * 2.4, GY + 0.8 + (q % 2 == 0 ? 0.3 : -0.2), 0.5, 0.3, Col(0x5a7aa0, 0.4)) }
+            c.R(x - 54, GY - 10, 0.8, 10, Col(0x8a8f96)); c.RR(x - 59, GY - 17, 11, 7, 0.6, Col(0xf4f4f0).shade(1 - dark * 0.45)); g.text("POOL", x - 53.5, GY - 15, 1.6, Col(0x2e5a9a), bold: true); g.text("RULES", x - 53.5, GY - 12.6, 1.4, INK, bold: true)
         case .labyrinth:
             // a walking labyrinth laid out in small rocks on the desert floor, seen at a slant
             let depth = H - GY
