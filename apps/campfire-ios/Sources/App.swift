@@ -14,11 +14,10 @@ struct CampfireApp: App {
 struct Rooted: View {
     @AppStorage("region") private var region = "quartzsite"
     @ObservedObject private var current = CurrentTab.shared
-    @AppStorage("eventsPart") private var eventsPart = "gather"
     var body: some View {
         VStack(spacing: 0) {
-            // No town switcher on the Tracker screen, or on Gatherings, which only Quartzsite has.
-            if current.tab != "track" && !(current.tab == "shows" && region == "quartzsite" && eventsPart == "gather") {
+            // No town switcher on the Tracker screen or on the Events tab (gatherings, shows and calendar).
+            if current.tab != "track" && current.tab != "shows" {
                 RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
                     .background(Theme.page.ignoresSafeArea(edges: .top))
             }
