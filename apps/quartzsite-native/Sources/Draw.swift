@@ -3969,6 +3969,15 @@ final class Renderer {
             if dark > 0.3 { lights.append((x, GY - 12, 30)); lights.append((sx, GY - 58, 20)) }
             label = false
             top = 54
+            // the nautical joke kept going: a life ring on the rail, a ship's wheel over the door, a fishing net on the wall, flamingos in the gravel
+            let ysd = 1 - dark * 0.45
+            c.ellStroke(x - 18, GY - 3.6, 2.6, 2.6, 1.2, Col(0xf4f4f0).shade(ysd)); for q in 0..<4 { let a = Double(q) * PI / 2 + PI / 4; c.seg(x - 18 + cos(a) * 1.9, GY - 3.6 + sin(a) * 1.9, x - 18 + cos(a) * 3.3, GY - 3.6 + sin(a) * 3.3, 1.2, Col(0xc8281e).shade(ysd)) }
+            c.ellStroke(x + 7.5, GY - 19.4, 2.4, 2.4, 0.5, Col(0x8a5a2a).shade(ysd)); for q in 0..<8 { let a = Double(q) * PI / 4; c.seg(x + 7.5, GY - 19.4, x + 7.5 + cos(a) * 3.4, GY - 19.4 + sin(a) * 3.4, 0.35, Col(0x8a5a2a).shade(ysd)) }
+            for q in 0..<5 { c.seg(x - 33 + Double(q) * 1.4, GY - 22, x - 32 + Double(q) * 1.2, GY - 12, 0.15, Col(0x6a5a4a, 0.8)); c.seg(x - 33, GY - 21 + Double(q) * 2, x - 26, GY - 21 + Double(q) * 2, 0.15, Col(0x6a5a4a, 0.8)) }
+            for q in 0..<2 {
+                let fx = x + 47 + Double(q) * 5
+                c.seg(fx, GY, fx, GY - 4, 0.25, Col(0x2a2a2e)); c.ell(fx, GY - 5, 1.8, 1.1, Col(0xf28aa8).shade(ysd)); c.curve(fx + 1.2, GY - 5.4, fx + 2, GY - 8, fx + 1, GY - 8.6, 0.5, Col(0xf28aa8).shade(ysd)); c.poly(INK, [fx + 1, GY - 8.8, fx + 2, GY - 8.4, fx + 1, GY - 8.2])
+            }
         case .panorama:
             // Prospectors Panorama: gems, gold and prospecting gear, January into February
             let open = g.phase != .play || g.on(EV_PAN)
