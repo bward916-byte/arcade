@@ -1,3 +1,4 @@
-trails_layer https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/2
-trails_shapes https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/2/query?where=objectid%3E-1&outFields=objectid&orderByFields=objectid&resultRecordCount=400&maxAllowableOffset=0.01&geometryPrecision=3&outSR=4326&f=json
-trails_shapes_late https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/2/query?where=objectid%3E7140000&outFields=objectid&orderByFields=objectid&resultRecordCount=400&maxAllowableOffset=0.01&geometryPrecision=3&outSR=4326&f=json
+natl https://gis.blm.gov/natl/rest/services
+natlprograms https://gis.blm.gov/natlprograms/rest/services
+natlplss https://gis.blm.gov/natlplss/rest/services
+legacy https://gis.blm.gov/arcgis/rest/services
