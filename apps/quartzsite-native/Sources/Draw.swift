@@ -4503,6 +4503,12 @@ final class Renderer {
             c.RR(x - 38, GY - 4.4, 2, 4.4, 0.6, Col(0xf4f4f0, 0.8)); c.R(x - 37.6, GY - 5.6, 1.2, 1.2, Col(0x3a6ea5))
             c.RR(x - 34, GY - 0.6, 6, 1.4, 0.6, Col(0x3a6ea5).shade(sh))
             c.ellStroke(x - 26, GY - 1, 0.8, 0.8, 0.3, Col(0x2a2a2e)); c.curve(x - 26, GY - 1.8, x - 24, GY - 3, x - 22, GY - 1, 0.15, Col(0x2a2a2e))
+            // the kit you'd really carry: a five-gallon bucket with the day's keepers, a spray bottle to wet a rock and see its colour, a kneeling pad, a loupe on a cord
+            c.RR(x - 46, GY - 5.6, 4.6, 5.6, 0.6, Col(0xf28a1e).shade(sh)); c.R(x - 46.4, GY - 6, 5.4, 0.8, Col(0xd8701a).shade(sh)); c.arcStroke(x - 43.7, GY - 6, 2.4, PI, PI * 2, 0.3, Col(0x8a8f96))
+            for q in 0..<3 { c.circ(x - 45 + Double(q) * 1.4, GY - 6.2, 0.7, [Col(0xb5452f), Col(0x9a8a78), Col(0xe8d8c0)][q].shade(sh)) }
+            c.RR(x - 38, GY - 4.4, 2, 4.4, 0.6, Col(0xf4f4f0, 0.8)); c.R(x - 37.6, GY - 5.6, 1.2, 1.2, Col(0x3a6ea5))
+            c.RR(x - 34, GY - 0.6, 6, 1.4, 0.6, Col(0x3a6ea5).shade(sh))
+            c.ellStroke(x - 26, GY - 1, 0.8, 0.8, 0.3, Col(0x2a2a2e)); c.curve(x - 26, GY - 1.8, x - 24, GY - 3, x - 22, GY - 1, 0.15, Col(0x2a2a2e))
         case .landmark:
             if sp.arg == 0 {
                 // Hi Jolly's tomb: a stone pyramid with a copper camel on top
