@@ -50,7 +50,7 @@ final class GameScene: SKScene {
   var sel = 0, fast = false, planFor = 0
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
-  var shotMode = false
+  var shotMode = false; var demoI = -1; var demoT = 0.0
   var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
@@ -223,6 +223,7 @@ final class GameScene: SKScene {
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
     button(W - max(safeR, 12) - 4 - 230, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
+    button(W - max(safeR, 12) - 4 - 350, 30, 110, 30, "DEMO", size: 12) { self.demoStart() }
     button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.startMission() }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
@@ -484,6 +485,7 @@ final class GameScene: SKScene {
   // Two taps close together in time and place: hurry.
   func isDoubleTap(_ p: CGPoint) -> Bool { let d = clock - fx.tapT < 0.4 && hypot(p.x - fx.tapP.x, p.y - fx.tapP.y) < 60; fx.tapT = clock; fx.tapP = p; return d }
   func tapAt(_ p: CGPoint) {
+    if demoI >= 0 { Sound.shared.tap(); demoNext(); return }
     if let rc = childNode(withName: "radiocard") { rc.removeAllActions(); rc.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])); rc.name = nil; return }   // the radio is put down with a tap
     if mode == .home && p.y > 62 && p.y < H - 46, let g = game {   // a person standing in front of a thing is what gets tapped, not the thing; while moving furniture, the floor
       let w = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ)
@@ -505,6 +507,7 @@ final class GameScene: SKScene {
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt)
     camStep(dt)
+    if demoI >= 0 { demoT -= dt; if demoT <= 0 { demoNext(); return } }
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
     if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
       if i != introShown { introShown = i; introShot(introCamp, i) }
