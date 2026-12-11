@@ -3698,6 +3698,16 @@ final class Renderer {
             g.text("Be nice · leave no trace · pay it forward", x - 30, GY - 47, 4, CREAM.alpha(0.9))
             label = false
             top = 46
+            // a drum circle going by the table, macrame hung from the awning pole, a chalkboard of the day's open buses
+            let ksd = 1 - dark * 0.4
+            for q in 0..<2 {
+                let dx0 = x + 50 + Double(q) * 9
+                c.RR(dx0 - 1.6, GY - 5, 3.2, 5, 1, Col(0x8a5a32).shade(ksd)); c.ell(dx0, GY - 5, 1.8, 0.6, Col(0xe8dcc4).shade(ksd))
+                seated(dx0 - 4, GY - 3, 960 + q, sin(NOW * 9 + Double(q)) * 0.4)
+            }
+            for q in 0..<5 { c.curve(x + 30, GY - 23, x + 28 + Double(q) * 0.8, GY - 18, x + 29 + Double(q) * 0.6, GY - 13 - Double(q % 2) * 2, 0.25, Col(0xe8dcc4).shade(ksd)) }
+            c.R(x + 67, GY - 12, 0.6, 12, wood.shade(ksd)); c.R(x + 72, GY - 12, 0.6, 12, wood.shade(ksd)); c.R(x + 65, GY - 17, 10, 8, Col(0x24322a))
+            g.text("BUS TOURS", x + 70, GY - 15, 1.4, Col(0xf2c14e), bold: true); g.text("2PM · 4PM", x + 70, GY - 12.6, 1.3, Col(0xf4f1ea))
         case .hall:
             // Town Hall: adobe with a parapet and a flag
             let adobe = Col(0xd9b48a)
