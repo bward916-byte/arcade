@@ -4595,6 +4595,11 @@ final class Renderer {
                 g.text("LOOK · DON'T TOUCH", x + 71, GY - 16, 1.9, Col(0x3a2a1e), bold: true)
                 label = true
                 top = 44
+                // the petroglyph site: a register box, a hiker taking a photo, a raven on the tallest boulder, a second figure partly flaked away
+                c.R(x - 64, GY - 10, 0.8, 10, wood); c.RR(x - 66.6, GY - 14, 6, 4.4, 0.6, Col(0x6a6a6a).shade(sd))
+                if g.phase == .play && dark < 0.5 { person(x - 52, GY + 3, 820 + g.day, 1, 0, false); c.RR(x - 49.6, GY - 13, 2.4, 1.6, 0.3, Col(0x2a2a2e)) }
+                if dark < 0.5 { c.ell(x + 14, GY - 39.4, 1.8, 1.1, INK); c.circ(x + 15.6, GY - 40.4, 0.8, INK); c.seg(x + 16.2, GY - 40.2, x + 17.6, GY - 39.8, 0.45, INK) }
+                c.circ(x + 46, GY - 8, 0.8, peck.alpha(0.6)); c.seg(x + 46, GY - 7.2, x + 46, GY - 3, 0.4, peck.alpha(0.6)); c.seg(x + 44, GY - 6, x + 48, GY - 6, 0.4, peck.alpha(0.4))
             } else if sp.arg == 15 {
                 // the Quartzsite Museum: Tyson's Well stage station, thick adobe walls, vigas, the sign out front
                 let sd = 1 - dark * 0.4
