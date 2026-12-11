@@ -1,4 +1,5 @@
 import SwiftUI
+import MessageUI
 import MapKit
 import PhotosUI
 import CoreLocation
@@ -235,6 +236,7 @@ struct GatheringsView: View {
     @State private var rows: [GatherRow] = []
     @State private var mine: [GatherRow] = []
     @State private var note = ""
+    @State private var texting = false
     @State private var placed = false
     @State private var busy = false
     @State private var locator = WhereAmI()
@@ -464,6 +466,7 @@ struct GatheringDetail: View {
     @Environment(\.dismiss) private var dismiss
     @State private var g: [String: Any] = [:]
     @State private var note = ""
+    @State private var texting = false
     @State private var loaded = false
     @State private var gone = false
     @State private var name = UserDefaults.standard.string(forKey: "gather.name") ?? ""
@@ -661,20 +664,42 @@ struct GatheringDetail: View {
             }
         } else if s("mode") == "invite" && !b("invited") {
             Section { Text("This gathering is by invitation. Ask the host for their invite link.") }
+        } else if b("full") {
+            // Full: nothing to ask for. The line at the top of the page says so.
+            EmptyView()
         } else {
             Section {
-                TextField("Your first name", text: $name)
-                TextField("A note for the host (optional)", text: $ask)
-                if !sure {
-                    TextField("Email me the answer (optional)", text: $mail)
-                        .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                HStack(spacing: 14) {
+                    Image(systemName: sure ? "flame.fill" : "hand.wave.fill").font(.system(size: 26, weight: .semibold)).foregroundColor(.white)
+                        .frame(width: 56, height: 56).background(Theme.primary).clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(sure ? "Want to come?" : "Ask to come").font(.title3.weight(.heavy))
+                        Text(sure ? "Tell \(s("name")) you are coming." : "\(s("name")) answers, then you see the exact spot.")
+                            .font(.subheadline).foregroundColor(.secondary)
+                    }
                 }
-                Button(busy ? "Sending…" : (sure ? "I am coming" : "Ask to come")) { Task { await send() } }
-                    .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
-            } header: {
-                Text(sure ? "Tell the host you are coming" : "Ask the host to come")
+                .padding(.vertical, 4)
+                Label { TextField("Your first name", text: $name) } icon: { Image(systemName: "person.fill").foregroundColor(Theme.primary) }
+                Label { TextField("A note for the host (optional)", text: $ask) } icon: { Image(systemName: "text.bubble.fill").foregroundColor(Theme.primary) }
+                if !sure {
+                    Label {
+                        TextField("Email me the answer (optional)", text: $mail)
+                            .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } icon: { Image(systemName: "envelope.fill").foregroundColor(Theme.primary) }
+                }
+            }
+            Section {
+                Button { Task { await send() } } label: {
+                    Label(busy ? "Sending…" : (sure ? "I am coming" : "Ask to come"), systemImage: sure ? "checkmark.circle.fill" : "paperplane.fill")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent).tint(Theme.primary)
+                .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             } footer: {
-                Text(sure ? "" : "Asking shares where you are right now with the host, and only the host, so they can see who is asking.")
+                // Any problem shows here, right under the button.
+                if !note.isEmpty { Text(note).foregroundColor(.red) }
+                else if !sure { Text("Asking shares where you are right now with the host, and only the host, so they can see who is asking.") }
             }
         }
     }
@@ -703,8 +728,10 @@ struct GatheringDetail: View {
         if s("mode") != "open" {
             Section {
                 // The invite, by text, on Facebook, or any other way the phone can share.
-                if let text = URL(string: "sms:&body=" + (inviteWords.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) {
-                    Link(destination: text) { Label("Text an invite", systemImage: "message.fill") }
+                // The message sheet opens over the app, so Cancel comes straight back here.
+                if MFMessageComposeViewController.canSendText() {
+                    Button { texting = true } label: { Label("Text an invite", systemImage: "message.fill") }
+                        .sheet(isPresented: $texting) { TextSheet(words: inviteWords).ignoresSafeArea() }
                 }
                 if let facebook = URL(string: "https://www.facebook.com/sharer/sharer.php?u=" + (inviteLink.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) {
                     Link(destination: facebook) { Label("Invite on Facebook", systemImage: "person.2.fill") }
@@ -731,9 +758,10 @@ struct GatheringDetail: View {
             }
         }
 
-        if s("mode") == "ask" {
+        // With no spot on the map a gathering is never in the nearby list, so there is nothing to choose.
+        if s("mode") == "ask" && !s("lat").isEmpty {
             Section {
-                Picker("Who can find it", selection: Binding(get: { b("pub") ? (["5", "10", "25"].contains(s("seen")) ? s("seen") : "3") : "" },
+                Picker("Who can find it", selection: Binding(get: { b("pub") ? (["1", "5", "10", "25"].contains(s("seen")) ? s("seen") : "3") : "" },
                                                              set: { pick in Task { await act("public", ["pub": !pick.isEmpty, "seen": pick.isEmpty ? "3" : pick], done: "Saved.") } })) {
                     ForEach(["25", "10", "5", "3", "1"], id: \.self) { Text("Campers within \($0) \($0 == "1" ? "mile" : "miles")").tag($0) }
                     Text("Only people with my link").tag("")
@@ -974,6 +1002,7 @@ struct GatherPostForm: View {
     @State private var pick: PhotosPickerItem?
     @State private var photo: Data?
     @State private var note = ""
+    @State private var texting = false
     @State private var busy = false
     @State private var posted: String?
     @State private var locator = WhereAmI()
@@ -1001,9 +1030,14 @@ struct GatherPostForm: View {
 
             Form {
                 if step == 1 { stepOne } else if step == 2 { stepTwo } else { stepThree }
-                if !note.isEmpty { Section { Text(note).font(.footnote).foregroundColor(.red) } }
             }
             .scrollDismissesKeyboard(.interactively)
+
+            // Anything missing is said here, above the button, where it cannot be scrolled out of sight.
+            if !note.isEmpty {
+                Label(note, systemImage: "exclamationmark.circle.fill").font(.subheadline).foregroundColor(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
+            }
 
             Button {
                 Task { await forward() }
@@ -1022,15 +1056,22 @@ struct GatherPostForm: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 if step > 1 { Button { note = ""; step -= 1 } label: { Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon) } }
             }
-            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() } }
+            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { if step == 2 && onMap { typed(quiet: true) }; hideKeyboard() } }
         }
         .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil; if done { dismiss() } } })) {
             GatheringDetail(id: posted ?? "")
         }
         .onAppear { if !started { mode = start; onMap = start != "open"; started = true } }
         .onChange(of: pick) { item in
-            Task {
-                guard let item, let raw = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: raw) else { photo = nil; return }
+            Task { @MainActor in
+                guard let item else { return }
+                var raw: Data?
+                do { raw = try await item.loadTransferable(type: Data.self) } catch { note = "That photo could not be read: " + error.localizedDescription }
+                guard let raw, let image = UIImage(data: raw) else {
+                    if note.isEmpty { note = "That photo could not be read. Try another one." }
+                    return
+                }
+                note = ""
                 // Shrunk to a size that uploads quickly on a weak signal.
                 let scale = min(1, 1600 / max(image.size.width, image.size.height))
                 let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -1224,14 +1265,18 @@ struct GatherPostForm: View {
     }
 
     // Numbers typed by hand: the map goes there.
-    private func typed() {
+    // Also run when the keyboard is put away and before moving on, so typed numbers count without pressing Return.
+    @discardableResult private func typed(quiet: Bool = false) -> Bool {
         guard let a = Double(lat.trimmingCharacters(in: .whitespaces)), let b = Double(lon.trimmingCharacters(in: .whitespaces)), abs(a) <= 90, abs(b) <= 180 else {
-            note = "Those two numbers do not look like a place. Try 33.6645 and -114.2300."
-            return
+            if !quiet { note = "Those two numbers do not look like a place. Try 33.6645 and -114.2300." }
+            return false
         }
         note = ""
+        // Numbers that already match the pin came from the map: nothing to move.
+        if abs(a - pin.latitude) < 0.000006 && abs(b - pin.longitude) < 0.000006 { return true }
         pin = CLLocationCoordinate2D(latitude: a, longitude: b)
         jump += 1
+        return true
     }
 
     private func here() async {
@@ -1256,7 +1301,9 @@ struct GatherPostForm: View {
         } else if step == 2 {
             if trimmed(area).count < 2 { note = mode == "open" ? "Say where it is, the way you would on a notice board." : "Name the general area, like Dome Rock, north side."; return }
             if mode != "open" && !onMap && trimmed(directions).count < 5 && trimmed(spot).count < 5 { note = "Mark the spot on the map, or add directions so the people you let in can find you."; return }
-            if onMap && lat.isEmpty { fromMap() }
+            if onMap {
+                if lat.isEmpty && lon.isEmpty { fromMap() } else if !typed() { return }
+            }
             step = 3
         } else {
             if trimmed(name).isEmpty { note = "Add the host name. It is shown on the gathering."; return }
@@ -1294,5 +1341,27 @@ struct GatherPostForm: View {
             note = error.localizedDescription
         }
         busy = false
+    }
+}
+
+
+// The phone's own message sheet, shown over the app with the words filled in.
+struct TextSheet: UIViewControllerRepresentable {
+    let words: String
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIViewController(context: Context) -> MFMessageComposeViewController {
+        let sheet = MFMessageComposeViewController()
+        sheet.body = words
+        sheet.messageComposeDelegate = context.coordinator
+        return sheet
+    }
+    func updateUIViewController(_ sheet: MFMessageComposeViewController, context: Context) {}
+
+    final class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
+        let parent: TextSheet
+        init(_ parent: TextSheet) { self.parent = parent }
+        func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) { parent.dismiss() }
     }
 }
