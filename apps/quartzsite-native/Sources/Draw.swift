@@ -5112,6 +5112,10 @@ final class Renderer {
             g.text("KEEP OUT", x + 19, GY - 15, 2.4, REDC, bold: true)
             label = false
             top = 30
+            // the fenced-off edge: a second KEEP OUT down the line, a cholla right where you'd step, a lizard on the post
+            c.R(x - 40, GY - 10, 0.8, 10, Col(0x5a4030)); c.RR(x - 45, GY - 16, 11, 6, 0.6, Col(0xf4f1ea)); g.text("CLIFF", x - 39.5, GY - 13, 2, REDC, bold: true)
+            cholla(x + 30, GY + 1, 0.7, 41)
+            c.seg(x - 14.4, GY - 6, x - 14.6, GY - 9, 0.5, Col(0x8a7a5a)); c.circ(x - 14.5, GY - 9.4, 0.45, Col(0x8a7a5a))
         case .hike where sp.arg == 1:
             // the giant: 171 feet from head to toe, far longer than the screen is wide, scraped into dark desert pavement.
             // it lies in front of the trail, behind a cable fence that runs the whole length
