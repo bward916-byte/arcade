@@ -7252,6 +7252,11 @@ final class Renderer {
             c.R(-35, -27.4, 30, 1.6, white)
             c.RR(-28, -23, 8, 5, 1, Col(0x8aa0b0, 0.8)); c.RR(-16, -23, 8, 5, 1, Col(0x8aa0b0, 0.8))
             c.seg(0, -8, 12, -7, 1, Col(0x3a3634))
+            // the pop-up: support poles under the bunk ends, zip panels in the canvas, the lift crank, a step by the door
+            c.seg(-48, -16, -48, -5, 0.4, Col(0x8a8f96)); c.seg(6, -16, 6, -5, 0.4, Col(0x8a8f96))
+            c.RR(-48, -22, 6, 4, 1, Col(0x8aa0b0, 0.6)); c.RR(-2, -22, 6, 4, 1, Col(0x8aa0b0, 0.6))
+            c.R(-41, -10, 1.6, 0.6, Col(0x3a3a3e)); c.circ(-41.6, -10, 0.6, Col(0x3a3a3e))
+            c.R(-24, -4, 6, 0.6, Col(0x8a8f96))
             wheel(-20, 3.6)
         }
         if style <= 1 && liveryStyle(seed) == 0 && hashN(seed + 7750) < 0.4 {
