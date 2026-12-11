@@ -5092,6 +5092,11 @@ final class Renderer {
                 top = 34
             } else {
                 // the old Ehrenberg pioneer cemetery: a wooden arch, rock-covered graves, a few crosses
+                // behind it: a mesquite for shade, the river glinting through the tamarisk, and the BLM sign with the date of the town
+                let ek = 1 - dark * 0.4
+                mesquite(x + 52, GY + 1, 4711, 0.9)
+                for q in 0..<5 { if sin(NOW * 1.5 + Double(q) * 1.7) > 0.4 { c.R(x - 70 + Double(q) * 9, GY - 3, 4, 0.4, Col(0xffffff, 0.5)) } }
+                c.R(x - 46, GY - 12, 0.8, 12, wood.shade(ek)); c.RR(x - 54, GY - 19, 17, 8, 0.6, Col(0x5a3e2a).shade(ek)); g.text("EHRENBERG", x - 45.5, GY - 16.6, 1.6, CREAM, bold: true); g.text("FOUNDED 1863", x - 45.5, GY - 14.2, 1.3, Col(0xf2c14e), bold: true)
                 c.seg(x - 24, GY, x - 24, GY - 26, 1.2, wood); c.seg(x + 24, GY, x + 24, GY - 26, 1.2, wood)
                 c.R(x - 26, GY - 28, 52, 3, wood)
                 g.text("PIONEER CEMETERY", x, GY - 32, 3.6, CREAM, bold: true)
