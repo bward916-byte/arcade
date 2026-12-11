@@ -5040,6 +5040,10 @@ final class Renderer {
                 for q in 0..<5 { c.seg(x - 40 + Double(q) * 4, GY - 8 - Double(q % 2) * 4, x - 38 + Double(q) * 4, GY - 2, 0.5, Col(0x4a7a3a).shade(sd)) }
                 label = true
                 top = 52
+                // the cave: maidenhair fern on the wet rock, rings spreading on the pool where the drips land, a bat leaving at dusk
+                for q in 0..<8 { c.seg(x - 8 + Double(q) * 2, GY - 24, x - 9 + Double(q) * 2, GY - 21 + Double(q % 2), 0.3, Col(0x5a9a4a).shade(sd)) }
+                c.ellStroke(x, GY - 1, 2 + dp * 6, 0.6 + dp * 1.2, 0.3, Col(0xffffff, 0.5 * (1 - dp)))
+                if dark > 0.3 && dark < 0.8 { let bp = (NOW * 0.5).truncatingRemainder(dividingBy: 1); let bx = x + bp * 60, by = GY - 20 - bp * 30, fl = sin(NOW * 18) * 1.2; c.poly(INK, [bx - 2.4, by - fl, bx - 1, by + 0.4, bx, by - 0.3, bx + 1, by + 0.4, bx + 2.4, by - fl, bx, by + 0.8]) }
             } else if sp.arg == 5 {
                 // the Potty Garden by the Gold Eye: a long row of old toilets along a gravel berm, every bowl planted
                 // with silk flowers, and one of them wearing a plunger
