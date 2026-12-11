@@ -23,7 +23,7 @@ let SPOT_HOME: [Spot] = [
   Spot(id: "fridge", floor: 1, x: 0.82, name: "Fridge", kind: "search", w: 28, h: 56, col: "8a8e90"),
   Spot(id: "win1", floor: 1, x: 0.98, name: "Window", kind: "board1", w: 12, h: 40, col: "3a4a5a"),
   Spot(id: "win2", floor: 2, x: 0.02, name: "Window", kind: "board2", w: 12, h: 40, col: "3a4a5a"),
-  Spot(id: "rubble2", floor: 2, x: 0.47, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
+  Spot(id: "rubble2", floor: 2, x: 0.5, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
   Spot(id: "win3", floor: 2, x: 0.98, name: "Window", kind: "board3", w: 12, h: 40, col: "3a4a5a"),
   Spot(id: "wardrobe", floor: 2, x: 0.2, name: "Wardrobe", kind: "search", w: 40, h: 58, col: "4e3e30"),
   Spot(id: "attic", floor: 2, x: 0.36, name: "Trunk", kind: "search", w: 40, h: 24, col: "5a4630"),
