@@ -4888,6 +4888,10 @@ final class Renderer {
                 g.text("YUMA TERRITORIAL PRISON", x + 39, GY - 19.4, 1.9, Col(0x5a3e2a), bold: true)
                 label = false
                 top = 34
+                // the prison: a tour group by the gate with a ranger, a wooden sign of the rules, swallows round the walls, a tumbleweed caught at the gate
+                if g.phase == .play && dark < 0.5 { person(x + 30, GY + 3, 890, -1, 0, false); for q in 0..<3 { person(x + 40 + Double(q) * 6, GY + 3, 891 + q + g.day, -1, 0, false) } }
+                for q in 0..<4 { let a = NOW * 1.4 + Double(q) * 1.6; let bx = x + cos(a) * 50, by = GY - 34 + sin(a * 1.3) * 6; c.seg(bx - 1.6, by - sin(NOW * 9 + Double(q)), bx, by, 0.4, INK); c.seg(bx, by, bx + 1.6, by - sin(NOW * 9 + Double(q)), 0.4, INK) }
+                for q in 0..<6 { let a = Double(q) / 6 * PI * 2; c.arcStroke(x + 4 + cos(a) * 1, GY - 2.6 + sin(a) * 1, 2.4, a, a + 2.4, 0.3, Col(0x8a6a44).shade(sd)) }
             } else if sp.arg == 31 {
                 // the guard tower on the bluff: a round stone base with a lookout on top
                 let sd = 1 - dark * 0.4
