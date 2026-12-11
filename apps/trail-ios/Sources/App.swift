@@ -609,7 +609,7 @@ struct LayersSheet: View {
                 }
                 if !map.offlineLayers.isEmpty {
                     Section { EmptyView() } footer: {
-                        Text("The marks beside each layer are how it looks on the map. These layers work with no signal and show once you zoom in to about a county. Dashed lines have limits on use.")
+                        Text("The marks beside each layer are how it looks on the map. These layers work with no signal and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
                     }
                 }
                 ForEach(Overlays.groups, id: \.self) { group in

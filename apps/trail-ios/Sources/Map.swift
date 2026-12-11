@@ -135,6 +135,7 @@ enum Offline {
     static let looks: [(String, OfflineLook)] = [
         // Claims overlap each other a great deal, so their tint is faint.
         ("claims", OfflineLook(title: "Mining claims (active)", shape: "area", color: rgb(0.78, 0.58, 0.05), fill: 0.07)),
+        ("blm_fossils", OfflineLook(title: "Rock likely to hold fossils (check collecting rules)", shape: "area", color: rgb(0.75, 0.50, 0.10), fill: 0.14)),
         ("blm_horse_areas", OfflineLook(title: "Wild horse and burro herd areas", shape: "area", color: rgb(0.55, 0.35, 0.15), fill: 0.10)),
         ("blm_acec", OfflineLook(title: "BLM special areas (extra rules)", shape: "area", color: rgb(0.80, 0.30, 0.45), fill: 0.12)),
         ("tribal_lands", OfflineLook(title: "Tribal lands", shape: "area", color: rgb(0.10, 0.50, 0.55))),
@@ -155,6 +156,8 @@ enum Offline {
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
         ("fs_rec_sites", OfflineLook(title: "Forest Service recreation sites", shape: "point", color: rgb(0.15, 0.50, 0.30))),
+        ("osm_fuel", OfflineLook(title: "Fuel stations", shape: "point", color: rgb(0.85, 0.15, 0.15))),
+        ("osm_water", OfflineLook(title: "Drinking water and RV dump stations", shape: "point", color: rgb(0.10, 0.50, 0.90))),
         ("blm_places", OfflineLook(title: "BLM places: water, toilets, overlooks, boat ramps", shape: "point", color: rgb(0.15, 0.45, 0.60))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
@@ -182,9 +185,10 @@ enum Quick {
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments", "blm_acec"], live: ["blm_wild", "fs_wild", "tribal"]),
-        QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims"], live: []),
+        QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims", "blm_fossils"], live: []),
         QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic"], live: []),
         QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs"], live: []),
+        QuickGroup(id: "fuel", title: "Fuel & water", symbol: "fuelpump.fill", color: rgb(0.85, 0.15, 0.15), offline: ["osm_fuel", "osm_water"], live: []),
         QuickGroup(id: "nature", title: "Wild", symbol: "leaf.fill", color: rgb(0.55, 0.35, 0.15), offline: ["blm_horse_areas", "blm_wild_rivers"], live: []),
         QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
     ]
@@ -199,8 +203,8 @@ struct Preset: Identifiable {
     let land: Bool
     let parcels: Bool
     static let all: [Preset] = [
-        Preset(id: "offroad", title: "Off-road", symbol: "car.fill", groups: ["roads", "trails", "closed"], land: true, parcels: false),
-        Preset(id: "camping", title: "Camping", symbol: "tent.fill", groups: ["camps", "springs", "roads", "fires"], land: true, parcels: false),
+        Preset(id: "offroad", title: "Off-road", symbol: "car.fill", groups: ["roads", "trails", "closed", "fuel"], land: true, parcels: false),
+        Preset(id: "camping", title: "Camping", symbol: "tent.fill", groups: ["camps", "springs", "roads", "fires", "fuel"], land: true, parcels: false),
         Preset(id: "prospect", title: "Prospecting", symbol: "hammer.fill", groups: ["mines", "history", "roads"], land: true, parcels: false),
         Preset(id: "owners", title: "Who owns it", symbol: "square.grid.2x2.fill", groups: [], land: true, parcels: true),
         Preset(id: "clear", title: "Plain map", symbol: "map", groups: [], land: false, parcels: false),
