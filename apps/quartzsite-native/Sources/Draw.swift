@@ -3179,6 +3179,16 @@ final class Renderer {
             if dark > 0.3 { g.text("OPEN", x + 25, GY - 14, 3.2, Col(0xff5a6a), bold: true); lights.append((x + 25, GY - 14, 16)) }
             label = false
             top = 54
+            // the patio: red umbrellas over two tables, folks with a slice, a pizza box on the table, a chalkboard special by the door
+            let psd = 1 - dark * 0.4
+            for tx in [x + 72.0, x + 86.0] {
+                c.R(tx, GY - 16, 0.6, 16, Col(0x8a8a88)); c.poly(Col(0xc8281e).shade(psd), [tx - 6, GY - 14, tx + 0.3, GY - 18, tx + 6.6, GY - 14])
+                c.R(tx - 3, GY - 6, 6.6, 0.9, Col(0xe8e0d0).shade(psd)); c.R(tx - 2, GY - 5.4, 0.5, 5.4, Col(0x6a6a6a))
+            }
+            c.RR(x + 70, GY - 7.4, 4, 1.4, 0.2, Col(0xf4f1ea).shade(psd)); c.poly(Col(0xe8b04a).shade(psd), [x + 84, GY - 6, x + 88, GY - 6, x + 86, GY - 9])
+            if g.phase == .play && dark < 0.6 { seated(x + 78, GY - 4, 650 + g.day, 0.2) }
+            c.poly(Col(0x5a3a22).shade(psd), [x + 8, GY, x + 10, GY - 9, x + 15, GY - 9, x + 17, GY]); c.R(x + 9.6, GY - 8.4, 5.8, 6, Col(0x24322a))
+            g.text("SPECIAL", x + 12.5, GY - 7, 1.1, Col(0xf2c14e), bold: true); g.text("2 SLICES", x + 12.5, GY - 5, 1, Col(0xf4f1ea)); g.text("+ SODA", x + 12.5, GY - 3.4, 1, Col(0xf4f1ea))
         case .post:
             // the post office: tan brick, the flag out front, a blue collection box
             facade(x - 36, GY - 26, 72, 26, Col(0xc9a07a))
