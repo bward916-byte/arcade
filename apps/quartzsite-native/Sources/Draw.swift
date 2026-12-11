@@ -4421,6 +4421,13 @@ final class Renderer {
             c.R(x - 34, GY - 14, 0.8, 14, wood); c.RR(x - 44, GY - 22, 20, 9, 1, Col(0xe8dcc4))
             g.text(sp.arg == 1 ? "NUGGET" : "GOLD EYE", x - 34, GY - 17.6, 3.6, REDC, bold: true)
             top = 62
+            // the warnings the BLM puts up, a rusted winch drum, an ore bucket, tailings stained red and yellow, cool air wavering at the adit
+            c.R(x - 60, GY - 12, 0.8, 12, wood); c.RR(x - 66, GY - 20, 13, 9, 0.6, Col(0xf4f4f0).shade(1 - dark * 0.4)); c.R(x - 66, GY - 20, 13, 2.6, Col(0xc8281e))
+            g.text("DANGER", x - 59.5, GY - 18.7, 1.6, Col(0xf4f4f0), bold: true); g.text("STAY OUT", x - 59.5, GY - 15.6, 1.4, INK, bold: true); g.text("STAY ALIVE", x - 59.5, GY - 13.2, 1.3, INK, bold: true)
+            c.RR(x + 48, GY - 8, 10, 6, 1, Col(0x6a3a22)); c.ellStroke(x + 48, GY - 5, 1.4, 3, 0.6, Col(0x4a2a18)); c.R(x + 50, GY - 2, 1, 2, Col(0x4a2a18)); c.R(x + 55, GY - 2, 1, 2, Col(0x4a2a18))
+            c.poly(Col(0x6a3a22), [x - 24, GY, x - 20, GY - 5, x - 16, GY]); c.seg(x - 22, GY - 5, x - 18, GY - 5, 0.4, Col(0x4a2a18))
+            c.ell(x + 40, GY - 4, 10, 2, Col(0xb8642e, 0.4)); c.ell(x + 54, GY - 2, 6, 1.4, Col(0xd8b040, 0.35))
+            for k in 0..<3 { c.R(x - 8, GY - 22 + Double(k) * 6 + sin(NOW * 3 + Double(k)) * 0.4, 16, 0.4, Col(0xffffff, 0.06)) }
         case .detect:
             // old placer diggings: spoil piles and a cabin with the roof gone
             for j in 0..<4 { let d = Double(j); c.ell(x - 30 + d * 18, GY, 8 + hashN(d + 60) * 4, 4 + hashN(d + 61) * 3, Col(0xb99068)) }
