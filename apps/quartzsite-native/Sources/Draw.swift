@@ -4549,6 +4549,12 @@ final class Renderer {
                 }
                 label = false
                 top = 56
+                // Reader's Oasis: a bench of free-to-a-good-home paperbacks, a hand-painted OPEN sign, someone browsing, a cat on the porch, wind chimes
+                let lk = 1 - dark * 0.4
+                c.RR(x + 36, GY - 11, 10, 8, 0.6, Col(0xf4f1ea).shade(lk)); g.text("FREE", x + 41, GY - 8.6, 1.8, Col(0xc8281e), bold: true); g.text("BOOKS", x + 41, GY - 5.8, 1.6, INK, bold: true)
+                if g.phase == .play && dark < 0.5 { person(x - 34, GY + 3, 801 + g.day, 1, 0, false) }
+                let cc = Col(0x3a3a3e).shade(lk); c.ell(x + 12, GY - 0.8, 2, 0.9, cc); c.circ(x + 13.8, GY - 1.4, 0.9, cc)
+                for q in 0..<4 { c.R(x - 30 + Double(q) * 1.2, GY - 25, 0.15, 3 + Double(q % 2), Col(0xb8bcc0)); c.R(x - 30.3 + Double(q) * 1.2 + sin(NOW * 3 + Double(q)) * 0.3, GY - 22 + Double(q % 2), 0.7, 1.4, Col(0xd8d8dc)) }
             } else if sp.arg == 4 {
                 // Celia's Rainbow Gardens: desert plantings, a rainbow arch, a little pioneer village
                 c.curve(x - 26, GY, x, GY - 52, x + 26, GY, 1.2, Col(0xd9412e))
