@@ -4709,6 +4709,12 @@ final class Renderer {
                 c.R(x - 18, GY - 26, 0.8, 1, wood); c.R(x + 9, GY - 26, 0.8, 1, wood)
                 label = false
                 top = 38
+                // the assay office: an ore cart by the door, a scale in the window, a stovepipe, a rattlesnake coiled in the doorway shade
+                c.poly(Col(0x5a5a5e).shade(sd), [x + 18, GY - 6, x + 28, GY - 6, x + 26, GY - 1, x + 20, GY - 1]); c.circ(x + 21, GY - 0.6, 0.9, TIRE); c.circ(x + 25, GY - 0.6, 0.9, TIRE)
+                for q in 0..<3 { c.ell(x + 21 + Double(q) * 2, GY - 6.4, 1.1, 0.7, Col(0x8a6a5a).shade(sd)) }
+                c.R(x + 6.6, GY - 9, 3, 0.4, Col(0xb8862a)); c.R(x + 7.9, GY - 11, 0.3, 2, Col(0xb8862a))
+                c.R(x - 14, GY - 28, 1.4, 6, Col(0x3a3a3e))
+                c.ellStroke(x - 2, GY - 0.8, 1.6, 0.6, 0.6, Col(0x8a7a5a).shade(sd)); c.circ(x - 0.2, GY - 1.4, 0.5, Col(0x8a7a5a).shade(sd))
             } else if sp.arg == 21 {
                 // the smelter ruins: tall adobe-brick walls with empty windows, a slag heap, a rusted flue
                 let sd = 1 - dark * 0.4
