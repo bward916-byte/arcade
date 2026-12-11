@@ -5584,6 +5584,10 @@ final class Renderer {
             g.text(g.foundMagic ? "MAGIC CIRCLE" : "KNOCK FIRST", x - 47.5, GY - 17.6, 2.3, Col(0x6a3a7a), bold: true)
             label = false
             top = 34
+            // the Magic Circle: smoke from the shared fire rising over the tarps, a hand-drawn welcome sign on the windbreak, drums faintly
+            for k in 0..<4 { let st = (NOW * 0.3 + Double(k) / 4).truncatingRemainder(dividingBy: 1); c.circ(x + sin(st * 4 + Double(k)) * 3, GY - 12 - st * 26, 2 + st * 4, Col(0xe8e4dc, 0.25 * (1 - st))) }
+            c.RR(x - 50, GY - 14, 12, 7, 0.6, Col(0xf4f1ea).shade(1 - dark * 0.4)); g.text("WELCOME", x - 44, GY - 11.8, 1.4, Col(0x7a2e5a), bold: true); g.text("HOME", x - 44, GY - 9.6, 1.6, Col(0x7a2e5a), bold: true)
+            if dark > 0.3 { g.text("♪", x + 30 + sin(NOW) * 4, GY - 26 - (NOW * 4).truncatingRemainder(dividingBy: 10), 4, CREAM.alpha(0.5)) }
         case .watch:
             pastSight(sp.arg, x)
             top = sp.arg == 100 ? 66 : ((sp.arg == 102 || sp.arg == 201 || sp.arg == 206) ? 50 : 40)
