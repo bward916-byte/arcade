@@ -5036,6 +5036,11 @@ final class Renderer {
                 g.text("BLM · CFMS", x + 11, GY - 24.4, 1.9, Col(0xf2c14e), bold: true)
                 label = false
                 top = 38
+                // the rockhound sign: arrows painted on rocks along the turnoff, a bucket left upside down as a marker, a cairn
+                let lk = 1 - dark * 0.4
+                for q in 0..<4 { let rx = x + 20 + Double(q) * 9; c.ell(rx, GY - 0.8, 2.4, 1.2, Col(0x8a7a66).shade(lk)); c.poly(Col(0xf4f4f0).shade(lk), [rx - 1.4, GY - 1.2, rx + 0.6, GY - 1.2, rx + 0.6, GY - 1.8, rx + 1.8, GY - 0.8, rx + 0.6, GY + 0.2, rx + 0.6, GY - 0.4, rx - 1.4, GY - 0.4]) }
+                c.RR(x - 30, GY - 4.6, 4.4, 4.6, 0.6, Col(0xf28a1e).shade(lk))
+                for q in 0..<4 { c.ell(x - 40, GY - 1 - Double(q) * 1.6, 2.4 - Double(q) * 0.4, 1, Col(0x9a8a78).shade(lk)) }
             } else if sp.arg == 9 {
                 // grinding holes worn into a low shelf of bedrock
                 let sd = 1 - dark * 0.4
