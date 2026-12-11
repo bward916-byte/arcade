@@ -5263,6 +5263,10 @@ final class Renderer {
             for q in 0..<3 { let d = Double(q); c.ell(x - 30 + d * 3, GY - 1.4 - d * 2.6, 3 - d * 0.6, 1.4, Col(0x6a5a4e).shade(1 - dark * 0.4)) }
             label = false
             top = 48
+            // Dome Rock and Ridgeline trailheads: a trail register with a pen on a string, a rock cairn, a dog bowl someone keeps filled, a hiker heading up
+            c.seg(x + 30, GY - 14, x + 31, GY - 8, 0.2, Col(0x3a3a3e)); c.R(x + 30.4, GY - 8, 0.4, 2, Col(0x2e5a9a))
+            c.ell(x + 40, GY + 0.6, 2, 0.7, Col(0x3a6ea5)); c.ell(x + 40, GY + 0.3, 1.4, 0.4, Col(0x8ab4e8))
+            if g.phase == .play && dark < 0.5 { let hx = x + 54 + (NOW * 3).truncatingRemainder(dividingBy: 30); person(hx, GY - (hx - x - 54) * 0.4, 965, 1, NOW * 6, true) }
         case .hike:
             // a brown refuge trailhead sign and a sign-in box
             let post = Col(0x5a4030).shade(1 - dark * 0.4)
