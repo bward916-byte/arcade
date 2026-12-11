@@ -5069,6 +5069,11 @@ final class Renderer {
                 g.text("POTTY GARDEN", x + 73, GY - 17.5, 2.2, Col(0x3a2a1e), bold: true)
                 label = false
                 top = 30
+                // the Potty Garden: a hand-painted welcome sign, a toilet-paper roll flag, a visitors' guest book in a mailbox, a pink flamingo among the bowls
+                c.R(x - 78, GY - 12, 0.8, 12, wood.shade(sd)); c.RR(x - 86, GY - 19, 17, 8, 0.6, Col(0xf2e8c8).shade(sd)); g.text("POTTY", x - 77.5, GY - 16.6, 1.8, Col(0x2e5a9a), bold: true); g.text("GARDEN", x - 77.5, GY - 14, 1.6, Col(0xc8281e), bold: true)
+                c.R(x + 72, GY - 14, 0.5, 14, Col(0x8a8f96)); c.R(x + 72.5, GY - 14, 4 + sin(NOW * 3) * 0.5, 3, Col(0xf8f8f4)); c.R(x + 76, GY - 14, 0.6, 3, Col(0xe8e8e4))
+                c.R(x + 64, GY - 8, 0.8, 8, wood.shade(sd)); c.RR(x + 62, GY - 11, 5, 3, 1.4, Col(0x3a3a3e).shade(sd))
+                c.seg(x + 20, GY, x + 20, GY - 4, 0.25, INK); c.ell(x + 20, GY - 5, 1.8, 1.1, Col(0xf28aa8).shade(sd)); c.curve(x + 21.2, GY - 5.4, x + 22, GY - 8, x + 21, GY - 8.6, 0.5, Col(0xf28aa8).shade(sd))
             } else if sp.arg == 2 {
                 // Tyson's Well: the 1864 stage stop, marked by a plaque on a stone base
                 doorway(x - 8, GY - 12, 16, 12, Col(0xa89880))
