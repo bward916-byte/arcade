@@ -4412,6 +4412,14 @@ final class Renderer {
                 c.RR(x + 12, GY - 3, 3, 3.4, 0.8, Col(0x8a5a32)); c.ell(x + 13.5, GY - 3, 1.6, 0.5, Col(0xe8dcc4))
                 dog(x + 4, GY + 6, -1, 0, false)
             }
+            // the circle at night: sparks going up, a guitar and a hand drum, a dog stretched out by the warm stones, firelight on the ground
+            if !(g.phase == .play && !g.on(EV_SKOOL)) {
+                for k in 0..<6 { let p = (NOW * 0.7 + Double(k) / 6).truncatingRemainder(dividingBy: 1); c.circ(x + sin(NOW * 2 + Double(k) * 2) * 3, GY - 6 - p * 30, 0.4, Col(0xffb040, 1 - p)) }
+                c.ell(x, GY + 3, 30, 3, Col(0xff9a4a, 0.12 * (0.6 + dark)))
+                c.ell(x - 14, GY - 3, 2.4, 3, Col(0xb8742e)); c.R(x - 14.4, GY - 11, 0.8, 6, Col(0x5a3a22))
+                c.RR(x + 12, GY - 3, 3, 3.4, 0.8, Col(0x8a5a32)); c.ell(x + 13.5, GY - 3, 1.6, 0.5, Col(0xe8dcc4))
+                dog(x + 4, GY + 6, -1, 0, false)
+            }
         case .mine:
             // the Gold Eye: a timbered adit in a rocky hillside, an ore cart on its rails
             let rock = Col(0x8a6248).shade(1 - dark * 0.4)
