@@ -2926,6 +2926,18 @@ final class Renderer {
                 if g.hasDog { c.ell(x - 22, GY + 2.4, 2.4, 0.9, Col(0x3a6ea5)); c.ell(x - 22, GY + 2, 1.6, 0.5, Col(0x8ab4d8)) }
             }
             top = 30
+            // a grate over the fire with the blue enamel pot on it in the mornings, a bundle of split wood, a poker leaning on the ring
+            if g.phase != .play || g.rigHere {
+                let hr = g.hour()
+                c.R(x - 2, GY - 1.4, 12, 0.6, Col(0x3a3a3e))
+                if hr > 5.5 && hr < 10.5 {
+                    c.RR(x + 1.4, GY - 6, 4.4, 4.6, 1, Col(0x2e5a9a)); for q in 0..<10 { c.circ(x + 1.8 + hashN(Double(q) + 7430) * 3.6, GY - 5.6 + hashN(Double(q) + 7431) * 4, 0.2, Col(0xf4f4f0, 0.8)) }
+                    c.seg(x + 5.8, GY - 4.6, x + 7.4, GY - 5.6, 0.5, Col(0x2e5a9a)); c.arcStroke(x + 3.6, GY - 6, 1.6, PI, PI * 2, 0.3, Col(0x8a8f96))
+                    let st = (NOW * 0.8).truncatingRemainder(dividingBy: 1); c.circ(x + 7.6 + st * 2, GY - 6.4 - st * 6, 0.5 + st * 1.4, Col(0xffffff, 0.4 * (1 - st)))
+                }
+                for q in 0..<4 { c.RR(x + 12 + Double(q % 2) * 0.6, GY + 3.4 - Double(q) * 1.1, 6, 1, 0.5, Col(0x7a5232).shade(1 - dark * 0.4)) }
+                c.seg(x - 5, GY + 3, x - 9, GY - 5, 0.4, Col(0x3a3a3e))
+            }
         case .bench:
             c.R(x + 13.6, GY - 26, 0.7, 26, Col(0x8a8a88)); c.poly(Col(0x3f8f8a).shade(1 - dark * 0.4), [x - 2, GY - 24, x + 14, GY - 30, x + 30, GY - 24]); c.poly(Col(0xf4f1ea).shade(1 - dark * 0.4), [x + 8, GY - 27.6, x + 14, GY - 30, x + 20, GY - 27.6, x + 14, GY - 24])
             c.R(x + 18, GY - 5, 0.7, 5, Col(0x6a6a6a)); c.ell(x + 18.3, GY - 5.4, 2.6, 0.9, Col(0x8a5a32))
