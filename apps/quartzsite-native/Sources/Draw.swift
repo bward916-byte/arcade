@@ -7032,6 +7032,11 @@ final class Renderer {
             c.R(-28, -30, 8, 22, white.shade(0.9)); c.RR(-26.4, -28, 4.8, 5, 0.8, GLASS)
             c.seg(8, -8, 16, -7, 1, Col(0x3a3634)); c.RR(-36, -37.4, 12, 3.4, 1.2, Col(0xf7f7f4))
             wheel(-24, 4)
+            // travel trailer: an A-frame tongue with two propane bottles and a battery box, the awning case, entry steps, stabilizer jacks, the sewer-hose tube on the bumper
+            c.RR(8, -14, 2.4, 5, 1, Col(0xf4f4f0)); c.RR(10.6, -14, 2.4, 5, 1, Col(0xf4f4f0)); c.RR(8.4, -9, 4.4, 2, 0.4, Col(0x2a2a2e))
+            c.RR(-50, -35.8, 44, 1.8, 0.9, Col(0xf4f4f0)); c.R(-50, -34.6, 44, 0.4, acc.shade(0.7))
+            for q in 0..<3 { c.R(-29, -6 + Double(q) * 2, 6, 0.6, Col(0x8a8f96)) }
+            c.R(-46, -6, 0.8, 6, Col(0x3a3a3e)); c.R(4, -6, 0.8, 6, Col(0x3a3a3e)); c.R(-53, -8, 4, 1.2, Col(0x6a6a6a))
         case 2:
             // a polished aluminum Airstream
             towTruck(14, tcol, false)
