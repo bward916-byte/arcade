@@ -7181,6 +7181,11 @@ final class Renderer {
             c.RR(-30, -24, 10, 6, 3, GLASS); c.RR(-14, -25, 6, 18, 2, Col(0xe4e0d4)); c.RR(-4, -23, 6, 5, 2, GLASS)
             c.seg(4, -8, 8, -7, 1, Col(0x3a3634))
             wheel(-17, 3.6)
+            // the egg: the fiberglass seam round its middle, rubber-framed windows, a propane bottle on the tongue, a little awning over the door
+            c.ellStroke(-17, -17, 20.6, 10.6, 0.3, Col(0xd8d4c8))
+            c.ellStroke(-25, -21, 5.4, 3.4, 0.4, Col(0x2a2a2e)); c.ellStroke(-1, -20.5, 3.4, 2.8, 0.4, Col(0x2a2a2e))
+            c.RR(5, -14, 2.4, 4.4, 1, Col(0xf4f4f0))
+            c.poly(acc.shade(0.9), [-15.4, -26, -6.6, -26, -5.6, -24, -16.4, -24]); c.R(-9.6, -16, 0.6, 1.4, Col(0x3a3a3e))
         case 13:
             // a 1980s mini motorhome: a rounded fiberglass house on a small pickup, cab-over bunk, brown stripes
             let shell = Col(0xeee6d4)
