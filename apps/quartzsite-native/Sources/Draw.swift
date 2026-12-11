@@ -3762,6 +3762,14 @@ final class Renderer {
             toy(shown, x + 6, GY + 2, -1, -1, 0)
             label = false
             top = 46
+            // a helmet rack, a stack of tires, a price tag swinging off the handlebar, a ramp for loading
+            let rsd = 1 - dark * 0.4
+            c.R(x - 32, GY - 10, 0.6, 10, Col(0x6a6a6a)); c.R(x - 36, GY - 10, 8.6, 0.6, Col(0x6a6a6a))
+            for q in 0..<3 { c.dome(x - 35 + Double(q) * 3, GY - 9, 1.4, [Col(0xc8281e), Col(0x2a2a2e), Col(0xf4f4f0)][q].shade(rsd)) }
+            for q in 0..<3 { c.ell(x + 34, GY - 1.2 - Double(q) * 2.4, 4, 1.3, Col(0x1c1a1a)); c.ell(x + 34, GY - 1.2 - Double(q) * 2.4, 2, 0.6, Col(0x3a3a3e)) }
+            let tg = sin(NOW * 2) * 0.6
+            c.seg(x - 2, GY - 15, x - 2 + tg, GY - 11.6, 0.2, Col(0xf4f1ea)); c.RR(x - 3.4 + tg, GY - 11.6, 3, 2, 0.3, Col(0xf2c14e)); g.text("SALE", x - 1.9 + tg, GY - 10.6, 0.9, INK, bold: true)
+            c.poly(Col(0x8a8f96).shade(rsd), [x + 18, GY + 1, x + 28, GY + 1, x + 28, GY - 4])
         case .station:
             // the La Posa South dump lanes and water faucets
             c.R(x - 30, GY - 1, 60, 1.6, Col(0x8a8580))
