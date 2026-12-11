@@ -88,7 +88,7 @@ final class Blob {
         bodyMat.transparency = 1
         bodyMat.transparencyMode = .default
         bodyMat.diffuse.contents = BLOB_COLOR
-        bodyMat.emission.contents = Tex.mix(BLOB_COLOR, .black, 0.78)
+        bodyMat.emission.contents = Tex.mix(BLOB_COLOR, .black, 0.66)
         body.renderingOrder = 0
         core.isHidden = true
         // a crisp drawn highlight instead of a soft glow

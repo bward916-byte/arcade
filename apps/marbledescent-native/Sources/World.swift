@@ -269,6 +269,7 @@ final class World {
     private let sun = SCNNode()
     private let sunDisc = SCNNode()
     private let trailN = SCNNode()
+    private let glowN = SCNNode()
     private let moteN = SCNNode()
     private let speedN = SCNNode()
     private let shadowN = SCNNode()
@@ -1188,7 +1189,7 @@ final class World {
         let l = SCNLight()
         l.type = .directional
         l.color = ui(look.sunCol)
-        l.intensity = 750
+        l.intensity = 900
         l.castsShadow = false
         sun.light = l
         sun.simdPosition = V3(0, 0, 0)
@@ -1197,7 +1198,7 @@ final class World {
         let amb = SCNLight()
         amb.type = .ambient
         amb.color = ui(look.shade * 0.8)
-        amb.intensity = 260
+        amb.intensity = 380
         let an = SCNNode(); an.light = amb; scene.rootNode.addChildNode(an)
         // the sun itself: a glowing disc in a wide halo, always behind the land
         let disc = SCNPlane(width: 2.6, height: 2.6)
@@ -1270,13 +1271,14 @@ final class World {
         gt.particleSize = 0.34
         gt.particleVelocity = 0
         gt.particleColor = rgb(255, 130, 100)
-        gt.particleIntensity = 1.6
+        gt.particleIntensity = 1.1
         gt.blendMode = .additive
         gt.emitterShape = SCNSphere(radius: 0.15); gt.birthLocation = .volume
         let gs = CAKeyframeAnimation(); gs.values = [1.0, 0.0]; gs.keyTimes = [0, 1]
         let go = CAKeyframeAnimation(); go.values = [0.7, 0.0]; go.keyTimes = [0, 1]
         gt.propertyControllers = [.size: SCNParticlePropertyController(animation: gs), .opacity: SCNParticlePropertyController(animation: go)]
-        trailN.addParticleSystem(gt)
+        glowN.addParticleSystem(gt)
+        scene.rootNode.addChildNode(glowN)
         glowTrail = gt
         // drifting motes round the camera: sparkles on snow, pollen in the woods, dust, embers
         let ps = SCNParticleSystem()
@@ -1510,6 +1512,8 @@ final class World {
         shadowN.isHidden = wiping
         // spray thrown up behind
         trailN.simdPosition = g.p + V3(0, 0.1, 0)
+        let back = g.speed > 0.5 ? g.v / g.speed : V3(0, 0, 0)
+        glowN.simdPosition = g.p - back * 0.7 + g.n * 0.4
         let moving = (g.mode == .play || g.mode == .clear) && g.speed > 2
         var rate = moving ? min(260, g.speed * 7) : 0
         if g.braking && moving { rate = min(500, rate * 2.5 + 80) }
