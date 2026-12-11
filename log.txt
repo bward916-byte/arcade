@@ -1,0 +1,20 @@
+run 46  build 146  commit 55e84562f3e66a5f9fced157b3b940e882020320
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-11 00:46:13.348  INFO: [ContentDelivery.Uploader.781034340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: e8190554-d81b-4011-9aea-2119d5d661cb
+Transferred 856261 bytes in 0.122 seconds (7.0MB/s, 55.945Mbps)
+==========================================
+2026-12-11 00:46:13.367  WARN: [altool.781034340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/MarbleDescent.ipa'.
