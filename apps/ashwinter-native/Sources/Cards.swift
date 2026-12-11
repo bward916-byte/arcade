@@ -11,7 +11,7 @@ extension GameScene {
     cardLayer.removeAllChildren(); cardLayer.removeAllActions()
     let bar = H * 0.2, hold = 1.95, cy = H * 0.54
     let dim = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); dim.anchorPoint = .zero; dim.alpha = 0; cardLayer.addChild(dim)
-    dim.run(.sequence([.fadeAlpha(to: 0.6, duration: 0.45), .wait(forDuration: hold), .fadeOut(withDuration: 0.6)]))
+    dim.run(.sequence([.fadeAlpha(to: 0.93, duration: 0.3), .wait(forDuration: hold), .fadeOut(withDuration: 0.6)]))
     let top = SKSpriteNode(color: .black, size: CGSize(width: W, height: bar)); top.anchorPoint = .zero; top.position = CGPoint(x: 0, y: H); cardLayer.addChild(top)
     top.run(.sequence([.moveTo(y: H - bar, duration: 0.45), .wait(forDuration: hold), .moveTo(y: H, duration: 0.6)]))
     let bot = SKSpriteNode(color: .black, size: CGSize(width: W, height: bar)); bot.anchorPoint = .zero; bot.position = CGPoint(x: 0, y: -bar); cardLayer.addChild(bot)

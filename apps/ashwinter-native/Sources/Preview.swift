@@ -25,6 +25,7 @@ extension GameScene {
     g.s.survivors[0].health = 100; g.s.survivors[0].dest = "military"; g.s.survivors[0].job = "scav"; game = g; sel = 0; preview = "stealth"; startScav(0); say("The military post · get in, take what you can, get out", 4) }
 
   func endPreview(_ sc: Scav, _ collapsed: Bool) { let was = preview, got = sc.pack.count, nm = sc.place.name
-    scav = nil; game = nil; preview = ""; msgT = 0; go(was == "areas" ? .areas : .title)
-    if was == "stealth" { say(collapsed ? "Beaten down inside the post" : "Out of the post with \(got) things · \(sc.kills) down") } else { say("Left the " + nm) } }
+    scav = nil; game = nil; preview = ""; msgT = 0
+    if was == "stealth" { say(collapsed ? "Beaten down inside the post · try it slower, from hiding place to hiding place" : "Out of the post with \(got) things · \(sc.kills) down", 5) }
+    _ = nm; go(was == "areas" ? .areas : .title) }
 }

@@ -20,8 +20,10 @@ let RADIO_BITS: [String] = [
 let RADIO_STEPS: [String] = ["A voice, too faint to follow.", "Someone is reading out names. Not yours. Not yet.", "\u{201C}…a relay station, taking people in, north of the river…\u{201D}", "\u{201C}…come at night. Knock three times. Bring nothing that rattles…\u{201D}", "A bearing, read twice, slowly. The relay station is on the map."]
 
 extension GameScene {
-  func radioCard(_ g: Game) { let n = SKNode(); n.zPosition = 950; n.position = CGPoint(x: W / 2, y: H * 0.56); addChild(n)
+  func radioCard(_ g: Game) { let n = SKNode(); n.name = "radiocard"; n.zPosition = 950; n.position = CGPoint(x: W / 2, y: H * 0.56); addChild(n)
     let w = min(460, W * 0.66), h: CGFloat = 150
+    let ttl = SKLabelNode(fontNamed: FONTB); ttl.text = "THE RADIO · LISTENING"; ttl.fontSize = 11; ttl.fontColor = hex("c8b890"); ttl.position = CGPoint(x: 0, y: h / 2 + 8); n.addChild(ttl)
+    let hint = SKLabelNode(fontNamed: FONTR); hint.text = "each day you listen the signal gets clearer · tap to put it down"; hint.fontSize = 10; hint.fontColor = hex("a89878"); hint.position = CGPoint(x: 0, y: -h / 2 - 16); n.addChild(hint)
     let set = SKShapeNode(rectOf: CGSize(width: w, height: h), cornerRadius: 10); set.fillColor = hex("1e1a14"); set.strokeColor = hex("5a4a32"); set.lineWidth = 2; n.addChild(set)
     let dial = SKShapeNode(rectOf: CGSize(width: w - 40, height: 30), cornerRadius: 4); dial.fillColor = hex("1c3a26"); dial.strokeColor = hex("0c1a10"); dial.position = CGPoint(x: 0, y: 42); n.addChild(dial)
     let glow = SKSpriteNode(texture: softTex); glow.size = CGSize(width: w, height: 80); glow.color = hex("6aff9a"); glow.colorBlendFactor = 1; glow.blendMode = .add; glow.alpha = 0.25; glow.position = CGPoint(x: 0, y: 42); n.addChild(glow)

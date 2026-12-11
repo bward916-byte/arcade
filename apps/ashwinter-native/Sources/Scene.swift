@@ -174,6 +174,7 @@ final class GameScene: SKScene {
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
+    if m != .title { confirmNew = false }; if m == .pick || m == .areas { msg = ""; msgT = 0 }
     mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
     if [Mode.title, .areas, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
@@ -212,6 +213,8 @@ final class GameScene: SKScene {
       text("continue", W / 2 - 8 - bw / 2, by + 56, 10, DIM, font: FONTR) }
     else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; pen = ui; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
+    if msgT > 0 && msg != "" { let l = text(msg, W / 2, H * 0.44, 15, INK); let bw2 = l.frame.width + 30; let b = box(W / 2 - bw2 / 2, H * 0.44 - 16, bw2, 32, fill: UIColor(white: 0, alpha: 0.8), stroke: hex("c8a860", 0.6), r: 8); b.zPosition = 1; l.zPosition = 2   // how the last run from the title ended
+      for n in [b as SKNode, l] { n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.6), .removeFromParent()])) }; msg = ""; msgT = 0 }
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
     button(W - max(safeR, 12) - 4 - 230, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
@@ -293,7 +296,7 @@ final class GameScene: SKScene {
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
-    for sp in SPOTS { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.035 } }   // someone standing at a thing hides its label; their own name says what they are doing
+    for sp in SPOTS { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.08 } }   // someone standing at a thing hides its label; their own name says what they are doing
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) * (fx.run[i] == true ? 1.3 : 1) : 0
       if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }
@@ -319,11 +322,12 @@ final class GameScene: SKScene {
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
+    if sp.kind == "stove" && !g.s.built.contains("stove") { say("No stove yet · build one at the workbench"); return }
     g.s.survivors[sel].tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))); g.s.survivors[sel].tfloor = sp.floor; g.s.survivors[sel].spot = sp.id; showRoute(sel) }
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
     func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id }
     switch sp.kind {
-    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else { say("Nothing left there") } } else { work(1, "Searching") }
+    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else { say("Nothing left there") } } else { work(1, "Searching") }
     case "bench": sel = i; go(.craft)
     case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
     case "stairfix": if g.s.flags["stairsOut"] != 1 { say("The stairs hold now") } else if (g.s.inv["wood"] ?? 0) >= 3 && g.has("scrap") { g.add("wood", -3); g.add("scrap", -1); work(1.5, "Mending") } else { say("Mending the stairs takes 3 wood and 1 scrap") }
@@ -337,6 +341,7 @@ final class GameScene: SKScene {
     guard let sp = SPOTS.first(where: { $0.id == id }) else { return }
     switch sp.kind {
     case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); titleCard("THE STAIRS HOLD", "the top floor is yours again", hex("e0c890")); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
+    case "search" where id == "sofa" && (g.s.house[id] ?? []).isEmpty: g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + 22, 0, 100); say(nm + " rested on the sofa")
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
@@ -404,7 +409,7 @@ final class GameScene: SKScene {
       button(bx, y, bw, 36, "Sleep", on: v.job == "sleep", size: 14) { g.s.survivors[i].job = "sleep"; self.go(.plan) }
       button(bx + bw + 8, y, bw, 36, "Guard", on: v.job == "guard", size: 14) { g.s.survivors[i].job = "guard"; self.go(.plan) }
       button(bx + (bw + 8) * 2, y, bw, 36, "Go out", on: v.job == "scav", size: 14) { self.planFor = i; self.go(.map) }
-      if v.job == "scav", let p = g.place(v.dest) { text("to the " + p.name, bx + (bw + 8) * 3 + 4, y + 18, 13, GOLD, align: .left, font: FONTR) } }
+      if v.job == "scav", let p = g.place(v.dest) { text("to the " + p.name, bx + (bw + 8) * 3 + 4, y + 18, 11.5, GOLD, align: .left, font: FONTR, width: max(60, r.maxX - (bx + (bw + 8) * 3 + 4) - 6)) } }
     let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
     if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
     if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
@@ -467,6 +472,7 @@ final class GameScene: SKScene {
   // Two taps close together in time and place: hurry.
   func isDoubleTap(_ p: CGPoint) -> Bool { let d = clock - fx.tapT < 0.4 && hypot(p.x - fx.tapP.x, p.y - fx.tapP.y) < 60; fx.tapT = clock; fx.tapP = p; return d }
   func tapAt(_ p: CGPoint) {
+    if let rc = childNode(withName: "radiocard") { rc.removeAllActions(); rc.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])); rc.name = nil; return }   // the radio is put down with a tap
     if mode == .home && p.y > 62 && p.y < H - 46, let g = game {   // a person standing in front of a thing is what gets tapped, not the thing; while moving furniture, the floor
       let w = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ)
       for i in g.alive where i != sel { if let n = figs.childNode(withName: "f\(i)"), abs(n.position.x - w.x) < 14, w.y > n.position.y + 6, w.y < n.position.y + 70 { sel = i; Sound.shared.tap(); hudT = 1; go(.home); return } }

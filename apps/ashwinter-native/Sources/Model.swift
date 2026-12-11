@@ -297,8 +297,9 @@ final class Game {
   func finishNight() {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     // who is left
-    for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the stove door the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the stove up the stairs on their own"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
+    for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; return }
+    for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
     let dl = DAY_LINES[s.camp] ?? DAY_LINES["ash"] ?? []; if !dl.isEmpty && s.day % 2 == 0 { line(dl[(s.day / 2) % dl.count], 0) }   // how the world looks this morning, every other day
@@ -380,7 +381,7 @@ final class Game {
   func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { return 0 }   // the first night is left alone: nobody knows the house is lived in yet
     return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) }
   func raidStrength() -> Int {
-    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }
+    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { s.flags["warned"] = nil; return 0 }
     if s.flags["noRaid"] == s.day { s.flags["warned"] = nil; return 0 }   // the ones who meant to come are dead in a locked room
     let warned = s.flags["warned"] == 1; s.flags["warned"] = nil
     let chance = warned ? 1 : raidChance(); s.flags["horde"] = nil   // a gang on the street lasts the one night

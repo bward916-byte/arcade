@@ -113,6 +113,6 @@ extension Game {
     case "medbeg": if !yes { mood(-13); return "Nobody speaks for a while" }; add("meds", -1); mood(14); return "He will not forget it"
     case "warm": if !yes { mood(-6); return "He went on into the cold" }; let gift = ["bandage", "ammo", "fuel", "parts"].randomElement() ?? "parts"; add(gift); mood(6); return "He left something behind: " + (ITEM_NAMES[gift] ?? gift).lowercased()
     case "horde": s.flags["horde"] = 1; return "Keep the noise down · a raid is likelier tonight"
-    case "dog": if !yes { s.flags["dogGone"] = 1; mood(-3); return "It went back down the road, slowly, looking back" }; s.flags["dog"] = 1; if food > 0 { for k in ["raw", "canned"] where has(k) { add(k, -1); break } }; mood(10); return "It ate, and then slept by the stove for eleven hours · it will hear them coming before you do"
+    case "dog": if !yes { s.flags["dogGone"] = 1; mood(-3); return "It went back down the road, slowly, looking back" }; s.flags["dog"] = 1; if food > 0 { for k in ["raw", "canned"] where has(k) { add(k, -1); break } }; mood(10); return "It ate, and then \(s.built.contains("stove") ? "slept by the stove" : "slept in the front room") for eleven hours · it will hear them coming before you do"
     default: return nil } }
 }

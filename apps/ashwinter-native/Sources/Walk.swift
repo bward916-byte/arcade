@@ -84,6 +84,6 @@ extension GameScene {
     if walkOut >= 0 { walkOutTick(dt); walkBirds(); walkFlare(dt); walkSearch(dt); walkStars(dt); walkTracks(dt); outBreath(dt, world.childNode(withName: "road"), CGPoint(x: walkX, y: H * 0.3), walkTX >= walkX ? 1 : -1, false) }
     layoutWalk(clock); hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawWalkHud() }
     if walkX >= walkLen - 50 { endWalk() } }
-  func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)); fx.walkRun = isDoubleTap(p) }
+  func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)); if walkTX > walkLen - 260 { walkTX = walkLen - 30 }; fx.walkRun = isDoubleTap(p) }
   func endWalk() { msgT = 0; msg = ""; if walkOut >= 0 { let i = walkOut; walkOut = -1; walkLen = WALK_LEN; startScav(i) } else { go(.home) } }
 }

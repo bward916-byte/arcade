@@ -46,10 +46,11 @@ extension GameScene {
     for q in sc.npcs where q.hostile { let w = r(); q.wpn = w < 0.35 ? "bat" : (w < 0.6 ? "knife" : "") }
     makeSit(sc, p, g)
     setupThreats(sc, r)
+    if preview == "stealth" { sc.sneak = true; for q in sc.npcs where q.floor == 0 && q.x < 700 { q.x = min(sc.width - 80, q.x + 460); q.x0 = max(560, q.x - 120); q.x1 = min(sc.width - 40, q.x + 160); q.dir = 1 } }
     if dg >= 2 { for f in 0..<sc.floors where r() < 0.6 { sc.glass.append((180 + (sc.width - 260) * r(), f)) } }
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
-    zoomScav = min(zoomScav, max(0.7, (H - 100) / (CGFloat(min(3, sc.floors)) * FH + 14))); fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    zoomScav = min(1.45, max(0.7, (H - 100) / (CGFloat(min(3, sc.floors)) * FH + 14))); fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
@@ -110,7 +111,7 @@ extension GameScene {
     let gunNow = rounds > 0 ? (g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : "")) : ""
     let aim = gunNow != "" && !take && sc.npcs.contains(where: { $0.alive && $0.hostile && !$0.gone && $0.taken < 0 && $0.floor == sc.pfloor && abs($0.x - sc.px) < (GUNS[gunNow]?.range ?? 0) })
     let near = aim || sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 })
-    button(L + 92, 8, 90, 40, "", primary: near || take) { self.scavHit() }; let held = ["rifle", "pistol", "bat", "knife"].first(where: { g.has($0) }) ?? ""
+    button(L + 92, 8, 90, 40, "", primary: near || take) { self.scavHit() }; let held = aim ? gunNow : (["bat", "knife"].first(where: { g.has($0) }) ?? "")
     if held != "" { itemPic(held, L + 110, 28) } else { actIcon("fist", L + 110, 28, "c8a888") }; text(take ? "TAKE DOWN" : (aim ? "SHOOT" : "HIT"), L + 149, 28, take ? 10.5 : 13, near || take ? lit : INK)
     if gunNow != "" { text("\(rounds)", L + 122, 14, 10, rounds <= 2 ? RED : DIM) }   // rounds left, under the gun
     let ready = sc.throwCd <= 0 && !sc.hidden
