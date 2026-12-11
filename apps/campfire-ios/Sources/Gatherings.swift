@@ -56,6 +56,10 @@ enum GatherKeys {
         UserDefaults.standard.set(held, forKey: name(kind))
     }
 
+    static func ids(_ kind: String) -> [String] {
+        Array((UserDefaults.standard.dictionary(forKey: name(kind)) as? [String: String] ?? [:]).keys)
+    }
+
     static func all(_ id: String) -> [String: Any] {
         ["k": get("h", id), "r": get("r", id), "i": get("i", id)]
     }
@@ -154,10 +158,13 @@ struct GatherRow: Identifiable {
     let open: Bool
     let miles: Double?
     let going: Int
+    let day: String
+    var mine = ""          // "You are hosting", "You asked to come" and so on, for the phone's own gatherings
 
-    init?(_ raw: Any) {
-        guard let o = raw as? [String: Any], let id = o["id"] as? String else { return nil }
+    init?(_ raw: Any, id known: String? = nil) {
+        guard let o = raw as? [String: Any], let id = known ?? (o["id"] as? String) else { return nil }
         self.id = id
+        day = o["day"] as? String ?? ""
         title = o["title"] as? String ?? ""
         when = o["when"] as? String ?? ""
         area = o["area"] as? String ?? ""
@@ -203,6 +210,8 @@ struct GatheringsView: View {
     @AppStorage(OwnerMode.key) private var ownerMode = false
     @State private var posting = false
     @State private var postKind = "ask"
+    @State private var lastAt: CLLocationCoordinate2D?     // the last place the phone shared, so a refresh keeps the nearby ones
+    @State private var yours: [GatherRow] = []              // gatherings this phone hosts or has asked to join
 
     var body: some View {
         NavigationStack {
@@ -227,11 +236,21 @@ struct GatheringsView: View {
                     if !note.isEmpty { Text(note) }      // only an answer to the button: nothing near, or no location
                 }
 
-                if !shown.isEmpty {
+                if !yours.isEmpty {
+                    Section("Yours") { ForEach(yours) { row in line(row) } }
+                }
+
+                if busy {
+                    Section {
+                        HStack(spacing: 10) { ProgressView(); Text("Looking near you…").foregroundColor(.secondary) }
+                    } header: {
+                        Text("Coming up")
+                    }
+                } else if !shown.isEmpty {
                     Section {
                         ForEach(shown) { row in line(row) }
                     } header: {
-                        Text("Coming up")
+                        Text(placed ? "Coming up near you" : "Coming up")
                     }
                 }
 
@@ -284,7 +303,8 @@ struct GatheringsView: View {
     }
 
     private var shown: [GatherRow] {
-        rows
+        let own = Set(yours.map { $0.id })
+        return rows.filter { !own.contains($0.id) }.sorted { $0.day < $1.day }
     }
 
     private func kindTile(_ icon: String, _ title: String, _ words: String, _ kind: String) -> some View {
@@ -315,7 +335,7 @@ struct GatheringsView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.title).font(.subheadline.weight(.semibold))
                     Text(detail(row)).font(.footnote).foregroundColor(.secondary)
-                    Text(row.open ? "Open to everyone" : "Ask first").font(.caption.weight(.bold)).foregroundColor(row.open ? Theme.primary : Theme.accent)
+                    Text(row.mine.isEmpty ? (row.open ? "Open to everyone" : "Ask first") : row.mine).font(.caption.weight(.bold)).foregroundColor(row.open ? Theme.primary : Theme.accent)
                 }
             }
         }
@@ -332,21 +352,45 @@ struct GatheringsView: View {
         busy = true
         note = ""
         let at = await locator.get()
-        busy = false
         guard let at = at else {
+            busy = false
             note = "Your phone did not share its location. Allow location for Campfire in Settings, then tap again."
             return
         }
-        await load(at)
+        await load(at, asked: true)
+        busy = false
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
-    private func load(_ at: CLLocationCoordinate2D?) async {
+    // The phone's own gatherings, read with the keys it holds, so a host or guest can always get back to them.
+    private func loadYours() async {
+        var found: [GatherRow] = []
+        for (kind, label) in [("h", "You are hosting"), ("r", "")] {
+            for id in GatherKeys.ids(kind) where !found.contains(where: { $0.id == id }) {
+                guard let view = try? await GatherAPI.view(id), !(view["past"] as? Bool ?? false), var row = GatherRow(view, id: id) else { continue }
+                let state = view["state"] as? String ?? ""
+                row.mine = !label.isEmpty ? ((view["pending"] as? Bool ?? false) ? "Yours: check your email to put it up" : label)
+                    : state == "yes" ? "You are going" : state == "wait" ? "You asked: waiting for the host" : state == "no" ? "The host said no this time" : ""
+                if !row.mine.isEmpty { found.append(row) }
+            }
+        }
+        yours = found.sorted { $0.day < $1.day }
+    }
+
+    private func load(_ at: CLLocationCoordinate2D?, asked: Bool = false) async {
+        // A refresh with no new place reuses the last one. Without it the list would fall back to open gatherings only.
+        let at = at ?? lastAt
+        if at != nil { lastAt = at }
+        await loadYours()
         do {
             let body: [String: Any] = at == nil ? [:] : ["lat": String(at!.latitude), "lon": String(at!.longitude)]
             let raw = try await GatherAPI.call("gather/near", body) as? [Any] ?? []
             rows = raw.compactMap { GatherRow($0) }
             placed = at != nil
-            note = shown.isEmpty && placed ? "No gatherings near you right now. Be the first: host one below." : ""
+            if asked {
+                note = shown.isEmpty ? "No gatherings near you right now. Be the first: host one below."
+                    : shown.count == 1 ? "Found 1 gathering near you." : "Found \(shown.count) gatherings near you."
+            } else if !placed { note = "" }
         } catch {
             note = error.localizedDescription
         }
@@ -446,8 +490,18 @@ struct GatheringDetail: View {
         }
         .navigationTitle(loaded ? s("title") : "Gathering")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await reload() }
+        .task {
+            await reload()
+            // A host waiting on requests, or a guest waiting on an answer, sees changes without pulling down.
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                if Task.isCancelled { break }
+                if b("host") || s("state") == "wait", let fresh = try? await GatherAPI.view(id) { g = fresh }
+            }
+        }
         .refreshable { await reload() }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() } } }
         .confirmationDialog("Remove this gathering? Guests lose the page and the spot.", isPresented: $removing, titleVisibility: .visible) {
             Button("Remove it", role: .destructive) { Task { await remove() } }
         }
@@ -706,6 +760,10 @@ struct GatheringDetail: View {
     }
 }
 
+func hideKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
 // The one form for all three kinds.
 struct GatherPostForm: View {
     let owner: Bool
@@ -715,6 +773,8 @@ struct GatherPostForm: View {
     @State private var day = Date().addingTimeInterval(86400)
     @State private var mode = "ask"
     @State private var started = false
+    @State private var done = false          // posted: coming back from the new gathering closes the form, so it cannot be posted twice
+    @Environment(\.dismiss) private var dismiss
     @State private var area = ""
     @State private var lat = ""
     @State private var lon = ""
@@ -813,15 +873,17 @@ struct GatherPostForm: View {
             }
 
             Section {
-                Button(busy ? "Posting…" : "Post the gathering") { Task { await post() } }.disabled(busy)
+                Button(busy ? "Posting…" : "Post the gathering") { Task { await post() } }.disabled(busy || done)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
             }
         }
         .navigationTitle("Host a gathering")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil } })) {
+        .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil; if done { dismiss() } } })) {
             GatheringDetail(id: posted ?? "")
         }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() } } }
     }
 
     private func here() async {
@@ -855,6 +917,7 @@ struct GatherPostForm: View {
             if let id = back["id"] as? String {
                 // The key makes this phone the host. A camper's gathering still waits for the emailed link to be opened.
                 GatherKeys.set("h", id, back["key"] as? String ?? "")
+                done = true
                 posted = id
             }
         } catch {
