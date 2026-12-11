@@ -108,7 +108,7 @@ extension GameScene {
       let cx = x0 + ww * 0.86, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u); rr(cx - 9, cy, 18, 22, "2a5a8a", 3, "0c1a2a"); q(cx - 9, cy + 7, 18, 1.4, "1a3a5a"); q(cx - 9, cy + 15, 18, 1.4, "1a3a5a")
       poly([(cx - 16, cy + 30), (cx + 16, cy + 30), (cx + 4, cy + 22), (cx - 4, cy + 22)], "8a9aa8", 0.75); q(cx + 9, cy + 3, 6, 2, "3a3a40") }
     // crows on the ridge by day: black, hunched, now and then one pecks or shuffles, and every so often all of them lift and settle again
-    if g.s.hour > 7 && g.s.hour < 17.5 && g.s.weather != "storm" { for c in 0..<3 { let cx = x0 + ww * (0.36 + 0.07 * CGFloat(c)) + CGFloat(seeded(g.s.day + c)) * 14, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u) + 1
+    if g.s.hour > 7 && g.s.hour < 17.5 && g.s.weather != "storm" && extraOn("birds") { for c in 0..<3 { let cx = x0 + ww * (0.36 + 0.07 * CGFloat(c)) + CGFloat(seeded(g.s.day + c)) * 14, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u) + 1
         let cr = crowNode() ?? pigeon(); for n in cr.children { (n as? SKShapeNode)?.fillColor = hex("141416"); (n as? SKSpriteNode)?.color = hex("2a2a2a") }; cr.position = CGPoint(x: cx, y: cy); cr.xScale = c % 2 == 0 ? 1 : -1; pen.addChild(cr)
         cr.run(.repeatForever(.sequence([.wait(forDuration: 2 + seeded(c + 5) * 4), .rotate(toAngle: -0.4 * cr.xScale, duration: 0.1), .rotate(toAngle: 0, duration: 0.12), .wait(forDuration: 3), .moveBy(x: 4, y: 0, duration: 0.2), .moveBy(x: -4, y: 0, duration: 0.2)])))
         cr.run(.repeatForever(.sequence([.wait(forDuration: 25 + Double(c) * 0.15), .moveBy(x: 0, y: 26, duration: 0.6), .wait(forDuration: 2.5), .moveBy(x: 0, y: -26, duration: 0.8)]))) } } }

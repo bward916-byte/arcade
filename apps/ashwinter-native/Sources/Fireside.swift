@@ -13,7 +13,7 @@ let MEMORIES: [String: [String]] = [
 ]
 
 extension GameScene {
-  func firesideTick(_ g: Game) { guard mode == .home, !shotMode, g.s.fire > 0, g.alive.count >= 2, g.s.hour >= 19.5 && g.s.hour < 23, g.s.flags["fireside\(g.s.day)"] == nil else { return }
+  func firesideTick(_ g: Game) { guard extraOn("fireside") else { return }; guard mode == .home, !shotMode, g.s.fire > 0, g.alive.count >= 2, g.s.hour >= 19.5 && g.s.hour < 23, g.s.flags["fireside\(g.s.day)"] == nil else { return }
     g.s.flags["fireside\(g.s.day)"] = 1; let told = g.s.flags["told"] ?? 0; g.s.flags["told"] = told + 1
     let who = g.alive[told % g.alive.count], v = g.s.survivors[who]; guard let mem = MEMORIES[v.name] else { return }
     let line = mem[(told / max(1, g.alive.count)) % mem.count]; for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 6, 0, 100) }

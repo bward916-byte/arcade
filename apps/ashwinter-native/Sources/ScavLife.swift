@@ -5,7 +5,7 @@ import SpriteKit
 final class Rat { var x: CGFloat = 0; var floor = 0; var dir: CGFloat = 1; var run: CGFloat = 0; var gone = false; var node: SKNode? }
 
 extension GameScene {
-  func setupRats(_ sc: Scav, _ b: SKNode) { sc.rats.removeAll()
+  func setupRats(_ sc: Scav, _ b: SKNode) { guard extraOn("rats") else { return }; sc.rats.removeAll()
     for f in 0..<sc.floors { for _ in 0..<(sc.place.danger >= 3 ? 2 : 1) where rnd() < 0.75 { let r = Rat(); r.floor = f; r.x = 160 + (sc.width - 260) * CGFloat(rnd()); r.dir = rnd() < 0.5 ? -1 : 1
         if let n = ratNode() { n.position = CGPoint(x: r.x, y: scavY(f) + 5); n.xScale = r.dir; n.zPosition = 6; b.addChild(n); r.node = n; sc.rats.append(r); continue }
         let n = SKNode(); let body = SKShapeNode(ellipseOf: CGSize(width: 11, height: 5)); body.fillColor = hex("2a2622"); body.strokeColor = .clear; body.position = CGPoint(x: 0, y: 3); n.addChild(body)
@@ -14,7 +14,7 @@ extension GameScene {
         let eye = SKShapeNode(circleOfRadius: 0.6); eye.fillColor = hex("d8b060"); eye.strokeColor = .clear; eye.position = CGPoint(x: 7.4, y: 3.8); n.addChild(eye)
         n.position = CGPoint(x: r.x, y: scavY(f) + 5); n.xScale = r.dir; n.zPosition = 6; b.addChild(n); r.node = n; sc.rats.append(r) } } }
   // Cobwebs in the top corners of every floor, and somewhere water coming through the ceiling, a drop at a time.
-  func scavDecor(_ sc: Scav, _ b: SKNode) {
+  func scavDecor(_ sc: Scav, _ b: SKNode) { guard extraOn("decor") else { return };
     for f in 0..<sc.floors { let top = scavY(f) + FH - 10
       for (cx, dir) in [(CGFloat(14), CGFloat(1)), (sc.width - 14, CGFloat(-1))] where rnd() < 0.7 { let p = CGMutablePath()
         for k in 0..<4 { let a = CGFloat(k) * 0.42; p.move(to: CGPoint(x: cx, y: top)); p.addLine(to: CGPoint(x: cx + dir * cos(a) * 30, y: top - sin(a) * 30)) }
@@ -47,7 +47,7 @@ extension GameScene {
         let gl = SKSpriteNode(texture: softTex); gl.name = "lit"; gl.color = hex("e8f0e0"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.size = CGSize(width: 260, height: FH * 1.3); gl.alpha = 0.42; gl.position = CGPoint(x: x, y: top - FH * 0.5); n.addChild(gl)
         let pool = SKSpriteNode(texture: softTex); pool.name = "lit"; pool.color = hex("e8f0e0"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.size = CGSize(width: 160, height: 12); pool.alpha = 0.4; pool.position = CGPoint(x: x, y: scavY(f) + 6); n.addChild(pool)
         x += 280 + CGFloat(rnd()) * 160 } } }
-  func powerTick(_ dt: Double, _ sc: Scav) { guard POWERED.contains(sc.place.id), let b = world.childNode(withName: "bld") else { return }
+  func powerTick(_ dt: Double, _ sc: Scav) { guard extraOn("blackouts") else { return }; guard POWERED.contains(sc.place.id), let b = world.childNode(withName: "bld") else { return }
     let lamps = b.children.filter { $0.name == "plamp" }
     if fx.powerOff > 0 { fx.powerOff -= dt
       if fx.powerOff <= 0 { fx.powerNext = 60 + rnd() * 90; Sound.shared.click(); for l in lamps { l.removeAllActions(); l.run(.sequence([.fadeAlpha(to: 0.6, duration: 0.05), .fadeAlpha(to: 0.1, duration: 0.08), .fadeAlpha(to: 1, duration: 0.05), .fadeAlpha(to: 0.3, duration: 0.1), .fadeAlpha(to: 1, duration: 0.2)])) }; say("The lights come back") }

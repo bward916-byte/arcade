@@ -65,7 +65,7 @@ extension GameScene {
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 80, height: 80); gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: fx + 80, y: gy + 118); road.addChild(gl); q(fx + 76, gy + 114, 8, 4, "3a3a40"); q(fx + 79, gy + 112, 2, 2, "ffd890")   // a bulb over the sign, somehow still lit
     pen = road; placeYard(p.id, fx, gy)
     // pigeons picking at the road: they go up when you come close, and anyone ahead looks round
-    for f in 0..<max(1, Int(walkLen / 700)) { let fx0 = 380 + CGFloat(f) * 700 + CGFloat(seeded(k + f * 7)) * 160; if fx0 > walkLen - 400 { break }
+    for f in 0..<(extraOn("birds") ? max(1, Int(walkLen / 700)) : 0) { let fx0 = 380 + CGFloat(f) * 700 + CGFloat(seeded(k + f * 7)) * 160; if fx0 > walkLen - 400 { break }
       let flock = SKNode(); flock.name = "birds\(f)"; flock.position = CGPoint(x: fx0, y: gy); road.addChild(flock)
       for b in 0..<(4 + f % 3) { let p = crowNode() ?? pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
         p.run(.repeatForever(.sequence([.wait(forDuration: 0.4 + seeded(b + f) * 1.2), .rotate(toAngle: 0.35, duration: 0.08), .rotate(toAngle: 0, duration: 0.1)]))) } }
@@ -160,7 +160,7 @@ extension GameScene {
     let p = CGMutablePath(); p.move(to: .zero); p.addLine(to: CGPoint(x: -dx * 0.16, y: 14)); let st = SKShapeNode(path: p); st.strokeColor = hex("ffffff", 0.85); st.lineWidth = 1.3; st.position = CGPoint(x: x0, y: y0); st.zPosition = 1; addChild(st)
     st.run(.sequence([.group([.moveBy(x: dx * 0.7, y: -40, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()])) }
   // Now and then a parachute flare hangs over the street and lights everything for a few seconds.
-  func walkFlare(_ dt: Double) { fx.flareIn -= dt; guard fx.flareIn <= 0, let road = world.childNode(withName: "road") else { return }; fx.flareIn = 22 + Double.random(in: 0...20)
+  func walkFlare(_ dt: Double) { guard extraOn("flares") else { return }; fx.flareIn -= dt; guard fx.flareIn <= 0, let road = world.childNode(withName: "road") else { return }; fx.flareIn = 22 + Double.random(in: 0...20)
     let x = walkX + CGFloat.random(in: -120...260), f = SKNode(); f.position = CGPoint(x: x, y: H * 0.95); f.zPosition = 30; road.addChild(f)
     let core = SKShapeNode(circleOfRadius: 3); core.fillColor = hex("fff0d0"); core.strokeColor = .clear; core.glowWidth = 5; f.addChild(core)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 360, height: 360); gl.blendMode = .add; gl.color = hex("ffd8a0"); gl.colorBlendFactor = 1; gl.alpha = 0.8; f.addChild(gl)

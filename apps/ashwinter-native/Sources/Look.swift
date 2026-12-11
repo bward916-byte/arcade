@@ -10,7 +10,7 @@ extension GameScene {
   func lookOverlay(_ dt: Double) {
     // (a film-grain layer was tried here; multiplied over the scene it turned every screen black, so only the soft edge remains)
     if childNode(withName: "edge") == nil { let v = SKSpriteNode(texture: vignetteTex()); v.name = "edge"; v.size = CGSize(width: W, height: H); v.position = CGPoint(x: W / 2, y: H / 2); v.zPosition = 839; v.color = .black; v.colorBlendFactor = 1; v.alpha = 0.3; addChild(v) }
-    childNode(withName: "edge")?.isHidden = mode == .title || mode == .pick }
+    childNode(withName: "edge")?.isHidden = mode == .title || mode == .pick || !extraOn("edge") }
   func grainTex() -> SKTexture { let n = 160; var px = [UInt8](repeating: 255, count: n * n * 4)
     for i in 0..<(n * n) { let v = UInt8(150 + Int.random(in: 0...105)); px[i * 4] = v; px[i * 4 + 1] = v; px[i * 4 + 2] = v }
     let t = SKTexture(data: Data(px), size: CGSize(width: n, height: n)); t.filteringMode = .nearest; return t }

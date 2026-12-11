@@ -55,7 +55,7 @@ final class Sound {
   }
   private func add(_ wave: Int, _ f: Double, _ f2: Double, _ dur: Double, _ vol: Double) { if !on { return }; start(); lock.lock(); if voices.count < 24 { voices.append(Voice(wave: wave, f: f, f2: f2, dur: dur, vol: vol)) }; lock.unlock() }
   private var mt = 1.5, mi = 0
-  func music(_ dt: Double, _ mood: Int) {   // a few slow notes under everything: calm at home, low and held outside, a pulse in a raid
+  func music(_ dt: Double, _ mood: Int) { guard extraOn("music") else { return };   // a few slow notes under everything: calm at home, low and held outside, a pulse in a raid
     if !on { return }; mt -= dt; if mt > 0 { return }
     let scale: [Double] = [110, 130.8, 146.8, 164.8, 196, 220, 261.6]
     switch mood {

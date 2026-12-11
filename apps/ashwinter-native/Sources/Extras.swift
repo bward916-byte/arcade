@@ -24,7 +24,7 @@ extension GameScene {
   // Sounds from far off, now and then: a shot across the river, a dog, the wind. At home only after dark.
   // Lightning on a wet night or in a storm away from the ash: the sky goes white for a breath, twice, and the thunder comes after,
   // later the further off it was. Inside a place it shows only at the windows' edges.
-  func lightningTick(_ dt: Double) { guard let g = game, !shotMode, mode == .home || mode == .walk || mode == .scav || mode == .plan else { return }
+  func lightningTick(_ dt: Double) { guard extraOn("lightning") else { return }; guard let g = game, !shotMode, mode == .home || mode == .walk || mode == .scav || mode == .plan else { return }
     guard g.s.weather == "rain" || (g.s.weather == "storm" && g.s.camp != "ash") else { return }
     fx.boltIn -= dt; guard fx.boltIn <= 0 else { return }; fx.boltIn = Double.random(in: 14...34)
     let fl = SKSpriteNode(color: hex("dce6ff"), size: CGSize(width: W * 3, height: H * 3)); fl.position = CGPoint(x: W / 2, y: H / 2); fl.zPosition = 45; fl.blendMode = .add; fl.alpha = 0; addChild(fl)
@@ -127,7 +127,7 @@ extension GameScene {
   // A night out: the screen's edge beats red while anyone is coming for you, slower and fainter when you are only badly hurt.
   func scavPulse(_ sc: Scav, _ dt: Double) {
     let hunted = sc.npcs.contains(where: { $0.alive && !$0.gone && $0.chase && $0.hostile }), hurt = sc.health < 30
-    let target: CGFloat = hunted ? 1 : (hurt ? 0.55 : 0); fx.pulseA += (target - fx.pulseA) * CGFloat(min(1, dt * 2))
+    let target: CGFloat = !extraOn("pulse") ? 0 : (hunted ? 1 : (hurt ? 0.55 : 0)); fx.pulseA += (target - fx.pulseA) * CGFloat(min(1, dt * 2))
     var v = childNode(withName: "pulse") as? SKSpriteNode
     if fx.pulseA < 0.03 { v?.isHidden = true; return }
     if v == nil { let s = SKSpriteNode(texture: vignetteTex()); s.name = "pulse"; s.size = CGSize(width: W, height: H); s.position = CGPoint(x: W / 2, y: H / 2); s.zPosition = 47; s.color = hex("96140f"); s.colorBlendFactor = 1; addChild(s); v = s }

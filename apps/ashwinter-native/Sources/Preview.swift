@@ -5,6 +5,7 @@ import UIKit
 // to see what each one is like inside. Nothing found is kept and the saved game is never touched.
 extension GameScene {
   func drawAreas() {
+    if reviewTab > 0 { drawReview(); return }
     box(0, 0, W, H, fill: hex("07080b"), to: world); skyline(0, seed: 9, to: world); box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.72), to: world); pen = ui
     text("WALK ANY PLACE", W / 2, H - 24, 20, INK, font: FONTB); text("cannot be hurt · no time limit · nothing is kept", W / 2, H - 44, 12, DIM, font: FONTR)
     let list = PLACES.filter { $0.id != "relay" }, L = max(safeL, 12) + 8, R = W - max(safeR, 12) - 8, cols = 6, gap: CGFloat = 6, bw = (R - L - gap * CGFloat(cols - 1)) / CGFloat(cols)

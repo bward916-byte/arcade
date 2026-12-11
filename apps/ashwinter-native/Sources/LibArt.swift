@@ -18,7 +18,7 @@ let LIB_CARS = ["lib_minivan", "lib_van", "lib_oldcar", "lib_pickup", "lib_campe
 var LIBFRAMES: [String: [SKTexture]] = [:]
 
 // Every frame of one run, or nil if the pictures are missing.
-func libFrames(_ name: String, _ n: Int) -> [SKTexture]? {
+func libFrames(_ name: String, _ n: Int) -> [SKTexture]? { guard extraOn("libart") else { return nil };
   if let t = LIBFRAMES[name] { return t.isEmpty ? nil : t }
   var out: [SKTexture] = []
   for i in 0..<n { guard let img = UIImage(named: "\(name)_\(i)") else { LIBFRAMES[name] = []; return nil }; out.append(SKTexture(image: img)) }

@@ -49,7 +49,7 @@ extension GameScene {
     return prop(nm, x, b, ks, flip: k % 3 == 0) != nil }
   func junkAlso(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { if !themed(id, x - 30, b, k) { junk(Int(seeded(k) * 12), x - 30, b, k) }; return true }   // a lamp or a web overhead, and something on the floor under it
   // Under each ceiling: a duct or a run of pipe, cables come loose and hanging in loops, dead strip lights, one tube dangling.
-  func ceiling(_ f: Int, _ sc: Scav, _ top: CGFloat, _ w: CGFloat, _ dk: Int) { let r = seeded(dk * 13 + f * 5)
+  func ceiling(_ f: Int, _ sc: Scav, _ top: CGFloat, _ w: CGFloat, _ dk: Int) { guard extraOn("ceiling") else { return }; let r = seeded(dk * 13 + f * 5)
     if r < 0.45 { q(0, top - 12, w, 9, "4a4e52"); q(0, top - 12, w, 1.2, "000000", 0.4); q(0, top - 5, w, 1, "7a7e82", 0.5); var jx: CGFloat = 40; while jx < w { q(jx, top - 13, 3, 11, "3a3e42"); jx += 120 } }
     else if r < 0.8 { for (k, c) in ["5a4030", "3e4a52"].enumerated() { let py = top - 6 - CGFloat(k) * 6; q(0, py, w, 3, c); q(0, py + 2.2, w, 0.8, "000000", 0.35) }; var bx: CGFloat = 70; while bx < w { q(bx, top - 14, 1.5, 12, "2a2622"); bx += 160 } }
     var cx: CGFloat = 120 + CGFloat(seeded(dk + f * 3)) * 200; var k = dk + f * 17
@@ -61,7 +61,7 @@ extension GameScene {
 
   // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
   // a notice board where people gathered; anywhere, an extinguisher or a dead exit sign.
-  func wallDeco(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
+  func wallDeco(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) { guard extraOn("walldeco") else { return };
     let kinds = (DECO_SETS[id] ?? ["stain", "peel", "frame", "soot", "poster"]).filter { $0 != "window" && $0 != "breach" }   // the web game's paintings of what is on the walls of this kind of place
     if !kinds.isEmpty && seeded(k * 5 + 1) < 0.8 { let t = kinds[Int(seeded(k * 3 + 2) * Double(kinds.count)) % kinds.count]; if prop("deco_" + t + "\(k % 3)", x, b, FH / 150) != nil { if seeded(k + 9) < 0.5 { _ = prop("deco_litter\(k % 3)", x + 40, b, FH / 150) }; return } }
     let tools = ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter"], shops = ["market", "toyshop", "pawn", "bakery", "barber", "gunshop", "cannery", "arcade", "coldstore"]

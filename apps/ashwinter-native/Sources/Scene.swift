@@ -50,7 +50,7 @@ final class GameScene: SKScene {
   var sel = 0, fast = false, planFor = 0
   var introT = 0.0, introCamp = "ash", last: TimeInterval = 0, hudT = 0.0, clock = 0.0
   var msg = "", msgT = 0.0, note = ""
-  var shotMode = false; var demoI = -1; var demoT = 0.0
+  var shotMode = false; var demoI = -1; var demoT = 0.0; var reviewTab = 0
   var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
@@ -222,8 +222,10 @@ final class GameScene: SKScene {
       for n in [b as SKNode, l] { n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.6), .removeFromParent()])) }; msg = ""; msgT = 0 }
     button(max(safeL, 12) + 4, 10, 110, 30, Sound.shared.on ? "SOUND ON" : "SOUND OFF", on: Sound.shared.on, size: 12) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.title) }
     button(max(safeL, 12) + 122, 10, 120, 30, "HOW TO PLAY", size: 12) { self.helpBack = .title; self.go(.help) }
-    button(W - max(safeR, 12) - 4 - 230, 30, 110, 30, "AREAS", size: 12) { self.go(.areas) }
+    button(W - max(safeR, 12) - 4 - 230, 30, 110, 30, "AREAS", size: 12) { self.reviewTab = 0; self.go(.areas) }
     button(W - max(safeR, 12) - 4 - 350, 30, 110, 30, "DEMO", size: 12) { self.demoStart() }
+    button(W - max(safeR, 12) - 4 - 470, 30, 110, 30, "REVIEW", size: 12) { self.reviewTab = 1; self.go(.areas) }
+
     button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.startMission() }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
@@ -363,7 +365,7 @@ final class GameScene: SKScene {
     }
     drawWorldKeepTaps() }
   // ----- the weather, outside the house. It is kept between redraws so the rain does not start again every time the house is drawn
-  func weather(to parent: SKNode) { guard let g = game else { return }
+  func weather(to parent: SKNode) { guard extraOn("weather") else { wxNode.removeFromParent(); return }; guard let g = game else { return }
     let wx = g.s.weather, key = g.s.camp + wx + "\(Int(W))"
     wxNode.removeFromParent(); wxNode.zPosition = 0; parent.addChild(wxNode); if key == wxKey { return }   // behind the house and every panel; only the walk out lifts it
     wxKey = key; wxNode.removeAllChildren()
