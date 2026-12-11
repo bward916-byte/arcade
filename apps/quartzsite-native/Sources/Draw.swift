@@ -7117,6 +7117,13 @@ final class Renderer {
             c.R(-34, -39, 40, 1, Col(0x6a4a2e)); for i in 0..<5 { c.R(-34 + Double(i) * 10, -42, 0.8, 3, Col(0x6a4a2e)) }; c.R(-34, -42.6, 41, 0.8, Col(0x6a4a2e))
             c.R(12, -43, 1.6, 7, Col(0x3a3634)); c.R(11, -44, 3.6, 1.2, Col(0x3a3634))
             wheel(-22, 4.4); wheel(30, 4.4)
+            // the box truck's roof deck: potted plants, a camp chair, solar on the rest; a side door with fold-down steps and a porch light; a bike on the back
+            for q in 0..<3 { c.RR(-32 + Double(q) * 5, -45, 3, 2.6, 0.6, Col(0xb8643a)); c.circ(-30.5 + Double(q) * 5, -46, 1.8, Col(0x4a8a4a)) }
+            c.seg(-14, -43, -11, -39, 0.4, Col(0x8a8f96)); c.seg(-11, -43, -14, -39, 0.4, Col(0x8a8f96)); c.R(-15, -44, 5, 0.9, Col(0x3a6ea5))
+            c.R(-6, -39.6, 12, 1.4, Col(0x1c2f6b)); c.R(-5.4, -39.6, 11, 0.4, Col(0x7fa0e0, 0.8))
+            c.R(-2, -28, 8, 23, acc.shade(0.85)); c.RR(-0.6, -26, 5, 5, 0.8, GLASS); for q in 0..<2 { c.R(-1, -4 + Double(q) * 2, 8, 0.6, Col(0x8a8f96)) }
+            c.RR(6.4, -29.6, 1.4, 1.4, 0.4, Col(0xfff2c0)); if dark > 0.4 { c.glow(7, -29, 6, Col(0xfff2c0, 0.5), Col(0xfff2c0, 0)) }
+            c.ellStroke(-42, -14, 3, 3, 0.5, Col(0x2a2a2e)); c.ellStroke(-42, -24, 3, 3, 0.5, Col(0x2a2a2e)); c.seg(-42, -14, -41, -19, 0.5, Col(0xd9412e)); c.seg(-41, -19, -42, -24, 0.5, Col(0xd9412e))
         case 9:
             // a bus conversion: a long coach, dark paint, a row of tinted windows, chrome, three axles
             let bus = [Col(0x2a2a2e), Col(0x3a3e44), Col(0xc8b89a), Col(0x5a4632), Col(0xe8e4dc)][Int(hashN(seed + 7801) * 5) % 5]
