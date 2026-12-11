@@ -7149,6 +7149,12 @@ final class Renderer {
             c.R(-29, -42, 28, 1, Col(0x5a5a5e)); c.R(-26, -44, 22, 2, Col(0x1c2f6b))
             c.circ(-33.6, -20, 4.4, Col(0x1c1a1a)); c.circ(-33.6, -20, 2, Col(0x5a5a5e))
             c.R(12, -28.4, 16, 1.4, Col(0x1c1a1a))
+            // overlander kit: orange recovery boards and jerry cans on the rack, a snorkel up the A-pillar, a light bar that comes on at night, the rolled awning
+            c.RR(-27, -46.4, 12, 1.6, 0.6, Col(0xf28a1e)); c.RR(-13, -46.4, 10, 1.6, 0.6, Col(0xf28a1e))
+            c.RR(-4, -48, 3, 4, 0.5, Col(0x3a5a3a)); c.RR(-0.6, -48, 3, 4, 0.5, Col(0xc8281e))
+            c.R(16, -32, 1.2, 10, Col(0x1c1a1a)); c.R(14.8, -33, 3, 1.4, Col(0x1c1a1a))
+            if dark > 0.3 { c.R(12, -28.4, 16, 1.4, Col(0xfffbe0)); c.poly(Col(0xfffbe0, 0.08 * dark), [28, -28, 90, -34, 90, -10, 28, -26]) }
+            c.RR(-31, -34.4, 33, 1.8, 0.9, Col(0x6a6a5a))
         case 11:
             // an expedition truck: a tall composite box on a big cab-chassis, huge tires, a ladder up the back
             let shell = [Col(0xc8b48a), Col(0x9a9a94), Col(0xd8d4cc), Col(0x6a6a5a)][Int(hashN(seed + 7803) * 4) % 4]
