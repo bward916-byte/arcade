@@ -4615,6 +4615,11 @@ final class Renderer {
                 g.text("TYSON'S WELL STAGE STATION", x - 4, GY - 26.6, 2, Col(0x3a2a1e), bold: true)
                 label = false
                 top = 40
+                // the museum yard: an old ore wagon and a stagecoach wheel, a hitching rail, a ramada over the picnic table, the OPEN flag
+                c.R(x - 70, GY - 6, 18, 2, Col(0x6a4a2e).shade(sd)); c.ellStroke(x - 66, GY - 3, 3, 3, 0.6, Col(0x4a3424).shade(sd)); c.ellStroke(x - 56, GY - 3, 3, 3, 0.6, Col(0x4a3424).shade(sd))
+                c.poly(Col(0x7a5a3a).shade(sd), [x - 70, GY - 6, x - 52, GY - 6, x - 54, GY - 12, x - 68, GY - 12])
+                c.ellStroke(x - 44, GY - 5, 5, 5, 0.7, Col(0x5a3e28).shade(sd)); for q in 0..<8 { let a = Double(q) * PI / 4; c.seg(x - 44, GY - 5, x - 44 + cos(a) * 5, GY - 5 + sin(a) * 5, 0.4, Col(0x5a3e28).shade(sd)) }
+                c.R(x + 60, GY - 9, 0.8, 9, wood); c.poly(Col(0xc8281e).shade(sd), [x + 60.8, GY - 9, x + 66, GY - 8 + sin(NOW * 4) * 0.5, x + 60.8, GY - 6]); g.text("OPEN", x + 63, GY - 7.6, 0.9, Col(0xf4f4f0), bold: true)
             } else if sp.arg == 16 {
                 // the airmail arrow: whitewashed rocks laid in the desert pavement, fenced off from the parking area
                 let sd = 1 - dark * 0.4
