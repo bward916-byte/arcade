@@ -4115,6 +4115,14 @@ final class Renderer {
                 label = false
                 top = 44
             }
+            // show days: a FREE ADMISSION banner, a line at the entry, a tram dropping folks off; a single guard rope across the door otherwise
+            if g.phase != .play || g.on(EV_RV) {
+                let tsd = 1 - dark * 0.4
+                c.R(x - 86, GY - 18, 30, 6, Col(0x2e5a9a).shade(tsd)); g.text("FREE ADMISSION", x - 71, GY - 15, 2, Col(0xf4f1ea), bold: true)
+                c.R(x + 56, GY - 18, 30, 6, Col(0x2e5a9a).shade(tsd)); g.text("FREE PARKING", x + 71, GY - 15, 2, Col(0xf4f1ea), bold: true)
+                if g.phase == .play { for q in 0..<4 { person(x - 30 + Double(q) * 6, GY + 3, 780 + q + g.day, 1, 0, false) } }
+                c.R(x - 14, GY - 22, 28, 0.6, Col(0x000000, 0.25))
+            }
         case .cabin where sp.arg == 2:
             // a ruined stone cabin: two walls still standing to shoulder height, the rest a heap
             let sd = 1 - dark * 0.35
