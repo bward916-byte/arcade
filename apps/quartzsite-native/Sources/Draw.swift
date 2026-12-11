@@ -5403,6 +5403,11 @@ final class Renderer {
             if dark > 0.3 { lights.append((x - 20, GY - 18, 30)); lights.append((x + 30, GY - 14, 26)) }
             label = false
             top = 58
+            // Beer Belly's: a tip jar on the bar, a dartboard on a post, picnic tables with pitchers, a hand-painted rules board
+            c.RR(x - 8, GY - 13, 2.4, 3, 0.6, Col(0xd8f0ff, 0.6)); c.circ(x - 6.8, GY - 11, 0.5, GOLD)
+            c.R(x + 58, GY - 16, 1, 16, wood); c.circ(x + 58.5, GY - 18, 3, Col(0x2a2a2e)); c.circ(x + 58.5, GY - 18, 2.2, Col(0xe8dcc4)); c.circ(x + 58.5, GY - 18, 1.2, Col(0xc8281e)); c.circ(x + 58.5, GY - 18, 0.4, Col(0x3a8a4a))
+            c.R(x - 76, GY - 5, 14, 1, wood); c.R(x - 75, GY - 4, 0.8, 4, wood); c.R(x - 63.6, GY - 4, 0.8, 4, wood); c.RR(x - 71, GY - 8, 2.6, 3, 0.6, Col(0xf2c14e, 0.8))
+            c.R(x + 68, GY - 12, 0.8, 12, wood); c.RR(x + 62, GY - 20, 13, 8, 0.6, Col(0x2a1a14)); g.text("BE NICE", x + 68.5, GY - 17.6, 1.6, CREAM, bold: true); g.text("OR LEAVE", x + 68.5, GY - 15.2, 1.4, GOLD, bold: true)
         case .carls:
             // Carl's Sr. (the game's joke name for the burger chain by the freeway): a drive-thru lane wrapping round with a car at the window
             // the cross street, Main Event Way, runs past Carl's east side: Terrible's is across it, catty-corner
