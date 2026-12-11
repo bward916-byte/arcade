@@ -541,11 +541,20 @@ struct GatheringDetail: View {
         }
     }
 
+    private var whenLine: String {
+        var line = s("when") + " · Hosted by " + s("name")
+        if n("going") > 0 {
+            line += " · \(n("going"))"
+            if !s("max").isEmpty { line += " of " + s("max") }
+            line += " coming"
+        }
+        return line
+    }
+
     private var top: some View {
         Section {
             Text(s("title")).font(.headline)
-            Text(s("when") + " · Hosted by " + s("name") + (n("going") > 0 ? " · \(n("going"))" + (s("max").isEmpty ? "" : " of " + s("max")) + " coming" : ""))
-                .font(.subheadline)
+            Text(whenLine).font(.subheadline)
             Text(kind).font(.footnote).foregroundColor(.secondary)
             if b("full") && !b("host") && s("state") != "yes" {
                 Text("This gathering is full.").font(.subheadline.weight(.bold))
@@ -1181,7 +1190,11 @@ struct GatherPostForm: View {
         switch mode {
         case "open": return "Open to everyone" + (onMap ? " · pin shown to all" : "")
         case "invite": return "Invite only · your link lets in \(places) people"
-        default: return "Ask first" + (room.isEmpty ? "" : " · room for \(room)") + (seen.isEmpty || !onMap ? " · found by your link only" : " · campers within \(seen) miles can find it")
+        default:
+            var line = "Ask first"
+            if !room.isEmpty { line += " · room for \(room)" }
+            line += seen.isEmpty || !onMap ? " · found by your link only" : " · campers within \(seen) miles can find it"
+            return line
         }
     }
 
