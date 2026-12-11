@@ -193,7 +193,6 @@ struct GatheringsView: View {
     @State private var rows: [GatherRow] = []
     @State private var mine: [GatherRow] = []
     @State private var note = "Loading…"
-    @State private var far = 25
     @State private var placed = false
     @State private var busy = false
     @State private var locator = WhereAmI()
@@ -202,33 +201,61 @@ struct GatheringsView: View {
     @State private var password = ""
     @State private var ownerNote = ""
     @AppStorage(OwnerMode.key) private var ownerMode = false
+    @State private var posting = false
+    @State private var postKind = "ask"
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("Bonfires, potlucks and meetups posted by campers. A host can keep the camp spot hidden and choose who gets it.")
-                        .font(.subheadline)
+                    DesertBanner(title: "Gatherings", subtitle: "Bonfires, potlucks and meetups by campers", scene: "campfire")
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+
+                // One button finds what is near. Open gatherings show without it.
+                Section {
+                    Button {
+                        Task { await near() }
+                    } label: {
+                        Label(busy ? "Finding where you are…" : "Find gatherings near me", systemImage: "location.fill")
+                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                } footer: {
+                    Text(!note.isEmpty && !shown.isEmpty ? note : "Uses where you are once, to list what is close. It is not kept.")
+                }
+
+                Section {
+                    if shown.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "flame").font(.system(size: 34)).foregroundColor(Theme.accent)
+                            Text(note.isEmpty ? "No gatherings right now." : note).font(.subheadline).multilineTextAlignment(.center)
+                            Text("Be the first. Post one below.").font(.footnote).foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                    } else {
+                        ForEach(shown) { row in line(row) }
+                    }
+                } header: {
+                    Text("Coming up")
+                }
+
+                // Posting: the three kinds as pictures, each opening the form already set to that kind.
+                Section {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Host your own").font(.title3.weight(.bold))
+                        Text("Pick who can come. You can change it on the next screen.").font(.footnote).foregroundColor(.secondary)
+                        HStack(spacing: 8) {
+                            kindTile("megaphone.fill", "Open", "Everyone welcome", "open")
+                            kindTile("hand.raised.fill", "Ask first", "You approve", "ask")
+                            kindTile("envelope.fill", "Invite", "Your link only", "invite")
+                        }
+                    }
+                    .padding(.vertical, 6)
                 } footer: {
                     Text("Campers arrange these themselves. Campfire does not run or check them. Go in daylight the first time and tell someone where you are going.")
-                }
-                Section {
-                    Picker("How far", selection: $far) {
-                        ForEach([5, 10, 25, 50], id: \.self) { Text("Within \($0) miles").tag($0) }
-                    }
-                    Button(busy ? "Finding where you are…" : "Near me") { Task { await near() } }
-                        .disabled(busy)
-                    if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
-                } footer: {
-                    Text("Open gatherings show to everyone. Near me adds the ask-first ones close to you. Your place is used for the list and not kept.")
-                }
-
-                if !shown.isEmpty {
-                    Section("Gatherings") { ForEach(shown) { row in line(row) } }
-                }
-
-                Section {
-                    NavigationLink("Post a gathering") { GatherPostForm(owner: ownerIn) }
                 }
 
                 if !mine.isEmpty {
@@ -255,6 +282,8 @@ struct GatheringsView: View {
             }
             .navigationTitle("Gatherings")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(embedded ? .hidden : .visible, for: .navigationBar)
+            .navigationDestination(isPresented: $posting) { GatherPostForm(owner: ownerIn, start: postKind) }
             .toolbar { ToolbarItem(placement: .cancellationAction) { if !embedded { Button("Close") { dismiss() } } } }
             .task { await load(nil) }
             .refreshable { await load(nil) }
@@ -262,19 +291,39 @@ struct GatheringsView: View {
     }
 
     private var shown: [GatherRow] {
-        rows.filter { $0.open || $0.miles == nil || ($0.miles ?? 0) <= Double(far) }
+        rows
+    }
+
+    private func kindTile(_ icon: String, _ title: String, _ words: String, _ kind: String) -> some View {
+        Button {
+            postKind = kind
+            posting = true
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundColor(.white)
+                    .frame(width: 50, height: 50).background(Theme.primary).clipShape(Circle())
+                Text(title).font(.subheadline.weight(.bold)).foregroundColor(.primary)
+                Text(words).font(.caption2).foregroundColor(.secondary).multilineTextAlignment(.center).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 10)
+            .background(Theme.soft).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Post a gathering: " + title + ", " + words)
     }
 
     private func line(_ row: GatherRow) -> some View {
         NavigationLink {
             GatheringDetail(id: row.id)
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.open ? "Open to everyone" : "Ask first")
-                    .font(.caption.weight(.bold))
-                    .foregroundColor(row.open ? Theme.primary : .orange)
-                Text(row.title).font(.subheadline.weight(.semibold))
-                Text(detail(row)).font(.footnote).foregroundColor(.secondary)
+            HStack(spacing: 12) {
+                Image(systemName: row.open ? "megaphone.fill" : "hand.raised.fill").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                    .frame(width: 38, height: 38).background(row.open ? Theme.primary : Theme.accent).clipShape(Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(row.title).font(.subheadline.weight(.semibold))
+                    Text(detail(row)).font(.footnote).foregroundColor(.secondary)
+                    Text(row.open ? "Open to everyone" : "Ask first").font(.caption.weight(.bold)).foregroundColor(row.open ? Theme.primary : Theme.accent)
+                }
             }
         }
     }
@@ -304,7 +353,7 @@ struct GatheringsView: View {
             let raw = try await GatherAPI.call("gather/near", body) as? [Any] ?? []
             rows = raw.compactMap { GatherRow($0) }
             placed = at != nil
-            note = shown.isEmpty ? (placed ? "No gatherings near you right now." : "None open to everyone right now. Tap Near me for the ones close to you.") : ""
+            note = shown.isEmpty ? (placed ? "No gatherings near you right now." : "None open to everyone right now. Tap the button above for ones near you.") : ""
         } catch {
             note = error.localizedDescription
         }
@@ -667,10 +716,12 @@ struct GatheringDetail: View {
 // The one form for all three kinds.
 struct GatherPostForm: View {
     let owner: Bool
+    var start = "ask"          // the kind picked on the tile that opened the form
     @State private var title = ""
     @State private var when = ""
     @State private var day = Date().addingTimeInterval(86400)
     @State private var mode = "ask"
+    @State private var started = false
     @State private var area = ""
     @State private var lat = ""
     @State private var lon = ""
@@ -696,6 +747,7 @@ struct GatherPostForm: View {
                 TextField("When, in words: Sat 5 PM till late", text: $when)
                 DatePicker("Day it happens", selection: $day, in: Date()..., displayedComponents: .date)
             }
+            .onAppear { if !started { mode = start; started = true } }
 
             Section("Who can come") {
                 ForEach(0..<kinds.count, id: \.self) { index in
