@@ -7017,6 +7017,12 @@ final class Renderer {
             c.R(-10, -32, 8, 24, white.shade(0.9)); c.RR(-8.4, -30, 4.8, 5, 0.8, GLASS)
             c.RR(-40, -44.4, 12, 3.4, 1.2, Col(0xf7f7f4))
             wheel(-30, 4); wheel(-20, 4)
+            // fifth wheel: a slide-out boxed out of the side, the awning rolled in its case, landing-gear legs down, entry steps, a ladder at the back
+            c.R(-46, -38, 22, 0.6, white.shade(0.7)); c.R(-46, -38, 0.6, 26, white.shade(0.7)); c.R(-24.6, -38, 0.6, 26, white.shade(0.7))
+            c.RR(-50, -39.6, 44, 1.8, 0.9, Col(0xf4f4f0)); c.R(-50, -38.4, 44, 0.4, acc.shade(0.7))
+            c.R(16, -24, 1, 24, Col(0x3a3a3e)); c.R(14.6, -1, 3.8, 1, Col(0x3a3a3e))
+            for q in 0..<3 { c.R(-11, -6 + Double(q) * 2, 6, 0.6, Col(0x8a8f96)) }
+            c.R(-53.6, -40, 0.5, 30, Col(0xb8b8b4)); for q in 0..<6 { c.R(-54.6, -38 + Double(q) * 5, 1.6, 0.4, Col(0xb8b8b4)) }
         case 1:
             // travel trailer behind an SUV
             towTruck(14, tcol, true)
