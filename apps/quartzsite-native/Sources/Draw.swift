@@ -3153,6 +3153,12 @@ final class Renderer {
             g.text("HOUSE", x - 68, GY - 8.4, 3, CREAM, bold: true)
             if g.phase == .play && g.on(EV_SKOOL) { person(x + 46, GY + 3, 777 + g.day, -1, 0, false) }
             top = 62
+            // the open house: a welcome mat at the bus door, a potted plant, string lights over the door, folks' shoes lined up
+            let tsd = 1 - dark * 0.45
+            c.R(x + 28, GY + 1, 10, 1.4, Col(0x8a5a3a).shade(tsd))
+            c.RR(x + 40, GY - 4, 4, 4, 0.6, Col(0xb8643a).shade(tsd)); c.circ(x + 42, GY - 6, 2.4, Col(0x4a8a4a).shade(tsd)); c.circ(x + 41, GY - 7.6, 1.4, Col(0x5a9a5a).shade(tsd))
+            for q in 0..<8 { c.circ(x + 26 + Double(q) * 1.6, GY - 24 + sin(Double(q) * 0.9) * 0.6, 0.4, [Col(0xffd68a), Col(0xff8a6a), Col(0x8ad0ff)][q % 3].alpha(dark > 0.3 ? 1 : 0.6)) }
+            for q in 0..<3 { c.ell(x + 24 - Double(q) * 2.6, GY + 1.4, 1, 0.5, [Col(0x5a3a22), Col(0x3a3a3e), Col(0xc8281e)][q].shade(tsd)) }
         case .pizza:
             // Silly Al's: low stucco under a red tile roof, a patio out front
             saguaro(x - 58, GY + 1, 82, 4242, SAG, true)
