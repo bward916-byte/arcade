@@ -59,9 +59,9 @@ extension GameScene {
     let zr = SKShapeNode(circleOfRadius: 5.2); zr.fillColor = .clear; zr.strokeColor = hex("efe8dc"); zr.lineWidth = 1.6; zr.position = CGPoint(x: zx + 17, y: H - 20.5); ui.addChild(zr)
     tilt(zx + 23.2, H - 27.4, 6.5, 2.2, "efe8dc", -0.85); q(zx + 14.4, H - 21.1, 5.2, 1.3, "efe8dc"); if !close { q(zx + 16.35, H - 23.1, 1.3, 5.2, "efe8dc") }
     button(R - 78 - 62 - 46, H - 37, 38, 30, "", size: 13) { self.go(.pause) }; q(R - 171, H - 27, 3, 10, "efe8dc"); q(R - 166, H - 27, 3, 10, "efe8dc")
-    if let nd = g.activeNeed {   // what the house needs, and where it might be found, under the top bar until it is found
+    if let nd = g.activeNeed {   // what the house needs, and where it might be found, just above the bottom bar until it is found
       let wh = g.needPlaces(nd).filter { g.known($0.id) }.prefix(2).map { $0.name }, t = "NEEDED · " + nd.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · " + wh.joined(separator: " / "))
-      let tw = CGFloat(t.count) * 6.2 + 26; box(L - 2, H - 68, tw, 20, fill: hex("1a1610", 0.85), stroke: hex("8a6a2a"), r: 6); dot(L + 8, H - 58, 3, "e0b860"); text(t, L + 16, H - 58, 11, GOLD, align: .left, font: FONTR) }
+      let tw = CGFloat(t.count) * 5.6 + 24; box(L - 2, 62, tw, 18, fill: hex("1a1610", 0.85), stroke: hex("8a6a2a"), r: 6); dot(L + 8, 71, 2.6, "e0b860"); text(t, L + 15, 71, 10, GOLD, align: .left, font: FONTR) }   // low on the left, clear of the room labels and of what is said at the top
     q(0, 0, W, 58, "000000", 0.6); q(0, 57, W, 1, "c8b898", 0.12)
     var x = L
     for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 98

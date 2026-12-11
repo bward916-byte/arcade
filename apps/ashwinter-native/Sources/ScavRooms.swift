@@ -13,8 +13,11 @@ extension GameScene {
     var px: CGFloat = 20; var k = Int(w) % 97; while px < w - 20 { k += 1; if seeded(k) < 0.4 { q(px, top + 6, 10 + CGFloat(seeded(k + 3)) * 20, 3 + CGFloat(seeded(k + 5)) * 5, "151110") }; px += 40 + CGFloat(seeded(k + 9)) * 60 } }   // the broken parapet along the roof
 
   func scavFloor(_ f: Int, _ sc: Scav, _ dk: Int) { let w = sc.width, y = scavY(f), b = scavY(f) + 5, h = FH
-    let pal = WALLS[(dk + f * 2) % WALLS.count]
+    var pal = WALLS[(dk + f * 2) % WALLS.count]
+    if sc.place.id == "freighter" { pal = ("36424a", "concrete", 2) } else if ["hospital", "general", "vet", "dentist"].contains(sc.place.id) { pal = (f % 2 == 0 ? "4a5658" : "505a54", "plaster", 3) }   // a ship is steel; a ward is tiled to the dado
     wall(0, y, w, h, pal.1, pal.0, dk * 17 + f * 5)
+    if sc.place.id == "freighter" { var sx: CGFloat = 90; while sx < w { q(sx, y + 5, 2, h - 5, "1c262c", 0.7); q(sx + 2, y + 5, 1, h - 5, "5a6a74", 0.25); var ry = y + 14; while ry < y + h - 4 { dot(sx - 4, ry, 1.1, "5a6a74", 0.7); dot(sx + 7, ry, 1.1, "5a6a74", 0.7); ry += 16 }; sx += 150 }   // plate seams and rivets, a rust line under each, a porthole now and then
+      var px: CGFloat = 165; while px < w - 60 { dot(px, y + h * 0.62, 11, "1a2228"); dot(px, y + h * 0.62, 8, "0c141c"); dot(px - 2.5, y + h * 0.62 + 2.5, 2.4, "8aa0b0", 0.25); q(px - 1, y + h * 0.62 - 26, 2, 15, "6a3a20", 0.35); px += 300 } }
     if pal.2 == 3 { wall(0, b, w, 34, "tile", "5e6a70", dk + f, ao: 0.35); q(0, b + 34, w, 2, "000000", 0.4) }
     else if pal.2 != 2 { wall(0, b, w, 25, "boards", pal.2 == 0 ? "3a3028" : "2e3430", dk + f * 3, ao: 0.4); q(0, b + 25, w, 2, "000000", 0.4) }
     var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk; var wins: [CGFloat] = []
