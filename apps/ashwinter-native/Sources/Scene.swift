@@ -11,6 +11,9 @@ struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; 
 let SPOT_HOME: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
   Spot(id: "boxes", floor: 0, x: 0.32, name: "Boxes", kind: "search", w: 40, h: 28, col: "6a5a40"),
+  Spot(id: "rubble1", floor: 0, x: 0.61, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
+  Spot(id: "rubble3", floor: 0, x: 0.88, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
+  Spot(id: "hatch", floor: 0, x: 0.98, name: "Coal hatch", kind: "board4", w: 12, h: 40, col: "3a2c22"),
   Spot(id: "bench", floor: 0, x: 0.72, name: "Workbench", kind: "bench", w: 70, h: 30, col: "4a4640"),
   Spot(id: "door", floor: 1, x: 0.02, name: "Door", kind: "board0", w: 14, h: 62, col: "3a2c22"),
   Spot(id: "sofa", floor: 1, x: 0.2, name: "Sofa", kind: "search", w: 60, h: 24, col: "5c4a52"),
@@ -20,6 +23,8 @@ let SPOT_HOME: [Spot] = [
   Spot(id: "fridge", floor: 1, x: 0.82, name: "Fridge", kind: "search", w: 28, h: 56, col: "8a8e90"),
   Spot(id: "win1", floor: 1, x: 0.98, name: "Window", kind: "board1", w: 12, h: 40, col: "3a4a5a"),
   Spot(id: "win2", floor: 2, x: 0.02, name: "Window", kind: "board2", w: 12, h: 40, col: "3a4a5a"),
+  Spot(id: "rubble2", floor: 2, x: 0.47, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
+  Spot(id: "win3", floor: 2, x: 0.98, name: "Window", kind: "board3", w: 12, h: 40, col: "3a4a5a"),
   Spot(id: "wardrobe", floor: 2, x: 0.2, name: "Wardrobe", kind: "search", w: 40, h: 58, col: "4e3e30"),
   Spot(id: "attic", floor: 2, x: 0.36, name: "Trunk", kind: "search", w: 40, h: 24, col: "5a4630"),
   Spot(id: "bed", floor: 2, x: 0.68, name: "Bed", kind: "bed", w: 70, h: 22, col: "6a6258"),
@@ -267,9 +272,9 @@ final class GameScene: SKScene {
     pen = world; houseShell(g); for f in 0..<3 { room(f, g) }
     for sp in SPOTS { let x = hx + hw * sp.x, y = fy(sp.floor) + 5
       let built = !["stove", "bed", "radio"].contains(sp.kind) || g.s.built.contains(sp.kind)
-      if built && !["door", "win1", "win2", "stairs"].contains(sp.id) { soft(x, y + 1, sp.w * 1.35, 9, .black, 0.6) }   // where it stands on the floor, a shadow
+      if built && !["door", "win1", "win2", "win3", "hatch", "stairs"].contains(sp.id) && sp.kind != "dig" { soft(x, y + 1, sp.w * 1.35, 9, .black, 0.6) }   // where it stands on the floor, a shadow
       furnish(sp, x, y, built, g)
-      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.s.boards[b]; let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
+      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.board(b); let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
       if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }
       let up: CGFloat = sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8
       text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world).name = "lbl_" + sp.id   // quiet labels: the room reads as a room
@@ -296,7 +301,8 @@ final class GameScene: SKScene {
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
-    for sp in SPOTS { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.08 } }   // someone standing at a thing hides its label; their own name says what they are doing
+    rubbleTick(g)
+    for sp in SPOTS where sp.kind != "dig" { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.08 } }   // someone standing at a thing hides its label; their own name says what they are doing
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) * (fx.run[i] == true ? 1.3 : 1) : 0
       if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }
@@ -318,22 +324,25 @@ final class GameScene: SKScene {
         n.position = CGPoint(x: hx + hw * bsp.x + 22, y: fy(bsp.floor) + 5 + 15); let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = .pi / 2; rg.position.y = 0; stride(n, 0, 0) }
       n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
       if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
+      if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5 } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
     if sp.kind == "stove" && !g.s.built.contains("stove") { say("No stove yet · build one at the workbench"); return }
+    if g.rubbleBefore(sp, from: g.s.survivors[sel]) != nil { say("Rubble in the way · dig it out first" + (g.has("shovel") ? "" : " (a shovel makes it quick)")); return }
     g.s.survivors[sel].tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))); g.s.survivors[sel].tfloor = sp.floor; g.s.survivors[sel].spot = sp.id; showRoute(sel) }
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
     func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id }
     switch sp.kind {
     case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else { say("Nothing left there") } } else { work(1, "Searching") }
+    case "dig": if g.rubbleLeft(id) == 0 { say("Cleared") } else { work(g.digHours(), "Digging"); say(g.has("shovel") ? nm + " sets to it with the shovel" : nm + " starts on it by hand · slow going without a shovel") }
     case "bench": sel = i; go(.craft)
     case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
     case "stairfix": if g.s.flags["stairsOut"] != 1 { say("The stairs hold now") } else if (g.s.inv["wood"] ?? 0) >= 3 && g.has("scrap") { g.add("wood", -3); g.add("scrap", -1); work(1.5, "Mending") } else { say("Mending the stairs takes 3 wood and 1 scrap") }
     case "bed": work(2, "Resting")
     case "radio": if !g.s.built.contains("radio") { say("No radio yet · build one at the workbench") } else if g.s.flags["radio\(g.s.day)"] != nil { say("Only static now · try tomorrow") } else if g.s.signal >= SIGNAL_MAX { say("The relay station is on the map") } else { work(1, "Listening") }
-    default: let b = Int(String(sp.kind.last!)) ?? 0; if g.s.boards[b] >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(1.5, "Boarding") }
+    default: let b = Int(String(sp.kind.last!)) ?? 0; if g.board(b) >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(1.5, "Boarding") }
     }
     _ = nm }
   func finish(_ i: Int) { guard let g = game else { return }; let id = String(g.s.survivors[i].spot.dropFirst()); g.s.survivors[i].spot = ""; g.s.survivors[i].doing = ""; let nm = g.s.survivors[i].name
@@ -346,7 +355,10 @@ final class GameScene: SKScene {
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
     case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal = min(SIGNAL_MAX, g.s.signal + (g.s.flags["need_batteries"] == 2 ? 2 : 1)); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; radioCard(g)
-    default: let b = Int(String(sp.kind.last!)) ?? 0; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
+    case "dig": let done = min(RUBBLE_STAGES, (g.s.flags["rub_" + id] ?? 0) + 1); g.s.flags["rub_" + id] = done; g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue - 5, 0, 100)
+      if done < RUBBLE_STAGES { say(nm + ": rubble " + (done == 1 ? "a third" : "two thirds") + " cleared · still digging"); g.s.survivors[i].busy = g.digHours() * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = "Digging"; g.s.survivors[i].spot = "!" + id }   // they keep at it until it is gone
+      else { Sound.shared.found(); say(nm + " cleared the rubble · the way is open"); drawWorldKeepTaps() }
+    default: let b = Int(String(sp.kind.last!)) ?? 0; while g.s.boards.count <= b { g.s.boards.append(0) }; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
     }
     drawWorldKeepTaps() }
   // ----- the weather, outside the house. It is kept between redraws so the rain does not start again every time the house is drawn

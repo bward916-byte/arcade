@@ -280,6 +280,13 @@ extension GameScene {
     blob(g23, [0, 2.3, 1.75, 1, 4.25, 1.7, 1, 4.2, 0.2, 1, 2.4, 0.25, 4], hex("ffffff", 0.12), hex("15130f"), 0.42)
     blob(g23, [0, 2.3, 1.3, 1, -0.7, 0.9], .clear, hex("15130f"), 0.4)
     }
+    // more that tells one face from another: a moustache, stubble along the jaw, an old scar stitched badly, freckles, dark lenses, grey at the temple
+    if k % 5 == 1 && k % 3 != 0 { blob(g23, [0, 3.3, -1.95, 2, 4.1, -1.7, 4.75, -2.15], .clear, hair, 0.75) }
+    if k % 4 == 3 && k % 3 != 0 { for sx in 0..<9 { oval(g23, 0.6 + CGFloat(sx % 5) * 0.8, -2.6 - CGFloat(sx / 5) * 0.9 - CGFloat(sx % 2) * 0.3, 0.3, 0.3, hair, .clear, 0, 0.55) } }
+    if k % 7 == 3 { blob(g23, [0, 1.1, 0.1, 2, 1.9, -0.9, 2.1, -2.1], .clear, hex("b8746a"), 0.32, 0.85); for st in 0..<3 { let ty = -0.4 - CGFloat(st) * 0.6; blob(g23, [0, 1.25 + CGFloat(st) * 0.22, ty, 1, 2.0 + CGFloat(st) * 0.2, ty + 0.25], .clear, hex("7a4a44"), 0.2, 0.8) } }
+    if k % 6 == 5 { for fr in 0..<6 { oval(g23, 1.6 + CGFloat(fr % 3) * 0.7, -0.5 - CGFloat(fr / 3) * 0.6 + CGFloat(fr % 2) * 0.2, 0.28, 0.28, hex("8a5a40"), .clear, 0, 0.5) } }
+    if k % 8 == 6 { blob(g23, [0, 2.3, 1.75, 1, 4.25, 1.7, 1, 4.2, 0.2, 1, 2.4, 0.25, 4], hex("0c0c10", 0.92), hex("15130f"), 0.42); blob(g23, [0, 2.6, 1.5, 1, 3.3, 1.5], .clear, hex("ffffff"), 0.2, 0.35) }
+    if k % 9 == 4 { blob(g23, [0, -1.6, 1.6, 2, -0.6, 2.6, 0.6, 2.3], .clear, hex("c8c4bc"), 0.5, 0.7) }
     if gear.contains("helmet") {
     blob(g23, [0, 5, 2.2, 3, 5, 6.2, 2.9, 7.5, 0.5, 7.5, 3, -3, 7.5, -5.9, 5.2, -5.6, 0.8, 1, -5.4, -0.6, 1, -3, 0.2, 1, 5.2, 1.5, 4], hex("4a5240"), hex("1c2018"), 0.45)
     blob(g23, [0, -3.6, 5.2, 2, -0.4, 6.7, 2.6, 5.8], .clear, hex("ffffff"), 0.5, 0.14)

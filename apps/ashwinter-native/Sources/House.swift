@@ -224,6 +224,7 @@ extension GameScene {
   // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
   func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
     // the web game's own paintings of each piece, where there is one; searched and emptied, it sits a shade darker
+    if sp.kind == "dig" { drawRubble(sp, x, y, g); return }
     let kh = fh / 150, pic: [String: String] = ["shelves": "prop_garshelf", "boxes": "prop_crates", "bench": "prop_bench", "sofa": "prop_sofa", "cupboard": "prop_cabinet", "fridge": "prop_fridge", "wardrobe": "hide_closet", "attic": "hide_crate", "bed": "prop_bedframe", "radio": "st_radio"]
     if sp.id == "stove" && built, prop(g.s.fire > 0 ? "st_stove_lit" : "st_stove_cold", x, y, kh * 0.95) != nil { let top = propTop("st_stove_lit", kh * 0.95); q(x - 2.4, y + top - 3, 4.8, fh - top - 2, "4a4c4a"); q(x - 2.4, y + top - 3, 1.2, fh - top - 2, "7a7c7a", 0.6); return }   // the flue on up through the ceiling
     if let nm = pic[sp.id], built || !["bed", "radio"].contains(sp.id), prop(nm, x, y, kh, dim: sp.kind == "search" && !full ? 0.35 : 0) != nil { return }
@@ -251,7 +252,10 @@ extension GameScene {
         q(x + 9, y + 12, 46, 0.8, "a8acb0"); for t in 0..<3 { let tx = x + 18 + CGFloat(t) * 12; q(tx, y + 6, 5, 6, ["a85a44", "8a8a6a", "8a8e94"][t]); q(tx + 2, y + 12, 0.6, 1, "a8acb0") }
         q(x + 12, y, 30, 2.5, "5a4630"); for nl in 0..<6 { q(x + 14 + CGFloat(nl) * 4.6, y + 2.5, 0.8, 3, "a8acb0") } }
       q(x - 9, y, 18, 66, "1c1512"); q(x - 7, y, 14, 63, "5a3f2a"); q(x - 5, y + 34, 10, 23, "4a3322"); q(x - 5, y + 6, 10, 23, "4a3322"); dot(x + 4, y + 31, 1.6, "c8a860"); q(x - 7, y, 14, 2, "2a1c12")
-    case "win1", "win2":
+    case "hatch":   // the coal hatch: an iron door low in the cellar wall, a chute down from the street
+      q(x - 8, y + 18, 16, 30, "1c1512"); rr(x - 6, y + 20, 12, 26, "3a3c40", 2, "14161a"); q(x - 5, y + 32, 10, 1, "14161a"); dot(x + 3, y + 30, 1.2, "8a8e94"); for rv in 0..<4 { dot(x - 4 + CGFloat(rv % 2) * 8, y + 23 + CGFloat(rv / 2) * 20, 0.8, "6a6e74") }
+      poly([(x - 8, y + 18), (x - 22, y), (x - 10, y), (x + 2, y + 18)], "2a2622"); for c in 0..<5 { dot(x - 20 + CGFloat(c) * 4, y + 1.5 + CGFloat(c % 2) * 2, 2, "0c0c0e") }
+    case "win1", "win2", "win3":
       let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f")
     case "sofa":
       q(x - 27, y, 3, 4, "2a2018"); q(x + 24, y, 3, 4, "2a2018")
