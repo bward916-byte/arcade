@@ -3989,6 +3989,17 @@ final class Renderer {
                 c.seg(x + 16, GY - 10, x + 12, GY - 24, 0.8, Col(0x2a2a2a)); c.ell(x + 16.6, GY - 10.4, 3.4, 1, Col(0x2a2a2a))
             }
             top = 46
+            // a sluice box running water down its riffles, a prospector panning beside it, a GOLD BUYER sign on an easel
+            if open {
+                let psd = 1 - dark * 0.4
+                c.poly(Col(0x8a6238).shade(psd), [x + 30, GY - 8, x + 50, GY - 3, x + 50, GY - 1, x + 30, GY - 6])
+                for q in 0..<5 { c.R(x + 32 + Double(q) * 3.6, GY - 7.4 + Double(q) * 0.9, 0.5, 1.2, Col(0x5a3a22)) }
+                for q in 0..<6 { let p = (NOW * 0.8 + Double(q) / 6).truncatingRemainder(dividingBy: 1); c.R(x + 31 + p * 18, GY - 7.6 + p * 4.6, 2, 0.4, Col(0x8ab4e8, 0.8)) }
+                c.ell(x + 54, GY - 0.6, 4, 0.9, Col(0x8ab4e8, 0.5))
+                seated(x - 40, GY - 2, 990, 0.6); c.ell(x - 34, GY - 4, 3, 1, Col(0x6a6a6a)); c.circ(x - 34, GY - 4.2, 0.5, GOLD)
+                c.seg(x + 60, GY, x + 63, GY - 12, 0.5, wood); c.seg(x + 66, GY, x + 63, GY - 12, 0.5, wood); c.R(x + 58, GY - 12, 10, 7, Col(0xf4f1ea).shade(psd))
+                g.text("GOLD", x + 63, GY - 10, 1.8, Col(0xb8862a), bold: true); g.text("BUYER", x + 63, GY - 7.4, 1.6, INK, bold: true)
+            }
         case .vendors:
             // the Tyson Wells grounds: rows of canopies on show days, an empty lot between shows
             let show: Int? = g.phase == .play ? g.tysonShow() : Optional(EV_GEM)
