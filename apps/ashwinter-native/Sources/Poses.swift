@@ -4,7 +4,7 @@ import UIKit
 // What a body does while it works in the house: down on a knee to go through a cupboard, a hammer swung at a board, a shovel driven
 // into rubble and heaved, a spoon in a pot, an ear to the radio, sat back on the sofa. Called after the walk has set the limbs.
 extension GameScene {
-  func workTool(_ n: SKNode, _ kind: String) { guard let hand = limb(n, "foreR") else { return }
+  func workTool(_ n: SKNode, _ kind: String) { guard heroOf(n) == nil, let hand = limb(n, "foreR") else { return }
     if let t = hand.childNode(withName: "tool") { if (t.userData?["k"] as? String ?? "") == kind { return }; t.removeFromParent() }
     guard kind != "" else { return }
     let t = SKNode(); t.name = "tool"; t.userData = ["k": kind]; t.position = CGPoint(x: 0.2, y: -11.4); t.zPosition = 36; hand.addChild(t)
@@ -16,6 +16,8 @@ extension GameScene {
     default: break } }
 
   func workPose(_ n: SKNode, _ doing: String, _ t: Double, _ i: Int) { let rig = n.childNode(withName: "rig") ?? n, dir: CGFloat = rig.xScale < 0 ? -1 : 1
+    if heroOf(n) != nil { rig.zRotation = 0; let map = ["Searching": "searchlow", "Boarding": "hammer", "Mending": "hammer", "Building": "hammer", "Digging": "dig", "Cooking": "cook", "Listening": "searchlow", "Resting": "sit"]
+      if let p = map[doing] { heroSet(n, p); if doing == "Resting" { rig.position.y = -11 } }; return }
     func set(_ name: String, _ a: CGFloat) { limb(n, name)?.zRotation = a }
     func kneel() { rig.position.y = -9; set("legR", 1.2); set("shinR", -1.25); set("legL", -0.35); set("shinL", -1.4) }
     switch doing {

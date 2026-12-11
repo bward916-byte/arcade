@@ -63,9 +63,10 @@ extension GameScene {
       else if sc.floors > 1 { sc.pfloor = 1; sc.tfloor = 1; sc.px = 90; sc.tx = 90; say("Bolted from inside · up the skip and in through a window on the floor above", 5) }
       else { say("Bolted from inside · round the back, a window forced with bare hands", 5); sc.health = max(20, sc.health - 6) } }
   }
-  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
+  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false, hero: String = "") -> SKNode { let n = SKNode()
     var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
-    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k, pack: pack)
+    let look = !hero.isEmpty ? hero : (["3a2420", "2a1c1a", "1e2228", "2a2620"].contains(coat) ? "r\(k % 6)" : "s\(k % 10)")   // the ones who mean harm have their own faces
+    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k, pack: pack, hero: look)
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = label; n.addChild(l); return n }
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }
@@ -88,7 +89,7 @@ extension GameScene {
     if sc.rubLeft > 0 { let pl = rubblePile(sc.rubX, scavY(sc.rubF) + 5); pl.name = "srub"; pl.zPosition = 5; setRubble(pl, sc.rubLeft); let l = SKLabelNode(fontNamed: FONTR); l.name = "pct"; l.text = "Rubble · tap past it to dig"; l.fontSize = 9; l.fontColor = GOLD; l.position = CGPoint(x: 0, y: 40); pl.addChild(l) }
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
     for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? dogNode(qi) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
-    for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
+    for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node, heroOf(n) == nil else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
       let w = SKNode(); w.name = "held"; w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)
       if q.wpn == "bat" { let bt = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); bt.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(bt); let gp = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3.6, height: 5)); gp.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(gp) }
       else { let hd = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 2.6, height: 5)); hd.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(hd); let bl = SKSpriteNode(color: hex("c8ccd0"), size: CGSize(width: 2.2, height: 9)); bl.anchorPoint = CGPoint(x: 0.5, y: 0); bl.position = CGPoint(x: 0, y: 5); w.addChild(bl) } }
@@ -107,7 +108,7 @@ extension GameScene {
           mo.run(.repeatForever(.sequence([.moveBy(x: 3, y: 4, duration: 2.6 + Double(d) * 0.5), .moveBy(x: -3, y: -4, duration: 2.6 + Double(d) * 0.5)]))) } } }
     _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b); setupPower(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
-    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
+    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true, hero: heroLookFor(v.name, v.gear ?? [])); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
   }
   func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
@@ -154,16 +155,23 @@ extension GameScene {
       if sc.digT > 0 { workPose(me, "Digging", clock, 0) } else if sc.digT > -0.3 { workTool(me, "") }
       if sc.searching > 0 { me.yScale = 0.8; let k = CGFloat(sin(clock * 7)); limb(me, "armR")?.zRotation = -1.15 + k * 0.35; limb(me, "foreR")?.zRotation = 0.6 - k * 0.3; limb(me, "armL")?.zRotation = -0.9 - k * 0.25; limb(me, "foreL")?.zRotation = 0.5; limb(me, "legR")?.zRotation = -0.5; limb(me, "shinR")?.zRotation = -0.9 }   // down on one knee, hands in it
       if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
+      if heroOf(me) != nil { me.yScale = 1; if sc.climb <= 0 { rigM.zRotation = 0   // a captured person shows what they are doing with a pose of their own
+          if sc.digT > 0 { heroSet(me, "dig") } else if sc.searching > 0 { heroSet(me, "searchlow") }
+          else if sc.hitCool > 0.42 && sc.hitCool <= 0.8 { let w = game?.has("bat") == true ? "swing" : (game?.has("knife") == true ? "stab" : "punch"); heroSet(me, w, Double((0.8 - sc.hitCool) / 0.38)) }
+          else if sc.hidden { heroSet(me, "sneakidle") } else if sc.sneak { heroSet(me, moving ? "sneak" : "sneakidle") } } }
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone; n.zPosition = q.alive ? 6.4 : 6.2   // whoever is out passes in front of people, never through them
       if q.alive && !q.hostile && !q.dog && !q.scene && !q.gave && !q.flee && q.floor == sc.pfloor && abs(q.x - sc.px) < 34 && !sc.seen && sc.kills == 0, let g = game { q.gave = true   // most people, most of the time, help: one in three who are sheltering here gives you something of theirs
         if Int(q.x0) % 3 == 0 && sc.pack.count < sc.cap { let hungry = g.food <= 1, gift = hungry ? "canned" : ["water", "canned", "bandage"][Int(q.x0) % 9 / 3]; sc.pack.append(gift); Sound.shared.found(); g.s.flags["helpedBy"] = (g.s.flags["helpedBy"] ?? 0) + 1
           say(hungry ? "\"You look worse off than me.\" · they press a tin on you" : "\"Take it. Go on.\" · " + (ITEM_NAMES[gift] ?? gift).lowercased() + ", pressed into your hand", 4.5); hudT = 1 } }
       if !q.alive, let ds = n.childNode(withName: ".//dogspr") { ds.isPaused = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = 0; n.yScale = -1; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 30); n.alpha = q.floor == sc.pfloor ? 0.85 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // on its back, legs up
+      if !q.alive, heroOf(n) != nil { n.childNode(withName: "shadow")?.isHidden = true; n.childNode(withName: ".//gun")?.isHidden = true; n.zRotation = 0; heroSet(n, "dead"); n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 0.9 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // down where they fell
       if !q.alive { if let hw = n.childNode(withName: ".//held"), hw.zRotation != 1.5 { hw.zRotation = 1.5; hw.position = CGPoint(x: 2, y: 40) }; n.childNode(withName: ".//gun")?.isHidden = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
-      if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35 }; if q.dog { n.childNode(withName: ".//dogspr")?.speed = q.stun > 0 ? 0 : (q.chase ? 2 : 0.8); n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
+      if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35; if q.aimT > 0 { heroSet(n, "rifle") } }
+      if q.hostile && !q.dog && !q.armed && q.chase && q.floor == sc.pfloor && abs(q.x - sc.px) < 30 && q.stun <= 0 { heroSet(n, q.wpn == "knife" ? "stab" : (q.wpn == "bat" ? "swing" : "punch"), Double(1 - max(0, min(1.2, q.cool)) / 1.2)) }   // the blow coming
+      if false {}; if q.dog { n.childNode(withName: ".//dogspr")?.speed = q.stun > 0 ? 0 : (q.chase ? 2 : 0.8); n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
       if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
         switch q.act { case 0: limb(n, "armR")?.zRotation = 1.25; limb(n, "foreR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 1.1; limb(n, "foreL")?.zRotation = 0.6   // hands out to the candle
         case 1: n.zRotation = CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.06; limb(n, "armR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 1.9; limb(n, "foreL")?.zRotation = 1.9   // arms wrapped round, rocking

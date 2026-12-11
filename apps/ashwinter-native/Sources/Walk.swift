@@ -67,7 +67,7 @@ extension GameScene {
         limb(n, "armL")?.zRotation = 1.5; limb(n, "armR")?.zRotation = 1.3; limb(n, "foreL")?.zRotation = 1.5; limb(n, "foreR")?.zRotation = 1.6; n.zRotation = -0.12   // sat on the kerb, head in hands
       default: limb(n, "armR")?.zRotation = 2.5; limb(n, "foreR")?.zRotation = 0.3; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
     pen = road; walkHome(WALK_LEN - 60, gy)
-    let v = g.s.survivors[0], me = person(v.coat, SKINS[0], "", 0); me.name = "me"; road.addChild(me)
+    let v = g.s.survivors[0], me = person(v.coat, SKINS[0], "", 0, hero: heroLookFor(v.name, v.gear ?? [])); me.name = "me"; road.addChild(me)
     layoutWalk(0); drawWalkHud() }
   func drawWalkHud() { let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - H * 0.08, W, H * 0.08, fill: .black); box(0, 0, W, H * 0.08, fill: .black)

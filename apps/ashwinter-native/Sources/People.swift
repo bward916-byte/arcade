@@ -32,6 +32,8 @@ extension GameScene {
     rig.xScale = abs(nx) < 0.2 ? (want > 0 ? 0.2 : -0.2) : (want > 0 ? min(want, nx) : max(want, nx)) }
   func stride(_ n: SKNode, _ sw: CGFloat, _ face: CGFloat = 0) { let rig = n.childNode(withName: "rig") ?? n
     if face != 0 { rig.xScale = face < 0 ? -1 : 1 }
+    if let h = heroOf(n) { let amp = max(Double(abs(sw)), ((h.userData?["amp"] as? Double) ?? 0) * 0.96); h.userData?["amp"] = amp; rig.position.y = 0   // a captured person: standing, walking, or running when the swing is wide
+      heroSet(n, sw == 0 ? "idle" : (amp > 0.6 ? "run" : "walk")); return }
     let a = abs(sw)
     limb(rig, "legR")?.zRotation = sw; limb(rig, "legL")?.zRotation = -sw
     limb(rig, "shinR")?.zRotation = -(max(0, -sw) * 0.9 + a * 0.25); limb(rig, "shinL")?.zRotation = -(max(0, sw) * 0.9 + a * 0.25)
@@ -41,11 +43,12 @@ extension GameScene {
     rig.position.y = sw == 0 ? 0 : (0.55 - min(0.55, a)) * 3.2
     limb(rig, "head")?.zRotation = sw == 0 ? 0 : -a * 0.08 + 0.02 }
   // Sat on the floor, legs out in front. The caller lowers the person by 23.
-  func sitPose(_ n: SKNode) { limb(n, "legL")?.zRotation = 1.45; limb(n, "legR")?.zRotation = 1.3; limb(n, "shinL")?.zRotation = -0.1; limb(n, "shinR")?.zRotation = -0.25
+  func sitPose(_ n: SKNode) { if heroOf(n) != nil { heroSet(n, "sit"); return }; limb(n, "legL")?.zRotation = 1.45; limb(n, "legR")?.zRotation = 1.3; limb(n, "shinL")?.zRotation = -0.1; limb(n, "shinR")?.zRotation = -0.25
     limb(n, "armL")?.zRotation = 0.3; limb(n, "armR")?.zRotation = 0.5; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.7 }
 
   // Builds a standing person into n, facing right, feet at the origin. k picks everything that varies. gear adds what is worn over it; pack is the bag for a night out.
-  func buildBody(_ n: SKNode, _ coat: UIColor, _ skin: UIColor, _ hair: UIColor, _ k: Int, gear: [String] = [], pack: Bool = false) {
+  func buildBody(_ n: SKNode, _ coat: UIColor, _ skin: UIColor, _ hair: UIColor, _ k: Int, gear: [String] = [], pack: Bool = false, hero: String = "") {
+    if !hero.isEmpty && heroBuild(n, hero) { return }
     footShadow(n); let rig = SKNode(); rig.name = "rig"; n.addChild(rig)
     let trousers = hex(["2e2e36", "3a342c", "2a3038", "3c3a34"][k % 4])
     let shoe = hex(["1c1a18", "3a2a1c", "22262a"][k % 3])

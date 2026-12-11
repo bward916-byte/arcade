@@ -33,6 +33,7 @@ extension GameScene {
   // The pose on the way: on stairs the knee comes up for each tread and the body leans into the climb; on the ladder, hand over hand, face to the rungs.
   func stairPose(_ n: SKNode, _ l: HLink, _ p: Double, _ up: Bool) {
     let rig = n.childNode(withName: "rig") ?? n
+    if heroOf(n) != nil { rig.zRotation = 0; if l.ladder { rig.xScale = 1; heroSet(n, "climb") } else { rig.xScale = up ? 1 : -1; heroSet(n, "walk") }; return }   // hand over hand with their back to you, or tread by tread
     if l.ladder { let k = CGFloat(sin(p * Double.pi * 10)); rig.xScale = 1; rig.zRotation = 0
       limb(n, "armR")?.zRotation = 2.7 + k * 0.35; limb(n, "armL")?.zRotation = 2.7 - k * 0.35; limb(n, "foreR")?.zRotation = 0.4; limb(n, "foreL")?.zRotation = 0.4
       limb(n, "legR")?.zRotation = -0.5 + k * 0.45; limb(n, "legL")?.zRotation = -0.5 - k * 0.45; limb(n, "shinR")?.zRotation = -0.6 - max(0, k) * 0.5; limb(n, "shinL")?.zRotation = -0.6 - max(0, -k) * 0.5; return }

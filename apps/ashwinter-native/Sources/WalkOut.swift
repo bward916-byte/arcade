@@ -69,7 +69,7 @@ extension GameScene {
       let flock = SKNode(); flock.name = "birds\(f)"; flock.position = CGPoint(x: fx0, y: gy); road.addChild(flock)
       for b in 0..<(4 + f % 3) { let p = crowNode() ?? pigeon(); p.position = CGPoint(x: CGFloat(b) * 11 - 20 + CGFloat(seeded(k + b * 3 + f)) * 6, y: 2); p.xScale = seeded(k + b + f * 5) < 0.5 ? -1 : 1; flock.addChild(p)
         p.run(.repeatForever(.sequence([.wait(forDuration: 0.4 + seeded(b + f) * 1.2), .rotate(toAngle: 0.35, duration: 0.08), .rotate(toAngle: 0, duration: 0.1)]))) } }
-    let v = g.s.survivors[walkOut], me = person(v.coat, SKINS[walkOut % 6], "", walkOut, pack: true); me.name = "me"; road.addChild(me)
+    let v = g.s.survivors[walkOut], me = person(v.coat, SKINS[walkOut % 6], "", walkOut, pack: true, hero: heroLookFor(v.name, v.gear ?? [])); me.name = "me"; road.addChild(me)
     if let rig = me.childNode(withName: "rig") {   // a torch held low in front, its beam on the road ahead and a little haze in it
       let bm = SKSpriteNode(texture: softTex); bm.anchorPoint = CGPoint(x: 0, y: 0.5); bm.size = CGSize(width: 170, height: 46); bm.color = hex("fff0d0"); bm.colorBlendFactor = 1; bm.blendMode = .add; bm.alpha = 0.2; bm.position = CGPoint(x: 9, y: 28); bm.zRotation = -0.22; bm.zPosition = 31; rig.addChild(bm)
       let hs = SKSpriteNode(texture: glowTex); hs.size = CGSize(width: 40, height: 40); hs.blendMode = .add; hs.alpha = 0.6; hs.position = CGPoint(x: 9, y: 28); hs.zPosition = 31; rig.addChild(hs) }
