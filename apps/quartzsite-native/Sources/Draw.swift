@@ -4083,6 +4083,12 @@ final class Renderer {
             for j in 0..<min(6, g.rocks + g.odd) { c.R(x - 13 + Double(j) * 5, GY - 7.4, 2.4, 1.6, Col(0xf4f1ea)) }
             for j in 0..<g.jewelry { c.curve(x - 14 + Double(j) * 4, GY - 10, x - 12 + Double(j) * 4, GY - 15, x - 10 + Double(j) * 4, GY - 10, 0.4, Col(0xd9b46a)) }
             top = 40
+            // your own touches: a cloth over the table, a tip jar, a folding chair behind it, and a little rug in front
+            let bsd = 1 - dark * 0.4
+            for q in 0..<8 { c.R(x - 16 + Double(q) * 4, GY - 9, 4, 2.4, (q % 2 == 0 ? Col(0xf2c14e) : Col(0x7a2f3a)).shade(bsd)) }
+            c.RR(x + 13, GY - 14, 2.4, 4, 0.6, Col(0xd8f0ff, 0.6)); c.circ(x + 14.2, GY - 11, 0.6, GOLD)
+            c.seg(x - 22, GY, x - 19, GY - 6, 0.5, Col(0x8a8f96)); c.seg(x - 19, GY, x - 22, GY - 6, 0.5, Col(0x8a8f96)); c.R(x - 23, GY - 6.6, 5, 1, Col(0x3a6ea5).shade(bsd)); c.R(x - 23, GY - 11, 1, 5, Col(0x3a6ea5).shade(bsd))
+            for q in 0..<6 { c.R(x - 12 + Double(q) * 4, GY + 2.4, 4, 1.6, [Col(0xb5452f), Col(0xf2c14e), Col(0x3a6ea5)][q % 3].shade(bsd)) }
         case .bigtent:
             if g.phase != .play || g.on(EV_RV) {
                 // the Big Tent: a long white show tent with peaks and flags
