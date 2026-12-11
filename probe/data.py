@@ -43,7 +43,7 @@ if what == "routes":
         print(name, "records", n, flush=True)
 
 if what == "land":
-    SMA = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1"
+    SMA = "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1"
     CODES = json.load(open(sys.argv[3]))
     # The layer files land under the BLM office that looks after them ("ES" is every eastern state), so it is read whole.
     # Alaska is outside the grid.

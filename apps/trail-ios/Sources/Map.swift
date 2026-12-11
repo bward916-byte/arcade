@@ -13,7 +13,9 @@ struct Overlay: Identifiable {
 }
 
 enum Overlays {
-    private static let blm = "https://gis.blm.gov/arcgis/rest/services/"
+    // BLM moved its national services to these addresses; the old /arcgis/ ones stop on Feb 1, 2027.
+    private static let blm = "https://gis.blm.gov/natl/rest/services/"
+    private static let blmGrid = "https://gis.blm.gov/natlplss/rest/services/"
     private static let fs = "https://apps.fs.usda.gov/arcx/rest/services/EDW/"
     private static let usgs = "https://carto.nationalmap.gov/arcgis/rest/services/"
     private static let base = "https://basemap.nationalmap.gov/arcgis/rest/services/"
@@ -34,7 +36,7 @@ enum Overlays {
         Overlay(id: "blm_rec", title: "BLM camping, OHV areas and trailheads", group: "Places", tiles: draw(blm + "recreation/BLM_Natl_Recreation_Sites_Facilities", "1,2,6,7")),
         Overlay(id: "fs_rec", title: "Forest Service recreation sites", group: "Places", tiles: draw(fs + "EDW_RecreationOpportunities_01", "0")),
         Overlay(id: "names", title: "Place names", group: "Places", tiles: draw(usgs + "geonames")),
-        Overlay(id: "plss", title: "Township and section grid", group: "Reference", tiles: draw(blm + "Cadastral/BLM_Natl_PLSS_CadNSDI", "1,2")),
+        Overlay(id: "plss", title: "Township and section grid", group: "Reference", tiles: draw(blmGrid + "Cadastral/BLM_Natl_PLSS_CadNSDI", "1,2")),
         Overlay(id: "contours", title: "Contour lines", group: "Terrain", tiles: draw(usgs + "contours")),
         Overlay(id: "hillshade", title: "Hillshade", group: "Terrain", tiles: base + "USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}", opacity: 0.5),
         Overlay(id: "water", title: "Washes, streams and springs", group: "Terrain", tiles: base + "USGSHydroCached/MapServer/tile/{z}/{y}/{x}"),
@@ -281,7 +283,7 @@ final class MapModel: ObservableObject {
             standing = MapModel.landNames[code] ?? "Other federal land"
             standingKind = code
         }
-        let url = URL(string: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json")!
+        let url = URL(string: "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json")!
         Task { @MainActor [weak self] in
             var request = URLRequest(url: url)
             request.timeoutInterval = 20
