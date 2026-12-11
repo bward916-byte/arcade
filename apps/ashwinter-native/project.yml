@@ -26,6 +26,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        SCNDisableLinearSpaceRendering: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.ashwinter

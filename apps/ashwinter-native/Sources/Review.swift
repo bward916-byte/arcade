@@ -5,7 +5,7 @@ import UIKit
 // so each can be looked at with and without. What is dropped or switched off is remembered on this phone.
 let EXTRA_LIST: [(String, String)] = [("music", "Music"), ("edge", "Dark soft edge"), ("pulse", "Red pulse when hunted"), ("blackouts", "Power cuts"), ("lightning", "Lightning"),
   ("fireside", "Fireside stories"), ("rats", "Rats"), ("decor", "Cobwebs and drips"), ("walldeco", "Things on the walls"), ("birds", "Crows and pigeons"), ("flares", "Parachute flares"),
-  ("libart", "Library vehicles, trees, animals"), ("weather", "Rain, snow and fog drawn"), ("ceiling", "Ducts, pipes and lights overhead"), ("hero", "People from the web game")]
+  ("libart", "Library vehicles, trees, animals"), ("weather", "Rain, snow and fog drawn"), ("ceiling", "Ducts, pipes and lights overhead"), ("hero", "People from the web game"), ("live", "People drawn live in 3D")]
 var EXTRA_OFF: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "ashwinter_extra_off") ?? [])
 var REVIEW_DROP: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "ashwinter_drop") ?? [])
 func extraOn(_ k: String) -> Bool { return !EXTRA_OFF.contains(k) }

@@ -91,6 +91,7 @@ final class GameScene: SKScene {
   func shot(_ what: String, _ camp: String) {
     zoomHome = what == "home_zoom" ? 1.6 : 1   // test shots show the whole house unless they ask for the close view
     if what == "pick" { go(.pick); return }
+    if what == "figs" || what == "figs_big" { figShot(what == "figs_big"); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
     let g = Game.fresh(camp); game = g
@@ -507,7 +508,7 @@ final class GameScene: SKScene {
     let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
     let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
-  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt)
+  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt)
     camStep(dt)
     if demoI >= 0 { demoT -= dt; if demoT <= 0 { demoNext(); return } }
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
