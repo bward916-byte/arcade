@@ -4832,6 +4832,11 @@ final class Renderer {
                 for q in 0..<3 { let tx = x - 46 + Double(q) * 12; c.R(tx, GY - 10, 1.6, 10, Col(0x5a4a3a).shade(sd)); c.ell(tx + 0.8, GY - 14, 6, 5, Col(0x5a7a3a).shade(sd)) }
                 label = true
                 top = 58
+                // Poston: paper cranes strung on the kiosk rail, stones placed on the base, a plaque, the shade of the planted trees on the ground
+                for q in 0..<6 { let px = x + 30 + Double(q) * 3; let sw = sin(NOW * 2 + Double(q)) * 0.4; c.seg(px, GY - 14, px + sw, GY - 10, 0.15, Col(0x6a6a6a)); c.poly([Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5), Col(0xf4f4f0), Col(0x4f9a5a), Col(0xe8a0b0)][q], [px - 1 + sw, GY - 10, px + sw, GY - 11, px + 1 + sw, GY - 10, px + sw, GY - 9.2]) }
+                for q in 0..<5 { c.ell(x - 10 + Double(q) * 4.6, GY - 4.6, 0.9, 0.6, Col(0x8a7a66).shade(sd)) }
+                c.RR(x - 6, GY - 22, 12, 8, 0.6, Col(0x8a6a2a).shade(sd)); for q in 0..<4 { c.R(x - 5, GY - 20.6 + Double(q) * 1.6, 10, 0.3, Col(0xd8b048)) }
+                for q in 0..<3 { c.ell(x - 46 + Double(q) * 12 + 2, GY + 0.6, 7, 1.2, Col(0x000000, 0.12)) }
             } else if sp.arg == 28 {
                 // the London Bridge: five granite arches over the channel, lamp posts along the top, a boat passing under
                 let sd = 1 - dark * 0.4
