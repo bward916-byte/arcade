@@ -18,17 +18,11 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
-      - name: Who manages the land
+      - name: More BLM layers
         run: |
-          mkdir "$RUNNER_TEMP/out"; W="$RUNNER_TEMP/land"; mkdir "$W"; L="$RUNNER_TEMP/out/land-log.txt"
-          python3 -u probe/data.py land "$W" probe/landcodes.json > "$L" 2>&1 || true
-          tail -3 "$L"
-          sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq gdal-bin python3-numpy > /dev/null 2>&1
-          cat "$W"/sma_*.geojsonl > "$W/all.geojsonl"; ls -la "$W/all.geojsonl" >> "$L"
-          # One cell is 0.00125 degrees east-west by 0.001 north-south: about 110 metres.
-          gdal_rasterize -q -a c -ot Byte -of ENVI -init 0 -te -125 24.5 -66.9 49.4 -ts 46480 24900 "$W/all.geojsonl" "$W/grid.bin" >> "$L" 2>&1 || true
-          python3 probe/landgrid.py "$W/grid.bin" 46480 24900 -125 49.4 0.00125 0.001 probe/landcodes.json "$RUNNER_TEMP/out/landgrid.bin" >> "$L" 2>&1 || true
-          tail -4 "$L"; ls -la "$RUNNER_TEMP/out"
+          mkdir "$RUNNER_TEMP/out"
+          python3 -u probe/data.py extras "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/extras-log.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/out/extras-log.txt"; ls -la "$RUNNER_TEMP/out"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

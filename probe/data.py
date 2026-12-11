@@ -59,3 +59,36 @@ if what == "land":
             n += 1
             if n % 1000 == 0: print(n, flush=True)
     print("records", n, seen, flush=True)
+
+# extras: more BLM national layers, pulled whole with every field so the useful ones can be chosen afterwards.
+if what == "extras":
+    N = "https://gis.blm.gov/natl/rest/services/"
+    P = "https://gis.blm.gov/natlprograms/rest/services/"
+    LAYERS = [
+        ("blm_places", N + "recreation/BLM_Natl_Recs_pts/MapServer/23", 1000, None),
+        ("blm_acec", N + "lands/BLM_Natl_ACEC/MapServer/0", 100, 0.0002),
+        ("blm_wild_rivers", N + "lands/BLM_Natl_NLCS_WSR/MapServer/0", 200, 0.0001),
+        ("blm_horse_areas", P + "range/BLM_Natl_WHB/MapServer/0", 50, 0.0003),
+        ("blm_access_lines", P + "lands/BLM_Natl_PLAD/MapServer/0", 1000, 0.00005),
+        ("blm_access_areas", P + "lands/BLM_Natl_PLAD/MapServer/1", 200, 0.0001),
+        ("blm_easement_lines", P + "recreation/BLM_Natl_MapLand/MapServer/0", 1000, 0.00005),
+        ("blm_easement_areas", P + "recreation/BLM_Natl_MapLand/MapServer/1", 200, 0.0001),
+    ]
+    for name, url, page, loose in LAYERS:
+        try:
+            meta = get(url + "?f=json")
+            oid = next((f["name"] for f in meta.get("fields", []) if f.get("type") == "esriFieldTypeOID"), "OBJECTID")
+            keep = [f["name"] for f in meta.get("fields", []) if f.get("type") in ("esriFieldTypeString", "esriFieldTypeInteger", "esriFieldTypeSmallInteger", "esriFieldTypeDouble") and not f["name"].lower().startswith("shape")]
+            extra = {"geometryPrecision": 5}
+            if loose: extra["maxAllowableOffset"] = loose
+            n, first = 0, None
+            with gzip.open(f"{out}/{name}.jsonl.gz", "wt", encoding="utf-8") as f:
+                for g in walk(url, oid, "1=1", keep, page, extra):
+                    if not g.get("geometry"): continue
+                    g["properties"] = {k: v for k, v in g["properties"].items() if v not in (None, "", " ") and k != oid}
+                    if first is None: first = g["properties"]
+                    f.write(json.dumps(g, separators=(",", ":")) + "\n")
+                    n += 1
+            print(name, "records", n, "of", get(url + "/query?where=1%3D1&returnCountOnly=true&f=json").get("count"), "| first:", json.dumps(first)[:900], flush=True)
+        except BaseException as e:
+            print(name, "FAILED", type(e).__name__, str(e)[:200], flush=True)
