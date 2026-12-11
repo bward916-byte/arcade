@@ -7222,6 +7222,12 @@ final class Renderer {
             c.RR(36, -29, 12, 10, 4, GLASS); c.RR(-46, -27, 12, 7, 3, GLASS)
             for i in 0..<4 { c.RR(-30 + Double(i) * 15, -28, 11, 8, 2, GLASS) }
             wheel(-30, 3.6); wheel(-20, 3.6); wheel(34, 3.6)
+            // the seventies coach: a roof air unit, a door with a round window, curtains drawn in the band of glass, chrome hubcaps, a grille in the nose
+            c.RR(-10, -35, 12, 3.4, 1.2, Col(0xe8e8e4))
+            c.R(16, -28, 9, 22, Col(0xe8e4da)); c.ellStroke(20.5, -23, 2, 2, 0.5, Col(0x2a2a2e))
+            for i in 0..<4 { c.R(-30 + Double(i) * 15, -28, 3, 8, Col(0xe8a050, 0.85)); c.R(-22 + Double(i) * 15, -28, 3, 8, Col(0xe8a050, 0.85)) }
+            for wx in [-30.0, -20.0, 34.0] { c.circ(wx, -3.6, 2, Col(0xd8d8d4)) }
+            for q in 0..<3 { c.R(46, -15 + Double(q) * 1.4, 3, 0.5, Col(0x8a8f96)) }
         case 16:
             // an off-road travel trailer: dark grey, high clearance, a roof rack and big tires
             towTruck(10, tcol, false)
