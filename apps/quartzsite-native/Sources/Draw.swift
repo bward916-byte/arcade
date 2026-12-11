@@ -5075,6 +5075,12 @@ final class Renderer {
                 c.R(x + 64, GY - 8, 0.8, 8, wood.shade(sd)); c.RR(x + 62, GY - 11, 5, 3, 1.4, Col(0x3a3a3e).shade(sd))
                 c.seg(x + 20, GY, x + 20, GY - 4, 0.25, INK); c.ell(x + 20, GY - 5, 1.8, 1.1, Col(0xf28aa8).shade(sd)); c.curve(x + 21.2, GY - 5.4, x + 22, GY - 8, x + 21, GY - 8.6, 0.5, Col(0xf28aa8).shade(sd))
             } else if sp.arg == 2 {
+                // Tyson's Well: a horse trough and hand pump marking the old well, a wagon-wheel bench, the plaque's own little roof
+                let lk = 1 - dark * 0.4
+                c.RR(x + 14, GY - 4, 12, 4, 0.5, Col(0x6a4a2e).shade(lk)); c.R(x + 15, GY - 3.4, 10, 0.8, Col(0x5a7a8a, 0.8))
+                c.R(x + 28, GY - 9, 1.2, 9, Col(0x3a3a3e)); c.seg(x + 28.6, GY - 9, x + 32, GY - 11 + sin(NOW * 0.5) * 0.5, 0.6, Col(0x3a3a3e)); c.seg(x + 28, GY - 7, x + 26, GY - 6, 0.5, Col(0x3a3a3e))
+                c.ellStroke(x - 20, GY - 3, 3, 3, 0.5, Col(0x5a3e28).shade(lk)); c.R(x - 24, GY - 4, 8, 1, wood.shade(lk))
+                c.poly(Col(0x6a4a2e).shade(lk), [x - 9, GY - 13, x, GY - 16, x + 9, GY - 13])
                 // Tyson's Well: the 1864 stage stop, marked by a plaque on a stone base
                 doorway(x - 8, GY - 12, 16, 12, Col(0xa89880))
                 for j in 0..<10 { let d = Double(j); c.ell(x - 6 + hashN(d + 140) * 12, GY - 2 - hashN(d + 141) * 9, 1.8, 1.2, Col(0x8a7a64)) }
