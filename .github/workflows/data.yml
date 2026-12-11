@@ -23,8 +23,7 @@ jobs:
           mkdir "$RUNNER_TEMP/out"
           python3 -u probe/data.py osm "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/osm-log.txt" 2>&1 || true
           tail -5 "$RUNNER_TEMP/out/osm-log.txt"
-          python3 -u probe/data.py fossils "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/fossils-log.txt" 2>&1 || true
-          tail -5 "$RUNNER_TEMP/out/fossils-log.txt"; ls -la "$RUNNER_TEMP/out"
+          ls -la "$RUNNER_TEMP/out"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

@@ -121,7 +121,8 @@ if what == "osm":
                 if t.get("access") in ("private", "no") or t.get("disused") == "yes" or "disused:amenity" in t: continue
                 la, lo = e.get("lat", (e.get("center") or {}).get("lat")), e.get("lon", (e.get("center") or {}).get("lon"))
                 if la is None: continue
-                a = t.get("amenity") or "water_tap"
+                a = t.get("amenity")
+                if a not in ("fuel", "drinking_water", "water_point", "sanitary_dump_station"): a = "water_tap"
                 if a == "fuel":
                     bits = [b for b in [t.get("brand") if t.get("name") and t.get("brand") != t.get("name") else None, "diesel" if t.get("fuel:diesel") == "yes" else None,
                                         "open 24 hours" if t.get("opening_hours") == "24/7" else None] if b]
