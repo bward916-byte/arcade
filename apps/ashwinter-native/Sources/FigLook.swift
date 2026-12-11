@@ -9,7 +9,7 @@ struct FigLook {
   var wear: Float = 0, age: Float = 0.35, grime: Float = 0, tired: Float = 0.3
   var jaw: Float = 0.5, chin: Float = 0.5, cheek: Float = 0.5, browRidge: Float = 0.4, noseSize: Float = 1, noseWidth: Float = 1, noseLength: Float = 1, noseBridge: Float = 0
   var earSize: Float = 1, lips: Float = 1, mouthWidth: Float = 1, eyeTilt: Float = 0, faceWidth: Float = 1, faceLength: Float = 1
-  var freckles = false, glassesCracked = false, belt = true, wearSeed = 7, scar = 0
+  var freckles = false, glassesCracked = false, belt = true, wearSeed = 7, scar = 0, grubby = false
   var coat = "", vest = "", boots = "", head = "", mask = false, pack = false   // what is worn over it, by its name in the game
 }
 struct FigWho { var name = "", id = "", seed = "", coat = "", pants = "", skin = "", hair = "", hairStyle = ""; var beard = false, raider = false, drifter = false; var scale: Float = 1 }
@@ -52,6 +52,7 @@ func figLook(_ a: FigWho) -> FigLook {
     case "Ines": L.noseSize = 0.85; L.noseWidth = 0.8; L.jaw = 0.3; L.chin = 0.5; L.cheek = 0.65; L.lips = 1.2; L.faceWidth = 0.96; L.eyeTilt = 0.08; L.browRidge = 0.15
     case "Marcus": L.noseSize = 1.35; L.noseWidth = 1.5; L.jaw = 1; L.chin = 0.9; L.cheek = 0.75; L.browRidge = 1; L.faceWidth = 1.07; L.lips = 1.4
     default: figFace(&L, d) } }
+  L.grubby = a.raider || a.drifter
   if named && !a.raider { return L }
   // strangers, traders and raiders: no two alike
   var q: UInt32 = 11; for u in (hash + "v").unicodeScalars { q = q &* 33 &+ u.value }; let r = FigDice(q), z = a.raider

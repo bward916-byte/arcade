@@ -90,6 +90,7 @@ func figItem(_ name: String) -> SCNNode? { let g = SCNNode()
 final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()
   var bones: [SCNNode] = [], parts: [SCNNode] = [], skull: SCNNode? = nil, faceM: [SCNMaterial] = [], blinkT = Float.random(in: 2..<5), heldNode: SCNNode? = nil, heldName = "", look = FigLook(), shut = false
+  var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0]
 
   init() { let D = RigData.shared
     scene.background.contents = UIColor.clear
@@ -118,9 +119,27 @@ final class FigBody {
   func hold(_ name: String, pose: String = "low") { if name == heldName { return }; heldName = name; heldNode?.removeFromParentNode(); heldNode = nil; rig.held = nil
     guard !name.isEmpty, let it = figItem(name), let hand = bone("RightHand") else { return }; hand.addChildNode(it); heldNode = it; rig.held = ("Right", pose) }
 
+  // A mark left on them: a bruise, blood, dirt or a cut, on the head or the body. Small and matte; they stay until the look is set again.
+  func mark(_ kind: String, head: Bool) { guard let host = head ? headG : bone("Spine2") else { return }; let slot = head ? 0 : 1; if marksN[slot] >= (head ? 6 : 7) { return }; marksN[slot] += 1
+    let col = ["bruise": "4a2b50", "blood": "6a0c0c", "dirt": "6f5d40", "cut": "74100f"][kind] ?? "6a0c0c", soft = kind == "bruise" || kind == "dirt"
+    let m = figMat(hex(col), shine: soft ? 2 : 34, spec: soft ? 0 : 0.15); if soft { m.transparency = 0.5; m.writesToDepthBuffer = false }
+    let R: [Float] = head ? [9.4, 11.6, 10.2, 0, 11.2, 1.2] : trunk, side: Float = Bool.random() ? -1 : 1
+    func rr(_ a: Float, _ b: Float) -> Float { return Float.random(in: a...b) }
+    func spot(_ th: Float, _ ph: Float, _ sx: Float, _ sy: Float) { let cs = cos(ph), d = FV(sin(th) * cs, sin(ph), cos(th) * cs)
+      let n = figEll(m, sx, sy, 0.15, R[3] + d.x * R[0] * 1.025, R[4] + d.y * R[1] * 1.025, R[5] + d.z * R[2] * 1.025); n.simdOrientation = fqBetween(FV(0, 0, 1), simd_normalize(FV(d.x / R[0], d.y / R[1], d.z / R[2]))); host.addChildNode(n); if !head { parts.append(n) } }
+    // people are mostly seen side-on, so marks sit toward the side of the face and body
+    if head { if kind == "blood" { let wh = Float.random(in: 0..<1)
+        if wh < 0.3 { spot(side * 0.15, -0.12, 1, 1.1); spot(side * 0.2, -0.32, 0.7, 1.8) }                                          // nose, running to the lip
+        else if wh < 0.68 { let t = side * rr(0.7, 1.1); spot(t, rr(0.32, 0.42), 1.9, 0.6); spot(t, rr(0.02, 0.18), 0.55, 2.4) }    // cut over the eye, a line down the cheek
+        else { let t = side * rr(0.45, 0.75); spot(t, -0.48, 1.3, 0.7); spot(t, -0.66, 0.5, 1.4) } }                                 // split lip, down the chin
+      else { spot(side * rr(0.7, 1.25), rr(-0.25, 0.28), rr(2.2, 3.1), rr(1.8, 2.6)) } }                                             // bruise or dirt on the cheek or jaw
+    else if kind == "cut" { spot(side * rr(0.4, 1.1), rr(-0.3, 0.4), rr(4.5, 7), 0.6) }
+    else if kind == "blood" { let t = side * rr(0.2, 0.9); spot(t, rr(0.25, 0.5), rr(0.8, 1.2), rr(0.9, 1.6)); spot(t + rr(-0.12, 0.12), rr(0, 0.2), rr(0.5, 0.8), rr(0.6, 1.1)) }   // drips on the chest
+    else { spot(side * rr(0.4, 1.35), rr(-0.45, 0.45), rr(3.2, 5.8), rr(2.4, 4.2)) } }
+
   @discardableResult func add(_ bn: String, _ n: SCNNode) -> SCNNode { guard let b = bone(bn) else { return n }; b.addChildNode(n); parts.append(n); return n }
 
-  func setLook(_ L: FigLook) { look = L; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false
+  func setLook(_ L: FigLook) { look = L; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false; marksN = [0, 0]
     var skinM = figMat(hex(L.skin)), topM = figMat(hex(L.top)), botM = figMat(hex(L.bottom)), shoeM = figMat(hex(L.shoes)), hatM = figMat(hex(L.hatColor))
     let hairM = figMat(hex(L.hairColor), shine: 8, spec: 0.08), beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
     var topL = topM, botL = botM, shoeL = shoeM   // the left arm and leg wear a different stretch of the same cloth
@@ -158,7 +177,7 @@ final class FigBody {
       if shorts { add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0, 1)) } else { add(S + "Leg", part(bM, S + "Foot", ST, [7, 7.1, 6.3, 6.0], 0, 0.95, 0)); add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0.8, 1)) }
       add(S + "Foot", capsule(sM, S + "ToeBase", 5.2, 4.6)); add(S + "ToeBase", figEll(sM, 4.8, 6.4, 3.6, 0, 3.2, 0)) }
     // head: skull with a painted face, ears, hair, beard, hat, glasses
-    let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H)
+    let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H); headG = H; trunk = [16.4 * bw, 13, 11.3 * fat, 0, 5, 0]
     let rx: Float = 8.9 * L.faceWidth, ry: Float = 11.9 * L.faceLength, rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
     for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = figFaceImage(L, closed: shutEyes); m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
     let sk = SCNNode(geometry: figWith(figSphere(96, 64, shape: figHeadShape(L, plain: false)), faceM[0])); sk.simdScale = FV(rx, ry, rz); sk.simdPosition = FV(0, cy, cz); H.addChildNode(sk); skull = sk
@@ -192,7 +211,8 @@ final class FigBody {
         let arm = figCyl(fm, 0.22, 0.22, 9, 5); arm.simdOrientation = fqX(.pi / 2); arm.simdPosition = FV(sx * (rx * 0.87), cy + 0.2, cz + rz - 5.6); H.addChildNode(arm)
         if sx > 0 { let br = figCyl(fm, 0.28, 0.28, 2.4, 6); br.simdOrientation = fqZ(.pi / 2); br.simdPosition = FV(0, cy + 0.1, cz + rz - 0.1); H.addChildNode(br) } } }
     dress(L, H, fat, bw, topM, rx, ry, rz, cy, cz)
-    rig.height = L.height }
+    rig.height = L.height
+    if L.grubby { mark("dirt", head: false); mark("dirt", head: true) } }
 
   // What is worn over the body: a long coat's skirt, a fur collar, a hood, a vest with its plates and pouches, boots, a hat or helmet, a pack.
   func dress(_ L: FigLook, _ H: SCNNode, _ fat: Float, _ bw: Float, _ topM: SCNMaterial, _ rx: Float, _ ry: Float, _ rz: Float, _ cy: Float, _ cz: Float) {

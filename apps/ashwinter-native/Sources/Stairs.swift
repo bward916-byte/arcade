@@ -31,9 +31,10 @@ extension GameScene {
     return (CGPoint(x: x, y: fy(l.a) + 5 + fh * rise), l, p) }
 
   // The pose on the way: on stairs the knee comes up for each tread and the body leans into the climb; on the ladder, hand over hand, face to the rungs.
-  func stairPose(_ n: SKNode, _ l: HLink, _ p: Double, _ up: Bool) {
+  // run and rise: the flight's size in points, for the live figure's feet; timed: p counts through the trip, not up from the foot.
+  func stairPose(_ n: SKNode, _ l: HLink, _ p: Double, _ up: Bool, run: CGFloat = 0, rise: CGFloat = 0, timed: Bool = false) {
     let rig = n.childNode(withName: "rig") ?? n
-    if heroOf(n) != nil { rig.zRotation = 0; if l.ladder { rig.xScale = 1; heroSet(n, "climb", (p * 3).truncatingRemainder(dividingBy: 1)) } else { rig.xScale = up ? 1 : -1; heroSet(n, "walk") }; return }   // hand over hand with their back to you, or tread by tread
+    if heroOf(n) != nil { rig.zRotation = 0; if l.ladder { rig.xScale = 1; heroSet(n, "climb", (p * 3).truncatingRemainder(dividingBy: 1)) } else { rig.xScale = up ? 1 : -1; heroSet(n, "walk"); if rise > 0 { figOf(n)?.stair = (run, rise, timed ? (up ? p : 1 - p) : p, timed ? p : (up ? p : 1 - p), up) } }; return }   // hand over hand with their back to you, or tread by tread
     if l.ladder { let k = CGFloat(sin(p * Double.pi * 10)); rig.xScale = 1; rig.zRotation = 0
       limb(n, "armR")?.zRotation = 2.7 + k * 0.35; limb(n, "armL")?.zRotation = 2.7 - k * 0.35; limb(n, "foreR")?.zRotation = 0.4; limb(n, "foreL")?.zRotation = 0.4
       limb(n, "legR")?.zRotation = -0.5 + k * 0.45; limb(n, "legL")?.zRotation = -0.5 - k * 0.45; limb(n, "shinR")?.zRotation = -0.6 - max(0, k) * 0.5; limb(n, "shinL")?.zRotation = -0.6 - max(0, -k) * 0.5; return }

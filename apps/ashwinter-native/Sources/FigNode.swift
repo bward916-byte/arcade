@@ -7,12 +7,13 @@ let FIG_UNIT: CGFloat = 80 / 1.75 * HERO_K   // points to a metre of figure: the
 var FIG_MODE = 0                              // 0: drawn straight into the scene; 1: drawn to a picture first, then shown
 let FIG_ALL = NSHashTable<FigNode>.weakObjects()
 // the poses the live figure can do; anything else falls back to the captured frames
-let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead"]
+let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel"]
 
 final class FigNode: SKNode {
   let body = FigBody()
   var d3: SK3DNode? = nil, spr: SKSpriteNode? = nil, ren: SCNRenderer? = nil
   var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, faceTo: Int? = nil   // faceTo: turned toward us (0) or away (2) whatever way they walk
+  var stair: (run: CGFloat, rise: CGFloat, foot: Double, u: Double, up: Bool)? = nil   // set every frame they are on a flight: its run (minus: it climbs to the left) and rise in points, how far up from the foot, how far through the trip
 
   init(_ look: FigLook, mode: Int) { super.init()
     body.setLook(look); body.apply()
@@ -22,6 +23,9 @@ final class FigNode: SKNode {
     else { let d = SK3DNode(viewportSize: CGSize(width: S, height: S)); d.scnScene = body.scene; d.pointOfView = body.cam; d.autoenablesDefaultLighting = false; d.isPlaying = true; d.position = CGPoint(x: 0, y: baseY); addChild(d); d3 = d }
     FIG_ALL.add(self) }
   required init?(coder: NSCoder) { fatalError("not from a file") }
+
+  // Struck: the body takes the blow and keeps the mark of it.
+  func struck(_ hard: Bool) { let head = Bool.random(); body.rig.hit(head ? "head" : "body", heavy: hard); body.mark(hard || Bool.random() ? "blood" : "bruise", head: head) }
 
   func snap() { guard let r = ren, let s = spr else { return }; let px = s.size.width * 3
     s.texture = SKTexture(image: r.snapshot(atTime: 0, with: CGSize(width: px, height: px), antialiasingMode: .multisampling4X)) }
@@ -46,6 +50,8 @@ final class FigNode: SKNode {
     case "cook": work = "cook"; tool = "spoon"
     case "sit": work = "sit"
     case "warm": work = "warm"
+    case "cold": work = "cold"
+    case "kneel": work = "kneel"
     case "climb": m.climbing = true; m.facing = 2; m.climbPhase = Float((ph < 0 ? clockNow() * 0.9 : ph) * 2 * Double.pi)
     case "bat": work = "guard"; tool = "bat"
     case "knife": work = "guard"; tool = "knife"
@@ -56,6 +62,13 @@ final class FigNode: SKNode {
     case "punch": break
     case "dead", "sleep": lying = true
     default: break }
+    var lift: CGFloat = 0
+    if let st = stair, pose == "walk" || pose == "run" { let U = Float(FIG_UNIT * sc), Lr = max(0.1, Float(abs(st.run)) / U), Hh = Float(st.rise) / U, right = st.run > 0, x = Float(right ? st.foot : 1 - st.foot) * Lr
+      func h(_ X: Float) -> Float { let c = fclamp(X, 0, Lr) / Lr; return (right ? c : 1 - c) * Hh }
+      m.stair = FigStair(x0: 0, x1: Lr, y0: right ? 0 : Hh, y1: right ? Hh : 0, steps: TREADS); m.x = x; m.ground = { dx in h(x + dx) - h(x) }; m.facing = right == st.up ? 1 : -1; m.speed = max(m.speed, 0.9)
+      let n = Double(TREADS), s = st.u * n, k = s.rounded(.down), stepped = (k + min(1, (s - k) * 1.6)) / n; lift = CGFloat(st.u - stepped) * st.rise * (st.up ? 1 : -1) / sc }   // the game lifts them a tread at a time; the live figure glides and lets its feet find the treads
+    else if pose == "idle" || pose == "walk" || pose == "run" || pose == "sneak" { m.ground = { _ in 0 } }
+    stair = nil
     body.hold(tool)
     if lying { if rig.ko == nil { rig.knock(pose == "dead" && seenAlive ? "crumple" : "back", lying: !(pose == "dead" && seenAlive)) }
       if let k = rig.ko { k.t += Float(dt); if k.phase == "fly" && k.t > (k.style == "crumple" ? 0.64 : 0.5) { k.phase = "lie"; k.t = 0 } } }
@@ -63,7 +76,7 @@ final class FigNode: SKNode {
       if (pose == "swing" || pose == "stab" || pose == "punch") && (lastPose != pose || ph < lastPh - 0.2) { rig.action = nil; rig.play(pose == "swing" ? "slash" : (pose == "stab" ? "thrust" : "punch"), speed: 1.3) } }
     rig.setWork(lying ? "" : work, still); lastPose = pose; lastPh = ph
     rig.pose(Float(dt), m); body.apply(); body.tick(Float(dt))
-    let y = baseY + (pose == "sit" ? 23 : 0); d3?.position.y = y; spr?.position.y = y
+    let y = baseY + (pose == "sit" ? 23 : 0) + lift; d3?.position.y = y; spr?.position.y = y
     if ren != nil { snapT += dt; if snapT >= 1.0 / 30 { snapT = 0; snap() } } }
 }
 func clockNow() -> Double { return CACurrentMediaTime() }

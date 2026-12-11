@@ -63,6 +63,8 @@ extension GameScene {
     hudT = 1 }
   // ----- a blow lands: a few drops, and a stain that stays for the rest of the visit
   func scavBlood(_ sc: Scav, _ x: CGFloat, _ f: Int, _ big: Bool) { guard let b = world.childNode(withName: "bld") else { return }
+    let who: SKNode? = (f == sc.pfloor && abs(x - sc.px) < 0.5) ? b.childNode(withName: "me") : sc.npcs.first(where: { $0.floor == f && abs($0.x - x) < 0.5 && !$0.dog })?.node
+    if let n = who { figOf(n)?.struck(big) }   // whoever was hit shows it
     let gy = scavY(f) + 5
     let st = SKSpriteNode(color: hex("4a100c"), size: CGSize(width: big ? 30 : 11, height: 2.6)); st.alpha = 0.85; st.position = CGPoint(x: x + CGFloat(rnd() - 0.5) * 20, y: gy + 0.5)
     if let dk = b.childNode(withName: "dark"), let ix = b.children.firstIndex(of: dk) { b.insertChild(st, at: ix) } else { b.addChild(st) }

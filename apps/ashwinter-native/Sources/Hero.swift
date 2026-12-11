@@ -42,7 +42,9 @@ extension GameScene {
     return true }
 
   // Shows a pose. ph < 0: the pose runs on the clock at its own rate; otherwise ph (0 to 1) picks how far through it is.
-  func heroSet(_ n: SKNode, _ pose: String, _ ph: Double = -1) { guard let s = heroOf(n), let look = s.userData?["look"] as? String, let fr = heroFrames(look), let pr = HERO_POSES[pose] else { return }
+  func heroSet(_ n: SKNode, _ pose: String, _ ph: Double = -1) {
+    if HERO_POSES[pose] == nil, let f = n.childNode(withName: "fig") as? FigNode, FIG_LIVE.contains(pose) { f.isHidden = false; heroOf(n)?.isHidden = true; f.pose = pose; f.ph = ph; return }   // a pose only the live figure knows
+    guard let s = heroOf(n), let look = s.userData?["look"] as? String, let fr = heroFrames(look), let pr = HERO_POSES[pose] else { return }
     var i = 0
     if ph >= 0 { i = min(pr.1 - 1, Int(ph * Double(pr.1))) } else if pr.1 > 1 { i = Int(clock * (HERO_RATE[pose] ?? 6) * (pose == "walk" && HERO_HALF.contains(look) ? 2 : 1) + Double(look.count)) % pr.1 }
     s.texture = fr[pr.0 + i]

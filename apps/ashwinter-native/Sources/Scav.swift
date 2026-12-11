@@ -154,7 +154,7 @@ extension GameScene {
       else if sc.run && moving { rigM.zRotation = -0.14 * (rigM.xScale < 0 ? -1 : 1) }
       if sc.digT > 0 { workPose(me, "Digging", clock, 0) } else if sc.digT > -0.3 { workTool(me, "") }
       if sc.searching > 0 { me.yScale = 0.8; let k = CGFloat(sin(clock * 7)); limb(me, "armR")?.zRotation = -1.15 + k * 0.35; limb(me, "foreR")?.zRotation = 0.6 - k * 0.3; limb(me, "armL")?.zRotation = -0.9 - k * 0.25; limb(me, "foreL")?.zRotation = 0.5; limb(me, "legR")?.zRotation = -0.5; limb(me, "shinR")?.zRotation = -0.9 }   // down on one knee, hands in it
-      if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
+      if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up, run: 2 * SSPAN, rise: FH, timed: true); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
       if heroOf(me) != nil { me.yScale = 1; if sc.climb <= 0 { rigM.zRotation = 0   // a captured person shows what they are doing with a pose of their own
           if sc.digT > 0 { heroSet(me, "dig") } else if sc.searching > 0 { heroSet(me, "searchlow") }
           else if sc.hitCool > 0.42 && sc.hitCool <= 0.8 { let w = game?.has("bat") == true ? "swing" : (game?.has("knife") == true ? "stab" : "punch"); heroSet(me, w, Double((0.8 - sc.hitCool) / 0.38)) }
@@ -173,9 +173,10 @@ extension GameScene {
       if q.hostile && !q.dog && !q.armed && q.chase && q.floor == sc.pfloor && abs(q.x - sc.px) < 30 && q.stun <= 0 { heroSet(n, q.wpn == "knife" ? "stab" : (q.wpn == "bat" ? "swing" : "punch"), Double(1 - max(0, min(1.2, q.cool)) / 1.2)) }   // the blow coming
       if false {}; if q.dog { n.childNode(withName: ".//dogspr")?.speed = q.stun > 0 ? 0 : (q.chase ? 2 : 0.8); n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
       if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
+        if heroOf(n) != nil { n.zRotation = q.act == 1 ? CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.03 : 0; n.yScale = 1; heroSet(n, q.act == 0 ? "warm" : (q.act == 1 ? "cold" : (figOf(n) != nil ? "kneel" : "sit"))) } else {
         switch q.act { case 0: limb(n, "armR")?.zRotation = 1.25; limb(n, "foreR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 1.1; limb(n, "foreL")?.zRotation = 0.6   // hands out to the candle
         case 1: n.zRotation = CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.06; limb(n, "armR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 1.9; limb(n, "foreL")?.zRotation = 1.9   // arms wrapped round, rocking
-        default: n.yScale = 0.82; limb(n, "legR")?.zRotation = -1.3; limb(n, "shinR")?.zRotation = -1.5; limb(n, "legL")?.zRotation = -1.3; limb(n, "shinL")?.zRotation = -1.5; limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.6; limb(n, "armL")?.zRotation = 0.9; limb(n, "foreL")?.zRotation = 1.6 } }   // on their knees, hands together
+        default: n.yScale = 0.82; limb(n, "legR")?.zRotation = -1.3; limb(n, "shinR")?.zRotation = -1.5; limb(n, "legL")?.zRotation = -1.3; limb(n, "shinL")?.zRotation = -1.5; limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.6; limb(n, "armL")?.zRotation = 0.9; limb(n, "foreL")?.zRotation = 1.6 } } }   // on their knees, hands together
       else { n.zRotation = 0; n.yScale = 1 }
       if q.scene && !q.hostile { sitPose(n); n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 - 23) }   // on the floor, legs out in front
       if let l = n.childNode(withName: "tag") as? SKLabelNode { l.text = q.chase ? "!" : (q.alert > 0.3 || q.look ? "?" : ""); l.fontColor = q.chase ? RED : GOLD; l.fontSize = 16 } }

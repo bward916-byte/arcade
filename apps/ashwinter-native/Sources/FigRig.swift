@@ -59,7 +59,10 @@ final class RigData {
 }
 
 // What the person is doing this frame, as the game sees it.
-struct FigMotion { var speed: Float = 0; var facing = 1 /* 1 right, -1 left, 0 toward us, 2 away */; var climbing = false; var climbPhase: Float = 0; var crouch = false; var vx: Float = 0 }
+struct FigStair { var x0: Float; var x1: Float; var y0: Float; var y1: Float; var steps: Int }
+struct FigMotion { var speed: Float = 0; var facing = 1 /* 1 right, -1 left, 0 toward us, 2 away */; var climbing = false; var climbPhase: Float = 0; var crouch = false; var vx: Float = 0
+  var ground: ((Float) -> Float)? = nil; var stair: FigStair? = nil; var x: Float = 0 }   // ground: how much higher the floor is that far ahead of the feet; stair and x: the flight they are on and where on it
+final class FigGait { var f: [Float] = [0, 0], X: [Float] = [0, 0], Y: [Float] = [0, 0] }
 struct FigMove { var dur: Float; var strike = false; var leg = false; var guardUp = false; var flip = false; var pose: (FigRig, Float) -> Void }
 final class FigKO { var phase = "lie"; var t: Float = 1; var style = "back"; var sg: Float = -1 }
 final class FigWork { var name = ""; var t: Float = 0; var k: Float = 0; var on = true; var still = true }
@@ -76,6 +79,7 @@ final class FigRig {
   var lastQ: [FQ], snapQ: [FQ], prevQ: [FQ], blendW: Float = 0, smoothT: Float = 0
   var reach: [String: (Float, Float, Float)] = [:], limp: [String: FigSeg] = [:], limpFor: FigKO? = nil
   var detail: ((FigRig, Float) -> Void)? = nil
+  var stairW: Float = 0, ikW: Float = 0, pelv: Float = 0, lean: Float = 0, footG: [Float] = [0, 0], footA: [Float] = [0, 0], stairRun = false, gaitS = FigGait()
 
   init() { let d = RigData.shared; q = d.rest; hips = d.restHips; wq = d.rest; wp = Array(repeating: FV(0, 0, 0), count: d.rest.count); lastQ = d.rest; snapQ = d.rest; prevQ = d.rest }
 
@@ -152,6 +156,11 @@ final class FigRig {
       let bk: Float = dir != 0 && m.vx * dir < -0.2 ? -1 : 1; sW = bk * fclamp(s / 1.7, 0.7, 2.2); sR = bk * fclamp(s / 5.2, 0.75, 1.9) }
     let k = min(1, dt * (action != nil ? 18 : 10)); wI += (wi - wI) * k; wW += (ww - wW) * k; wR += (wr - wR) * k
     tW += dt * sW; tR += dt * sR
+    // stairs: one tread per step walking, two running; the recorded stride is locked to the same rhythm
+    let stairOn = m.stair != nil && m.ground != nil && !m.crouch && !special && dir != 0 && s > 0.6
+    stairW += ((stairOn ? 1 : 0) - stairW) * min(1, dt * 10); var gait: FigGait? = nil
+    if stairOn && stairW > 0.02, let st = m.stair, let gr = m.ground { let g = gaitFor(st, m.x, dir, s, gr); gait = g
+      if let c = D.clips["walk"] { let u = (D.strike["walk"] ?? 0) + g.f[0]; tW = (u - floor(u)) * c.dur }; if let c = D.clips["run"] { let u = (D.strike["run"] ?? 0) + g.f[0]; tR = (u - floor(u)) * c.dur } }
     mix()
     rootY = 0; spinX = 0; crouchDrop = 0; reach.removeAll()
     // something in the hand
@@ -178,6 +187,9 @@ final class FigRig {
     if let k = ko { koPose(k) }
     spinY = 1 + rootY; dirty = true
     if crouchDrop > 0.005 { for S in ["Left", "Right"] { let c = at(S + "Foot"); legIK(S, c.x, c.y + crouchDrop) } }
+    let ikOn = m.ground != nil && !m.climbing && ko == nil && !(m.crouch && s > 0.25)
+    ikW += ((ikOn ? 1 : 0) - ikW) * min(1, dt * 12)
+    if ikW > 0.01 { feet(dt, ikOn ? m.ground : nil, dir, gait) } else { pelv = 0; lean = 0 }
     for S in ["Left", "Right"] { guard let r = reach[S] else { continue }   // hands asked to be somewhere
       for _ in 0..<2 { let c = at(S + "Hand"); ik2(S + "Arm", S + "ForeArm", S + "Hand", flerp(c.x, r.0, r.2), flerp(c.y, r.1, r.2), -1, false) } }
     if let k = ko { limpStep(dt, k) } else { limpFor = nil }
@@ -189,6 +201,30 @@ final class FigRig {
       for i in 0..<q.count where !D.isLeg[i] { let want = q[i], turned = lastQ[i] * prevQ[i].inverse, carried = simd_slerp(FQ_ID, turned, mo) * lastQ[i]; q[i] = simd_slerp(carried, want, kk) }
       dirty = true }
     prevQ = lastQ; lastQ = q }
+
+  // Feet on the ground as it really is under each of them: on a slope or a tread the hips ride lower, the feet tip to the slope.
+  func feet(_ dt: Float, _ ground: ((Float) -> Float)?, _ dir: Float, _ gait: FigGait?) { let w = ikW, S = ["Left", "Right"], sw: Float = gait != nil ? stairW : 0; var G: [Float] = [0, 0], A: [Float] = [0, 0]
+    if let gr = ground { for i in 0..<2 { let fx = at(S[i] + "Foot").x; var g = gr(fx); let g2 = gr(fx + dir * 0.16 * fclamp(speed / 1.5, 0, 1)); if g2 - g > 0.2 { g = g2 }   // toe about to meet a riser: lift early
+        if g < -0.5 { g = 0 }; let sl = (gr(fx + 0.12) - gr(fx - 0.12)) / 0.24; A[i] = abs(sl) > 1.2 ? 0 : atan(sl); G[i] = fclamp(g, -0.5, 0.5) } }
+    let k2 = min(1, dt * 22); for i in 0..<2 { footG[i] += (G[i] - footG[i]) * k2; footA[i] += (A[i] - footA[i]) * min(1, dt * 14) }
+    pelv += (flerp(fclamp(min(footG[0], footG[1]), -0.45, 0.2), -0.1, sw) - pelv) * min(1, dt * 14)
+    var sb: Float = 0; if let gr = ground { sb = fclamp((gr(0.3) - gr(-0.3)) / 0.6, -1, 1) }
+    lean += (sb * dir * fclamp(speed / 2, 0, 1) - lean) * min(1, dt * 8)
+    if abs(lean) > 0.01 { R("Spine", w * lean * 0.32); R("Neck", -w * lean * 0.12) }
+    spinY += w * pelv; dirty = true
+    for i in 0..<2 { let c = at(S[i] + "Foot"); var tx = c.x, ty = c.y + w * (footG[i] - pelv)
+      if let g = gait { tx = flerp(tx, g.X[i], sw * w); ty = flerp(ty, g.Y[i], sw * w) }
+      legIK(S[i], tx, ty); let ang = w * footA[i] * (1 - sw); if abs(ang) > 0.005 { rot(S[i] + "Foot", FV(0, 0, 1), ang) } } }
+  // Where each foot should be on a flight of stairs. Each is planted on the middle of a tread while the body passes over it, then swings to its next one.
+  func gaitFor(_ st: FigStair, _ x: Float, _ dir: Float, _ s: Float, _ ground: (Float) -> Float) -> FigGait {
+    let tw = (st.x1 - st.x0) / Float(max(1, st.steps)), r = abs(st.y1 - st.y0) / Float(max(1, st.steps)), nW = max(1, (0.55 / tw).rounded())
+    if s > 5.25 { stairRun = true } else if s < 4.75 { stairRun = false }
+    let L: Float = tw * nW * (stairRun ? 2 : 1), duty: Float = stairRun ? 0.4 : 0.62, base = st.x0 + tw / 2, g = gaitS
+    for i in 0..<2 { let sp: Float = dir * (x - base) / (2 * L) - Float(i) / 2 + duty / 2, k = floor(sp), f = sp - k, X0: Float = base + dir * (2 * k + Float(i)) * L; g.f[i] = f
+      if f < duty { g.X[i] = X0 - x; g.Y[i] = ground(X0 - x) + D.ankleH }
+      else { let q = (f - duty) / (1 - duty), X1 = X0 + dir * 2 * L, e = fstep(0, 1, q), h0 = ground(X0 - x), h1 = ground(X1 - x)
+        g.X[i] = flerp(X0, X1, e) - x; g.Y[i] = flerp(h0, h1, e) + D.ankleH + (0.1 + 0.7 * r) * sin(.pi * q) } }
+    return g }
 
   func climbPose(_ c: Float) { let s = sin(phase), l = max(0, -s), r = max(0, s)
     R("LeftArm", c * (-2.25 - 0.55 * s)); R("RightArm", c * (-2.25 + 0.55 * s)); R("LeftForeArm", c * (-0.55 + 0.35 * s)); R("RightForeArm", c * (-0.55 - 0.35 * s))
@@ -241,6 +277,7 @@ let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
   W["guard"] = { h, t, k in h.R("Spine", k * 0.08); h.calm(["RightArm", "RightForeArm"], k * 0.8); h.R("RightArm", -k * 0.5); h.R("RightForeArm", -k * 1.7); h.R("LeftArm", -k * 0.55); h.R("LeftForeArm", -k * 1.5) }
   W["aimR"] = { h, t, k in h.R("Spine", k * 0.05); h.calm(["RightArm", "RightForeArm", "LeftArm", "LeftForeArm"], k * 0.9); h.R("RightArm", -k * 1.3); h.R("RightForeArm", -k * 0.28); h.R("LeftArm", -k * 1.5); h.R("LeftForeArm", -k * 0.12); h.R("Neck", k * 0.1) }
   W["aimP"] = { h, t, k in h.calm(["RightArm", "RightForeArm", "LeftArm", "LeftForeArm"], k * 0.9); h.R("RightArm", -k * 1.5); h.R("RightForeArm", -k * 0.08); h.R("LeftArm", -k * 1.4); h.R("LeftForeArm", -k * 0.35) }
+  W["kneel"] = { h, t, k in let r = sin(t * 1.3) * 0.04; h.crouch(k * 1.15); h.R("Spine", k * (0.34 + r)); h.R("Neck", k * 0.3); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.6); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.25); h.R(Z + "ForeArm", -k * 1.6) } }
   W["cold"] = { h, t, k in let r = sin(t * 38) * 0.015; h.R("Spine", k * (0.12 + r)); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.7); h.R(Z + "Arm", -k * 0.35); h.R(Z + "ForeArm", -k * 2.0) } }
   return W }()
 
