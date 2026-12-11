@@ -9,6 +9,7 @@ let HERO_POSES: [String: (Int, Int)] = ["idle": (0, 4), "walk": (4, 8), "run": (
   "swing": (81, 6), "stab": (87, 5), "punch": (92, 5), "dead": (97, 1)]
 let HERO_RATE: [String: Double] = ["idle": 1.3, "walk": 8.5, "run": 15, "sneak": 8, "search": 5, "searchlow": 5, "dig": 7, "hammer": 9, "cook": 5, "warm": 3, "climb": 9]   // frames a second
 let HERO_COLS = 12, HERO_ROWS = 9, HERO_W: CGFloat = 64, HERO_H: CGFloat = 88, HERO_K: CGFloat = 0.83   // the web figure stands a little taller than the rooms here were built for
+let HERO_HALF: Set<String> = ["dale", "dale_a", "s0", "s2", "s4", "s6", "s7", "s8", "s9", "r1", "r3", "r4", "r5", "g1"]   // these walks were captured as one step, the rest as two: they play twice as fast to keep pace
 var HEROTEX: [String: [SKTexture]] = [:]
 
 func heroFrames(_ look: String) -> [SKTexture]? {
@@ -40,7 +41,7 @@ extension GameScene {
   // Shows a pose. ph < 0: the pose runs on the clock at its own rate; otherwise ph (0 to 1) picks how far through it is.
   func heroSet(_ n: SKNode, _ pose: String, _ ph: Double = -1) { guard let s = heroOf(n), let look = s.userData?["look"] as? String, let fr = heroFrames(look), let pr = HERO_POSES[pose] else { return }
     var i = 0
-    if ph >= 0 { i = min(pr.1 - 1, Int(ph * Double(pr.1))) } else if pr.1 > 1 { i = Int(clock * (HERO_RATE[pose] ?? 6) + Double(abs(look.hashValue % 7))) % pr.1 }
+    if ph >= 0 { i = min(pr.1 - 1, Int(ph * Double(pr.1))) } else if pr.1 > 1 { i = Int(clock * (HERO_RATE[pose] ?? 6) * (pose == "walk" && HERO_HALF.contains(look) ? 2 : 1) + Double(look.count)) % pr.1 }
     s.texture = fr[pr.0 + i]
     let lying = pose == "dead" || pose == "sleep"   // those two were captured stood on end; laid back down here, head to the left
     if lying != ((s.userData?["lying"] as? Bool) ?? false) { s.userData?["lying"] = lying
