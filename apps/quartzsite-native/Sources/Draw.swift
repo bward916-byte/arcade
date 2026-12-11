@@ -4785,6 +4785,10 @@ final class Renderer {
                 c.R(x - 12, GY - 22, 14, 1.6, wd.shade(1.1))
                 label = true
                 top = 32
+                // the deck: a scope on a post, a brass mileage marker set in the floor, binoculars hung on a hook, a couple taking in the view
+                c.R(x + 16, GY - 24, 0.8, 6, Col(0x3a3a3e)); c.RR(x + 14, GY - 27, 6, 3, 1, Col(0x2e5a9a)); c.R(x + 19.6, GY - 26.6, 1, 2.2, Col(0x2a2a2e))
+                c.circ(x - 4, GY - 18.6, 0.8, Col(0xb8862a))
+                if g.phase == .play && dark < 0.6 { person(x - 18, GY - 18, 850 + g.day, 1, 0, false); person(x - 11, GY - 18, 851 + g.day, 1, 0, false) }
             } else if sp.arg == 25 {
                 // the sign leaving Hope on US 60
                 let sd = 1 - dark * 0.4
