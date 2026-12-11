@@ -45,8 +45,9 @@ jobs:
             CURRENT_PROJECT_VERSION="$((GITHUB_RUN_NUMBER + 100))" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
 
+      # Slow (most of the run). Only when the commit message asks for it with [shots]; every other build stops at the compile.
       - name: Screenshots and bot in the simulator
-        if: steps.archive.outcome == 'success'
+        if: steps.archive.outcome == 'success' && contains(github.event.head_commit.message, '[shots]')
         continue-on-error: true
         timeout-minutes: 26
         run: |

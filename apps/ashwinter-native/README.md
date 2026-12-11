@@ -47,3 +47,7 @@ Each build is uploaded to BrowserStack under the custom id `ashwinter`. The game
 - A tap on a box upstairs sends the player to the ladder first, which may be off the screen. That is not a missed tap.
 - Raids are random (about one night in four early on); set people to Guard and run nights until one comes.
 - A long tap sequence has twice left the app on the phone's home screen, still running. Bring it back with launch_app and carry on with shorter sequences.
+
+## Build tags
+- Plain push: compile only (quick). `[wip]` also skips the TestFlight upload. `[skip ci]` skips the build.
+- `[shots]` in the commit message adds the simulator screenshots and the automated players (slow).
