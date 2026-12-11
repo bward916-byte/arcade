@@ -51,3 +51,4 @@ Each build is uploaded to BrowserStack under the custom id `ashwinter`. The game
 ## Build tags
 - Plain push: compile only (quick). `[wip]` also skips the TestFlight upload. `[skip ci]` skips the build.
 - `[shots]` in the commit message adds the simulator screenshots and the automated players (slow).
+
