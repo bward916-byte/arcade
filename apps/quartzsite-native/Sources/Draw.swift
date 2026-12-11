@@ -4922,6 +4922,11 @@ final class Renderer {
                 if dark > 0.3 { for q in 0..<5 { lights.append((x - 60 + Double(q) * 30, GY - 46, 14)) } }
                 label = true
                 top = 68
+                // the dam: spillway mist, a pelican sitting on the boom, the powerhouse lights after dark, a boat at the foot
+                for q in 0..<8 { let p = (NOW * 0.4 + Double(q) / 8).truncatingRemainder(dividingBy: 1); c.circ(x + 50 + p * 20, GY - 6 - p * 10, 2 + p * 5, Col(0xf4f8ff, 0.18 * (1 - p))) }
+                c.ell(x - 40, GY - 40, 2.6, 1.6, Col(0xf4f0e8).shade(sd)); c.circ(x - 38, GY - 42, 1, Col(0xf4f0e8).shade(sd)); c.poly(Col(0xe8b040), [x - 37.4, GY - 42, x - 33, GY - 41, x - 37.4, GY - 41.2])
+                if dark > 0.3 { for q in 0..<6 { c.R(x - 20 + Double(q) * 7, GY - 12, 2, 1.4, Col(0xffe7a0)) }; lights.append((x, GY - 10, 30)) }
+                c.poly(Col(0xf4f0e8).shade(sd), [x + 70, GY - 2, x + 84, GY - 2, x + 82, GY + 1, x + 72, GY + 1])
             } else if sp.arg == 33 {
                 // the Andrade crossing: the border fence, the walk-through gate, and the big gravel parking lot full of RV toads
                 let sd = 1 - dark * 0.4
