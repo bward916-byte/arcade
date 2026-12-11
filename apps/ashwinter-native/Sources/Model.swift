@@ -299,6 +299,8 @@ final class Game {
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; return }
+    let ideas = RECIPES.filter { s.flags["idea_" + $0.id] == nil && !s.built.contains($0.id) && can($0.cost) }; for r in ideas { s.flags["idea_" + r.id] = 1 }
+    if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)

@@ -4,7 +4,7 @@ import UIKit
 // A night out, played: one building in cross-section, searched by hand.
 struct Played { var got: [String]; var health: Double; var kills: Int; var lines: [ReportLine]; var infected = false }
 final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var locked = false; var node: SKNode? }
-final class ScavNPC { var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
+final class ScavNPC { var gave = false; var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
   var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false; var dog = false; var armed = false; var aimT: CGFloat = 0; var climbUp = true }   // mind: 0 calm, 1 stunned, 2 come apart
 final class Scav {
   let place: Place; let who: Int
@@ -13,7 +13,7 @@ final class Scav {
   var hidden = false; var sneak = false; var facing: CGFloat = 1; var hitCool: CGFloat = 0
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
-  var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0
+  var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0; var rubX: CGFloat = -1; var rubF = 0; var rubLeft: CGFloat = 0; var digT: CGFloat = 0
   var speed: CGFloat = 0; var run = false; var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
   var wired = -1; var alarmDone = false; var alarmT: CGFloat = 0
   var arrivals = 1; var arriveT: CGFloat = 999; var infected = false; var downs = 0; var thrown = 0; var heard = 0
@@ -48,6 +48,9 @@ extension GameScene {
     setupThreats(sc, r)
     if preview == "stealth" { sc.sneak = true; for q in sc.npcs where q.floor == 0 && q.x < 700 { q.x = min(sc.width - 80, q.x + 460); q.x0 = max(560, q.x - 120); q.x1 = min(sc.width - 40, q.x + 160); q.dir = 1 } }
     if dg >= 2 { for f in 0..<sc.floors where r() < 0.6 { sc.glass.append((180 + (sc.width - 260) * r(), f)) } }
+    let rcode = p.id.unicodeScalars.reduce(0) { $0 + Int($1.value) }, rf = sc.floors - 1, rx = sc.width * 0.74   // in half the riskier places part of a ceiling is down across the top floor
+    if dg >= 2 && preview == "" && rcode % 2 == 1 && g.s.flags["rubS_" + p.id] == nil && !sc.ladders.contains(where: { $0 > rx - SSPAN - 90 }) && !(sc.sit.map { $0.floor == rf } ?? false) { sc.rubX = rx; sc.rubF = rf; sc.rubLeft = 1
+      for q in sc.npcs where q.floor == rf && !q.scene { if q.x < rx { q.x = min(q.x, rx - 70); q.x1 = min(q.x1, rx - 50); q.x0 = min(q.x0, q.x1 - 40) } else { q.x = max(q.x, rx + 70); q.x0 = max(q.x0, rx + 50); q.x1 = max(q.x1, q.x0 + 40) } } }
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
     zoomScav = min(1.45, max(0.7, (H - 100) / (CGFloat(min(3, sc.floors)) * FH + 14))); fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
@@ -82,6 +85,7 @@ extension GameScene {
       else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id); text("hide", 0, 79, 9.5, hex("9a9488"), font: FONTR, to: n) }
       else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
+    if sc.rubLeft > 0 { let pl = rubblePile(sc.rubX, scavY(sc.rubF) + 5); pl.name = "srub"; pl.zPosition = 5; setRubble(pl, sc.rubLeft); let l = SKLabelNode(fontNamed: FONTR); l.name = "pct"; l.text = "Rubble · tap past it to dig"; l.fontSize = 9; l.fontColor = GOLD; l.position = CGPoint(x: 0, y: 40); pl.addChild(l) }
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
     for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? (feralDog(qi) ?? dogNode(qi)) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
     for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
@@ -147,10 +151,14 @@ extension GameScene {
         limb(me, "legR")?.zRotation = (limb(me, "legR")?.zRotation ?? 0) + 0.25; limb(me, "legL")?.zRotation = (limb(me, "legL")?.zRotation ?? 0) + 0.25
         limb(me, "armR")?.zRotation = 0.7 - sw * 0.3; limb(me, "armL")?.zRotation = 0.5 + sw * 0.3; limb(me, "foreR")?.zRotation = 0.5; limb(me, "foreL")?.zRotation = 0.6 }
       else if sc.run && moving { rigM.zRotation = -0.14 * (rigM.xScale < 0 ? -1 : 1) }
+      if sc.digT > 0 { workPose(me, "Digging", clock, 0) } else if sc.digT > -0.3 { workTool(me, "") }
       if sc.searching > 0 { me.yScale = 0.8; let k = CGFloat(sin(clock * 7)); limb(me, "armR")?.zRotation = -1.15 + k * 0.35; limb(me, "foreR")?.zRotation = 0.6 - k * 0.3; limb(me, "armL")?.zRotation = -0.9 - k * 0.25; limb(me, "foreL")?.zRotation = 0.5; limb(me, "legR")?.zRotation = -0.5; limb(me, "shinR")?.zRotation = -0.9 }   // down on one knee, hands in it
       if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone
+      if q.alive && !q.hostile && !q.dog && !q.scene && !q.gave && !q.flee && q.floor == sc.pfloor && abs(q.x - sc.px) < 34 && !sc.seen && sc.kills == 0, let g = game { q.gave = true   // most people, most of the time, help: one in three who are sheltering here gives you something of theirs
+        if Int(q.x0) % 3 == 0 && sc.pack.count < sc.cap { let hungry = g.food <= 1, gift = hungry ? "canned" : ["water", "canned", "bandage"][Int(q.x0) % 9 / 3]; sc.pack.append(gift); Sound.shared.found(); g.s.flags["helpedBy"] = (g.s.flags["helpedBy"] ?? 0) + 1
+          say(hungry ? "\"You look worse off than me.\" · they press a tin on you" : "\"Take it. Go on.\" · " + (ITEM_NAMES[gift] ?? gift).lowercased() + ", pressed into your hand", 4.5); hudT = 1 } }
       if !q.alive, let ds = n.childNode(withName: ".//dogspr") { ds.isPaused = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = 0; n.yScale = -1; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 30); n.alpha = q.floor == sc.pfloor ? 0.85 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // on its back, legs up
       if !q.alive { n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
       let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
@@ -193,6 +201,7 @@ extension GameScene {
     let rounds = sc.pack.filter { $0 == "ammo" }.count + (g.s.inv["ammo"] ?? 0); guard rounds > 0 else { return false }
     let gn = g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : ""); guard let gd = GUNS[gn] else { return false }
     var t: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && !q.gone && q.taken < 0 && q.floor == sc.pfloor && abs(q.x - sc.px) < gd.range { if t == nil || abs(q.x - sc.px) < abs(t!.x - sc.px) { t = q } }
+    if t == nil, sc.npcs.contains(where: { $0.alive && $0.hostile && !$0.gone && $0.floor == sc.pfloor && abs($0.x - sc.px) >= gd.range && abs($0.x - sc.px) < gd.range * 1.8 && abs($0.x - sc.px) > 60 }) { say("Too far for the " + gn + " · get closer"); return true }
     guard let q = t else { return false }
     if let k = sc.pack.firstIndex(of: "ammo") { sc.pack.remove(at: k) } else { g.add("ammo", -1) }
     let dist = abs(q.x - sc.px), moving = abs(sc.tx - sc.px) > 2, still = !moving && !q.chase
@@ -218,18 +227,19 @@ extension GameScene {
       if sc.peek, let st = sc.sit { st.peekT += dt; if st.peekT > 9.8 { st.heardAll = true } }
       hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }; return }
     sitTick(sc, d); alarmTick(sc, d); ratsTick(sc, d)
-    sc.time -= d; sc.hitCool -= d; sc.glassCd -= d; if sc.throwCd > 0 { sc.throwCd -= d; if sc.throwCd <= 0 { hudT = 1 } }
+    sc.time -= d; sc.hitCool -= d; sc.glassCd -= d; sc.digT -= d; if sc.throwCd > 0 { sc.throwCd -= d; if sc.throwCd <= 0 { hudT = 1 } }
     scavThrown(sc, d); scavArrivals(sc, d)
     let chased = sc.npcs.contains(where: { $0.alive && $0.chase })
     if sc.climb > 0 { sc.climb -= d; let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1
       if scavIsStair(li) { let u = 1 - max(0, sc.climb) / sc.climbDur, lx = sc.ladders[li]; sc.px = up ? lx - SSPAN + 2 * SSPAN * u : lx + SSPAN - 2 * SSPAN * u; sc.facing = up ? 1 : -1 }
       if sc.climb <= 0 { sc.pfloor += up ? 1 : -1; if scavIsStair(li) { sc.px = up ? sc.ladders[li] + SSPAN : sc.ladders[li] - SSPAN } } }
-    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased()) }
+    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased() + (RARE_FINDS.contains(it) || gearDef(it) != nil ? " (rare)" : "")) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
     else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d * (1 + sc.speed)
       var gx = sc.tx; if sc.pfloor != sc.tfloor { let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1; gx = sc.ladders[li] + (scavIsStair(li) ? (up ? -SSPAN : SSPAN) : 0) }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px))
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }
+        if sc.rubLeft > 0, sc.pfloor == sc.rubF, abs(sc.px - sc.rubX) < 36 { let side: CGFloat = sc.px < sc.rubX ? -1 : 1; sc.px = sc.rubX + side * 36; scavDig(sc, d) }   // stopped at the fall, and digging
         if !sc.sneak {   // a walk is heard; a creep is not. Glass is heard through the whole floor
           sc.noiseT += d; if sc.noiseT > 0.6 { sc.noiseT = 0; scavNoise(sc, sc.px, sc.pfloor, (chased || sc.run ? 260 : 130) * (sc.quiet ? 0.78 : 1), "step"); if sc.run, let bl = world.childNode(withName: "bld") { kickDust(bl, CGPoint(x: sc.px, y: scavY(sc.pfloor) + 5), sc.facing) } }
           sc.creakT -= d; if sc.creakT <= 0 { sc.creakT = 2 + CGFloat(rnd()) * 3   // the boards upstairs give under weight; creeping, much less often
@@ -249,7 +259,9 @@ extension GameScene {
       if q.dog { range *= 1.3 }
       if q.chase && threatChase(sc, q, same, dx, dist, moving, d) { continue }
       if q.chase { if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1; if dist > 24 { q.x += q.dir * 132 * d } else { q.cool -= d; if q.cool <= 0 { q.cool = 1.2; sc.health = clamp(sc.health - Double(5 + sc.place.danger * 2) * (1 - sc.armor), 0, 100); Sound.shared.thud(); scavBlood(sc, sc.px, sc.pfloor, false)
-              if !sc.infected && rnd() < 0.15 { sc.infected = true; say("Hit · that one went deep") } else { say("Hit · get clear or hit back") }; hudT = 1 } } }
+              if !sc.infected && rnd() < 0.15 { sc.infected = true; say("Hit · that one went deep") } else { say("Hit · get clear or hit back") }; hudT = 1
+              if sc.armor > 0, rnd() < 0.09, let g = game, g.s.survivors.indices.contains(sc.who), let k = (g.s.survivors[sc.who].gear ?? []).firstIndex(where: { (gearDef($0)?.armor ?? 0) > 0 }) {   // a vest stops so many, and then it is rags
+                let lost = g.s.survivors[sc.who].gear?.remove(at: k) ?? "", nm = (gearDef(lost)?.name ?? "vest").lowercased(); sc.armor = g.armor(g.s.survivors[sc.who]); say("The " + nm + " is finished · it took that one and no more", 4); sc.lines.append(ReportLine(text: g.s.survivors[sc.who].name + "'s " + nm + " is finished", tone: 2)) } } } }
         else { q.lost += d; if q.lost > (sc.hidden && dist < 50 && same ? 0.4 : 3.2) { if sc.hidden && dist < 50 && same { sc.hidden = false; say("Found") } else { q.chase = false; q.alert = 0; hudT = 1 } } } }
       else {
         if q.look { q.lookT += d; if scavWalk(sc, q, q.lookX, q.lookF, 66, d) || q.lookT > 9 { q.look = false; q.x0 = max(40, q.x - 160); q.x1 = min(sc.width - 40, q.x + 160) } }   // gone to see what that was; then it keeps watch from there

@@ -534,6 +534,8 @@ final class GameScene: SKScene {
     placeFigures(clock); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
     let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
+    if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; titleCard("BEFORE DARK", "nobody goes out at night unarmed · the workbench makes a bat or a knife", hex("e0c890")) }
+    if g.s.flags["raidHint"] == nil && g.s.day == 2 && g.s.hour >= 7 && g.s.hour < 12 && g.s.lastRaid == 0 && msgT <= 0 { g.s.flags["raidHint"] = 1; titleCard("SOMEONE TRIED THE DOORS", "all along the row, in the night · they will be back · board up and post a guard", hex("e07a5a")) }
     if g.s.hour >= 20 && (!working || g.s.hour >= 21.5) { say(""); msgT = 0; go(.plan) }   // night falls once the jobs in hand are finished, or by half past nine at the latest
     if g.alive.isEmpty { g.s.ended = "lose"; go(.end) }
   }
