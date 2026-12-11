@@ -3099,6 +3099,12 @@ final class Renderer {
                 g.text("YOU", x, GY - 26, 3.4, INK, bold: true)
             }
             top = 50
+            // a bench by the board, a trash can, a rain-streaked roof edge, and now and then somebody stopped to read the notes
+            let bsd = 1 - dark * 0.45
+            c.R(x - 19, GY - 37.6, 38, 0.6, Col(0x000000, 0.18))
+            c.R(x + 22, GY - 5, 12, 1.2, wood.shade(bsd)); c.R(x + 23, GY - 4, 0.8, 4, wood.shade(bsd * 0.8)); c.R(x + 32, GY - 4, 0.8, 4, wood.shade(bsd * 0.8))
+            c.RR(x - 26, GY - 6, 4.4, 6, 0.6, Col(0x4a6a4a).shade(bsd)); c.R(x - 26.6, GY - 6.6, 5.6, 0.9, Col(0x3a4a3a).shade(bsd))
+            if g.phase == .play && sin(NOW * 0.09 + 2) > 0.2 && dark < 0.5 { person(x - 6, GY + 3, 612 + g.day, 1, 0, false) }
         case .grocery:
             // Roadrunner Market: a long tan stucco front. ROADRUNNER MARKET in big red letters along the top with a
             // roadrunner at each end, a row of little white signs, and an arcade of arches painted with desert sunsets
