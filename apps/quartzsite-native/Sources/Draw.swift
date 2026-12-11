@@ -4207,6 +4207,15 @@ final class Renderer {
             c.RR(x + 16, GY - 14, 18, 14, 2, st)
             c.R(x + 15, GY - 15, 20, 2, st.shade(0.8))
             top = 38
+            // somebody's living here: a thread of smoke from the stovepipe, a woodpile, a rusted wheelbarrow, a hitching rail
+            if sp.arg == 0 {
+                let csd = 1 - dark * 0.35
+                c.R(x + 2, GY - 33, 1.6, 6, Col(0x3a3a3e))
+                for k in 0..<4 { let st = (NOW * 0.3 + Double(k) / 4).truncatingRemainder(dividingBy: 1); c.circ(x + 2.8 + sin(st * 4 + Double(k)) * 2, GY - 34 - st * 18, 1 + st * 3, Col(0xe8e4dc, 0.3 * (1 - st))) }
+                for q in 0..<6 { c.circ(x - 34 + Double(q % 3) * 2.2, GY - 1 - Double(q / 3) * 2, 1, Col(0x8a6238).shade(csd)) }
+                c.poly(Col(0x7a4a2a).shade(csd), [x + 38, GY - 5, x + 46, GY - 5, x + 44, GY - 2, x + 40, GY - 2]); c.circ(x + 37, GY - 1.4, 1.4, Col(0x2a2a2e)); c.seg(x + 46, GY - 4.4, x + 50, GY - 2, 0.4, Col(0x6a4a2e))
+                c.R(x - 44, GY - 6, 12, 0.8, Col(0x6a4a2e).shade(csd)); c.R(x - 43, GY - 6, 0.8, 6, Col(0x6a4a2e).shade(csd)); c.R(x - 33.6, GY - 6, 0.8, 6, Col(0x6a4a2e).shade(csd))
+            }
         case .parade:
             // the corner of Moon Mountain Avenue and Main Street, where the parade passes
             c.R(x - 0.6, GY - 30, 1.2, 30, Col(0x8a8f96))
