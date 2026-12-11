@@ -4442,6 +4442,14 @@ final class Renderer {
             c.seg(x + 22, GY - 16, x + 34, GY - 20, 1.2, Col(0x5a4230))
             c.R(x - 4, GY - 3, 8, 1.2, Col(0x7a6a5a))
             top = 34
+            // a detectorist sweeping the old spoil, a little flag on his last hole, and a dry washer chugging on its stand
+            let dsd = 1 - dark * 0.4
+            let swp = sin(NOW * 1.6) * 4
+            person(x - 14, GY + 2, 905, 1, 0, false); c.seg(x - 11, GY - 10, x - 6 + swp, GY - 1, 0.5, Col(0x3a3a3e)); c.ell(x - 6 + swp, GY - 0.6, 2.4, 0.7, Col(0x2a2a2e))
+            c.ell(x + 6, GY + 0.4, 2, 0.7, Col(0x5a4230)); c.R(x + 8, GY - 4, 0.3, 4, Col(0x6a6a6a)); c.poly(Col(0xff5a2a), [x + 8.3, GY - 4, x + 10.6, GY - 3.4, x + 8.3, GY - 2.8])
+            c.poly(Col(0x8a8f96).shade(dsd), [x + 50, GY - 14, x + 60, GY - 14, x + 57, GY - 8, x + 53, GY - 8]); c.poly(Col(0x6a6e72).shade(dsd), [x + 46, GY - 8, x + 62, GY - 4, x + 62, GY - 3, x + 46, GY - 7])
+            c.R(x + 47, GY - 7, 0.6, 7, Col(0x5a5a5e)); c.R(x + 60, GY - 3.6, 0.6, 3.6, Col(0x5a5a5e)); c.RR(x + 64, GY - 4, 5, 4, 0.6, Col(0xc8281e).shade(dsd))
+            for k in 0..<3 { let p = (NOW * 1.4 + Double(k) / 3).truncatingRemainder(dividingBy: 1); c.circ(x + 63 + p * 8, GY - 4 - p * 4, 0.8 + p * 2, Col(0xd8b88a, 0.4 * (1 - p))) }
         case .rockhound:
             // what rockhounding really looks like: drab rock everywhere, the good stuff rare and dug for
             let sh = 1 - dark * 0.4
