@@ -5023,6 +5023,11 @@ final class Renderer {
                 c.seg(x, GY - 12, x + 12, GY - 6, 0.6, Col(0x5a4a3a).shade(sd))
                 label = true
                 top = 26
+                // the arrastre: rust on the old drag chain, the ore pile beside it, a mule's worn track round the ring, a sign
+                c.ellStroke(x, GY - 1, 22, 3, 0.6, Col(0x8a6a48, 0.4))
+                for q in 0..<6 { c.circ(x + 6 + Double(q) * 1.2, GY - 3.6 + sin(Double(q)) * 0.3, 0.5, Col(0x7a3a22).shade(sd)) }
+                for q in 0..<6 { c.ell(x + 30 + hashN(Double(q) + 4700) * 8, GY - 1 - hashN(Double(q) + 4701) * 3, 1.6, 1, Col(0x8a6a5a).shade(sd)) }
+                c.R(x - 34, GY - 10, 0.8, 10, wood.shade(sd)); c.RR(x - 40, GY - 16, 13, 6, 0.6, Col(0x5a3e2a).shade(sd)); g.text("ARRASTRE", x - 33.5, GY - 13, 1.5, CREAM, bold: true)
             } else if sp.arg == 10 {
                 // the cave: a dark mouth in the rock, water dripping from its roof into a still green pool
                 let sd = 1 - dark * 0.4
