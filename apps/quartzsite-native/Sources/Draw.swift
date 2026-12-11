@@ -5212,6 +5212,29 @@ final class Renderer {
             for q in 0..<4 { c.R(x + 31.4 + Double(q) * 2.6, b - 6.8, 1.8, 2.6 + Double(q % 2), [Col(0xd9412e), Col(0xf4f4f0), Col(0x3a6ea5), Col(0xf2c14e)][q].shade(1 - dark * 0.5)) }
         }
         // more camp life: a hammock slung off the rig, a picnic table set for supper, a woodpile with the axe in the stump, an exercise pen for the dog
+        // through the holidays some camps put out a little lit tree, and a few a blow-up snowman that sways in the breeze
+        if g.holidays && !g.inPast {
+            let hk = hashN(seed + 1630)
+            let hsh = 1 - dark * 0.5
+            if hk < 0.3 {
+                let tx = x + 26
+                c.poly(Col(0x2a5a3a).shade(hsh), [tx - 3.6, b, tx, b - 9, tx + 3.6, b]); c.R(tx - 0.4, b - 0.6, 0.8, 0.8, Col(0x5a3a22))
+                for q in 0..<7 {
+                    let lyq = b - 1.4 - Double(q) * 1.1, lxq = tx + (q % 2 == 0 ? -1 : 1) * (3 - Double(q) * 0.4)
+                    let on = sin(NOW * 3 + Double(q) + seed) > -0.3
+                    c.circ(lxq, lyq, 0.45, [Col(0xff4a4a), Col(0x4a8aff), Col(0xf2d23a), Col(0x4aff7a)][q % 4].alpha(on ? 1 : 0.3))
+                }
+                c.poly(Col(0xf2d23a), [tx, b - 10.4, tx + 0.6, b - 9, tx - 0.6, b - 9])
+                if dark > 0.3 { lights.append((tx, b - 4, 10)) }
+            } else if hk < 0.38 {
+                let sx0 = x + 26, sw = sin(NOW * 1.4 + seed) * 0.08
+                c.save(); c.translate(sx0, b); c.rotate(sw)
+                c.circ(0, -3, 3, Col(0xf4f4f0).shade(hsh)); c.circ(0, -7.6, 2.1, Col(0xf4f4f0).shade(hsh))
+                c.R(-1.6, -10.6, 3.2, 1.6, Col(0x2a2a2e)); c.R(-2.2, -9.2, 4.4, 0.5, Col(0x2a2a2e)); c.R(-2, -6.2, 4, 0.8, Col(0xc8281e))
+                c.circ(-0.7, -8, 0.25, INK); c.circ(0.7, -8, 0.25, INK); c.poly(Col(0xf28a1e), [0, -7.6, 1.8, -7.3, 0, -7.1])
+                c.restore()
+            }
+        }
         let extra = hashN(seed + 1620)
         let esh = 1 - dark * 0.5
         let ex = x - 46
