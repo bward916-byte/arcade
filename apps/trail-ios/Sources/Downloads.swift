@@ -128,7 +128,7 @@ final class ParcelDownloads: ObservableObject {
             }
             let listed = try JSONDecoder().decode([OfferedFile].self, from: data)
             grid = listed.first { $0.file == LandGrid.fileName }
-            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") }
+            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && Release.allows($0.area) }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
             offered = []
@@ -189,6 +189,32 @@ final class ParcelDownloads: ObservableObject {
 
 // The part of the Layers screen that downloads parcel files.
 // Parcel files are named by state and county ("nc_wake"); everything else is a map layer.
+// What a public App Store copy may show. Test copies (TestFlight, Xcode, the simulator) still show everything,
+// so data waiting on permission can be tried out without being published.
+enum Release {
+    // States whose parcel data has written permission.
+    static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va"]
+    // Cleared for boundaries and parcel numbers only: owner names stay hidden.
+    static let noNames: Set<String> = ["md", "va"]
+
+    static let isStore: Bool = {
+        #if DEBUG || targetEnvironment(simulator)
+        return false
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt"
+        #endif
+    }()
+
+    static func allows(_ area: String) -> Bool {
+        guard isStore, Areas.state(area) != nil else { return true }
+        return cleared.contains(String(area.prefix(2)))
+    }
+
+    static func owner(_ name: String, in area: String) -> String {
+        isStore && noNames.contains(String(area.prefix(2))) ? "" : name
+    }
+}
+
 enum Areas {
     static let states: [String: String] = [
         "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California", "co": "Colorado", "ct": "Connecticut",

@@ -400,7 +400,7 @@ final class MapModel: ObservableObject {
         for area in shownAreas {
             for hit in view.visibleFeatures(at: point, styleLayerIdentifiers: ["parcels-\(area)-fill"]) {
                 guard let owner = hit.attribute(forKey: "owner") as? String, !owner.isEmpty, !MapModel.looksPublic(owner) else { continue }
-                found = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: owner, area: area)
+                found = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: Release.owner(owner, in: area), area: area)
                 break
             }
             if found != nil { break }
@@ -673,7 +673,7 @@ final class MapModel: ObservableObject {
     private func ownerLabelsNow(in view: MLNMapView) -> [OwnerLabel] {
         var made: [OwnerLabel] = []
         guard showOwners, showParcels, view.zoomLevel >= 15 else { return made }
-        let layers = Set(shownAreas.map { "parcels-\($0)-fill" })
+        let layers = Set(shownAreas.filter { !Release.owner("x", in: $0).isEmpty }.map { "parcels-\($0)-fill" })
         guard !layers.isEmpty else { return made }
         // A parcel cut by a tile edge comes back in pieces; the pieces are joined by parcel number.
         var shapes: [String: ([CGPoint], String)] = [:]
@@ -1021,7 +1021,7 @@ struct MapBox: UIViewRepresentable {
                             let key = "\(piece.coordinate.latitude),\(piece.coordinate.longitude)"
                             return seen.insert(key).inserted ? piece as? MLNShape : nil
                         }
-                        var info = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: hit.attribute(forKey: "owner") as? String ?? "", area: area)
+                        var info = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: Release.owner(hit.attribute(forKey: "owner") as? String ?? "", in: area), area: area)
                         info.acres = Self.acresText(lit)
                         show(info)
                         return

@@ -247,6 +247,8 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
                     else if high - place.altitude > 3 { lastHigh = place.altitude }
                 } else { lastHigh = place.altitude }
             }
+            // A fix that would need more than 200 mph to reach is a GPS glitch: the track picks up from it, but the gap adds no miles.
+            if let last, place.distance(from: last) > 90 * max(place.timestamp.timeIntervalSince(last.timestamp), 1) { joining = true }
             if let last, !joining { miles += place.distance(from: last) / 1609.344 }
             joining = false
             last = place
@@ -311,7 +313,9 @@ final class Store: ObservableObject {
         for t in found where !tracks.contains(where: { abs($0.started.timeIntervalSince(t.started)) < 1 && $0.points.count == t.points.count }) {
             tracks.append(t); newTracks += 1
         }
-        for p in pins where !waypoints.contains(where: { abs($0.lat - p.lat) < 0.000001 && abs($0.lon - p.lon) < 0.000001 && $0.name == p.name }) {
+        // A backup lists the spots marked on a track as waypoints too; those already sit under their track, so they are not added twice.
+        let marked = tracks.flatMap { $0.marks ?? [] }
+        for p in pins where !(waypoints + marked).contains(where: { abs($0.lat - p.lat) < 0.000001 && abs($0.lon - p.lon) < 0.000001 && $0.name == p.name }) {
             waypoints.append(p); newPins += 1
         }
         tracks.sort { $0.started > $1.started }
