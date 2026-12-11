@@ -98,7 +98,7 @@ final class FigBody {
       if let p = from { n.simdPosition = p; n.simdLook(at: FV(0, 0, 0)) }; scene.rootNode.addChildNode(n) }
     // Light that shows the body is round: less of the even light from everywhere, a strong warm key from above and to one side so the
     // far side of every limb falls into shade, a cool fill, and a rim from behind that picks out the edges.
-    light(.ambient, UIColor(red: 0.775, green: 0.751, blue: 0.735, alpha: 1), 0.46, nil)
+    light(.ambient, UIColor(red: 0.775, green: 0.751, blue: 0.735, alpha: 1), 0.52, nil)
     light(.directional, UIColor(red: 0.225, green: 0.249, blue: 0.265, alpha: 1), 0.6, FV(0, 6, 0.01))
     light(.directional, hex("fff1dc"), 0.86, FV(4.2, 5, 3.2)); light(.directional, hex("9db8ff"), 0.2, FV(-4, 1.5, 2.5)); light(.directional, hex("dfe8ff"), 0.42, FV(-2.5, 3.5, -5))
     let c = SCNCamera(); c.usesOrthographicProjection = true; c.orthographicScale = 1.7; c.zNear = 0.1; c.zFar = 50; cam.camera = c; cam.simdPosition = FV(0, 0.42 * 3.4, 12); scene.rootNode.addChildNode(cam)

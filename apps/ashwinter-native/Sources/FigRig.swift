@@ -79,6 +79,7 @@ final class FigRig {
   var lastQ: [FQ], snapQ: [FQ], prevQ: [FQ], blendW: Float = 0, smoothT: Float = 0
   var reach: [String: (Float, Float, Float)] = [:], limp: [String: FigSeg] = [:], limpFor: FigKO? = nil
   var detail: ((FigRig, Float) -> Void)? = nil
+  var turnLeft: Float = 0   // how far they still have to turn
   var stairW: Float = 0, ikW: Float = 0, pelv: Float = 0, lean: Float = 0, footG: [Float] = [0, 0], footA: [Float] = [0, 0], stairRun = false, gaitS = FigGait()
 
   init() { let d = RigData.shared; q = d.rest; hips = d.restHips; wq = d.rest; wp = Array(repeating: FV(0, 0, 0), count: d.rest.count); lastQ = d.rest; snapQ = d.rest; prevQ = d.rest }
@@ -149,7 +150,7 @@ final class FigRig {
     speed = m.speed; if m.climbing { phase = m.climbPhase }
     let target: Float = m.facing == 1 ? .pi / 2 : (m.facing == -1 ? -.pi / 2 : (m.facing == 0 ? 0 : .pi))
     var d = target - heading; d = atan2(sin(d), cos(d)); if abs(d) > 3.0 { d = (heading > 0 ? -1 : 1) * abs(d) }
-    heading += d * min(1, dt * 10); heading = atan2(sin(heading), cos(heading)); yaw = 0
+    heading += d * min(1, dt * 7.5); heading = atan2(sin(heading), cos(heading)); yaw = 0; turnLeft = d * (1 - min(1, dt * 7.5))
     let s = speed, special = m.climbing || action != nil || ko != nil || (work != nil && work!.on && work!.still), dir: Float = m.facing == -1 ? -1 : (m.facing == 1 ? 1 : 0)
     var wi: Float = 0, ww: Float = 0, wr: Float = 0
     if special || m.crouch { wi = 1 } else { wi = fclamp(1 - s / 1.1, 0, 1); wr = fstep(1.7 * 1.4, 5.2 * 0.88, s) * (1 - wi); ww = 1 - wi - wr
@@ -163,6 +164,8 @@ final class FigRig {
       if let c = D.clips["walk"] { let u = (D.strike["walk"] ?? 0) + g.f[0]; tW = (u - floor(u)) * c.dur }; if let c = D.clips["run"] { let u = (D.strike["run"] ?? 0) + g.f[0]; tR = (u - floor(u)) * c.dur } }
     mix()
     rootY = 0; spinX = 0; crouchDrop = 0; reach.removeAll()
+    if abs(turnLeft) > 0.04 && ko == nil { let t = fclamp(turnLeft, -1.3, 1.3); U("Neck", t * 0.42); U("Spine2", t * 0.16); U("Spine1", t * 0.12) }   // turning round: the head goes first and the shoulders follow
+
     // something in the hand
     let hk = ease(&holdW, held != nil && !m.climbing && ko == nil && !m.crouch, 10, dt)
     if let hd = held, hk > 0.01 { let S = hd.hand
