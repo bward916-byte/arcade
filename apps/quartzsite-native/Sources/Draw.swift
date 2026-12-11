@@ -4228,6 +4228,18 @@ final class Renderer {
                 label = false
             }
             top = 40
+            // parade day: confetti drifting down, little flags waving in the crowd, a patrol car parked across the corner with its lights going
+            if g.phase == .play && g.on(EV_PARADE) {
+                for k in 0..<30 {
+                    let d = Double(k) + 7700
+                    let p = (NOW * (0.2 + hashN(d) * 0.2) + hashN(d + 1)).truncatingRemainder(dividingBy: 1)
+                    c.R(x - 70 + hashN(d + 2) * 140 + sin(NOW * 3 + d) * 2, GY - 50 + p * 50, 0.8, 0.6, [Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5), Col(0x3fb06a)][k % 4])
+                }
+                for j in 0..<4 { let fx = x - 54 + Double(j) * 30; c.seg(fx, GY - 12, fx + 1, GY - 18, 0.25, Col(0x6a6a6a)); c.R(fx + 1, GY - 18 + sin(NOW * 6 + Double(j)), 3, 2, j % 2 == 0 ? Col(0xc8281e) : Col(0x3a6ea5)) }
+                toy(4, x + 70, GY + 1, -1, -1, 0, Col(0xf4f4f0))
+                let bl = sin(NOW * 8) > 0
+                c.RR(x + 66, GY - 15.6, 4, 1.2, 0.4, bl ? Col(0xff3030) : Col(0x3050ff)); c.glow(x + 68, GY - 15, 8, (bl ? Col(0xff3030) : Col(0x3050ff)).alpha(0.4), Col(0xff3030, 0))
+            }
         case .rvpark:
             // Holiday Palms: a block wall, palms, RVs parked in rows
             palm(x - 70, GY + 1, 54, 11); palm(x + 72, GY + 1, 48, 13)
