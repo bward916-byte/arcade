@@ -4134,6 +4134,11 @@ final class Renderer {
             c.R(x - 22, GY - 12, 5, 12, Col(0x1c1410))
             for q in 0..<10 { let d2 = Double(q) + 640; c.ell(x + 20 + hashN(d2) * 20, GY - 0.6 - hashN(d2 + 1) * 3, 2, 1.2, st.shade((0.75 + hashN(d2 + 2) * 0.3) * sd)) }
             top = 30
+            // in the rubble: a rusted stove on its side, a fallen lintel beam, a packrat's nest of sticks, bottle glass glinting
+            c.RR(x + 26, GY - 5, 7, 5, 0.6, Col(0x6a3a22).shade(sd)); c.circ(x + 29.5, GY - 2.6, 1.2, Col(0x2a1a14)); c.R(x + 33, GY - 4.4, 2, 1.2, Col(0x5a3020).shade(sd))
+            c.seg(x - 24, GY - 12.6, x - 14, GY - 10, 1.4, Col(0x6a4a2e).shade(sd))
+            for q in 0..<9 { c.seg(x + 8 + Double(q) * 0.9, GY, x + 10 + Double(q) * 0.5, GY - 3 - Double(q % 3), 0.35, Col(0x7a5a3a).shade(sd)) }
+            for q in 0..<4 { if sin(NOW * 2 + Double(q) * 1.7) > 0.7 { c.circ(x + 20 + Double(q) * 4, GY - 1, 0.5, [Col(0x8ad0a0), Col(0xc89a5a), Col(0xa8c8e8), Col(0xffffff)][q]) } }
         case .cabin where sp.arg == 1:
             // Joseph Cone's two stone cabins off Dome Rock Road. The small one he lived in: white quartz set around the
             // doors and window, cans set into the main wall, three doorways for the air, a second roof over the first with
