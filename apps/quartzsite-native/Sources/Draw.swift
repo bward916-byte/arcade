@@ -2885,6 +2885,13 @@ final class Renderer {
                 }
             }
             top = 38
+            // the wash bed when it's dry: rounded cobbles, a wrack line of sticks the last flood left, coyote tracks across the sand
+            if !(g.phase == .play && g.weather == 3) {
+                let wsd = 1 - dark * 0.5
+                for k in 0..<14 { let d = Double(k) + 7400; c.ell(x - 40 + hashN(d) * 80, GY + 1.5 + hashN(d + 1) * 4, 0.8 + hashN(d + 2) * 1.4, 0.5 + hashN(d + 2) * 0.8, [Col(0x9a8a78), Col(0xb8a890), Col(0x7a6a5e)][k % 3].shade(wsd)) }
+                for k in 0..<7 { let d = Double(k) + 7420; let wx0 = x - 52 + Double(k) * 15 + hashN(d) * 6; c.seg(wx0, GY + 0.6, wx0 + 4 + hashN(d + 1) * 3, GY + 0.2 + hashN(d + 2), 0.4, Col(0x8a6a48).shade(wsd)) }
+                for k in 0..<8 { c.ell(x - 30 + Double(k) * 5, GY + 4 + (k % 2 == 0 ? 0.6 : -0.2), 0.45, 0.3, Col(0x6a4e30, 0.5)) }
+            }
         case .camp:
             if g.neighborVisit {
                 // a neighbor over for coffee, mug in hand
