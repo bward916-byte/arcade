@@ -4297,6 +4297,13 @@ final class Renderer {
             }
             label = false
             top = 44
+            // a gravel yard dressed up: a mailbox with its flag up, painted rocks along the walk, an old wagon wheel against the wall, a cat on the step
+            let hsd = 1 - dark * 0.4
+            c.R(x - 60, GY - 8, 0.8, 8, wood.shade(hsd)); c.RR(x - 63, GY - 11, 6, 3.4, 1.4, Col(0x3a3a3e).shade(hsd)); c.R(x - 57, GY - 13, 0.5, 3, Col(0xc8281e)); c.R(x - 57, GY - 13, 1.6, 1, Col(0xc8281e))
+            for q in 0..<6 { c.ell(x - 4 + Double(q) * 2.2, GY + 1.6, 0.9, 0.6, [Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5), Col(0x3fb06a), Col(0x9a5ad0), Col(0xf4f1ea)][q].shade(hsd)) }
+            c.ellStroke(x - 28, GY - 5, 4.4, 4.4, 0.6, Col(0x6a4a2e).shade(hsd)); for q in 0..<6 { let a = Double(q) * PI / 3; c.seg(x - 28, GY - 5, x - 28 + cos(a) * 4.4, GY - 5 + sin(a) * 4.4, 0.35, Col(0x6a4a2e).shade(hsd)) }
+            let cc = Col(0xe8862e).shade(hsd); c.ell(x + 1, GY - 0.8, 2, 0.9, cc); c.circ(x + 2.8, GY - 1.4, 0.9, cc); c.poly(cc, [x + 2.2, GY - 2.1, x + 2.5, GY - 2.9, x + 2.9, GY - 2.2]); c.poly(cc, [x + 3, GY - 2.2, x + 3.4, GY - 2.9, x + 3.6, GY - 2])
+            c.curve(x - 1, GY - 0.6, x - 2.6, GY - 0.2, x - 2.4, GY + 0.4, 0.4, cc)
         case .radio:
             if g.phase == .play && !g.on(EV_QFEST) {
                 c.R(x - 1, GY - 22, 2, 22, wood)
