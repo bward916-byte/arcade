@@ -168,10 +168,10 @@ final class FigBody {
       add("Spine", figEll(topM, 14.6 * fat * flerp(1, 1.12, b), 17, 10 * fat * flerp(1, 1.2, b), 0, 5, 0.5))
       add("Spine1", figEll(topM, 15.6 * fat, 17, 10.4 * fat, 0, 6, 0)); add("Spine2", figEll(topM, 17 * bw, 13, 10.8 * fat, 0, 5, 0)); add("Neck", figEll(skinM, 4.9 * limb, 7, 4.9 * limb, 0, 1, 0)) }
     // limbs: turned profiles with the swell of muscle, round at the joints; cloth sits a little proud of the skin
-    func part(_ m: SCNMaterial, _ child: String, _ ts: [Float], _ vs: [Float], _ t0: Float, _ t1: Float, _ grow: Float = 0) -> SCNNode { let d = bonePos(child) ?? FV(0, 10, 0), len = simd_length(d)
+    func part(_ m: SCNMaterial, _ child: String, _ ts: [Float], _ vs: [Float], _ t0: Float, _ t1: Float, _ grow: Float = 0, cap: Float = 1) -> SCNNode { let d = bonePos(child) ?? FV(0, 10, 0), len = simd_length(d)
       func r(_ t: Float) -> Float { return fkf(ts, vs, t) * limb + grow }
       var pts: [(Float, Float)] = []; let r0 = r(t0), r1 = r(t1)
-      if t0 <= 0 { for i in 0..<6 { let a = -1.5708 + Float(i) * 0.2618; pts.append((max(0.001, r0 * cos(a)), r0 * sin(a))) } }
+      if t0 <= 0 { for i in 0..<6 { let a = -1.5708 + Float(i) * 0.2618; pts.append((max(0.001, r0 * cos(a)), r0 * sin(a) * cap)) } }   // cap: how tall the rounded top is; a shoulder's is low, so it sits under the slope of the trunk and not on it like a pad
       for i in 0...14 { let t = flerp(t0, t1, Float(i) / 14); pts.append((r(t), t * len)) }
       if t1 >= 1 { for i in 1...6 { let a = Float(i) * 0.2618; pts.append((max(0.001, r1 * cos(a)), len + r1 * sin(a))) } } else { pts.append((r1 - 1.1, t1 * len - 0.2)) }
       let n = SCNNode(geometry: figWith(figLathe(pts, 18), m)); n.simdOrientation = fqBetween(FV(0, 1, 0), simd_normalize(d)); return n }
@@ -182,8 +182,8 @@ final class FigBody {
     let AT: [Float] = [0, 0.3, 0.7, 1], AV: [Float] = [5.3, 5.5, 4.5, 4.1], FT: [Float] = [0, 0.22, 0.7, 1], FVV: [Float] = [4.1, 4.5, 3.3, 2.9], TT: [Float] = [0, 0.25, 0.7, 1], TV: [Float] = [9.5, 9.6, 7.3, 6.2], ST: [Float] = [0, 0.25, 0.62, 1], SV: [Float] = [5.9, 6.3, 4.6, 3.8]
     let slv = L.sleeves, shorts = L.legs == "shorts"
     for S in ["Left", "Right"] { let bare = slv == "none", tM = S == "Left" ? topL : topM, bM = S == "Left" ? botL : botM, sM = S == "Left" ? shoeL : shoeM, sh: Float = 5.3 * limb + (bare ? 0 : 0.8)
-      add(S + "Arm", figEll(bare ? skinM : tM, sh, sh, sh))
-      if slv == "long" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 1, 0.7)) } else { add(S + "Arm", part(skinM, S + "ForeArm", AT, AV, 0, 1)); if slv == "short" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 0.56, 0.9)) } }
+      add(S + "Arm", figEll(bare ? skinM : tM, sh * 0.96, sh * 0.5, sh * 0.96))
+      if slv == "long" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 1, 0.7, cap: 0.5)) } else { add(S + "Arm", part(skinM, S + "ForeArm", AT, AV, 0, 1, cap: 0.5)); if slv == "short" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 0.56, 0.9, cap: 0.5)) } }
       add(S + "ForeArm", part(skinM, S + "Hand", FT, FVV, 0, 1)); if slv == "long" { add(S + "ForeArm", part(tM, S + "Hand", FT, [4.9, 5.1, 4.4, 4.0], 0, 0.93, 0)) }
       let sx: Float = S == "Left" ? -1 : 1, fin = figEll(skinM, 3.5, 4.3, 1.55, 0, 10.6, 0.7); fin.simdOrientation = fqX(0.3)   // palm, fingers curled a little, thumb
       add(S + "Hand", figEll(skinM, 3.9, 4.8, 1.9, 0, 4.6, 0)); add(S + "Hand", fin); let th = figEll(skinM, 1.35, 3.3, 1.4, sx * 3.7, 4.6, 1.3); th.simdOrientation = fqZ(sx * 0.45); add(S + "Hand", th)
@@ -291,8 +291,8 @@ final class FigBody {
     if tuck { tube([R(at(hips, 6.4), 15.3 * fat, 10.3 * belly, 10.1 * fat, Hw), R(at(hips, 7.8), 15.5 * fat, 10.6 * belly, 10.3 * fat, ["Hips": 0.7, "Spine": 0.3]), R(at(hips, 9.4), 15.1 * fat, 10.4 * belly, 9.9 * fat, ["Hips": 0.55, "Spine": 0.45])], beltM, true, true) }
     var shirt: [Ring] = tuck ? [R(at(hips, 8), 14.3 * fat, 9.6 * belly, 9.2 * fat, ["Hips": 0.6, "Spine": 0.4])] : [R(at(hips, 1.5), 16.5 * fat, 10.6 * belly, 11.2 * fat, Hw), R(at(hips, 8), 15.3 * fat, 10.5 * belly, 10.1 * fat, ["Hips": 0.6, "Spine": 0.4])]
     shirt.append(R(at(sp, 4), 14.3 * fat, 9.9 * belly, 9.2 * fat, ["Spine": 1])); shirt.append(R(s1, 14.9 * fat, 10.3 * flerp(1, belly, 0.5) * fat, 9.5 * fat, ["Spine": 0.5, "Spine1": 0.5])); shirt.append(R(at(s1, 6), 15.8 * bw, 10.9 * fat, 9.9 * fat, ["Spine1": 1]))
-    shirt.append(R(s2, 16.6 * bw, 11.3 * fat, 10.1 * fat, ["Spine1": 0.5, "Spine2": 0.5])); shirt.append(R(at(s2, 7), max(16.6 * bw, sw + 1.2), 10.9 * fat, 10.2 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 11.2), max(15, sw - 0.5), 8.6, 8.8, ["Spine2": 1]))
-    shirt.append(R(at(s2, 13.8), sw * 0.58, 6.8, 7.2, ["Spine2": 1])); shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))
+    shirt.append(R(s2, 16.6 * bw, 11.3 * fat, 10.1 * fat, ["Spine1": 0.5, "Spine2": 0.5])); shirt.append(R(at(s2, 7), max(16.6 * bw, sw + 2.2), 10.9 * fat, 10.2 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 10.2), max(15.5, sw + 0.6), 9.2, 9.2, ["Spine2": 1]))
+    shirt.append(R(at(s2, 12.6), sw - 4.5, 7.8, 8.2, ["Spine2": 1])); shirt.append(R(at(s2, 14.2), sw * 0.5, 6.6, 7.0, ["Spine2": 1]))   // the shoulders slope from the neck down over the tops of the arms; shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))
     tube(shirt, topM, true, false)
     tube([R(at(s2, 11), 7 * limb, 6.4 * limb, 6.6 * limb, ["Spine2": 1]), R(nk, 5.7 * limb, 5.5 * limb, 5.7 * limb, ["Spine2": 0.5, "Neck": 0.5]), R(hd, 5.2 * limb, 5.3 * limb, 5.4 * limb, ["Neck": 0.5, "Head": 0.5]), R(at(hd, 5), 5 * limb, 5.2 * limb, 5.2 * limb, ["Head": 1])], skinM, false, false)
     return true }
