@@ -302,7 +302,7 @@ struct GatheringsView: View {
             .background(Theme.soft).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Post a gathering: " + title + ", " + words)
+        .accessibilityLabel("Host a gathering: " + title + ", " + words)
     }
 
     private func line(_ row: GatherRow) -> some View {
@@ -817,7 +817,7 @@ struct GatherPostForm: View {
                 if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
             }
         }
-        .navigationTitle("Post a gathering")
+        .navigationTitle("Host a gathering")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil } })) {
             GatheringDetail(id: posted ?? "")
