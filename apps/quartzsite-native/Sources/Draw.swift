@@ -4668,6 +4668,12 @@ final class Renderer {
                 for q in 0..<6 { c.ell(x + 51 + sin(Double(q) * 1.7) * 7, GY - 16 - Double(q % 3) * 4, 8, 4, Col(0x7a8a6a).shade(sd)) }
                 label = true
                 top = 26
+                // Midland: a rusted car body sunk in the sand, bottle glass glinting, the old water tank on its stand, a jackrabbit in the tamarisk's shade
+                c.poly(Col(0x7a3a22).shade(sd), [x - 30, GY, x - 28, GY - 5, x - 20, GY - 7, x - 12, GY - 5, x - 10, GY]); c.R(x - 25, GY - 5.6, 6, 2.4, Col(0x2a1a14).shade(sd))
+                for q in 0..<4 { if sin(NOW * 2 + Double(q) * 2.1) > 0.7 { c.circ(x + 4 + Double(q) * 6, GY - 0.6, 0.5, [Col(0x8ad0a0), Col(0xc89a5a), Col(0xa8c8e8), Col(0xffffff)][q]) } }
+                c.R(x + 66, GY - 14, 0.8, 14, Col(0x5a4a3a).shade(sd)); c.R(x + 74, GY - 14, 0.8, 14, Col(0x5a4a3a).shade(sd)); c.seg(x + 66, GY - 14, x + 74.8, GY, 0.4, Col(0x5a4a3a).shade(sd))
+                c.RR(x + 64, GY - 22, 13, 8, 1, Col(0x8a6a4a).shade(sd)); for q in 0..<3 { c.R(x + 64, GY - 20 + Double(q) * 2.4, 13, 0.4, Col(0x5a3e2a).shade(sd)) }
+                jackrabbit(x + 50, GY + 2, 0)
             } else if sp.arg == 19 {
                 // Monument Row: a line of stone bases with bronze plaques, and the flag on its pole
                 let sd = 1 - dark * 0.4
