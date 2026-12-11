@@ -4191,6 +4191,12 @@ final class Renderer {
             for q in 0..<5 { c.ell(wx + 56 + Double(q) * 2, GY - 0.4, 1, 0.7, Col(0xe8e4dc).shade(sd)) }
             label = true
             top = 40
+            // a brown sign telling his story, a heap of old cans out back, a cairn, and visitors' coins left on the memorial
+            c.R(x - 68, GY - 12, 0.8, 12, Col(0x5a4030).shade(sd)); c.R(x - 60, GY - 12, 0.8, 12, Col(0x5a4030).shade(sd))
+            c.RR(x - 72, GY - 20, 16, 9, 0.6, Col(0x6a4a2e).shade(sd)); g.text("JOSEPH", x - 64, GY - 17.4, 1.7, Col(0xf2e8c8), bold: true); g.text("CONE", x - 64, GY - 15, 1.7, Col(0xf2e8c8), bold: true); g.text("1900s", x - 64, GY - 12.8, 1.3, Col(0xf2e8c8, 0.8))
+            for q in 0..<12 { let d = Double(q) + 91; c.RR(wx + 50 + hashN(d) * 12, GY - 1.4 - hashN(d + 1) * 2.4, 1.4, 1.8, 0.3, Col(0x8a4a2a).shade(sd * (0.8 + hashN(d + 2) * 0.4))) }
+            for q in 0..<4 { c.ell(hx - 10, GY - 1 - Double(q) * 1.6, 2.6 - Double(q) * 0.5, 1, stone.shade(sd * (0.85 + Double(q) * 0.05))) }
+            for q in 0..<3 { c.circ(wx + 58 + Double(q) * 1.4, GY - 1.2, 0.4, Col(0xc8a050)) }
         case .cabin:
             let woodD = Col(0x6a4a2e).shade(1 - dark * 0.35)
             c.R(x - 24, GY - 22, 34, 22, woodD)
