@@ -4745,6 +4745,10 @@ final class Renderer {
                 c.seg(x - 46, GY - 6, x + 44, GY - 5, 0.4, Col(0x8a8a86).shade(sd))
                 label = true
                 top = 18
+                // the cemetery: plastic flowers faded by the sun, a hand-made sign at the gate, a few names painted on stones, a lizard on a rock
+                for q in 0..<5 { let gx = x - 36 + Double(q) * 18; c.circ(gx + 3, GY - 3.6, 0.7, [Col(0xe8a0b0), Col(0xf2e08a), Col(0xa8c8e8)][q % 3].shade(sd)); c.seg(gx + 3, GY - 3, gx + 3, GY - 1, 0.25, Col(0x6a8a5a)) }
+                c.R(x - 58, GY - 12, 0.8, 12, wood.shade(sd)); c.RR(x - 66, GY - 18, 17, 7, 0.6, Col(0xe8dcc4).shade(sd)); g.text("PIONEER", x - 57.5, GY - 15.8, 1.5, Col(0x3a2a1e), bold: true); g.text("CEMETERY", x - 57.5, GY - 13.6, 1.4, Col(0x3a2a1e), bold: true)
+                c.ell(x + 30, GY - 1.6, 3, 1.4, Col(0x8a7a66).shade(sd)); c.seg(x + 28, GY - 3, x + 32, GY - 3.3, 0.5, Col(0x8a7a5a)); c.circ(x + 32.4, GY - 3.4, 0.4, Col(0x8a7a5a))
             } else if sp.arg == 23 {
                 // the farm fields: a flock of sandhill cranes, tall and gray with red crowns, some feeding, two flying in
                 let sd = 1 - dark * 0.4
