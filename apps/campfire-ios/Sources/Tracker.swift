@@ -26,8 +26,10 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var climb: Double? = nil        // metres climbed
     var title: String? = nil        // the name the driver gave it
     var edited: Double? = nil       // when it was last changed, so the newer copy wins between phone and website
+    var breaks: [Int]? = nil        // where the line stops and starts again after a pause: the index of the first point of each later stretch
 
-    static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id }
+    // A renamed or edited track is a different value, so every place that shows it redraws.
+    static func == (a: SavedRoute, b: SavedRoute) -> Bool { a.id == b.id && a.title == b.title && a.edited == b.edited }
 
     var miles: Double { meters / 1609.344 }
     var coords: [CLLocationCoordinate2D] {
@@ -101,7 +103,9 @@ final class RouteShelf: ObservableObject {
     static func gpx(_ route: SavedRoute) -> URL? {
         let day = DateFormatter()
         day.dateFormat = "yyyy-MM-dd HHmmss"
-        return export([route], named: "Campfire track " + day.string(from: route.date))
+        // A track with a name of its own gives the file that name, without the characters a file name cannot hold.
+        let given = (route.title ?? "").components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|\n")).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return export([route], named: given.isEmpty ? "Campfire track " + day.string(from: route.date) : String(given.prefix(60)))
     }
 
     // Every track in one file: the backup.
@@ -122,7 +126,10 @@ final class RouteShelf: ObservableObject {
         }
         for route in routes {
             text += "<trk><name>" + route.name.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;") + "</name><trkseg>\n"
-            for p in route.pts where p.count > 3 {
+            let breaks = Set(route.breaks ?? [])
+            for (index, p) in route.pts.enumerated() where p.count > 3 {
+                // A pause ends one stretch and starts the next, so no other app draws a straight line across it.
+                if index > 0 && breaks.contains(index) { text += "</trkseg><trkseg>\n" }
                 text += String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele><time>", p[0], p[1], p[2]) + stamp.string(from: Date(timeIntervalSince1970: p[3])) + "</time></trkpt>\n"
             }
             text += "</trkseg></trk>\n"
@@ -142,6 +149,8 @@ final class TrackInbox: ObservableObject {
 // Reads a GPX file (a backup from this app, or a track from onX, Gaia GPS and the like) back into a track.
 final class GPXReader: NSObject, XMLParserDelegate {
     private var pts: [[Double]] = []
+    private var cuts: [Int] = []                 // where each later stretch of the track being read begins
+    private var allCuts: [[Int]] = []
     private var tracks: [[[Double]]] = []
     private var names: [String] = []
     private var trackName = ""
@@ -166,19 +175,21 @@ final class GPXReader: NSObject, XMLParserDelegate {
         let parser = XMLParser(data: data)
         parser.delegate = reader
         parser.parse()
-        if reader.pts.count > 1 { reader.tracks.append(reader.pts); reader.names.append("") }
+        if reader.pts.count > 1 { reader.tracks.append(reader.pts); reader.names.append(""); reader.allCuts.append(reader.cuts) }
         let dated = DateFormatter()
         dated.dateFormat = "MMM d, h:mm a"
         var routes: [SavedRoute] = []
         for (n, pts) in reader.tracks.enumerated() {
             var meters = 0.0
-            for i in 1..<pts.count {
+            let cuts = Set(n < reader.allCuts.count ? reader.allCuts[n] : [])
+            for i in 1..<pts.count where !cuts.contains(i) {     // the jump across a pause is not driven distance
                 meters += CLLocation(latitude: pts[i - 1][0], longitude: pts[i - 1][1]).distance(from: CLLocation(latitude: pts[i][0], longitude: pts[i][1]))
             }
             let first = pts[0][3], last = pts[pts.count - 1][3]
             let given = n < reader.names.count ? reader.names[n] : ""
             let title = given.isEmpty || given.hasPrefix("Track ") || dated.date(from: given) != nil ? nil : given
-            routes.append(SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts, title: title))
+            routes.append(SavedRoute(date: first > 0 ? Date(timeIntervalSince1970: first) : Date(), meters: meters, seconds: max(0, last - first), pts: pts, title: title,
+                                     breaks: cuts.isEmpty ? nil : cuts.sorted()))
         }
         // Each mark goes back to the track that was being recorded at its time; otherwise to the first.
         for mark in reader.marks where !routes.isEmpty {
@@ -191,6 +202,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
         text = ""
         if elementName == "trk" || elementName == "rte" { inTrack = true; trackName = "" }
+        if elementName == "trkseg", !pts.isEmpty { cuts.append(pts.count) }
         if elementName == "trkpt" || elementName == "rtept", let lat = Double(attributeDict["lat"] ?? ""), let lon = Double(attributeDict["lon"] ?? "") {
             cur = [lat, lon, 0, 0]
         }
@@ -223,8 +235,9 @@ final class GPXReader: NSObject, XMLParserDelegate {
     }
 
     func parserDidEndTrack() {
-        if pts.count > 1 { tracks.append(pts); names.append(trackName) }
+        if pts.count > 1 { tracks.append(pts); names.append(trackName); allCuts.append(cuts) }
         pts = []
+        cuts = []
         inTrack = false
     }
 }
@@ -251,6 +264,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     private var title: String?
     private var firstDate: Date?         // when a continued route was first begun
     private var joining = false          // the next point joins an earlier route, so the gap is not counted as distance
+    private var breaks: [Int] = []       // where the line starts again after a pause or a Continue
 
     override init() {
         super.init()
@@ -271,6 +285,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         }
         meters = route?.meters ?? 0
         marks = route?.marks ?? []
+        breaks = route?.breaks ?? []
         maxMph = route?.maxMph ?? 0
         climb = route?.climb ?? 0
         lastHigh = nil
@@ -358,7 +373,8 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         let begin = started ?? Date()
         return SavedRoute(id: routeID, date: firstDate ?? begin, meters: meters, seconds: Date().timeIntervalSince(begin),
                           pts: points.map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.altitude, $0.timestamp.timeIntervalSince1970] },
-                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb, title: title, edited: Date().timeIntervalSinceReferenceDate)
+                          marks: marks.isEmpty ? nil : marks, maxMph: maxMph, climb: climb, title: title, edited: Date().timeIntervalSinceReferenceDate,
+                          breaks: breaks.isEmpty ? nil : breaks)
     }
 
     // Kept up to date while recording, so a route is not lost if the app is closed before Stop.
@@ -382,7 +398,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
             if let last = points.last {
                 let step = spot.distance(from: last)
                 if step < 5 && !joining { continue }
-                if !joining { meters += step }
+                if !joining { meters += step } else { breaks.append(points.count) }
                 joining = false
             }
             points.append(spot)
@@ -435,6 +451,7 @@ struct TrackerView: View {
     @State private var markWithCamera = false
     @State private var viewing: TrackMark?
     @State private var renaming = false
+    @State private var removingOffline = false
     @State private var deleting = false
     @State private var detailing = false
     @State private var showAll = false
@@ -498,9 +515,10 @@ struct TrackerView: View {
                         Button { locateCount += 1 } label: { Image(systemName: "location.fill") }
                             .accessibilityLabel("Centre the map on me")
                         Menu {
-                            Button { topo = false; satellite = false } label: { Label("Street map", systemImage: "map") }
-                            Button { topo = false; satellite = true } label: { Label("Satellite", systemImage: "globe.americas") }
-                            Button { topo = true; satellite = false } label: { Label("Topo map (works offline once saved)", systemImage: "mountain.2") }
+                            // The map in use carries a tick.
+                            Button { topo = false; satellite = false } label: { Label("Street map", systemImage: !topo && !satellite ? "checkmark" : "map") }
+                            Button { topo = false; satellite = true } label: { Label("Satellite", systemImage: !topo && satellite ? "checkmark" : "globe.americas") }
+                            Button { topo = true; satellite = false } label: { Label("Topo map (works offline once saved)", systemImage: topo ? "checkmark" : "mountain.2") }
                             Divider()
                             Toggle(isOn: $minesOn) { Label("Old mines and prospects", systemImage: "hammer") }
                             Toggle(isOn: $districtsOn) { Label("Mining districts (approximate)", systemImage: "square.dashed") }
@@ -508,7 +526,7 @@ struct TrackerView: View {
                             if offline.running {
                                 Button { offline.cancel() } label: { Label("Stop saving the offline map", systemImage: "xmark.circle") }
                             } else if offline.saved {
-                                Button(role: .destructive) { offline.delete() } label: { Label("Remove the offline map from this phone", systemImage: "trash") }
+                                Button(role: .destructive) { removingOffline = true } label: { Label("Remove the offline map from this phone", systemImage: "trash") }
                             } else {
                                 Button { topo = true; satellite = false; Task { await offline.download() } } label: { Label("Save the offline map (about 60 MB)", systemImage: "arrow.down.circle") }
                             }
@@ -576,6 +594,9 @@ struct TrackerView: View {
                         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { detailing = false } } }
                     }
                     .presentationDetents([.medium, .large])
+                }
+                .confirmationDialog("Remove the offline map? It takes a while and a good signal to save again.", isPresented: $removingOffline, titleVisibility: .visible) {
+                    Button("Remove it", role: .destructive) { offline.delete() }
                 }
                 .alert("Name this track", isPresented: $renaming) {
                     TextField("Like Crossman Peak loop", text: $newName)
@@ -1076,7 +1097,7 @@ struct TrackerView: View {
                 }
                 .onDelete { rows in
                     for route in rows.map({ shelf.routes[$0] }) {
-                        if shown == route { open(nil) }
+                        if shown?.id == route.id { open(nil) }
                         shelf.delete(route)
                         account.removed(route.id)
                     }

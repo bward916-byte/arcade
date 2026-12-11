@@ -49,16 +49,29 @@ enum GatherAPI {
     }
 }
 
-// A gathering link such as qcampfire.com/g/<id>?i=<invite code>. An invite code in it is kept, so the guest is let in as invited.
+// A gathering link: qcampfire.com/g/<id>?i=<invite code>, or the kind the site emails, qcampfire.com/?g=<id>&h=<host key>.
+// Any keys in the link are kept on this phone, so an invited guest is let in and a host manages their gathering here.
 struct LinkedGather: Identifiable {
     let id: String
+    let confirm: Bool          // the host opened the emailed link, which is what puts the gathering up
 
     init?(_ url: URL) {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ name: String, _ pattern: String) -> String {
+            let found = items.first { $0.name == name }?.value ?? ""
+            return found.range(of: pattern, options: .regularExpression) != nil ? found : ""
+        }
         let parts = url.pathComponents
-        guard parts.count == 3, parts[1] == "g", parts[2].range(of: "^[A-Za-z0-9_-]{4,60}$", options: .regularExpression) != nil else { return nil }
-        id = parts[2]
-        let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "i" }?.value ?? ""
-        if code.range(of: "^[a-z0-9]{8,24}$", options: .regularExpression) != nil { GatherKeys.set("i", id, code) }
+        var found = ""
+        if parts.count == 3, parts[1] == "g" { found = parts[2] }
+        else if parts.count <= 1 { found = value("g", "^[A-Za-z0-9_-]{4,60}$") }
+        guard found.range(of: "^[A-Za-z0-9_-]{4,60}$", options: .regularExpression) != nil else { return nil }
+        id = found
+        let invite = value("i", "^[a-z0-9]{8,24}$"), host = value("h", "^[A-Za-z0-9_-]{12,60}$"), asked = value("r", "^[a-z0-9]{12,40}$")
+        if !invite.isEmpty { GatherKeys.set("i", id, invite) }
+        if !host.isEmpty { GatherKeys.set("h", id, host) }
+        if !asked.isEmpty { GatherKeys.set("r", id, asked) }
+        confirm = !host.isEmpty
     }
 }
 
@@ -179,12 +192,14 @@ struct GatherRow: Identifiable {
     let miles: Double?
     let going: Int
     let day: String
+    let invite: Bool
     var mine = ""          // "You are hosting", "You asked to come" and so on, for the phone's own gatherings
 
     init?(_ raw: Any, id known: String? = nil) {
         guard let o = raw as? [String: Any], let id = known ?? (o["id"] as? String) else { return nil }
         self.id = id
         day = o["day"] as? String ?? ""
+        invite = (o["mode"] as? String ?? "") == "invite"
         title = o["title"] as? String ?? ""
         when = o["when"] as? String ?? ""
         area = o["area"] as? String ?? ""
@@ -350,7 +365,7 @@ struct GatheringsView: View {
             GatheringDetail(id: row.id)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: row.open ? "megaphone.fill" : "hand.raised.fill").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                Image(systemName: row.open ? "megaphone.fill" : row.invite ? "envelope.fill" : "hand.raised.fill").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
                     .frame(width: 38, height: 38).background(row.open ? Theme.primary : Theme.accent).clipShape(Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.title).font(.subheadline.weight(.semibold))
@@ -389,7 +404,8 @@ struct GatheringsView: View {
             for id in GatherKeys.ids(kind) where !found.contains(where: { $0.id == id }) {
                 guard let view = try? await GatherAPI.view(id), !(view["past"] as? Bool ?? false), var row = GatherRow(view, id: id) else { continue }
                 let state = view["state"] as? String ?? ""
-                row.mine = !label.isEmpty ? ((view["pending"] as? Bool ?? false) ? "Yours: check your email to put it up" : label)
+                let waiting = view["waiting"] as? Int ?? 0
+                row.mine = !label.isEmpty ? ((view["pending"] as? Bool ?? false) ? "Yours: check your email to put it up" : waiting > 0 ? label + " · \(waiting) waiting for your answer" : label)
                     : state == "yes" ? "You are going" : state == "wait" ? "You asked: waiting for the host" : state == "no" ? "The host said no this time" : ""
                 if !row.mine.isEmpty { found.append(row) }
             }
@@ -444,6 +460,7 @@ struct GatheringsView: View {
 // One gathering, as a guest or as its host.
 struct GatheringDetail: View {
     let id: String
+    var confirm = false        // opened from the emailed link: an unconfirmed gathering goes up
     @Environment(\.dismiss) private var dismiss
     @State private var g: [String: Any] = [:]
     @State private var note = ""
@@ -788,6 +805,8 @@ struct GatheringDetail: View {
         do { take(try await GatherAPI.view(id)) } catch {
             if !loaded { gone = true } else { fail(error) }
         }
+        // The host opened the link from their email: the gathering goes up.
+        if confirm, b("host"), b("pending") { await act("confirm", done: "Email confirmed. Your gathering is up.") }
     }
 
     // A gathering that has been removed replaces the whole page with that news, wherever the reader was on it.

@@ -14,6 +14,7 @@ struct CampfireApp: App {
 struct Rooted: View {
     @AppStorage("region") private var region = "quartzsite"
     @ObservedObject private var current = CurrentTab.shared
+    @ObservedObject private var inbox = LinkInbox.shared
     var body: some View {
         VStack(spacing: 0) {
             // No town switcher on the Tracker screen or on the Events tab (gatherings, shows and calendar).
@@ -24,7 +25,28 @@ struct Rooted: View {
             RootView().id(region)
         }
         .tint(Theme.primary)
+        // A gathering link tapped in Messages, Mail or Safari lands here, above every tab, and opens that gathering.
+        // The phone hands a link over in one of two ways, so both are listened for.
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL, let link = LinkedGather(url) { inbox.link = link }
+        }
+        .onOpenURL { url in
+            if url.scheme == "https", let link = LinkedGather(url) { inbox.link = link }
+        }
+        .sheet(item: $inbox.link) { link in
+            NavigationStack {
+                GatheringDetail(id: link.id, confirm: link.confirm)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { inbox.link = nil } } }
+            }
+            .tint(Theme.primary)
+        }
     }
+}
+
+// The gathering link the app was opened with, if any.
+final class LinkInbox: ObservableObject {
+    static let shared = LinkInbox()
+    @Published var link: LinkedGather?
 }
 
 // Which tab is showing, so the town switcher can stay off the Tracker screen.
@@ -78,7 +100,6 @@ struct RootView: View {
     }()
 
     // A question nobody has answered yet, shown above every tab. A new one is picked each time the tab changes.
-    @State private var linked: LinkedGather?
     @State private var asking: String?
     @State private var waitingCount = 0
     @State private var answering = false
@@ -136,21 +157,9 @@ struct RootView: View {
         .task { await guide.load() }
         .onReceive(NotificationCenter.default.publisher(for: LandAsk.note)) { _ in tab = "map" }
         .onReceive(NotificationCenter.default.publisher(for: GatherAsk.note)) { _ in tab = "shows" }
-        // A gathering link tapped in Messages, Mail or Safari opens here, on that gathering.
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-            if let url = activity.webpageURL { linked = LinkedGather(url) }
-        }
-        .sheet(item: $linked) { link in
-            NavigationStack {
-                GatheringDetail(id: link.id)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { linked = nil } } }
-            }
-        }
         .onOpenURL { url in
             // A GPX file opened from Mail or Files goes to the tracker.
             if url.pathExtension.lowercased() == "gpx" { TrackInbox.shared.url = url; tab = "track" }
-            // A gathering link can also arrive this way, depending on how the phone hands it over.
-            else if url.scheme == "https", let link = LinkedGather(url) { linked = link }
         }
         .onReceive(NotificationCenter.default.publisher(for: CampWords.note)) { _ in comparing = true }
         .environment(\.openURL, OpenURLAction { url in
