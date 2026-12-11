@@ -39,6 +39,7 @@ extension GameScene {
   // ----- a face for each card: drawn once from the same person who walks the house, then kept
   func portrait(_ i: Int, _ size: CGFloat) -> SKNode { guard let g = game, g.s.survivors.indices.contains(i) else { return SKNode() }; let v = g.s.survivors[i]
     let key = "\(i)|" + v.coat + "|" + (v.gear ?? []).joined(separator: ",")
+    if portraitTex[key] == nil, extraOn("live"), extraOn("hero"), let t = figPortrait(figLookNamed(heroLookFor(v.name, v.gear ?? []), v.gear ?? []), 240) { portraitTex[key] = t }
     if portraitTex[key] == nil { let n = figure(i); n.childNode(withName: "ring")?.isHidden = true; n.childNode(withName: "name")?.isHidden = true; n.childNode(withName: "bar")?.isHidden = true
       n.setScale(6); let holder = SKNode(); holder.addChild(n)
       let crop = heroOf(n) != nil ? CGRect(x: -40, y: 278, width: 80, height: 80) : CGRect(x: -60, y: 250, width: 120, height: 120)   // the captured figure is slighter: closer in on the head and shoulders

@@ -91,10 +91,10 @@ final class GameScene: SKScene {
   func shot(_ what: String, _ camp: String) {
     zoomHome = what == "home_zoom" ? 1.6 : 1   // test shots show the whole house unless they ask for the close view
     if what == "pick" { go(.pick); return }
-    if what == "figs" || what == "figs_big" { figShot(what == "figs_big"); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
     let g = Game.fresh(camp); game = g
+    if what == "figs" || what == "figs_big" { figShot(what == "figs_big"); return }
     if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
       g.s.fire = 8; g.s.boards = [2, 1, 1]; g.add("wood", 6); g.add("water", 3); g.s.house["cupboard"] = []; g.s.house["fridge"] = []; g.s.house["attic"] = []; g.s.hour = what == "night" ? 22 : 13; go(.home); return }
@@ -300,7 +300,7 @@ final class GameScene: SKScene {
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
     let gr = v.gear ?? []; var coat = hex(v.coat); if let c = gr.compactMap({ gearDef($0) }).first(where: { $0.slot == "coat" }) { coat = hex(c.col) }   // the coat they wear is the coat you see
-    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gearLook(gr), hero: heroLookFor(v.name, gr))
+    buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gearLook(gr), hero: heroLookFor(v.name, gr), heroGear: gr)
     let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
@@ -451,7 +451,7 @@ final class GameScene: SKScene {
       if lit { dot(wn.0 + 9, wn.1 + 13, 3, "1a1410"); q(wn.0 + 4, wn.1, 10, 9, "1a1410"); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 60, height: 60); gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: wn.0 + 9, y: wn.1 + 11); cr.addChild(gl) }
       else if g.alive.contains(where: { g.s.survivors[$0].job == "sleep" }) && j == 3 { text("z", wn.0 + 22, wn.1 + 24, 9, hex("8a8478"), font: FONTR, to: cr) } }
     q(hx0 + hw0 / 2 - 6, gy, 12, 22, "06070a")
-    if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" }) { let v = g.s.survivors[i], n = person(v.coat, SKINS[i % 6], "", i, pack: true, hero: heroLookFor(v.name, v.gear ?? [])); n.setScale(0.55); n.position = CGPoint(x: w * 0.78, y: gy - 6); cr.addChild(n); stride(n, 0.3)
+    if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" }) { let v = g.s.survivors[i], n = person(v.coat, SKINS[i % 6], "", i, pack: true, hero: heroLookFor(v.name, v.gear ?? []), gear: v.gear ?? []); n.setScale(0.55); n.position = CGPoint(x: w * 0.78, y: gy - 6); cr.addChild(n); stride(n, 0.3)
       for f in 0..<5 { q(hx0 + hw0 / 2 + 10 + CGFloat(f) * 12, gy - 3 - CGFloat(f % 2) * 2, 3, 1.4, cold ? "8a96a8" : "2a2a2e", 0.7) } }
     pen = keep }
   func drawEnd() { guard let g = game else { go(.title); return }; let won = g.s.ended == "win", c = campaign(g.s.camp)

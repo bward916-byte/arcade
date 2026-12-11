@@ -86,7 +86,7 @@ func figDress(_ L0: FigLook, _ gear: [String]) -> FigLook { var L = L0
 
 // The look that goes with a name the game uses for a person: a survivor, s0 to s9 (strangers), r0 to r5 (raiders), g0 and g1 (guards),
 // or anything else, which is dealt a stranger's look of its own.
-func figLookNamed(_ key: String, _ gear: [String] = []) -> FigLook {
+func figLookNamed(_ key: String, _ gear: [String] = [], _ seed: String = "", _ coat: String = "") -> FigLook {
   var base = key, armoured = false; if base.hasSuffix("_a") { base = String(base.dropLast(2)); armoured = true }
   var a = FigWho(), g = gear
   switch base {
@@ -98,8 +98,8 @@ func figLookNamed(_ key: String, _ gear: [String] = []) -> FigLook {
   case "asha": a = FigWho(name: "Asha", seed: "asha3", hairStyle: "long")
   default:
     if base.count == 2, let k = Int(base.dropFirst()) {
-      if base.hasPrefix("s") { a = FigWho(name: "folk\(k * 7)", drifter: true) }
-      else if base.hasPrefix("r") { a = FigWho(id: "r\(k * 7919 + 13)_0", coat: ["3d3a35", "4a3b3b", "35403a", "4b4335"][k % 4], raider: true) }
+      if base.hasPrefix("s") { a = FigWho(name: "folk" + (seed.isEmpty ? "\(k * 7)" : seed), drifter: true) }
+      else if base.hasPrefix("r") { a = FigWho(id: "r" + (seed.isEmpty ? "\(k * 7919 + 13)_0" : seed), coat: coat.isEmpty ? ["3d3a35", "4a3b3b", "35403a", "4b4335"][k % 4] : coat, raider: true) }
       else if base.hasPrefix("g") { a = FigWho(name: "guard\(k)", seed: "g\(k)", coat: ["4a5038", "3e4632"][k % 2], pants: "33382c"); if g.isEmpty { g = ["plate", "helmet", "combat"] } }
       else { a = FigWho(name: base, drifter: true) } }
     else { a = FigWho(name: base, drifter: true) } }

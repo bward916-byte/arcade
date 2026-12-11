@@ -27,18 +27,18 @@ func heroLookFor(_ name: String, _ gear: [String]) -> String {
   let base = ["Dale": "dale", "Noor": "noor", "Teo": "teo", "Ines": "ines", "Marek": "marcus", "Asha": "asha"][name] ?? ""
   if base.isEmpty { var h = 0; for u in name.unicodeScalars { h += Int(u.value) }; return "s\(h % 10)" }
   let armoured = base != "asha" && gear.contains(where: { (gearDef($0)?.armor ?? 0) >= 0.3 || $0.contains("helmet") })
-  return (armoured ? base + "_a" : base) + "|" + gear.joined(separator: ",") }   // what they wear rides along for the live figure
+  return armoured ? base + "_a" : base }
 
 extension GameScene {
   func heroOf(_ n: SKNode) -> SKSpriteNode? { return (n.childNode(withName: "rig") ?? n).childNode(withName: "hero") as? SKSpriteNode }
 
   // Stands a captured person in n the way buildBody stands a drawn one: a shadow, a rig that turns, the sprite with its feet at the origin.
-  func heroBuild(_ n: SKNode, _ lookIn: String) -> Bool { let bits = lookIn.components(separatedBy: "|"), look = bits[0], gear = bits.count > 1 ? bits[1].components(separatedBy: ",").filter { !$0.isEmpty } : []
-    guard let fr = heroFrames(look) else { return false }
+  // gear, seed and coat are for the live figure: what is worn, a name of their own to be dealt a look from, the coat the game gave them.
+  func heroBuild(_ n: SKNode, _ look: String, gear: [String] = [], seed: String = "", coat: String = "") -> Bool { guard let fr = heroFrames(look) else { return false }
     footShadow(n); let rig = SKNode(); rig.name = "rig"; n.addChild(rig)
     let s = SKSpriteNode(texture: fr[0]); s.name = "hero"; s.size = CGSize(width: HERO_W * HERO_K, height: HERO_H * HERO_K); s.anchorPoint = CGPoint(x: 0.5, y: 1 - 84 / HERO_H)
     s.userData = ["look": look, "pose": "idle", "amp": 0.0, "at": 0.0]; rig.addChild(s)
-    if extraOn("live") && RigData.shared.ok { let f = FigNode(look, gear, mode: FIG_MODE); f.name = "fig"; f.isHidden = true; n.addChild(f) }   // the live figure waits beside the picture until a pose is asked for
+    if extraOn("live") && RigData.shared.ok { let f = FigNode(figLookNamed(look, gear, seed, coat), mode: FIG_MODE); f.name = "fig"; f.isHidden = true; n.addChild(f) }   // the live figure waits beside the picture until a pose is asked for
     return true }
 
   // Shows a pose. ph < 0: the pose runs on the clock at its own rate; otherwise ph (0 to 1) picks how far through it is.

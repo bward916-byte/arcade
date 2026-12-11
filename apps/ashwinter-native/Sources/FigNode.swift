@@ -12,10 +12,10 @@ let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "searc
 final class FigNode: SKNode {
   let body = FigBody()
   var d3: SK3DNode? = nil, spr: SKSpriteNode? = nil, ren: SCNRenderer? = nil
-  var pose = "idle", ph: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0
+  var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, faceTo: Int? = nil   // faceTo: turned toward us (0) or away (2) whatever way they walk
 
-  init(_ key: String, _ gear: [String], mode: Int) { super.init()
-    body.setLook(figLookNamed(key, gear)); body.apply()
+  init(_ look: FigLook, mode: Int) { super.init()
+    body.setLook(look); body.apply()
     let S = 3.4 * FIG_UNIT; baseY = 0.42 * S
     if mode == 1 { let r = SCNRenderer(device: nil, options: nil); r.scene = body.scene; r.pointOfView = body.cam; r.autoenablesDefaultLighting = false; ren = r
       let s = SKSpriteNode(color: .clear, size: CGSize(width: S, height: S)); s.position = CGPoint(x: 0, y: baseY); addChild(s); spr = s; snap() }
@@ -32,7 +32,7 @@ final class FigNode: SKNode {
     if let lx = lastX, dt > 0.0001 { vx = Float((x - lx) / CGFloat(dt) / (FIG_UNIT * sc)) }; lastX = x
     if abs(vx) > 12 { vx = 0 }   // put somewhere new, not walked there
     v += (abs(vx) - v) * min(1, Float(dt) * 10)
-    var m = FigMotion(); m.facing = face; m.vx = vx
+    var m = FigMotion(); m.facing = faceTo ?? face; m.vx = vx
     var work = "", still = true, tool = "", lying = false
     switch pose {
     case "walk": m.speed = v < 0.35 ? 1.3 : fclamp(v, 0.8, 2.4)
@@ -59,14 +59,22 @@ final class FigNode: SKNode {
     body.hold(tool)
     if lying { if rig.ko == nil { rig.knock(pose == "dead" && seenAlive ? "crumple" : "back", lying: !(pose == "dead" && seenAlive)) }
       if let k = rig.ko { k.t += Float(dt); if k.phase == "fly" && k.t > (k.style == "crumple" ? 0.64 : 0.5) { k.phase = "lie"; k.t = 0 } } }
-    else { seenAlive = true; rig.revive()
-      if (pose == "swing" || pose == "stab" || pose == "punch") && lastPose != pose { rig.action = nil; rig.play(pose == "swing" ? "slash" : (pose == "stab" ? "thrust" : "punch"), speed: 1.3) } }
-    rig.setWork(lying ? "" : work, still); lastPose = pose
+    else { seenAlive = true; rig.revive()   // a blow starts when the pose does, and again each time it winds back
+      if (pose == "swing" || pose == "stab" || pose == "punch") && (lastPose != pose || ph < lastPh - 0.2) { rig.action = nil; rig.play(pose == "swing" ? "slash" : (pose == "stab" ? "thrust" : "punch"), speed: 1.3) } }
+    rig.setWork(lying ? "" : work, still); lastPose = pose; lastPh = ph
     rig.pose(Float(dt), m); body.apply(); body.tick(Float(dt))
     let y = baseY + (pose == "sit" ? 23 : 0); d3?.position.y = y; spr?.position.y = y
     if ren != nil { snapT += dt; if snapT >= 1.0 / 30 { snapT = 0; snap() } } }
 }
 func clockNow() -> Double { return CACurrentMediaTime() }
+
+// A face for a card: the live figure turned a little toward us, the picture taken close on the head.
+func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }
+  let b = FigBody(); b.setLook(look); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+  r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
+  b.cam.camera?.orthographicScale = 0.215; b.cam.simdPosition = FV(hp.x + 0.03, hp.y + 0.115, 12); b.scene.background.contents = hex("3e4046")
+  let ren = SCNRenderer(device: nil, options: nil); ren.scene = b.scene; ren.pointOfView = b.cam; ren.autoenablesDefaultLighting = false
+  return SKTexture(image: ren.snapshot(atTime: 0, with: CGSize(width: px, height: px), antialiasingMode: .multisampling4X)) }
 
 extension GameScene {
   func figOf(_ n: SKNode) -> FigNode? { return n.childNode(withName: "fig") as? FigNode }
@@ -76,13 +84,16 @@ extension GameScene {
   // Test pictures of the live figures on their own: two rows, the top with the trunk as one skin drawn straight into the scene, the
   // bottom with the trunk as stacked shapes drawn to a picture first; then a few seen large.
   func figShot(_ big: Bool) { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
-    if big { let who = ["dale", "ines", "marcus|parka,plate,winter,helmet", "s4", "r1"], poses = ["idle", "walk", "rifle", "searchlow", "dead"]
-      for k in 0..<5 { let n = SKNode(); n.setScale(3.3); n.position = CGPoint(x: W * (0.12 + 0.19 * CGFloat(k)), y: H * 0.14); world.addChild(n); if heroBuild(n, who[k]) { heroSet(n, poses[k]) } }
+    if big { let who = ["dale", "dale", "ines", "marcus", "noor", "s4", "r1"], poses = ["idle", "idle", "idle", "rifle", "walk", "idle", "idle"], gear: [[String]] = [[], [], [], ["parka", "plate", "winter", "helmet"], [], [], []]
+      for k in 0..<7 { let n = SKNode(); n.setScale(3.3); n.position = CGPoint(x: W * (0.1 + 0.135 * CGFloat(k)), y: H * 0.14); world.addChild(n)
+        if heroBuild(n, who[k], gear: gear[k], seed: k >= 5 ? "big\(k)" : "") { heroSet(n, poses[k]); if k != 0 && k != 4 { figOf(n)?.faceTo = 0 } } }
+      for i in 0..<3 { let p = portrait(i, 54); p.position = CGPoint(x: W * 0.4 + CGFloat(i) * 64, y: H - 40); world.addChild(p) }
       return }
-    let who = [["dale", "noor", "teo", "ines", "marcus", "asha", "s3", "r2", "g0"], ["s0", "s1", "s5", "dale_a|parka,plate,winter,ushanka", "noor|wool,vest,helmet", "r0", "r4", "teo|hardhat,gasmask", "g1"]]
+    let who = [["dale", "noor", "teo", "ines", "marcus", "asha", "s3", "r2", "g0"], ["s0", "s1", "s5", "dale", "noor", "r0", "r4", "teo", "g1"]]
+    let gear: [Int: [String]] = [3: ["parka", "plate", "winter", "ushanka"], 4: ["wool", "vest", "helmet"], 7: ["hardhat", "gasmask"]]
     let poses = [["idle", "walk", "run", "searchlow", "hammer", "climb", "sneak", "swing", "rifle"], ["idle", "dead", "sleep", "sit", "cook", "warm", "search", "stab", "pistol"]]
-    for row in 0..<2 { FIG_SKIN = row == 0; FIG_MODE = row
+    for row in 0..<2 { FIG_SKIN = row == 0; FIG_MODE = row; FIG_WORN = row == 0
       for k in 0..<9 { let n = SKNode(); n.setScale(1.45); n.position = CGPoint(x: W * (0.07 + 0.107 * CGFloat(k)), y: H * (row == 0 ? 0.55 : 0.07)); world.addChild(n)
-        if heroBuild(n, who[row][k]) { heroSet(n, poses[row][k]); if k == 4 && row == 0 { stride(n, 0, -1); heroSet(n, "hammer") } } } }
-    FIG_SKIN = true; FIG_MODE = 0 }
+        if heroBuild(n, who[row][k], gear: row == 1 ? (gear[k] ?? []) : [], seed: row == 1 && k < 3 ? "place\(k)" : "") { heroSet(n, poses[row][k]); if k == 4 && row == 0 { stride(n, 0, -1); heroSet(n, "hammer") } } } }
+    FIG_SKIN = true; FIG_MODE = 0; FIG_WORN = true }
 }

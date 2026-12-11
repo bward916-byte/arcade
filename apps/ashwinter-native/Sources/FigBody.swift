@@ -5,6 +5,7 @@ import UIKit
 // the swell of muscle, the trunk is one smooth skin from hips to neck that bends with the spine, the head is a shaped skull with the
 // painted face wrapped round it, and hair, beard, hat, glasses and whatever is worn or carried go on top.
 var FIG_SKIN = true   // the trunk as one bending skin; off: a stack of rounded shapes instead
+var FIG_WORN = true   // cloth and skin with their wear painted on; off: plain colours
 
 func figGeo(_ P: [FV], _ N: [FV], _ uv: [CGPoint]?, _ idx: [Int32]) -> SCNGeometry {
   var src = [SCNGeometrySource(vertices: P.map { SCNVector3($0) }), SCNGeometrySource(normals: N.map { v -> SCNVector3 in let l = simd_length(v); return l > 1e-8 ? SCNVector3(v / l) : SCNVector3(0, 1, 0) })]
@@ -29,12 +30,12 @@ func figSphere(_ ws: Int, _ hs: Int, phi0: Float = 0, phiL: Float = 6.2831853, t
   return figGeo(P, N, UV, idx) }
 
 // A profile turned about the upright: pts are (radius, height) from the bottom up.
-func figLathe(_ pts: [(Float, Float)], _ seg: Int) -> SCNGeometry { var P: [FV] = [], N: [FV] = [], idx: [Int32] = []; let n = pts.count
+func figLathe(_ pts: [(Float, Float)], _ seg: Int) -> SCNGeometry { var P: [FV] = [], N: [FV] = [], UV: [CGPoint] = [], idx: [Int32] = []; let n = pts.count
   for i in 0...seg { let phi = Float(i) / Float(seg) * 6.2831853, s = sin(phi), c = cos(phi)
     for j in 0..<n { let p = pts[j], a = pts[max(0, j - 1)], b = pts[min(n - 1, j + 1)]; var dx = b.0 - a.0, dy = b.1 - a.1; let l = max(1e-5, sqrt(dx * dx + dy * dy)); dx /= l; dy /= l
-      P.append(FV(p.0 * s, p.1, p.0 * c)); N.append(FV(dy * s, -dx, dy * c)) } }
+      P.append(FV(p.0 * s, p.1, p.0 * c)); N.append(FV(dy * s, -dx, dy * c)); UV.append(CGPoint(x: CGFloat(i) / CGFloat(seg), y: 1 - CGFloat(j) / CGFloat(max(1, n - 1)))) } }
   for i in 0..<seg { for j in 0..<(n - 1) { let a = Int32(i * n + j), b = Int32((i + 1) * n + j), c = a + 1, d = b + 1; idx.append(a); idx.append(b); idx.append(c); idx.append(c); idx.append(b); idx.append(d) } }
-  return figGeo(P, N, nil, idx) }
+  return figGeo(P, N, UV, idx) }
 
 // The skull's own shape, from a ball: a jaw that holds its width or tapers, a chin, cheekbones, the ridge of the brow, a nose with its
 // bridge, tip and nostrils, eyes set back in their sockets, lips that stand a little proud. plain: without the nose and the rest (a beard).
@@ -120,7 +121,14 @@ final class FigBody {
   @discardableResult func add(_ bn: String, _ n: SCNNode) -> SCNNode { guard let b = bone(bn) else { return n }; b.addChildNode(n); parts.append(n); return n }
 
   func setLook(_ L: FigLook) { look = L; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false
-    let skinM = figMat(hex(L.skin)), topM = figMat(hex(L.top)), botM = figMat(hex(L.bottom)), shoeM = figMat(hex(L.shoes)), hairM = figMat(hex(L.hairColor), shine: 8, spec: 0.08), hatM = figMat(hex(L.hatColor)), beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
+    var skinM = figMat(hex(L.skin)), topM = figMat(hex(L.top)), botM = figMat(hex(L.bottom)), shoeM = figMat(hex(L.shoes)), hatM = figMat(hex(L.hatColor))
+    let hairM = figMat(hex(L.hairColor), shine: 8, spec: 0.08), beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
+    var topL = topM, botL = botM, shoeL = shoeM   // the left arm and leg wear a different stretch of the same cloth
+    if L.wear > 0 && FIG_WORN { let sd = max(1, L.wearSeed), wTop: Float = L.coat.isEmpty ? L.wear : 0.15
+      func tx(_ col: String, _ k: Int, _ wr: Float, _ un: String) -> SCNMaterial { let m = figMat(.white, shine: 5, spec: 0.05); m.diffuse.contents = figClothImage(col, sd * 31 + k * 977, wr, un); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .clamp; m.diffuse.mipFilter = .linear; return m }
+      topM = tx(L.top, 1, wTop, L.skin); botM = tx(L.bottom, 2, min(1, L.wear * 1.1), L.skin); shoeM = tx(L.shoes, 3, L.wear * 0.6, "14110f"); hatM = tx(L.hatColor, 4, L.wear * 0.5, "14110f")
+      topL = tx(L.top, 5, wTop, L.skin); botL = tx(L.bottom, 6, min(1, L.wear * 1.1), L.skin); shoeL = shoeM
+      skinM = figMat(.white, shine: 12, spec: 0.08); skinM.diffuse.contents = figSkinImage(L.skin, sd, L.wear); skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
     let b = fclamp(L.build, 0, 1), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
     if !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
@@ -140,15 +148,15 @@ final class FigBody {
       let n = SCNNode(geometry: figWith(figLathe(pts, 14), m)); n.simdOrientation = fqBetween(FV(0, 1, 0), simd_normalize(d)); return n }
     let AT: [Float] = [0, 0.3, 0.7, 1], AV: [Float] = [5.3, 5.5, 4.5, 4.1], FT: [Float] = [0, 0.22, 0.7, 1], FVV: [Float] = [4.1, 4.5, 3.3, 2.9], TT: [Float] = [0, 0.25, 0.7, 1], TV: [Float] = [9.5, 9.6, 7.3, 6.2], ST: [Float] = [0, 0.25, 0.62, 1], SV: [Float] = [5.9, 6.3, 4.6, 3.8]
     let slv = L.sleeves, shorts = L.legs == "shorts"
-    for S in ["Left", "Right"] { let bare = slv == "none", sh: Float = 5.3 * limb + (bare ? 0 : 0.8)
-      add(S + "Arm", figEll(bare ? skinM : topM, sh, sh, sh))
-      if slv == "long" { add(S + "Arm", part(topM, S + "ForeArm", AT, AV, 0, 1, 0.7)) } else { add(S + "Arm", part(skinM, S + "ForeArm", AT, AV, 0, 1)); if slv == "short" { add(S + "Arm", part(topM, S + "ForeArm", AT, AV, 0, 0.56, 0.9)) } }
-      add(S + "ForeArm", part(skinM, S + "Hand", FT, FVV, 0, 1)); if slv == "long" { add(S + "ForeArm", part(topM, S + "Hand", FT, [4.9, 5.1, 4.4, 4.0], 0, 0.93, 0)) }
+    for S in ["Left", "Right"] { let bare = slv == "none", tM = S == "Left" ? topL : topM, bM = S == "Left" ? botL : botM, sM = S == "Left" ? shoeL : shoeM, sh: Float = 5.3 * limb + (bare ? 0 : 0.8)
+      add(S + "Arm", figEll(bare ? skinM : tM, sh, sh, sh))
+      if slv == "long" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 1, 0.7)) } else { add(S + "Arm", part(skinM, S + "ForeArm", AT, AV, 0, 1)); if slv == "short" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 0.56, 0.9)) } }
+      add(S + "ForeArm", part(skinM, S + "Hand", FT, FVV, 0, 1)); if slv == "long" { add(S + "ForeArm", part(tM, S + "Hand", FT, [4.9, 5.1, 4.4, 4.0], 0, 0.93, 0)) }
       let sx: Float = S == "Left" ? -1 : 1, fin = figEll(skinM, 3.5, 4.3, 1.55, 0, 10.6, 0.7); fin.simdOrientation = fqX(0.3)   // palm, fingers curled a little, thumb
       add(S + "Hand", figEll(skinM, 3.9, 4.8, 1.9, 0, 4.6, 0)); add(S + "Hand", fin); let th = figEll(skinM, 1.35, 3.3, 1.4, sx * 3.7, 4.6, 1.3); th.simdOrientation = fqZ(sx * 0.45); add(S + "Hand", th)
-      if shorts { add(S + "UpLeg", part(skinM, S + "Leg", TT, TV, 0, 1)); add(S + "UpLeg", part(botM, S + "Leg", TT, TV, 0, 0.7, 1.2)) } else { add(S + "UpLeg", part(botM, S + "Leg", TT, TV, 0, 1, 0.8)) }
-      if shorts { add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0, 1)) } else { add(S + "Leg", part(botM, S + "Foot", ST, [7, 7.1, 6.3, 6.0], 0, 0.95, 0)); add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0.8, 1)) }
-      add(S + "Foot", capsule(shoeM, S + "ToeBase", 5.2, 4.6)); add(S + "ToeBase", figEll(shoeM, 4.8, 6.4, 3.6, 0, 3.2, 0)) }
+      if shorts { add(S + "UpLeg", part(skinM, S + "Leg", TT, TV, 0, 1)); add(S + "UpLeg", part(bM, S + "Leg", TT, TV, 0, 0.7, 1.2)) } else { add(S + "UpLeg", part(bM, S + "Leg", TT, TV, 0, 1, 0.8)) }
+      if shorts { add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0, 1)) } else { add(S + "Leg", part(bM, S + "Foot", ST, [7, 7.1, 6.3, 6.0], 0, 0.95, 0)); add(S + "Leg", part(skinM, S + "Foot", ST, SV, 0.8, 1)) }
+      add(S + "Foot", capsule(sM, S + "ToeBase", 5.2, 4.6)); add(S + "ToeBase", figEll(sM, 4.8, 6.4, 3.6, 0, 3.2, 0)) }
     // head: skull with a painted face, ears, hair, beard, hat, glasses
     let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H)
     let rx: Float = 8.9 * L.faceWidth, ry: Float = 11.9 * L.faceLength, rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
@@ -231,15 +239,15 @@ final class FigBody {
         for j in 0..<(i == rings.count - 2 ? K + 1 : K) { let t = Float(j) / Float(K); var w: [String: Float] = [:]; for (k, v) in b.w { w[k, default: 0] += v * (1 - t) }; for (k, v) in c.w { w[k, default: 0] += v * t }
           let cc = FV(cr(a.c.x, b.c.x, c.c.x, d.c.x, t), cr(a.c.y, b.c.y, c.c.y, d.c.y, t), cr(a.c.z, b.c.z, c.c.z, d.c.z, t))
           fine.append(Ring(c: cc, rx: cr(a.rx, b.rx, c.rx, d.rx, t), rf: cr(a.rf, b.rf, c.rf, d.rf, t), rb: cr(a.rb, b.rb, c.rb, d.rb, t), w: w)) } }
-      var pos: [FV] = [], si: [UInt16] = [], wt: [Float] = [], ix: [Int32] = []
-      func put(_ p: FV, _ w: [String: Float]) { pos.append(p); var e: [(String, Float)] = []; for (k, v) in w where v > 0.001 && D.index[k] != nil { e.append((k, v)) }; e.sort { $0.1 > $1.1 }; if e.count > 4 { e = Array(e[0..<4]) }
+      var pos: [FV] = [], uvs: [CGPoint] = [], si: [UInt16] = [], wt: [Float] = [], ix: [Int32] = []
+      func put(_ p: FV, _ w: [String: Float], _ uu: CGFloat = 0.5, _ vv: CGFloat = 0.5) { pos.append(p); uvs.append(CGPoint(x: uu, y: 1 - vv)); var e: [(String, Float)] = []; for (k, v) in w where v > 0.001 && D.index[k] != nil { e.append((k, v)) }; e.sort { $0.1 > $1.1 }; if e.count > 4 { e = Array(e[0..<4]) }
         var tot: Float = 0; for q in e { tot += q.1 }; tot = max(0.0001, tot)
         for k in 0..<4 { if k < e.count { si.append(UInt16(D.index[e[k].0] ?? 0)); wt.append(e[k].1 / tot) } else { si.append(0); wt.append(0) } } }
-      for r in fine { for j in 0..<N { let th = Float(j) / Float(N) * 6.2832, sn = sin(th); put(r.c + lx * (cos(th) * r.rx) + fr * (sn * (sn > 0 ? r.rf : r.rb)), r.w) } }
+      for (fi, r) in fine.enumerated() { for j in 0..<N { let th = Float(j) / Float(N) * 6.2832, sn = sin(th); put(r.c + lx * (cos(th) * r.rx) + fr * (sn * (sn > 0 ? r.rf : r.rb)), r.w, CGFloat(j) / CGFloat(N), 0.08 + 0.84 * CGFloat(fi) / CGFloat(max(1, fine.count - 1))) } }
       for i in 0..<(fine.count - 1) { for j in 0..<N { let A = Int32(i * N + j), Bq = Int32(i * N + (j + 1) % N), C = A + Int32(N), Dq = Bq + Int32(N); ix.append(A); ix.append(C); ix.append(Bq); ix.append(Bq); ix.append(C); ix.append(Dq) } }
       if cap0 { let c = Int32(pos.count); put(fine[0].c, fine[0].w); for j in 0..<N { ix.append(c); ix.append(Int32(j)); ix.append(Int32((j + 1) % N)) } }
       if cap1 { let c = Int32(pos.count), o = (fine.count - 1) * N; put(fine[fine.count - 1].c, fine[fine.count - 1].w); for j in 0..<N { ix.append(c); ix.append(Int32(o + (j + 1) % N)); ix.append(Int32(o + j)) } }
-      let geo = figGeo(pos, figFaceNormals(pos, ix), nil, ix); geo.materials = [mat]
+      let geo = figGeo(pos, figFaceNormals(pos, ix), uvs, ix); geo.materials = [mat]
       let wSrc = SCNGeometrySource(data: wt.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: pos.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
       let iSrc = SCNGeometrySource(data: si.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneIndices, vectorCount: pos.count, usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
       let node = SCNNode(geometry: geo); node.skinner = SCNSkinner(baseGeometry: geo, bones: bones, boneInverseBindTransforms: bind.map { NSValue(scnMatrix4: SCNMatrix4($0.inverse)) }, boneWeights: wSrc, boneIndices: iSrc)

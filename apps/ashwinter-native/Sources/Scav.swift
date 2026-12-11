@@ -63,10 +63,10 @@ extension GameScene {
       else if sc.floors > 1 { sc.pfloor = 1; sc.tfloor = 1; sc.px = 90; sc.tx = 90; say("Bolted from inside · up the skip and in through a window on the floor above", 5) }
       else { say("Bolted from inside · round the back, a window forced with bare hands", 5); sc.health = max(20, sc.health - 6) } }
   }
-  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false, hero: String = "") -> SKNode { let n = SKNode()
+  func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false, hero: String = "", gear: [String] = []) -> SKNode { let n = SKNode()
     var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
     let look = !hero.isEmpty ? hero : (["3a2420", "2a1c1a", "1e2228", "2a2620"].contains(coat) ? "r\(k % 6)" : "s\(k % 10)")   // the ones who mean harm have their own faces
-    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k, pack: pack, hero: look)
+    buildBody(n, hex(coat), hex(skin), hex(HAIRS[k % 7]), k, pack: pack, hero: look, heroGear: gear, heroSeed: hero.isEmpty ? (scav?.place.id ?? "home") + "\(k)" : "", heroCoat: look.hasPrefix("r") ? coat : "")   // live, every stranger is their own person: dealt a look from where they are and which of them they are
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 66); l.text = label; n.addChild(l); return n }
   func scavY(_ f: Int) -> CGFloat { return 70 + CGFloat(f) * FH }
   func drawScav() { world.removeAllChildren(); figs.removeAllChildren(); guard let sc = scav, let g = game else { return }
@@ -108,7 +108,7 @@ extension GameScene {
           mo.run(.repeatForever(.sequence([.moveBy(x: 3, y: 4, duration: 2.6 + Double(d) * 0.5), .moveBy(x: -3, y: -4, duration: 2.6 + Double(d) * 0.5)]))) } } }
     _ = torchBeam(b); setupRats(sc, b); scavDecor(sc, b); setupPower(sc, b)
     let torch = SKSpriteNode(texture: glowTex); torch.name = "torch"; torch.size = CGSize(width: 400, height: 400); torch.blendMode = .add; b.addChild(torch)
-    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true, hero: heroLookFor(v.name, v.gear ?? [])); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
+    let v = g.s.survivors[sc.who], me = person(v.coat, SKINS[sc.who % 6], v.name, sc.who, pack: true, hero: heroLookFor(v.name, v.gear ?? []), gear: v.gear ?? []); me.name = "me"; b.addChild(me)   // drawn over the dark and the glow: lit by the light in their own hand
     layoutScav(0); drawScavHud()
   }
   func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
