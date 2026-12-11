@@ -135,6 +135,8 @@ enum Offline {
     static let looks: [(String, OfflineLook)] = [
         // Claims overlap each other a great deal, so their tint is faint.
         ("claims", OfflineLook(title: "Mining claims (active)", shape: "area", color: rgb(0.78, 0.58, 0.05), fill: 0.07)),
+        ("blm_horse_areas", OfflineLook(title: "Wild horse and burro herd areas", shape: "area", color: rgb(0.55, 0.35, 0.15), fill: 0.10)),
+        ("blm_acec", OfflineLook(title: "BLM special areas (extra rules)", shape: "area", color: rgb(0.80, 0.30, 0.45), fill: 0.12)),
         ("tribal_lands", OfflineLook(title: "Tribal lands", shape: "area", color: rgb(0.10, 0.50, 0.55))),
         ("military", OfflineLook(title: "Military land", shape: "area", color: rgb(0.30, 0.30, 0.33))),
         ("blm_monuments", OfflineLook(title: "Monuments and conservation areas", shape: "area", color: rgb(0.45, 0.30, 0.70))),
@@ -145,12 +147,15 @@ enum Offline {
         ("blm_roads_limited", OfflineLook(title: "BLM roads, limited", shape: "line", color: rgb(0.62, 0.30, 0.05), dashed: true)),
         ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
         ("blm_trails_limited", OfflineLook(title: "BLM motor trails, limited", shape: "line", color: rgb(0.05, 0.50, 0.20), dashed: true)),
+        ("blm_wild_rivers", OfflineLook(title: "Wild and scenic rivers", shape: "line", color: rgb(0.10, 0.45, 0.85))),
+        ("blm_access", OfflineLook(title: "Public access easements across private land", shape: "line", color: rgb(0.60, 0.10, 0.70))),
         ("fs_roads", OfflineLook(title: "Forest Service roads open to vehicles", shape: "line", color: rgb(0.45, 0.38, 0.05))),
         ("fs_trails", OfflineLook(title: "Forest Service motor trails", shape: "line", color: rgb(0.10, 0.42, 0.45))),
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
         ("fs_rec_sites", OfflineLook(title: "Forest Service recreation sites", shape: "point", color: rgb(0.15, 0.50, 0.30))),
+        ("blm_places", OfflineLook(title: "BLM places: water, toilets, overlooks, boat ramps", shape: "point", color: rgb(0.15, 0.45, 0.60))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
         ("blm_ohv_areas", OfflineLook(title: "BLM OHV areas", shape: "point", color: rgb(0.90, 0.45, 0.00))),
@@ -173,13 +178,14 @@ struct QuickGroup: Identifiable {
 enum Quick {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
     static let groups: [QuickGroup] = [
-        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads"], live: ["blm_routes"]),
+        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_access"], live: ["blm_routes"]),
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
-        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites"], live: ["blm_rec"]),
-        QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments"], live: ["blm_wild", "fs_wild", "tribal"]),
+        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places"], live: ["blm_rec"]),
+        QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments", "blm_acec"], live: ["blm_wild", "fs_wild", "tribal"]),
         QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims"], live: []),
         QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic"], live: []),
         QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs"], live: []),
+        QuickGroup(id: "nature", title: "Wild", symbol: "leaf.fill", color: rgb(0.55, 0.35, 0.15), offline: ["blm_horse_areas", "blm_wild_rivers"], live: []),
         QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
     ]
 }
