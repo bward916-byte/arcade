@@ -4366,6 +4366,10 @@ final class Renderer {
             for vx in [x + 34.0, x + 46.0] { c.RR(vx - 2.2, GY - 15, 4.4, 5, 0.8, Col(0xff7a1a, 0.9)); c.R(vx - 2.2, GY - 13, 4.4, 0.5, Col(0xf4f4f0, 0.9)); c.seg(vx - 3, GY - 10, vx - 6, GY + 1, 0.4, Col(0x8a8f96)) }
             for q in 0..<4 { c.circ(x - 34 + Double(q % 2) * 4, GY - 2 - Double(q / 2) * 3, 2.2, Col(0x2a2a2a)) }
             for q in 0..<3 { let cx0 = x + 58 + Double(q) * 8; c.poly(Col(0xff7a1a), [cx0 - 2, GY, cx0, GY - 5, cx0 + 2, GY]); c.R(cx0 - 1, GY - 3, 2, 0.6, Col(0xf4f4f0)) }
+            // orange safety vests on the volunteers, grabbers in hand, a pile of full bags by the tailgate, cones out on the road edge
+            for vx in [x + 34.0, x + 46.0] { c.RR(vx - 2.2, GY - 15, 4.4, 5, 0.8, Col(0xff7a1a, 0.9)); c.R(vx - 2.2, GY - 13, 4.4, 0.5, Col(0xf4f4f0, 0.9)); c.seg(vx - 3, GY - 10, vx - 6, GY + 1, 0.4, Col(0x8a8f96)) }
+            for q in 0..<4 { c.circ(x - 34 + Double(q % 2) * 4, GY - 2 - Double(q / 2) * 3, 2.2, Col(0x2a2a2a)) }
+            for q in 0..<3 { let cx0 = x + 58 + Double(q) * 8; c.poly(Col(0xff7a1a), [cx0 - 2, GY, cx0, GY - 5, cx0 + 2, GY]); c.R(cx0 - 1, GY - 3, 2, 0.6, Col(0xf4f4f0)) }
         case .computer:
             // The Computer Corner: a small shop with a dish on the roof
             let wall = Col(0xd8d4cc)
