@@ -1,0 +1,71 @@
+run 49  commit c3a9671980e7589c8741996e6c10bb57d522df94
+compile: success   testflight: success
+parcel store key check: 200
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://312d5958a54fabed49f2faeb9131ca416e1560d4"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-11 17:50:27.904  INFO: [ContentDelivery.Uploader.978C503C0] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 895c5f01-dd1e-4ac7-a164-ca1162634b6f
+Transferred 4545175 bytes in 1.043 seconds (4.4MB/s, 34.860Mbps)
+==========================================
+2026-12-11 17:50:27.939  WARN: [altool.978C503C0] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/TrailApp.ipa'.
+---- terrain run: app still running?
+15159	0	UIKitApplication:com.brianward.trailapp[2310][rb-legacy]
+---- terrain run stderr
+2026-12-11 17:36:53.535 TrailApp[15159:47550] MLNMapView WARNING UIViewController.automaticallyAdjustsScrollViewInsets is deprecated use MLNMapView.automaticallyAdjustContentInset instead.
+---- terrain run log
+2026-12-11 17:36:54.213 F  TrailApp[15159:b9be] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-11 17:36:54.214 F  TrailApp[15159:b9be] [com.apple.Foundation:general] NSPredicate: Use of 'mgl_interpolate:withCurveType:parameters:stops:' as an NSExpression function is forbidden.
+2026-12-11 17:36:54.252 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C2] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.252 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C2] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.253 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C2] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.253 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C2] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.255 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C6] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.255 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C6] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.255 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C6] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.255 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C6] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.256 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C9] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.256 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C9] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.256 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C9] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.256 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C9] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.507 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C4] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.507 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C4] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.507 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C4] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.507 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C4] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.508 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C8] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.508 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C8] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.508 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C8] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.508 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C8] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C10] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C10] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C10] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C10] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C18] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C18] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C18] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.509 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C18] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.512 E  TrailApp[15159:b9da] [com.apple.network:connection] nw_flow_connected [C18 IPv4#cd51d5db:443 cancelled socket-flow ((null))] Flow was disconnected, skipping connected
+2026-12-11 17:36:54.755 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C25] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.755 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C25] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.755 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C25] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.755 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C25] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.773 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C26] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.773 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C26] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-11 17:36:54.773 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C26] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-11 17:36:54.773 E  TrailApp[15159:b9d8] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C26] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-11 17:36:56.656 E  TrailApp[15159:b9db] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
