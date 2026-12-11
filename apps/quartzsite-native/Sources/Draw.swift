@@ -4653,6 +4653,10 @@ final class Renderer {
                 g.text("INTAGLIO", x - 63, GY - 17.4, 1.6, Col(0xf2c14e), bold: true)
                 label = false
                 top = 28
+                // the Fisherman: a raven on a fence post, the trail of footprints visitors leave along the fence, and a hiker reading the sign
+                c.ell(x - 52, GY - 9.4, 1.6, 1, INK); c.circ(x - 50.6, GY - 10.2, 0.7, INK); c.seg(x - 50, GY - 10, x - 48.8, GY - 9.8, 0.4, INK)
+                for q in 0..<10 { c.ell(x - 50 + Double(q) * 9, GY + 2.2 + (q % 2 == 0 ? 0.4 : -0.2), 0.7, 0.35, Col(0x6a5040, 0.4)) }
+                if g.phase == .play && dark < 0.5 { person(x - 72, GY + 3, 830 + g.day, 1, 0, false) }
             } else if sp.arg == 18 {
                 // the old Midland townsite: concrete slabs, a set of steps to nowhere, a tamarisk that outlived the town
                 let sd = 1 - dark * 0.4
