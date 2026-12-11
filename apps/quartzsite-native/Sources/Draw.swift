@@ -7237,6 +7237,11 @@ final class Renderer {
             c.R(-44, -40, 48, 1.2, Col(0x1c1a1a)); for q in 0..<5 { c.R(-42 + Double(q) * 11, -40, 0.8, 4, Col(0x1c1a1a)) }
             c.seg(6, -12, 12, -10, 1.4, Col(0x2a2a2e))
             c.circ(-22, -6, 6.4, Col(0x1c1a1a)); wheel(-22, 5)
+            // the off-road trailer: the side kitchen hatch swung up with a stove on the slide, jerry cans, recovery boards on the rack, a big mud flap
+            c.poly(Col(0x3a3c40), [-6, -30, 6, -30, 8, -38, -4, -38]); c.R(-6, -24, 12, 1.2, Col(0x8a8f96)); c.RR(-4, -27, 5, 3, 0.4, Col(0x2a2a2e)); c.circ(-2.4, -27.4, 0.9, Col(0x5a5a5e))
+            c.RR(-50, -18, 3, 6, 0.5, Col(0x3a5a3a)); c.RR(-50, -26, 3, 6, 0.5, Col(0xc8281e))
+            c.RR(-38, -44, 14, 1.8, 0.6, Col(0xf28a1e)); c.RR(-20, -44, 14, 1.8, 0.6, Col(0xf28a1e))
+            c.R(-30, -8, 1, 6, Col(0x1c1a1a)); c.R(-30, -2, 3, 2, Col(0x1c1a1a))
         default:
             // a pop-up tent trailer with its canvas bunk ends out
             towTruck(10, tcol, true)
