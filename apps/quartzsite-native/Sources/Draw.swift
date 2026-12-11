@@ -4567,6 +4567,11 @@ final class Renderer {
                 g.text("CELIA'S RAINBOW GARDENS", x, GY - 58, 3.8, CREAM, bold: true, plate: true)
                 label = false
                 top = 60
+                // Celia's: painted rocks lining the path, a wishing well, pinwheels turning, a bench, and the little sign that she started it for her daughter
+                let lk = 1 - dark * 0.4
+                for q in 0..<12 { c.ell(x - 30 + Double(q) * 5.4, GY + 2, 1.2, 0.7, [Col(0xd9412e), Col(0xf2c14e), Col(0x4f9a5a), Col(0x3a6ea5), Col(0x9a5ad0)][q % 5].shade(lk)) }
+                c.RR(x + 40, GY - 6, 8, 6, 0.6, Col(0x8a7a66).shade(lk)); c.R(x + 39.4, GY - 13, 0.8, 7, wood); c.R(x + 47.6, GY - 13, 0.8, 7, wood); c.poly(Col(0x7a4a34).shade(lk), [x + 38, GY - 13, x + 44, GY - 16, x + 50, GY - 13])
+                for q in 0..<3 { let px = x - 44 + Double(q) * 6; c.R(px, GY - 8, 0.3, 8, Col(0x8a8a88)); let a = NOW * 4 + Double(q); for k in 0..<4 { let b = a + Double(k) * PI / 2; c.poly([Col(0xd9412e), Col(0xf2c14e), Col(0x3a6ea5), Col(0x4f9a5a)][k], [px, GY - 8, px + cos(b) * 2, GY - 8 + sin(b) * 2, px + cos(b + 0.6) * 1.4, GY - 8 + sin(b + 0.6) * 1.4]) } }
             } else if sp.arg == 6 || sp.arg == 7 {
                 // a jumble of boulders black with desert varnish, figures pecked into them in pale lines
                 let sd = 1 - dark * 0.4
