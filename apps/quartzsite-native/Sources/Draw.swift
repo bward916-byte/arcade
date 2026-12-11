@@ -5009,6 +5009,10 @@ final class Renderer {
                 g.text("BARBER", x, GY - 29, 3, Col(0x3a2a1e), bold: true)
                 label = true
                 top = 36
+                // the barbershop: the striped pole by the door, a visitor signing the wall with a marker, an old barber chair seen through the doorway
+                c.R(x + 20, GY - 16, 2, 10, Col(0xf4f4f0).shade(sd)); for q in 0..<4 { let o = (NOW * 4 + Double(q) * 2.5).truncatingRemainder(dividingBy: 10); c.R(x + 20, GY - 16 + o, 2, 0.8, q % 2 == 0 ? Col(0xc8281e) : Col(0x2e5a9a)) }; c.dome(x + 21, GY - 16, 1.2, Col(0xc8c8c4))
+                if g.phase == .play && dark < 0.5 { person(x - 26, GY + 3, 910 + g.day, 1, 0, false); c.seg(x - 23, GY - 12, x - 20, GY - 15, 0.4, Col(0x2a2a2e)) }
+                c.RR(x - 3, GY - 9, 5, 4, 0.6, Col(0xc8281e).shade(sd)); c.R(x - 1.2, GY - 5, 1.4, 5, Col(0xc8c8c4).shade(sd))
             } else if sp.arg == 13 {
                 // the Hull Mine: a timbered portal, the little mine train, and rocks glowing under the ultraviolet inside
                 let sd = 1 - dark * 0.4
