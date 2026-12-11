@@ -96,10 +96,11 @@ final class FigBody {
     scene.background.contents = UIColor.clear
     func light(_ type: SCNLight.LightType, _ col: UIColor, _ k: CGFloat, _ from: FV?) { let l = SCNLight(); l.type = type; l.color = col; l.intensity = 1000 * k; lights.append((l, 1000 * k)); let n = SCNNode(); n.light = l
       if let p = from { n.simdPosition = p; n.simdLook(at: FV(0, 0, 0)) }; scene.rootNode.addChildNode(n) }
-    // the web figure's light: sky above and warm ground below, a warm key from the front right, a cool fill from the left
-    light(.ambient, UIColor(red: 0.775, green: 0.751, blue: 0.735, alpha: 1), 0.74, nil)
-    light(.directional, UIColor(red: 0.225, green: 0.249, blue: 0.265, alpha: 1), 0.74, FV(0, 6, 0.01))
-    light(.directional, hex("fff1dc"), 0.68, FV(2.5, 4, 5)); light(.directional, hex("9db8ff"), 0.3, FV(-4, 1.5, 2.5))
+    // Light that shows the body is round: less of the even light from everywhere, a strong warm key from above and to one side so the
+    // far side of every limb falls into shade, a cool fill, and a rim from behind that picks out the edges.
+    light(.ambient, UIColor(red: 0.775, green: 0.751, blue: 0.735, alpha: 1), 0.46, nil)
+    light(.directional, UIColor(red: 0.225, green: 0.249, blue: 0.265, alpha: 1), 0.6, FV(0, 6, 0.01))
+    light(.directional, hex("fff1dc"), 0.86, FV(4.2, 5, 3.2)); light(.directional, hex("9db8ff"), 0.2, FV(-4, 1.5, 2.5)); light(.directional, hex("dfe8ff"), 0.42, FV(-2.5, 3.5, -5))
     let c = SCNCamera(); c.usesOrthographicProjection = true; c.orthographicScale = 1.7; c.zNear = 0.1; c.zFar = 50; cam.camera = c; cam.simdPosition = FV(0, 0.42 * 3.4, 12); scene.rootNode.addChildNode(cam)
     spin.simdPosition = FV(0, 1, 0); model.simdPosition = FV(0, -1, 0); model.simdOrientation = fqY(.pi); chr.simdOrientation = FQ(ix: -0.70710678, iy: 0, iz: 0, r: 0.70710678); chr.simdScale = FV(0.01, 0.01, 0.01)
     scene.rootNode.addChildNode(holder); holder.addChildNode(spin); spin.addChildNode(model); model.addChildNode(chr)
