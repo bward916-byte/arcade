@@ -7195,6 +7195,11 @@ final class Renderer {
             for (i, cc) in [Col(0x8a4a22), Col(0xd9772e), Col(0xe8b84a)].enumerated() { c.R(-34, -22 + Double(i) * 2.2, 52, 1.6, cc) }
             c.RR(-28, -32, 9, 6, 2, GLASS); c.RR(10, -33, 9, 5, 2, GLASS); c.RR(-14, -31, 7, 22, 2, shell.shade(0.9))
             wheel(-18, 3.8); wheel(22, 3.8)
+            // the mini motorhome: a roof vent and ladder, a chrome bumper, a side mirror, a porch light by the door, a spare on the back
+            c.RR(-20, -38.4, 8, 2.4, 1, Col(0xf4f4f0)); c.R(-36, -34, 0.5, 26, Col(0xb8b8b4)); for q in 0..<5 { c.R(-37, -32 + Double(q) * 5, 1.6, 0.4, Col(0xb8b8b4)) }
+            c.R(28, -7.6, 3, 1.6, Col(0xd8d8d4)); c.RR(25, -18, 1.4, 3, 0.4, Col(0x2a2a2e))
+            c.RR(-6.6, -30, 1.2, 1.2, 0.4, Col(0xfff2c0))
+            c.circ(-36, -14, 3.6, Col(0x1c1a1a)); c.circ(-36, -14, 1.6, Col(0x8a8f96))
         case 14:
             // a pop-top camper van from the seventies: two-tone, canvas up, a spare on the nose
             let vc = [Col(0xd9772e), Col(0x5a8a6a), Col(0x2e6aa5), Col(0xe8c84a), Col(0x8a2a24)][Int(hashN(seed + 7804) * 5) % 5]
