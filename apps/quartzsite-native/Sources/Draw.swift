@@ -3207,6 +3207,15 @@ final class Renderer {
             c.R(x + 44.6, GY - 2, 1, 2, Col(0x2a2a2e)); c.R(x + 49.4, GY - 2, 1, 2, Col(0x2a2a2e))
             label = false
             top = 56
+            // the PO boxes seen through the glass, a bike rack, the drop slot, people coming for general delivery, the noon line in winter
+            let osd = 1 - dark * 0.4
+            c.R(x + 37.6, GY - 9.4, 4.6, 0.5, Col(0x1a2a4a)); c.R(x + 44.6, GY - 9, 5.8, 0.6, Col(0x1a2a4a))
+            for q in 0..<4 { c.arcStroke(x + 20 + Double(q) * 3, GY - 0.2, 1.4, PI, PI * 2, 0.4, Col(0x8a8f96)) }
+            c.R(x + 18.4, GY - 1.8, 12, 0.4, Col(0x8a8f96))
+            if g.phase == .play && g.hour() > 10 && g.hour() < 14 && dark < 0.3 {
+                for q in 0..<3 { person(x - 22 + Double(q) * 6, GY + 3, 670 + q + g.day, 1, 0, false) }
+            }
+            c.R(x - 36, GY - 25.4, 72, 0.6, Col(0x000000, 0.15))
         case .laundry:
             // Main Street Laundromat: a tan metal building, a palm, an old orange van parked out front
             let tan = Col(0xc8b89a)
