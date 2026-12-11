@@ -269,6 +269,9 @@ final class World {
     private let sun = SCNNode()
     private let sunDisc = SCNNode()
     private let trailN = SCNNode()
+    private let sprayL = SCNNode()
+    private let sprayR = SCNNode()
+    private var sprayR2 = SCNParticleSystem()
     private let glowN = SCNNode()
     private let moteN = SCNNode()
     private let speedN = SCNNode()
@@ -1242,7 +1245,7 @@ final class World {
     }
 
     // MARK: spray, drifting motes and speed lines
-    private func trail(_ life: CGFloat, _ size: CGFloat, _ vel: CGFloat, _ spread: CGFloat, _ color: UIColor) -> SCNParticleSystem {
+    private func trail(_ life: CGFloat, _ size: CGFloat, _ vel: CGFloat, _ spread: CGFloat, _ color: UIColor, on host: SCNNode? = nil) -> SCNParticleSystem {
         let ps = SCNParticleSystem()
         ps.particleImage = Tex.dot(false)
         ps.birthRate = 0
@@ -1256,19 +1259,21 @@ final class World {
         ps.emitterShape = SCNSphere(radius: 0.2); ps.birthLocation = .volume
         let op = CAKeyframeAnimation(); op.values = [0.0, 1.0, 0.0]; op.keyTimes = [0, 0.15, 1]
         ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
-        trailN.addParticleSystem(ps)
+        (host ?? trailN).addParticleSystem(ps)
         return ps
     }
 
     private func buildFX() {
         scene.rootNode.addChildNode(trailN)
-        spray = trail(0.7, 0.22, 2.4, 50, look.spray)
+        scene.rootNode.addChildNode(sprayL); scene.rootNode.addChildNode(sprayR)
+        spray = trail(0.6, 0.16, 2.6, 30, look.spray, on: sprayL)
+        sprayR2 = trail(0.6, 0.16, 2.6, 30, look.spray, on: sprayR)
         chips = trail(0.5, 0.1, 5, 70, look.spray)
         let gt = SCNParticleSystem()
         gt.particleImage = Tex.dot()
         gt.birthRate = 0
         gt.particleLifeSpan = 0.45
-        gt.particleSize = 0.34
+        gt.particleSize = 0.24
         gt.particleVelocity = 0
         gt.particleColor = rgb(255, 130, 100)
         gt.particleIntensity = 1.1
@@ -1512,13 +1517,21 @@ final class World {
         shadowN.isHidden = wiping
         // spray thrown up behind
         let back = g.speed > 0.5 ? g.v / g.speed : V3(0, 0, 0)
-        trailN.simdPosition = g.p - back * 0.6 + V3(0, 0.1, 0)
-        glowN.simdPosition = g.p - back * 0.7 + g.n * 0.4
+        // spray fans out from both sides; the camera is behind, so nothing is thrown towards it
+        var side = simd_cross(back, g.n)
+        side = simd_length(side) > 0.01 ? simd_normalize(side) : V3(1, 0, 0)
+        trailN.simdPosition = g.p + g.n * 0.05
+        sprayL.simdPosition = g.p - side * 0.42 + g.n * 0.08
+        sprayR.simdPosition = g.p + side * 0.42 + g.n * 0.08
+        sprayL.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: simd_normalize(-side + g.n * 0.7 - back * 0.25))
+        sprayR.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: simd_normalize(side + g.n * 0.7 - back * 0.25))
+        glowN.simdPosition = g.p - back * 0.5 + g.n * 0.06
         let moving = (g.mode == .play || g.mode == .clear) && g.speed > 2
         var rate = moving ? min(260, g.speed * 7) : 0
         if g.braking && moving { rate = min(500, rate * 2.5 + 80) }
         if g.inPatch && moving { rate = 500 }
-        spray.birthRate = CGFloat(rate)
+        spray.birthRate = CGFloat(rate * 0.5)
+        sprayR2.birthRate = CGFloat(rate * 0.5)
         chips.birthRate = g.scrape > 0 && moving ? 350 : 0
         speedLines.birthRate = moving ? CGFloat(max(0, min(90, (g.speed - 18) * 9))) : 0
         glowTrail.birthRate = moving ? CGFloat(max(0, min(140, (g.speed - 12) * 10))) : 0
