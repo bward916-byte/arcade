@@ -1,0 +1,94 @@
+## acec  https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_ACEC/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: ACEC Designated Polygons [esriGeometryPolygon] scale 0
+  layer 1: ACEC Historic Polygons [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## wsr  https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_NLCS_WSR/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: NLCS Wild and Scenic Rivers [esriGeometryPolyline] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## recs_pts  https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recs_pts/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: BLM Ranger Station/Field Office/Contact Station [esriGeometryPoint] scale 0
+  layer 1: Boat Ramp [esriGeometryPoint] scale 0
+  layer 2: Campground [esriGeometryPoint] scale 0
+  layer 3: Campsite - Developed [esriGeometryPoint] scale 0
+  layer 4: Campsite - Primitive [esriGeometryPoint] scale 0
+  layer 5: Group Shelter [esriGeometryPoint] scale 0
+  layer 6: Interpretive Site [esriGeometryPoint] scale 0
+  layer 7: OHV Designated Area [esriGeometryPoint] scale 0
+  layer 8: Parking Area [esriGeometryPoint] scale 0
+  layer 9: Picnic Area [esriGeometryPoint] scale 0
+  layer 10: Point of Interest [esriGeometryPoint] scale 0
+  layer 11: Potable Water [esriGeometryPoint] scale 0
+  layer 12: Restroom [esriGeometryPoint] scale 0
+  layer 13: Scenic Overlook [esriGeometryPoint] scale 0
+  layer 14: Trail Head [esriGeometryPoint] scale 0
+  layer 15: Visitor Center [esriGeometryPoint] scale 0
+  layer 16: Water Staging Area [esriGeometryPoint] scale 0
+  layer 17: Lighthouse [esriGeometryPoint] scale 0
+  layer 18: Landing Strip [esriGeometryPoint] scale 0
+  layer 19: Cabin [esriGeometryPoint] scale 0
+  layer 20: Fire Lookout [esriGeometryPoint] scale 0
+  layer 21: Natural Area/Endangered Area [esriGeometryPoint] scale 0
+  layer 22: Rapid [esriGeometryPoint] scale 0
+  layer 23: Recreation Locations - All [esriGeometryPoint] scale 0
+  credit: Bureau of Land Management, BLM, Headquarters (HQ)
+## recs_poly  https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recs_poly/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: Recreation Sites [esriGeometryPolygon] scale 0
+  layer 1: Recreation Sites [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management, Headquarters (HQ)
+## rec_sites  https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recreation_Sites_Facilities/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: BLM Recreation Facilities [esriGeometryPoint] scale 0
+  layer 1: BLM Recreation Sites [esriGeometryPoint] scale 0
+  layer 2: BLM Natl RIDB Recreation Camping [esriGeometryPoint] scale 0
+  layer 3: BLM Natl RIDB Recreation Boating [esriGeometryPoint] scale 0
+  layer 4: BLM Natl RIDB Recreation Day Use [esriGeometryPoint] scale 0
+  layer 5: BLM Natl RIDB Recreation Information Centers [esriGeometryPoint] scale 0
+  layer 6: BLM Natl RIDB Recreation OHV Designated Areas [esriGeometryPoint] scale 0
+  layer 7: BLM Natl RIDB Recreation Trailhead [esriGeometryPoint] scale 0
+  layer 8: BLM Natl RIDB Facilities Camping [esriGeometryPoint] scale 0
+  credit: Bureau of Land Management, Headquarters (HQ)
+## mtb  https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_MTB/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: Mountain Bike Trail Opportunities [esriGeometryPoint] scale 0
+  layer 1: BLM Top 20 MTB [esriGeometryPolyline] scale 180000
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## pfyc  https://gis.blm.gov/natlprograms/rest/services/geophysical/BLM_Natl_PFYC/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: PFYC Geologic Map Index Polygons [esriGeometryPolygon] scale 0
+  layer 1: PFYC Geologic Formation Polygons 577K or closer [esriGeometryPolygon] scale 577793
+  credit: U.S. Department of the Interior, Bureau of Land Management (BLM), Paleo Program, Headquarters (HQ)
+## plad  https://gis.blm.gov/natlprograms/rest/services/lands/BLM_Natl_PLAD/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: BLM Natl Public Lands Access Database Line [esriGeometryPolyline] scale 0
+  layer 1: BLM Natl Public Lands Access Database Polygon [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ), Alaska State Office, Arizona State Office, California State Office, Colorado State Offic
+## lpad  https://gis.blm.gov/natlprograms/rest/services/lands/BLM_Natl_LPAD/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: LPAD [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## whb  https://gis.blm.gov/natlprograms/rest/services/range/BLM_Natl_WHB/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: Herd Management Area (HMA) Polygons [esriGeometryPolygon] scale 0
+  layer 1: Herd Area Polygons [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## mapland  https://gis.blm.gov/natlprograms/rest/services/recreation/BLM_Natl_MapLand/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: MAPLand Act Easement Lines BLM [esriGeometryPolyline] scale 0
+  layer 1: MAPLand Act Easement Areas BLM [esriGeometryPolygon] scale 0
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
+## sma_check  https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=-114.23,33.70&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json
+  1 features: [{"ADMIN_AGENCY_CODE": "BLM"}]
+  LAYER None [None] max=None formats=None oid=None minScale=None
+  fields: ADMIN_AGENCY_CODE
+  count failed: HTTP Error 400: Bad Request
+## plss_check  https://gis.blm.gov/natlplss/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer
+  formats=JSON, geoJSON, PBF max=2000 caps=Map,Query,Data
+  layer 0: State Boundaries [esriGeometryPolygon] scale 0
+  layer 1: PLSS Township [esriGeometryPolygon] scale 4000000.000000047
+  layer 2: PLSS Section [esriGeometryPolygon] scale 500000
+  layer 3: PLSS Intersected [esriGeometryPolygon] scale 200000
+  credit: Bureau of Land Management (BLM), Headquarters (HQ)
