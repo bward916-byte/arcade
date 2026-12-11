@@ -735,7 +735,7 @@ struct GatheringDetail: View {
             Section {
                 Picker("Who can find it", selection: Binding(get: { b("pub") ? (["5", "10", "25"].contains(s("seen")) ? s("seen") : "3") : "" },
                                                              set: { pick in Task { await act("public", ["pub": !pick.isEmpty, "seen": pick.isEmpty ? "3" : pick], done: "Saved.") } })) {
-                    ForEach(["25", "10", "5", "3"], id: \.self) { Text("Campers within \($0) miles").tag($0) }
+                    ForEach(["25", "10", "5", "3", "1"], id: \.self) { Text("Campers within \($0) \($0 == "1" ? "mile" : "miles")").tag($0) }
                     Text("Only people with my link").tag("")
                 }
             } header: {
@@ -1086,7 +1086,7 @@ struct GatherPostForm: View {
                     ForEach(["5", "10", "20", "50"], id: \.self) { Text("\($0) guests").tag($0) }
                 }
                 Picker("Who can find it", selection: $seen) {
-                    ForEach(["25", "10", "5", "3"], id: \.self) { Text("Campers within \($0) miles").tag($0) }
+                    ForEach(["25", "10", "5", "3", "1"], id: \.self) { Text("Campers within \($0) \($0 == "1" ? "mile" : "miles")").tag($0) }
                     Text("Only people with my link").tag("")
                 }
             } footer: {
@@ -1212,7 +1212,7 @@ struct GatherPostForm: View {
         default:
             var line = "Ask first"
             if !room.isEmpty { line += " · room for \(room)" }
-            line += seen.isEmpty || !onMap ? " · found by your link only" : " · campers within \(seen) miles can find it"
+            line += seen.isEmpty || !onMap ? " · found by your link only" : " · campers within \(seen) \(seen == "1" ? "mile" : "miles") can find it"
             return line
         }
     }
