@@ -10435,6 +10435,11 @@ final class Renderer {
                 c.ell(cx + (t - 0.5) * r * 2.5, cy - sin(t * PI) * r * 0.42 - hq * r * 0.1, rr * 1.25, rr * 0.8, col)
             }
             c.ell(cx - r * 0.25, cy - r * 0.5, r * 0.8, r * 0.2, Col(0xffffff, (wx >= 2 ? 0.12 : 0.3) * (1 - dark)))
+            // at sunrise and sunset the bellies catch pink and the tops go gold; at night a moonlit rim
+            let ch = g.hour()
+            let warm = max(clampD(1 - abs(ch - 7) / 1.3, 0, 1), clampD(1 - abs(ch - 17.3) / 1.3, 0, 1))
+            if warm > 0 { c.ell(cx, cy + r * 0.18, r * 1.7, r * 0.34, Col(0xff8a6a, 0.38 * warm)); c.ell(cx - r * 0.2, cy - r * 0.42, r * 1.1, r * 0.22, Col(0xffd080, 0.35 * warm)) }
+            if dark > 0.6 { c.ell(cx + r * 0.3, cy - r * 0.46, r * 0.9, r * 0.14, Col(0xdfe6ff, 0.18 * dark)) }
         }
         // high, thin cirrus drifting slowly the other way
         if wx < 2 {
