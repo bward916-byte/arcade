@@ -75,7 +75,7 @@ extension GameScene {
     q(-rx * 0.62, fy + 44, 44, 58, "0c1016"); q(-rx * 0.62 + 21, fy + 44, 2, 58, "2a1c12"); q(rx * 0.3, fy, 70, 26, "3a2a1c"); q(rx * 0.3 + 4, fy + 26, 62, 3, "4a3624")
     let lampX: CGFloat = st.kind == "wounded" ? 46 : 4; q(lampX - 3, fy, 6, 9, "8a6a3a"); flame(lampX, fy + 9, 5, 10, "ffc860", 3, to: hold)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: rx * 2.2, height: rx * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: lampX, y: fy + 30); hold.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.33), .fadeAlpha(to: 1, duration: 0.41)])))
-    func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); n.xScale = 2.1 * face
+    func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); if heroOf(n) != nil { stride(n, 0, face) } else { n.xScale = 2.1 * face }   // a captured or live person turns by their own rig, never by being mirrored whole
       if low { sitPose(n); n.position = CGPoint(x: x, y: fy + 2 - 23 * 2.1) }   // on the floor, legs out in front
       hold.addChild(n) }
     if st.kind == "hostage" { fig("3a2420", -96, 1, 11, false); fig("6a5a6a", 12, -1, 8, true); fig("2c2a30", 122, -1, 13, false) }

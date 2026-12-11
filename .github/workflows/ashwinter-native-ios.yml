@@ -75,7 +75,9 @@ jobs:
           }
           if [ "$FIGS_ONLY" = "true" ]; then
             # [figs]: only the pictures that show the people, and no bot
-            for K in figs figs_big people home stairs scav scav_military raid night; do shoot -shot $K ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png"; done
+            for K in figs figs_big people home stairs scav scav_military raid night peek_hostage walkout; do shoot -shot $K ash; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png"
+              if [ "$K" = "figs" ]; then for T in b c d; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/figs_$T.png"; done; fi   # a few more of the same scene a moment apart: the figures move between them
+            done
             xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Ashwinter"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true
             exit 0
           fi
