@@ -82,12 +82,12 @@ extension GameScene {
       if sp.locked { let lk = SKNode(); lk.name = "lock"; lk.position = CGPoint(x: 0, y: 46); n.addChild(lk); let sh = SKShapeNode(rectOf: CGSize(width: 9, height: 7), cornerRadius: 1.5); sh.fillColor = hex("b89a58"); sh.strokeColor = hex("4a3a1a"); lk.addChild(sh)
         let arc = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 3.5), radius: 3, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); arc.strokeColor = hex("b89a58"); arc.lineWidth = 1.6; lk.addChild(arc) }
       if sp.body { let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: 26); d.isHidden = sp.items.isEmpty; n.addChild(d) }
-      else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id); text("hide", 0, 79, 9.5, hex("9a9488"), font: FONTR, to: n) }
+      else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id) }
       else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
     if sc.rubLeft > 0 { let pl = rubblePile(sc.rubX, scavY(sc.rubF) + 5); pl.name = "srub"; pl.zPosition = 5; setRubble(pl, sc.rubLeft); let l = SKLabelNode(fontNamed: FONTR); l.name = "pct"; l.text = "Rubble · tap past it to dig"; l.fontSize = 9; l.fontColor = GOLD; l.position = CGPoint(x: 0, y: 40); pl.addChild(l) }
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }
-    for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? (feralDog(qi) ?? dogNode(qi)) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
+    for (qi, q) in sc.npcs.enumerated() { let n = q.dog ? dogNode(qi) : (q.armed ? guardNode(qi) : person(q.hostile ? "3a2420" : ["4a4a44", "4a5248", "54483e", "3e4650"][qi % 4], SKINS[(qi * 5 + 2) % 6], "", qi + 3)); b.addChild(n); q.node = n }
     for q in sc.npcs where !q.dog && !q.armed && q.wpn != "" { guard let n = q.node else { continue }; let rig = n.childNode(withName: "rig") ?? n   // what they carry, in the hand
       let w = SKNode(); w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)
       if q.wpn == "bat" { let bt = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 3.4, height: 22)); bt.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(bt); let gp = SKSpriteNode(color: hex("2a2018"), size: CGSize(width: 3.6, height: 5)); gp.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(gp) }

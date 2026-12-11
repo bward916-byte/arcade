@@ -42,10 +42,4 @@ extension GameScene {
   func ratNode() -> SKNode? { guard let s = libAnim("lib_rat", 6, 26, 8.7, per: 0.09) else { return nil }
     s.name = "ratspr"; let n = SKNode(); s.position = CGPoint(x: 0, y: -4); n.addChild(s); return n }
 
-  // A dog gone wild: thin, the ribs showing, its lips back. Only the kennel dogs; the household dog keeps its own drawing.
-  func feralDog(_ k: Int) -> SKNode? { guard let s = libAnim("lib_dog", 6, 56, 39.5, per: 0.1) else { return nil }
-    let n = SKNode(), rig = SKNode(); rig.name = "rig"; n.addChild(rig); footShadow(n, 46)
-    s.name = "dogspr"; s.color = hex(["000000", "2a1a10", "1a1a1a", "3a2a18"][k % 4]); s.colorBlendFactor = CGFloat(k % 4) * 0.08; rig.addChild(s)
-    let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 48); l.text = ""; n.addChild(l)
-    return n }
 }

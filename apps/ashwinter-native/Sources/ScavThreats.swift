@@ -23,21 +23,29 @@ extension GameScene {
       if !cands.isEmpty { sc.wired = cands[Int(r() * CGFloat(cands.count)) % cands.count] } }
   }
 
-  // A dog: low, long, and fast. Its legs are named the way the walk cycle expects, so `stride` moves them.
+  // A dog, drawn as a dog: deep chest and tucked belly, a neck that carries the head forward, a long muzzle, a folded ear, four legs with
+  // the hock in the hind ones, a tail. The near legs are named as the walk expects and the far pair as arms, so they swing against them.
   func dogNode(_ k: Int) -> SKNode { let n = SKNode(), rig = SKNode(); rig.name = "rig"; n.addChild(rig)
-    let coat = hex(["3a3028", "4a4038", "2a2622", "5a4a36"][k % 4]), dark = hex("16120e")
-    func leg(_ x: CGFloat, _ name: String) { let l = SKNode(); l.name = name; l.position = CGPoint(x: x, y: 20); rig.addChild(l)
-      let s = SKSpriteNode(color: coat, size: CGSize(width: 4.5, height: 20)); s.anchorPoint = CGPoint(x: 0.5, y: 1); l.addChild(s)
-      let paw = SKSpriteNode(color: dark, size: CGSize(width: 6, height: 2.5)); paw.position = CGPoint(x: 1.2, y: -19.5); l.addChild(paw) }
-    footShadow(n, 44); leg(-13, "legL"); leg(12, "legR")
-    let body = SKShapeNode(ellipseOf: CGSize(width: 40, height: 15)); body.fillColor = coat; body.strokeColor = dark; body.lineWidth = 0.8; body.position = CGPoint(x: 0, y: 24); rig.addChild(body)
-    let neck = SKShapeNode(ellipseOf: CGSize(width: 12, height: 15)); neck.fillColor = coat; neck.strokeColor = .clear; neck.position = CGPoint(x: 18, y: 30); neck.zRotation = -0.5; rig.addChild(neck)
-    let head = SKShapeNode(ellipseOf: CGSize(width: 15, height: 11)); head.fillColor = coat; head.strokeColor = dark; head.lineWidth = 0.8; head.position = CGPoint(x: 24, y: 36); rig.addChild(head)
-    let snout = SKShapeNode(rectOf: CGSize(width: 9, height: 6), cornerRadius: 2.5); snout.fillColor = coat; snout.strokeColor = dark; snout.lineWidth = 0.6; snout.position = CGPoint(x: 31, y: 33.5); rig.addChild(snout)
-    let nose = SKShapeNode(circleOfRadius: 1.6); nose.fillColor = dark; nose.strokeColor = .clear; nose.position = CGPoint(x: 35, y: 35); rig.addChild(nose)
-    let ear = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: 19, y: 39)); p.addLine(to: CGPoint(x: 21, y: 47)); p.addLine(to: CGPoint(x: 25, y: 40)); p.closeSubpath(); return p }()); ear.fillColor = coat; ear.strokeColor = dark; ear.lineWidth = 0.6; rig.addChild(ear)
-    let eye = SKShapeNode(circleOfRadius: 1.2); eye.fillColor = hex("e8c060"); eye.strokeColor = .clear; eye.position = CGPoint(x: 26.5, y: 37.5); rig.addChild(eye)
-    let tail = SKSpriteNode(color: coat, size: CGSize(width: 3.5, height: 15)); tail.name = "tail"; tail.anchorPoint = CGPoint(x: 0.5, y: 0); tail.position = CGPoint(x: -19, y: 27); tail.zRotation = 1.1; rig.addChild(tail)
+    let coat = hex(["5a4634", "6a5a48", "3a322c", "7a6244"][k % 4]), dark = dim(coat, 0.55), far = dim(coat, 0.32), pale = hex(["8a7458", "a89678", "5a4e44", "b89a6e"][k % 4])
+    footShadow(n, 46)
+    func leg(_ x: CGFloat, _ y: CGFloat, _ name: String, _ hind: Bool, _ c: UIColor, _ z: CGFloat) { let l = SKNode(); l.name = name; l.position = CGPoint(x: x, y: y); l.zPosition = z; rig.addChild(l)
+      if hind { blob(l, [0, -4.4, 0, 2, -1, 6, 4, 0, 2, 3.6, -5, 1.6, -8.5, 1, -1, -12.5, 1, 0.4, -19, 1, -1.8, -19, 1, -3.4, -12.6, 2, -4.6, -7, -4.4, 0, 4], c, dark, 0.4) }
+      else { blob(l, [0, -2.6, 0, 2, 0, 5, 2.8, 0, 2, 2.4, -5, 1.5, -9.5, 1, 1.2, -19, 1, -1, -19, 1, -1.4, -9.5, 2, -2.4, -4, -2.6, 0, 4], c, dark, 0.4) }
+      oval(l, hind ? 0.4 : 0.9, -19.5, 5, 2.3, c, dark, 0.4) }
+    leg(-13.5, 20, "armL", true, far, -1); leg(12.5, 20, "armR", false, far, -1)
+    let tail = SKNode(); tail.name = "tail"; tail.position = CGPoint(x: -20, y: 28); tail.zRotation = 1.1; rig.addChild(tail)
+    blob(tail, [0, -1.8, 0, 2, -2.4, 8, -0.6, 15, 2, 0.4, 16.5, 1, 14.5, 2, 2, 8, 1.8, 0, 4], coat, dark, 0.4); blob(tail, [0, 0.6, 3, 2, 0.9, 9, 0.6, 14], .clear, pale, 0.7, 0.5)
+    blob(rig, [0, -20, 29, 2, -6, 33.5, 12, 32, 2, 18, 31.5, 20.5, 27, 2, 21.5, 20.5, 15, 16.5, 2, 6, 14.6, -4, 18.6, 2, -10, 20.4, -17, 17.6, 2, -23.5, 19, -23, 25, 2, -22.6, 28, -20, 29, 4], coat, dark, 0.5)   // rump, back, withers, chest, the tuck of the belly, haunch
+    blob(rig, [0, -18, 29.4, 2, -4, 33.6, 12, 32, 2, 2, 28.5, -14, 26.5, 4], dark, .clear, 0, 0.3)   // the darker saddle along the back
+    blob(rig, [0, 6, 16.6, 2, 13, 15.4, 19, 20.5, 2, 12, 18.4, 6, 18.2, 4], pale, .clear, 0, 0.45)   // pale under the chest
+    blob(rig, [0, -9, 21, 2, -6, 25, -8, 29], .clear, dark, 0.5, 0.4); blob(rig, [0, 8, 19, 2, 10.5, 24, 9, 29.5], .clear, dark, 0.5, 0.35)   // where haunch and shoulder turn under the coat
+    leg(-14.5, 20, "legL", true, coat, 2); leg(13.5, 20, "legR", false, coat, 2)
+    blob(rig, [0, 9, 31.6, 2, 15, 35, 20, 38.6, 1, 26, 33, 2, 23.5, 27, 19.6, 22.5, 4], coat, dark, 0.45)   // the neck
+    let head = SKNode(); head.name = "head"; head.position = CGPoint(x: 24, y: 35.5); head.zPosition = 3; rig.addChild(head)
+    blob(head, [0, -4.5, 3.6, 2, -1, 6.6, 3.4, 4, 2, 5.2, 2.6, 9, 1.4, 2, 13.4, 0.4, 13.6, -1.6, 2, 13.4, -3.2, 9.5, -3.6, 1, 4, -4.6, 2, -1, -6, -4.4, -3.2, 2, -6.4, 0, -4.5, 3.6, 4], coat, dark, 0.45)   // skull, stop, muzzle, jaw
+    blob(head, [0, 4.5, -2.6, 2, 9, -2.2, 13, -2.6], .clear, dark, 0.45, 0.8); oval(head, 13, -0.4, 2.6, 2.2, hex("14100c")); blob(head, [0, 5, -3.6, 2, 9, -4.4, 12.6, -3.4, 1, 9, -3.2, 4], pale, .clear, 0, 0.5)
+    blob(head, [0, -3.6, 4, 2, -6.5, 2.5, -5.4, -3.2, 2, -2.6, -1, -1, 3.6, 4], dark, hex("14100c"), 0.35)   // the ear, folded over
+    oval(head, 3.2, 1.3, 2, 1.7, hex("1a120c")); oval(head, 3.5, 1.6, 0.7, 0.6, hex("e8d8b0"), .clear, 0, 0.9); blob(head, [0, 1.6, 2.7, 2, 3.4, 3.3, 5, 2.4], .clear, dark, 0.4, 0.7)
     let l = SKLabelNode(fontNamed: FONTR); l.name = "tag"; l.fontSize = 10; l.fontColor = INK; l.position = CGPoint(x: 0, y: 52); l.text = ""; n.addChild(l)
     return n }
 

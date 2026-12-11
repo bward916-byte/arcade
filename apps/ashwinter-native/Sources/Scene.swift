@@ -15,7 +15,7 @@ let SPOT_HOME: [Spot] = [
   Spot(id: "rubble3", floor: 0, x: 0.88, name: "Rubble", kind: "dig", w: 60, h: 26, col: "5c564c"),
   Spot(id: "hatch", floor: 0, x: 0.98, name: "Coal hatch", kind: "board4", w: 12, h: 40, col: "3a2c22"),
   Spot(id: "bench", floor: 0, x: 0.72, name: "Workbench", kind: "bench", w: 70, h: 30, col: "4a4640"),
-  Spot(id: "door", floor: 1, x: 0.02, name: "Door", kind: "board0", w: 14, h: 62, col: "3a2c22"),
+  Spot(id: "door", floor: 1, x: 0.02, name: "Door", kind: "board0", w: 30, h: 62, col: "3a2c22"),
   Spot(id: "sofa", floor: 1, x: 0.2, name: "Sofa", kind: "search", w: 60, h: 24, col: "5c4a52"),
   Spot(id: "cupboard", floor: 1, x: 0.38, name: "Cupboard", kind: "search", w: 40, h: 54, col: "5a4e3c"),
   Spot(id: "stairs", floor: 1, x: 0.47, name: "Stairs", kind: "stairfix", w: 30, h: 26, col: "3a2c20"),
@@ -277,10 +277,10 @@ final class GameScene: SKScene {
       let built = !["stove", "bed", "radio"].contains(sp.kind) || g.s.built.contains(sp.kind)
       if built && !["door", "win1", "win2", "win3", "hatch", "stairs"].contains(sp.id) && sp.kind != "dig" { soft(x, y + 1, sp.w * 1.35, 9, .black, 0.6) }   // where it stands on the floor, a shadow
       furnish(sp, x, y, built, g)
-      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.board(b); let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x, y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
+      if sp.kind.hasPrefix("board") { let b = Int(String(sp.kind.last!)) ?? 0, lv = g.board(b); let lift: CGFloat = sp.id == "door" ? 0 : 14; for k in 0..<lv { plank(x + (sp.id == "door" ? 8 : 0), y + 15 + CGFloat(k) * 17 + lift, sp.w + 16, k) } }
       if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKShapeNode(circleOfRadius: 4); d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }
       let up: CGFloat = sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8
-      text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world).name = "lbl_" + sp.id   // quiet labels: the room reads as a room
+      let lb = text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world); lb.name = "lbl_" + sp.id; lb.isHidden = built   // quiet labels: the room reads as a room
       taps.append((CGRect(x: x - max(26, sp.w / 2 + 8), y: fy(sp.floor), width: max(52, sp.w + 16), height: fh - 6), { self.useSpot(sp) })) }
     houseFront(g)
     if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
@@ -305,7 +305,7 @@ final class GameScene: SKScene {
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
     rubbleTick(g)
-    for sp in SPOTS where sp.kind != "dig" { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.08 } }   // someone standing at a thing hides its label; their own name says what they are doing
+    for sp in SPOTS where sp.kind != "dig" && !(!["stove", "bed", "radio"].contains(sp.kind) || g.s.built.contains(sp.kind)) { world.childNode(withName: "lbl_" + sp.id)?.isHidden = g.alive.contains { g.s.survivors[$0].floor == sp.floor && abs(CGFloat(g.s.survivors[$0].x) - sp.x) < 0.08 } }   // someone standing at a thing hides its label; their own name says what they are doing
     for i in g.s.survivors.indices where g.s.survivors[i].alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       n.position = CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 5); let moving = abs(v.x - v.tx) > 0.004 || v.floor != v.tfloor, ease = CGFloat(fx.ease[i] ?? 1), sw = moving ? CGFloat(sin(fx.phase[i] ?? t * 11)) * (0.25 + 0.25 * ease) * (v.health < 35 ? 0.7 : 1) * (fx.run[i] == true ? 1.3 : 1) : 0
       if v.st == nil && !moving { var k = 0; for j in g.s.survivors.indices where j < i && g.s.survivors[j].alive && g.s.survivors[j].floor == v.floor && g.s.survivors[j].st == nil && abs(g.s.survivors[j].x - v.x) < 0.03 { k += 1 }

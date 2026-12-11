@@ -46,7 +46,7 @@ extension GameScene {
           let dx = CGFloat(rnd() < 0.5 ? -1 : 1) * (22 + CGFloat(rnd()) * 26); c.run(.sequence([.group([.moveBy(x: dx, y: -8 - 20 * frac, duration: 0.45), .rotate(byAngle: 5, duration: 0.45), .sequence([.moveBy(x: 0, y: 16, duration: 0.18), .moveBy(x: 0, y: -16, duration: 0.27)])]), .fadeOut(withDuration: 0.5), .removeFromParent()]))
           if rnd() < 0.4 { let d = SKSpriteNode(texture: softTex); d.size = CGSize(width: 26, height: 18); d.color = hex("b8b0a0"); d.colorBlendFactor = 1; d.alpha = 0.35; d.position = CGPoint(x: pile.position.x, y: pile.position.y + 10 + 18 * frac); d.zPosition = 6; world.addChild(d); d.run(.sequence([.group([.moveBy(x: 0, y: 22, duration: 1.1), .scale(to: 2, duration: 1.1), .fadeOut(withDuration: 1.1)]), .removeFromParent()])) } } }
       setRubble(pile, frac)
-      if let l = world.childNode(withName: "lbl_" + sp.id) as? SKLabelNode { l.isHidden = false; l.text = working ? "Clearing · \(Int(((1 - frac) * 100).rounded()))%" : (left < CGFloat(RUBBLE_STAGES) ? "Rubble · \(Int(((1 - frac) * 100).rounded()))% cleared" : "Rubble"); l.fontColor = working ? GOLD : hex("c4beb0", 0.5); l.position.y = pile.position.y + 14 + 26 * max(0.1, frac) } } }
+      if let l = world.childNode(withName: "lbl_" + sp.id) as? SKLabelNode { l.isHidden = !working && left >= CGFloat(RUBBLE_STAGES); l.text = working ? "Clearing · \(Int(((1 - frac) * 100).rounded()))%" : "\(Int(((1 - frac) * 100).rounded()))% cleared"; l.fontColor = working ? GOLD : hex("c4beb0", 0.5); l.position.y = pile.position.y + 14 + 26 * max(0.1, frac) } } }
 }
 
 extension Game { func board(_ b: Int) -> Int { return s.boards.indices.contains(b) ? s.boards[b] : 0 } }

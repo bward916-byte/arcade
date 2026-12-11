@@ -251,7 +251,10 @@ extension GameScene {
       if g.s.built.contains("trap") {   // the door trap: a wire across just inside at shin height, tins strung on it to rattle, a board of nails on the floor
         q(x + 9, y + 12, 46, 0.8, "a8acb0"); for t in 0..<3 { let tx = x + 18 + CGFloat(t) * 12; q(tx, y + 6, 5, 6, ["a85a44", "8a8a6a", "8a8e94"][t]); q(tx + 2, y + 12, 0.6, 1, "a8acb0") }
         q(x + 12, y, 30, 2.5, "5a4630"); for nl in 0..<6 { q(x + 14 + CGFloat(nl) * 4.6, y + 2.5, 0.8, 3, "a8acb0") } }
-      q(x - 9, y, 18, 66, "1c1512"); q(x - 7, y, 14, 63, "5a3f2a"); q(x - 5, y + 34, 10, 23, "4a3322"); q(x - 5, y + 6, 10, 23, "4a3322"); dot(x + 4, y + 31, 1.6, "c8a860"); q(x - 7, y, 14, 2, "2a1c12")
+      // a front door wide enough to carry things through: frame, four panels, a letter flap, the handle, a kick plate, the step
+      q(x - 9, y, 34, 68, "1c1512"); q(x - 7, y, 30, 65, "5a3f2a"); q(x - 7, y, 2, 65, "6e4e34", 0.6)
+      for (px, py, ph) in [(x - 4, y + 36, 24), (x + 10, y + 36, 24), (x - 4, y + 9, 22), (x + 10, y + 9, 22)] as [(CGFloat, CGFloat, CGFloat)] { q(px, py, 11, ph, "4a3322"); q(px, py + ph - 1, 11, 1, "2a1c12", 0.7); q(px, py, 11, 1, "7a5a3c", 0.4) }
+      q(x + 2, y + 32, 12, 2.4, "8a7440"); dot(x + 19, y + 33, 1.9, "c8a860"); q(x + 18.4, y + 27, 1.2, 5, "8a7440"); q(x - 7, y, 30, 5, "3a2a1c"); q(x - 7, y, 30, 2, "2a1c12")
     case "hatch":   // the coal hatch: an iron door low in the cellar wall, a chute down from the street
       q(x - 8, y + 18, 16, 30, "1c1512"); rr(x - 6, y + 20, 12, 26, "3a3c40", 2, "14161a"); q(x - 5, y + 32, 10, 1, "14161a"); dot(x + 3, y + 30, 1.2, "8a8e94"); for rv in 0..<4 { dot(x - 4 + CGFloat(rv % 2) * 8, y + 23 + CGFloat(rv / 2) * 20, 0.8, "6a6e74") }
       poly([(x - 8, y + 18), (x - 22, y), (x - 10, y), (x + 2, y + 18)], "2a2622"); for c in 0..<5 { dot(x - 20 + CGFloat(c) * 4, y + 1.5 + CGFloat(c % 2) * 2, 2, "0c0c0e") }
