@@ -5024,6 +5024,10 @@ final class Renderer {
                 for q in 0..<3 { let tx = x + 20 + Double(q) * 14; c.RR(tx, GY - 8, 11, 6, 1, [Col(0xc8a818), Col(0x2e5a8a), Col(0x8a2a24)][q].shade(sd)); c.circ(tx + 2.4, GY - 1.6, 1.4, Col(0x1c1a1a)); c.circ(tx + 8.6, GY - 1.6, 1.4, Col(0x1c1a1a)) }
                 label = true
                 top = 52
+                // the Hull Mine: a hand-lettered TOURS sign, a guide in a hard hat, the glow of the UV lamps spilling purple out of the portal
+                c.R(x - 40, GY - 10, 0.8, 10, wood.shade(sd)); c.RR(x - 46, GY - 16, 13, 6, 0.6, Col(0xf2e8c8).shade(sd)); g.text("MINE TOURS", x - 39.5, GY - 13, 1.5, Col(0x8a2a24), bold: true)
+                if g.phase == .play && dark < 0.6 { person(x - 22, GY + 3, 920, 1, 0, false); c.dome(x - 21.6, GY - 21.4, 2.2, Col(0xf2c14e)) }
+                c.glow(x, GY - 12, 18, Col(0xa040ff, 0.25), Col(0xa040ff, 0))
             } else if sp.arg == 14 {
                 // the rockhounds' sign pointing the way to the beds
                 c.R(x - 0.8, GY - 22, 1.6, 22, wood); c.R(x + 20, GY - 22, 1.6, 22, wood)
