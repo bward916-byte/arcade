@@ -5560,6 +5560,10 @@ final class Renderer {
             c.R(x - 44, GY - 12, 1, 12, Col(0x6a5a48)); c.RR(x - 52, GY - 19, 17, 8, 1, Col(0xf2e8c8).shade(1 - dark * 0.4))
             g.text("LABYRINTH", x - 43.5, GY - 15, 2.4, INK, bold: true)
             top = 34
+            // the labyrinth: a bench at the entrance, a jar of offerings at the centre, a few walkers' footprints in the sand between the rocks
+            c.R(x - 70, GY + 1, 10, 1, wood); c.R(x - 69, GY + 2, 0.6, 3, wood); c.R(x - 61, GY + 2, 0.6, 3, wood)
+            c.RR(x - 1.2, cy - 2.6, 2.4, 2.6, 0.5, Col(0xd8f0ff, 0.6)); c.circ(x, cy - 1.2, 0.5, Col(0xd9412e)); c.circ(x + 0.6, cy - 0.8, 0.4, Col(0xf2c14e))
+            for q in 0..<8 { let a = Double(q) * 0.7; c.ell(x + cos(a) * 30, cy + sin(a) * depth * 0.2, 0.5, 0.25, Col(0x8a6a48, 0.4)) }
         case .magic:
             // the Magic Circle: rigs drawn up behind a windbreak of tarps. All you see from the track is hats
             camper(1, x - 62, GY - 1, 1, 71, 0.8); camper(6, x + 66, GY - 1, -1, 73, 0.8)
