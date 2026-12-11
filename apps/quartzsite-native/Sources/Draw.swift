@@ -3011,6 +3011,16 @@ final class Renderer {
             if dark > 0.3 { lights.append((x + 4, GY - 14, 28)) }
             label = false
             top = 50
+            // the station's yard: a pair of planters with ocotillo, trash and recycling bins, a rack of maps and rules, a curb stop at the window
+            let hsd = 1 - dark * 0.45
+            for px in [x - 40.0, x + 22.0] {
+                c.RR(px - 3, GY - 3.6, 6, 3.6, 0.6, Col(0xb89a74).shade(hsd))
+                for q in 0..<5 { c.seg(px - 1 + Double(q) * 0.5, GY - 3.6, px - 3 + Double(q) * 1.4, GY - 11 - Double(q % 2), 0.3, Col(0x5a5a3a).shade(hsd)) }
+            }
+            c.RR(x + 56, GY - 6, 4.4, 6, 0.6, Col(0x3a5a3a).shade(hsd)); c.RR(x + 61, GY - 6, 4.4, 6, 0.6, Col(0x2e5a9a).shade(hsd)); c.R(x + 61.8, GY - 4, 2.8, 0.5, Col(0xf4f4f0))
+            c.R(x - 51, GY - 10, 0.6, 10, Col(0x6a6a6a)); c.RR(x - 54, GY - 15, 6.6, 6, 0.4, Col(0x5a3e2a).shade(hsd))
+            for q in 0..<3 { c.R(x - 53.4 + Double(q) * 2, GY - 14.4, 1.6, 4.6, [Col(0xf4f1ea), Col(0xa8d8e8), Col(0xf2e08a)][q].shade(hsd)) }
+            c.RR(x - 2, GY + 0.2, 8, 1.4, 0.4, Col(0xd8d4cc).shade(hsd))
         case .host where sp.arg == 3:
             // the Midland host trailer: a travel trailer by the entrance, the LTVA sign, and the iron ranger for cash or check
             let sd = 1 - dark * 0.45
