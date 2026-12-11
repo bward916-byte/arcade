@@ -7134,6 +7134,12 @@ final class Renderer {
             c.R(-64, -9.4, 126, 1.2, Col(0xc8ccd0)); c.R(-60, -26, 108, 0.6, Col(0xc8ccd0, 0.6))
             for i in 0..<4 { c.R(-46 + Double(i) * 16, -24, 0.5, 15, bus.shade(0.7)) }
             wheel(-42, 5); wheel(-30, 5); wheel(44, 5)
+            // the coach: luggage-bay doors with chrome handles, two roof air units, bug-eye mirrors out front, the entry door, amber markers along the roofline
+            for i in 0..<5 { c.R(-56 + Double(i) * 20, -22, 18, 0.5, bus.shade(0.72)); c.R(-48 + Double(i) * 20, -16, 3, 0.6, Col(0xc8ccd0)) }
+            c.RR(-40, -50, 12, 3, 1, Col(0xe8e8e4)); c.RR(10, -50, 12, 3, 1, Col(0xe8e8e4))
+            c.seg(60, -40, 66, -44, 0.6, Col(0x2a2a2e)); c.RR(64.6, -46, 2, 4, 0.8, Col(0x2a2a2e))
+            c.R(40, -42, 8, 34, Col(0x14161a)); c.R(43.6, -42, 0.5, 34, bus.shade(0.7))
+            for q in 0..<6 { c.RR(-56 + Double(q) * 20, -48, 1.4, 0.8, 0.3, Col(0xf2a03a)) }
         case 10:
             // an overland pickup with a black pop-up camper: roof rack, solar, a spare on the back, a light bar
             towTruck(-30, [Col(0x3a3a3e), Col(0x6a6a5a), Col(0xd8d4cc), Col(0x8a2a24)][Int(hashN(seed + 7802) * 4) % 4], false)
