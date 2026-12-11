@@ -7,6 +7,11 @@ import CoreLocation
 // the host says yes. Invite only hides it from everyone but the people the host sends a link to.
 // Campers post without an account: an emailed link confirms each gathering before anyone else can see it.
 
+// The gathering was removed, or never existed.
+struct GatherGone: LocalizedError {
+    var errorDescription: String? { "This gathering is no longer here." }
+}
+
 // What the app asks the website for. The owner's sign-in is a cookie the phone keeps.
 enum GatherAPI {
     static func call(_ path: String, _ body: [String: Any] = [:], method: String = "POST") async throws -> Any {
@@ -20,6 +25,7 @@ enum GatherAPI {
         }
         let (data, response) = try await URLSession.shared.data(for: req)
         let json = try? JSONSerialization.jsonObject(with: data)
+        if let http = response as? HTTPURLResponse, http.statusCode == 404, path.hasPrefix("gather/") { throw GatherGone() }
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
             let said = (json as? [String: Any])?["error"] as? String
             let plain = http.statusCode == 403 ? "That is not open to you. A gathering by invitation needs the host's invite link."
@@ -391,6 +397,11 @@ struct GatheringsView: View {
                 note = shown.isEmpty ? "No gatherings near you right now. Be the first: host one below."
                     : shown.count == 1 ? "Found 1 gathering near you." : "Found \(shown.count) gatherings near you."
             } else if !placed { note = "" }
+            else if note.hasPrefix("Found") || note.hasPrefix("No gatherings") {
+                // a quiet refresh keeps the count under the button honest
+                note = shown.isEmpty ? "No gatherings near you right now. Be the first: host one below."
+                    : shown.count == 1 ? "Found 1 gathering near you." : "Found \(shown.count) gatherings near you."
+            }
         } catch {
             note = error.localizedDescription
         }
@@ -434,6 +445,7 @@ struct GatheringDetail: View {
     @State private var directions = ""
     @State private var removing = false
     @State private var reported = false
+    @State private var reporting = false
 
     private var publicLink: String { Site.base.absoluteString + "/g/" + id }
     private var readyPost: String {
@@ -480,7 +492,10 @@ struct GatheringDetail: View {
                 if b("host") { hostTools } else if !b("past") { guest }
                 if !b("host") {
                     Section {
-                        Button(reported ? "Reported. Thank you." : "Report this gathering", role: .destructive) { Task { await report() } }.disabled(reported)
+                        Button(reported ? "Reported. Thank you." : "Report this gathering", role: .destructive) { reporting = true }.disabled(reported)
+                            .confirmationDialog("Report this gathering as unsafe, abusive or not real?", isPresented: $reporting, titleVisibility: .visible) {
+                                Button("Report it", role: .destructive) { Task { await report() } }
+                            }
                     } footer: {
                         Text("Report anything unsafe, abusive or not a real gathering. Reported gatherings are reviewed and removed within 24 hours.")
                     }
@@ -496,7 +511,9 @@ struct GatheringDetail: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 20_000_000_000)
                 if Task.isCancelled { break }
-                if b("host") || s("state") == "wait", let fresh = try? await GatherAPI.view(id) { g = fresh }
+                if gone { break }
+                do { let fresh = try await GatherAPI.view(id); if b("host") || s("state") == "wait" || fresh["state"] as? String != s("state") { g = fresh } }
+                catch { if error is GatherGone { fail(error) } }
             }
         }
         .refreshable { await reload() }
@@ -638,6 +655,20 @@ struct GatheringDetail: View {
             }
         }
 
+        if s("mode") == "ask" {
+            Section {
+                Picker("Who can find it", selection: Binding(get: { b("pub") ? (["5", "10", "25"].contains(s("seen")) ? s("seen") : "3") : "" },
+                                                             set: { pick in Task { await act("public", ["pub": !pick.isEmpty, "seen": pick.isEmpty ? "3" : pick], done: "Saved.") } })) {
+                    ForEach(["25", "10", "5", "3"], id: \.self) { Text("Campers within \($0) miles").tag($0) }
+                    Text("Only people with my link").tag("")
+                }
+            } header: {
+                Text("Private or public")
+            } footer: {
+                Text("Either way, guests see only a circle until you approve them.")
+            }
+        }
+
         Section("\(n("waiting")) waiting · \(n("going")) coming") {
             let asks = g["asks"] as? [[String: Any]] ?? []
             if asks.isEmpty { Text("Nobody has asked yet.").foregroundColor(.secondary) }
@@ -661,16 +692,17 @@ struct GatheringDetail: View {
             if !said.isEmpty { Text(said).font(.subheadline) }
             if let away = miles(one) { Text(away).font(.footnote).foregroundColor(.secondary) }
             if (one["via"] as? String ?? "") == "invite" { Text("Came by your invite link.").font(.footnote).foregroundColor(.secondary) }
-            TextField("Message to them (optional)", text: Binding(get: { replies[rid] ?? (one["reply"] as? String ?? "") }, set: { replies[rid] = $0 }))
-                .textFieldStyle(.roundedBorder)
+            // The buttons sit above the message box, so the keyboard never covers them.
             HStack {
                 if state != "yes" {
-                    Button("Approve") { Task { await answer(rid, "approve", one) } }.buttonStyle(.borderedProminent)
+                    Button("Approve") { hideKeyboard(); Task { await answer(rid, "approve", one) } }.buttonStyle(.borderedProminent)
                 }
                 if state != "no" {
-                    Button(state == "yes" ? "Remove" : "Decline") { Task { await answer(rid, "decline", one) } }.buttonStyle(.bordered)
+                    Button(state == "yes" ? "Remove" : "Decline") { hideKeyboard(); Task { await answer(rid, "decline", one) } }.buttonStyle(.bordered)
                 }
             }
+            TextField("Message to send with your answer (optional)", text: Binding(get: { replies[rid] ?? (one["reply"] as? String ?? "") }, set: { replies[rid] = $0 }))
+                .textFieldStyle(.roundedBorder)
         }
         .padding(.vertical, 2)
     }
@@ -695,7 +727,18 @@ struct GatheringDetail: View {
 
     private func reload() async {
         do { take(try await GatherAPI.view(id)) } catch {
-            if !loaded { gone = true } else { note = error.localizedDescription }
+            if !loaded { gone = true } else { fail(error) }
+        }
+    }
+
+    // A gathering that has been removed replaces the whole page with that news, wherever the reader was on it.
+    private func fail(_ error: Error) {
+        if error is GatherGone {
+            gone = true
+            GatherKeys.set("h", id, "")
+            GatherKeys.set("r", id, "")
+        } else {
+            note = error.localizedDescription
         }
     }
 
@@ -720,7 +763,7 @@ struct GatheringDetail: View {
             GatherKeys.set("r", id, back["r"] as? String ?? "")
             await reload()
         } catch {
-            note = error.localizedDescription
+            fail(error)
         }
         busy = false
     }
@@ -731,7 +774,7 @@ struct GatheringDetail: View {
             GatherKeys.set("r", id, "")
             await reload()
         } catch {
-            note = error.localizedDescription
+            fail(error)
         }
     }
 
@@ -740,7 +783,7 @@ struct GatheringDetail: View {
             take(try await GatherAPI.host(id, action, more))
             note = done
         } catch {
-            note = error.localizedDescription
+            fail(error)
         }
     }
 
@@ -755,7 +798,7 @@ struct GatheringDetail: View {
             GatherKeys.set("h", id, "")
             dismiss()
         } catch {
-            note = error.localizedDescription
+            fail(error)
         }
     }
 }
