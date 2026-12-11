@@ -4768,6 +4768,11 @@ final class Renderer {
                 }
                 label = true
                 top = 54
+                // the fields: rows of furrows, a pivot sprinkler arm out across them with its spray catching light, a farm truck on the levee road
+                for q in 0..<8 { c.R(x - 70, GY - 3.6 + Double(q) * 0.45, 140, 0.15, Col(0x8a7a4a, 0.5)) }
+                c.R(x - 70, GY - 18, 140, 0.8, Col(0x8a8f96).shade(sd)); for q in 0..<6 { let tx = x - 70 + Double(q) * 28; c.seg(tx, GY - 18, tx - 2, GY - 4, 0.4, Col(0x8a8f96).shade(sd)); c.seg(tx, GY - 18, tx + 2, GY - 4, 0.4, Col(0x8a8f96).shade(sd)) }
+                for q in 0..<20 { let p = (NOW * 1.5 + Double(q) / 20).truncatingRemainder(dividingBy: 1); c.circ(x - 68 + Double(q) * 7, GY - 17 + p * 12, 0.3, Col(0xc8e0f0, 0.6 * (1 - p))) }
+                toy(4, x + 90, GY - 4, -1, -1, 0, Col(0xf4f4f0))
             } else if sp.arg == 24 {
                 // the viewing deck at the end of the trail: a raised wooden platform with rails and a bench
                 let sd = 1 - dark * 0.4
