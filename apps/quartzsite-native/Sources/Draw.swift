@@ -4053,6 +4053,13 @@ final class Renderer {
             g.text("SHOW OFFICE", x, GY - 26.4, 3.6, GOLD, bold: true)
             label = false
             top = 38
+            // a cooler of water bottles by the step, a VENDOR SPACES sandwich board, a short line at the window
+            let osd = 1 - dark * 0.4
+            c.RR(x + 26, GY - 4.4, 7, 4.4, 0.6, Col(0x3a6ea5).shade(osd)); c.R(x + 26, GY - 5, 7, 0.8, Col(0xf4f1ea).shade(osd))
+            for q in 0..<3 { c.RR(x + 27 + Double(q) * 2, GY - 7, 1.2, 2.6, 0.4, Col(0xd8f0ff, 0.8)) }
+            c.poly(Col(0x5a3a22).shade(osd), [x - 40, GY, x - 38, GY - 10, x - 30, GY - 10, x - 28, GY]); c.R(x - 37.4, GY - 9.4, 6.8, 7, Col(0xf4f1ea).shade(osd))
+            g.text("VENDOR", x - 34, GY - 7.6, 1.4, Col(0xc8281e), bold: true); g.text("SPACES", x - 34, GY - 5.8, 1.4, Col(0xc8281e), bold: true); g.text("AVAILABLE", x - 34, GY - 4, 1.1, INK)
+            if g.phase == .play && g.hour() > 8 && g.hour() < 16 { for q in 0..<2 { person(x - 6 + Double(q) * 6, GY + 3, 760 + q + g.day, -1, 0, false) } }
         case .booth:
             if g.phase == .play && !g.boothOpen(i) {
                 c.R(x - 14, GY - 1, 28, 1, Col(0xb48a5a))
