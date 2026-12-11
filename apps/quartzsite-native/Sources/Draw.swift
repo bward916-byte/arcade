@@ -4324,6 +4324,12 @@ final class Renderer {
             g.text("QUARTZFEST", x, GY - 40, 4.4, Col(0x8ad0f0), bold: true)
             label = false
             top = 50
+            // the operators' screens flickering green, coax running off to the mast, a dipole sagging between two poles, a red light on top at night
+            for j in 0..<3 { for q in 0..<4 { c.R(x - 19 + Double(j) * 14 + Double(q) * 2, GY - 15.4 + hashN(Double(q) + floor(NOW * 6) + Double(j) * 7) * 2, 1.4, 0.3, Col(0x6aff8a, 0.8)) } }
+            c.curve(x + 20, GY - 10, x + 30, GY - 2, x + 40, GY - 10, 0.5, Col(0x1a1a1a))
+            c.R(x - 70, GY - 40, 0.8, 40, Col(0x7a7a7a)); c.curve(x - 70, GY - 40, x - 15, GY - 28, x + 40, GY - 46, 0.25, Col(0x3a3a3a))
+            c.RR(x - 74, GY - 14, 8, 5, 0.6, Col(0xf4f1ea)); g.text("CQ CQ", x - 70, GY - 11.4, 1.6, Col(0x2e5a9a), bold: true)
+            if dark > 0.3 && sin(NOW * 3) > 0 { c.circ(x + 40.5, GY - 60.6, 1, Col(0xff3030)); c.glow(x + 40.5, GY - 60.6, 6, Col(0xff3030, 0.5), Col(0xff3030, 0)) }
         case .camel:
             camelSculpture(x, GY, sp.arg)
             if g.phase == .play && g.camels.contains(sp.arg) { c.circ(x + 14, GY - 30, 3, GOLD); c.seg(x + 12.6, GY - 30, x + 13.6, GY - 29, 0.6, INK); c.seg(x + 13.6, GY - 29, x + 15.6, GY - 31.4, 0.6, INK) }
