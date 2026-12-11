@@ -26,7 +26,7 @@ extension GameScene {
   // A dog, drawn as a dog: deep chest and tucked belly, a neck that carries the head forward, a long muzzle, a folded ear, four legs with
   // the hock in the hind ones, a tail. The near legs are named as the walk expects and the far pair as arms, so they swing against them.
   func dogNode(_ k: Int) -> SKNode { let n = SKNode(), rig = SKNode(); rig.name = "rig"; n.addChild(rig)
-    let coat = hex(["5a4634", "6a5a48", "3a322c", "7a6244"][k % 4]), dark = dim(coat, 0.55), far = dim(coat, 0.32), pale = hex(["8a7458", "a89678", "5a4e44", "b89a6e"][k % 4])
+    let coat = hex(["5a4634", "6a5a48", "3a322c", "7a6244"][k % 4]), dark = dim(coat, 0.55), far = dim(coat, 0.2), pale = hex(["8a7458", "a89678", "5a4e44", "b89a6e"][k % 4])
     footShadow(n, 46)
     func leg(_ x: CGFloat, _ y: CGFloat, _ name: String, _ hind: Bool, _ c: UIColor, _ z: CGFloat) { let l = SKNode(); l.name = name; l.position = CGPoint(x: x, y: y); l.zPosition = z; rig.addChild(l)
       if hind { blob(l, [0, -4.4, 0, 2, -1, 6, 4, 0, 2, 3.6, -5, 1.6, -8.5, 1, -1, -12.5, 1, 0.4, -19, 1, -1.8, -19, 1, -3.4, -12.6, 2, -4.6, -7, -4.4, 0, 4], c, dark, 0.4) }
