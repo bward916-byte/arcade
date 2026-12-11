@@ -3036,6 +3036,14 @@ final class Renderer {
             g.text("LONG TERM VISITOR AREA", x + 41.5, GY - 23.2, 1.5, Col(0xf2c14e), bold: true)
             if dark > 0.3 { lights.append((x - 20, GY - 16, 18)) }
             top = 38
+            // the Midland host himself in a camp chair under the trailer's awning, a solar panel on the roof, his golf cart, a flag
+            let msd = 1 - dark * 0.45
+            c.poly(Col(0x3a6ea5).shade(msd), [x - 30, GY - 21, x + 10, GY - 21, x + 14, GY - 17, x - 26, GY - 17])
+            c.R(x - 26, GY - 17, 0.5, 17, Col(0x9a9a9a)); c.R(x + 13.5, GY - 17, 0.5, 17, Col(0x9a9a9a))
+            c.R(x - 26, GY - 23.6, 16, 1.4, Col(0x24324a)); c.R(x - 25.4, GY - 23.6, 15, 0.4, Col(0x7fa0e0, 0.8))
+            c.seg(x + 4, GY + 1, x + 8, GY - 4, 0.5, Col(0x8a8f96)); c.seg(x + 8, GY + 1, x + 4, GY - 4, 0.5, Col(0x8a8f96)); c.R(x + 3, GY - 5, 6, 0.9, Col(0x3f8f6a))
+            seated(x + 6, GY - 4, 940, 0)
+            c.R(x - 44, GY - 30, 0.6, 30, Col(0xc8c8c4)); for q in 0..<4 { c.R(x - 43.4, GY - 30 + Double(q) * 1.1, 6 + sin(NOW * 3 + Double(q)) * 0.4, 1.1, (q % 2 == 0 ? Col(0xc8281e) : Col(0xf4f4f0)).shade(msd)) }; c.R(x - 43.4, GY - 30, 2.6, 2.4, Col(0x24324a))
         case .host where sp.arg == 2:
             // the second window's sign: season permits
             c.R(x - 0.6, GY - 20, 1.2, 20, wood)
