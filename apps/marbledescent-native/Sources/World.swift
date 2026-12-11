@@ -1511,8 +1511,8 @@ final class World {
         shadowN.simdOrientation = simd_quatf(from: V3(0, 0, 1), to: g.n)
         shadowN.isHidden = wiping
         // spray thrown up behind
-        trailN.simdPosition = g.p + V3(0, 0.1, 0)
         let back = g.speed > 0.5 ? g.v / g.speed : V3(0, 0, 0)
+        trailN.simdPosition = g.p - back * 0.6 + V3(0, 0.1, 0)
         glowN.simdPosition = g.p - back * 0.7 + g.n * 0.4
         let moving = (g.mode == .play || g.mode == .clear) && g.speed > 2
         var rate = moving ? min(260, g.speed * 7) : 0
