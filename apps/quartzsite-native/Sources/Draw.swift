@@ -5327,6 +5327,13 @@ final class Renderer {
             }
             label = false
             top = 50
+            // Camelpalooza: hay bales round the pen, a water trough, a kid on a parent's shoulders, a camel-shaped balloon bobbing on a string
+            for q in 0..<4 { c.RR(x - 70 + Double(q) * 10, GY - 4, 9, 4, 0.6, Col(0xe0c070).shade(sh)); c.R(x - 69 + Double(q) * 10, GY - 2, 7, 0.4, Col(0xb89a50).shade(sh)) }
+            c.RR(x + 44, GY - 4, 12, 4, 0.6, Col(0x8a8f96).shade(sh)); c.R(x + 45, GY - 3.4, 10, 0.8, Col(0x5a7a8a, 0.8))
+            if on {
+                person(x - 56, GY + 2, 775, 1, 0, false); c.circ(x - 55.4, GY - 24, 1.4, Col(0xd8a888)); c.RR(x - 56.6, GY - 23, 2.4, 2.4, 0.6, Col(0xf2c14e))
+                let bb = sin(NOW * 1.6) * 1.2; c.seg(x - 53, GY - 20, x - 50 + bb, GY - 36, 0.2, Col(0x6a6a6a)); c.ell(x - 50 + bb, GY - 38.6, 3, 2.2, Col(0xf28a1e)); c.ell(x - 48 + bb, GY - 41, 1.2, 1, Col(0xf28a1e)); c.circ(x - 51 + bb, GY - 40.4, 1.2, Col(0xf28a1e))
+            }
         case .solar:
             // Solar Bill RV: a low shop under a roof of panels, more panels racked out front, a service bay with a rig on charge
             let wall = Col(0xf0e6c8)
