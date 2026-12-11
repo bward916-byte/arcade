@@ -7208,6 +7208,12 @@ final class Renderer {
             c.RR(-22, -23, 8, 6, 1, GLASS); c.RR(-10, -23, 8, 6, 1, GLASS); c.RR(16, -23, 7, 7, 1, GLASS)
             c.circ(23.6, -11, 3, Col(0x1c1a1a))
             wheel(-14, 3.8); wheel(14, 3.8)
+            // the pop-top: zip windows in the canvas, curtains in the side glass, a chrome bumper, white-wall tyres, a sun painted on the door
+            c.RR(-14, -32, 6, 4, 1, Col(0x8aa0b0, 0.7)); c.RR(-2, -32, 6, 4, 1, Col(0x8aa0b0, 0.7))
+            c.R(-22, -23, 2, 6, Col(0xe8a050, 0.9)); c.R(-10, -23, 2, 6, Col(0xe8a050, 0.9))
+            c.R(22, -8, 3, 1.6, Col(0xd8d8d4)); c.R(-27, -8, 3, 1.6, Col(0xd8d8d4))
+            c.ellStroke(-14, -3.8, 2.4, 2.4, 0.6, Col(0xf4f4f0)); c.ellStroke(14, -3.8, 2.4, 2.4, 0.6, Col(0xf4f4f0))
+            c.circ(4, -12, 2, Col(0xf2c14e)); for q in 0..<6 { let a = Double(q) * PI / 3; c.seg(4 + cos(a) * 2.6, -12 + sin(a) * 2.6, 4 + cos(a) * 3.4, -12 + sin(a) * 3.4, 0.4, Col(0xf2c14e)) }
         case 15:
             // a 1970s front-wheel-drive motorhome: long, low and rounded at both ends, a two-tone band, curved glass
             let band = [Col(0x6a4a8a), Col(0x8a4a22), Col(0x2e6aa5), Col(0x4a7a3a), Col(0xb5281e)][Int(hashN(seed + 7805) * 5) % 5]
