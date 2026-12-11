@@ -4689,6 +4689,14 @@ final class Renderer {
                 c.R(x + 55, GY - 43, 7, 5.4, Col(0x3c3b6e))
                 label = true
                 top = 48
+                // Monument Row: wreaths at the bases, small flags stuck in the gravel, a bench, a walkway of pavers
+                for q in 0..<6 {
+                    let bx = x - 44 + Double(q) * 17
+                    c.R(bx, GY - 4, 0.25, 4, Col(0x6a6a6a)); c.R(bx + 0.25, GY - 4, 2.2, 1.4, Col(0xb22234)); c.R(bx + 0.25, GY - 4, 1, 0.8, Col(0x3c3b6e))
+                    if q % 2 == 0 { c.ellStroke(bx - 2, GY - 3, 1.6, 1.6, 0.7, Col(0x3a6a3a).shade(sd)); c.circ(bx - 2, GY - 4.4, 0.5, Col(0xc8281e)) }
+                }
+                for q in 0..<12 { c.R(x - 52 + Double(q) * 9, GY + 0.6, 8.4, 1.2, Col(0xc8bca8).shade(sd)) }
+                c.R(x - 70, GY - 5, 12, 1.2, wood.shade(sd)); c.R(x - 69, GY - 4, 0.8, 4, Col(0x3a3a3e)); c.R(x - 59.6, GY - 4, 0.8, 4, Col(0x3a3a3e))
             } else if sp.arg == 20 {
                 // the 1902 assay office: a small stone building with a tin roof and a hand-painted sign
                 let sd = 1 - dark * 0.4
