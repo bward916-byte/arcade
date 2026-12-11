@@ -5246,6 +5246,11 @@ final class Renderer {
             g.text("THE DESERT BAR", x + 10, GY - 40, 5, GOLD, bold: true)
             label = false
             top = 66
+            // the Desert Bar: generators humming behind the bar, the parking lot full of side-by-sides with whip flags, the bell rope swinging, a dog asleep under a stool
+            c.RR(x + 46, GY - 7, 6, 5, 0.6, Col(0xc8281e).shade(1 - dark * 0.4)); for q in 0..<2 { let p = (NOW * 1.2 + Double(q) / 2).truncatingRemainder(dividingBy: 1); c.circ(x + 50 + p * 4, GY - 8 - p * 5, 0.6 + p, Col(0xcccccc, 0.4 * (1 - p))) }
+            c.seg(x - 53, GY - 43, x - 53 + sin(NOW * 2) * 0.6, GY - 36, 0.25, Col(0xd8c8a0))
+            if g.barOpen && g.phase == .play { dog(x + 6, GY + 4, 1, 0, false) }
+            for q in 0..<2 { c.seg(x + 136 + Double(q) * 14, GY - 4, x + 135 + Double(q) * 14, GY - 26, 0.3, Col(0x8a8a88)); c.poly(Col(0xff6a2a), [x + 135 + Double(q) * 14, GY - 26, x + 131 + Double(q) * 14, GY - 24.6, x + 135 + Double(q) * 14, GY - 23.4]) }
         case .hike where sp.arg >= 10:
             // a brown BLM trailhead sign, a register box, and the trail heading up the slope
             let post = Col(0x5a4030).shade(1 - dark * 0.4)
