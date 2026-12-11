@@ -52,6 +52,13 @@ extension GameScene {
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
     zoomScav = min(1.45, max(0.7, (H - 100) / (CGFloat(min(3, sc.floors)) * FH + 14))); fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
+    // One place in three (of the riskier ones) is bolted from inside the first time. A crowbar takes the door off, and everyone in there
+    // hears it. Without one it is in off the skip through a window on the floor above, quietly; the bolt is drawn on the way out.
+    let code = p.id.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+    if preview == "" && !shotMode && dg >= 2 && p.id != "freighter" && code % 3 == 0 && g.s.flags["unbolt_" + p.id] == nil { g.s.flags["unbolt_" + p.id] = 1
+      if g.has("crowbar") { say("Bolted from inside · the crowbar takes the door off, and it is not quiet", 5); Sound.shared.thud(); scavNoise(sc, 60, 0, 900, "glass") }
+      else if sc.floors > 1 { sc.pfloor = 1; sc.tfloor = 1; sc.px = 90; sc.tx = 90; say("Bolted from inside · up the skip and in through a window on the floor above", 5) }
+      else { say("Bolted from inside · round the back, a window forced with bare hands", 5); sc.health = max(20, sc.health - 6) } }
   }
   func person(_ coat: String, _ skin: String, _ label: String, _ seed: Int = -1, pack: Bool = false) -> SKNode { let n = SKNode()
     var hk = 0; for u in coat.unicodeScalars { hk += Int(u.value) }; let k = seed >= 0 ? seed : hk
