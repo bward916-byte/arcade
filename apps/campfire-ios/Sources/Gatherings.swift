@@ -1026,6 +1026,7 @@ struct GatherPostForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step = 0
     @State private var bad = ""              // the box that needs fixing
+    @State private var leaving = false
     @State private var started = false
     @State private var done = false          // posted: coming back from the new gathering closes the form, so it cannot be posted twice
     // step 1
@@ -1142,8 +1143,18 @@ struct GatherPostForm: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 if step > 0 { Button { note = ""; bad = ""; step -= 1 } label: { Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon) } }
             }
+            // Cancel is on every page. Once something is typed it asks first, so a slip does not lose the work.
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Cancel") { if title.isEmpty && when.isEmpty && area.isEmpty { dismiss() } else { leaving = true } }
+            }
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { if page == "map" { typed(quiet: true) }; hideKeyboard() } }
         }
+        .confirmationDialog("Stop and throw away this gathering?", isPresented: $leaving, titleVisibility: .visible) {
+            Button("Throw it away", role: .destructive) { dismiss() }
+            Button("Keep going", role: .cancel) {}
+        }
+        // Someone signed in for their tracks has their email filled in already.
+        .onAppear { if email.isEmpty { email = UserDefaults.standard.string(forKey: "trackAcctEmail") ?? "" } }
         .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil; if done { dismiss() } } })) {
             GatheringDetail(id: posted ?? "")
         }

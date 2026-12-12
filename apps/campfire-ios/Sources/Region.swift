@@ -41,7 +41,7 @@ struct Region: Identifiable {
                sections: [
                 Category(id: "start", name: "Start here"), Category(id: "services", name: "Services"), Category(id: "areamap", name: "Map"), Category(id: "camping", name: "Camping"), Category(id: "wash", name: "Washes"),
                 Category(id: "rocks", name: "Rockhounding"),
-                Category(id: "mines", name: "Mines and ghost towns"), Category(id: "trips", name: "Day trips"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Around town")],
+                Category(id: "mines", name: "Mines and ghost towns"), Category(id: "photos", name: "Quartzsite Now"), Category(id: "nature", name: "Plants and animals"), Category(id: "nomad", name: "Nomads and skoolies"), Category(id: "town", name: "Around town")],
                areas: ["plomosa": "Plomosa Road", "hijolly": "Hi Jolly", "domerock": "Dome Rock", "scaddan": "Scaddan Wash",
                        "lpnorth": "La Posa North", "lpwest": "La Posa West", "lptyson": "La Posa Tyson Wash", "lpsouth": "La Posa South",
                        "roadrunner": "Road Runner", "town": "In town", "other": "Somewhere else"],

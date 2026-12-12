@@ -184,12 +184,16 @@ struct TrackAccountSection: View {
     var body: some View {
         Section {
             if account.signedIn {
-                Label(account.email, systemImage: "person.crop.circle.badge.checkmark")
+                // Who is signed in, with a small way out beside it.
+                HStack {
+                    Label(account.email, systemImage: "person.crop.circle.badge.checkmark").lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer()
+                    Button("Sign out") { Task { await account.signOut() } }.font(.footnote).buttonStyle(.borderless)
+                }
                 Button { Task { await account.sync(shelf) } } label: {
                     HStack { Text("Sync now"); Spacer(); if account.busy { ProgressView() } else { Text(account.note).font(.footnote).foregroundColor(.secondary) } }
                 }.buttonStyle(WideButton(strong: false))
                 Link("See your tracks on the website", destination: Site.accountBase.appendingPathComponent("tracks")).buttonStyle(WideButton(strong: false))
-                Button("Sign out on this phone") { Task { await account.signOut() } }.buttonStyle(WideButton(strong: false))
                 Button("Delete my account", role: .destructive) { confirming = true }.buttonStyle(WideButton(strong: false, danger: true))
             } else if waiting {
                 // The sixth digit signs in, so nobody has to find the button.
