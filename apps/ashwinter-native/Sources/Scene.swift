@@ -41,6 +41,7 @@ final class GameScene: SKScene {
   // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
+  var armed: [Int: String] = [:], workTotal: [Int: Double] = [:]   // armed: the thing each person was sent to stand at (a second tap on it uses it); workTotal: how long the job they are on takes in all
   var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
   var pen = SKNode()
   var portraitTex: [String: SKTexture] = [:]
@@ -328,17 +329,31 @@ final class GameScene: SKScene {
       if v.busy > 0 && v.doing == "Resting" && v.spot == "bed" && !moving && v.st == nil, let bsp = SPOTS.first(where: { $0.id == "bed" }) {   // resting: lying on the bed under the quilt, head on the pillow
         n.position = CGPoint(x: hx + hw * bsp.x + 22, y: fy(bsp.floor) + 5 + 15); let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = .pi / 2; rg.position.y = 0; stride(n, 0, 0); if heroOf(n) != nil { rg.zRotation = 0; rg.xScale = -1; heroSet(n, "sleep"); n.position.y -= 4 } }
       n.childNode(withName: "ring")?.isHidden = i != sel || mode != .home
-      if let b = n.childNode(withName: "bar") { b.isHidden = v.busy <= 0; b.xScale = CGFloat(max(0.05, min(1, v.busy / 2))) }
+      n.childNode(withName: "bar")?.isHidden = true
+      if v.busy > 0 { if workTotal[i] == nil || (workTotal[i] ?? 0) < v.busy { workTotal[i] = v.busy }; var p = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)   // the ring over their head fills as the job gets done
+        if v.doing == "Digging" { let left = Double(g.rubbleLeft(String(v.spot.dropFirst()))); p = 1 - (left - p) / Double(RUBBLE_STAGES) }                          // for a heap: how much of the whole heap is gone
+        progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5 } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
-    if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
+    if g.s.survivors[sel].busy > 0 { if g.s.survivors[sel].spot == "!" + sp.id { return }; if !stopWork(sel) { return } }   // tapping something else: they leave what they were doing
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
     if sp.kind == "stove" && !g.s.built.contains("stove") { say("No stove yet · build one at the workbench"); return }
     if g.rubbleBefore(sp, from: g.s.survivors[sel]) != nil { say("Rubble in the way · dig it out first" + (g.has("shovel") ? "" : " (a shovel makes it quick)")); return }
-    g.s.survivors[sel].tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))); g.s.survivors[sel].tfloor = sp.floor; g.s.survivors[sel].spot = sp.id; showRoute(sel) }
+    let v = g.s.survivors[sel], tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))), there = v.floor == sp.floor && abs(v.x - tx) < 0.006 && v.st == nil
+    g.s.survivors[sel].tx = tx; g.s.survivors[sel].tfloor = sp.floor
+    if armed[sel] == sp.id || there { armed[sel] = nil; g.s.survivors[sel].spot = sp.id }   // the second tap, or already standing at it: use it
+    else { armed[sel] = sp.id; g.s.survivors[sel].spot = ""   // the first tap only walks them over
+      let verb: String = sp.kind == "dig" ? "clear it" : (sp.kind == "search" ? ((g.s.house[sp.id] ?? []).isEmpty && sp.id == "sofa" ? "rest" : (sp.id == "wardrobe" && (g.s.house[sp.id] ?? []).isEmpty ? "open it" : "search it")) : (sp.kind == "bench" ? "work at it" : (sp.kind == "bed" ? "rest" : (sp.kind == "radio" ? "listen" : (sp.kind == "stairfix" ? "mend them" : (sp.kind == "stove" ? "use it" : "board it up"))))))
+      say(sp.name + " · tap again to " + verb, 2.4) }
+    showRoute(sel) }
+  // Leaving a job part done. What it had taken is given back; a thing being made at the bench is not left half made.
+  @discardableResult func stopWork(_ i: Int) -> Bool { guard let g = game, g.s.survivors.indices.contains(i) else { return false }; let v = g.s.survivors[i]; if v.busy <= 0 { return true }
+    if v.spot.hasPrefix("!make:") || v.doing == "Building" { say(v.name + " is in the middle of making something"); return false }
+    if v.doing == "Boarding" { g.add("wood", 2) } else if v.doing == "Mending" { g.add("wood", 3); g.add("scrap", 1) }
+    g.s.survivors[i].busy = 0; g.s.survivors[i].doing = ""; g.s.survivors[i].spot = ""; workTotal[i] = nil; say(v.name + " stops"); hudT = 1; return true }
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
-    func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id }
+    func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id; workTotal[i] = g.s.survivors[i].busy }
     switch sp.kind {
     case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else { say("Nothing left there") } } else { work(1, "Searching") }
     case "dig": if g.rubbleLeft(id) == 0 { say("Cleared") } else { work(g.digHours(), "Digging"); say(g.has("shovel") ? nm + " sets to it with the shovel" : nm + " starts on it by hand · slow going without a shovel") }
@@ -360,8 +375,8 @@ final class GameScene: SKScene {
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
     case "radio": g.s.flags["radio\(g.s.day)"] = 1; g.s.signal = min(SIGNAL_MAX, g.s.signal + (g.s.flags["need_batteries"] == 2 ? 2 : 1)); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 4, 0, 100) }; radioCard(g)
-    case "dig": let done = min(RUBBLE_STAGES, (g.s.flags["rub_" + id] ?? 0) + 1); g.s.flags["rub_" + id] = done; g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue - 5, 0, 100)
-      if done < RUBBLE_STAGES { say(nm + ": rubble " + (done == 1 ? "a third" : "two thirds") + " cleared · still digging"); g.s.survivors[i].busy = g.digHours() * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = "Digging"; g.s.survivors[i].spot = "!" + id }   // they keep at it until it is gone
+    case "dig": let done = min(RUBBLE_STAGES, (g.s.flags["rub_" + id] ?? 0) + 1); g.s.flags["rub_" + id] = done; g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue - 15.0 / Double(RUBBLE_STAGES), 0, 100)
+      if done < RUBBLE_STAGES { if done * 3 % RUBBLE_STAGES == 0 { say(nm + ": rubble " + (done * 3 / RUBBLE_STAGES == 1 ? "a third" : "two thirds") + " cleared · still digging") }; workTotal[i] = g.digHours() * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].busy = g.digHours() * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = "Digging"; g.s.survivors[i].spot = "!" + id }   // they keep at it until it is gone
       else { Sound.shared.found(); say(nm + " cleared the rubble · the way is open"); drawWorldKeepTaps() }
     default: let b = Int(String(sp.kind.last!)) ?? 0; while g.s.boards.count <= b { g.s.boards.append(0) }; g.s.boards[b] = min(3, g.s.boards[b] + 1); say(sp.name + " boarded")
     }

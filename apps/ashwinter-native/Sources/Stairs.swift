@@ -67,7 +67,8 @@ extension GameScene {
     guard let f = (0..<3).first(where: { w.y >= fy($0) && w.y < fy($0 + 1) }), g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if placing != "" { placeAt(g, f, Double((w.x - hx) / hw)); return }
     if f == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first"); return }
-    if g.s.survivors[sel].busy > 0 { say(g.s.survivors[sel].name + " is busy"); return }
+    if g.s.survivors[sel].busy > 0 && !stopWork(sel) { return }   // a tap away from the job stops it
+    armed[sel] = nil
     let fx0 = Double(min(0.97, max(0.03, (w.x - hx) / hw))); Sound.shared.tap(); camOff = .zero
     g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""; fx.run[sel] = isDoubleTap(p); showRoute(sel)
     let m = SKShapeNode(ellipseOf: CGSize(width: 22, height: 6)); m.strokeColor = hex("e0b860", 0.9); m.lineWidth = 1.5; m.fillColor = .clear; m.position = CGPoint(x: hx + hw * CGFloat(fx0), y: fy(f) + 6); m.zPosition = 3; figs.addChild(m)

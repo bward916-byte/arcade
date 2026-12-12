@@ -5,6 +5,7 @@ import UIKit
 // the swell of muscle, the trunk is one smooth skin from hips to neck that bends with the spine, the head is a shaped skull with the
 // painted face wrapped round it, and hair, beard, hat, glasses and whatever is worn or carried go on top.
 var FIG_SKIN = true   // the trunk as one bending skin; off: a stack of rounded shapes instead
+var FIG_SHOVEL: Float = 0.5   // how far the shovel tips down from the line of the forearm
 var FIG_WORN = true   // cloth and skin with their wear painted on; off: plain colours
 
 func figGeo(_ P: [FV], _ N: [FV], _ uv: [CGPoint]?, _ idx: [Int32]) -> SCNGeometry {
@@ -79,13 +80,14 @@ func figItem(_ name: String) -> SCNNode? { let g = SCNNode()
   case "bat": cyl(3.6, 1.7, 62, "b08a54", 30); cyl(1.9, 1.9, 5, "3a2a1e", 0)
   case "knife": box(2.6, 17, 0.8, "cfd4da", 0, 15, 0, 70); box(3, 9, 2, "2a2420", 0, 2)
   case "crowbar": cyl(1.2, 1.2, 60, "30343a", 28); box(1.8, 2, 8, "30343a", 0, 58, 3.4)
-  case "shovel": cyl(1.4, 1.4, 86, "7a5a3a", 30); box(15, 20, 1.4, "6a6d70", 0, 82, 0, 50)
+  case "shovel": cyl(1.5, 1.5, 62, "7a5a3a", 24); box(9, 2.2, 2.4, "5a4028", 0, -8, 0); box(2, 6, 2.2, "5a4028", -3.6, -5, 0); box(2, 6, 2.2, "5a4028", 3.6, -5, 0)   // shaft with a D grip at the top
+    box(14, 17, 1.2, "7a7d80", 0, 62, 0, 50); box(10, 5, 1.2, "6a6d70", 0, 72.5, 0, 50); box(3, 5, 2.6, "55585c", 0, 53, 0, 40)                                            // the blade, narrowing to its edge, and its socket
   case "hammer": cyl(1.3, 1.3, 26, "8a6a44", 11); box(4, 4, 11, "5a5d60", 0, 25, 0, 50)
   case "spoon": cyl(0.8, 0.8, 22, "8a6a44", 10); box(4, 5, 1.2, "8a6a44", 0, 22)
   case "pistol": box(2.4, 6, 3, "1c1e22", 0, 0, 0); box(2.4, 4, 13, "2a2c30", 0, 5, 5, 60)
   case "rifle": box(2.6, 5, 78, "3a2e22", 0, 3, 16); box(1.6, 2.2, 40, "22242a", 0, 5.6, 46, 60); box(2.4, 9, 4, "3a2e22", 0, -3, -2)
   default: return nil }
-  let gun = name == "pistol" || name == "rifle"; g.simdOrientation = fqX(gun ? -.pi / 2 : .pi / 2); let hd = SCNNode(); hd.addChildNode(g); hd.simdPosition = FV(0, 9, 3); return hd }
+  let gun = name == "pistol" || name == "rifle"; g.simdOrientation = name == "shovel" ? fqX(-.pi / 2 + FIG_SHOVEL) : fqX(gun ? -.pi / 2 : .pi / 2); let hd = SCNNode(); hd.addChildNode(g); hd.simdPosition = FV(0, 9, 3); return hd }
 
 final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()

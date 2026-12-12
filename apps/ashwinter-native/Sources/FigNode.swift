@@ -7,7 +7,7 @@ let FIG_UNIT: CGFloat = 80 / 1.75 * HERO_K   // points to a metre of figure: the
 var FIG_MODE = 0                              // 0: drawn straight into the scene; 1: drawn to a picture first, then shown
 let FIG_ALL = NSHashTable<FigNode>.weakObjects()
 // the poses the live figure can do; anything else falls back to the captured frames
-let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel"]
+let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel", "searchhigh", "dighand"]
 
 final class FigNode: SKNode {
   let body = FigBody()
@@ -51,7 +51,9 @@ final class FigNode: SKNode {
     case "sneakidle": work = "sneak"; still = false
     case "search": work = "search"
     case "searchlow": work = "searchLow"
+    case "searchhigh": work = "searchHigh"
     case "dig": work = "dig"; tool = "shovel"
+    case "dighand": work = "digHand"
     case "hammer": work = "hammer"; tool = "hammer"
     case "cook": work = "cook"; tool = "spoon"
     case "sit": work = "sit"
@@ -119,9 +121,11 @@ extension GameScene {
       return }
     let who = [["dale", "noor", "teo", "ines", "marcus", "asha", "s3", "r2", "g0"], ["s0", "s1", "s5", "dale", "noor", "r0", "r4", "teo", "g1"]]
     let gear: [Int: [String]] = [3: ["parka", "plate", "winter", "ushanka"], 4: ["wool", "vest", "helmet"], 7: ["hardhat", "gasmask"]]
-    let poses = [["idle", "walk", "run", "searchlow", "hammer", "climb", "sneak", "swing", "rifle"], ["idle", "dead", "sleep", "sit", "cook", "warm", "search", "stab", "pistol"]]
+    let poses = [["idle", "walk", "run", "searchlow", "hammer", "climb", "sneak", "swing", "rifle"], ["dig", "dead", "sleep", "sit", "cook", "warm", "searchhigh", "dighand", "dig"]]
     for row in 0..<2 { FIG_SKIN = row == 0; FIG_MODE = row; FIG_WORN = row == 0
       for k in 0..<9 { let n = SKNode(); n.setScale(1.45); n.position = CGPoint(x: W * (0.07 + 0.107 * CGFloat(k)), y: H * (row == 0 ? 0.55 : 0.07)); world.addChild(n)
         if heroBuild(n, who[row][k], gear: row == 1 ? (gear[k] ?? []) : [], seed: row == 1 && k < 3 ? "place\(k)" : "") { heroSet(n, poses[row][k]); if k == 4 && row == 0 { stride(n, 0, -1); heroSet(n, "hammer") } } } }
-    FIG_SKIN = true; FIG_MODE = 0; FIG_WORN = true }
+    FIG_SKIN = true; FIG_MODE = 0; FIG_WORN = true
+    for k in 0..<4 { let hold = SKNode(); hold.setScale(1.7); hold.position = CGPoint(x: W * (0.16 + 0.22 * CGFloat(k)), y: H * 0.33); world.addChild(hold); pen = hold; setRubble(rubblePile(0, 0), [1, 0.66, 0.33, 0.1][k]) }   // the heap, whole and three stages down
+    pen = world }
 }

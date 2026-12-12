@@ -17,7 +17,12 @@ extension GameScene {
 
   func workPose(_ n: SKNode, _ doing: String, _ t: Double, _ i: Int) { let rig = n.childNode(withName: "rig") ?? n, dir: CGFloat = rig.xScale < 0 ? -1 : 1
     if heroOf(n) != nil { rig.zRotation = 0; let map = ["Searching": "searchlow", "Boarding": "hammer", "Mending": "hammer", "Building": "hammer", "Digging": "dig", "Cooking": "cook", "Listening": "searchlow", "Resting": "sit"]
-      if let p = map[doing] { heroSet(n, p); if doing == "Resting" { rig.position.y = -11 } }; return }
+      if var p = map[doing] { let live = figOf(n) != nil
+        if doing == "Searching", let g = game, g.s.survivors.indices.contains(i) { let v = g.s.survivors[i], h = SPOTS.first(where: { "!" + $0.id == v.spot })?.h ?? 30, done = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)
+          // a tall thing is gone through from the top down, a low one on the knees
+          if h > 52 { p = done < 0.4 ? (live ? "searchhigh" : "search") : (done < 0.75 ? "search" : "searchlow") } else if h >= 30 { p = done < 0.55 ? "search" : "searchlow" } }
+        if doing == "Digging", live, game?.has("shovel") != true { p = "dighand" }   // no shovel: down at it with both hands
+        heroSet(n, p); if doing == "Resting" { rig.position.y = -11 } }; return }
     func set(_ name: String, _ a: CGFloat) { limb(n, name)?.zRotation = a }
     func kneel() { rig.position.y = -9; set("legR", 1.2); set("shinR", -1.25); set("legL", -0.35); set("shinL", -1.4) }
     switch doing {

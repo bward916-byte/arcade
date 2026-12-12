@@ -9,6 +9,7 @@ final class ScavNPC { var gave = false; var x: CGFloat = 0; var floor = 0; var h
 final class Scav {
   let place: Place; let who: Int
   var floors = 1; var width: CGFloat = 1000; var ladders: [CGFloat] = []; var climbDur: CGFloat = 0.5; var climbFrom: CGFloat = 0; var spots: [ScavSpot] = []; var npcs: [ScavNPC] = []
+  var armedSpot = -1; var searchTot: CGFloat = 1   // armedSpot: the thing you were sent to stand at (a second tap on it uses it); searchTot: how long this search takes in all
   var px: CGFloat = 50; var pfloor = 0; var tx: CGFloat = 50; var tfloor = 0; var goal = -1; var searching: CGFloat = 0; var climb: CGFloat = 0
   var hidden = false; var sneak = false; var facing: CGFloat = 1; var hitCool: CGFloat = 0
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
@@ -156,10 +157,13 @@ extension GameScene {
       if sc.searching > 0 { me.yScale = 0.8; let k = CGFloat(sin(clock * 7)); limb(me, "armR")?.zRotation = -1.15 + k * 0.35; limb(me, "foreR")?.zRotation = 0.6 - k * 0.3; limb(me, "armL")?.zRotation = -0.9 - k * 0.25; limb(me, "foreL")?.zRotation = 0.5; limb(me, "legR")?.zRotation = -0.5; limb(me, "shinR")?.zRotation = -0.9 }   // down on one knee, hands in it
       if sc.climb > 0 { let up = sc.tfloor > sc.pfloor; stairPose(me, HLink(a: 0, bot: 0, top: 1, ladder: !onStair), Double(1 - sc.climb / sc.climbDur), up, run: 2 * SSPAN, rise: FH, timed: true); if onStair { me.yScale = sc.sneak ? 0.9 : 1 } }   // tread by tread, or hand over hand
       if heroOf(me) != nil { me.yScale = 1; if sc.climb <= 0 { rigM.zRotation = 0   // a captured person shows what they are doing with a pose of their own
-          if sc.digT > 0 { heroSet(me, "dig") } else if sc.searching > 0 { heroSet(me, "searchlow") }
+          if sc.digT > 0 { heroSet(me, figOf(me) != nil && game?.has("shovel") != true ? "dighand" : "dig") }
+          else if sc.searching > 0 { let sp = sc.goal >= 0 ? sc.spots[sc.goal] : nil, lv = sp == nil || sp!.body ? 0 : (sc.goal * 7 + Int(sp!.x / 10)) % 3   // what is searched sits on the floor, at the waist or overhead, and is gone through that way
+            heroSet(me, lv == 0 ? "searchlow" : (lv == 1 || figOf(me) == nil ? "search" : "searchhigh")) }
           else if sc.hitCool > 0.42 && sc.hitCool <= 0.8 { let w = game?.has("bat") == true ? "swing" : (game?.has("knife") == true ? "stab" : "punch"); heroSet(me, w, Double((0.8 - sc.hitCool) / 0.38)) }
           else if sc.hidden { heroSet(me, "sneakidle") } else if sc.sneak { heroSet(me, moving ? "sneak" : "sneakidle") } } }
-      if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = sc.searching > 0 ? "searching" : "" } }
+      if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = "" }
+      let prog: CGFloat? = sc.searching > 0 ? 1 - sc.searching / max(0.01, sc.searchTot) : (sc.digT > 0 ? 1 - sc.rubLeft : nil); progRing(me, CGPoint(x: 0, y: 88), prog) }   // the ring over your head: how far through the search, or the heap
     for q in sc.npcs { guard let n = q.node else { continue }; n.isHidden = q.gone; n.zPosition = q.alive ? 6.4 : 6.2   // whoever is out passes in front of people, never through them
       if q.alive && !q.hostile && !q.dog && !q.scene && !q.gave && !q.flee && q.floor == sc.pfloor && abs(q.x - sc.px) < 34 && !sc.seen && sc.kills == 0, let g = game { q.gave = true   // most people, most of the time, help: one in three who are sheltering here gives you something of theirs
         if Int(q.x0) % 3 == 0 && sc.pack.count < sc.cap { let hungry = g.food <= 1, gift = hungry ? "canned" : ["water", "canned", "bandage"][Int(q.x0) % 9 / 3]; sc.pack.append(gift); Sound.shared.found(); g.s.flags["helpedBy"] = (g.s.flags["helpedBy"] ?? 0) + 1
@@ -186,7 +190,10 @@ extension GameScene {
   func scavTap(_ p: CGPoint) { guard let sc = scav, let b = world.childNode(withName: "bld"), p.y > 60, p.y < H - 44, !sc.peek, sc.card.isEmpty else { return }
     let wx = (p.x - b.position.x) / zoomScav, wy = (p.y - b.position.y) / zoomScav; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
     sc.hidden = false; sc.goal = -1; sc.searching = 0; sc.tfloor = f; sc.tx = min(sc.width - 20, max(20, wx))
-    for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { sc.goal = k; sc.tx = sp.x }
+    var hit = -1; for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { hit = k; sc.tx = sp.x }
+    if hit >= 0 { let sp = sc.spots[hit], there = sc.pfloor == f && abs(sc.px - sp.x) <= 3   // the first tap walks you to it; the second, or a tap on what you already stand at, uses it
+      if sc.armedSpot == hit || there { sc.goal = hit; sc.armedSpot = -1 } else { sc.armedSpot = hit; if !sp.hide && !sp.items.isEmpty { say("Tap again to search", 1.8) } else if sp.hide { say("Tap again to hide", 1.8) } } }
+    else { sc.armedSpot = -1 }
     sc.toDoor = false; if let st = sc.sit, !st.open, f == st.floor, wx > st.door - 40 { sc.goal = -1; sc.tx = st.door - 26; sc.toDoor = true }   // a locked door: go and put an eye to it
     sc.run = isDoubleTap(p) && !sc.sneak; if sc.run { say("Running · everyone will hear", 1.6) }
     let way = scavIsStair(f > sc.pfloor ? sc.pfloor : sc.pfloor - 1) ? "stairs" : "ladder"
@@ -256,7 +263,7 @@ extension GameScene {
           if sc.glassCd <= 0 && sc.glass.contains(where: { $0.1 == sc.pfloor && abs($0.0 - sc.px) < 26 }) { sc.glassCd = 0.55; scavNoise(sc, sc.px, sc.pfloor, 380, "glass"); Sound.shared.glass(); say("Glass underfoot · creep across it") } } }
       else if sc.pfloor != sc.tfloor { let li = sc.tfloor > sc.pfloor ? sc.pfloor : sc.pfloor - 1; sc.climbDur = scavIsStair(li) ? (sc.sneak ? 1.8 : 1.15) : 0.5; sc.climb = sc.climbDur }
       else if sc.toDoor { sc.toDoor = false; if let st = sc.sit, !st.open { sc.peek = true; st.peekT = 0; st.peeked = true; Sound.shared.tap(); hudT = 1 } }
-      else if sc.goal >= 0 { let s2 = sc.spots[sc.goal]; if s2.hide { sc.hidden = true; sc.goal = -1; hudT = 1 } else if s2.items.isEmpty { say("Empty"); sc.goal = -1 } else if s2.locked && !scavUnlock(sc, s2) { sc.goal = -1 } else { sc.searching = (sc.sneak ? 2.8 : 2.2) + sc.pickT; sc.pickT = 0 } } }
+      else if sc.goal >= 0 { let s2 = sc.spots[sc.goal]; if s2.hide { sc.hidden = true; sc.goal = -1; hudT = 1 } else if s2.items.isEmpty { say("Empty"); sc.goal = -1 } else if s2.locked && !scavUnlock(sc, s2) { sc.goal = -1 } else { sc.searching = (sc.sneak ? 2.8 : 2.2) + sc.pickT; sc.searchTot = sc.searching; sc.pickT = 0 } } }
     let moving = abs(sc.px - sc.tx) > 2 || sc.pfloor != sc.tfloor
     for q in sc.npcs where q.alive && !q.gone && !q.scene {
       if q.taken >= 0 { q.taken -= d; if q.taken < 0 { scavDown(sc, q, true) }; continue }
