@@ -1,0 +1,37 @@
+run 77  build 177  commit 11608bdd1d0ce0ef36dd7051b4bb71ea60ed3a54
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://76442390c0da50ee4e9032b9f6a10e1e6dfe566c"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+      _kCFStreamErrorDomainKey : 1
+   _NSURLErrorFailingURLSessionTaskErrorKey : LocalDownloadTask <EE0BBF8D-95A8-443D-BF6C-B5199AB7AD4A>.<10>
+   _NSURLErrorRelatedURLSessionTaskErrorKey : (
+    "LocalDownloadTask <EE0BBF8D-95A8-443D-BF6C-B5199AB7AD4A>.<10>"
+)
+   NSErrorFailingURLStringKey : https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5
+   NSErrorFailingURLKey : https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5
+   _kCFStreamErrorDomainKey : 1
+2026-12-12 05:59:28.293 ERROR: [ContentDelivery.Uploader.CB9050340] GET UPLOAD STATE (ASSET_DESCRIPTION): error: Error Domain=NSURLErrorDomain Code=-1001 "The request timed out." UserInfo={NSUnderlyingError=0xcb8fad800 {Error Domain=kCFErrorDomainCFNetwork Code=-1001 "(null)" UserInfo={_NSURLErrorNWPathKey=satisfied (Path is satisfied), interface: en0, ipv4, dns, _kCFStreamErrorCodeKey=60, _kCFStreamErrorDomainKey=1}}, NSErrorFailingURLStringKey=https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5, NSErrorFailingURLKey=https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5, _kCFStreamErrorDomainKey=1, _kCFStreamErrorCodeKey=60, NSLocalizedDescription=The request timed out.}
+2026-12-12 05:59:28.293 ERROR: [ContentDelivery.Uploader.CB9050340] GET UPLOAD STATE (ASSET_DESCRIPTION): Did not receive a response.
+2026-12-12 05:59:28.295 ERROR: [ContentDelivery.Uploader.CB9050340] Request failed: (
+    "Error Domain=NSURLErrorDomain Code=-1001 \"The request timed out.\" UserInfo={NSUnderlyingError=0xcb8fad800 {Error Domain=kCFErrorDomainCFNetwork Code=-1001 \"(null)\" UserInfo={_NSURLErrorNWPathKey=satisfied (Path is satisfied), interface: en0, ipv4, dns, _kCFStreamErrorCodeKey=60, _kCFStreamErrorDomainKey=1}}, NSErrorFailingURLStringKey=https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5, NSErrorFailingURLKey=https://api.appstoreconnect.apple.com/v1/buildUploadFiles/d1f11eee-f140-4b7b-b40c-bf32a8f52db5, _kCFStreamErrorDomainKey=1, _kCFStreamErrorCodeKey=60, NSLocalizedDescription=The request timed out.}",
+    "Error Domain=ITunesConnectFoundationErrorDomain Code=-19207 \"GET UPLOAD STATE (ASSET_DESCRIPTION) did not receive a response. Received status -19235.\" UserInfo={NSLocalizedDescription=GET UPLOAD STATE (ASSET_DESCRIPTION) did not receive a response. Received status -19235., NSLocalizedFailureReason=The HTTP request did not return a response. Try again later}"
+)
+2026-12-12 05:59:58.892  INFO: [ContentDelivery.Uploader.CB9050340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 210fdbcc-cbbe-4947-a746-54d7797bc3eb
+Transferred 14289500 bytes in 0.789 seconds (18.1MB/s, 144.866Mbps)
+==========================================
+2026-12-12 05:59:58.894  WARN: [altool.CB9050340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/Ashwinter.ipa'.
