@@ -184,7 +184,8 @@ struct GuideView: View {
                     .listRowBackground(Color.clear)
                     Section {
                         // Every section shows at once as a tile; a row that scrolled sideways hid most of them.
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        // Three across: a picture in a round badge with the name under it, centred.
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                             ForEach(sections) { s in
                                 Button {
                                     section = s.id
@@ -193,13 +194,17 @@ struct GuideView: View {
                                         withAnimation { proxy.scrollTo("content", anchor: .top) }
                                     }
                                 } label: {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: icons[s.id] ?? "circle").frame(width: 22)
-                                        Text(s.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
-                                        Spacer(minLength: 0)
+                                    VStack(spacing: 6) {
+                                        Image(systemName: icons[s.id] ?? "circle").font(.system(size: 17, weight: .semibold))
+                                            .foregroundColor(section == s.id ? Theme.primary : .white)
+                                            .frame(width: 40, height: 40)
+                                            .background(section == s.id ? Color.white : Theme.primary).clipShape(Circle())
+                                        Text(s.name).font(.footnote.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
+                                            .minimumScaleFactor(0.75).allowsTightening(true)
+                                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .top)
                                     }
-                                    .padding(.horizontal, 12)
-                                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                                    .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 6)
+                                    .frame(maxWidth: .infinity)
                                     .background(section == s.id ? Theme.primary : Theme.card)
                                     .foregroundColor(section == s.id ? .white : .primary)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))

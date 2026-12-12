@@ -239,6 +239,7 @@ struct CampMap: UIViewRepresentable {
     var live: [MKOverlay] = []                               // public land everywhere, wilderness areas and wildfires, when switched on
     var liveKey = ""
     var onArea: (String, String) -> Void = { _, _ in }       // a wilderness area or wildfire was tapped: its kind and name
+    var onGround: (CLLocationCoordinate2D) -> Void = { _ in } // bare ground was tapped: say what that land is
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -424,6 +425,7 @@ struct CampMap: UIViewRepresentable {
                     if outline.path?.contains(outline.point(for: point)) == true { parent.onArea(kind, shape.subtitle ?? ""); return }
                 }
             }
+            parent.onGround(point.coordinate)
         }
 
         @objc func held(_ press: UILongPressGestureRecognizer) {
@@ -646,6 +648,18 @@ struct PlacesView: View {
                     mines: minesOn ? mineStore.mines : [], onMine: { mine = $0 },
                     districts: districtsOn ? mineStore.districts : [], districtLabels: districtsOn ? mineStore.labels : [],
                     live: liveShown, liveKey: liveKey,
+                    onGround: { spot in
+                        // A tap on the land says what it is: the named area from the app's own boundaries, or else the
+                        // owner from the national land map.
+                        finding = false
+                        heldSpot = true
+                        if let known = landStore.describe(spot) { landAnswer = LandAnswer(onBLM: nil, words: known); return }
+                        landAnswer = LandAnswer(onBLM: nil, words: "Checking whose land this is…")
+                        Task {
+                            let found = await LandOwner.at(spot)
+                            landAnswer = LandAnswer(onBLM: nil, words: found?.words ?? "Not public land as far as this map knows. It is likely private or state land.")
+                        }
+                    },
                     onArea: { kind, name in
                         finding = false
                         heldSpot = true
@@ -703,7 +717,7 @@ struct PlacesView: View {
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(a.words).font(.subheadline.weight(.semibold))
-                                Text(heldSpot ? "The spot you pressed. Edges are approximate; signs and fences on the ground decide." : "You are the blue dot. Edges are approximate; signs and fences on the ground decide. Press and hold anywhere on the map to check another spot.").font(.caption).foregroundColor(.secondary)
+                                Text(heldSpot ? "The spot you tapped. Edges are approximate; signs and fences on the ground decide." : "You are the blue dot. Edges are approximate; signs and fences on the ground decide. Press and hold anywhere on the map to check another spot.").font(.caption).foregroundColor(.secondary)
                             }
                             Spacer(minLength: 0)
                             Button { landAnswer = nil } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.secondary) }
@@ -769,7 +783,7 @@ struct PlacesView: View {
                             item.name = pin.name
                             item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
                         } label: {
-                            Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill").frame(maxWidth: .infinity)
+                            Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill").labelStyle(CenteredLabel()).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                     }

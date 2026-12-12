@@ -1,5 +1,13 @@
 import SwiftUI
 
+// A picture and its words side by side and centred together. Inside a list, the usual label pushes its words to one
+// side to line the pictures up in a column, which leaves a button's words off centre.
+struct CenteredLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) { configuration.icon; configuration.title }
+    }
+}
+
 // The one look for every button that sits in a form or a list: a filled, full-width bar, never bare coloured text.
 // strong is the main action on the screen; the softer kind is for everything else. compact is for small buttons side by side.
 struct WideButton: ButtonStyle {
@@ -21,6 +29,7 @@ struct WideButton: ButtonStyle {
         var body: some View {
             let colour = danger ? Color.red : Theme.primary
             configuration.label
+                .labelStyle(CenteredLabel())
                 .font((compact ? Font.footnote : Font.subheadline).weight(.semibold))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: compact ? nil : .infinity)

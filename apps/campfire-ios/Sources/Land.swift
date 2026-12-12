@@ -138,6 +138,18 @@ final class LandStore: ObservableObject {
         return hit
     }
 
+    // What a tapped place is, from the app's own boundaries: the area's name and one line about it. Nil when the place
+    // is in none of them.
+    func describe(_ at: CLLocationCoordinate2D) -> String? {
+        let a = areas(at.latitude, at.longitude)
+        for id in ["ltva", "free", "crit", "refuge", "mil", "town", "blm"] {
+            guard let name = a[id], let layer = landLayers.first(where: { $0.id == id }) else { continue }
+            let title = name.isEmpty || id == "blm" ? layer.name : name
+            return title + ". " + layer.about
+        }
+        return nil
+    }
+
     // The same wording as the website.
     func answer(_ at: CLLocationCoordinate2D, accuracy: Double) -> LandAnswer {
         if shapes.isEmpty { return LandAnswer(onBLM: nil, words: "You are at the blue dot. The land boundaries have not loaded, so the map cannot say whose land it is.") }

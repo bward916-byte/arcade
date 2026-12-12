@@ -274,7 +274,7 @@ struct GatheringsView: View {
                         Task { await near() }
                     } label: {
                         Label(busy ? "Finding where you are…" : "Find gatherings near me", systemImage: "location.fill")
-                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                            .labelStyle(CenteredLabel()).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
@@ -582,7 +582,7 @@ struct GatheringDetail: View {
 
     // A full-width button with a picture, used for every action on this page.
     private func wide(_ words: String, _ icon: String) -> some View {
-        Label(words, systemImage: icon).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 5)
+        Label(words, systemImage: icon).labelStyle(CenteredLabel()).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 5)
     }
 
     // One fact: a picture, what it is, and its value.
@@ -1189,14 +1189,15 @@ struct GatherPostForm: View {
 
     // A choice from a short list: its name on the left, the pick on the right.
     private func choice<Options: View>(_ label: String, _ selection: Binding<String>, @ViewBuilder options: () -> Options) -> some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 5) {
             Text(label).font(.subheadline.weight(.semibold))
-            Spacer()
             Picker(label, selection: selection, content: options).pickerStyle(.menu).tint(Theme.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 3)
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(.systemGray4), lineWidth: 1))
         }
-        .padding(.leading, 12).padding(.vertical, 3)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private func small(_ words: String) -> some View { Text(words).font(.footnote).foregroundColor(.secondary) }

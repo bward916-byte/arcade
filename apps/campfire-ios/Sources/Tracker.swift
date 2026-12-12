@@ -771,7 +771,7 @@ struct TrackerView: View {
 
     private func big(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            Label(title, systemImage: symbol).labelStyle(CenteredLabel()).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(color).foregroundColor(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -935,7 +935,7 @@ struct TrackerView: View {
             HStack(spacing: 8) {
                 big("New track", "record.circle", Theme.primary) { toggleRecording(fresh: true) }
                 Button { toggleRecording() } label: {
-                    Label("Continue", systemImage: "arrow.forward.circle").font(.headline).lineLimit(1)
+                    Label("Continue", systemImage: "arrow.forward.circle").labelStyle(CenteredLabel()).font(.headline).lineLimit(1)
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(Theme.card).foregroundColor(Theme.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -981,7 +981,7 @@ struct TrackerView: View {
 
     private func side(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Label(title, systemImage: symbol).labelStyle(CenteredLabel()).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(Theme.card).foregroundColor(.primary)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
