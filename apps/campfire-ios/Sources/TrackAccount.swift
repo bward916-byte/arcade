@@ -72,6 +72,14 @@ final class TrackAccount: ObservableObject {
         return nil
     }
 
+    // Turns the web link for one saved track on or off. On gives the link; off, or any failure, gives nothing.
+    func share(_ id: UUID, on: Bool) async -> URL? {
+        let body = try? JSONSerialization.data(withJSONObject: ["action": on ? "on" : "off"])
+        guard let result = await call("POST", "api/tracks/" + id.uuidString.lowercased() + "/share", body: body), result.1 == 200,
+              let said = (try? JSONSerialization.jsonObject(with: result.0)) as? [String: Any], let token = said["token"] as? String, !token.isEmpty else { return nil }
+        return URL(string: Site.accountBase.absoluteString + "/tracks.html?s=" + token)
+    }
+
     func signOut() async {
         _ = await call("POST", "api/tracks/signout")
         store(email: email, key: "")

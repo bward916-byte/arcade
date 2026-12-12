@@ -35,6 +35,23 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var coords: [CLLocationCoordinate2D] {
         pts.compactMap { $0.count > 1 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
     }
+    // A speed band, 0 to 3, for each point: the speed over the stretch that ends there, evened out over a few points
+    // so one jumpy reading does not speckle the line. Empty when the track has no times to work from.
+    var speedBands: [Int] {
+        let p = pts.filter { $0.count > 1 }
+        guard p.count > 1, p.allSatisfy({ $0.count > 3 }), (p.last?[3] ?? 0) > (p.first?[3] ?? 0) else { return [] }
+        var mph = [Double](repeating: 0, count: p.count)
+        for i in 1..<p.count {
+            let seconds = p[i][3] - p[i - 1][3]
+            let meters = CLLocation(latitude: p[i][0], longitude: p[i][1]).distance(from: CLLocation(latitude: p[i - 1][0], longitude: p[i - 1][1]))
+            mph[i] = seconds > 0 ? min(120, meters / seconds * 2.23694) : 0
+        }
+        return mph.indices.map { i in
+            let near = mph[max(1, i - 2)...min(mph.count - 1, max(1, i + 2))]
+            let speed = near.reduce(0, +) / Double(near.count)
+            return speed < 10 ? 0 : speed < 20 ? 1 : speed < 35 ? 2 : 3
+        }
+    }
     var name: String {
         if let title, !title.isEmpty { return title }
         let f = DateFormatter()
@@ -452,6 +469,9 @@ struct TrackerView: View {
     @State private var viewing: TrackMark?
     @State private var renaming = false
     @State private var removingOffline = false
+    @State private var shareLink: URL?           // the web link for the track on show, once asked for
+    @State private var shareNote = ""
+    @State private var linking = false
     @State private var deleting = false
     @State private var detailing = false
     @State private var showAll = false
@@ -482,7 +502,7 @@ struct TrackerView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 CampMap(pins: [], overlays: lines, land: land, landKey: landKey, satellite: satellite, focus: nil, focusCount: 0, locateCount: locateCount,
-                        onPick: { _ in }, onLocate: { _, _ in }, track: track, fitTrack: !recorder.recording, gauge: true,
+                        onPick: { _ in }, onLocate: { _, _ in }, track: track, trackBands: recorder.recording ? [] : (shown?.speedBands ?? []), fitTrack: !recorder.recording, gauge: true,
                         marks: recorder.recording ? recorder.marks : (shown?.marks ?? []),
                         topo: topo, follow: recorder.recording && !recorder.paused,
                         others: showAll ? shelf.routes.map { $0.coords } : [],
@@ -586,7 +606,36 @@ struct TrackerView: View {
                             if !keptNote.isEmpty { Section("Where it is kept") { Text(keptNote) } }
                             Section("Lines on the map") {
                                 ForEach(routeLayers, id: \.id) { layer in key(Color(layer.color), layer.name) }
-                                key(.black, "Your track (dots)")
+                                key(.black, "Your track while recording (dots)")
+                            }
+                            Section("A saved track is coloured by speed") {
+                                ForEach(0..<speedNames.count, id: \.self) { i in key(Color(speedColors[i]), speedNames[i]) }
+                            }
+                            if Site.fullTracking && account.signedIn, let route = shown {
+                                Section {
+                                    if let link = shareLink {
+                                        ShareLink(item: link) { Label("Send the link", systemImage: "square.and.arrow.up") }.buttonStyle(WideButton())
+                                        Button("Stop sharing", role: .destructive) {
+                                            Task { _ = await account.share(route.id, on: false); shareLink = nil }
+                                        }.buttonStyle(WideButton(strong: false, danger: true))
+                                    } else {
+                                        Button {
+                                            Task {
+                                                linking = true
+                                                await account.sync(shelf)                 // the website can only show a track it holds
+                                                shareLink = await account.share(route.id, on: true)
+                                                linking = false
+                                                if shareLink == nil { shareNote = "The link could not be made. Check your signal and try again." }
+                                            }
+                                        } label: { Label(linking ? "Making the link…" : "Share a link to this track", systemImage: "link") }
+                                            .buttonStyle(WideButton()).disabled(linking)
+                                    }
+                                } header: {
+                                    Text("Share on the web")
+                                } footer: {
+                                    Text(shareLink != nil ? "Anyone with the link sees this track, its marked spots and photos on a map. Stop sharing turns the link off."
+                                         : shareNote.isEmpty ? "Makes a private link that shows this track on a map. Only people you send it to can open it." : shareNote)
+                                }
                             }
                         }
                         .navigationTitle("Track info")
@@ -648,6 +697,8 @@ struct TrackerView: View {
 
     private func open(_ route: SavedRoute?) {
         if route != nil { showAll = false }
+        shareLink = nil
+        shareNote = ""
         shown = route
         shareFile = route.flatMap { RouteShelf.gpx($0) }
     }

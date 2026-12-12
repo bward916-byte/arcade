@@ -225,6 +225,7 @@ struct CampMap: UIViewRepresentable {
     let onLocate: (CLLocationCoordinate2D?, Double) -> Void   // nil when the phone will not share its location
     var onHold: (CLLocationCoordinate2D) -> Void = { _ in }  // a long press on the map: whose land is this spot?
     var track: [CLLocationCoordinate2D] = []                 // the line being recorded or shown on the Off-Road Tracker tab
+    var trackBands: [Int] = []                               // a speed band for each point of a saved track; empty draws the plain dotted line
     var fitTrack = false                                     // zoom the map to show the whole line
     var gauge = false                                        // keep the distance scale on the map all the time
     var marks: [TrackMark] = []                              // spots marked along the track
@@ -325,9 +326,11 @@ struct CampMap: UIViewRepresentable {
             map.removeAnnotations(map.annotations.filter { $0 is TrackSpot })
             map.addAnnotations(marks.map { TrackSpot($0) })
         }
-        let trackKey = "\(track.count)/\(track.first?.latitude ?? 0)/\(track.last?.longitude ?? 0)"
+        let trackKey = "\(track.count)/\(track.first?.latitude ?? 0)/\(track.last?.longitude ?? 0)/\(trackBands.count)"
         if trackKey != c.trackKey {
             c.trackKey = trackKey
+            map.removeOverlays(c.speedLines)
+            c.speedLines = []
             if let old = c.trackLine { map.removeOverlay(old) }
             if let old = c.trackHalo { map.removeOverlay(old) }
             c.trackLine = nil
@@ -343,8 +346,28 @@ struct CampMap: UIViewRepresentable {
                 let halo = MKPolyline(coordinates: track, count: track.count)
                 halo.title = "mytrackhalo"
                 c.trackHalo = halo
-                map.addOverlay(halo, level: .aboveLabels)
-                map.addOverlay(line, level: .aboveLabels)
+                if trackBands.count == track.count {
+                    // A saved track is drawn solid and coloured by speed, the same four bands as the website.
+                    halo.title = "speedhalo"
+                    map.addOverlay(halo, level: .aboveLabels)
+                    c.trackLine = nil
+                    var from = 0, now = trackBands[1]
+                    for i in 1..<track.count {
+                        let next = i < track.count - 1 ? trackBands[i + 1] : -1
+                        if next != now {
+                            let piece = Array(track[from...i])
+                            let part = MKPolyline(coordinates: piece, count: piece.count)
+                            part.title = "speed\(now)"
+                            c.speedLines.append(part)
+                            from = i
+                            now = next
+                        }
+                    }
+                    map.addOverlays(c.speedLines, level: .aboveLabels)
+                } else {
+                    map.addOverlay(halo, level: .aboveLabels)
+                    map.addOverlay(line, level: .aboveLabels)
+                }
                 if fitTrack {
                     map.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: 40, bottom: 120, right: 40), animated: true)
                 }
@@ -405,6 +428,7 @@ struct CampMap: UIViewRepresentable {
         var markKey = ""
         var tiles: MKTileOverlay?
         var otherLines: [MKPolyline] = []
+        var speedLines: [MKPolyline] = []
         var othersKey = "0/0"
         let touch = TouchWatcher()
         var trackKey = "-"
@@ -548,6 +572,15 @@ struct CampMap: UIViewRepresentable {
                 r.strokeColor = layer.color
                 r.lineWidth = layer.id == "blm" ? 1 : 2
                 if layer.dashed { r.lineDashPattern = [6, 5] }
+                return r
+            }
+            if let line = overlay as? MKPolyline, let title = line.title, title.hasPrefix("speed") {
+                let r = MKPolylineRenderer(polyline: line)
+                let band = Int(title.dropFirst(5)) ?? -1
+                r.strokeColor = band < 0 ? .white : speedColors[min(band, speedColors.count - 1)]
+                r.lineWidth = band < 0 ? 8 : 5
+                r.lineCap = .round
+                r.lineJoin = .round
                 return r
             }
             if let line = overlay as? MKPolyline, line.title == "mytrack" || line.title == "mytrackhalo" {
@@ -994,6 +1027,11 @@ struct LandAskButton: View {
         .buttonStyle(.plain)
     }
 }
+
+// The four speed bands a saved track is coloured by, slowest first: under 10 mph, 10 to 20, 20 to 35, over 35.
+let speedColors: [UIColor] = [UIColor(red: 0.17, green: 0.42, blue: 0.69, alpha: 1), UIColor(red: 0.18, green: 0.62, blue: 0.31, alpha: 1),
+                              UIColor(red: 0.88, green: 0.63, blue: 0, alpha: 1), UIColor(red: 0.78, green: 0.16, blue: 0.16, alpha: 1)]
+let speedNames = ["Under 10 mph", "10 to 20 mph", "20 to 35 mph", "Over 35 mph"]
 
 // Who owns a spot on the map, from the BLM's national land-status map. Needs a signal; with none, the app falls back on its own boundaries.
 enum LandOwner {

@@ -121,11 +121,12 @@ final class GuideStore: ObservableObject {
 }
 
 struct GuideView: View {
+    @State private var messaging = false
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
     @State private var about = false
     @State private var section = ProcessInfo.processInfo.arguments.contains("-demo-areamap") ? "areamap" : ProcessInfo.processInfo.arguments.contains("-demo-photos") ? "photos" : ProcessInfo.processInfo.arguments.contains("-demo-camping") ? "camping" : "start"
-    private let icons = ["start": "flag", "areamap": "map", "camping": "tent", "wash": "water.waves", "services": "wrench.and.screwdriver", "rocks": "diamond", "mines": "hammer", "photos": "photo.on.rectangle", "trips": "car", "nature": "leaf", "nomad": "bus", "town": "building.2"]
+    private let icons = ["start": "flag", "areamap": "map", "camping": "tent", "wash": "water.waves", "services": "wrench.and.screwdriver", "rocks": "diamond", "mines": "hammer", "photos": "photo.on.rectangle", "trips": "car", "nature": "leaf", "nomad": "bus", "town": "building.2", "canada": "globe.americas"]
     @State private var search = ""
 
     private var sections: [Category] { Region.current.sections }
@@ -243,6 +244,18 @@ struct GuideView: View {
                 if search.isEmpty && section == "start" {
                     GatheringsRow()
                 }
+                if search.isEmpty && section == "start" {
+                    Section {
+                        Button { messaging = true } label: {
+                            Label("Messages and camp chats", systemImage: "bubble.left.and.bubble.right.fill")
+                        }
+                        .buttonStyle(WideButton(strong: false))
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                        .sheet(isPresented: $messaging) { SafariView(url: URL(string: Region.current.base.absoluteString + "/#messages")!).ignoresSafeArea() }
+                    } footer: {
+                        Text("Message another camper or your camp group. Opens the website's messages inside the app; sign in there with your camp name.")
+                    }
+                }
                 if let weather = guide.data?.weather, (search.isEmpty ? section == "start" : weatherHit) {
                     WeatherSection(weather: weather)
                 }
@@ -260,6 +273,21 @@ struct GuideView: View {
                 }
                 if search.isEmpty && (section == "services" || section == "start") {
                     HelpersSection(short: section == "start")
+                }
+                if search.isEmpty && section == "canada" {
+                    Section {
+                        ForEach(Canada.here, id: \.q) { item in
+                            DisclosureGroup {
+                                Text(CampWords.linked(item.a)).font(.subheadline)
+                            } label: {
+                                Text(item.q).font(.subheadline.weight(.semibold))
+                            }
+                        }
+                    } header: {
+                        Text("For Canadian visitors")
+                    } footer: {
+                        Text("Border, tax and health rules change. Confirm anything important with the official source.")
+                    }
                 }
                 if search.isEmpty && section == "areamap", let data = guide.data {
                     AreaMapSection(data: data)
