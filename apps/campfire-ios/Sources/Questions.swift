@@ -114,7 +114,7 @@ struct QuestionsView: View {
                 Button(sending ? "Posting…" : "Ask campers") {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     Terms.check(&afterTerms, &askTerms) { ask() }
-                }.disabled(sending)
+                }.buttonStyle(WideButton()).disabled(sending)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
             } header: {
                 Text("Ask a question")
@@ -126,11 +126,11 @@ struct QuestionsView: View {
                 DisclosureGroup("Posted from another device?") {
                     Text("If you gave an email when you posted, enter it here. We send a code that lets this phone edit and delete those posts.").font(.footnote).foregroundColor(.secondary)
                     TextField("you@example.com", text: $backEmail).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Button("Email me a code") { sendCode() }.buttonStyle(.borderless)
+                    Button("Email me a code") { sendCode() }.buttonStyle(WideButton())
                     if backSent {
                         TextField("6-digit code", text: $backCode).keyboardType(.numberPad).textContentType(.oneTimeCode)
                             .onChange(of: backCode) { typed in if typed.trimmingCharacters(in: .whitespaces).count == 6 { useCode() } }
-                        Button("Unlock my posts") { useCode() }.buttonStyle(.borderless)
+                        Button("Unlock my posts") { useCode() }.buttonStyle(WideButton())
                     }
                     if !backNote.isEmpty { Text(backNote).font(.footnote).foregroundColor(.secondary) }
                 }
@@ -183,7 +183,7 @@ struct QuestionsView: View {
                             .padding(.vertical, 2)
                         }
                         TextField("Know the answer? Share it.", text: Binding(get: { drafts[q.id] ?? "" }, set: { drafts[q.id] = $0 }), axis: .vertical).lineLimit(1...4)
-                        Button("Answer") { Terms.check(&afterTerms, &askTerms) { answer(q.id) } }.buttonStyle(.borderless)
+                        Button("Answer") { Terms.check(&afterTerms, &askTerms) { answer(q.id) } }.buttonStyle(WideButton())
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(q.text).font(.subheadline.weight(.semibold))
@@ -238,16 +238,16 @@ struct QuestionsView: View {
             if editing == id {
                 TextField("Your words", text: $editText, axis: .vertical).lineLimit(1...5)
                 HStack {
-                    Button("Save") { change(question, answer, key, "edit", editText) }.buttonStyle(.borderless)
+                    Button("Save") { change(question, answer, key, "edit", editText) }.buttonStyle(WideButton(strong: false, compact: true))
                     Spacer()
-                    Button("Cancel") { editing = "" }.buttonStyle(.borderless)
+                    Button("Cancel") { editing = "" }.buttonStyle(WideButton(strong: false, compact: true))
                 }
             } else {
                 HStack {
                     Text("Yours").font(.footnote).foregroundColor(.secondary)
                     Spacer()
-                    Button("Edit") { editText = text; editing = id }.buttonStyle(.borderless)
-                    Button("Delete", role: .destructive) { change(question, answer, key, "delete", "") }.buttonStyle(.borderless)
+                    Button("Edit") { editText = text; editing = id }.buttonStyle(WideButton(strong: false, compact: true))
+                    Button("Delete", role: .destructive) { change(question, answer, key, "delete", "") }.buttonStyle(WideButton(strong: false, danger: true, compact: true))
                 }
                 .font(.footnote)
             }

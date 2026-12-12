@@ -327,7 +327,7 @@ struct GatheringsView: View {
                     } else {
                         TextField("Owner name", text: $handle).textInputAutocapitalization(.never).autocorrectionDisabled()
                         SecureField("Password", text: $password)
-                        Button("Sign in as the owner") { Task { await signIn() } }
+                        Button("Sign in as the owner") { Task { await signIn() } }.buttonStyle(WideButton())
                             .disabled(handle.isEmpty || password.isEmpty)
                     }
                     if !ownerNote.isEmpty { Text(ownerNote).font(.footnote).foregroundColor(.secondary) }

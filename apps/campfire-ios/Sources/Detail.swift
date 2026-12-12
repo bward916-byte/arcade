@@ -126,7 +126,7 @@ struct ContactSheet: View {
                         Section { Text(problem).foregroundColor(Theme.accent) }
                     }
                     Section {
-                        Button(sending ? "Sending…" : "Send to seller") { send() }
+                        Button(sending ? "Sending…" : "Send to seller") { send() }.buttonStyle(WideButton())
                             .disabled(sending)
                     }
                 }

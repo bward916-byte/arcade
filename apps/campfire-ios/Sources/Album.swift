@@ -192,7 +192,7 @@ struct AlbumSection: View {
                     if pic.mine {
                         Button(pic.video ? "Remove my video" : "Remove my photo", role: .destructive) {
                             Task { await Site.removeFromAlbum(pic.id); await load() }
-                        }
+                        }.buttonStyle(WideButton(strong: false, danger: true, compact: true))
                         .font(.footnote)
                     } else {
                         Button("Report") {
@@ -201,7 +201,7 @@ struct AlbumSection: View {
                             reported = true
                             pics.removeAll { $0.id == pic.id }
                             Task { await Site.reportAlbum(pic.id) }
-                        }
+                        }.buttonStyle(WideButton(strong: false, compact: true))
                         .font(.footnote)
                     }
                 }
@@ -274,7 +274,7 @@ struct AddPhotoView: View {
                 if !problem.isEmpty { Section { Text(problem).foregroundColor(.red) } }
                 Section {
                     TermsLine(verb: "adding a photo")
-                    Button(sending ? "Adding…" : clip != nil ? "Add my video" : "Add my photo") { Terms.check(&afterTerms, &askTerms) { send() } }
+                    Button(sending ? "Adding…" : clip != nil ? "Add my video" : "Add my photo") { Terms.check(&afterTerms, &askTerms) { send() } }.buttonStyle(WideButton())
                         .disabled(sending || working)
                 }
             }

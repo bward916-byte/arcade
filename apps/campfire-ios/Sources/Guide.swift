@@ -52,7 +52,7 @@ struct CardExtras: View {
             }
         }
         if let map, let url = URL(string: map) {
-            Link(destination: url) { Label("Open in Google Maps", systemImage: "mappin.and.ellipse") }
+            Link(destination: url) { Label("Open in Google Maps", systemImage: "mappin.and.ellipse") }.buttonStyle(WideButton(strong: false))
                 .font(.subheadline.weight(.semibold))
         }
     }

@@ -91,7 +91,7 @@ struct AlertsView: View {
                         if let url = firstLink(in: post) {
                             Link(destination: url) {
                                 Label("Open the source", systemImage: "arrow.up.right.square").font(.subheadline.weight(.semibold))
-                            }
+                            }.buttonStyle(WideButton(strong: false))
                         }
                     }
                     .padding(.vertical, 4)

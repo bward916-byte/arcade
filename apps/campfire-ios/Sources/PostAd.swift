@@ -31,7 +31,7 @@ struct PostAdView: View {
                     Section("Almost done: check your email") {
                         if let link = testLink, let url = URL(string: link) {
                             Text("Email is not set up on the site yet, so nothing was sent. For testing, open this link to publish the ad.")
-                            Link("Publish my ad", destination: url)
+                            Link("Publish my ad", destination: url).buttonStyle(WideButton())
                         } else {
                             Text("We sent a link to \(email). Tap it to publish your ad.")
                             Text("Keep that email. The same link lets you edit the ad, mark it sold or remove it. Nothing in your inbox? Check spam.")
@@ -95,7 +95,7 @@ struct PostAdView: View {
                     }
                     Section {
                         TermsLine()
-                        Button(sending ? "Posting…" : "Post my ad") { Terms.check(&afterTerms, &askTerms) { send() } }
+                        Button(sending ? "Posting…" : "Post my ad") { Terms.check(&afterTerms, &askTerms) { send() } }.buttonStyle(WideButton())
                             .disabled(sending)
                     }
                 }

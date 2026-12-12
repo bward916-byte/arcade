@@ -63,12 +63,12 @@ struct AboutView: View {
                 }
                 Section("Your privacy") {
                     Text("Your email is never shown, sold or shared. Where am I and the Off-Road Tracker use your location on this phone only. Routes you record are saved on this phone and leave it only if you send them yourself. No advertising and no tracking.")
-                    Link("Privacy policy", destination: Site.privacyPage)
-                    Link("Terms of use", destination: Site.termsPage)
+                    Link("Privacy policy", destination: Site.privacyPage).buttonStyle(WideButton(strong: false))
+                    Link("Terms of use", destination: Site.termsPage).buttonStyle(WideButton(strong: false))
                 }
                 Section("Help") {
-                    Link("Help and contact", destination: Site.supportPage)
-                    Link("Email info@qcampfire.com", destination: URL(string: "mailto:info@qcampfire.com")!)
+                    Link("Help and contact", destination: Site.supportPage).buttonStyle(WideButton(strong: false))
+                    Link("Email info@qcampfire.com", destination: URL(string: "mailto:info@qcampfire.com")!).buttonStyle(WideButton(strong: false))
                 }
                 Section {
                     Text("Version " + version)

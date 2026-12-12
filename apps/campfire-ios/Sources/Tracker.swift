@@ -1058,13 +1058,13 @@ struct TrackerView: View {
                             savedEmail = remember ? typed : ""
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { mailing = true }
                         }
-                    }
+                    }.buttonStyle(WideButton())
                     .disabled(!typed.contains("@"))
                     if purpose == .setup {
                         Button("Not now") {
                             addressing = false
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { toggleRecording() }
-                        }
+                        }.buttonStyle(WideButton(strong: false))
                     }
                 }
             }
@@ -1112,7 +1112,7 @@ struct TrackerView: View {
                             .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Toggle("Also offer a backup each time I stop a track", isOn: $autoBackup)
                     }
-                    Button(Site.fullTracking ? "Load a track from a GPX file" : "Load tracks from a backup file") { importing = true }
+                    Button(Site.fullTracking ? "Load a track from a GPX file" : "Load tracks from a backup file") { importing = true }.buttonStyle(WideButton(strong: false))
                 } header: {
                     Text(Site.fullTracking ? "Bring in a track" : "Backup")
                 } footer: {
@@ -1187,7 +1187,7 @@ struct MarkSheet: View {
                 Section { TextField("Name, like Gate or Camp", text: $name) }
                 Section {
                     if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220) }
-                    Button(image == nil ? "Take a photo" : "Take it again") { shooting = true }
+                    Button(image == nil ? "Take a photo" : "Take it again") { shooting = true }.buttonStyle(WideButton())
                 } footer: {
                     Text("Saved with your track at the place you are standing now.")
                 }

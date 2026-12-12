@@ -92,7 +92,7 @@ struct ForSaleView: View {
                             Text("Not confirmed by email yet").font(.caption.weight(.bold)).foregroundColor(Theme.accent)
                             Text("Nobody can see this ad yet. Tap the link we sent to \(w.email) to publish it. Nothing in your inbox? Check spam.")
                                 .font(.footnote)
-                            Button("Hide this note") { Waiting.remove(w.id) }.font(.footnote)
+                            Button("Hide this note") { Waiting.remove(w.id) }.buttonStyle(WideButton(strong: false, compact: true)).font(.footnote)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)

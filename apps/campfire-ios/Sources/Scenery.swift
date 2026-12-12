@@ -519,7 +519,7 @@ struct AreaMapSection: View {
                     CardExtras(map: nil, photo: a.photo)
                     if let pin = data.pins.first(where: { $0.area == a.id }),
                        let url = URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(pin.lat),\(pin.lon)") {
-                        Link(destination: url) { Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond") }
+                        Link(destination: url) { Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond") }.buttonStyle(WideButton(strong: false))
                             .font(.subheadline.weight(.semibold))
                     }
                 }

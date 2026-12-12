@@ -187,19 +187,19 @@ struct TrackAccountSection: View {
                 Label(account.email, systemImage: "person.crop.circle.badge.checkmark")
                 Button { Task { await account.sync(shelf) } } label: {
                     HStack { Text("Sync now"); Spacer(); if account.busy { ProgressView() } else { Text(account.note).font(.footnote).foregroundColor(.secondary) } }
-                }
-                Link("See your tracks on the website", destination: Site.accountBase.appendingPathComponent("tracks"))
-                Button("Sign out on this phone") { Task { await account.signOut() } }
-                Button("Delete my account", role: .destructive) { confirming = true }
+                }.buttonStyle(WideButton(strong: false))
+                Link("See your tracks on the website", destination: Site.accountBase.appendingPathComponent("tracks")).buttonStyle(WideButton(strong: false))
+                Button("Sign out on this phone") { Task { await account.signOut() } }.buttonStyle(WideButton(strong: false))
+                Button("Delete my account", role: .destructive) { confirming = true }.buttonStyle(WideButton(strong: false, danger: true))
             } else if waiting {
                 // The sixth digit signs in, so nobody has to find the button.
                 TextField("6-digit code from the email", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
                     .onChange(of: code) { typed in
                         if typed.trimmingCharacters(in: .whitespaces).count == 6 && !account.busy { useCode() }
                     }
-                Button("Sign in") { useCode() }
+                Button("Sign in") { useCode() }.buttonStyle(WideButton())
                 .disabled(code.count < 6 || account.busy)
-                Button("Use a different email") { waiting = false; wrong = "" }
+                Button("Use a different email") { waiting = false; wrong = "" }.buttonStyle(WideButton(strong: false))
             } else {
                 TextField("you@example.com", text: $address)
                     .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -209,7 +209,7 @@ struct TrackAccountSection: View {
                         wrong = await account.sendCode(to: address) ?? ""
                         if wrong.isEmpty { waiting = true }
                     }
-                }
+                }.buttonStyle(WideButton())
                 .disabled(!address.contains("@") || account.busy)
             }
             if !wrong.isEmpty { Text(wrong).font(.footnote).foregroundColor(.red) }

@@ -36,7 +36,7 @@ struct SuggestSheet: View {
                         Section { Text(problem).foregroundColor(Theme.accent) }
                     }
                     Section {
-                        Button(sending ? "Sending…" : "Send") { send() }
+                        Button(sending ? "Sending…" : "Send") { send() }.buttonStyle(WideButton())
                             .disabled(sending)
                     }
                 }
