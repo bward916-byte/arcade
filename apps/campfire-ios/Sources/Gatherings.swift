@@ -975,7 +975,8 @@ struct GatherPostForm: View {
     let owner: Bool
     var start = "ask"          // the kind picked on the tile that opened the form
     @Environment(\.dismiss) private var dismiss
-    @State private var step = 1
+    @State private var step = 0
+    @State private var bad = ""              // the box that needs fixing
     @State private var started = false
     @State private var done = false          // posted: coming back from the new gathering closes the form, so it cannot be posted twice
     // step 1
@@ -1012,30 +1013,57 @@ struct GatherPostForm: View {
                          ("ask", "hand.raised.fill", "Ask first", "You approve"),
                          ("invite", "envelope.fill", "Invite", "Your link only")]
 
+    // One short page per question, so nothing needs scrolling. The map page and the directions page come and go
+    // with the choices made before them.
+    private var pages: [String] {
+        ["what", "who", "where"] + (onMap ? ["map"] : []) + (mode != "open" ? ["find"] : []) + ["you", "extras", "post"]
+    }
+    private var page: String { pages[min(step, pages.count - 1)] }
+    private var heading: String {
+        switch page {
+        case "what": return "What and when"
+        case "who": return "Who can come"
+        case "where": return "Where"
+        case "map": return "Mark the spot"
+        case "find": return "Finding your camp"
+        case "you": return "About you"
+        case "extras": return "Details and photo"
+        default: return "Ready to post"
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Where you are in the three steps.
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    ForEach(1...3, id: \.self) { index in
+                HStack(spacing: 4) {
+                    ForEach(0..<pages.count, id: \.self) { index in
                         Capsule().fill(index <= step ? Theme.primary : Color(.systemGray4)).frame(height: 6)
                     }
                 }
                 HStack {
-                    Text(step == 1 ? "What and when" : step == 2 ? "Where" : "About you").font(.title2.weight(.heavy))
+                    Text(heading).font(.title2.weight(.heavy))
                     Spacer()
-                    Text("\(step) of 3").font(.subheadline).foregroundColor(.secondary)
+                    Text("\(step + 1) of \(pages.count)").font(.subheadline).foregroundColor(.secondary)
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
 
-            Form {
-                if step == 1 { stepOne } else if step == 2 { stepTwo } else { stepThree }
+            if page == "map" {
+                mapPage.padding(.horizontal, 16)
+            } else {
+                // A new page always opens at its top.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) { content }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+                }
+                .id(page)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
+            Spacer(minLength: 0)
 
-            // Anything missing is said here, above the button, where it cannot be scrolled out of sight.
-            if !note.isEmpty {
+            // A problem with one box shows in red under that box. Anything else is said here, above the button.
+            if !note.isEmpty && bad.isEmpty {
                 Label(note, systemImage: "exclamationmark.circle.fill").font(.subheadline).foregroundColor(.red)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
             }
@@ -1046,7 +1074,7 @@ struct GatherPostForm: View {
                 Button {
                     Task { await forward() }
                 } label: {
-                    Text(busy ? "Posting…" : step == 1 ? "Next: where" : step == 2 ? "Next: about you" : "Post the gathering")
+                    Text(busy ? "Posting…" : page == "post" ? "Post the gathering" : "Next")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
                 .buttonStyle(.borderedProminent).tint(Theme.primary).disabled(busy || done)
@@ -1058,12 +1086,12 @@ struct GatherPostForm: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Host a gathering")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(step > 1)
+        .navigationBarBackButtonHidden(step > 0)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                if step > 1 { Button { note = ""; step -= 1 } label: { Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon) } }
+                if step > 0 { Button { note = ""; bad = ""; step -= 1 } label: { Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon) } }
             }
-            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { if step == 2 && onMap { typed(quiet: true) }; hideKeyboard() } }
+            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { if page == "map" { typed(quiet: true) }; hideKeyboard() } }
         }
         .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil; if done { dismiss() } } })) {
             GatheringDetail(id: posted ?? "")
@@ -1088,143 +1116,113 @@ struct GatherPostForm: View {
         }
     }
 
-    // Step 1: what it is, when, and who can come.
-    @ViewBuilder private var stepOne: some View {
-        Section {
-            TextField("What it is: Saturday bonfire and potluck", text: $title)
-            TextField("When, in words: Sat 5 PM till late", text: $when)
-            DatePicker("Day it happens", selection: $day, in: Date()..., displayedComponents: .date)
-        }
-        Section {
-            HStack(spacing: 8) {
-                ForEach(0..<kinds.count, id: \.self) { index in
-                    let kind = kinds[index]
-                    Button {
-                        mode = kind.0
-                        onMap = kind.0 != "open"
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: kind.1).font(.system(size: 20, weight: .semibold)).foregroundColor(.white)
-                                .frame(width: 46, height: 46).background(Theme.primary).clipShape(Circle())
-                            Text(kind.2).font(.subheadline.weight(.bold)).foregroundColor(.primary)
-                            Text(kind.3).font(.caption2).foregroundColor(.secondary)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(mode == kind.0 ? Theme.soft : Color(.systemBackground))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(mode == kind.0 ? Theme.primary : Color(.systemGray4), lineWidth: mode == kind.0 ? 2 : 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(kind.2 + ", " + kind.3)
-                    .accessibilityAddTraits(mode == kind.0 ? .isSelected : [])
-                }
+    // A box to type in: its name above it, an example under it, and a red outline with the reason when it needs fixing.
+    private func entry(_ label: String, _ key: String, _ value: Binding<String>, hint: String, lines: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label).font(.subheadline.weight(.semibold)).foregroundColor(bad == key ? .red : .primary)
+            Group {
+                if lines { TextField("", text: value, axis: .vertical).lineLimit(2...4) } else { TextField("", text: value) }
             }
-            .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-        } header: {
-            Text("Who can come")
-        } footer: {
-            Text(mode == "open" ? "Open: the place shows to everyone, like a notice. Best at a public landmark, not your own camp."
-                 : mode == "ask" ? "Ask first: the camp spot stays hidden. People ask, and you choose who gets it."
-                 : "Invite: it is on no list. Only the people you send your link to can come.")
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(bad == key ? Color.red : Color(.systemGray4), lineWidth: bad == key ? 2 : 1))
+            .accessibilityLabel(label)
+            if bad == key {
+                Label(note, systemImage: "exclamationmark.circle.fill").font(.footnote).foregroundColor(.red)
+            } else if !hint.isEmpty {
+                Text(hint).font(.footnote).foregroundColor(.secondary)
+            }
         }
-        if mode == "ask" {
-            Section {
-                Picker("Room for", selection: $room) {
+    }
+
+    // A choice from a short list: its name on the left, the pick on the right.
+    private func choice<Options: View>(_ label: String, _ selection: Binding<String>, @ViewBuilder options: () -> Options) -> some View {
+        HStack {
+            Text(label).font(.subheadline.weight(.semibold))
+            Spacer()
+            Picker(label, selection: selection, content: options).pickerStyle(.menu).tint(Theme.primary)
+        }
+        .padding(.leading, 12).padding(.vertical, 3)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func small(_ words: String) -> some View { Text(words).font(.footnote).foregroundColor(.secondary) }
+
+    @ViewBuilder private var content: some View {
+        switch page {
+        case "what":
+            entry("What is it", "title", $title, hint: "Like: Saturday bonfire and potluck")
+            entry("When", "when", $when, hint: "In your own words, like: Sat 5 PM till late")
+            HStack {
+                DatePicker("Day it happens", selection: $day, in: Date()..., displayedComponents: .date).font(.subheadline.weight(.semibold))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case "who":
+        HStack(spacing: 8) {
+            ForEach(0..<kinds.count, id: \.self) { index in
+                let kind = kinds[index]
+                Button {
+                    mode = kind.0
+                    onMap = kind.0 != "open"
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: kind.1).font(.system(size: 20, weight: .semibold)).foregroundColor(.white)
+                            .frame(width: 46, height: 46).background(Theme.primary).clipShape(Circle())
+                        Text(kind.2).font(.subheadline.weight(.bold)).foregroundColor(.primary)
+                        Text(kind.3).font(.caption2).foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 10)
+                    .background(mode == kind.0 ? Theme.soft : Color(.systemBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(mode == kind.0 ? Theme.primary : Color(.systemGray4), lineWidth: mode == kind.0 ? 2 : 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(kind.2 + ", " + kind.3)
+                .accessibilityAddTraits(mode == kind.0 ? .isSelected : [])
+            }
+        }
+            small(mode == "open" ? "Open: the place shows to everyone, like a notice. Best at a public landmark, not your own camp."
+                  : mode == "ask" ? "Ask first: the camp spot stays hidden. People ask, and you choose who gets it."
+                  : "Invite: it is on no list. Only the people you send your link to can come.")
+            if mode == "ask" {
+                choice("Room for", $room) {
                     Text("No limit").tag("")
                     ForEach(["5", "10", "20", "50"], id: \.self) { Text("\($0) guests").tag($0) }
                 }
-                Picker("Who can find it", selection: $seen) {
+                choice("Who can find it", $seen) {
                     ForEach(["25", "10", "5", "3", "1"], id: \.self) { Text("Campers within \($0) \($0 == "1" ? "mile" : "miles")").tag($0) }
                     Text("Only people with my link").tag("")
                 }
-            } footer: {
-                Text("With a limit, asking closes once that many people are coming.")
             }
-        }
-        if mode == "invite" {
-            Section {
-                Picker("Your link lets in", selection: $places) {
+            if mode == "invite" {
+                choice("Your link lets in", $places) {
                     ForEach(["3", "5", "10", "20"], id: \.self) { Text("\($0) people").tag($0) }
                 }
-            } footer: {
-                Text("After posting you can text the link, share it on Facebook or send it any other way. Once the places are taken, the next person asks you first.")
+                small("After posting you can text the link or share it on Facebook.")
             }
-        }
-    }
-
-    // Step 2: where. The spot on the map is optional.
-    @ViewBuilder private var stepTwo: some View {
-        Section {
-            TextField(mode == "open" ? "Where: La Posa South, by the entrance kiosk" : "General area: Dome Rock area, north side", text: $area)
-        } footer: {
-            Text(mode == "open" ? "Anyone on the internet can see this. Name a public landmark. For your own camp, go back and pick Ask first."
-                 : "Everyone sees the general area, and nothing more exact.")
-        }
-        Section {
-            Toggle("Mark the spot on a map", isOn: $onMap)
-            if onMap {
-                ZStack {
-                    PinMap(center: $pin, jump: jump, circle: mode != "open")
-                    Image(systemName: "mappin").font(.system(size: 38, weight: .bold)).foregroundColor(.red)
-                        .shadow(color: .white, radius: 2).offset(y: -18).allowsHitTesting(false).accessibilityHidden(true)
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            Button { Task { await here() } } label: {
-                                Image(systemName: "location.fill").font(.system(size: 18, weight: .semibold)).foregroundColor(Theme.primary)
-                                    .frame(width: 46, height: 46).background(Color(.systemBackground)).clipShape(Circle()).shadow(radius: 3)
-                            }
-                            .buttonStyle(.borderless).accessibilityLabel("Center on where I am now").padding(10)
-                        }
-                    }
-                }
-                .frame(height: 270)
-                .listRowInsets(EdgeInsets())
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Latitude").font(.caption).foregroundColor(.secondary)
-                        TextField("33.6645", text: $lat).keyboardType(.numbersAndPunctuation).onSubmit { typed() }
-                    }
-                    Divider()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Longitude").font(.caption).foregroundColor(.secondary)
-                        TextField("-114.2300", text: $lon).keyboardType(.numbersAndPunctuation).onSubmit { typed() }
-                    }
-                }
-            }
-        } footer: {
-            Text(!onMap ? (mode == "open" ? "No pin: people go by the words above." : "No pin: add directions below. Campers nearby will not find it in the list; only your link works.")
-                 : mode == "open" ? "Slide the map until the pin sits on the place. Everyone sees this pin."
-                 : "Slide the map until the pin sits on your camp. Only people you let in see the pin. Everyone else sees a circle about this size, shifted so your camp is never at its middle.")
-        }
-        .onChange(of: pin.latitude) { _ in fromMap() }
-        .onChange(of: pin.longitude) { _ in fromMap() }
-        if mode != "open" {
-            Section {
-                TextField("How to spot the camp: white van, orange flag", text: $spot)
-                TextField("Directions to the camp", text: $directions, axis: .vertical).lineLimit(2...5)
-            } footer: {
-                Text("Only people you approve or invite see these.")
-            }
-        }
-    }
-
-    // Step 3: the host, a photo, and a last look.
-    @ViewBuilder private var stepThree: some View {
-        Section {
-            TextField("Host name", text: $name)
-        } footer: {
-            Text("This name is shown on the gathering. A first name is enough.")
-        }
-        Section {
-            TextField(owner ? "Email (optional)" : "Email", text: $email)
+        case "where":
+            entry(mode == "open" ? "Where is it" : "General area", "area", $area,
+                  hint: mode == "open" ? "Like: La Posa South, by the entrance kiosk. Everyone can see this."
+                                       : "Like: Dome Rock area, north side. Everyone sees this, and nothing more exact.")
+            Toggle("Mark the spot on a map", isOn: $onMap).font(.subheadline.weight(.semibold)).tint(Theme.primary)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            small(onMap ? (mode == "open" ? "Next you place a pin that everyone sees." : "Next you place a pin. Only people you let in see it.")
+                  : (mode == "open" ? "No pin: people go by the words above." : "No pin: next you add directions. Campers nearby will not find it in the list; only your link works."))
+        case "find":
+            entry("How to spot the camp", "spot", $spot, hint: "Like: white van, orange flag")
+            entry("Directions to the camp", "directions", $directions, hint: "Only people you approve or invite see these.", lines: true)
+        case "you":
+            entry("Host name", "name", $name, hint: "Shown on the gathering. A first name is enough.")
+            entry(owner ? "Email (optional)" : "Email", "email", $email,
+                  hint: "Hidden: never shown to guests or anyone else. " + (owner ? "You get a note each time someone asks to come." : "We send a link to confirm, and a note each time someone asks to come."))
                 .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-        } footer: {
-            Text("Your email is hidden. It is never shown to guests or anyone else. " + (owner ? "With it, you get a note each time someone asks to come." : "We send a link to confirm before the gathering goes up, and a note each time someone asks to come."))
-        }
-        Section {
-            TextField("Details: bring a chair and a dish to share", text: $text, axis: .vertical).lineLimit(2...5)
+        case "extras":
+            entry("Details (optional)", "text", $text, hint: "Like: bring a chair and a dish to share", lines: true)
+            Text("Photo (optional)").font(.subheadline.weight(.semibold))
             PhotosPicker(selection: $pick, matching: .images) {
                 HStack(spacing: 12) {
                     if let photo, let shown = UIImage(data: photo) {
@@ -1232,24 +1230,70 @@ struct GatherPostForm: View {
                     } else {
                         Image(systemName: "photo.badge.plus").font(.title2).frame(width: 56, height: 56).background(Theme.soft).clipShape(RoundedRectangle(cornerRadius: 10))
                     }
-                    Text(photo == nil ? "Add a photo (optional)" : "Photo added. Tap to change.")
+                    Text(photo == nil ? "Add a photo" : "Photo added. Tap to change.")
+                    Spacer()
                 }
+                .padding(10).background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
-            if photo != nil { Button("Remove the photo", role: .destructive) { pick = nil; photo = nil } }
-        } footer: {
-            Text("A photo of the spot or a past gathering helps people say yes. It shows after a quick check. Avoid anything that gives away a hidden camp.")
-        }
-        Section("You are posting") {
-            Text(title.isEmpty ? "Your gathering" : title).font(.headline)
-            Text([when, area].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline)
-            Text(summary).font(.footnote.weight(.semibold)).foregroundColor(Theme.primary)
-        }
-        Section {
+            if photo != nil { Button("Remove the photo", role: .destructive) { pick = nil; photo = nil }.font(.footnote) }
+            small("A photo of the spot or a past gathering helps people say yes. It shows after a quick check.")
+        default:
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title.isEmpty ? "Your gathering" : title).font(.headline)
+                Text([when, area].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline)
+                Text(summary).font(.footnote.weight(.semibold)).foregroundColor(Theme.primary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            .background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text("Staying safe: you are inviting people you may not know. Approve only people you are comfortable with, have a friend there, and decline anyone you are unsure about. On BLM land, large organized group events need a permit and campfire rules change with conditions. Check posted signs or call the BLM Yuma Field Office, 928-317-3200.")
                 .font(.footnote).foregroundColor(.secondary)
             if let terms = URL(string: Site.base.absoluteString + "/terms") {
                 Link("By posting you agree to the terms of use", destination: terms).font(.footnote)
             }
+        }
+    }
+
+    // The map fills its page. Slide it under the pin, or type the two numbers.
+    private var mapPage: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            small(mode == "open" ? "Slide the map until the pin sits on the place. Everyone sees this pin."
+                  : "Slide the map until the pin sits on your camp. Others see only a circle this size, never the pin.")
+            ZStack {
+                PinMap(center: $pin, jump: jump, circle: mode != "open")
+                Image(systemName: "mappin").font(.system(size: 38, weight: .bold)).foregroundColor(.red)
+                    .shadow(color: .white, radius: 2).offset(y: -18).allowsHitTesting(false).accessibilityHidden(true)
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Button { Task { await here() } } label: {
+                            Image(systemName: "location.fill").font(.system(size: 18, weight: .semibold)).foregroundColor(Theme.primary)
+                                .frame(width: 46, height: 46).background(Color(.systemBackground)).clipShape(Circle()).shadow(radius: 3)
+                        }
+                        .accessibilityLabel("Center on where I am now").padding(10)
+                    }
+                }
+            }
+            .frame(minHeight: 160, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 10) {
+                number("Latitude", $lat)
+                number("Longitude", $lon)
+            }
+        }
+        .onChange(of: pin.latitude) { _ in fromMap() }
+        .onChange(of: pin.longitude) { _ in fromMap() }
+        .onAppear { if lat.isEmpty && lon.isEmpty { fromMap() } }
+    }
+
+    private func number(_ label: String, _ value: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.caption.weight(.semibold)).foregroundColor(.secondary)
+            TextField("", text: value).keyboardType(.numbersAndPunctuation).onSubmit { typed() }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(.systemGray4), lineWidth: 1))
+                .accessibilityLabel(label)
         }
     }
 
@@ -1296,27 +1340,32 @@ struct GatherPostForm: View {
         jump += 1
     }
 
-    // Next, or Post on the last step. Each step checks its own fields so a mistake is fixed where it was made.
+    // Next, or Post on the last page. Each page checks its own boxes, and the box that needs fixing turns red.
     private func forward() async {
         hideKeyboard()
         note = ""
+        bad = ""
         let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        if step == 1 {
-            if trimmed(title).count < 3 { note = "Say what it is, in a few words."; return }
-            if trimmed(when).count < 2 { note = "Say when: a day and a time."; return }
-            step = 2
-        } else if step == 2 {
-            if trimmed(area).count < 2 { note = mode == "open" ? "Say where it is, the way you would on a notice board." : "Name the general area, like Dome Rock, north side."; return }
-            if mode != "open" && !onMap && trimmed(directions).count < 5 && trimmed(spot).count < 5 { note = "Mark the spot on the map, or add directions so the people you let in can find you."; return }
-            if onMap {
-                if lat.isEmpty && lon.isEmpty { fromMap() } else if !typed() { return }
-            }
-            step = 3
-        } else {
-            if trimmed(name).isEmpty { note = "Add the host name. It is shown on the gathering."; return }
-            if !owner && !trimmed(email).contains("@") { note = "Add your email. We send a link to confirm before the gathering goes up. It stays hidden."; return }
+        func stop(_ key: String, _ words: String) { bad = key; note = words }
+        switch page {
+        case "what":
+            if trimmed(title).count < 3 { stop("title", "Say what it is, in a few words."); return }
+            if trimmed(when).count < 2 { stop("when", "Say when: a day and a time."); return }
+        case "where":
+            if trimmed(area).count < 2 { stop("area", mode == "open" ? "Say where it is, the way you would on a notice board." : "Name the general area, like Dome Rock, north side."); return }
+        case "map":
+            if lat.isEmpty && lon.isEmpty { fromMap() } else if !typed() { return }
+        case "find":
+            if !onMap && trimmed(directions).count < 5 && trimmed(spot).count < 5 { stop("directions", "With no pin on the map, add directions so the people you let in can find you."); return }
+        case "you":
+            if trimmed(name).isEmpty { stop("name", "Add the host name. It is shown on the gathering."); return }
+            if !owner && !trimmed(email).contains("@") { stop("email", "Add your email. We send a link to confirm before the gathering goes up."); return }
+        case "post":
             await post()
+            return
+        default: break
         }
+        step += 1
     }
 
     private func post() async {
