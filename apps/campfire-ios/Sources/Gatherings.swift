@@ -304,7 +304,7 @@ struct GatheringsView: View {
                     }
                     .padding(.vertical, 6)
                 } footer: {
-                    Text("Campers arrange these themselves. Campfire does not run or check them. Go in daylight the first time and tell someone where you are going.")
+                    Text("Campers arrange these themselves. Campfire does not run or check them. Always tell someone where you are going and when to expect you back.")
                 }
 
                 if !mine.isEmpty {
@@ -649,7 +649,7 @@ struct GatheringDetail: View {
             Section("You are in") {
                 if !reply.isEmpty { Text(s("name") + " says: " + reply) }
                 Text("The host knows you are coming.").font(.footnote).foregroundColor(.secondary)
-                Text("Going to a camp you do not know? Go in daylight the first time, tell someone where you are going, and leave if it does not feel right. Campfire does not check hosts or guests.")
+                Text("Going to a camp you do not know? Always tell someone where you are going and when to expect you back, and leave if it does not feel right. Campfire does not check hosts or guests.")
                     .font(.footnote).foregroundColor(.secondary)
                 Button("I can no longer come", role: .destructive) { Task { await leave() } }
             }
