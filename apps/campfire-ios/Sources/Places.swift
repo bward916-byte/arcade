@@ -238,8 +238,8 @@ struct CampMap: UIViewRepresentable {
     var districtLabels: [DistrictLabel] = []
     var live: [MKOverlay] = []                               // public land everywhere, wilderness areas and wildfires, when switched on
     var liveKey = ""
-    var onArea: (String, String) -> Void = { _, _ in }       // a wilderness area or wildfire was tapped: its kind and name
     var onGround: (CLLocationCoordinate2D) -> Void = { _ in } // bare ground was tapped: say what that land is
+    var onArea: (String, String) -> Void = { _, _ in }       // a wilderness area or wildfire was tapped: its kind and name
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
