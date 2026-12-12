@@ -122,6 +122,7 @@ final class GuideStore: ObservableObject {
 
 struct GuideView: View {
     @State private var messaging = false
+    @State private var storying = false
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
     @State private var about = false
@@ -243,6 +244,18 @@ struct GuideView: View {
                 }
                 if search.isEmpty && section == "start" {
                     GatheringsRow()
+                }
+                if search.isEmpty && section == "start" && Region.current.id == "quartzsite" {
+                    Section {
+                        Button { storying = true } label: {
+                            Label("The Quartzsite story", systemImage: "book.closed.fill")
+                        }
+                        .buttonStyle(WideButton(strong: false))
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                        .sheet(isPresented: $storying) { SafariView(url: URL(string: Region.current.base.absoluteString + "/story.html")!).ignoresSafeArea() }
+                    } footer: {
+                        Text("How a desert well became the winter home of about 2 million visitors, in moving pictures.")
+                    }
                 }
                 if search.isEmpty && section == "start" {
                     Section {
