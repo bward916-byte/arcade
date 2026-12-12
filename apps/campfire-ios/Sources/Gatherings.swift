@@ -212,19 +212,28 @@ struct GatherRow: Identifiable {
 
 // The list: open gatherings for all, and the ask-first ones near the phone once it shares where it is.
 // The Events tab: gatherings campers post, the season's shows and the calendar, one switch apart.
+// How many gathering pages are open on top of the list. While any is, the bar above the list stays out of the way.
+final class EventsDepth: ObservableObject {
+    static let shared = EventsDepth()
+    @Published var open = 0
+}
+
 struct EventsView: View {
     @AppStorage("eventsPart") private var part = "gather"
+    @ObservedObject private var depth = EventsDepth.shared
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Show", selection: $part) {
-                Text("Gatherings").tag("gather")
-                Text("Shows").tag("shows")
-                Text("Calendar").tag("calendar")
+            if depth.open <= 0 || part != "gather" {
+                Picker("Show", selection: $part) {
+                    Text("Gatherings").tag("gather")
+                    Text("Shows").tag("shows")
+                    Text("Calendar").tag("calendar")
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(Theme.page)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(Theme.page)
             if part == "gather" { GatheringsView(embedded: true) } else { ShowsView(fixed: part) }
         }
     }
@@ -529,7 +538,8 @@ struct GatheringDetail: View {
                 if b("host") { hostTools } else if !b("past") { guest }
                 if !b("host") {
                     Section {
-                        Button(reported ? "Reported. Thank you." : "Report this gathering", role: .destructive) { reporting = true }.disabled(reported)
+                        Button(role: .destructive) { reporting = true } label: { wide(reported ? "Reported. Thank you." : "Report this gathering", "flag.fill") }
+                            .buttonStyle(.bordered).disabled(reported)
                             .confirmationDialog("Report this gathering as unsafe, abusive or not real?", isPresented: $reporting, titleVisibility: .visible) {
                                 Button("Report it", role: .destructive) { Task { await report() } }
                             }
@@ -540,8 +550,10 @@ struct GatheringDetail: View {
                 if !note.isEmpty { Section { Text(note).font(.footnote).foregroundColor(.secondary) } }
             }
         }
-        .navigationTitle(loaded ? s("title") : "Gathering")
+        .navigationTitle("Gathering")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { EventsDepth.shared.open += 1 }
+        .onDisappear { EventsDepth.shared.open -= 1 }
         .task {
             await reload()
             // A host waiting on requests, or a guest waiting on an answer, sees changes without pulling down.
@@ -554,6 +566,13 @@ struct GatheringDetail: View {
             }
         }
         .refreshable { await reload() }
+        // The answer to a host's button ("Directions saved.") shows at the bottom of the screen, wherever the page is scrolled.
+        .safeAreaInset(edge: .bottom) {
+            if !note.isEmpty && b("host") {
+                Text(note).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 10).padding(.horizontal, 16)
+                    .background(.thinMaterial)
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
         .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() } } }
         .confirmationDialog("Remove this gathering? Guests lose the page and the spot.", isPresented: $removing, titleVisibility: .visible) {
@@ -561,23 +580,46 @@ struct GatheringDetail: View {
         }
     }
 
-    private var whenLine: String {
-        var line = s("when") + " · Hosted by " + s("name")
-        if n("going") > 0 {
-            line += " · \(n("going"))"
-            if !s("max").isEmpty { line += " of " + s("max") }
-            line += " coming"
+    // A full-width button with a picture, used for every action on this page.
+    private func wide(_ words: String, _ icon: String) -> some View {
+        Label(words, systemImage: icon).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 5)
+    }
+
+    // One fact: a picture, what it is, and its value.
+    private func fact(_ icon: String, _ label: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundColor(Theme.primary).frame(width: 26)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(.caption).foregroundColor(.secondary)
+                Text(value).font(.subheadline.weight(.semibold))
+            }
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var coming: String {
+        var line = "\(n("going"))"
+        if !s("max").isEmpty { line += " of " + s("max") }
         return line
     }
 
     private var top: some View {
         Section {
-            Text(s("title")).font(.headline)
-            Text(whenLine).font(.subheadline)
-            Text(kind).font(.footnote).foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: s("mode") == "open" ? "megaphone.fill" : s("mode") == "invite" ? "envelope.fill" : "hand.raised.fill")
+                    .font(.system(size: 20, weight: .semibold)).foregroundColor(.white)
+                    .frame(width: 46, height: 46).background(Color.white.opacity(0.22)).clipShape(Circle())
+                Text(s("title")).font(.title2.weight(.heavy)).foregroundColor(.white)
+                Text(kind).font(.footnote).foregroundColor(.white.opacity(0.92))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+            .background(Theme.primary)
+            .listRowInsets(EdgeInsets())
+            fact("clock.fill", "When", s("when"))
+            fact("person.fill", "Host", s("name"))
+            if n("going") > 0 || !s("max").isEmpty { fact("person.3.fill", "Coming", coming) }
             if b("full") && !b("host") && s("state") != "yes" {
-                Text("This gathering is full.").font(.subheadline.weight(.bold))
+                Label("This gathering is full", systemImage: "xmark.circle.fill").font(.subheadline.weight(.bold)).foregroundColor(.red)
             }
             // The host's photo, once it has passed the photo check. Until then nothing shows.
             if !s("photo").isEmpty, let picture = URL(string: Site.base.absoluteString + "/_blob/" + s("photo")) {
@@ -604,17 +646,13 @@ struct GatheringDetail: View {
     @ViewBuilder private var place: some View {
         if let at = exact {
             Section("Exact spot") {
-                Text(s("lat") + ", " + s("lon")).font(.headline).textSelection(.enabled)
-                if !s("spot").isEmpty { Text(s("spot")) }
-                if !s("dir").isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Directions from the host").font(.caption).foregroundColor(.secondary)
-                        Text(s("dir"))
-                    }
-                }
+                fact("mappin.circle.fill", "Coordinates", s("lat") + ", " + s("lon")).textSelection(.enabled)
+                if !s("spot").isEmpty { fact("eye.fill", "How to spot the camp", s("spot")) }
+                if !s("dir").isEmpty { fact("signpost.right.fill", "Directions from the host", s("dir")) }
                 GatherMap(center: at, radius: 0).frame(height: 220).listRowInsets(EdgeInsets())
                 if let maps = URL(string: "https://maps.apple.com/?daddr=" + s("lat") + "," + s("lon")) {
-                    Link("Open in Maps", destination: maps)
+                    Link(destination: maps) { wide("Open in Maps", "arrow.triangle.turn.up.right.diamond.fill") }
+                        .buttonStyle(.borderedProminent).tint(Theme.primary)
                 }
                 if !b("host") && !b("open") { Text("Please keep the spot to yourself.").font(.footnote).foregroundColor(.secondary) }
             }
@@ -651,12 +689,12 @@ struct GatheringDetail: View {
                 Text("The host knows you are coming.").font(.footnote).foregroundColor(.secondary)
                 Text("Going to a camp you do not know? Always tell someone where you are going and when to expect you back, and leave if it does not feel right. Campfire does not check hosts or guests.")
                     .font(.footnote).foregroundColor(.secondary)
-                Button("I can no longer come", role: .destructive) { Task { await leave() } }
+                Button(role: .destructive) { Task { await leave() } } label: { wide("I can no longer come", "xmark.circle") }.buttonStyle(.bordered)
             }
         } else if state == "wait" {
             Section("Asked. Waiting for the host") {
                 Text("Pull down to check again. The spot shows here once the host says yes.").font(.footnote).foregroundColor(.secondary)
-                Button("Take my request back", role: .destructive) { Task { await leave() } }
+                Button(role: .destructive) { Task { await leave() } } label: { wide("Take my request back", "arrow.uturn.backward") }.buttonStyle(.bordered)
             }
         } else if state == "no" {
             Section("The host could not fit you in this time") {
@@ -712,11 +750,13 @@ struct GatheringDetail: View {
         if s("mode") != "invite" && !b("pending") {
             Section {
                 if let facebook = URL(string: "https://www.facebook.com/sharer/sharer.php?u=" + (publicLink.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) {
-                    Link(destination: facebook) { Label("Share on Facebook", systemImage: "person.2.fill") }
+                    Link(destination: facebook) { wide("Share on Facebook", "person.2.fill") }.buttonStyle(.borderedProminent).tint(Theme.primary).listRowSeparator(.hidden)
                 }
-                Button { UIPasteboard.general.string = readyPost; note = "Post copied. Paste it into a Facebook group, Nextdoor or a text." } label: { Label("Copy a ready-made post", systemImage: "doc.on.doc") }
+                Button { UIPasteboard.general.string = readyPost; note = "Post copied. Paste it into a Facebook group, Nextdoor or a text." } label: { wide("Copy a ready-made post", "doc.on.doc") }
+                    .buttonStyle(.bordered).tint(Theme.primary).listRowSeparator(.hidden)
                 if let link = URL(string: publicLink) {
-                    ShareLink(item: link, message: Text(s("title") + ", " + s("when"))) { Label("Share another way", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: link, message: Text(s("title") + ", " + s("when"))) { wide("Share another way", "square.and.arrow.up") }
+                        .buttonStyle(.bordered).tint(Theme.primary)
                 }
             } header: {
                 Text("Tell people about it")
@@ -730,16 +770,18 @@ struct GatheringDetail: View {
                 // The invite, by text, on Facebook, or any other way the phone can share.
                 // The message sheet opens over the app, so Cancel comes straight back here.
                 if MFMessageComposeViewController.canSendText() {
-                    Button { texting = true } label: { Label("Text an invite", systemImage: "message.fill") }
+                    Button { texting = true } label: { wide("Text an invite", "message.fill") }
+                        .buttonStyle(.borderedProminent).tint(Theme.primary).listRowSeparator(.hidden)
                         .sheet(isPresented: $texting) { TextSheet(words: inviteWords).ignoresSafeArea() }
                 }
                 if let facebook = URL(string: "https://www.facebook.com/sharer/sharer.php?u=" + (inviteLink.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) {
-                    Link(destination: facebook) { Label("Invite on Facebook", systemImage: "person.2.fill") }
+                    Link(destination: facebook) { wide("Invite on Facebook", "person.2.fill") }.buttonStyle(.bordered).tint(Theme.primary).listRowSeparator(.hidden)
                 }
                 if let link = URL(string: inviteLink) {
-                    ShareLink(item: link, message: Text(s("title") + ", " + s("when"))) { Label("Send it another way", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: link, message: Text(s("title") + ", " + s("when"))) { wide("Send it another way", "square.and.arrow.up") }
+                        .buttonStyle(.bordered).tint(Theme.primary).listRowSeparator(.hidden)
                 }
-                Button("Make a new invite link") { Task { await act("newinvite") } }
+                Button { Task { await act("newinvite") } } label: { wide("Make a new invite link", "arrow.triangle.2.circlepath") }.buttonStyle(.bordered).tint(.secondary)
             } header: {
                 Text("Invite people")
             } footer: {
@@ -748,9 +790,16 @@ struct GatheringDetail: View {
             }
 
             Section {
-                TextField("How to spot the camp", text: $spot)
-                TextField("Directions", text: $directions, axis: .vertical).lineLimit(2...5)
-                Button("Save directions") { Task { await act("edit", ["spot": spot, "dir": directions], done: "Directions saved.") } }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("How to spot the camp").font(.caption).foregroundColor(.secondary)
+                    TextField("", text: $spot).accessibilityLabel("How to spot the camp")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Directions").font(.caption).foregroundColor(.secondary)
+                    TextField("", text: $directions, axis: .vertical).lineLimit(2...5).accessibilityLabel("Directions")
+                }
+                Button { hideKeyboard(); Task { await act("edit", ["spot": spot, "dir": directions], done: "Directions saved.") } } label: { wide("Save directions", "checkmark.circle.fill") }
+                    .buttonStyle(.borderedProminent).tint(Theme.primary)
             } header: {
                 Text("Directions for people you let in")
             } footer: {
@@ -780,7 +829,7 @@ struct GatheringDetail: View {
         }
 
         Section {
-            Button("Remove this gathering", role: .destructive) { removing = true }
+            Button(role: .destructive) { removing = true } label: { wide("Remove this gathering", "trash.fill") }.buttonStyle(.bordered)
         }
     }
 
@@ -1085,6 +1134,8 @@ struct GatherPostForm: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Host a gathering")
+        .onAppear { EventsDepth.shared.open += 1 }
+        .onDisappear { EventsDepth.shared.open -= 1 }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(step > 0)
         .toolbar {
