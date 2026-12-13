@@ -319,7 +319,7 @@ final class Game {
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
     let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
-    s.flags["need_" + n.id] = 1; line("Needed: " + n.name.lowercased() + " · try the " + needPlaces(n).prefix(3).map { $0.name }.joined(separator: " or the "), 3)
+    s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
   func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3)
     if n.id == "valve" { s.signal = min(SIGNAL_MAX, s.signal + 2) }

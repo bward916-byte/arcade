@@ -1,0 +1,167 @@
+import SpriteKit
+import UIKit
+
+// The two screens that close a day and open the next, and the way into them. Night does not snap shut: the house goes dark, the moon
+// comes up, and the plan for the night comes in over it. Both screens have a picture across the top (the night sky over the roofs, the
+// sun coming up over them), people shown as cards with their faces and how they are, and a morning report that arrives a line at a time.
+extension GameScene {
+  // The frame both screens share: the dimmed house behind, a worn panel, and a band for the picture across its top.
+  // Returns the space under the band, and the band to draw the picture into (0,0 at its bottom left).
+  func scenePanel(_ bandH: CGFloat) -> (CGRect, SKNode) {
+    box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.66)); let x = max(safeL, 14) + 6, w = W - x - max(safeR, 14) - 6, y: CGFloat = max(safeB, 8) + 4, h = H - y - 8
+    let pb = box(x, y, w, h, fill: PANEL, stroke: LINE, r: 10); pb.fillTexture = surfaceTex("concrete", "1a1c20", ceil(w), ceil(h), 90, edges: 3, ao: 0.35); pb.fillColor = .white
+    let band = SKCropNode(), mask = SKNode(), top = SKShapeNode(rect: CGRect(x: 0, y: 0, width: w - 4, height: bandH), cornerRadius: 8), low = SKSpriteNode(color: .white, size: CGSize(width: w - 4, height: bandH / 2))
+    top.fillColor = .white; top.strokeColor = .clear; low.anchorPoint = .zero; mask.addChild(top); mask.addChild(low); band.maskNode = mask   // round at the top corners only
+    band.position = CGPoint(x: x + 2, y: y + h - 2 - bandH); ui.addChild(band)
+    box(x + 2, y + h - 3 - bandH, w - 4, 1.5, fill: hex("c8b898", 0.3))
+    return (CGRect(x: x, y: y, width: w, height: h - bandH - 3), band) }
+
+  // Roofs against the sky, with a light in a window here and there.
+  func bandRoofs(_ bw: CGFloat, _ seed: Int, _ col: String, lit: Bool) { var bx: CGFloat = 0; var k = seed
+    while bx < bw { let w0 = 10 + CGFloat(seeded(k)) * 22, h0 = 8 + CGFloat(seeded(k + 9)) * 24; q(bx, 0, w0, h0, col); if seeded(k + 3) < 0.22 { q(bx + w0 * 0.5, h0, 1.2, 7, col) }
+      if lit && seeded(k + 5) < 0.3 { q(bx + 3 + CGFloat(seeded(k + 6)) * (w0 - 8), 3 + CGFloat(seeded(k + 7)) * max(1, h0 - 8), 2.2, 2.6, "d8a050", 0.85) }
+      bx += w0 + 1; k += 1 } }
+
+  // The night sky over the street: stars that flicker, the moon with its glow, a cloud going over, the roofs below.
+  func nightBand(_ g: Game, _ bw: CGFloat, _ bh: CGFloat, _ band: SKNode) {
+    let cols = ["1b2440", "172038", "131a30", "0f1628", "0b1120", "080c18"]; for i in 0..<6 { q(0, bh * CGFloat(i) / 6, bw, bh / 6 + 1, cols[i]) }
+    for i in 0..<46 { let s = q(CGFloat(seeded(i * 7 + g.s.day)) * bw, bh * (0.3 + 0.7 * CGFloat(seeded(i * 3 + 1))), i % 5 == 0 ? 1.6 : 1, i % 5 == 0 ? 1.6 : 1, "e8eef8", 0.35 + 0.5 * CGFloat(seeded(i + 2)))
+      if i % 3 == 0 && !shotMode { s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.15, duration: 0.8 + seeded(i) * 1.6), .fadeAlpha(to: 0.9, duration: 0.8 + seeded(i + 4) * 1.6)]))) } }
+    let mx = bw * 0.8, my = bh * 0.62, ash = g.s.camp == "ash"
+    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 150, height: 150); gl.blendMode = .add; gl.alpha = ash ? 0.25 : 0.5; gl.color = hex("a8c0ff"); gl.colorBlendFactor = 0.6; gl.position = CGPoint(x: mx, y: my); band.addChild(gl)
+    dot(mx, my, 11, "ecebe2", ash ? 0.5 : 0.95); dot(mx - 3, my + 3, 2.4, "c8c6ba", 0.5); dot(mx + 4, my - 2, 1.8, "c8c6ba", 0.45); dot(mx + 1, my + 5, 1.2, "c8c6ba", 0.4)
+    let cloud = SKNode(); cloud.position = CGPoint(x: bw * 0.45, y: bh * 0.7); cloud.alpha = 0.5; band.addChild(cloud); pen = cloud
+    soft(0, 0, 150, 18, hex("2a3350"), 0.9); soft(46, 5, 90, 14, hex("2a3350"), 0.8); pen = band
+    if !shotMode { cloud.run(.repeatForever(.sequence([.moveTo(x: bw + 100, duration: 60), .moveTo(x: -120, duration: 0)]))) }
+    bandRoofs(bw, 3 + g.s.day, "05060a", lit: true)
+    let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "05060a"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "05060a"); q(hx0 + 9, 30, 6, 11, "05060a")   // your own house among them
+    let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }.count; if guards > 0 { q(hx0 - 9, 10, 6, 7, "e0a050") }; if guards > 1 { q(hx0 + 4, 10, 6, 7, "e0a050") }
+    if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
+    if g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow") { q(0, 0, bw, 2.5, "c8d0d8", 0.55) } }
+
+  // First light over the same roofs: the sky going from night to the colour of the day, the sun up with its rays, crows going over.
+  func dawnBand(_ g: Game, _ bw: CGFloat, _ bh: CGFloat, _ band: SKNode) {
+    let clear = g.s.weather == "clear" || g.s.camp == "heat", warm = g.s.camp == "heat" ? "c86a30" : (g.s.weather == "clear" ? "a45a34" : "5a4a48")
+    let cols = [warm, warm, "6a4a50", "3e3a50", "262c44", "1a2236"]; for i in 0..<6 { q(0, bh * CGFloat(i) / 6, bw, bh / 6 + 1, cols[i], i < 2 ? 0.92 : 1) }
+    let sx = bw * 0.7; if clear { for k in 0..<9 { tilt(sx, 2, 3, bh * 2.2, "ffd8a0", CGFloat(k - 4) * 0.3, 0.1) } }
+    soft(sx, 4, 300, 120, hex("ffb060"), clear ? 0.95 : 0.45); dot(sx, 3, 15, "ffe6b0", clear ? 1 : 0.5)
+    for i in 0..<10 { q(CGFloat(seeded(i * 7 + g.s.day)) * bw * 0.5, bh * (0.6 + 0.4 * CGFloat(seeded(i * 3 + 1))), 1, 1, "e8eef8", 0.3) }   // the last stars, on the side the sun has not reached
+    bandRoofs(bw, 3 + g.s.day, "0a0a0c", lit: false)
+    let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "0a0a0c"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "0a0a0c"); q(hx0 + 9, 30, 6, 11, "0a0a0c"); q(hx0 - 9, 10, 6, 7, g.s.fire > 0 ? "e0a050" : "1a1a1e")
+    if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
+    if g.s.camp != "heat" && (g.outdoorTemp(6) < 0 || g.s.weather == "snow") { q(0, 0, bw, 2.5, "c8d0d8", 0.6) }
+    if shotMode { return }
+    for c in 0..<3 { let cr = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: -4, y: 1)); p.addLine(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 4, y: 1)); return p }()); cr.strokeColor = hex("0a0a0c"); cr.lineWidth = 1.2
+      cr.position = CGPoint(x: -10 - CGFloat(c) * 14, y: bh * 0.62 + CGFloat(c) * 6); band.addChild(cr); cr.run(.repeatForever(.sequence([.moveTo(x: bw + 20, duration: 16 + Double(c) * 2), .moveTo(x: -20, duration: 0)])))
+      cr.run(.repeatForever(.sequence([.scaleY(to: -0.6, duration: 0.25), .scaleY(to: 1, duration: 0.25)]))) } }
+
+  // The words on a band: the name of the hour large, what it is about under it.
+  func bandTitle(_ band: SKNode, _ bh: CGFloat, _ title: String, _ sub: String) {
+    text(title, 19.5, bh * 0.6 - 1.5, 30, hex("000000", 0.6), align: .left, font: FONTB, to: band); text(title, 18, bh * 0.6, 30, hex("f4eee0"), align: .left, font: FONTB, to: band)   // its shadow first, then the word
+    text(sub, 19.5, bh * 0.25 - 1, 12.5, hex("000000", 0.6), align: .left, font: FONTR, to: band); text(sub, 19, bh * 0.25, 12.5, hex("e0dacc"), align: .left, font: FONTR, to: band) }
+
+  // How someone is, as three short bars: health, food, rest.
+  func miniBars(_ v: Survivor, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, to parent: SKNode) {
+    for (k, pair) in [(v.health, "c96a5a"), (v.hunger, "d0a850"), (v.fatigue, "6a94c8")].enumerated() { let yy = y - CGFloat(k) * 5.5
+      box(x, yy, w, 3, fill: hex("000000", 0.5), r: 1.5, to: parent); box(x, yy, max(2, w * CGFloat(min(100, max(0, pair.0)) / 100)), 3, fill: hex(pair.1), r: 1.5, to: parent) } }
+  func statusColor(_ st: String) -> UIColor { return st == "fine" ? DIM : (["badly hurt", "starving", "fever", "radiation", "exhausted", "dead"].contains(st) ? RED : GOLD) }
+
+  // ----- the night's plan
+  func drawPlan() { guard let g = game else { return }; pen = ui
+    let bandH: CGFloat = min(72, H * 0.19), (r, band) = scenePanel(bandH); pen = band; nightBand(g, r.width - 4, bandH, band); bandTitle(band, bandH, "NIGHT", "day \(g.s.day)  ·  who does what tonight"); pen = ui
+    let ch0 = g.raidChance(), mood = ch0 > 0.55 ? "gangs close by" : (ch0 > 0.36 ? "the street is uneasy" : "the street is quiet"), mc = ch0 > 0.55 ? RED : (ch0 > 0.36 ? GOLD : hex("9ccc8c"))
+    let mw = CGFloat(mood.count) * 5.6, mr = r.width - 4 - 16   // how the street feels tonight, in a chip at the corner of the picture
+    box(mr - mw - 24, 3, mw + 34, 20, fill: hex("05070d", 0.72), stroke: hex("ffffff", 0.14), r: 10, to: band); text(mood, mr, 13, 12, mc, align: .right, font: FONT, to: band)
+    let cd = SKShapeNode(circleOfRadius: 3); cd.fillColor = mc; cd.strokeColor = .clear; cd.position = CGPoint(x: mr - mw - 12, y: 13); band.addChild(cd)
+    let foot: CGFloat = 52, top = r.maxY - 8, picW = min(190, r.width * 0.27), x0 = r.minX + 14, listW = r.width - picW - 42, n = g.alive.count
+    let rowH = min(56, (top - r.minY - foot - 2) / CGFloat(max(1, n))); var y = top
+    for i in g.alive { let v = g.s.survivors[i]; y -= rowH; let ch = rowH - 6, ps = min(40, ch - 8), st = g.status(v)
+      box(x0, y, listW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 8)
+      let face = portrait(i, ps); face.position = CGPoint(x: x0 + 8 + ps / 2, y: y + ch / 2); ui.addChild(face)
+      let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); text(st, tx, y + ch / 2 - 6, 10.5, statusColor(st), align: .left, font: FONTR)
+      miniBars(v, tx + 58, y + ch / 2 + 9, 30, to: ui)
+      let bx = tx + 100, bw = (x0 + listW - 8 - bx - 12) / 3, bh = min(40, ch - 8), by = y + (ch - bh) / 2
+      var dest = ""; if v.job == "scav", let p = g.place(v.dest) { dest = p.name }
+      jobButton(bx, by, bw, bh, "sleep", "Sleep", "", v.job == "sleep") { g.s.survivors[i].job = "sleep"; self.go(.plan) }
+      jobButton(bx + bw + 6, by, bw, bh, "guard", "Guard", "", v.job == "guard") { g.s.survivors[i].job = "guard"; self.go(.plan) }
+      jobButton(bx + (bw + 6) * 2, by, bw, bh, "out", "Go out", dest, v.job == "scav") { self.planFor = i; self.go(.map) } }
+    // the street tonight, as it will look
+    let px = r.maxX - picW - 14, py = r.minY + foot + 2, ph = top - py
+    planPicture(g, CGRect(x: px, y: py, width: picW, height: ph)); box(px, py, picW, ph, fill: .clear, stroke: hex("ffffff", 0.16), r: 2)
+    // what to know before choosing
+    let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
+    if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
+    let late = g.s.hour >= 20, lx = r.minX + 14 + (late ? 0 : 118), rx = r.maxX - 190
+    if warn != "" { let fw = min(rx - lx - 4, CGFloat(warn.count) * 6.1 + 50), mid = (lx + rx) / 2   // a warning, in a band of its own colour
+      box(mid - fw / 2, r.minY + 11, fw, 30, fill: hex("3a1410", 0.75), stroke: hex("e0705a", 0.55), r: 15)
+      let wl = text(warn, mid + 9, r.minY + 26, 12.5, hex("f0a090"), font: FONT); pen = ui; mark(2, mid + 9 - wl.frame.width / 2 - 12, r.minY + 26) }
+    if !late { button(r.minX + 14, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
+    button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
+
+  // One of the three things a person can do with the night: a picture of it, its name, and where to if they are going out.
+  func jobButton(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ kind: String, _ title: String, _ sub: String, _ on: Bool, _ act: @escaping () -> Void) {
+    box(x, y, w, h, fill: on ? hex("3a5a40") : hex("22252a"), stroke: on ? GREEN : hex("ffffff", 0.16), r: 7); pen = ui
+    let cx = x + 15, cy = y + h / 2, ink = on ? "e8f4e0" : "a8a498", bg = on ? "3a5a40" : "22252a"
+    if kind == "sleep" { dot(cx, cy, 6, ink); dot(cx + 2.8, cy + 1.6, 5, bg) }                                                   // a crescent moon
+    else if kind == "guard" { poly([(cx - 5.5, cy + 6), (cx + 5.5, cy + 6), (cx + 5.5, cy - 1), (cx, cy - 7), (cx - 5.5, cy - 1)], ink); q(cx - 0.8, cy - 3.5, 1.6, 7, bg, 0.8) }   // a shield
+    else { q(cx - 6, cy - 6.5, 9, 13, ink); q(cx - 4.5, cy - 5, 6, 11.5, bg); q(cx + 1, cy - 1, 7, 2, ink); poly([(cx + 6, cy - 4), (cx + 10, cy), (cx + 6, cy + 4)], ink) }   // a door, and the way out of it
+    let tx = x + 28 + (w - 30) / 2
+    if sub == "" { text(title, tx, cy, min(14, w / 6.2), on ? hex("dff0d8") : INK) }
+    else { text(title, tx, cy + 7, 11.5, hex("dff0d8")); text(sub, tx, cy - 7, min(10.5, (w - 34) * 1.9 / CGFloat(max(6, sub.count))), GOLD, font: FONTR) }
+    taps.append((CGRect(x: x - 3, y: y - 3, width: w + 6, height: h + 6), act)) }
+
+  // ----- the morning after
+  func drawDawn() { guard let g = game else { return }; pen = ui
+    let bandH: CGFloat = min(72, H * 0.19), (r, band) = scenePanel(bandH); pen = band; dawnBand(g, r.width - 4, bandH, band)
+    let n = g.alive.count, wxs = g.s.weather.prefix(1).uppercased() + String(g.s.weather.dropFirst())
+    bandTitle(band, bandH, g.s.ended == "" ? "DAWN" : "THE NIGHT", g.s.ended == "" ? "day \(g.s.day)  ·  " + wxs + "  ·  " + (n == 1 ? "one of you left" : "\(n) of you") : wxs); pen = ui
+    let rollW: CGFloat = n > 0 ? min(176, r.width * 0.27) : 0, x0 = r.minX + 12, listW = r.width - 24 - (n > 0 ? rollW + 12 : 0), top = r.maxY - 8, foot: CGFloat = 50
+    let lines = Array((g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report).prefix(14)), wait0 = cardBusy ? 2.6 : 0.25
+    // every line gets a row of its own, as tall as its words need; what was carried home is laid out under the line that says so
+    let fs0: CGFloat = 13, perLine = max(24, Int((listW - 46) / (fs0 * 0.47)))
+    var units: [CGFloat] = [], trays: [[(String, Int)]] = []
+    for l in lines { var tray: [(String, Int)] = []
+      if let rg = l.text.range(of: " brought back ") { for part in l.text[rg.upperBound...].components(separatedBy: ", ") { var nm = part, qn = 1
+          if let sp = part.firstIndex(of: " "), let k = Int(part[..<sp]) { qn = k; nm = String(part[part.index(after: sp)...]) }
+          if let id = ITEM_NAMES.first(where: { $0.value.lowercased() == nm })?.key { tray.append((id, qn)) } } }
+      trays.append(tray); units.append(CGFloat(max(1, Int((Double(l.text.count) / Double(perLine)).rounded(.up)))) + (tray.isEmpty ? 0 : 1.5)) }
+    var total: CGFloat = 0; for u in units { total += u }
+    let rowU = min(24, (top - r.minY - foot - 2) / max(1, total)), fs = min(fs0, rowU * 0.62); var y = top
+    for (k, l) in lines.enumerated() { let hgt = units[k] * rowU, tray = trays[k], textH = hgt - (tray.isEmpty ? 0 : 1.5 * rowU); y -= hgt
+      let row = SKNode(); ui.addChild(row); let tone = [hex("8a857a"), GREEN, RED, GOLD][min(3, l.tone)]
+      box(x0, y + 1, listW, hgt - 2, fill: hex(k % 2 == 0 ? "0c0e12" : "14171c", 0.74), r: 5, to: row); box(x0, y + 1, 3, hgt - 2, fill: tone, r: 1.5, to: row)
+      pen = row; mark(l.tone, x0 + 17, y + hgt - textH / 2)
+      text(l.text, x0 + 32, y + hgt - textH / 2, fs, l.tone == 0 ? INK : tone, align: .left, font: l.tone == 0 ? FONTR : FONT, width: listW - 44, to: row)
+      for (j, it) in tray.prefix(Int((listW - 40) / 44)).enumerated() { let cx = x0 + 48 + CGFloat(j) * 44, cy = y + 1.5 * rowU / 2 + 1, sz = min(30, 1.5 * rowU - 5)   // what came home, laid out
+        box(cx - 19, cy - sz / 2, 38, sz, fill: hex("000000", 0.4), stroke: hex("ffffff", 0.12), r: 5, to: row)
+        let hold = SKNode(); hold.position = CGPoint(x: cx - (it.1 > 1 ? 6 : 0), y: cy); hold.setScale(min(1, sz / 26)); row.addChild(hold); pen = hold; itemPic(it.0, 0, 0); pen = row
+        if it.1 > 1 { text("×\(it.1)", cx + 10, cy - 1, 10.5, INK, font: FONT, to: row) } }
+      if !shotMode { row.alpha = 0; row.position.x = -14; row.run(.sequence([.wait(forDuration: wait0 + Double(k) * 0.16), .group([.fadeIn(withDuration: 0.35), .moveTo(x: 0, duration: 0.35)])])) } }
+    pen = ui
+    // who is in the house this morning, and how each of them is
+    if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); var ry = top - 18
+      let cardH = min(46, (ry - r.minY - foot) / CGFloat(n))
+      for (j, i) in g.alive.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(32, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
+        box(rx, ry, rollW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 7, to: card)
+        let face = portrait(i, ps); face.position = CGPoint(x: rx + 6 + ps / 2, y: ry + ch / 2); card.addChild(face)
+        text(v.name, rx + ps + 13, ry + ch / 2 + 8, 13.5, INK, align: .left, to: card); text(st, rx + ps + 13, ry + ch / 2 - 6, 10, statusColor(st), align: .left, font: FONTR, to: card)
+        miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card)
+        if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeIn(withDuration: 0.4)])) } } }
+    button(r.maxX - 168, r.minY + 8, 154, 38, g.s.ended == "" ? "START THE DAY" : "GO ON", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) } }
+
+  // ----- night falling: the house goes dark, the moon climbs, and only then does the plan for the night come in
+  func nightFalls() { guard let g = game else { return }; if shotMode { go(.plan); return }; if nightFalling { return }; nightFalling = true; say(""); msgT = 0
+    let veil = SKNode(); veil.zPosition = 46; addChild(veil)
+    let dark = SKSpriteNode(color: hex("04060c"), size: CGSize(width: W, height: H)); dark.anchorPoint = .zero; dark.alpha = 0; veil.addChild(dark); dark.run(.fadeAlpha(to: 0.8, duration: 1.7))
+    let dusk = SKSpriteNode(texture: glowTex); dusk.size = CGSize(width: W * 1.8, height: H * 1.6); dusk.color = hex("3a4a8a"); dusk.colorBlendFactor = 1; dusk.blendMode = .add; dusk.alpha = 0; dusk.position = CGPoint(x: W / 2, y: H * 1.1); veil.addChild(dusk)   // the last blue of the sky, coming down
+    dusk.run(.sequence([.group([.fadeAlpha(to: 0.5, duration: 0.9), .moveTo(y: H * 0.75, duration: 1.8)]), .fadeAlpha(to: 0.15, duration: 0.8)]))
+    let moon = SKNode(); moon.position = CGPoint(x: W * 0.5, y: H * 0.42); moon.alpha = 0; veil.addChild(moon)
+    let halo = SKSpriteNode(texture: glowTex); halo.size = CGSize(width: 170, height: 170); halo.blendMode = .add; halo.alpha = 0.55; halo.color = hex("a8c0ff"); halo.colorBlendFactor = 0.6; moon.addChild(halo)
+    let disc = SKShapeNode(circleOfRadius: 15); disc.fillColor = hex("ecebe2"); disc.strokeColor = .clear; moon.addChild(disc)
+    moon.run(.group([.fadeIn(withDuration: 1.0), .moveTo(y: H * 0.7, duration: 2.0)])); moon.run(.sequence([.wait(forDuration: 2.0), .fadeOut(withDuration: 0.6)]))
+    let t = SKLabelNode(fontNamed: FONTB); t.text = "NIGHT FALLS"; t.fontSize = 30; t.fontColor = hex("dfe6f6"); t.verticalAlignmentMode = .center; t.position = CGPoint(x: W / 2, y: H * 0.42); t.alpha = 0; veil.addChild(t)
+    let s = SKLabelNode(fontNamed: FONTR); s.text = "day \(g.s.day) is over"; s.fontSize = 13; s.fontColor = hex("9aa6c0"); s.verticalAlignmentMode = .center; s.position = CGPoint(x: W / 2, y: H * 0.42 - 26); s.alpha = 0; veil.addChild(s)
+    for l in [t, s] { l.run(.sequence([.wait(forDuration: 0.5), .fadeIn(withDuration: 0.7), .wait(forDuration: 0.8), .fadeOut(withDuration: 0.5)])) }
+    Sound.shared.tap()
+    veil.run(.sequence([.wait(forDuration: 2.3), .run { [weak self] in self?.nightFalling = false; self?.go(.plan) }, .fadeOut(withDuration: 0.8), .removeFromParent()])) }
+}

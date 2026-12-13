@@ -9,7 +9,7 @@ final class ScavNPC { var gave = false; var x: CGFloat = 0; var floor = 0; var h
 final class Scav {
   let place: Place; let who: Int
   var floors = 1; var width: CGFloat = 1000; var ladders: [CGFloat] = []; var climbDur: CGFloat = 0.5; var climbFrom: CGFloat = 0; var spots: [ScavSpot] = []; var npcs: [ScavNPC] = []
-  var armedSpot = -1; var searchTot: CGFloat = 1   // armedSpot: the thing you were sent to stand at (a second tap on it uses it); searchTot: how long this search takes in all
+  var armedSpot = -1; var armedAt = CGPoint.zero; var searchTot: CGFloat = 1   // armedSpot: the thing you were sent to stand at (a second tap on it uses it); searchTot: how long this search takes in all
   var px: CGFloat = 50; var pfloor = 0; var tx: CGFloat = 50; var tfloor = 0; var goal = -1; var searching: CGFloat = 0; var climb: CGFloat = 0
   var hidden = false; var sneak = false; var facing: CGFloat = 1; var hitCool: CGFloat = 0
   var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
@@ -190,9 +190,10 @@ extension GameScene {
   func scavTap(_ p: CGPoint) { guard let sc = scav, let b = world.childNode(withName: "bld"), p.y > 60, p.y < H - 44, !sc.peek, sc.card.isEmpty else { return }
     let wx = (p.x - b.position.x) / zoomScav, wy = (p.y - b.position.y) / zoomScav; let f = min(sc.floors - 1, max(0, Int((wy - 70) / FH)))
     sc.hidden = false; sc.goal = -1; sc.searching = 0; sc.tfloor = f; sc.tx = min(sc.width - 20, max(20, wx))
-    var hit = -1; for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 36 { hit = k; sc.tx = sp.x }
+    var hit = -1; for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 40 { hit = k; sc.tx = sp.x }
+    if hit != sc.armedSpot, sc.armedSpot >= 0, sc.armedSpot < sc.spots.count, hypot(p.x - sc.armedAt.x, p.y - sc.armedAt.y) < 46 { hit = sc.armedSpot; sc.tx = sc.spots[hit].x; sc.tfloor = sc.spots[hit].floor }   // the camera moved the thing from under the finger: the same place on the glass still means it
     if hit >= 0 { let sp = sc.spots[hit], there = sc.pfloor == f && abs(sc.px - sp.x) <= 3   // the first tap walks you to it; the second, or a tap on what you already stand at, uses it
-      if sc.armedSpot == hit || there { sc.goal = hit; sc.armedSpot = -1 } else { sc.armedSpot = hit; if !sp.hide && !sp.items.isEmpty { say("Tap again to search", 1.8) } else if sp.hide { say("Tap again to hide", 1.8) } } }
+      if sc.armedSpot == hit || there { sc.goal = hit; sc.armedSpot = -1 } else { sc.armedSpot = hit; sc.armedAt = p; if !sp.hide && !sp.items.isEmpty { say("Tap again to search", 1.8) } else if sp.hide { say("Tap again to hide", 1.8) } } }
     else { sc.armedSpot = -1 }
     sc.toDoor = false; if let st = sc.sit, !st.open, f == st.floor, wx > st.door - 40 { sc.goal = -1; sc.tx = st.door - 26; sc.toDoor = true }   // a locked door: go and put an eye to it
     sc.run = isDoubleTap(p) && !sc.sneak; if sc.run { say("Running · everyone will hear", 1.6) }
@@ -297,6 +298,7 @@ extension GameScene {
     g.s.left[sc.place.id] = back; sitLeave(sc, g)
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected)
+    titleCard(collapsed ? "CARRIED HOME" : "HOME", nm + (collapsed ? " crawled back from the " + sc.place.name + " with nothing" : " is back from the " + sc.place.name + "  ·  " + (got.isEmpty ? "empty-handed" : (got.count == 1 ? "one thing in the pack" : "\(got.count) things in the pack"))), collapsed ? hex("c9685c") : hex("e0c890"))
     scav = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
   // How far up (or down) the flight or the ladder someone is, part way between floors.
   func scavNpcRise(_ sc: Scav, _ q: ScavNPC) -> CGFloat { guard q.climb > 0, !q.dog else { return 0 }

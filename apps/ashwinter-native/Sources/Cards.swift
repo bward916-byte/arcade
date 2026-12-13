@@ -21,6 +21,15 @@ extension GameScene {
     let t = SKLabelNode(fontNamed: FONTB); t.text = c.0; t.fontSize = ts; t.fontColor = c.2; t.verticalAlignmentMode = .center; t.position = CGPoint(x: W / 2, y: cy); t.alpha = 0; cardLayer.addChild(t); t.run(show)
     let rule = SKSpriteNode(color: hex("c9a86a"), size: CGSize(width: 140, height: 1.5)); rule.position = CGPoint(x: W / 2, y: cy - ts * 0.62 - 4); rule.alpha = 0; cardLayer.addChild(rule); rule.run(show)
     let s = SKLabelNode(fontNamed: FONTR); s.text = c.1; s.fontSize = min(15, W / 42); s.fontColor = hex("b9b3a8"); s.verticalAlignmentMode = .center; s.position = CGPoint(x: W / 2, y: cy - ts * 0.62 - 22); s.alpha = 0; cardLayer.addChild(s); s.run(show)
+    // a small picture over the words: the moon for a night, the sun for a day, the house with a light on for coming home
+    let gph = SKNode(); gph.position = CGPoint(x: W / 2, y: cy + ts * 0.62 + 20); gph.alpha = 0; cardLayer.addChild(gph); gph.run(show)
+    func disc(_ r: CGFloat, _ col: String, _ x: CGFloat = 0, _ y: CGFloat = 0) { let d = SKShapeNode(circleOfRadius: r); d.fillColor = hex(col); d.strokeColor = .clear; d.position = CGPoint(x: x, y: y); gph.addChild(d) }
+    if c.0.hasPrefix("NIGHT") { let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 90, height: 90); gl.blendMode = .add; gl.alpha = 0.4; gl.color = hex("a8c0ff"); gl.colorBlendFactor = 0.6; gph.addChild(gl); disc(11, "ecebe2"); disc(9.6, "000000", 4.5, 3) }
+    else if c.0.hasPrefix("DAY") { let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 110, height: 110); gl.blendMode = .add; gl.alpha = 0.5; gl.color = hex("ffb060"); gl.colorBlendFactor = 0.7; gph.addChild(gl); disc(9, "ffd890")
+      for k in 0..<8 { let a = CGFloat(k) / 8 * 2 * .pi, ray = SKSpriteNode(color: hex("ffd890"), size: CGSize(width: 2, height: 6)); ray.position = CGPoint(x: cos(a) * 15, y: sin(a) * 15); ray.zRotation = a - .pi / 2; gph.addChild(ray) } }
+    else if c.0.hasSuffix("HOME") { let p = CGMutablePath(); p.move(to: CGPoint(x: -15, y: 0)); p.addLine(to: CGPoint(x: 0, y: 11)); p.addLine(to: CGPoint(x: 15, y: 0)); p.addLine(to: CGPoint(x: 11, y: 0)); p.addLine(to: CGPoint(x: 11, y: -13)); p.addLine(to: CGPoint(x: -11, y: -13)); p.addLine(to: CGPoint(x: -11, y: 0)); p.closeSubpath()
+      let hs = SKShapeNode(path: p); hs.fillColor = hex("d8cdb4"); hs.strokeColor = .clear; gph.addChild(hs); let wn = SKSpriteNode(color: hex("e0a050"), size: CGSize(width: 6, height: 7)); wn.position = CGPoint(x: 0, y: -6); gph.addChild(wn)
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 60, height: 60); gl.blendMode = .add; gl.alpha = 0.6; gl.color = hex("ffb060"); gl.colorBlendFactor = 0.7; gl.position = CGPoint(x: 0, y: -6); gph.addChild(gl) }
     cardLayer.run(.sequence([.wait(forDuration: 3.05), .run { [weak self] in self?.nextCard() }])) }
   // ----- first light: nobody goes without being named; then the day, its weather, and how many of you there are. A band of low sun crosses once
   func dawnCards() { guard let g = game, !shotMode else { return }

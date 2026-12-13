@@ -41,6 +41,7 @@ final class GameScene: SKScene {
   // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
+  var nightFalling = false, lastTap = CGPoint.zero, armedAt = CGPoint.zero, armedT = 0.0   // armedAt: where on the screen the first tap on a thing landed
   var armed: [Int: String] = [:], workTotal: [Int: Double] = [:]   // armed: the thing each person was sent to stand at (a second tap on it uses it); workTotal: how long the job they are on takes in all
   var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
   var pen = SKNode()
@@ -131,7 +132,7 @@ final class GameScene: SKScene {
           if let st = sc.sit { sc.pfloor = st.floor; sc.tfloor = st.floor; sc.px = st.door - 120; sc.tx = sc.px; if what == "room" { st.open = true; sc.glass.append((st.door - 220, st.floor)) } else { sc.peek = true; st.peekT = 6 } }
           go(.scav) } }; return }
     if what == "raid" { g.s.day = 8; g.s.boards = [2, 1, 0]; let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); shotMode = false; startRaid(); shotMode = true; if let r = raidS { r.raiders[0].delay = 0; r.raiders[0].x = -0.02; r.raiders[0].state = 1; r.raiders[1].delay = 0; r.raiders[1].x = 1.08; layoutRaid(0) }; return }
-    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
+    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": if g.s.report.count < 3 { g.s.report = [ReportLine(text: "A note at the Country House: \"Shift report. Generator 2 down. Generator 3 down. Everyone gone home. I am going home too. Lights out at 0400.\"", tone: 0), ReportLine(text: "Noor brought back rifle, 2 water, canned food", tone: 1), ReportLine(text: "Noor was starving and ate", tone: 3), ReportLine(text: "No fire · 1° indoors", tone: 2), ReportLine(text: "They came for the house in the night and were driven off", tone: 1)] }; go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
   }
   func relayout() { if mode != .title || !shotMode { go(mode) } }
 
@@ -182,6 +183,7 @@ final class GameScene: SKScene {
 
   func go(_ m: Mode) {
     if m != .title { confirmNew = false }; if m == .pick || m == .areas { msg = ""; msgT = 0 }
+    let from = mode
     mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
     if [Mode.title, .areas, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
@@ -203,6 +205,8 @@ final class GameScene: SKScene {
     case .pause: drawWorld(); drawPause()
     case .help: if game != nil { drawWorld() }; drawHelp()
     }
+    ui.removeAction(forKey: "in"); ui.alpha = 1   // the night's plan and the morning's report come in, they do not snap on
+    if !shotMode && (m == .plan || m == .dawn) && from != m && !(m == .plan && from == .map) { ui.alpha = 0; ui.run(.fadeIn(withDuration: m == .dawn ? 0.8 : 0.55), withKey: "in") }
   }
 
   // ----- title and the five campaigns
@@ -334,16 +338,16 @@ final class GameScene: SKScene {
         if v.doing == "Digging" { let left = Double(g.rubbleLeft(String(v.spot.dropFirst()))); p = 1 - (left - p) / Double(RUBBLE_STAGES) }                          // for a heap: how much of the whole heap is gone
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
-      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5 } } }
+      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
-    if g.s.survivors[sel].busy > 0 { if g.s.survivors[sel].spot == "!" + sp.id { return }; if !stopWork(sel) { return } }   // tapping something else: they leave what they were doing
+    if g.s.survivors[sel].busy > 0 { if g.s.survivors[sel].spot != "!" + sp.id { stopWork(sel) }; return }   // busy: a tap anywhere else only stops them; it does not send them to whatever was under the finger
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
     if sp.kind == "stove" && !g.s.built.contains("stove") { say("No stove yet · build one at the workbench"); return }
     if g.rubbleBefore(sp, from: g.s.survivors[sel]) != nil { say("Rubble in the way · dig it out first" + (g.has("shovel") ? "" : " (a shovel makes it quick)")); return }
     let v = g.s.survivors[sel], tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))), there = v.floor == sp.floor && abs(v.x - tx) < 0.006 && v.st == nil
     g.s.survivors[sel].tx = tx; g.s.survivors[sel].tfloor = sp.floor
     if armed[sel] == sp.id || there { armed[sel] = nil; g.s.survivors[sel].spot = sp.id }   // the second tap, or already standing at it: use it
-    else { armed[sel] = sp.id; g.s.survivors[sel].spot = ""   // the first tap only walks them over
+    else { armed[sel] = sp.id; armedAt = lastTap; armedT = clock; g.s.survivors[sel].spot = ""   // the first tap only walks them over
       let verb: String = sp.kind == "dig" ? "clear it" : (sp.kind == "search" ? ((g.s.house[sp.id] ?? []).isEmpty && sp.id == "sofa" ? "rest" : (sp.id == "wardrobe" && (g.s.house[sp.id] ?? []).isEmpty ? "open it" : "search it")) : (sp.kind == "bench" ? "work at it" : (sp.kind == "bed" ? "rest" : (sp.kind == "radio" ? "listen" : (sp.kind == "stairfix" ? "mend them" : (sp.kind == "stove" ? "use it" : "board it up"))))))
       say(sp.name + " · tap again to " + verb, 2.4) }
     showRoute(sel) }
@@ -435,22 +439,6 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
   }
-  func drawPlan() { guard let g = game else { return }; let r = panel("NIGHT · DAY \(g.s.day)", "who does what"); var y = r.maxY - 12
-    for i in g.alive { let v = g.s.survivors[i]; y -= 46; let face = portrait(i, 32); face.position = CGPoint(x: r.minX + 32, y: y + 15); ui.addChild(face); text(v.name, r.minX + 54, y + 20, 16, INK, align: .left); text(g.status(v), r.minX + 54, y + 5, 11, DIM, align: .left, font: FONTR)
-      let bx = r.minX + 122, bw = min(96, (r.width - 312) / 3)
-      button(bx, y, bw, 36, "Sleep", on: v.job == "sleep", size: 14) { g.s.survivors[i].job = "sleep"; self.go(.plan) }
-      button(bx + bw + 8, y, bw, 36, "Guard", on: v.job == "guard", size: 14) { g.s.survivors[i].job = "guard"; self.go(.plan) }
-      button(bx + (bw + 8) * 2, y, bw, 36, "Go out", on: v.job == "scav", size: 14) { self.planFor = i; self.go(.map) }
-      if v.job == "scav", let p = g.place(v.dest) { text("to the " + p.name, bx + (bw + 8) * 3 + 4, y + 18, 11.5, GOLD, align: .left, font: FONTR, width: max(60, r.maxX - (bx + (bw + 8) * 3 + 4) - 6)) } }
-    let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
-    if g.s.camp == "ash" && (wx == "snow" || wx == "storm") { warn = "Ash is falling tonight: a night out is a dose" } else if g.s.camp == "heat" { warn = "Everyone drinks tonight · water \(wtr)" } else if tn < 6 { warn = "\(tn)° indoors tonight without a fire" }
-    if warn != "" { text(warn, r.midX, r.minY + 58, 13, RED, font: FONTR) }
-    planPicture(g, CGRect(x: r.maxX - 200, y: r.minY + 74, width: 184, height: r.height - 100))
-    let ch = g.raidChance(); text(ch > 0.55 ? "gangs close by" : (ch > 0.36 ? "the street is uneasy" : "the street is quiet"), r.maxX - 16, r.maxY + 20, 12, ch > 0.55 ? RED : (ch > 0.36 ? GOLD : DIM), align: .right, font: FONTR)
-    if g.s.hour >= 20 { text("night has fallen · no going back to the day", r.minX + 18, r.minY + 26, 11, DIM, align: .left, font: FONTR) }   // said here, where it is seen, not later on the street
-    else { button(r.minX + 16, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
-    button(r.maxX - 176, r.minY + 8, 160, 36, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() }
-  }
   // The night as it will be, seen from the street: the house dark but for the rooms where someone keeps watch (a figure at the glass),
   // smoke from the chimney if the stove is lit, whoever is going out walking off with a pack, snow on the ground when it is cold.
   func planPicture(_ g: Game, _ fr: CGRect) { let cr = SKCropNode(), m = SKSpriteNode(color: .white, size: fr.size); m.anchorPoint = .zero; cr.maskNode = m; cr.position = fr.origin; ui.addChild(cr); let keep = pen; pen = cr
@@ -504,6 +492,8 @@ final class GameScene: SKScene {
   // Two taps close together in time and place: hurry.
   func isDoubleTap(_ p: CGPoint) -> Bool { let d = clock - fx.tapT < 0.4 && hypot(p.x - fx.tapP.x, p.y - fx.tapP.y) < 60; fx.tapT = clock; fx.tapP = p; return d }
   func tapAt(_ p: CGPoint) {
+    if nightFalling { return }
+    lastTap = p
     if demoI >= 0 { Sound.shared.tap(); demoNext(); return }
     if let rc = childNode(withName: "radiocard") { rc.removeAllActions(); rc.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])); rc.name = nil; return }   // the radio is put down with a tap
     if mode == .home && p.y > 62 && p.y < H - 46, let g = game {   // a person standing in front of a thing is what gets tapped, not the thing; while moving furniture, the floor
@@ -539,6 +529,7 @@ final class GameScene: SKScene {
     guard mode == .home, let g = game, !shotMode else { return }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if note != "" { return }
+    if nightFalling { placeFigures(clock); return }   // the day has stopped; the dark is coming down
     let dh = dt * 14 / 110 * (fast ? 6 : 1); g.tick(dh)
     for i in g.s.survivors.indices where g.s.survivors[i].alive { var v = g.s.survivors[i]
       if v.busy > 0 { v.busy -= dh; g.s.survivors[i] = v; if v.busy <= 0 { finish(i); if mode != .home { return } }; continue }
@@ -558,7 +549,7 @@ final class GameScene: SKScene {
     let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
     if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; titleCard("BEFORE DARK", "nobody goes out at night unarmed · the workbench makes a bat or a knife", hex("e0c890")) }
     if g.s.flags["raidHint"] == nil && g.s.day == 2 && g.s.hour >= 7 && g.s.hour < 12 && g.s.lastRaid == 0 && msgT <= 0 { g.s.flags["raidHint"] = 1; titleCard("SOMEONE TRIED THE DOORS", "all along the row, in the night · they will be back · board up and post a guard", hex("e07a5a")) }
-    if g.s.hour >= 20 && (!working || g.s.hour >= 21.5) { say(""); msgT = 0; go(.plan) }   // night falls once the jobs in hand are finished, or by half past nine at the latest
+    if g.s.hour >= 20 && (!working || g.s.hour >= 21.5) { nightFalls() }   // night falls once the jobs in hand are finished, or by half past nine at the latest
     if g.alive.isEmpty { g.s.ended = "lose"; go(.end) }
   }
 }

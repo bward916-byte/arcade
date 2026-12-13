@@ -67,7 +67,8 @@ extension GameScene {
     guard let f = (0..<3).first(where: { w.y >= fy($0) && w.y < fy($0 + 1) }), g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if placing != "" { placeAt(g, f, Double((w.x - hx) / hw)); return }
     if f == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first"); return }
-    if g.s.survivors[sel].busy > 0 && !stopWork(sel) { return }   // a tap away from the job stops it
+    if g.s.survivors[sel].busy > 0 { stopWork(sel); return }   // a tap away from the job stops it, and that is all it does
+    if let id = armed[sel], clock - armedT < 8, hypot(p.x - armedAt.x, p.y - armedAt.y) < 46, let sp = SPOTS.first(where: { $0.id == id }) { useSpot(sp); return }   // the camera moved the thing from under the finger: the same place on the glass still means it
     armed[sel] = nil
     let fx0 = Double(min(0.97, max(0.03, (w.x - hx) / hw))); Sound.shared.tap(); camOff = .zero
     g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""; fx.run[sel] = isDoubleTap(p); showRoute(sel)
