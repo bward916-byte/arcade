@@ -6023,6 +6023,22 @@ final class Renderer {
                 c.R(fx, fy, 1.6, 2 + sin(NOW * 3 + Double(q)) * 0.3, fc[q % 5].shade(sh))
             }
             c.curve(ex - 6, b - 12, ex + 4, b - 6.6, ex + 14, b - 12, 0.2, Col(0xd8d8d4, 0.6))
+        } else if e < 0.46 {
+            // the camp dog asleep in the shade, tail thumping now and then
+            let fur = [Col(0x8a5a2a), Col(0x2a2420), Col(0xe8dcc8), Col(0xb08a5a), Col(0x6a6a6e)][Int(hashN(seed + 2623) * 5) % 5].shade(sh)
+            c.ell(ex, b - 1.6, 4, 1.8, fur); c.circ(ex + 3.8, b - 2, 1.6, fur); c.ell(ex + 4.4, b - 1, 1.2, 0.6, fur.shade(0.9))
+            c.ell(ex + 3, b - 3.2, 0.7, 1, fur.shade(0.8))
+            c.seg(ex - 4, b - 1.6, ex - 6.6, b - 1.6 + (sin(NOW * 6 + seed) > 0.7 ? -1.4 : 0.6), 0.7, fur)
+            c.ell(ex, b + 0.4, 5, 0.6, Col(0x000000, 0.12))
+            c.ell(ex + 7, b - 0.4, 1.4, 0.6, Col(0x8a8f96)); c.ell(ex + 7, b - 0.6, 1, 0.35, Col(0x7ab0d0, 0.7))
+        } else if e < 0.5 {
+            // a cat on the dash of the rig, or on the step
+            let cx0 = ex + 2, cyy = b - 2
+            let fur = [Col(0xe8a040), Col(0x2a2420), Col(0x8a8a8e)][Int(hashN(seed + 2624) * 3) % 3].shade(sh)
+            c.ell(cx0, cyy, 1.8, 1.4, fur); c.circ(cx0 + 1.6, cyy - 1.4, 1, fur)
+            c.poly(fur, [cx0 + 1, cyy - 2, cx0 + 1.2, cyy - 3, cx0 + 1.7, cyy - 2.2]); c.poly(fur, [cx0 + 1.8, cyy - 2.2, cx0 + 2.3, cyy - 3, cx0 + 2.5, cyy - 2])
+            c.curve(cx0 - 1.6, cyy + 0.6, cx0 - 3.4, cyy, cx0 - 3 + sin(NOW * 2) * 0.5, cyy - 2, 0.5, fur)
+            c.R(cx0 - 3, b - 0.4, 7, 0.6, Col(0x8a8a88).shade(sh))
         }
     }
 
