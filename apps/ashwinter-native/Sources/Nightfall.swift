@@ -148,13 +148,14 @@ extension GameScene {
     pen = ui
     // who is in the house this morning, and how each of them is
     if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); barLegend(rx + 2, r.minY + 60); var ry = top - 18
-      let cardH = min(46, (ry - r.minY - foot) / CGFloat(n))
-      for (j, i) in g.alive.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(32, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
+      let roll = g.s.survivors.indices.filter { g.s.survivors[$0].alive || g.s.flags["lost_\($0)"] == g.s.day }   // and whoever was lost in the night, greyed, once
+      let cardH = min(46, (ry - r.minY - foot) / CGFloat(max(n, roll.count)))
+      for (j, i) in roll.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(32, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
         box(rx, ry, rollW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 7, to: card)
         let face = portrait(i, ps); face.position = CGPoint(x: rx + 6 + ps / 2, y: ry + ch / 2); card.addChild(face)
         text(v.name, rx + ps + 13, ry + ch / 2 + 8, 13.5, INK, align: .left, to: card); text(st, rx + ps + 13, ry + ch / 2 - 6, 10, statusColor(st), align: .left, font: FONTR, to: card)
-        miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card)
-        if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeIn(withDuration: 0.4)])) } } }
+        if v.alive { miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card) } else { card.alpha = 0.55; face.alpha = 0.4; text(v.gone == true ? "walked out" : "died in the night", rx + rollW - 8, ry + ch / 2 - 6, 9.5, DIM, align: .right, font: FONTR, to: card) }
+        if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeAlpha(to: v.alive ? 1 : 0.55, duration: 0.4)])) } } }
     button(r.maxX - 168, r.minY + 8, 154, 38, g.s.ended == "" ? "START THE DAY" : "GO ON", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) } }
 
   // ----- night falling: the house goes dark, the moon climbs, and only then does the plan for the night come in
