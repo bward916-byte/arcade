@@ -6,7 +6,7 @@ struct PostAdView: View {
     @Environment(\.dismiss) private var dismiss
     var service = false                  // a Camp Helpers service, not something for sale
     @ObservedObject private var account = TrackAccount.shared
-    @State private var kind = ""
+    @State private var kind = "other"
     @State private var phone = ""
     @State private var live = false
     @State private var title = ""

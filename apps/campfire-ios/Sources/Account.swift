@@ -255,7 +255,7 @@ struct EditMyAd: View {
             price = ad.data["price"] as? String ?? ""
             details = ad.data["text"] as? String ?? ""
             phone = ad.data["phone"] as? String ?? ""
-            kind = ad.data["kind"] as? String ?? ""
+            kind = (ad.data["kind"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "other"
         }
     }
 
@@ -277,7 +277,7 @@ struct EditMyAd: View {
 }
 
 enum ServiceKinds {
-    static let all: [(String, String)] = [("delivery", "Delivery"), ("repairs", "Repairs"), ("rides", "Rides"), ("pets", "Pet care"), ("cleaning", "Cleaning"), ("", "Something else")]
+    static let all: [(String, String)] = [("delivery", "Delivery"), ("repairs", "Repairs"), ("rides", "Rides"), ("pets", "Pet care"), ("other", "Other")]
 }
 
 // The signed-in email, for code that is not on the screen. Empty when signed out.

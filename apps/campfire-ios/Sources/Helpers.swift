@@ -10,7 +10,7 @@ struct Helper: Identifiable, Hashable {
     let phone: String
     let ts: Double
     var kindName: String {
-        ["delivery": "Delivery", "repairs": "Repairs", "rides": "Rides", "pets": "Pet care", "cleaning": "Cleaning"][kind] ?? "Service"
+        ["delivery": "Delivery", "repairs": "Repairs", "rides": "Rides", "pets": "Pet care", "cleaning": "Cleaning", "other": "Other"][kind] ?? "Service"
     }
     var dial: String { phone.filter { $0.isNumber || $0 == "+" } }
 }
