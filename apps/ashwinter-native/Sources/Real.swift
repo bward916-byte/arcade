@@ -43,8 +43,8 @@ func moonTex(_ part: Bool) -> SKTexture { return paint("moon\(part)", 68, 68) { 
   for k in 0..<9 { let a = CGFloat(k) * 0.7 + 0.2, l = R * d.r(0.3, 0.7); c.move(to: ty); c.addLine(to: CGPoint(x: ty.x + cos(a) * l, y: ty.y + sin(a) * l)); c.strokePath() }
   c.setFillColor(hex("fffdf4", 0.8).cgColor); c.fillEllipse(in: CGRect(x: ty.x - 1.6, y: ty.y - 1.6, width: 3.2, height: 3.2))
   radial(c, o, R * 0.55, R, [UIColor(white: 0, alpha: 0), UIColor(red: 0.05, green: 0.06, blue: 0.1, alpha: 0.42)], [0, 1])
-  if part { let col = UIColor(red: 0.03, green: 0.04, blue: 0.08, alpha: 0.82).cgColor; c.setShadow(offset: .zero, blur: 7, color: col); c.setFillColor(col)   // the part in its own shadow, soft where the light gives out
-    c.fillEllipse(in: CGRect(x: o.x - R + R * 0.62, y: o.y - R + R * 0.14, width: R * 2.1, height: R * 2.1)) }
+  if part { c.setBlendMode(.destinationOut); let col = UIColor(white: 0, alpha: 0.94).cgColor; c.setShadow(offset: .zero, blur: 6, color: col); c.setFillColor(col)   // the part in its own shadow is simply sky, soft where the light gives out
+    c.fillEllipse(in: CGRect(x: o.x - R + R * 1.15, y: o.y - R + R * 0.2, width: R * 2.1, height: R * 2.1)) }
   c.restoreGState() } }
 
 // The sun's disc: too bright to have an edge. White through the middle, its colour only in the flare around it.

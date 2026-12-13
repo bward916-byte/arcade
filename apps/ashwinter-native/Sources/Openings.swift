@@ -307,7 +307,7 @@ extension GameScene {
       haze(W * 0.2, base + H * 0.06, W * 0.7, H * 0.5, "ffb070", 0.5, true)   // where the real one went down
       let bx = W * 0.74, by = base + H * 0.1
       let fl = glow(bx, by, H * 0.5, 0); fl.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: 1, duration: 0.08), .scale(to: 6, duration: 0.9), .scale(to: 4.2, duration: 2.5)]))
-      let core = dot(bx, by, H * 0.07, "fffdf0"); core.alpha = 0; core.run(.sequence([.wait(forDuration: 1.5), .fadeIn(withDuration: 0.08), .scale(to: 1.8, duration: 2.6)]))
+      let core = sunAt(bx, by, H * 0.07, to: pen); core.alpha = 0; core.run(.sequence([.wait(forDuration: 1.5), .fadeIn(withDuration: 0.08), .scale(to: 1.8, duration: 2.6)]))
       town(base, 11, "0c0a10", 1); townLights(base, 11, 1, 1.55, 0.25); q(-30, -30, W + 60, base + 30, "07060a")
       let white = q(-30, -30, W + 60, H + 60, "fff6e0", 0); white.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: 0.85, duration: 0.1), .fadeAlpha(to: 0.12, duration: 1.8)]))
     } else if i == 1 {   // the cloud, standing

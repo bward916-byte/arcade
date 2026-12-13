@@ -129,6 +129,7 @@ func seeded(_ n: Int) -> Double { var t = UInt32(truncatingIfNeeded: n &* 265443
 
 final class Game {
   var s: GameState
+  var deaths: [String] = []   // how each one who died was doing at the end, for the bot's report
   var noSave = false   // a preview game: never written over the real one
   init(_ st: GameState) { s = st }
   static let key = "ashwinter_native_save"
@@ -297,7 +298,7 @@ final class Game {
   func finishNight() {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     // who is left
-    for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
+    for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; deaths.append("day \(s.day) \(s.survivors[i].name): food \(Int(s.survivors[i].hunger)) rest \(Int(s.survivors[i].fatigue)) mood \(Int(s.survivors[i].morale)) rad \(Int(s.survivors[i].rad)) sick \(s.survivors[i].sick) indoors \(Int(indoorTemp(2))) stove \(s.built.contains("stove")) wood \(s.inv["wood"] ?? 0) stores \(food) water \(s.inv["water"] ?? 0) job \(s.survivors[i].job)"); line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; return }
     let ideas = RECIPES.filter { s.flags["idea_" + $0.id] == nil && !s.built.contains($0.id) && can($0.cost) }; for r in ideas { s.flags["idea_" + r.id] = 1 }
     if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
@@ -427,8 +428,8 @@ final class Game {
   }
   static func botReport() -> String {
     var out = ""
-    for c in CAMPAIGNS { for run in 0..<3 { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }
-      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food)\n" } }
+    for c in CAMPAIGNS { for run in 0..<6 { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }
+      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food)\n"; for d in g.deaths { out += "    " + d + "\n" } } }
     UserDefaults.standard.removeObject(forKey: key)
     return out
   }
