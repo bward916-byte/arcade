@@ -667,6 +667,13 @@ final class Renderer {
         if g.rigHere && !g.inRig {
             // always know which way home is; when you're run down, the camp itself is pointed out
             let rx0 = g.rigX - cam
+            // mid-March your visiting friend sits out by your rig in a borrowed camp chair
+            if g.day >= 72 && g.day <= 75 && g.rigArea == g.area && dark < 0.6 && rx0 > -40 && rx0 < W + 40 {
+                let fx = rx0 + 34
+                c.seg(fx - 2, GY + 0.5, fx + 1.6, GY - 3.5, 0.5, Col(0x3a3a3e)); c.seg(fx + 2, GY + 0.5, fx - 1.6, GY - 3.5, 0.5, Col(0x3a3a3e)); c.R(fx - 2.4, GY - 4.1, 4.8, 1, Col(0xc8281e))
+                seated(fx, GY - 4.1, 955, 1)
+                c.RR(fx + 2.4, GY - 8.4, 1.4, 1.8, 0.4, Col(0xf4f1ea))
+            }
             let b = abs(sin(NOW * 4)) * 2.4
             let lx = g.safeL / ZOOM
             if rx0 < -70 {
