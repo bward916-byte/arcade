@@ -407,6 +407,7 @@ final class Game {
   }
   func campNight(_ scav: Int?) {
     let al = alive
+    if s.camp == "heat" && has("raw") && rnd() < 0.5 { add("raw", -1); line("Something raw went off in the heat · cook it the day it comes in", 2) }   // nothing keeps in the heat
     if s.camp == "heat" { let need = Int((Double(al.count) * 0.5 + (s.day > 8 ? 0.5 : 0)).rounded(.up)), have = min(need, s.inv["water"] ?? 0); add("water", -have)
       if have < need { for i in al { s.survivors[i].health = clamp(s.survivors[i].health - 10 * Double(need - have) / Double(need), 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 8, 0, 100) }; line(have > 0 ? "Not enough water to go round" : "No water · everyone is drying out", 2)
         if s.flags["waterTip"] == nil { s.flags["waterTip"] = 1; line("Water turns up in shops, cafés, hospitals and flats; a rain collector catches the odd storm", 0) } } else { line("Water drunk: \(need)", 0) } }
