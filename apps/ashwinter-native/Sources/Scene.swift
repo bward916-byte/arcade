@@ -489,6 +489,8 @@ final class GameScene: SKScene {
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
     text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
     text("\(c.name.capitalized) · day \(g.s.day) · \(g.s.visited.count) places · \(g.alive.count) alive · \(g.s.lost) lost", W / 2, H * 0.4, 13, DIM, font: FONTR)
+    if won { let names = g.alive.map { g.s.survivors[$0].name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who made it, by name
+      text(list + (names.count == 1 ? " made it." : " made it, together."), W / 2, H * 0.33, 13, GOLD, font: FONTR) }
     button(W / 2 - 80, H * 0.2, 160, 44, "TITLE", primary: true) { Game.clear(); self.game = nil; self.go(.title) }
   }
 
