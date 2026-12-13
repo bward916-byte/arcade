@@ -252,7 +252,9 @@ extension GameScene {
     if g.s.camp == "impact" && g.s.day >= 3 {   // after the tremors: a long crack across the plaster, worse each week
       let n = min(3, 1 + g.s.day / 6); for c in 0..<n { var cx = x0 + ww * CGFloat(0.15 + 0.3 * Double(c) + seeded(f * 7 + c) * 0.1), cy = y + h - 10; let p = CGMutablePath(); p.move(to: CGPoint(x: cx, y: cy))
         for j in 0..<9 { cx += CGFloat(seeded(f * 31 + c * 7 + j) - 0.3) * 12; cy -= 6 + CGFloat(seeded(j + c)) * 3; p.addLine(to: CGPoint(x: cx, y: cy)) }
-        let cr = SKShapeNode(path: p); cr.strokeColor = hex("0a0806", 0.8); cr.lineWidth = 1.3; pen.addChild(cr) } }
+        let cr = SKShapeNode(path: p); cr.strokeColor = hex("0a0806", 0.8); cr.lineWidth = 1.3; pen.addChild(cr)
+        if c == 0 { let t0 = CGPoint(x: x0 + ww * CGFloat(0.15 + seeded(f * 7) * 0.1), y: y + h - 10); for d in 0..<3 { let du = SKSpriteNode(color: hex("a89c8c"), size: CGSize(width: 1.2, height: 1.2)); du.alpha = 0; du.position = t0; pen.addChild(du)   // plaster dust sifting down from the crack now and then
+          du.run(.sequence([.wait(forDuration: Double(d) * 0.3 + Double(f) * 2), .repeatForever(.sequence([.move(to: t0, duration: 0), .fadeAlpha(to: 0.8, duration: 0.1), .group([.moveBy(x: CGFloat(d) * 2 - 2, y: -(h - 16), duration: 1.6), .sequence([.wait(forDuration: 1.2), .fadeOut(withDuration: 0.4)])]), .wait(forDuration: 7)]))])) } } } }
     if g.s.camp == "outbreak" && f > 0 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = y + h * 0.5; q(cx - 19, cy - 16, 38, 32, "d8e4e8", 0.22); for (tx, ty) in [(-19, -16), (15, -16), (-19, 12), (15, 12)] as [(CGFloat, CGFloat)] { q(cx + tx, cy + ty, 4, 4, "c8b890", 0.8) } } }   // plastic taped over the windows against what is in the air
     q(x0, b, ww, f == 0 ? 2 : 3.5, f == 0 ? "2e2a26" : "5a4632"); q(x0, b + (f == 0 ? 2 : 3.5), ww, 0.8, "000000", 0.35); if f > 0 { q(x0, b + 3, ww, 0.6, "8a6e4c", 0.5) }
     if f > 0 { q(split - 10, y, 10, h, "000000", 0.18); q(split, y, 10, h, "000000", 0.18)
