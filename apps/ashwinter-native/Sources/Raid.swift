@@ -15,6 +15,7 @@ extension GameScene {
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); if g.s.flags["dog"] == 1 { say("The dog heard them first"); Sound.shared.bark() } else { say("Someone is outside") }; Sound.shared.seen()
     raidDread()
+    if !shotMode && g.s.flags["raidCoach"] == nil { g.s.flags["raidCoach"] = 1; run(.sequence([.wait(forDuration: 2.2), .run { [weak self] in if self?.mode == .raid { self?.say("Pick a guard below, then send them to the DOOR or the WINDOW", 5) } }])) }   // the first raid, a word on what to do
     if g.s.flags["raidCard"] == nil { g.s.flags["raidCard"] = 1; titleCard("THEY HAVE FOUND THE HOUSE", "Night \(g.s.day)  ·  \(pr.0)" + (pr.0 == 1 ? " man" : " men") + " outside", hex("e07a5a")) }
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
