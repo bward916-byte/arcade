@@ -123,3 +123,5 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Rounds 387-390: As last night does not send out the sick or badly hurt, and says who it sent where; Warmest on says what was put on; the wardrobe and the night plan show their own message line.
 - Round 391: built and sent to TestFlight, with pictures and the bot.
 - Rounds 392-398: tracks in the snow from the door after a night out; the map's fold creases; a far-off flash over the roofs on a night walk, the shot after; dust turning in the lamplight; thicker frost when the house is below freezing; the bedside candle burns lower each day; the silver sheeting shows on the windows in Runaway Heat once traded for.
+- Round 391 went to TestFlight as build 264.
+- Rounds 400-407: snow, rain or ash falling in the night plan's street; rain behind whoever is at the door; frost round the dawn picture; raw food goes off in Runaway Heat; a cloth mask wears through after five nights out; an army crate lost at the corner in Ashwinter and Asteroid Impact; a roof aerial at the workbench (the radio listens on its own some nights), tall on the roof with a light at the top.
