@@ -410,5 +410,8 @@ extension GameScene {
     }
     if g.s.built.contains("stove") && g.s.fire > 0, let sp = SPOTS.first(where: { $0.id == "stove" }) {
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: x0 + ww * sp.x, y: fy(sp.floor) + 20); pen.addChild(gl)
-      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.25), .fadeAlpha(to: 1, duration: 0.36), .fadeAlpha(to: 0.8, duration: 0.2)]))) } }
+      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.25), .fadeAlpha(to: 1, duration: 0.36), .fadeAlpha(to: 0.8, duration: 0.2)])))
+      let sx = x0 + ww * sp.x, pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: fh * 1.6, height: 12); pool.color = hex("ff8a30"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.45; pool.position = CGPoint(x: sx, y: fy(sp.floor) + 6); pen.addChild(pool); pool.run(.repeatForever(.sequence([.fadeAlpha(to: 0.3, duration: 0.3), .fadeAlpha(to: 0.5, duration: 0.4)])))   // the firelight on the floor in front of it
+      for e in 0..<2 { let em = SKSpriteNode(color: hex("ffb050"), size: CGSize(width: 1.2, height: 1.2)); em.blendMode = .add; em.alpha = 0; let p0 = CGPoint(x: sx + CGFloat(e) * 4 - 2, y: fy(sp.floor) + 14); em.position = p0; pen.addChild(em)   // now and then a spark out of the door
+        em.run(.sequence([.wait(forDuration: Double(e) * 2.3), .repeatForever(.sequence([.move(to: p0, duration: 0), .fadeAlpha(to: 1, duration: 0.05), .group([.moveBy(x: CGFloat(e) * 10 - 5, y: 14, duration: 0.7), .fadeOut(withDuration: 0.7)]), .wait(forDuration: 3.5)]))])) } } }
 }
