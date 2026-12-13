@@ -91,6 +91,7 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "cleansnow", text: "Snow fell in the last hour before dawn, and for once there is no grey in it. Enough to melt down.", yes: "Gather it", no: ""),
   GEvent(id: "beam", text: "The house shook at first light. A beam in the cellar has split along its length.", yes: "Shore it up · 2 wood", no: "Leave it"),
   GEvent(id: "windup", text: "A woman with a wind-up radio, the kind that needs no batteries. She will part with it for a meal.", yes: "Give a meal for it", no: "No"),
+  GEvent(id: "boots", text: "A man with a sack of boots over his shoulder. He does not say where they came from. A pair of winter boots for two bottles of water.", yes: "Trade", no: "No"),
   GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you if you share.", yes: "Go with her", no: "Not tonight")
 ]
 let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
@@ -118,7 +119,8 @@ extension Game {
     if s.camp == "ash" && s.weather != "storm" { out.append(MORE_EVENTS[5]) }
     if s.camp == "impact" && s.day >= 5 && (s.inv["wood"] ?? 0) >= 2 { out.append(MORE_EVENTS[6]) }
     if s.camp == "storm" && food >= 1 && s.signal < SIGNAL_MAX { out.append(MORE_EVENTS[7]) }
-    if s.camp == "heat" { out.append(MORE_EVENTS[8]) }
+    if s.camp == "heat" { out.append(MORE_EVENTS[9]) }
+    if ["ash", "impact", "storm"].contains(s.camp) && s.day >= 3 && (s.inv["water"] ?? 0) >= 2 && !has("winter") && !alive.contains(where: { (s.survivors[$0].gear ?? []).contains("winter") }) { out.append(MORE_EVENTS[8]) }
     return out }
   func applyMore(_ e: GEvent, _ yes: Bool) -> String? {
     func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
@@ -136,6 +138,7 @@ extension Game {
     case "cleansnow": add("water", 3); mood(3); return "Three pots of clean snow melting by the stove"
     case "beam": if !yes { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1 }; mood(-4); return "It held, mostly. The next tremor shook a board loose" }; add("wood", -2); mood(3); return "Propped with two lengths of timber · it will hold"
     case "windup": if !yes { return "She went on to the next door" }; for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); break }; s.signal = min(SIGNAL_MAX, s.signal + 1); mood(5); return "Turned the handle and the dial lit · signal \(s.signal) of \(SIGNAL_MAX)"
+    case "boots": if !yes { return "He shouldered the sack and went" }; add("water", -2); add("winter"); mood(2); return "Winter boots, hardly worn · in the wardrobe"
     case "leak": if !yes { return "She went without you" }; add("water", 3); mood(2); return "Three bottles filled in the dark from a split in the pipe"
     default: return nil } }
 }
