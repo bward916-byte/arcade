@@ -102,7 +102,7 @@ final class GameScene: SKScene {
     let g = Game.fresh(camp); game = g
     if what == "figs" || what == "figs_big" { figShot(what == "figs_big"); return }
     if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
-    if what == "built" { for b in ["aerial", "collector", "snare"] where !g.s.built.contains(b) { g.s.built.append(b) } }   // the built-up house shows the roof aerial and the rest
+    if what == "built" { for b in ["aerial", "collector", "snare"] where !g.s.built.contains(b) { g.s.built.append(b) }; for n in ["batteries", "valve", "letter", "atlas", "manual", "saw", "filter", "flue", "candles", "insul", "net"] { g.s.flags["need_" + n] = 2 } }   // the built-up house shows the roof aerial and the rest, and everything found for it
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
       g.s.fire = 8; g.s.boards = [2, 1, 1]; g.add("wood", 6); g.add("water", 3); g.s.house["cupboard"] = []; g.s.house["fridge"] = []; g.s.house["attic"] = []; g.s.hour = what == "night" ? 22 : 13; go(.home); return }
     if what != "home" { for _ in 0..<4 { g.botDay() } }
