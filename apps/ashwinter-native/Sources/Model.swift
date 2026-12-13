@@ -457,6 +457,7 @@ final class Game {
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) } }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX && rnd() < 0.6 { s.signal += 1 }   // most nights the radio gives a little more; some nights only static
     tick(14)
+    if s.fire > 0 && al.count >= 2 { for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale + 6, 0, 100) } }   // the evening by the stove a player gets, given to the bot too
     if s.signal >= SIGNAL_MAX && s.flags["botBearing"] == nil { s.flags["botBearing"] = s.day }
     let fit = al.sorted { s.survivors[$0].health + s.survivors[$0].fatigue > s.survivors[$1].health + s.survivors[$1].fatigue }
     for i in al { s.survivors[i].job = "sleep" }
