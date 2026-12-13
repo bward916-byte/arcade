@@ -11776,6 +11776,22 @@ final class Renderer {
                 c.seg(wx - 1.6, GY - 15.4 - bob, wx - 3.4, GY - 17 - bob, 0.8, wb.shade(0.8))
             }
         }
+        // on the river: a bass boat or a pontoon idling by, wake spreading behind
+        if !night && ar == .skoolie {
+            let bc = (NOW + 5).truncatingRemainder(dividingBy: 37)
+            if bc < 20 {
+                let bx = -40 + bc * (W + 80) / 20, by = GY - 5
+                let pontoon = g.day % 2 == 0
+                if pontoon {
+                    c.RR(bx - 12, by - 1.4, 24, 1.8, 0.9, Col(0xc8ccd0)); c.R(bx - 10, by - 6, 20, 4.6, Col(0xf4f1ea, 0.9)); c.R(bx - 11, by - 7, 22, 1, Col(0x2e6a8a))
+                    for q in 0..<3 { seated(bx - 6 + Double(q) * 5, by - 2, 760 + q, 0.5) }
+                } else {
+                    c.poly(Col(0xc8281e), [bx - 9, by - 3, bx + 9, by - 3, bx + 12, by - 4.6, bx + 7, by, bx - 8, by]); c.R(bx - 9, by - 3.6, 18, 0.6, Col(0xf4f4f0))
+                    c.R(bx - 11, by - 5, 2, 4, Col(0x2a2a2e)); seated(bx - 1, by - 3, 770, 0.6)
+                }
+                for q in 0..<4 { c.seg(bx - 14 - Double(q) * 6, by + 0.4 - Double(q) * 0.2, bx - 18 - Double(q) * 6, by + 0.4 + Double(q) * 0.4, 0.4, Col(0xffffff, 0.35 - Double(q) * 0.07)) }
+            }
+        }
         // a long V of snow geese headed for the river fields, morning and evening
         if (t < 0.12 || (t > 0.58 && t < 0.7)) && g.day % 3 == 0 {
             let gc = (NOW + 17).truncatingRemainder(dividingBy: 40)
