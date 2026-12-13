@@ -231,7 +231,7 @@ final class GameScene: SKScene {
       button(W / 2 + 8, by, bw, 46, confirmNew ? "END IT · START OVER" : "NEW GAME", on: confirmNew, size: confirmNew ? 12 : 15) { if self.confirmNew { self.confirmNew = false; self.go(.pick) } else { self.confirmNew = true; self.go(.title) } }   // a new game ends the saved one, so it asks first
       if confirmNew { text("the saved game will be lost · tap again to start over", W / 2 + 8 + bw / 2, by - 12, 10, RED, font: FONTR) }
       text("continue", W / 2 - 8 - bw / 2, by + 56, 10, DIM, font: FONTR) }
-    else { button(W / 2 - bw / 2, by, bw, 46, "   NEW GAME", primary: true) { self.go(.pick) }; pen = ui; poly([(W / 2 - 58, by + 15), (W / 2 - 58, by + 31), (W / 2 - 45, by + 23)], "dff0d8") }
+    else { button(W / 2 - bw / 2, by, bw, 46, "NEW GAME", primary: true) { self.go(.pick) } }
     for (i, gx) in [W / 2 - bw - 8, W / 2 + 8, W / 2 - bw / 2].enumerated() where (Game.load() != nil) == (i < 2) { let e = box(gx - 1, by - 1, bw + 2, 48, fill: .clear, stroke: hex("c8a860", 0.55), r: 8); e.lineWidth = 1 }   // a thin gold edge on the way in
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H * 0.44, 15, INK); let bw2 = l.frame.width + 30; let b = box(W / 2 - bw2 / 2, H * 0.44 - 16, bw2, 32, fill: UIColor(white: 0, alpha: 0.8), stroke: hex("c8a860", 0.6), r: 8); b.zPosition = 1; l.zPosition = 2   // how the last run from the title ended
       for n in [b as SKNode, l] { n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.6), .removeFromParent()])) }; msg = ""; msgT = 0 }
