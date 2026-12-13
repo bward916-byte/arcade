@@ -131,6 +131,9 @@ extension GameScene {
       standShadow(x + 16, b, 34, 40); for t in 0..<4 { let ty = b + CGFloat(t) * 9; rr(x, ty, 32, 9, "1a1a1c", 4, "0a0a0a"); q(x + 4, ty + 3.5, 24, 2, "2a2a2e") }
       standShadow(x + 52, b, 22, 30); cyl(x + 42, b, 20, 30, "2a4a6a"); q(x + 42, b + 10, 20, 1.4, "1a2a3a"); q(x + 42, b + 20, 20, 1.4, "1a2a3a"); soft(x + 52, b + 1, 30, 4, hex("0a0806"), 0.7)
       q(x + 70, b, 18, 3, "a83a2a"); tilt(x + 80, b + 6, 14, 2, "a83a2a", 0.5); return true
+    case "laundry":   // a row of front-loading machines, one door hanging open, a basket of clothes nobody came for
+      for m in 0..<3 { let mx = x + CGFloat(m) * 25; standShadow(mx + 12, b, 24, 30); box3(mx, b, 23, 30, 5, "c8ccd0"); q(mx + 1, b + 26, 21, 3, "8a8e94"); let dr = SKShapeNode(circleOfRadius: 7); dr.position = CGPoint(x: mx + 11.5, y: b + 13); dr.fillColor = hex("2a3a44"); dr.strokeColor = hex("6a6e72"); dr.lineWidth = 1.6; pen.addChild(dr); if m == 1 { dot(mx + 18, b + 13, 6, "3a3e42", 0.8) } else { dot(mx + 9.5, b + 15, 1.6, "8ab0c8", 0.5) } }
+      rr(x + 80, b, 18, 10, "8a6a44", 3); for c in 0..<3 { dot(x + 84 + CGFloat(c) * 5, b + 10, 2.6, ["6a3a5a", "3a5a6a", "8a7a5a"][c]) }; return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
