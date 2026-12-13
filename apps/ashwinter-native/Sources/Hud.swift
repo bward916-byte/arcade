@@ -94,6 +94,7 @@ extension GameScene {
 
   // ----- the town, as someone in the house might have drawn it
   func mapBuilding(_ c: CGPoint, _ floors: Int, _ ok: Bool, _ gold: Bool, _ small: Bool) -> CGFloat { let bw: CGFloat = small ? 11 : 16, st: CGFloat = small ? 3.2 : 4.4, bh = 4 + CGFloat(max(1, min(6, floors))) * st
+    let sd: CGFloat = small ? 3 : 4; poly([(c.x + bw / 2 + 1, c.y - 1), (c.x + bw / 2 + 1 + sd, c.y + sd * 0.6), (c.x + bw / 2 + 1 + sd, c.y + bh + 1 + sd * 0.6), (c.x - bw / 2 - 1 + sd, c.y + bh + 1 + sd * 0.6), (c.x - bw / 2 - 1, c.y + bh + 1)], "000000", 0.5)   // its shadow thrown up and to the right
     q(c.x - bw / 2 - 1, c.y - 1, bw + 2, bh + 2, gold ? "e0b860" : "0e0f10"); q(c.x - bw / 2, c.y, bw, bh, ok ? "5a5d5a" : "2e3030"); q(c.x - bw / 2, c.y + bh - 1.5, bw, 1.5, ok ? "7a7d78" : "3a3c3c")
     for f in 0..<max(1, min(6, floors)) { let wy = c.y + 2.6 + CGFloat(f) * st; q(c.x - bw / 2 + 2, wy, 2, 1.8, "14161a"); q(c.x - 1, wy, 2, 1.8, "14161a"); q(c.x + bw / 2 - 4, wy, 2, 1.8, "14161a") }
     return bh }
