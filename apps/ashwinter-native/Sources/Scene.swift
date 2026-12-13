@@ -475,7 +475,8 @@ final class GameScene: SKScene {
     for (j, wn) in wins.enumerated() { let lit = j < guards.count; q(wn.0, wn.1, 18, 22, lit ? "c89048" : "06070a"); q(wn.0 + 8.5, wn.1, 1, 22, "141210"); q(wn.0, wn.1 + 10.5, 18, 1, "141210")
       if lit { dot(wn.0 + 9, wn.1 + 13, 3, "1a1410"); q(wn.0 + 4, wn.1, 10, 9, "1a1410"); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 60, height: 60); gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: wn.0 + 9, y: wn.1 + 11); cr.addChild(gl) }
       else if g.alive.contains(where: { g.s.survivors[$0].job == "sleep" }) && j == 3 { text("z", wn.0 + 22, wn.1 + 24, 9, hex("8a8478"), font: FONTR, to: cr) } }
-    q(hx0 + hw0 / 2 - 6, gy, 12, 22, "06070a")
+    for wn in wins { box3(wn.0 - 2, wn.1 - 2.5, 22, 2.5, 3, "3a2e26"); q(wn.0, wn.1 + 19, 18, 3, "000000", 0.4) }   // sills standing out, the head of each window in shade
+    q(hx0 + hw0 / 2 - 6, gy, 12, 22, "06070a"); box3(hx0 + hw0 / 2 - 9, gy - 2, 18, 2.5, 4, "2a2420")
     if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" }) { let v = g.s.survivors[i], n = person(v.coat, SKINS[i % 6], "", i, pack: true, hero: heroLookFor(v.name, v.gear ?? []), gear: v.gear ?? []); n.setScale(0.55); n.position = CGPoint(x: w * 0.78, y: gy - 6); cr.addChild(n); stride(n, 0.3)
       for f in 0..<5 { q(hx0 + hw0 / 2 + 10 + CGFloat(f) * 12, gy - 3 - CGFloat(f % 2) * 2, 3, 1.4, cold ? "8a96a8" : "2a2a2e", 0.7) } }
     pen = keep }
