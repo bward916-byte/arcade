@@ -223,7 +223,7 @@ final class GameScene: SKScene {
 
   // ----- title and the five campaigns
   func drawTitle() {
-    gradient("0b0e16", "3a2a26", to: world); titleFires(); skyline(H * 0.14, seed: 3, to: world); pen = world; titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
+    gradient("0b0e16", "3a2a26", to: world); moonAt(W * 0.86, H * 0.82, 16, to: world, dim: 0.7, part: true); titleFires(); skyline(H * 0.14, seed: 3, to: world); pen = world; titleHouse(); box(0, 0, W, H * 0.14, fill: hex("060607"), to: world)
     for i in 0..<40 { let d = SKShapeNode(circleOfRadius: 1.2); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); world.addChild(d)
       let dur = 7 + seeded(i) * 8; d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     let halo = SKSpriteNode(texture: softTex); halo.size = CGSize(width: W * 0.8, height: H * 0.42); halo.color = .black; halo.colorBlendFactor = 1; halo.alpha = 0.55; halo.position = CGPoint(x: W / 2, y: H * 0.64); world.addChild(halo)   // the dark the title sits in
