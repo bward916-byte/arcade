@@ -5736,8 +5736,49 @@ final class Renderer {
     }
 
     /// Life around a parked rig in the background: a flag, camp chairs, string lights at night.
+    /// One more thing that makes a camp somebody's: picked per camp, so no two rows look alike.
+    private func campExtras(_ x: Double, _ seed: Double) {
+        let b = GY + 0.5
+        let sh = 1 - dark * 0.5
+        let e = hashN(seed + 2611)
+        let ex = x + (hashN(seed + 2612) < 0.5 ? -46.0 : 46.0)
+        if e < 0.1 {
+            // a hummingbird feeder on a shepherd's hook, and by day a hummer working it
+            c.R(ex, b - 12, 0.4, 12, Col(0x2a2a2a).shade(sh)); c.curve(ex, b - 12, ex + 1.6, b - 13.4, ex + 2.4, b - 11.6, 0.4, Col(0x2a2a2a).shade(sh))
+            c.RR(ex + 1.6, b - 11, 1.6, 3, 0.6, Col(0xd9412e, 0.85).shade(sh)); c.ell(ex + 2.4, b - 7.8, 1.6, 0.6, Col(0xd9412e).shade(sh))
+            if dark < 0.4 {
+                let hx = ex + 5 + sin(NOW * 2.1 + seed) * 1.2, hy = b - 9 + sin(NOW * 3.3 + seed) * 0.8
+                c.ell(hx, hy, 0.9, 0.5, Col(0x3a7a4a)); c.circ(hx - 0.8, hy - 0.2, 0.35, Col(0xb03050)); c.seg(hx - 1.1, hy - 0.2, hx - 2.2, hy - 0.4, 0.15, Col(0x1a1a1a))
+                c.ell(hx + 0.2, hy - 0.6, 0.7, 0.25 + abs(sin(NOW * 60)) * 0.4, Col(0xc8d8c8, 0.5))
+            }
+        } else if e < 0.2 {
+            // a windsock on a mast: limp on a calm day, straight out when it blows
+            let wnd = g.weather == 1 ? 1.0 : 0.35
+            c.R(ex, b - 16, 0.4, 16, Col(0xb8b8b4).shade(sh))
+            for k in 0..<4 {
+                let t0 = Double(k) / 4, t1 = Double(k + 1) / 4
+                let flap = sin(NOW * (3 + wnd * 4) - Double(k)) * (1 - wnd * 0.6)
+                let x0 = ex + 0.4 + t0 * 7 * wnd + (1 - wnd) * t0 * 2, x1 = ex + 0.4 + t1 * 7 * wnd + (1 - wnd) * t1 * 2
+                let y0 = b - 16 + t0 * 6 * (1 - wnd) + flap * 0.4, y1 = b - 16 + t1 * 6 * (1 - wnd) + flap * 0.4
+                c.poly((k % 2 == 0 ? Col(0xf28a1e) : Col(0xf4f4f0)).shade(sh), [x0, y0 - 1.3 + t0 * 0.5, x1, y1 - 1.3 + t1 * 0.5, x1, y1 + 1.3 - t1 * 0.5, x0, y0 + 1.3 - t0 * 0.5])
+            }
+        } else if e < 0.3 {
+            // tiki torches at the corners of the camp, lit after dark
+            for tx in [ex - 6, ex + 6] {
+                c.R(tx, b - 9, 0.6, 9, Col(0x8a6a44).shade(sh)); c.RR(tx - 0.6, b - 10.6, 1.8, 2, 0.4, Col(0x6a4a2a).shade(sh))
+                if dark > 0.35 {
+                    let f = sin(NOW * 9 + tx) * 0.3
+                    c.glow(tx + 0.3, b - 12, 9, Col(0xffb050, 0.35 * dark), Col(0xffb050, 0))
+                    c.poly(Col(0xffd070), [tx - 0.6, b - 10.6, tx + 0.3 + f, b - 13.6, tx + 1.2, b - 10.6])
+                    c.poly(Col(0xfff2c0), [tx - 0.1, b - 10.6, tx + 0.3 + f * 0.5, b - 12.2, tx + 0.7, b - 10.6])
+                }
+            }
+        }
+    }
+
     private func campDress(_ x: Double, _ seed: Double) {
         let b = GY + 0.5
+        campExtras(x, seed)
         if hashN(seed + 1611) < 0.42 {
             // a pair of solar panels on the ground, propped toward the south sun, a cord running back to the rig
             let sxp = x + (hashN(seed + 1612) < 0.5 ? -34.0 : 34.0)
