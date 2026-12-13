@@ -34,7 +34,9 @@ let NOTES: [String] = [
   "\"The boy upstairs plays the trumpet at six every evening. Same three notes. Nobody has asked him to stop.\"",
   "\"Rule one: never go out alone. Rule two: never go out at all. We have broken both.\"",
   "\"If the light at the end of the pier is on, the boat is coming. It has not been on.\"",
-  "\"Written on the back of a gas bill: wool socks, matches, salt, the good knife, Grandad's watch.\""
+  "\"Written on the back of a gas bill: wool socks, matches, salt, the good knife, Grandad's watch.\"",
+  "\"The stove in the back room draws better if you leave the hall door open an inch. Trust me.\"",
+  "\"Counted the stars last night because there was nothing else to count. Lost track at four hundred. Started again.\""
 ]
 
 let TRADE_VAL: [String: Double] = ["wood": 1, "scrap": 1, "cloth": 1, "water": 1.5, "raw": 1.5, "canned": 2.5, "meal": 3, "parts": 2.5, "fuel": 3, "bandage": 3, "books": 2, "ammo": 2, "meds": 6, "lockpick": 4]
