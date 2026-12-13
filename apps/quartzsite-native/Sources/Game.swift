@@ -514,6 +514,31 @@ let PRAISE: [String: String] = [
 ]
 let LANDMARKS = ["Pay respects at Hi Jolly's tomb", "Browse the books", "Read the stage-stop plaque", "Walk the old cemetery", "Walk Celia's Rainbow Gardens", "Stroll the Potty Garden", "Look at the petroglyphs (no touching)", "Look at the petroglyphs (no touching)", "Look at the old arrastre", "See the grinding holes", "Sit by the spring in the cave", "Walk the ghost town (self-guided)", "Look in the old barbershop", "Hull Mine tour: underground, fluorescent minerals", "Read the rockhounds' sign", "Tour the old stage station", "Walk around the airmail arrow", "See the Bouse Fisherman from the fence", "Walk the old Midland townsite", "Read the markers on Monument Row", "Look at the 1902 assay office", "Walk the smelter ruins (take nothing)", "Visit the old cemetery", "Watch the sandhill cranes in the fields", "Walk the nature trail to the deck", "Read the sign leaving Hope", "Read the marker and visit the grave", "Stand at the memorial a while", "Walk across the London Bridge", "Stroll the channel walk", "Tour the old cell block", "Climb the guard tower", "Look over the deepest dam in the world", "Park in the big lot and walk across", "Watch the birds on the reservoir", "Watch the side-by-sides climb the hill"]
 let CAMELS = 6
+/// What the neighbors ask for, one a day: what you do, coins it costs, coins it pays, cred, how it went.
+let REQUESTS: [(String, Int, Int, Int, String)] = [
+    ("Jump-start a neighbor's truck", 0, 0, 2, "It turned over on the second try. They owe you one"),
+    ("Help a newcomer level their trailer", 0, 0, 2, "Blocks under the low side. Their fridge thanks you"),
+    ("Lend your ladder for a roof check", 0, 0, 1, "A cracked roof seam, found before the rain"),
+    ("Catch a neighbor's loose dog", 0, 0, 2, "Cornered him by the creosote with a hot dog"),
+    ("Swap paperbacks with the camp next door", 0, 0, 1, "Traded two mysteries for a western"),
+    ("Help push a van out of soft sand", 0, 0, 3, "Floor mats under the tires did it"),
+    ("Show a first-timer where the dump station is", 0, 0, 2, "And the water fill. They had no idea"),
+    ("Watch a neighbor's camp while they're in town", 0, 15, 1, "Quiet afternoon. They brought back tamales"),
+    ("Help string lights for the evening", 0, 0, 2, "Their camp glows now"),
+    ("Hold the other end of a solar panel", 0, 0, 2, "Mounted and wired. They're off the generator"),
+    ("Drive a neighbor to the clinic in town", 3, 0, 4, "Just a checkup. They're fine, and grateful"),
+    ("Help a neighbor change a flat on their trailer", 0, 20, 2, "Bottle jack, lug wrench, half an hour"),
+    ("Share a cup of propane-heated coffee", 0, 0, 1, "Talked about the weather in Montana"),
+    ("Help pick up trash that blew through camp", 0, 0, 2, "A full bag. The wind does this"),
+    ("Teach a newcomer to read the BLM map", 0, 0, 2, "Now they know where the LTVA line runs"),
+    ("Help unload a neighbor's rock haul", 0, 10, 1, "Heavy buckets. They gave you a slab"),
+    ("Look at a neighbor's battery wiring", 0, 15, 2, "A loose ground lug. Fixed in five minutes"),
+    ("Help tie down an awning before the wind", 0, 0, 2, "Just in time. The gusts came an hour later"),
+    ("Water a neighbor's dog while they're away", 0, 5, 1, "Good dog. Very good dog"),
+    ("Bring a bowl of chili to the widower next door", 4, 0, 3, "He told stories about the old days in town"),
+    ("Help a neighbor back their fifth wheel in", 0, 0, 2, "Left, more left, stop. Perfect"),
+    ("Pitch in for a neighbor's water run", 5, 0, 2, "Six jugs, filled in town"),
+]
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
     ("Marge & Hal", "snowbirds from Minnesota, 22nd winter"),
@@ -2418,6 +2443,7 @@ final class Game {
             if dogCholla { return Offer(label: "Comb the cholla off your dog", cost: 0, earn: 0, dur: 2.4) }
             if genOn { return Offer(label: "Shut off the generator", cost: 0, earn: 0, dur: 0.8) }
             if neighborVisit { return Offer(label: "Coffee with the neighbor", cost: 0, earn: 0, dur: 1.6) }
+            if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.55 && dayT < 0.72 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
@@ -2698,7 +2724,15 @@ final class Game {
         case .wash:
             break
         case .camp:
-            if o.label.hasPrefix("Coffee") {
+            if xv("reqDone") == 0 && o.label == REQUESTS[xv("req") % REQUESTS.count].0 {
+                let q = REQUESTS[xv("req") % REQUESTS.count]
+                ext["reqDone"] = 1
+                ext["helped", default: 0] += 1
+                cred += q.3
+                health = max(0, health - 4)
+                float(q.4, x, GOLD)
+                if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Coffee") {
                 seen.insert(27)
                 health = min(100, health + 5)
                 cred += 1
@@ -3273,6 +3307,7 @@ final class Game {
         jewelSell = rockSell + Int(rnd(8, 20))
         seen = []
         dug = [:]
+        ext["req"] = Int.random(in: 0..<REQUESTS.count); ext["reqDone"] = 0
         if afterRain > 0 { afterRain -= 1 }
         if rig != .tent && !resident && !house && !inPast {
             tanks = max(0, tanks - 22)
