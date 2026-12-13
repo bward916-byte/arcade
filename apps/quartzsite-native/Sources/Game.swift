@@ -2616,6 +2616,7 @@ final class Game {
             return panels < 2 ? Offer(label: panels == 0 ? "Solar panel, installed" : "Second solar panel", cost: panels == 0 ? 120 : 200, earn: 0, dur: 1.6) : nil
         case .beerbelly:
             if seen.contains(44) { return nil }
+            if money > 1500 && day - xv("roundDay") >= 7 { return Offer(label: "Buy a round for the whole bar", cost: 45, earn: 0, dur: 1.6) }
             return Offer(label: day == 80 ? "St. Patrick's Day: a green beer at Beer Belly's" : "A cold one at Beer Belly's", cost: 6, earn: 0, dur: 1.6)
         case .carls:
             return seen.contains(45) || hour() < 6 || hour() >= 23 ? nil : Offer(label: inRig ? "Drive-thru burger" : "Burger and fries", cost: 9, earn: 0, dur: 1.4)
@@ -3329,6 +3330,7 @@ final class Game {
             if !shown.contains("camelkiss") { shown.insert("camelkiss"); cred += 2; post("kissing a camel at Camelpalooza", 40) }
             float("Smooch! That photo is going on the fridge", x, GOLD)
         case .beerbelly:
+            if o.label.hasPrefix("Buy a round") { seen.insert(44); ext["roundDay"] = day; cred += 4; float("The whole place cheers. Somebody starts a song", x, GOLD); break }
             seen.insert(44)
             health = min(100, health + 8)
             if !shown.contains("beerbelly") { shown.insert("beerbelly"); cred += 1; post("Beer Belly's Adult Day Care", 10) }
