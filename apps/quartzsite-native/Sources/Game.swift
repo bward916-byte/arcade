@@ -902,6 +902,43 @@ final class Game {
     /// small counters and flags kept by the newer parts of the game, saved with everything else
     var ext: [String: Int] = [:]
     func xv(_ k: String) -> Int { return ext[k] ?? 0 }
+    // MARK: choice cards: a decision with real buttons
+    struct Choice { var kind: String; var title: String; var body: String; var options: [String]; var x: Double; var data: Int }
+    var choice: Choice? = nil
+    func ask(_ kind: String, _ title: String, _ body: String, _ options: [String], x: Double, data: Int = 0) {
+        choice = Choice(kind: kind, title: title, body: body, options: options, x: x, data: data)
+        events.append(3)
+    }
+    func choose(_ k: Int) {
+        guard let ch = choice, k >= 0 && k < ch.options.count else { return }
+        choice = nil
+        events.append(3)
+        resolveChoice(ch, k)
+    }
+    private func resolveChoice(_ ch: Choice, _ k: Int) {
+        let x = ch.x
+        switch ch.kind {
+        case "coffee":
+            let n = neighbor(0)
+            if k == 0 {
+                discover(n.0, 0.85)
+                if xv("kinit") == 1 && knownCount >= AREAS.count { float(n.0 + ": \"You've been everywhere I have\"", x, CREAM) }
+            } else if k == 1 {
+                if rocks < packCap && Double.random(in: 0..<1) < 0.5 { rockVals.append(Int(rnd(18, 40))); float(n.0 + " gave you a geode they cracked", x, GOLD) }
+                else { float(n.0 + ": \"" + ["Agate washes out after a rain.", "Look for white quartz seams up the Dome Rock trails.", "Hauser's the place for geodes.", "Chalcedony roses turn up all over the washes."][day % 4] + "\"", x, CREAM) }
+            } else {
+                cred += 2
+                float(n.0 + " talked an hour about " + ["their late husband's gold mine", "the winters of 1980", "a fish that got away in Montana", "their grandkids"][day % 4], x, CREAM)
+                if xv("sight15") > 0 && xv("photoQ\(year)") == 0 && Double.random(in: 0..<1) < 0.3 {
+                    ext["photoQ\(year)"] = 1
+                    hintT = 0
+                    hint("photoq\(year)", n.0 + " dug out an old photo: the stage station in 1912, wagons out front. \"The museum ought to have this.\" Take it to the Quartzsite Museum.")
+                }
+            }
+        default: break
+        }
+    }
+
     // MARK: hands-on moments: a timing needle you stop in the green
     struct Skill { var kind: String; var title: String; var tip: String; var zone: Double; var width: Double; var speed: Double; var tries: Int; var got: [Int]; var x: Double; var label: String }
     var skill: Skill? = nil
@@ -1101,7 +1138,7 @@ final class Game {
     }
     func areaName(_ a: Area) -> String { return AREAS[a.rawValue].name }
     /// A full-screen card is up and the day stands still.
-    var overlay: Bool { return quickT >= 0 || townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen || skill != nil }
+    var overlay: Bool { return quickT >= 0 || townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen || skill != nil || choice != nil }
     var tourOpen = false, tourBus = 0
     var boardOpen = false
     var petT = -99.0                      // when you last petted the dog
@@ -1285,6 +1322,7 @@ final class Game {
             if id >= 0 { events.append(3) }
         case .play:
             if skill != nil { skillTap(); return }
+            if choice != nil { if id >= 910 && id < 914 { choose(id - 910) }; return }
             if previewing && id == 86 { endPreview(); events.append(3); return }
             if inCine {
                 // a tap skips ahead to the last shot, a second tap ends it
@@ -3107,22 +3145,9 @@ final class Game {
                 seen.insert(27)
                 health = min(100, health + 5)
                 cred += 1
-                if rocks < packCap && Double.random(in: 0..<1) < 0.25 {
-                    rockVals.append(Int(rnd(18, 40)))
-                    float(neighbor(0).0 + " gave you a geode they cracked", x, GOLD)
-                } else {
-                    let tips = ["The agate's better after rain.", "Gem show crowds are lighter before ten.", "Your dog and ours should be friends.", "Ask me anything about solar.", "I know a guy with a cheap used side-by-side.", "The dump station line is short at lunch.", "Coffee's on any morning you want it.", "Fill water at the dump station before the weekend rush.", "Big Market's firewood beats the host's price.", "Watch the generator hours. The rangers do.", "The museum takes volunteers on Wednesdays.", "Sundays there's pancakes in the town park.", "Roll your awning up when the wind starts. Learned that one the hard way.", "Catfish bite at dusk on the river.", "Saturday night potluck at the host's. Bring a dish."]
-                    let n = neighbor(0)
-                    float(n.0 + ": \"" + tips[day % tips.count] + "\"", x, CREAM)
-                    hint("met" + n.0, "You met " + n.0 + ", " + n.1 + ".")
-                    discover(n.0, 0.5)
-                    // an old photo the museum would want
-                    if xv("sight15") > 0 && xv("photoQ\(year)") == 0 && Double.random(in: 0..<1) < 0.25 {
-                        ext["photoQ\(year)"] = 1
-                        hintT = 0
-                        hint("photoq\(year)", n.0 + " dug out an old photo: the stage station in 1912, wagons out front. \"The museum ought to have this.\" Take it to the Quartzsite Museum.")
-                    }
-                }
+                let n = neighbor(0)
+                hint("met" + n.0, "You met " + n.0 + ", " + n.1 + ".")
+                ask("coffee", "Coffee with " + n.0, n.1.prefix(1).uppercased() + n.1.dropFirst() + ". What do you get talking about?", ["Places worth seeing", "Rockhounding", "Just listen"], x: x)
             } else if rigArea != area {
                 rigArea = area
                 rigX = x - 60
@@ -4381,6 +4406,7 @@ extension Game {
             if driving {
                 if trailMode != 0 { mini["trail ride / hike", default: 0] += 1; trailDone() } else { driveLeft = 0; driving = false; offroad = false }
             }
+            if let ch = choice { choose(Int.random(in: 0..<ch.options.count)); mini["choice: " + ch.kind, default: 0] += 1 }
             if var s = skill { while s.got.count < s.tries { s.got.append(Int.random(in: 0...2)) }; skill = nil; finishSkill(s); mini["timing: " + s.kind, default: 0] += 1 }
             if inRig { toggleRig() }
             if onToy && !driving { toggleToy() }

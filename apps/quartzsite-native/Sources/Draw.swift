@@ -67,6 +67,7 @@ final class Renderer {
             if g.mineOpen { mineOverlay() }
             if g.boardOpen { boardOverlay() }
             if g.skill != nil { skillOverlay() }
+            if g.choice != nil { choiceOverlay() }
             if g.seasonCard { seasonOverlay() }
             if g.ended { endOverlay() }
             if g.inCine { cinematic() }
@@ -10790,6 +10791,21 @@ final class Renderer {
         g.text(title, W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
         g.text(body, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
         return (x0, y0, w, h)
+    }
+    /// A choice card: a short story and a row of real buttons.
+    private func choiceOverlay() {
+        guard let ch = g.choice else { return }
+        let w = min(300.0, W - 30), h = 84.0
+        let x0 = (W - w) / 2, y0 = max(6, GY - h - 16)
+        c.R(0, 0, W, H, Col(0x0c0a08, 0.35))
+        c.RR(x0, y0 + 2, w, h, 9, Col(0x000000, 0.25))
+        c.RR(x0, y0, w, h, 9, Col(0xeadfc4))
+        c.R(x0 + 12, y0 + 16, w - 24, 0.6, Col(0x8a5a3a, 0.4))
+        g.text(ch.title, x0 + w / 2, y0 + 9, 6, Col(0x3a1e14), bold: true)
+        g.text(ch.body, x0 + w / 2, y0 + 30, 4, INK.alpha(0.85), wrap: w - 24)
+        let n = Double(ch.options.count)
+        let bw = (w - 20 - (n - 1) * 6) / n
+        for (k, opt) in ch.options.enumerated() { button(910 + k, opt, x0 + 10 + Double(k) * (bw + 6), y0 + h - 25, bw, true) }
     }
     /// The timing card: a bar with a green zone and a gold sweet spot, a swinging needle, a big TAP button.
     private func skillOverlay() {
