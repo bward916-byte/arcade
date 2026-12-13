@@ -2814,8 +2814,15 @@ final class Game {
                 seen.insert(75)
                 health = min(100, health + 8)
                 let sky = ["The Milky Way, edge to edge. No city glow out here", "A satellite train crawls across the stars", "Orion over the Dome Rock Mountains", "Three shooting stars in an hour", "Coyotes start up, far off, then stop", "Jupiter so bright it throws a shadow, almost", "The space station slides over, steady and bright", "Cold air, warm blanket, a billion stars"]
-                float(sky[(day + year) % sky.count], x, CREAM)
-                if day % 4 == 0 { post("the night sky over camp", 30) }
+                // the Quadrantid meteor shower peaks the first week of January
+                if day >= 6 && day <= 8 {
+                    cred += 1
+                    float("Quadrantid meteors! Dozens an hour, streaking out of the north", x, GOLD)
+                    post("the Quadrantid meteor shower", 60)
+                } else {
+                    float(sky[(day + year) % sky.count], x, CREAM)
+                    if day % 4 == 0 { post("the night sky over camp", 30) }
+                }
             } else if o.label.hasPrefix("Coffee") {
                 seen.insert(27)
                 health = min(100, health + 5)
