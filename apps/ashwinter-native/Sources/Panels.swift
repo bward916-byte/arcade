@@ -36,7 +36,7 @@ extension GameScene {
       if e.id == "boots" { for k in 0..<3 { cyl(100 + CGFloat(k) * 8, 28, 6, 10, ["3a2a1e", "6e6a60", "42301f"][k]); cyl(100 + CGFloat(k) * 8, 28, 9, 3.5, "2a2018", vertical: false) } }   // boots on the step
       else if e.id == "shade" { cyl(98, 28, 28, 10, "c8ccd0", vertical: false); q(98, 33, 28, 1, "ffffff", 0.6) }   // a roll of silver sheeting
       else { q(100, 28, 24, 20, "6a5438"); q(100, 40, 24, 1.5, "3a2c1c"); q(110, 28, 3, 20, "94805a", 0.7) }
-    case "neighbor": _ = caller(85, 1.9, 6, "3e4650")
+    case "neighbor": _ = caller(85, 1.9, 6, e.id == "nurse" ? "b8b4a8" : "3e4650")   // the nurse in her pale apron
     case "kids": _ = caller(72, 1.25, 7, "6a4b5c"); _ = caller(100, 1.1, 12, "476a66")
     case "woodtrade": _ = caller(76, 1.9, 10, "4a5248"); let pn = SKNode(); pn.setScale(1.8); pn.position = CGPoint(x: 106, y: 44); scene.addChild(pn); pen = pn; icon("parts", 0, 0); pen = scene
     case "rain": for i in 0..<16 { tilt(54 + CGFloat(seeded(i * 3 + 1)) * 62, 40 + CGFloat(seeded(i * 5 + 2)) * (sh - 80), 1.2, 14, "a8c0d8", -0.18, 0.6) }; q(74, 28, 22, 18, "5a6a76"); q(72, 45, 26, 2.5, "7a8a96"); q(76, 40, 18, 4, "8ab0d8", 0.8)
