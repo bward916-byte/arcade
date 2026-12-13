@@ -149,7 +149,7 @@ extension GameScene {
       puffs(gx - 6, gy + 40, 3, 50, to: pen); soft(gx - 6, gy + 2, 150, 18, hex("ff8a30"), 0.25) } }   // and its light on the pavement
   // The ones who did not make it are buried by the wall: a mound, a cross made of two boards, their name scratched on it, and in the cold
   // a cap of snow on the crossbar. The newest has a candle stub at its foot for a few days.
-  func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive }; guard !dead.isEmpty else { return }
+  func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive && $0.gone != true }; guard !dead.isEmpty else { return }
     let gy = fy(1), cold = g.s.camp != "heat" && (g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow")
     for (i, v) in dead.enumerated() { let x = hx - 30 - CGFloat(i) * 24
       let mound = SKShapeNode(ellipseOf: CGSize(width: 22, height: 7)); mound.fillColor = hex(cold ? "c8d0d8" : "3a3026"); mound.strokeColor = .clear; mound.position = CGPoint(x: x, y: gy + 1); pen.addChild(mound)
