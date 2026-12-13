@@ -92,6 +92,7 @@ extension GameScene {
 
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
     let lib = k % 5 == 4 && extraOn("libart") ? LIB_CARS[(k / 5) % LIB_CARS.count] : ""
+    let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 110, height: 10); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
     if let car = (lib.isEmpty ? nil : prop(lib, cx + 48, gy, 0.82, flip: k % 2 == 0)) ?? prop(k % 3 == 2 ? "car_burnt" : "car_\(k % 4)", cx + 48, gy, 0.82, flip: k % 2 == 1) {   // the web game's painting of a dead car; snow on its roof when it is cold
       if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow" { let r = SKShapeNode(rectOf: CGSize(width: 44, height: 3.5), cornerRadius: 1.5); r.fillColor = hex("e6ecf2"); r.strokeColor = .clear; r.position = CGPoint(x: cx + 46, y: gy + car.size.height * 0.9); r.xScale = car.size.width / 97; pen.addChild(r) }
       return }
