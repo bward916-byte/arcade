@@ -2,6 +2,7 @@ import SpriteKit
 import UIKit
 
 // A title card: two black bars close in, a few words, and they open again. It never blocks a tap. One at a time; the rest wait their turn.
+let QUIRK_DESC: [String: String] = ["lightsleeper": "sleeps light", "bigeater": "eats a lot", "frail": "feels the cold", "cook": "cooks well", "loud": "is heard coming"]
 let TRAIT_DESC: [String: String] = ["handy": "works fast", "runner": "carries more, moves fast", "medic": "a bandage does more in these hands, and a fever passes sooner", "quiet": "is noticed late", "strong": "carries most, hits hard"]
 
 extension GameScene {
