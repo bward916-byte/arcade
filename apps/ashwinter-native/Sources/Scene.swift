@@ -464,6 +464,7 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, Sound.shared.on ? "Sound: on" : "Sound: off", on: Sound.shared.on) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.pause) }; y -= 48
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
+    text("\(g.s.visited.count) places searched  ·  signal \(min(g.s.signal, SIGNAL_MAX)) of \(SIGNAL_MAX)  ·  \(g.s.kills) raiders down  ·  \(g.s.lost) lost", x + bw / 2, r.minY + 14, 10.5, DIM, font: FONTR)   // the game so far, in one line
   }
   // The night as it will be, seen from the street: the house dark but for the rooms where someone keeps watch (a figure at the glass),
   // smoke from the chimney if the stove is lit, whoever is going out walking off with a pack, snow on the ground when it is cold.
