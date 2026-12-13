@@ -30,6 +30,9 @@ extension GameScene {
     var x: CGFloat = 0; while x < walkLen + 400 { box(x, gy * 0.5, 46, 3, fill: hex("4a4a40", 0.55), to: road); box(x + 30, gy * 0.5, 9, 3, fill: hex("111113", 0.8), to: road); x += 120 }   // the centre line, worn through in places
     var mh: CGFloat = 300; while mh < walkLen { let m = SKShapeNode(ellipseOf: CGSize(width: 26, height: 5)); m.fillColor = hex("1c1c1e"); m.strokeColor = hex("3a3a3e"); m.lineWidth = 1; m.position = CGPoint(x: mh, y: gy * 0.72); road.addChild(m); mh += 640 }   // manhole covers
     pen = road; walkStreet(gy, len: walkLen - 260, seed: k % 50 + 3)
+    if !shotMode && g.s.weather != "rain" { for p in 0..<4 { let sh = SKSpriteNode(color: hex(["d8d0bc", "c8c0aa", "e0dccc", "b8b0a0"][p]), size: CGSize(width: 7, height: 5)); let y0 = 8 + CGFloat(seeded(k + p * 5)) * (gy - 24); sh.position = CGPoint(x: -40, y: y0); sh.alpha = 0.7; road.addChild(sh)   // a sheet of paper blown along the road
+        let len = walkLen + 300, t = 9 + seeded(k + p) * 6
+        sh.run(.sequence([.wait(forDuration: Double(p) * 3.5), .repeatForever(.sequence([.move(to: CGPoint(x: -40, y: y0), duration: 0), .group([.moveBy(x: len, y: 0, duration: t), .repeat(.sequence([.moveBy(x: 0, y: 6, duration: 0.25), .moveBy(x: 0, y: -6, duration: 0.3)]), count: Int(t / 0.55)), .rotate(byAngle: 9, duration: t)]), .wait(forDuration: 4)]))])) } }
     let cars = Int(walkLen / 360); for c in 0..<cars { let cx = 300 + CGFloat(c) * 360 + CGFloat(seeded(k + c * 3)) * 80; if cx > walkLen - 420 { break }; walkCar(cx, gy, c + k) }
     // puddles in the road: black water that holds the firelight, or skinned over with cracked ice on a cold night
     let icy = g.s.camp != "heat" && g.outdoorTemp(22) < -2 && g.s.weather != "rain"
