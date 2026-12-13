@@ -37,7 +37,7 @@ extension GameScene {
     let lit = hex("dff0d8")
     for gi in r.guards { let v = g.s.survivors[gi]; button(x, 8, 96, 42, "", on: gi == r.sel) { r.sel = gi; self.hudT = 1 }
       let pf = portrait(gi, 34); pf.position = CGPoint(x: x + 20, y: 29); ui.addChild(pf)
-      text(v.name, x + 64, 35, 12, gi == r.sel ? lit : INK); box(x + 41, 17, 46, 5, fill: hex("101113")); box(x + 41, 17, 46 * CGFloat(v.health / 100), 5, fill: hex("d8644e")); x += 104 }
+      text(v.name, x + 64, 35, 12, gi == r.sel ? lit : INK); box(x + 41, 17, 46, 5, fill: hex("101113")); box(x + 41, 17, 46 * CGFloat(v.health / 100), 5, fill: hex("d8644e")); box(x + 41, 20.5, 46 * CGFloat(v.health / 100), 1, fill: hex("ffffff", 0.3)); x += 104 }
     // where to stand: the door or the window, each with the boards still on it
     pen = ui; let dx = R - 250, wx = R - 122
     button(dx, 8, 120, 42, "", primary: true) { g.s.survivors[r.sel].tx = 0.06; Sound.shared.tap() }; actIcon("door", dx + 20, 29, ""); text("DOOR", dx + 57, 29, 13, lit)
