@@ -2589,6 +2589,10 @@ final class Game {
             // a sight counts once a winter; after that it's somewhere you've been
             return seen.contains(sp.arg) || xv("sight\(sp.arg)") == year ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
         case .river:
+            if health < 60 && !seen.contains(74) { return Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) }
+            // fishing: an Arizona license is bought online, good for a year
+            if xv("fishlic") != year { return Offer(label: "Buy a fishing license on your phone", cost: 55, earn: 0, dur: 1.2) }
+            if hour() >= 6 && hour() < 19 && (xv("fishd") != day || xv("fishn") < 3) { return Offer(label: "Cast a line", cost: 0, earn: 0, dur: 3) }
             return health < 96 && !seen.contains(74) ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
         case .watch:
             if sp.arg == 16 && dayT < 0.5 { return nil }
@@ -3162,6 +3166,39 @@ final class Game {
             if sp.arg == 10 { health = min(100, health + 8); hint("spring", "Water drips from the roof of the cave into a pool that holds water all year: rare in this desert, so let the wildlife have it.") }
             if sp.arg == 5 { hint("potty", "The Potty Garden: a long row of old toilets planted with silk flowers, out by the Gold Eye. Somebody has a sense of humor.") }
         case .river:
+            if o.label.hasPrefix("Buy a fishing") {
+                ext["fishlic"] = year
+                float("Licensed for the year", x, CREAM)
+                hint("fishlic", "Lower Colorado catfish, bass and sunfish. Winter fishing is slow: be patient, and dusk is best.")
+                break
+            }
+            if o.label.hasPrefix("Cast") {
+                if xv("fishd") != day { ext["fishd"] = day; ext["fishn"] = 0 }
+                ext["fishn"] = xv("fishn") + 1
+                // winter water is cold and the bite is slow; dusk helps
+                let r = Double.random(in: 0..<1) - (dayT > 0.55 ? 0.12 : 0)
+                let fish: [(String, Double, Double, Bool)] = [("channel catfish", 1.5, 6, true), ("bluegill", 0.3, 0.8, true), ("redear sunfish", 0.4, 1.2, true), ("largemouth bass", 1, 5, false), ("smallmouth bass", 0.8, 3, false), ("striped bass", 2, 9, true), ("common carp", 3, 12, false), ("flathead catfish", 5, 30, true)]
+                if r < 0.45 {
+                    float(["Nothing. A nibble, maybe", "Snagged on a tamarisk root", "Lost your bait to something", "A pelican watched you catch nothing"][Int.random(in: 0..<4)], x, CREAM)
+                } else if r > 0.985 {
+                    // the razorback sucker is endangered: back it goes, gently
+                    cred += 3
+                    float("A razorback sucker! Endangered. Released", x, GOLD)
+                    hintT = 0
+                    hint("razorback", "Razorback suckers once filled the Colorado. They're endangered now, raised in hatcheries and put back. Always release one.")
+                    post("a razorback sucker, released", 60)
+                } else {
+                    let k = min(fish.count - 1, Int(pow(Double.random(in: 0..<1), 1.8) * Double(fish.count)))
+                    let f = fish[k]
+                    let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
+                    ext["fishcaught", default: 0] += 1
+                    let tenths = Int(lb * 10)
+                    if tenths > xv("bigfish") { ext["bigfish"] = tenths; ext["bigkind"] = k }
+                    if f.3 { health = min(100, health + 12); float("A \(lb) lb " + f.0 + ". Supper", x, GOLD) }
+                    else { float("A \(lb) lb " + f.0 + ". Photo, then back it goes", x, GOLD) }
+                }
+                break
+            }
             seen.insert(74)
             health = min(100, health + 14)
             float("Calm", x, GREEN)
