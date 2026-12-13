@@ -939,6 +939,12 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "geode":
+            let inside = ["sparkling white calcite", "a lining of blue-gray chalcedony", "little amethyst points", "black calcite crystals"][Int.random(in: 0..<4)]
+            let v = xv("geodeV")
+            if best == 2 { rockVals.append(v * 3 / 2); float("Two perfect halves, a matched pair: " + inside, s.x, GOLD); cred += 1 }
+            else if best == 1 { rockVals.append(v); float("Cracked open: " + inside, s.x, GOLD) }
+            else { rockVals.append(v / 2); float("Shattered. A few good pieces of " + inside, s.x, CREAM) }
         default: break
         }
     }
@@ -3571,9 +3577,8 @@ final class Game {
             else if area == .hauser {
                 // geodes weathering out of the old ash beds: dig, then crack them open
                 if Double.random(in: 0..<1) < 0.45 {
-                    let v = Int(rnd(25, 90)); rockVals.append(v)
-                    let inside = ["sparkling white calcite", "a lining of blue-gray chalcedony", "little amethyst points", "black calcite crystals"][Int.random(in: 0..<4)]
-                    float("A geode! Cracked open: " + inside, x, GOLD)
+                    ext["geodeV"] = Int(rnd(25, 90))
+                    startSkill("geode", "Crack the geode", "Tap in the green for a clean split right down the middle", tries: 1, width: 0.11, speed: 3.0, x: x, label: "")
                 } else { float("Dug a good hole. Just ash and rock", x, CREAM) }
             }
             else if area == .dome {
