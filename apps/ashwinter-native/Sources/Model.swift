@@ -234,7 +234,7 @@ final class Game {
   func pay(_ cost: [String: Int]) { for (k, n) in cost { add(k, -n) } }
   var food: Int { return (s.inv["canned"] ?? 0) + (s.inv["raw"] ?? 0) + (s.inv["meal"] ?? 0) }
   var alive: [Int] { return s.survivors.indices.filter { s.survivors[$0].alive } }
-  func eat(_ i: Int) -> String { for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); s.survivors[i].hunger = min(100, s.survivors[i].hunger + (EAT[k] ?? 20)); if k == "meal" { s.survivors[i].morale = min(100, s.survivors[i].morale + 8) }; return "Ate: " + (ITEM_NAMES[k] ?? k).lowercased() }; return "Nothing to eat" }
+  func eat(_ i: Int) -> String { for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); s.survivors[i].hunger = min(100, s.survivors[i].hunger + (EAT[k] ?? 20)); if k == "meal" { s.survivors[i].morale = min(100, s.survivors[i].morale + 8) }; if k == "raw" && rnd() < 0.25 { s.survivors[i].health = clamp(s.survivors[i].health - 5, 0, 100); s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 12, 0, 100); return s.survivors[i].name + " ate it raw and was sick after" }; return "Ate: " + (ITEM_NAMES[k] ?? k).lowercased() }; return "Nothing to eat" }
   func status(_ v: Survivor) -> String { if !v.alive { return v.gone == true ? "gone" : "dead" }; if v.sick { return "fever" }; if v.rad >= 40 { return "radiation" }; if v.health < 40 { return "badly hurt" }; if v.hunger < 25 { return "starving" }; if v.fatigue < 20 { return "exhausted" }; if v.hunger < 45 { return "hungry" }; if v.health < 70 { return "hurt" }; if v.fatigue < 40 { return "tired" }; if v.morale < 30 { return "low" }; return "fine" }
 
   // ----- the night, resolved: who went out, the cold, what this ending asks, who came to the door
@@ -432,6 +432,7 @@ final class Game {
     if (s.inv["wood"] ?? 0) < 2 && indoorTemp(2, noFire: true) < 6, let id = WOOD_IN.keys.sorted().first(where: { (WOOD_IN[$0] ?? 0) > 0 && (s.house[$0] ?? []).isEmpty && s.flags["broken_" + $0] != 1 }) { s.flags["broken_" + id] = 1; add("wood", WOOD_IN[id] ?? 2) }   // the bot breaks up furniture when there is nothing else to burn
     if s.built.contains("stove") && (s.inv["wood"] ?? 0) >= 2 && indoorTemp(2, noFire: true) < 6 && s.fire < 10 { add("wood", -2); s.fire += 6 }
     while s.built.contains("stove") && has("canned") && has("water") && (s.camp != "heat" || (s.inv["water"] ?? 0) > al.count) { add("canned", -1); add("water", -1); add("meal", 2) }
+    while s.built.contains("stove") && has("raw") && s.fire > 0 { add("raw", -1); add("meal", 1) }
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) } }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX { s.signal += 1 }
     tick(14)
