@@ -43,6 +43,7 @@ final class GameScene: SKScene {
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
   var dustT = 0.0   // when the next puff of dust comes off a heap being dug
+  var lightHalf = -1   // the half hour the house's light was last drawn for
   var nightFalling = false, lastTap = CGPoint.zero, armedAt = CGPoint.zero, armedT = 0.0   // armedAt: where on the screen the first tap on a thing landed
   var armed: [Int: String] = [:], workTotal: [Int: Double] = [:]   // armed: the thing each person was sent to stand at (a second tap on it uses it); workTotal: how long the job they are on takes in all
   var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
@@ -544,6 +545,7 @@ final class GameScene: SKScene {
     if note != "" { return }
     if nightFalling { placeFigures(clock); return }   // the day has stopped; the dark is coming down
     let dh = dt * 14 / 110 * (fast ? 6 : 1); g.tick(dh)
+    let half = Int(g.s.hour * 2); if half != lightHalf { let first = lightHalf < 0; lightHalf = half; let hh = g.s.hour; if !first && ((hh > 16 && hh < 20) || (hh > 5 && hh < 8.5)) { drawWorldKeepTaps(); return } }   // at dusk and dawn the house is redrawn each half hour so its light follows the sky
     for i in g.s.survivors.indices where g.s.survivors[i].alive { var v = g.s.survivors[i]
       if v.busy > 0 { v.busy -= dh; g.s.survivors[i] = v; if v.busy <= 0 { finish(i); if mode != .home { return } }; continue }
       let goal = v.floor != v.tfloor ? (v.tfloor > v.floor ? g.link(v.floor, up: true).bot : g.link(v.floor, up: false).top) : v.tx, left = abs(goal - v.x)
