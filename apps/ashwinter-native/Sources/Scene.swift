@@ -420,8 +420,8 @@ final class GameScene: SKScene {
     else if wx == "haze" { box(0, 0, W, H, fill: hex("f0c070", 0.14), to: wxNode) }
   }
   func streaks(_ n: Int, _ dur: Double) { let ground = fy(1) - 4
-    for i in 0..<n { let s = SKShapeNode(rect: CGRect(x: 0, y: 0, width: 1.2, height: 16)); s.fillColor = hex("a8c0d8", 0.42); s.strokeColor = .clear; s.zRotation = -0.18
-      let x = CGFloat(seeded(i * 11 + 5)) * (W + 60); let d = dur * (0.8 + seeded(i + 200) * 0.5); s.position = CGPoint(x: x, y: H + 20); wxNode.addChild(s)
+    for i in 0..<n { let near = CGFloat(seeded(i + 900)), s = SKShapeNode(rect: CGRect(x: 0, y: 0, width: 0.8 + near * 0.9, height: 10 + near * 12)); s.fillColor = hex("a8c0d8", 0.25 + near * 0.3); s.strokeColor = .clear; s.zRotation = -0.18   // near drops longer, brighter and quicker than far ones
+      let x = CGFloat(seeded(i * 11 + 5)) * (W + 60); let d = dur * Double(1.15 - near * 0.45) * (0.85 + seeded(i + 200) * 0.3); s.position = CGPoint(x: x, y: H + 20); wxNode.addChild(s)
       let fall = SKAction.sequence([.move(to: CGPoint(x: x - 60, y: ground), duration: d), .move(to: CGPoint(x: x, y: H + 20), duration: 0)])
       s.run(.sequence([.wait(forDuration: seeded(i + 300) * d), .repeatForever(fall)])) } }
   func flakes(_ n: Int, _ dur: Double, _ drift: CGFloat) { let ground = fy(1) - 2
