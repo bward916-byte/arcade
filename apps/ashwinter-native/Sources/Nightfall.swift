@@ -85,7 +85,7 @@ extension GameScene {
       let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); let sl = text(st, tx, y + ch / 2 - 6, 10.5, statusColor(st), align: .left, font: FONTR); let tl = text("· " + v.trait, tx + sl.frame.width + 4, y + ch / 2 - 6, 10, DIM, align: .left, font: FONTR); if g.seasoned(i) { dot(tl.position.x + tl.frame.width + 5, y + ch / 2 - 6, 2.4, "e0b860") }   // and what they are good at
       miniBars(v, tx + 58, y + ch / 2 + 9, 30, to: ui)
       let bx = tx + 100, bw = (x0 + listW - 8 - bx - 12) / 3, bh = min(40, ch - 8), by = y + (ch - bh) / 2
-      var dest = ""; if v.job == "scav", let p = g.place(v.dest) { dest = p.name }
+      var dest = ""; if v.job == "scav", let p = g.place(v.dest) { dest = p.name + (p.id == "relay" ? "" : " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]) }
       jobButton(bx, by, bw, bh, "sleep", "Sleep", "", v.job == "sleep") { g.s.survivors[i].job = "sleep"; self.go(.plan) }
       jobButton(bx + bw + 6, by, bw, bh, "guard", "Guard", "", v.job == "guard") { g.s.survivors[i].job = "guard"; self.go(.plan) }
       jobButton(bx + (bw + 6) * 2, by, bw, bh, "out", "Go out", dest, v.job == "scav") { self.planFor = i; self.go(.map) } }
