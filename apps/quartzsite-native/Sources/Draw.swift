@@ -5791,6 +5791,21 @@ final class Renderer {
             // a wooden welcome sign staked by the path
             c.R(ex - 0.2, b - 6, 0.6, 6, Col(0x6a4a2a).shade(sh)); c.RR(ex - 5, b - 8.6, 10.4, 3.6, 0.6, Col(0x9a6a3a).shade(sh))
             g.text(["WELCOME", "RELAX", "SLOW", "HAPPY HOUR"][Int(hashN(seed + 2614) * 4) % 4], ex + 0.2, b - 7.6, 1.6, CREAM.shade(sh), bold: true)
+        } else if e < 0.68 {
+            // an outdoor kitchen: a folding table, a two-burner stove, a pot steaming at mealtimes, a dish tub
+            c.R(ex - 7, b - 5.4, 14, 1, Col(0xd8d4cc).shade(sh)); c.seg(ex - 6, b - 4.4, ex - 4, b, 0.4, Col(0x8a8a88)); c.seg(ex + 6, b - 4.4, ex + 4, b, 0.4, Col(0x8a8a88))
+            c.RR(ex - 5.6, b - 7.4, 6, 2, 0.4, Col(0x2e6a3a).shade(sh)); c.R(ex - 5, b - 7.8, 4.8, 0.4, Col(0x2a2a2a))
+            c.RR(ex - 4.6, b - 10, 3, 2.4, 0.4, Col(0x8a8f96).shade(sh))
+            let meal = (g.dayT > 0.0 && g.dayT < 0.08) || (g.dayT > 0.6 && g.dayT < 0.75)
+            if meal { for k in 0..<3 { let t = (NOW * 0.6 + Double(k) / 3).truncatingRemainder(dividingBy: 1); c.circ(ex - 3.2 + sin(t * 6 + Double(k)) * 0.8, b - 10.6 - t * 7, 0.7 + t * 1.2, Col(0xffffff, 0.35 * (1 - t))) } }
+            c.RR(ex + 1.4, b - 7, 4, 1.6, 0.4, Col(0x3a6ea5).shade(sh))
+        } else if e < 0.76 {
+            // a Dutch oven on a bed of coals, a lid lifter leaning on it
+            c.ell(ex, b + 0.4, 4.4, 1, Col(0x3a3634).shade(sh))
+            for k in 0..<5 { c.circ(ex - 3 + Double(k) * 1.5, b, 0.6, Col(0xe86a2a, 0.5 + 0.4 * abs(sin(NOW * 2 + Double(k))))) }
+            c.RR(ex - 2.6, b - 3.4, 5.2, 3.2, 1.2, Col(0x1c1a1a)); c.R(ex - 3, b - 3.8, 6, 0.6, Col(0x2a2826))
+            for k in 0..<3 { c.circ(ex - 1.6 + Double(k) * 1.6, b - 4.2, 0.5, Col(0xe86a2a, 0.7)) }
+            c.seg(ex + 4, b, ex + 5.6, b - 5, 0.4, Col(0x8a8f96))
         }
     }
 
