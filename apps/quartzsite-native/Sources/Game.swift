@@ -4063,6 +4063,13 @@ final class Game {
             px = 556; vx = 0
             if !seen.contains(37) { seen.insert(37); trespass("No vehicles past the fence! Park here and walk!", 2) }
         }
+        // walking the loop, the neighbors call out as you pass
+        if !inPast && !inRig && abs(vx) > 20 && cred >= 15 && (area == .ltva || area == .tysonwash || area == .midland || area == .roadrunner || area == .mulemtn || area == .scaddan) && hourStamp - xv("greetT") >= 2 && Double.random(in: 0..<1) < dt * 0.06 {
+            ext["greetT"] = hourStamp
+            let h = hour()
+            let hi = h < 11 ? ["Morning!", "Coffee's on!", "Cold one last night, huh?"] : (h < 17 ? ["Afternoon, neighbor", "Find anything good?", "Nice day for it"] : ["Evening!", "Come by the fire later", "Pretty sunset tonight"])
+            float(hi[Int.random(in: 0..<hi.count)], px + face * 40, CREAM)
+        }
         // which spot is in reach
         var best = -1
         var bd = 30.0
