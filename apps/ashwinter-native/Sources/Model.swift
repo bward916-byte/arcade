@@ -294,7 +294,7 @@ final class Game {
     let tn = indoorTemp(2, noFire: true)
     if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 6 + (s.flags["need_flue"] == 2 ? 2 : 0)) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + (s.fire >= 10 ? " kept the stove fed through the night" : " fed the stove until the wood ran out"), s.fire >= 10 ? 1 : 0) } }
     if s.built.contains("stove") && guards.isEmpty && tn < 6 && s.fire < 6 && (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire += 6; line("The stove was banked up at bedtime · nobody up to feed it later", 0) }   // with nobody on watch, one load before bed and that is all
-    let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10)
+    let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10); if lit > 0 { s.flags["lit"] = s.day }
     if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
     if lit >= 10 && alive.count > 1 { for i in alive where scav != i { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }; if s.day % 4 == 0 { line("They sat up round the stove and talked about before", 1) } }   // a warm night together lifts them
@@ -313,6 +313,7 @@ final class Game {
   func finishNight() {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     else if s.built.contains("collector") && s.camp == "heat" { add("water", 1); line("A cupful of dew in the collector by morning: 1 water", 1) }   // no rain in the heat, but the night still leaves something on the sheet
+    if (s.weather == "snow" || (s.weather == "storm" && s.camp != "ash")) && s.flags["lit"] == s.day && s.camp != "heat" { add("water", 1); line("A pot of snow melted on the stove: 1 water", 1) }   // the hot ash in Ashwinter's storms is not fit to drink
     if s.built.contains("snare") && s.day % 2 == 1 && rnd() < 0.6 { add("raw", 1); line("A rat in the snare in the cellar. It is food", 1) }   // there are always rats
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
