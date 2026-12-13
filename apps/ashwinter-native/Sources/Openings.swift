@@ -156,11 +156,11 @@ extension GameScene {
       q(-30, -30, W + 60, base + 30, "6a4a34"); q(-30, base - 3, W + 60, 3, "8a6a4a")
       var x: CGFloat = -20; var k = 0; let cols = ["b88a5c", "a87a52", "c49868", "9c7048"]
       while x < W + 20 { let bw = 96 + CGFloat(seeded(k + 70)) * 60, bh = H * (0.3 + CGFloat(seeded(k + 71)) * 0.16)
-        q(x, base, bw, bh, cols[k % 4]); q(x, base + bh - 4, bw, 4, "7a5638"); q(x, base, bw, 5, "6a4a30", 0.6)
+        q(x, base, bw, bh, cols[k % 4]); q(x, base + bh - 4, bw, 4, "7a5638"); q(x, base + bh - 14, bw, 10, "000000", 0.2); q(x, base, bw, 5, "6a4a30", 0.6)
         var wx = x + 12; var j = 0
         while wx < x + bw - 26 {
           for row in 0..<2 { let wy = base + bh * (0.36 + 0.3 * CGFloat(row))
-            if wy + 26 < base + bh - 6 { q(wx, wy, 20, 26, "4a3422"); var sl = wy + 3; while sl < wy + 24 { q(wx + 2, sl, 16, 1.5, "7a5a3c"); sl += 4 } } }
+            if wy + 26 < base + bh - 6 { q(wx, wy, 20, 26, "4a3422"); var sl = wy + 3; while sl < wy + 24 { q(wx + 2, sl, 16, 1.5, "7a5a3c"); sl += 4 }; q(wx - 2, wy + 26, 24, 3, "e8c898"); q(wx - 2, wy + 20, 24, 6, "000000", 0.28) } }   // the sun straight overhead: a bright lintel and a hard shadow under it
           if j == 0 { q(wx - 1, base, 22, bh * 0.28, "3a2818"); q(wx + 16, base + bh * 0.13, 2, 2, "c8a860") }
           wx += 34; j += 1 }
         q(x + bw - 3, base, 3, bh, "000000", 0.22); x += bw + 3; k += 1 }
