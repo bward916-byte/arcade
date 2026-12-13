@@ -4953,6 +4953,11 @@ final class Renderer {
                 for q in 0..<3 { let dx = x - 30 + Double(q) * 9 + sin(NOW * 0.4 + Double(q)) * 4; c.ell(dx, GY + 2.4, 1.6, 0.7, Col(0x7a5a3e).shade(sd)); c.circ(dx + 1.4, GY + 1.6, 0.55, Col(0x2a6a4a).shade(sd)); c.ellStroke(dx - 2, GY + 2.8, 1.6, 0.3, 0.2, Col(0xffffff, 0.4)) }
                 if g.phase == .play && dark < 0.6 { seated(x - 20, GY - 7, 870, 0); seated(x - 14, GY - 7, 871, 0.2) }
                 c.poly(Col(0xf4f0e8).shade(sd), [x + 30, GY + 1, x + 50, GY + 1, x + 47, GY + 4, x + 33, GY + 4]); c.R(x + 36, GY - 1.6, 6, 2.6, Col(0x2a6a9a).shade(sd))
+                // Winterfest: vendor tents down the boulevard and a crowd under the bridge lights
+                if g.phase == .play && g.on(EV_WINTER) {
+                    for k in 0..<4 { canopy(x - 70 + Double(k) * 30, 12, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4f9a5a)][k], Col(0xf4f1ea)) }
+                    crowd(x - 80, x + 40, 9, 2207)
+                }
             } else if sp.arg == 30 {
                 // the prison: the sally port gate in thick adobe walls, the cell block with strap-iron doors
                 let sd = 1 - dark * 0.4
@@ -4971,6 +4976,17 @@ final class Renderer {
                 if g.phase == .play && dark < 0.5 { person(x + 30, GY + 3, 890, -1, 0, false); for q in 0..<3 { person(x + 40 + Double(q) * 6, GY + 3, 891 + q + g.day, -1, 0, false) } }
                 for q in 0..<4 { let a = NOW * 1.4 + Double(q) * 1.6; let bx = x + cos(a) * 50, by = GY - 34 + sin(a * 1.3) * 6; c.seg(bx - 1.6, by - sin(NOW * 9 + Double(q)), bx, by, 0.4, INK); c.seg(bx, by, bx + 1.6, by - sin(NOW * 9 + Double(q)), 0.4, INK) }
                 for q in 0..<6 { let a = Double(q) / 6 * PI * 2; c.arcStroke(x + 4 + cos(a) * 1, GY - 2.6 + sin(a) * 1, 2.4, a, a + 2.4, 0.3, Col(0x8a6a44).shade(sd)) }
+                // Midnight at the Oasis week: classic cars rolling past on their way to the stadium
+                if g.phase == .play && g.on(EV_OASIS) {
+                    for k in 0..<3 {
+                        let cx = (x - 160 + (NOW * 14 + Double(k) * 60).truncatingRemainder(dividingBy: 320))
+                        let cc = [Col(0x2fb0a8), Col(0xc8281e), Col(0xf2e0b0)][k]
+                        c.RR(cx - 12, GY + 4, 24, 4.6, 1.8, cc); c.RR(cx - 6, GY + 0.6, 12, 4, 2, cc.shade(0.9)); c.RR(cx - 4.6, GY + 1.2, 9.2, 2.6, 1, GLASS)
+                        c.R(cx - 13, GY + 7, 26, 0.8, Col(0xd8d8d4)); wheelAt(cx - 7, GY + 10, 2.4); wheelAt(cx + 7, GY + 10, 2.4)
+                        c.ell(cx + 11, GY + 2.6, 2, 0.6, cc.shade(1.1))
+                    }
+                    c.RR(x - 70, GY - 44, 56, 8, 1.2, Col(0x1c2f6b)); g.text("MIDNIGHT AT THE OASIS", x - 42, GY - 40, 2.6, Col(0xf2c14e), bold: true)
+                }
             } else if sp.arg == 31 {
                 // the guard tower on the bluff: a round stone base with a lookout on top
                 let sd = 1 - dark * 0.4
