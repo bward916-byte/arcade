@@ -1,0 +1,26 @@
+import SpriteKit
+import UIKit
+
+// A small picture on every button that does something, so no button is words alone.
+let BTN_ICONS: [String: String] = ["back": "back", "cancel": "back", "back to day": "back", "close": "close", "resume": "play", "how to play": "help", "save and go to the title": "home", "title": "home",
+  "eat": "eat", "read": "read", "treat": "treat", "meds": "meds", "move": "move", "places": "pin", "areas": "pin", "review": "eye", "extras": "star", "demo": "play", "stealth": "sneak", "wear": "coat", "take off": "coat"]
+
+extension GameScene {
+  func btnIcon(_ kind: String, _ cx: CGFloat, _ cy: CGFloat, _ c: String) { let old = pen; pen = ui; defer { pen = old }
+    switch kind {
+    case "back": q(cx - 3, cy - 1, 10, 2.4, c); poly([(cx - 8, cy + 0.2), (cx - 2, cy + 5.5), (cx - 2, cy - 5.1)], c)
+    case "close": tilt(cx, cy, 13, 2.4, c, 0.785); tilt(cx, cy, 13, 2.4, c, -0.785)
+    case "play": poly([(cx - 4.5, cy - 6), (cx - 4.5, cy + 6), (cx + 6, cy)], c)
+    case "help": let r = SKShapeNode(circleOfRadius: 7); r.strokeColor = hex(c); r.lineWidth = 1.6; r.fillColor = .clear; r.position = CGPoint(x: cx, y: cy); ui.addChild(r); text("?", cx, cy, 10, hex(c), font: FONTB)
+    case "home": poly([(cx - 8, cy + 1), (cx, cy + 7.5), (cx + 8, cy + 1)], c); q(cx - 6, cy - 6.5, 12, 7.5, c); q(cx - 1.6, cy - 6.5, 3.2, 4.6, "14110e", 0.7)
+    case "eat": cyl(cx - 6, cy - 6, 8, 11, "a85a44"); q(cx - 6, cy - 2, 8, 3, "e8e0c8", 0.7); cyl(cx - 6, cy + 4.4, 8, 1.6, "c8c8c0", vertical: false); tilt(cx + 5, cy, 1.6, 13, c, -0.2); dot(cx + 6.2, cy + 6, 2.2, c)
+    case "read": poly([(cx, cy - 5), (cx - 9, cy - 3), (cx - 9, cy + 6), (cx, cy + 4)], "e8e0c8"); poly([(cx, cy - 5), (cx + 9, cy - 3), (cx + 9, cy + 6), (cx, cy + 4)], "d8d0bc"); q(cx - 0.5, cy - 5, 1, 9, "5a4a3a"); for l in 0..<3 { q(cx - 7, cy - 1 + CGFloat(l) * 2.2, 5, 0.6, "8a8474"); q(cx + 2, cy - 1 + CGFloat(l) * 2.2, 5, 0.6, "8a8474") }
+    case "treat": rr(cx - 8, cy - 4, 16, 8, "e8e0d0", 2); q(cx - 1.4, cy - 3, 2.8, 6, "b8281e"); q(cx - 3.4, cy - 1, 6.8, 2, "b8281e")
+    case "meds": cyl(cx - 4.5, cy - 7, 9, 11, "d89a3a"); box3(cx - 5, cy + 4, 10, 3, 3, "e8e0d0"); q(cx - 4.5, cy - 4, 9, 4, "e8e0d0")
+    case "move": q(cx - 7, cy - 0.8, 14, 1.6, c); q(cx - 0.8, cy - 7, 1.6, 14, c); for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] as [(CGFloat, CGFloat)] { let tx = cx + dx * 8, ty = cy + dy * 8; poly([(tx + dx * 1.5, ty + dy * 1.5), (tx - dx * 2.5 - dy * 3, ty - dy * 2.5 - dx * 3), (tx - dx * 2.5 + dy * 3, ty - dy * 2.5 + dx * 3)], c) }
+    case "pin": dot(cx, cy + 2.5, 5, c); dot(cx, cy + 2.5, 2, "14110e", 0.8); poly([(cx - 4, cy + 0.5), (cx + 4, cy + 0.5), (cx, cy - 7)], c)
+    case "eye": let e = SKShapeNode(ellipseOf: CGSize(width: 18, height: 9)); e.strokeColor = hex(c); e.lineWidth = 1.5; e.fillColor = .clear; e.position = CGPoint(x: cx, y: cy); ui.addChild(e); dot(cx, cy, 2.6, c)
+    case "star": var pts: [(CGFloat, CGFloat)] = []; for k in 0..<10 { let a = CGFloat(k) * .pi / 5 + .pi / 2, r: CGFloat = k % 2 == 0 ? 7.5 : 3.2; pts.append((cx + cos(a) * r, cy + sin(a) * r)) }; poly(pts, c)
+    case "coat": coatPic(cx, cy, "6a5a48", c)
+    default: actIcon(kind, cx, cy, c) } }
+}
