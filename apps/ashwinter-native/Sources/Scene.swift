@@ -468,7 +468,7 @@ final class GameScene: SKScene {
     moonAt(w * 0.82, h * 0.84, 7, to: cr, dim: g.s.camp == "ash" ? 0.4 : 1, part: true)
     let rf = SKNode(); rf.position = CGPoint(x: 0, y: gy); rf.setScale(1.5); cr.addChild(rf); pen = rf; bandRoofs(w / 1.5, 11, "07080b", lit: true, far: "0d1220"); pen = cr
     q(0, 0, w, gy, "0c0c0e"); let cold = g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow"); if cold { q(0, gy - 3, w, 4, "c8d0d8", 0.6) }
-    let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; wall(hx0, gy, hw0, hh, "brick", "2a201a", 7); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); q(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, "100e0c")
+    let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; wall(hx0, gy, hw0, hh, "brick", "2a201a", 7); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); box3(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, 4, "1a1614"); box3(hx0 + hw0 * 0.68 - 1.5, gy + hh + 29, 13, 3, 4, "1a1614")
     if g.s.fire > 0 || (g.s.built.contains("stove") && (g.s.inv["wood"] ?? 0) >= 2) { puffs(hx0 + hw0 * 0.68 + 5, gy + hh + 30, 3, 40, to: cr) }
     if cold { tilt(hx0 - 8 + 23.5, gy + hh + 14, 54, 2.6, "c8d0d8", 0.505, 0.75); tilt(hx0 + hw0 + 8 - 23.5, gy + hh + 14, 54, 2.6, "c8d0d8", -0.505, 0.75) }   // snow lying on the roof
     let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }, wins: [(CGFloat, CGFloat)] = [(hx0 + 12, gy + 50), (hx0 + 48, gy + 50), (hx0 + 12, gy + 16), (hx0 + 48, gy + 16)]
