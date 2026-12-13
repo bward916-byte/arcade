@@ -209,7 +209,7 @@ struct PostMenu: View {
                 }
                 .accessibilityLabel("Close")
             }
-            choice(.listing, "A listing", "Something for sale, a garage sale, a home, a service or a job", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
+            choice(.listing, "A listing", "Something for sale or wanted, a garage sale or a service", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
             choice(.news, "News or a question", "What happened, or what you need to know", "newspaper.fill", [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green])
             choice(.event, "An event", "A game, fundraiser, meeting or class", "calendar", [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)])
             Text("Posting is free.").font(.footnote).foregroundColor(Look.soft)
