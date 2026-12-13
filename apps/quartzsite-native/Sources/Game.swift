@@ -919,6 +919,18 @@ final class Game {
     private func sellOne() {
         if !jewelVals.isEmpty { jewelVals.removeFirst(); cred += 2 } else if odd > 0 { odd -= 1; cred += 3 } else if !rockVals.isEmpty { rockVals.removeFirst(); cred += 2 }
     }
+    /// Tap an animal to take its picture: once a day each, and the page loves them.
+    func snapWild(_ k: Int) {
+        let names = ["a roadrunner mid-stride", "a jackrabbit, all ears", "a red-tailed hawk circling"]
+        if seen.contains(110 + k) { float("Already got that shot today", px, CREAM); return }
+        seen.insert(110 + k)
+        ext["wildpics", default: 0] += 1
+        cred += 1
+        events.append(1)
+        float("Got it! " + names[k].prefix(1).uppercased() + names[k].dropFirst(), px, GOLD)
+        hint("snap", "Tap wildlife to take its picture. Each one is good for a photo a day, and the page loves them.")
+        if page { post(names[k], 30) }
+    }
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
@@ -1241,6 +1253,7 @@ final class Game {
             ("Pendants wrapped", "\(xv("wraps"))"),
             ("Cabochons polished", "\(xv("cabs"))"),
             ("Show sales", "\(xv("sold"))"),
+            ("Wildlife photos", "\(xv("wildpics"))"),
             ("Painted rocks left at Celia's", "\(xv("rocksLeft"))"),
             ("Given to the food bank", "\(xv("given"))"),
             ("Lost dog", xv("dogQ\(year)") == 3 ? "Biscuit's home" : (xv("dogQ\(year)") > 0 ? "still looking" : "-")),
@@ -1356,6 +1369,7 @@ final class Game {
         case .play:
             if skill != nil { skillTap(); return }
             if choice != nil { if id >= 910 && id < 914 { choose(id - 910) }; return }
+            if id >= 920 && id <= 922 && !overlay && !inRig { snapWild(id - 920); return }
             if previewing && id == 86 { endPreview(); events.append(3); return }
             if inCine {
                 // a tap skips ahead to the last shot, a second tap ends it

@@ -11823,12 +11823,12 @@ final class Renderer {
         // a roadrunner sprinting the road now and then
         if !night {
             let cyc = (NOW + 7).truncatingRemainder(dividingBy: 24)
-            if cyc < 6 { roadrunner(g.px - cam - W * 0.6 + cyc * (W * 1.2 / 6), GY + 8, NOW * 30) }
+            if cyc < 6 { let rrx = g.px - cam - W * 0.6 + cyc * (W * 1.2 / 6); roadrunner(rrx, GY + 8, NOW * 30); if g.phase == .play { g.hits.append(Hit(id: 920, x: rrx - 14, y: GY - 8, w: 28, h: 20)) } }
         }
         // a jackrabbit, all ears, bounding through by day
         if !night && ar != .skoolie {
             let jc = (NOW + 13).truncatingRemainder(dividingBy: 19)
-            if jc < 5 { jackrabbit(W + 30 - jc * (W + 60) / 5, GY + 5, NOW * 9) }
+            if jc < 5 { let jx = W + 30 - jc * (W + 60) / 5; jackrabbit(jx, GY + 5, NOW * 9); if g.phase == .play { g.hits.append(Hit(id: 921, x: jx - 14, y: GY - 10, w: 28, h: 20)) } }
         }
         // a chuckwalla basking on a boulder on a warm, still afternoon
         if !night && g.weather == 0 && t > 0.2 && t < 0.6 && (ar == .dome || ar == .palms || ar == .crystal || ar == .scaddan || ar == .castledome || ar == .roadrunner) {
@@ -11998,6 +11998,7 @@ final class Renderer {
         if !night && g.weather < 2 {
             let ha = NOW * 0.35
             hawk(W * 0.55 + cos(ha) * 60, GY * 0.42 + sin(ha) * 8, NOW)
+            if g.phase == .play { g.hits.append(Hit(id: 922, x: W * 0.55 + cos(ha) * 60 - 14, y: GY * 0.42 + sin(ha) * 8 - 10, w: 28, h: 20)) }
         }
         // by day a Gila woodpecker works the same saguaro, tapping at a nest hole
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner) {
