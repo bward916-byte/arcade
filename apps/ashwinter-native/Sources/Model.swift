@@ -97,7 +97,9 @@ let RECIPES: [Recipe] = [
   Recipe(id: "bat", name: "Bat", cost: ["wood": 2], build: false, hours: 1),
   Recipe(id: "backpack", name: "Backpack", cost: ["scrap": 2], build: false, hours: 1)
 ]
-let SIGNAL_MAX = 5
+var SIGNAL_CAMP = "storm"   // the campaign being played, set when a game starts or loads
+// How clear the relay's bearing has to be before it is on the map: the later campaigns take longer to find it
+var SIGNAL_MAX: Int { return ["storm": 5, "heat": 6, "outbreak": 6, "impact": 7, "ash": 7][SIGNAL_CAMP] ?? 5 }
 let DAY_LINES: [String: [String]] = [
   "ash": ["The ash lies a finger deep on the sill. Someone has written a name in it.", "The sun comes up the colour of a bruise.", "Snow, then ash on the snow, then snow again. The street looks like a page.", "A dog barked all night somewhere north. This morning it has stopped.", "There is no colour left in anything outside. Even the red door across the road is grey.", "The chimney across the row is smoking. Someone else made it through the night.", "The crows have gone quiet. Nobody knows where they went.", "A man walked past pulling a sledge with a door on it. On the door, under a blanket, something the size of a child.", "Somebody has chalked a list of names on the wall of the bakery. It is longer every morning.", "The ash on the windowsill has a crust on it now, like bread.", "No smoke from the chimneys on the far side of the river today. Not one.", "The sky cleared for an hour at noon. Everybody in the street stood and looked up at it."],
   "storm": ["The aurora is still there in daylight if you know where to look.", "A car alarm went off at dawn. It must have had a battery nobody knew about.", "Every clock in the house says a different time. None of them move.", "The frost has grown ferns on the inside of the glass.", "Someone has painted HOW LONG on the wall opposite. Nobody has answered.", "A plane went over, very high. The first in weeks. Nobody waved.", "Someone across the road is trying to start a car with a crank handle. It has been going on for an hour.", "The water tower is still half full. People are queuing at the bottom with buckets.", "A letter came. Not by post: someone walked it round, house to house, asking if anyone knew the name.", "Somebody has been at the substation in the night. The fence is cut and the cables gone.", "The fridge in the kitchen smells now. Nobody wants to be the one to open it.", "Children are playing in the street again, in the dead cars. It is the first laughing in days."],
@@ -132,7 +134,7 @@ final class Game {
   var s: GameState
   var deaths: [String] = []   // how each one who died was doing at the end, for the bot's report
   var noSave = false   // a preview game: never written over the real one
-  init(_ st: GameState) { s = st }
+  init(_ st: GameState) { s = st; SIGNAL_CAMP = st.camp }
   static let key = "ashwinter_native_save"
 
   static func fresh(_ camp: String) -> Game {
@@ -313,7 +315,7 @@ final class Game {
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
-      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? "water" : "canned"))
+      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? "water" : "canned")); if s.camp == "ash" { more.append("wood") }
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
@@ -438,11 +440,12 @@ final class Game {
     while s.built.contains("stove") && has("canned") && has("water") && (s.camp != "heat" || (s.inv["water"] ?? 0) > al.count) { add("canned", -1); add("water", -1); add("meal", 2) }
     while s.built.contains("stove") && has("raw") && s.fire > 0 { add("raw", -1); add("meal", 1) }
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) } }
-    if s.built.contains("radio") && s.signal < SIGNAL_MAX { s.signal += 1 }
+    if s.built.contains("radio") && s.signal < SIGNAL_MAX && rnd() < 0.6 { s.signal += 1 }   // most nights the radio gives a little more; some nights only static
     tick(14)
     let fit = al.sorted { s.survivors[$0].health + s.survivors[$0].fatigue > s.survivors[$1].health + s.survivors[$1].fatigue }
     for i in al { s.survivors[i].job = "sleep" }
-    if let g = fit.first, s.survivors[g].health > 35 { let opts = places.filter { reachable($0.id) && (s.left[$0.id] == nil || !(s.left[$0.id] ?? []).isEmpty || $0.id == "relay") }
+    let ashFalling = s.camp == "ash" && (s.weather == "snow" || s.weather == "storm") && !masked(s.survivors[fit.first ?? 0])   // nobody sensible goes out in the hot ash without a mask
+    if let g = fit.first, s.survivors[g].health > 35, !ashFalling { let opts = places.filter { reachable($0.id) && (s.left[$0.id] == nil || !(s.left[$0.id] ?? []).isEmpty || $0.id == "relay") }
       // the relay if it can be reached; then whatever is needed; then somewhere new, the safest first; then wherever has most left
       let needAt = activeNeed.map { needPlaces($0).map { $0.id } } ?? []
       let pick = opts.first(where: { $0.id == "relay" }) ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
