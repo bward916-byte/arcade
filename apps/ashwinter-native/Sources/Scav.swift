@@ -55,6 +55,7 @@ extension GameScene {
     sc.arrivals = dg >= 4 ? 2 : 1; sc.arriveT = max(45, 150 - CGFloat(dg) * 20) + 40 * r(); if g.s.camp == "storm" && g.s.day < 3 { sc.arrivals = 0 }
     let state = !been ? "first time inside" : (doneBy > 0.8 ? "picked clean, nearly" : (doneBy > 0.4 ? "half of it searched" : "barely touched"))
     zoomScav = min(1.45, max(0.7, (H - 100) / (CGFloat(min(3, sc.floors)) * FH + 14))); fx.scam = CGPoint(x: CGFloat.nan, y: 0); fx.powerOff = 0; fx.powerNext = 40 + rnd() * 60; scav = sc; note = ""; go(.scav); doorIn(); say(p.name + " · " + state + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], 4.5)
+    if g.s.signal >= SIGNAL_MAX && g.roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { titleCard("THE ROAD TO THE RELAY", "it starts here  ·  after tonight the way is open", GOLD) }   // the last place before the way out
     titleCard(p.name.uppercased(), state.prefix(1).uppercased() + String(state.dropFirst()) + "  ·  " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, dg)], [hex("a8c8a0"), hex("a8c8a0"), hex("c9c27a"), GOLD, hex("d97a4a"), RED][min(5, dg)])
     // One place in three (of the riskier ones) is bolted from inside the first time. A crowbar takes the door off, and everyone in there
     // hears it. Without one it is in off the skip through a window on the floor above, quietly; the bolt is drawn on the way out.
