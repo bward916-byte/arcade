@@ -28,6 +28,7 @@ let TALK: [String: [String]] = [
   "fine_outbreak": ["Wash your hands. Then wash them again.", "Nobody coughs. Promise me nobody coughs.", "I keep counting who looks pale."],
   "fine_impact": ["The floor moved again in the night. Or I did.", "Every crack in that wall has a name now.", "Where did the sun go? It is up there somewhere."],
   "fine_ash": ["It keeps coming down. Grey on grey.", "I shook a whole bucket of ash off my coat.", "Was the snow always this dark?"],
+  "found": ["That was worth going out for.", "Things are looking up. A little.", "We will make good use of that."],
   "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?", "Somebody should write all this down. For after.", "I dreamt about a supermarket. Just walking up and down it.", "Do you think the birds know?"]
 ]
 
@@ -95,6 +96,7 @@ extension GameScene {
     let k = v.sick ? "fever" : v.rad >= 40 ? "dose" : (v.health < 50 ? "hurt" : ((g.s.inv["water"] ?? 0) == 0 && rnd() < 0.5 ? "thirsty" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))))
     var kk = k; if let c = g.s.flags["came_\(i)"], c >= g.s.day - 2, rnd() < 0.6 { kk = "back" } else if k == "fine" && g.s.signal >= SIGNAL_MAX && rnd() < 0.5 { kk = "bearing" } else if k == "fine" && g.s.flags["dog"] == 1 && rnd() < 0.3 { kk = "dog" }
     if kk == "fine" || kk == "sad" { let lost = g.s.survivors.contains { !$0.alive }; if lost && (g.s.flags["lastDeath"] ?? -9) >= g.s.day - 2 && rnd() < 0.6 { kk = "grief" } else if let rr = g.s.flags["raidDay"], rr >= g.s.day - 1, rnd() < 0.6 { kk = (g.s.flags["raidHeld"] ?? 0) == 1 ? "held" : "robbed" } }   // what happened lately is on their minds
+    if kk == "fine", let nd = g.s.flags["needDay"], nd >= g.s.day - 1, rnd() < 0.5 { kk = "found" }   // what was found for the house is still the talk of it
     if kk == "fine" && rnd() < 0.35 && TALK["fine_" + g.s.camp] != nil { kk = "fine_" + g.s.camp }   // and what this end of the world is like
     var line = TALK[kk]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
     let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)

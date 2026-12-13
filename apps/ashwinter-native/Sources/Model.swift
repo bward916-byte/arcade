@@ -377,7 +377,7 @@ final class Game {
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
-  func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3)
+  func needFound(_ placeId: String, _ who: String) { guard let n = activeNeed, n.at.contains(placeId) else { return }; s.flags["need_" + n.id] = 2; s.flags["needDay"] = s.day + 1; line(who + " found it: " + n.name.lowercased() + " · " + n.gives, 3)
     if n.id == "valve" { s.signal = min(SIGNAL_MAX, s.signal + 2) }
     if n.id == "letter" { for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale + 15, 0, 100) } } }
   // ----- mornings when someone or something turns up
