@@ -200,7 +200,7 @@ struct ListingView: View {
                             ForEach(1...5, id: \.self) { n in Image(systemName: n <= review.stars ? "star.fill" : "star").font(.footnote).foregroundColor(Look.yellow) }
                             Text((review.name.isEmpty ? "A neighbor" : review.name) + " · " + Site.ago(review.ts)).font(.footnote).foregroundColor(Look.soft).padding(.leading, 6)
                         }
-                        Text(review.text).font(.subheadline).foregroundColor(Look.ink)
+                        if !review.text.isEmpty { Text(review.text).font(.subheadline).foregroundColor(Look.ink) }
                     }
                 }
                 if own == nil { Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text("Write a review") } }.buttonStyle(SoftButton()) }
@@ -282,7 +282,7 @@ struct WriteReviewView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var stars = 0
     @State private var words = ""
-    @State private var name = UserDefaults.standard.string(forKey: "firstName") ?? ""
+    @AppStorage("firstName") private var name = ""
     @State private var problem = ""
     @State private var busy = false
     @State private var done = false
@@ -311,12 +311,11 @@ struct WriteReviewView: View {
                                     .accessibilityLabel("\(n) star" + (n == 1 ? "" : "s"))
                                 }
                             }
-                            Text("Your own experience").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            Text("A few words (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextEditor(text: $words)
                                 .frame(minHeight: 100).padding(6)
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
-                                .accessibilityLabel("Your own experience")
-                            Text("A sentence or two about work they did for you.").font(.footnote).foregroundColor(Look.soft)
+                                .accessibilityLabel("A few words, optional")
                             Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
@@ -339,7 +338,6 @@ struct WriteReviewView: View {
     private func send() {
         let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
         if stars < 1 { problem = "Pick 1 to 5 stars."; return }
-        if text.count < 10 { problem = "Write a sentence or two about your own experience."; return }
         busy = true; problem = ""
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(first, forKey: "firstName")

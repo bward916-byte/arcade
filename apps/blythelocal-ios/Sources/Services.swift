@@ -26,7 +26,7 @@ struct ServicesView: View {
 
     var body: some View {
         let words = find.lowercased().split(separator: " ").map(String.init)
-        let posted = (store.listings(of: "services") + store.listings(of: "needed") + store.listings(of: "oddjob")).filter { !$0.sold }
+        let posted = (store.listings(of: "services") + store.listings(of: "needed")).filter { !$0.sold }
         let shown = store.places.filter { place in
             let hay = (place.name + " " + place.group + " " + place.note + " " + place.addr).lowercased()
             return words.allSatisfy { hay.contains($0) }

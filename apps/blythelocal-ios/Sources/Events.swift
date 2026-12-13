@@ -85,7 +85,7 @@ struct AddEventView: View {
     @State private var time = ""
     @State private var place = ""
     @State private var details = ""
-    @State private var name = UserDefaults.standard.string(forKey: "firstName") ?? ""
+    @AppStorage("firstName") private var name = ""
     @State private var problem = ""
     @State private var wrong = ""
     @State private var busy = false

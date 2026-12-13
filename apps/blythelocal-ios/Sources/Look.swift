@@ -11,6 +11,7 @@ enum Look {
     static let ink = Color(red: 0.10, green: 0.14, blue: 0.13)
     static let soft = Color(red: 0.36, green: 0.41, blue: 0.39)
     static let line = Color(red: 0.84, green: 0.87, blue: 0.85)
+    static let barRoom: CGFloat = 120
 }
 
 // The main yellow button.
@@ -123,7 +124,8 @@ struct Page<Content: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) { content }
-                .padding(.horizontal, 14).padding(.vertical, 12)
+                .padding(.horizontal, 14).padding(.top, 12)
+                .padding(.bottom, Look.barRoom)   // the last card must clear the bar along the bottom
         }
         .background(Look.page.ignoresSafeArea())
     }

@@ -60,7 +60,7 @@ struct PlacesMapView: View {
                 .ignoresSafeArea(edges: .bottom)
                 if let spot = picked {
                     SpotCard(spot: spot, kindName: store.spotKinds[spot.kind] ?? "") { withAnimation { picked = nil } }
-                        .padding(12)
+                        .padding(12).padding(.bottom, 84)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if store.spots.isEmpty {
                     ListNote(symbol: "wifi.slash", words: "The places could not be loaded. Check your signal.") { Task { await store.load(force: true) } }

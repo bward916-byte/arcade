@@ -49,7 +49,8 @@ struct Listing: Identifiable, Hashable {
     var homeLine: String { [beds.isEmpty ? "" : beds + " bed", baths.isEmpty ? "" : baths + " bath", size].filter { !$0.isEmpty }.joined(separator: " · ") }
 
     // Which page of the app it belongs on.
-    var kind: String { ["wanted", "yardsale", "services", "needed", "oddjob", "homes"].contains(cat) ? cat : "sale" }
+    // Odd jobs were folded into Service wanted, so older ones show there.
+    var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed", "homes"].contains(cat) ? cat : "sale" }
 }
 
 // Something on the calendar.

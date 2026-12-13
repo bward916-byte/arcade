@@ -28,6 +28,7 @@ struct PostListingView: View {
     @State private var link = ""
     @State private var picked: [PhotosPickerItem] = []
     @State private var photos: [UIImage] = []
+    @State private var keepPhotos = false
     private var photoLimit: Int { kind == "homes" ? 8 : 3 }
 
     private let kinds: [[String]] = [
@@ -36,8 +37,7 @@ struct PostListingView: View {
         ["yardsale", "Garage sale", "A sale at your place, with days and hours"],
         ["homes", "Home by owner", "Your own home, sold by you"],
         ["services", "Service", "Work you do for hire"],
-        ["needed", "Service wanted", "Work you need done"],
-        ["oddjob", "Odd job", "A small one-time job you will pay for"]
+        ["needed", "Service wanted", "Work you need done, big or small"]
     ]
     private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
 
@@ -189,8 +189,17 @@ struct PostListingView: View {
             if !photos.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(Array(photos.enumerated()), id: \.offset) { _, image in
+                        ForEach(Array(photos.enumerated()), id: \.offset) { n, image in
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(alignment: .topTrailing) {
+                                    Button { removePhoto(n) } label: {
+                                        Image(systemName: "xmark").font(.caption.weight(.heavy)).foregroundColor(.white)
+                                            .frame(width: 28, height: 28).background(Color(red: 0.73, green: 0.11, blue: 0.11)).clipShape(Circle())
+                                            .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                                    }
+                                    .padding(4)
+                                    .accessibilityLabel("Remove photo \(n + 1)")
+                                }
                         }
                     }
                 }
@@ -200,6 +209,7 @@ struct PostListingView: View {
             }
             .buttonStyle(MainButton(color: Look.teal, words: .white))
             .onChange(of: picked) { items in
+                if keepPhotos { keepPhotos = false; return }
                 Task {
                     var loaded: [UIImage] = []
                     for item in items {
@@ -209,9 +219,17 @@ struct PostListingView: View {
                 }
             }
             if !photos.isEmpty {
-                Button { picked = []; photos = [] } label: { HStack { Image(systemName: "trash"); Text("Remove the photos") } }.buttonStyle(SoftButton())
+                Button { picked = []; photos = [] } label: { HStack { Image(systemName: "trash"); Text("Remove all photos") } }.buttonStyle(SoftButton())
             }
         }
+    }
+
+    // Takes one photo off. The picker's own list is trimmed to match without loading the rest again.
+    private func removePhoto(_ n: Int) {
+        guard photos.indices.contains(n) else { return }
+        Haptic.tap()
+        photos.remove(at: n)
+        if picked.indices.contains(n) { keepPhotos = true; picked.remove(at: n) }
     }
 
     // Photos are sent no wider than 1600 points, which keeps each one small enough for the site.
@@ -348,13 +366,14 @@ struct MyListingsView: View {
     @EnvironmentObject var account: Account
     @EnvironmentObject var store: Store
     @State private var rows: [OwnListing] = []
+    @State private var editing: OwnListing?
     @State private var loaded = false
     @State private var note = ""
     @State private var sure = ""
 
     var body: some View {
         Page {
-            Banner(title: "My listings", line: "Mark one sold, or take it down", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
+            Banner(title: "My listings", line: "Edit one, mark it sold, or take it down", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             if !loaded { LoadingCards(count: 2) }
             else if rows.isEmpty { ListNote(symbol: "tag", words: note.isEmpty ? "You have not posted anything with this email yet." : note) }
             ForEach(rows) { item in
@@ -364,8 +383,11 @@ struct MyListingsView: View {
                         Spacer(minLength: 6)
                         if item.sold { Tag(words: "Sold", color: Look.soft) }
                     }
+                    if store.listings.contains(where: { $0.id == item.id }) {
+                        Button { editing = item } label: { HStack { Image(systemName: "pencil"); Text("Edit") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                    }
                     HStack(spacing: 10) {
-                        Button(item.sold ? "Mark as not sold" : "Mark as sold") { change(item, item.sold ? "unsold" : "sold") }.buttonStyle(MainButton())
+                        Button(item.sold ? "Mark as not sold" : "Mark as sold") { change(item, item.sold ? "unsold" : "sold") }.buttonStyle(SoftButton())
                         Button(sure == item.id ? "Tap again to remove" : "Remove") { remove(item) }.buttonStyle(SoftButton())
                     }
                 }
@@ -374,7 +396,10 @@ struct MyListingsView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .sheet(item: $editing, onDismiss: { Task { await load() } }) { own in
+            if let listing = store.listings.first(where: { $0.id == own.id }) { EditListingView(item: listing, own: own) }
+        }
+        .task { await store.load(); await load() }
     }
 
     private func load() async {

@@ -16,6 +16,19 @@ struct HomeView: View {
                 }
                 .frame(height: 250)
                 .overlay(alignment: .topTrailing) {
+                  HStack(spacing: 10) {
+                    NavigationLink(value: Route.messages) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "envelope.fill")
+                            if account.unread > 0 { Text("\(account.unread)").font(.subheadline.weight(.bold)) }
+                        }
+                        .foregroundColor(account.unread > 0 ? .white : Look.ink)
+                        .padding(.vertical, 9).padding(.horizontal, 12)
+                        .background(account.unread > 0 ? Color.red : Color.white)
+                        .clipShape(Capsule())
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    }
+                    .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
                     Button { showAccount = true } label: {
                         HStack(spacing: 6) {
                             Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
@@ -27,6 +40,7 @@ struct HomeView: View {
                         .clipShape(Capsule())
                         .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                     }
+                  }
                     .buttonStyle(PressStyle())
                     .padding(.top, 58).padding(.trailing, 14)
                 }
@@ -35,7 +49,6 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 0) {
                         NavigationLink(value: Route.events) { Shortcut(title: "Events", symbol: "calendar", colors: [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)]) }
                         NavigationLink(value: Route.map) { Shortcut(title: "Map", symbol: "map.fill", colors: [Color(red: 0.30, green: 0.69, blue: 0.38), Color(red: 0.10, green: 0.40, blue: 0.22)]) }
-                        NavigationLink(value: Route.messages) { Shortcut(title: "Messages", symbol: "envelope.fill", colors: [Color(red: 0.20, green: 0.55, blue: 0.60), Color(red: 0.08, green: 0.28, blue: 0.33)], badge: account.unread) }
                         NavigationLink(value: Route.search) { Shortcut(title: "Search", symbol: "magnifyingglass", colors: [Color(red: 0.45, green: 0.47, blue: 0.95), Color(red: 0.26, green: 0.22, blue: 0.70)]) }
                     }
                     .buttonStyle(PressStyle())
@@ -95,7 +108,7 @@ struct HomeView: View {
                     .buttonStyle(MainButton(color: Look.teal, words: .white))
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 20)
+                .padding(.bottom, Look.barRoom)
             }
         }
         .background(Look.page.ignoresSafeArea())

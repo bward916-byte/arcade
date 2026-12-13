@@ -158,7 +158,7 @@ struct WriteMessageView: View {
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
     @State private var words = ""
-    @State private var name = UserDefaults.standard.string(forKey: "firstName") ?? ""
+    @AppStorage("firstName") private var name = ""
     @State private var busy = false
     @State private var problem = ""
     @State private var sent = false

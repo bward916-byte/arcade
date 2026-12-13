@@ -194,7 +194,7 @@ struct PostNewsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var words = ""
     @State private var town = "Blythe"
-    @State private var name = UserDefaults.standard.string(forKey: "firstName") ?? ""
+    @AppStorage("firstName") private var name = ""
     @State private var problem = ""
     @State private var busy = false
     @State private var done = false
@@ -209,7 +209,6 @@ struct PostNewsView: View {
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
-                            Text("No account needed. Each post is checked and then shows to everyone. Do not name or accuse anyone.").font(.footnote).foregroundColor(Look.soft)
                             Text("Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextEditor(text: $words)
                                 .frame(minHeight: 120).padding(6)
