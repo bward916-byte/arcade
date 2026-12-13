@@ -446,7 +446,7 @@ final class Game {
     let al = alive
     for (k, id) in s.house.keys.sorted().enumerated() where k < 3 { for g in s.house[id] ?? [] { add(g) }; s.house[id] = nil }
     for r in RECIPES where r.build && !s.built.contains(r.id) && can(r.cost) { pay(r.cost); s.built.append(r.id) }
-    for t in ["crowbar", "cutters", "shovel"] where !has(t) && roads.contains(where: { $0.need == t }), let r = RECIPES.first(where: { $0.id == t }), can(r.cost) { pay(r.cost); add(t) }   // the tools that open the roads, made as soon as they can be
+    for t in ["crowbar", "cutters", "shovel"] { if !has(t) && roads.contains(where: { $0.need == t }), let r = RECIPES.first(where: { $0.id == t }), can(r.cost) { pay(r.cost); add(t) } }   // the tools that open the roads, made as soon as they can be
     if s.camp == "ash" || s.camp == "outbreak", let i = al.first(where: { !masked(s.survivors[$0]) }), can(["scrap": 1]) { pay(["scrap": 1]); add("ragmask"); wear(i, "ragmask") }   // a cloth mask each for those without one
     let spare = s.camp == "heat" || s.camp == "outbreak" ? 4 : 10   // in the cold, wood goes on the fire before it goes on the windows
     for b in s.boards.indices where s.boards[b] < 3 && (s.inv["wood"] ?? 0) >= spare { add("wood", -2); s.boards[b] += 1 }
