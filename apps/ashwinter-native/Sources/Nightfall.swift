@@ -93,7 +93,8 @@ extension GameScene {
       let line = "food \(fd)  ·  water \(wt)  ·  wood \(wd)" + (g.alive.contains(where: { g.s.survivors[$0].sick }) ? "  ·  medicine \(g.s.inv["meds"] ?? 0)" : ""), warmNeed = g.indoorTemp(2, noFire: true) < 6
       text(line, x0 + 56, sy, 12, INK, align: .left, font: FONTR)
       let last = fd == 0 ? "no food in the house" : (days <= 1 ? "food for a day" : "food for \(days) days"), lc = days <= 1 ? RED : (days <= 3 ? GOLD : DIM)
-      text(last + (warmNeed && wd < 2 && !g.has("fuel") ? "  ·  nothing to burn" : ""), x0 + listW - 6, sy, 11.5, lc, align: .right, font: FONT) }
+      let nights = wd / 4 + (g.s.inv["fuel"] ?? 0) / 2, burn = !warmNeed ? "" : (wd < 2 && !g.has("fuel") ? "  ·  nothing to burn" : (nights <= 1 ? "  ·  wood for one night" : "  ·  wood for \(nights) nights"))   // a night by the stove takes about four pieces of wood
+      text(last + burn, x0 + listW - 6, sy, 11.5, (warmNeed && nights <= 1) ? RED : lc, align: .right, font: FONT) }
     // the street tonight, as it will look
     let px = r.maxX - picW - 14, py = r.minY + foot + 2, ph = top - py
     planPicture(g, CGRect(x: px, y: py, width: picW, height: ph)); box(px, py, picW, ph, fill: .clear, stroke: hex("ffffff", 0.16), r: 2)
