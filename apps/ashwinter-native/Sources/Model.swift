@@ -428,7 +428,10 @@ final class Game {
     let fit = al.sorted { s.survivors[$0].health + s.survivors[$0].fatigue > s.survivors[$1].health + s.survivors[$1].fatigue }
     for i in al { s.survivors[i].job = "sleep" }
     if let g = fit.first, s.survivors[g].health > 35 { let opts = places.filter { reachable($0.id) && (s.left[$0.id] == nil || !(s.left[$0.id] ?? []).isEmpty || $0.id == "relay") }
-      if let p = opts.first(where: { $0.id == "relay" }) ?? opts.sorted(by: { $0.danger < $1.danger }).first { s.survivors[g].job = "scav"; s.survivors[g].dest = p.id } }
+      // the relay if it can be reached; then whatever is needed; then somewhere new, the safest first; then wherever has most left
+      let needAt = activeNeed.map { needPlaces($0).map { $0.id } } ?? []
+      let pick = opts.first(where: { $0.id == "relay" }) ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
+      if let p = pick { s.survivors[g].job = "scav"; s.survivors[g].dest = p.id } }
     if fit.count > 1 { s.survivors[fit[1]].job = "guard" }
     endDay()
     if let e = rollEvent() { _ = applyEvent(e, true) }
