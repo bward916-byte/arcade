@@ -2752,6 +2752,7 @@ final class Game {
                 cred += q.3
                 health = max(0, health - 4)
                 float(q.4, x, GOLD)
+                discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
             } else if o.label.hasPrefix("Stargaze") {
                 seen.insert(75)
@@ -2771,6 +2772,7 @@ final class Game {
                     let n = neighbor(0)
                     float(n.0 + ": \"" + tips[day % tips.count] + "\"", x, CREAM)
                     hint("met" + n.0, "You met " + n.0 + ", " + n.1 + ".")
+                    discover(n.0, 0.5)
                 }
             } else if rigArea != area {
                 rigArea = area
@@ -2812,6 +2814,7 @@ final class Game {
                 health = min(100, health + 6)
                 let talk = ["A guitar comes out. Somebody knows every Willie song", "Stories about the year the wash flooded the whole camp", "Marshmallows, and an argument about the best way to toast them", "A retired trucker's tales from the old Route 66", "Someone's harmonica, someone's dog howling along", "Talk turns to where everyone's headed in April", "An old rockhound passes around a slab of turquoise", "Quiet. Just the fire popping and the stars"]
                 float(talk[(day * 3 + Int(sp.x)) % talk.count], x, CREAM)
+                discover("Somebody at the fire", 0.4)
             } else {
                 wood -= 1
                 cred += 1
@@ -2915,8 +2918,10 @@ final class Game {
         case .board:
             if o.label.hasPrefix("Read") {
                 boardOpen = true
+                if !seen.contains(78) { seen.insert(78); discover("A flyer on the board", 0.25) }
             } else if o.label.hasPrefix("Odd job") {
                 seen.insert(23)
+                discover("The fellow you worked for", 0.3)
                 health = max(0, health - 8)
                 cred += 1
             } else {
