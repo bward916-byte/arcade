@@ -5,9 +5,9 @@ import UIKit
 let INTROS: [String: String] = [
   "Willow": "A woman in running shoes at first light, breathing hard. She says her name is Willow and she can be anywhere in the district in ten minutes.",
   "Eli": "A young man with a first-aid bag that is mostly empty. He is Eli; he was a nurse. He asks if anyone here is hurt before he asks to come in.",
-  "June": "June, from the bakery on Mill Lane, with a frying pan tied to her pack. She can make a meal out of almost nothing, she says, and she is very hungry.",
+  "Nora": "Nora, from the bakery on Mill Lane, with a frying pan tied to her pack. She can make a meal out of almost nothing, she says, and she is very hungry.",
   "Bruno": "A big man called Bruno, a docker, hands raw from the cold. He says he can carry anything, and asks very quietly for somewhere to sleep.",
-  "Mira": "Mira, who barely speaks above a whisper. She has been sleeping in the library. She moves without making a sound."
+  "Tess": "Tess, who barely speaks above a whisper. She has been sleeping in the library. She moves without making a sound."
 ]
 extension GameScene {
   func mark(_ tone: Int, _ x: CGFloat, _ y: CGFloat) {   // good, bad, worth noticing, or plain

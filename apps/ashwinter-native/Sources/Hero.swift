@@ -24,7 +24,7 @@ func heroFrames(_ look: String) -> [SKTexture]? {
 
 // Which captured look a survivor wears: their own, the armoured one when they have a vest or a helmet on.
 func heroLookFor(_ name: String, _ gear: [String]) -> String {
-  let base = ["Hank": "dale", "Willow": "noor", "Eli": "teo", "June": "ines", "Bruno": "marcus", "Mira": "asha", "Dale": "dale", "Noor": "noor", "Teo": "teo", "Ines": "ines", "Marek": "marcus", "Asha": "asha"][name] ?? ""
+  let base = ["Hank": "dale", "Willow": "noor", "Eli": "teo", "Nora": "ines", "Bruno": "marcus", "Tess": "asha", "Dale": "dale", "Noor": "noor", "Teo": "teo", "Ines": "ines", "Marek": "marcus", "Asha": "asha"][name] ?? ""
   if base.isEmpty { var h = 0; for u in name.unicodeScalars { h += Int(u.value) }; return "s\(h % 10)" }
   let armoured = base != "asha" && gear.contains(where: { (gearDef($0)?.armor ?? 0) >= 0.3 || $0.contains("helmet") })
   return armoured ? base + "_a" : base }
