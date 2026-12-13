@@ -118,6 +118,10 @@ extension GameScene {
     case "market", "pharmacy", "cannery", "coldstore":
       standShadow(x + 32, b, 64, 50); q(x, b, 64, 50, "3a3e44"); for sh in 0..<3 { let sy = b + 4 + CGFloat(sh) * 15; q(x, sy + 13, 64, 2, "000000", 0.3); box3(x, sy, 64, 2, 5, "8a8e94"); for c in 0..<7 where seeded(k + sh * 9 + c) > 0.55 { cyl(x + 3 + CGFloat(c) * 8.5, sy + 2, 6, 8, ["a85a44", "8a8a6a", "5a7a9a", "c8a860"][(c + sh) % 4]); q(x + 3 + CGFloat(c) * 8.5, sy + 5, 6, 2, "e8e0c8", 0.5) } }
       q(x + 2, b + 50, 60, 6, "a83a2a"); for t in 0..<3 { tilt(x + 76 + CGFloat(t) * 6, b + 2, 5, 6, "a85a44", CGFloat(t)) }; return true
+    case "flats" where k % 2 == 0:   // the fire went through here: soot up the wall in a plume, a charred beam down, a heap of black ash, a chair burnt to its frame
+      soft(x + 34, b + 46, 90, 80, .black, 0.55); soft(x + 34, b + 20, 60, 30, hex("1a1008"), 0.5); tilt(x + 30, b + 8, 70, 5, "1a1410", 0.32); for k2 in 0..<5 { q(x + 4 + CGFloat(k2) * 12, b + 5 + CGFloat(k2 % 2) * 7, 2, 1.2, "c85a2a", 0.35) }
+      poly([(x + 52, b), (x + 76, b), (x + 64, b + 7)], "2a2622"); for k2 in 0..<3 { dot(x + 58 + CGFloat(k2) * 5, b + 3, 1.2, "6a6460", 0.6) }
+      q(x + 80, b, 2, 16, "1a1410"); q(x + 94, b, 2, 16, "1a1410"); q(x + 80, b + 12, 16, 2, "1a1410"); q(x + 94, b + 12, 2, 14, "1a1410"); return true
     case "kennel":
       for c in 0..<2 { let cx = x + CGFloat(c) * 40; standShadow(cx + 17, b, 34, 30); q(cx, b, 34, 30, "141418"); q(cx + 2, b + 2, 30, 1.5, "5a4a30", 0.6); for bar in 0..<7 { cyl(cx + 1.5 + CGFloat(bar) * 5, b, 2, 30, "6a6e74") }; cyl(cx, b + 29, 34, 2.4, "6a6e74", vertical: false) }; tilt(x + 90, b + 2, 12, 5, "8a8e94", 0.1); return true
     case "military", "bunker", "police", "jail":
