@@ -254,7 +254,8 @@ final class GameScene: SKScene {
     text("CHOOSE HOW IT ENDS", W / 2, H - 24, 20, INK, font: FONTB)
     button(x0, H - 40, 70, 30, "Back", size: 13) { self.go(.title) }
     for (i, c) in CAMPAIGNS.enumerated() { let x = x0 + CGFloat(i) * (cw + gap), ah = ch * 0.31, sky = CAMP_SKY[c.id] ?? ("202020", "404040")
-      box(x, y0, cw, ch, fill: hex("1b1d21"), stroke: LINE, r: 9)
+      let csh = SKSpriteNode(texture: softTex); csh.size = CGSize(width: cw + 24, height: ch + 20); csh.color = .black; csh.colorBlendFactor = 1; csh.alpha = 0.8; csh.position = CGPoint(x: x + cw / 2 + 3, y: y0 + ch / 2 - 5); world.addChild(csh)   // each card lifts off the dark
+      box(x, y0, cw, ch, fill: hex("1b1d21"), stroke: LINE, r: 9); box(x + 8, y0 + ch - 1.5, cw - 16, 1, fill: hex("ffffff", 0.12))
       let art = SKCropNode(); let mask = SKSpriteNode(color: .white, size: CGSize(width: cw - 6, height: ah)); mask.anchorPoint = CGPoint(x: 0, y: 0); art.maskNode = mask; art.position = CGPoint(x: x + 3, y: y0 + ch - ah - 3); ui.addChild(art); pen = art; cardArt(c.id, cw - 6, ah); pen = world
       box(x + 3, y0 + ch - ah - 3, cw - 6, 8, fill: hex("0b0b0e"))
       text("\(i + 1)", x + 14, y0 + ch - 16, 14, .white, font: FONTB)
