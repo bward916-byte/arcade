@@ -915,9 +915,23 @@ final class Game {
         events.append(3)
         resolveChoice(ch, k)
     }
+    /// Off your table: a pendant first, then an oddity, then a specimen.
+    private func sellOne() {
+        if !jewelVals.isEmpty { jewelVals.removeFirst(); cred += 2 } else if odd > 0 { odd -= 1; cred += 3 } else if !rockVals.isEmpty { rockVals.removeFirst(); cred += 2 }
+    }
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "haggle":
+            let v = ch.data
+            if k == 0 { money += Double(v * 3 / 4); sellOne(); float("Sold for \(v * 3 / 4). Fair enough", x, GREEN); events.append(5) }
+            else if k == 1 {
+                if Double.random(in: 0..<1) < 0.55 { money += Double(v); sellOne(); float("They grumbled, then paid \(v)", x, GOLD); events.append(5) }
+                else { float("They shrugged and walked on", x, CREAM) }
+            } else {
+                if Double.random(in: 0..<1) < 0.85 { money += Double(v); sellOne(); cred += 1; float("Where it came from, who dug it. Sold at \(v)", x, GOLD); events.append(5) }
+                else { float("Lovely story. They still said no", x, CREAM) }
+            }
         case "coffee":
             let n = neighbor(0)
             if k == 0 {
@@ -2599,7 +2613,9 @@ final class Game {
         let collector: Bool = hashN(Double(mix) + 0.5) > 0.72
         // a table with regulars sells for a little more
         let m = (collector ? 1.35 : 1.0) * (1 + Double(min(25, xv("sold"))) * 0.008)
-        let who = collector ? "A collector wants " : "Sell "
+        // some buyers want to haggle
+        let haggler: Bool = !collector && hashN(Double(mix) + 7.3) > 0.6
+        let who = collector ? "A collector wants " : (haggler ? "A buyer wants to haggle over " : "Sell ")
         if let v = jewelVals.first { return Offer(label: who + (collector ? "your pendant" : "a pendant"), cost: 0, earn: Int(Double(v) * m), dur: 1.1) }
         if odd > 0 { return Offer(label: who + (collector ? "your oddity" : "an oddity"), cost: 0, earn: Int(Double(oddSell) * m), dur: 1.1) }
         if let v = rockVals.first { return Offer(label: who + (collector ? "your specimen" : "a specimen"), cost: 0, earn: Int(Double(v) * m), dur: 1.1) }
@@ -3590,8 +3606,12 @@ final class Game {
         case .booth:
             // who bought it
             let buyers = ["A couple from Wisconsin, for their grandkid", "A dealer from Tucson, haggling hard", "A first-timer who'd never seen one", "A lady who collects them, she says, by the hundred", "A trucker on his day off", "A young nomad who paid in quarters"]
-            if o.label.hasPrefix("A collector") { float("Sold to a collector!", x, GOLD) } else { float("Sold! " + buyers[(day * 7 + xv("sold")) % buyers.count], x, GREEN) }
-            if !jewelVals.isEmpty { jewelVals.removeFirst(); cred += 2 } else if odd > 0 { odd -= 1; cred += 3 } else { rockVals.removeFirst(); cred += 2 }
+            if o.label.hasPrefix("A collector") { float("Sold to a collector!", x, GOLD) } else if !o.label.hasPrefix("A buyer wants") { float("Sold! " + buyers[(day * 7 + xv("sold")) % buyers.count], x, GREEN) }
+            if o.label.hasPrefix("A buyer wants to haggle") {
+                ask("haggle", "A buyer wants to haggle", "\"Would you take \(o.earn * 3 / 4) for it?\" Your price is \(o.earn).", ["Take \(o.earn * 3 / 4)", "Hold at \(o.earn)", "Tell its story"], x: x, data: o.earn)
+                return
+            }
+            sellOne()
             if sp.arg == 1 { cred += 1 }
         case .mine:
             health = max(0, health - 12)
