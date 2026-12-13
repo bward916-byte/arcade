@@ -10797,7 +10797,9 @@ final class Renderer {
             g.text(t.1, tx + tw / 2 + 4, ty + 20, 3.6, ink.alpha(0.75))
         }
         let body = "The snowbirds are pulling out and it's getting hot. You're \(g.age). " + (canStay ? "You have a place for the summer and your businesses keep paying." : "With no year-round site or house, it's time to head north until fall.")
-        g.text(body, W / 2, y0 + 108, 4.4, ink.alpha(0.85), wrap: w - 30)
+        // the rest of the winter, in a line
+        g.text("\(g.xv("sights\(g.year)")) sights  ·  \(g.xv("helped")) favors  ·  \(g.xv("fishcaught")) fish  ·  \(g.knownCount) of \(AREAS.count) places known", W / 2, y0 + 99, 3.6, Col(0x5a3e2a), bold: true)
+        g.text(body, W / 2, y0 + 109, 4.4, ink.alpha(0.85), wrap: w - 30)
         let bw = (w - 40) / 2
         button(80, "Head north", x0 + 15, y0 + h - 28, bw, true)
         button(81, "Stay the summer", x0 + 25 + bw, y0 + h - 28, bw, canStay)
