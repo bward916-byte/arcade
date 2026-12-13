@@ -2614,6 +2614,8 @@ final class Game {
             return rocks < packCap && health > 10 ? Offer(label: "Look for quartz (\(left(i)) left today)", cost: 0, earn: 0, dur: 2.2) : nil
         case .landmark:
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
+            // the museum takes volunteers on Wednesdays once you know the place
+            if sp.arg == 15 && xv("sight15") == year && weekday == 3 && dayT < 0.55 && !seen.contains(87) { return Offer(label: "Volunteer as a museum docent for the afternoon", cost: 0, earn: 0, dur: 2.6) }
             // a sight counts once a winter; after that it's somewhere you've been
             return seen.contains(sp.arg) || xv("sight\(sp.arg)") == year ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
         case .river:
@@ -3228,6 +3230,13 @@ final class Game {
             else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
+            if o.label.hasPrefix("Volunteer") {
+                seen.insert(87)
+                cred += 3
+                float(["You told the Hi Jolly story four times. Got better each time", "A family from Ohio asked about the saguaro-rib ceiling", "Dusted the old freight wagon and sold two postcards"][day % 3], x, GOLD)
+                discover("A visitor at the museum", 0.3)
+                break
+            }
             seen.insert(sp.arg)
             ext["sight\(sp.arg)"] = year
             ext["sights\(year)", default: 0] += 1
