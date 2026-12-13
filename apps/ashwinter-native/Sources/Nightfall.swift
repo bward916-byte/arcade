@@ -33,7 +33,7 @@ extension GameScene {
     if !shotMode { cloud.run(.repeatForever(.sequence([.moveTo(x: bw + 100, duration: 60), .moveTo(x: -120, duration: 0)]))) }
     bandRoofs(bw, 3 + g.s.day, "05060a", lit: true, far: "121830")
     let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "05060a"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "05060a"); q(hx0 + 9, 30, 6, 11, "05060a")   // your own house among them
-    let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }.count; if guards > 0 { q(hx0 - 9, 10, 6, 7, "e0a050") }; if guards > 1 { q(hx0 + 4, 10, 6, 7, "e0a050") }
+    let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }.count; for (k, wx) in [hx0 - 6, hx0 + 7].enumerated() where guards > k { q(wx - 3, 10, 6, 7, "e0a050"); let wg = SKSpriteNode(texture: glowTex); wg.size = CGSize(width: 34, height: 34); wg.blendMode = .add; wg.alpha = 0.55; wg.position = CGPoint(x: wx, y: 13.5); band.addChild(wg); if !shotMode { wg.run(.repeatForever(.sequence([.fadeAlpha(to: 0.4, duration: 0.5), .fadeAlpha(to: 0.6, duration: 0.7)]))) } }   // a candle in the window for each one keeping watch, its glow round it
     if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
     if g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow") { q(0, 0, bw, 2.5, "c8d0d8", 0.55) } }
 
