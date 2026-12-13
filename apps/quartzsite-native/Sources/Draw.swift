@@ -6032,6 +6032,9 @@ final class Renderer {
                 c.R(fx, fy, 1.6, 2 + sin(NOW * 3 + Double(q)) * 0.3, fc[q % 5].shade(sh))
             }
             c.curve(ex - 6, b - 12, ex + 4, b - 6.6, ex + 14, b - 12, 0.2, Col(0xd8d8d4, 0.6))
+        } else if e < 0.39 {
+            // the site marked out with a line of rocks, the way long-timers do
+            for q in 0..<14 { let rx = x - 34 + Double(q) * 5; c.ell(rx, b + 2.6 + sin(Double(q)) * 0.3, 1.2, 0.6, Col(0xc8b8a0).shade(sh)); c.ell(rx - 0.3, b + 2.4, 0.5, 0.2, Col(0xf4f0e8, 0.5).shade(sh)) }
         } else if e < 0.42 {
             // café lights strung along the awning, warm after dark
             for q in 0..<10 {
