@@ -2524,6 +2524,8 @@ final class Game {
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
             if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
+            // tanks nearly full and no wish to break camp: the mobile pump-out truck makes the rounds
+            if rig != .tent && tanks < 35 && dayT > 0.05 && dayT < 0.6 && !resident && !house { return Offer(label: "Call the pump-out truck for your tanks", cost: 45, earn: 0, dur: 2) }
             if dayT > 0.72 && !genOn { return Offer(label: "Turn in for the night", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
         case .bench:
@@ -2842,6 +2844,10 @@ final class Game {
                 float(q.4, x, GOLD)
                 discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Call the pump-out") {
+                tanks = 100
+                float("Pumped out and topped off with water. No packing up", x, GREEN)
+                hint("pumpout", "Mobile pump-out trucks work the long-term areas all winter: pricier than the free dump station, but camp stays put.")
             } else if o.label.hasPrefix("Watch the sunset") {
                 seen.insert(86)
                 health = min(100, health + 5)
