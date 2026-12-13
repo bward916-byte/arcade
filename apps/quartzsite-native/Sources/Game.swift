@@ -3186,6 +3186,14 @@ final class Game {
             if o.label.hasPrefix("Saturday") {
                 seen.insert(83)
                 odd += 1
+                // now and then a box holds more than junk
+                if xv("mapQ\(year)") == 0 && Double.random(in: 0..<1) < 0.35 {
+                    let mapSpots: [Area] = [.dome, .trail, .plomosa, .bouse, .crystal]
+                    let a = mapSpots[Int.random(in: 0..<mapSpots.count)]
+                    ext["mapQ\(year)"] = 1; ext["mapArea"] = a.rawValue; ext["k\(a.rawValue)"] = 1
+                    hintT = 0
+                    hint("mapfound\(year)", "Folded in the bottom of the box: a hand-drawn map in pencil. An X near the old workings at " + areaName(a) + ", and the words DON'T TELL ED.")
+                }
                 float(["A box of old Arizona Highways and a brass compass", "A cast-iron trivet shaped like a cactus", "Somebody's rock tumbler, barely used", "A 1970s Quartzsite show program", "A kerosene lantern with the globe intact", "A bolo tie with a petrified-wood slide", "A coffee can of old marbles", "A brass miner's candlestick", "A hand-drawn map of old mine roads", "A set of Depression glass dishes in green", "A rock hammer with a hickory handle"][Int.random(in: 0..<11)], x, CREAM)
                 break
             }
