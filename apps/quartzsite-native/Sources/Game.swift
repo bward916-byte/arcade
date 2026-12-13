@@ -2537,7 +2537,7 @@ final class Game {
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
             return seen.contains(sp.arg) ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
         case .river:
-            return health < 96 ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
+            return health < 96 && !seen.contains(74) ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
         case .watch:
             if sp.arg == 16 && dayT < 0.5 { return nil }
             return !fieldNotes.contains(sp.arg) ? Offer(label: "Watch quietly: " + wildOf(sp.arg).0, cost: 0, earn: 0, dur: 2.2) : nil
@@ -3069,6 +3069,7 @@ final class Game {
             if sp.arg == 10 { health = min(100, health + 8); hint("spring", "Water drips from the roof of the cave into a pool that holds water all year: rare in this desert, so let the wildlife have it.") }
             if sp.arg == 5 { hint("potty", "The Potty Garden: a long row of old toilets planted with silk flowers, out by the Gold Eye. Somebody has a sense of humor.") }
         case .river:
+            seen.insert(74)
             health = min(100, health + 14)
             float("Calm", x, GREEN)
         case .watch:
