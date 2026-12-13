@@ -89,7 +89,7 @@ extension GameScene {
       let soot = SKSpriteNode(texture: softTex); soot.size = CGSize(width: w * 1.4, height: 60); soot.color = .black; soot.colorBlendFactor = 1; soot.alpha = 0.6; soot.position = CGPoint(x: (l + r) / 2, y: ht - 4); pen.addChild(soot)
       let wxc = side == 0 ? r - 34 : l + 34, wy = fy(1) + fh * 0.42
       if wxc > l + 14 && wxc < r - 14 { q(wxc - 14, wy - 3, 28, 34, "1c1410"); q(wxc - 11, wy, 22, 28, "050506")
-        if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1) } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }
+        if side == 0 { plank(wxc, wy + 8, 30, 0); plank(wxc, wy + 19, 30, 1); if game?.s.camp == "outbreak" { tilt(wxc, wy + 14, 26, 2.4, "a8281e", 0.8, 0.85); tilt(wxc, wy + 14, 26, 2.4, "a8281e", -0.8, 0.85) } } else { poly([(wxc - 11, wy + 28), (wxc - 2, wy + 28), (wxc - 11, wy + 12)], "8aa0a8", 0.35) } }   // in the Outbreak, the house next door has been marked
       let pv = SKSpriteNode(texture: floorBandTex("3e3c3a", ceil(w), true)); pv.anchorPoint = .zero; pv.position = CGPoint(x: l, y: fy(1)); pv.size = CGSize(width: ceil(w), height: 8); pen.addChild(pv); q(l, fy(1) - 3, w, 3, "1a1816")   // the pavement in front of the row, its kerb
       if fy(2) + 50 < ht { let ux = side == 0 ? r - 40 : l + 40; if ux > l + 14 && ux < r - 14 { q(ux - 12, fy(2) + 14, 24, 30, "050506"); q(ux - 12, fy(2) + 44, 24, 3, "1c1410"); let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 60, height: 60); fl.blendMode = .add; fl.alpha = 0.5; fl.position = CGPoint(x: ux, y: fy(2) + 26); pen.addChild(fl) } } } }
   func houseShell(_ g: Game) { let x0 = hx, ww = hw, base = fy(0), top = fy(3)
