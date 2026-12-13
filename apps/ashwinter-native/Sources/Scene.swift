@@ -182,6 +182,7 @@ final class GameScene: SKScene {
       x += bw + 2; k += 1 } }
   func panel(_ title: String, _ sub: String = "") -> CGRect {
     box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.62)); let x = max(safeL, 14) + 6, w = W - x - max(safeR, 14) - 6, y: CGFloat = max(safeB, 8) + 4, h = H - y - 8
+    let psh = SKSpriteNode(texture: softTex); psh.size = CGSize(width: w + 40, height: h + 30); psh.color = .black; psh.colorBlendFactor = 1; psh.alpha = 0.7; psh.position = CGPoint(x: x + w / 2 + 4, y: y + h / 2 - 6); ui.addChild(psh)   // the panel stands off what is behind it
     let pb = box(x, y, w, h, fill: PANEL, stroke: LINE, r: 10); pb.fillTexture = surfaceTex("concrete", "1a1c20", ceil(w), ceil(h), 90, edges: 3, ao: 0.35); pb.fillColor = .white   // a worn surface, darker at its edges
     box(x + 10, y + h - 44, w - 20, 1, fill: hex("c8b898", 0.18)); text(title, x + w / 2, y + h - 22, 20, INK, font: FONTB); if sub != "" { text(sub, x + 16, y + h - 22, 12, DIM, align: .left, font: FONTR) }
     return CGRect(x: x, y: y, width: w, height: h - 42)
