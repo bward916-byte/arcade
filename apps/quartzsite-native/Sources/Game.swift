@@ -2452,6 +2452,7 @@ final class Game {
             if rigArea != area { return nil }
             return rocks > 0 && jewelry < 4 ? Offer(label: "Wire-wrap a pendant", cost: 0, earn: 0, dur: 2.6) : nil
         case .fire:
+            if (dayT > 0.7 || dayT < 0.02) && !seen.contains(76) { return Offer(label: "Pull up a chair at " + neighbor(sp.x > 1400 ? 2 : 4).0 + "'s fire", cost: 0, earn: 0, dur: 2.2) }
             return wood > 0 ? Offer(label: "Sell " + neighbor(sp.x > 1400 ? 2 : 4).0 + " a bundle of firewood", cost: 0, earn: 10, dur: 0.9) : nil
         case .host:
             // permits come from the contact station by the entrance, open 9 to 4 every day
@@ -2786,8 +2787,16 @@ final class Game {
             float("+1 pendant", x, CREAM)
             hint("jewel", "Pendants sell for a bit more than raw stone from a booth at a show. Small money, but it adds up.")
         case .fire:
-            wood -= 1
-            cred += 1
+            if o.label.hasPrefix("Pull up") {
+                seen.insert(76)
+                cred += 2
+                health = min(100, health + 6)
+                let talk = ["A guitar comes out. Somebody knows every Willie song", "Stories about the year the wash flooded the whole camp", "Marshmallows, and an argument about the best way to toast them", "A retired trucker's tales from the old Route 66", "Someone's harmonica, someone's dog howling along", "Talk turns to where everyone's headed in April", "An old rockhound passes around a slab of turquoise", "Quiet. Just the fire popping and the stars"]
+                float(talk[(day * 3 + Int(sp.x)) % talk.count], x, CREAM)
+            } else {
+                wood -= 1
+                cred += 1
+            }
         case .host:
             if o.label.hasPrefix("Buy a firewood") {
                 wood += 1
