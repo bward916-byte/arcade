@@ -922,6 +922,17 @@ final class Game {
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "fire":
+            if k == 0 {
+                let good = Double.random(in: 0..<1) < 0.7
+                cred += good ? 2 : 0
+                float(good ? ["Your flat-tire-in-Baja story kills", "They laugh at the part about the javelina"][day % 2] : "The story went long. Somebody yawned", x, good ? GOLD : CREAM)
+            } else if k == 1 {
+                health = min(100, health + 6)
+                float(["Three chords and the whole circle sings", "Somebody harmonizes. It's almost good"][day % 2], x, GOLD)
+            } else {
+                discover("Somebody at the fire", 0.8)
+            }
         case "haggle":
             let v = ch.data
             if k == 0 { money += Double(v * 3 / 4); sellOne(); float("Sold for \(v * 3 / 4). Fair enough", x, GREEN); events.append(5) }
@@ -3222,7 +3233,7 @@ final class Game {
                 health = min(100, health + 6)
                 let talk = ["A guitar comes out. Somebody knows every Willie song", "Stories about the year the wash flooded the whole camp", "Marshmallows, and an argument about the best way to toast them", "A retired trucker's tales from the old Route 66", "Someone's harmonica, someone's dog howling along", "Talk turns to where everyone's headed in April", "An old rockhound passes around a slab of turquoise", "Quiet. Just the fire popping and the stars", "A ghost story about the Red Ghost camel", "Somebody's sourdough, baked in a Dutch oven", "A retired teacher reads cowboy poetry", "Arguing about the best road into Yuma", "Two old-timers remember when the shows were all tents", "Somebody plays the spoons. Badly. Everyone cheers"]
                 float(talk[(day * 3 + Int(sp.x)) % talk.count], x, CREAM)
-                discover("Somebody at the fire", 0.4)
+                ask("fire", "At the fire", "The fire's popping and the chairs are full. What do you do?", ["Tell a story", "Pass the guitar", "Ask about places"], x: x)
             } else {
                 wood -= 1
                 cred += 1
