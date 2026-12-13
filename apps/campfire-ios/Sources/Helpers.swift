@@ -67,7 +67,7 @@ struct HelpersSection: View {
                     if !short && !helper.text.isEmpty { Text(helper.text).font(.subheadline) }
                     HStack(spacing: 10) {
                         if !helper.dial.isEmpty {
-                            if let call = URL(string: "tel:" + helper.dial) { Button { openURL(call) } label: { Label("Call", systemImage: "phone.fill") }.buttonStyle(.borderedProminent) }
+                            if let call = URL(string: "tel:" + helper.dial) { Button { openURL(call) } label: { Label("Call", systemImage: "phone.fill").foregroundStyle(.white) }.buttonStyle(.borderedProminent) }
                             if let text = URL(string: "sms:" + helper.dial) { Button { openURL(text) } label: { Label("Text", systemImage: "message.fill") }.buttonStyle(.bordered) }
                         }
                         if let page = URL(string: Site.base.absoluteString + "/?l=" + helper.id) {

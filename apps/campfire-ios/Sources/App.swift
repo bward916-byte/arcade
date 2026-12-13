@@ -18,6 +18,10 @@ struct Rooted: View {
     var body: some View {
         VStack(spacing: 0) {
             // No town switcher on the Tracker screen or on the Events tab (gatherings, shows and calendar).
+            if Region.oneTown && current.tab != "track" && current.tab != "shows" && current.tab != "map" {
+                // No town switcher any more, so this strip paints the space behind the clock: lists scroll under it, not through it.
+                Color.clear.frame(height: 0).frame(maxWidth: .infinity).background(Theme.page.ignoresSafeArea(edges: .top))
+            }
             if !Region.oneTown && current.tab != "track" && current.tab != "shows" {
                 RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
                     .background(Theme.page.ignoresSafeArea(edges: .top))

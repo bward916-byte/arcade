@@ -35,7 +35,7 @@ struct PostAdView: View {
                     Section(live ? (service ? "Your service is posted" : "Your ad is posted") : "Almost done: check your email") {
                         if live {
                             Text(service ? "Your service is up." : "Your ad is up.")
-                            Text("Change it, pause it or delete it any time under About, My ads and services.").font(.footnote).foregroundColor(.secondary)
+                            Text("Change it, pause it or delete it any time: tap the person icon at the top of the Guide, then My ads and services.").font(.footnote).foregroundColor(.secondary)
                         } else if let link = testLink, let url = URL(string: link) {
                             Text("Email is not set up on the site yet, so nothing was sent. For testing, open this link to publish the ad.")
                             Link("Publish my ad", destination: url).buttonStyle(WideButton())

@@ -206,10 +206,15 @@ struct EditMyAd: View {
     @State private var saving = false
     @State private var problem = ""
     @State private var deleting = false
+    @State private var paused = false
 
+    // Pausing and showing again keep this screen open, so one can undo the other; deleting closes it.
     private func act(_ action: String) {
         Task {
-            do { try await Site.manage(ad, action); dismiss() }
+            do {
+                try await Site.manage(ad, action)
+                if action == "sold" { paused = true } else if action == "unsold" { paused = false } else { dismiss() }
+            }
             catch { problem = error.localizedDescription }
         }
     }
@@ -234,7 +239,8 @@ struct EditMyAd: View {
                     Button("Cancel") { dismiss() }.buttonStyle(WideButton(strong: false))
                 }
                 Section {
-                    if ad.data["sold"] as? Bool == true {
+                    if paused {
+                        Text(ad.isService ? "Paused: campers cannot see it." : "Marked sold.").font(.footnote).foregroundColor(.secondary)
                         Button { act("unsold") } label: { Label(ad.isService ? "Show it again" : "Not sold: show it again", systemImage: "arrow.uturn.left") }.buttonStyle(WideButton(strong: false))
                     } else {
                         Button { act("sold") } label: { Label(ad.isService ? "Pause it" : "Mark it sold", systemImage: ad.isService ? "pause.circle" : "tag") }.buttonStyle(WideButton(strong: false))
@@ -252,6 +258,7 @@ struct EditMyAd: View {
         }
         .onAppear {
             title = ad.title
+            paused = ad.data["sold"] as? Bool == true
             price = ad.data["price"] as? String ?? ""
             details = ad.data["text"] as? String ?? ""
             phone = ad.data["phone"] as? String ?? ""
