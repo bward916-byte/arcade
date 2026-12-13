@@ -46,7 +46,7 @@ struct Region: Identifiable {
                        "lpnorth": "La Posa North", "lpwest": "La Posa West", "lptyson": "La Posa Tyson Wash", "lpsouth": "La Posa South",
                        "roadrunner": "Road Runner", "town": "In town", "other": "Somewhere else"],
                photosName: "Quartzsite Now", captionHint: "Caption: Sunset from Dome Rock",
-               guideTitle: "Quartzsite Guide", guideSubtitle: "Camping, services, rocks and day trips", showsSubtitle: "Gem, rock and RV shows all winter",
+               guideTitle: "Quartzsite Guide", guideSubtitle: "Camping, services, rocks and more", showsSubtitle: "Gem, rock and RV shows all winter",
                ltvaLayer: "La Posa long-term area (permit)", townLayer: "Quartzsite town limits", refugeLayer: "Wildlife refuges (Kofa)",
                ltvaAnswer: "long-term area, on BLM land. A permit is needed to camp here.", townAnswer: "You are inside Quartzsite town limits.",
                compareRows: [

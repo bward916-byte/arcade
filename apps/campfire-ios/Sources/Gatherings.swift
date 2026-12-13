@@ -224,27 +224,37 @@ final class EventsDepth: ObservableObject {
 
 struct EventsView: View {
     @AppStorage("eventsPart") private var part = "gather"
-    @ObservedObject private var depth = EventsDepth.shared
+
+    // The Gatherings | Shows | Calendar switch. On Gatherings it is part of the list's own first screen, so a gathering's
+    // page or the host form simply covers it. Nothing is shown or hidden while a page is moving.
+    private var bar: some View {
+        Picker("Show", selection: $part) {
+            Text("Gatherings").tag("gather")
+            Text("Shows").tag("shows")
+            Text("Calendar").tag("calendar")
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(Theme.page)
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if depth.open <= 0 || part != "gather" {
-                Picker("Show", selection: $part) {
-                    Text("Gatherings").tag("gather")
-                    Text("Shows").tag("shows")
-                    Text("Calendar").tag("calendar")
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(Theme.page)
+        if part == "gather" {
+            GatheringsView(embedded: true, top: AnyView(bar))
+        } else {
+            VStack(spacing: 0) {
+                bar
+                ShowsView(fixed: part)
             }
-            if part == "gather" { GatheringsView(embedded: true) } else { ShowsView(fixed: part) }
         }
     }
 }
 
 struct GatheringsView: View {
     var embedded = false          // inside the Events tab there is nothing to close
+    var top: AnyView? = nil       // the Events tab's switch, shown above this list only
+    @State private var opened: String?            // a gathering just posted, opened once the form has closed
+    @State private var showOpened = false
     @Environment(\.dismiss) private var dismiss
     @State private var rows: [GatherRow] = []
     @State private var mine: [GatherRow] = []
@@ -345,7 +355,20 @@ struct GatheringsView: View {
             .navigationTitle("Gatherings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(embedded ? .hidden : .visible, for: .navigationBar)
-            .navigationDestination(isPresented: $posting) { GatherPostForm(owner: ownerIn, start: postKind) }
+            .safeAreaInset(edge: .top, spacing: 0) { if let top { top } }
+            // Posting closes the form first; only then does the new gathering open, from this list. The form never
+            // opens another page on top of itself.
+            .navigationDestination(isPresented: $posting) {
+                GatherPostForm(owner: ownerIn, start: postKind) { id in
+                    Task {
+                        await loadYours()
+                        try? await Task.sleep(nanoseconds: 800_000_000)
+                        opened = id
+                        showOpened = true
+                    }
+                }
+            }
+            .navigationDestination(isPresented: $showOpened) { GatheringDetail(id: opened ?? "") }
             .toolbar { ToolbarItem(placement: .cancellationAction) { if !embedded { Button("Close") { dismiss() } } } }
             .task { await load(nil) }
             .refreshable { await load(nil) }
@@ -478,6 +501,7 @@ struct GatheringDetail: View {
     var confirm = false        // opened from the emailed link: an unconfirmed gathering goes up
     @Environment(\.dismiss) private var dismiss
     @State private var g: [String: Any] = [:]
+    @State private var leavingAsk = false
     @State private var note = ""
     @State private var texting = false
     @State private var loaded = false
@@ -556,8 +580,6 @@ struct GatheringDetail: View {
         }
         .navigationTitle("Gathering")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { EventsDepth.shared.enter() }
-        .onDisappear { EventsDepth.shared.leave() }
         .task {
             await reload()
             // A host waiting on requests, or a guest waiting on an answer, sees changes without pulling down.
@@ -704,7 +726,11 @@ struct GatheringDetail: View {
                 Text("The host knows you are coming.").font(.footnote).foregroundColor(.secondary)
                 Text("Going to a camp you do not know? Always tell someone where you are going and when to expect you back, and leave if it does not feel right. Campfire does not check hosts or guests.")
                     .font(.footnote).foregroundColor(.secondary)
-                Button(role: .destructive) { Task { await leave() } } label: { wide("I can no longer come", "xmark.circle") }.buttonStyle(.bordered)
+                Button(role: .destructive) { leavingAsk = true } label: { wide("I can no longer come", "xmark.circle") }.buttonStyle(.bordered)
+                    .confirmationDialog("Give up your place at this gathering?", isPresented: $leavingAsk, titleVisibility: .visible) {
+                        Button("I can no longer come", role: .destructive) { Task { await leave() } }
+                        Button("Keep my place", role: .cancel) {}
+                    }
             }
         } else if state == "wait" {
             Section("Asked. Waiting for the host") {
@@ -1071,7 +1097,7 @@ struct GatherPostForm: View {
     @State private var texting = false
     @State private var busy = false
     @State private var posted: String?
-    @State private var showPosted = false
+    var onPosted: (String) -> Void = { _ in }      // called once the gathering is up and this form has closed
     @State private var locator = WhereAmI()
 
     private let kinds = [("open", "megaphone.fill", "Open", "Everyone welcome"),
@@ -1150,8 +1176,6 @@ struct GatherPostForm: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Host a gathering")
-        .onAppear { EventsDepth.shared.enter() }
-        .onDisappear { EventsDepth.shared.leave() }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(step > 0)
         .toolbar {
@@ -1169,12 +1193,8 @@ struct GatherPostForm: View {
             Button("Keep going", role: .cancel) {}
         }
         // Someone signed in for their tracks has their email filled in already.
-        .onAppear { if email.isEmpty { email = UserDefaults.standard.string(forKey: "trackAcctEmail") ?? "" } }
-        // The new gathering opens on top of this form. Coming back from it closes the form, so it cannot be posted twice.
-        .navigationDestination(isPresented: $showPosted) {
-            GatheringDetail(id: posted ?? "")
-        }
-        .onChange(of: showPosted) { showing in if !showing && done { dismiss() } }
+        .onAppear { if email.isEmpty { email = UserDefaults.standard.string(forKey: "gather.email") ?? UserDefaults.standard.string(forKey: "trackAcctEmail") ?? "" } }
+
         .onAppear { if !started { mode = start; onMap = start != "open"; started = true } }
         .onChange(of: pick) { item in
             Task { @MainActor in
@@ -1363,7 +1383,7 @@ struct GatherPostForm: View {
         }
         .onChange(of: pin.latitude) { _ in fromMap() }
         .onChange(of: pin.longitude) { _ in fromMap() }
-        .onAppear { if lat.isEmpty && lon.isEmpty { fromMap() } }
+        .onAppear { if lat.isEmpty && lon.isEmpty { fromMap(); Task { if let at = await locator.get() { pin = at; jump += 1 } } } }   // starts where you are, when the phone will say
     }
 
     private func number(_ label: String, _ value: Binding<String>) -> some View {
@@ -1470,11 +1490,13 @@ struct GatherPostForm: View {
             if let id = back["id"] as? String {
                 // The key makes this phone the host. A camper's gathering still waits for the emailed link to be opened.
                 GatherKeys.set("h", id, back["key"] as? String ?? "")
+                UserDefaults.standard.set(email.trimmingCharacters(in: .whitespaces), forKey: "gather.email")
                 done = true
                 posted = id
                 busy = false
-                // The button settles first; the new gathering opens on the next pass, never in the middle of this one.
-                DispatchQueue.main.async { showPosted = true }
+                // Close the form; the list behind it then opens the new gathering.
+                dismiss()
+                onPosted(id)
                 return
             }
         } catch {
