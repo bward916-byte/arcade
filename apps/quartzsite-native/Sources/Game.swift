@@ -1442,6 +1442,8 @@ final class Game {
         if to == .skoolie { return Trip(ok: true, cost: 3, how: "Ride out with a nomad convoy") }
         if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones, .blythe, .imperial, .glamis].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
+        // broke is no reason to be stuck: everything in town is a walk away
+        if money < 2 { return Trip(ok: true, cost: 0, how: "Walk it. A long, dusty walk") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
 
