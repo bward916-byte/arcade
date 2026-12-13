@@ -116,6 +116,7 @@ extension GameScene {
     cyl(x0 + ww + 9.5, fy(1), 4.5, top - fy(1) - 4, "3a3a40"); q(x0 + ww + 10, fy(1), 7, 3, "2a2a2e"); for b in 0..<4 { q(x0 + ww + 9, fy(1) + 30 + CGFloat(b) * 60, 5.5, 2, "1a1a1e") }
     let ax = x0 + ww * 0.32, ay = top + 28 * 0.64; q(ax, ay, 1.4, 30, "1a1a1e"); q(ax - 12, ay + 26, 24, 1.2, "1a1a1e"); q(ax - 8, ay + 21, 16, 1.2, "1a1a1e"); tilt(ax + 6, ay + 30, 12, 1, "1a1a1e", -0.4)
     houseWinter(g, x0, ww, top)
+    if g.s.camp == "heat" && g.s.hour > 10 && g.s.hour < 17 { for k in 0..<4 { let ln = q(x0 - 30, top + 30 + CGFloat(k) * 9, ww + 60, 1.4, "fff0c8", 0.09); let d = 1.1 + Double(k) * 0.25; ln.run(.repeatForever(.sequence([.moveBy(x: 5, y: 3, duration: d), .moveBy(x: -5, y: -3, duration: d)]))) } }   // the air over the roof shimmering in the heat of the day
     if g.s.built.contains("collector") {   // the rain collector: a blue drum on the roof by the gutter, a funnel of sheeting over it, a tap
       let cx = x0 + ww * 0.86, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u); rr(cx - 9, cy, 18, 22, "2a5a8a", 3, "0c1a2a"); q(cx - 9, cy + 7, 18, 1.4, "1a3a5a"); q(cx - 9, cy + 15, 18, 1.4, "1a3a5a")
       poly([(cx - 16, cy + 30), (cx + 16, cy + 30), (cx + 4, cy + 22), (cx - 4, cy + 22)], "8a9aa8", 0.75); q(cx + 9, cy + 3, 6, 2, "3a3a40") }
