@@ -80,3 +80,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Depth (`Depth.swift`): round bars (`cyl`), boxes with a lit top (`box3`), the shadow a thing leaves on the wall and floor (`standShadow`, also under every furniture picture), things hung on the wall (`hung`), floors going back to the wall in every room.
 - Painted things (`Real.swift`): fire, the moon, the sun, clouds, the bomb cloud, the district map, skies and roofs for the night and morning screens.
 - The bot plays like a person (relay, then needs, then somewhere new) and reports wins per campaign and how each person who died was doing.
+- Balance (rounds 41-49): the relay's bearing takes 5 (Solar Storm) to 7 (Asteroid Impact, Ashwinter) good nights on the radio, and some nights give only static; everyone drinks in every campaign; a full pack slows you on a night out; raiders left lying are searched in the morning.
