@@ -105,8 +105,8 @@ extension GameScene {
       cyl(x, b, 3, 18, "8a8e94"); cyl(x + 54, b, 3, 22, "8a8e94"); cyl(x, b + 16, 57, 3, "8a8e94", vertical: false); for wh in [x + 1.5, x + 55.5] { dot(wh, b + 1.6, 1.8, "2a2c30") }; cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); cyl(x + 54, b + 22, 3, 10, "8a8e94")
       cyl(x + 69.5, b, 2, 52, "a8acb0"); cyl(x + 64, b, 14, 2, "a8acb0", vertical: false); rr(x + 66, b + 40, 9, 12, "c8e0e8", 2, "6a8a94"); tilt(x + 72, b + 30, 0.8, 22, "c8e0e8", 0.4, 0.6); return true
     case "school":
-      for d in 0..<2 { let dx = x + CGFloat(d) * 34; q(dx, b, 2, 16, "5a5e64"); q(dx + 22, b, 2, 16, "5a5e64"); woodPanel(dx - 1, b + 16, 26, 3, "8a6a44", k + d); q(dx + 4, b + 19, 8, 1.4, "e8e0c8") }
-      q(x + 6, b + 42, 70, 34, "3a2a1a"); q(x + 9, b + 45, 64, 28, "1e3026"); for w in 0..<3 { tilt(x + 22 + CGFloat(w) * 16, b + 62 - CGFloat(w) * 5, 12, 0.8, "c8d0c8", 0.05, 0.6) }; q(x + 9, b + 44, 64, 1.5, "8a6a44"); return true
+      for d in 0..<2 { let dx = x + CGFloat(d) * 34; standShadow(dx + 12, b, 26, 18); cyl(dx, b, 2.4, 16, "5a5e64"); cyl(dx + 22, b, 2.4, 16, "5a5e64"); woodPanel(dx - 1, b + 16, 26, 3, "8a6a44", k + d); q(dx + 4, b + 19, 8, 1.4, "e8e0c8") }
+      hung(x + 6, b + 42, 70, 34); q(x + 6, b + 42, 70, 34, "3a2a1a"); q(x + 9, b + 45, 64, 28, "1e3026"); soft(x + 30, b + 52, 40, 14, hex("c8d0c8"), 0.08); for w in 0..<3 { tilt(x + 22 + CGFloat(w) * 16, b + 62 - CGFloat(w) * 5, 12, 0.8, "c8d0c8", 0.05, 0.6) }; q(x + 9, b + 44, 64, 1.5, "8a6a44"); return true
     case "church":
       for p in 0..<2 { let px = x + CGFloat(p) * 40; woodPanel(px, b + 10, 34, 3, "4a3422", k + p); woodPanel(px, b + 13, 3, 22, "4a3422", k + p + 3); q(px + 2, b, 2, 10, "3a2a1a"); q(px + 30, b, 2, 10, "3a2a1a") }
       let wx = x + 40, wy = b + 46; q(wx - 12, wy, 24, 30, "1a1410"); for r in 0..<3 { for c in 0..<2 { q(wx - 10 + CGFloat(c) * 10, wy + 2 + CGFloat(r) * 9, 9, 8, ["7a2a3a", "2a4a7a", "8a7a2a", "2a6a4a"][(r + c + k) % 4], 0.8) } }
