@@ -51,7 +51,7 @@ extension GameScene {
     q(0, H - 42, W, 42, "0a0c10", 0.94); q(0, H - 42, W, 1, "c8b898", 0.12); q(0, H - 43, W, 1, "000000", 0.5)
     text("DAY \(s.day)", L, H - 21, 19, INK, align: .left, font: FONTB)
     let night = s.hour < 6.5 || s.hour > 18.5; icon(night ? "moon" : "sun", L + 80, H - 21); text(time12(s.hour), L + 92, H - 21, 15, GOLD, align: .left)
-    let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, bad ? RED : INK, align: .left)
+    let t = Int(g.indoorTemp(s.hour).rounded()), bad = t < 6 || t > 34; icon("temp", L + 166, H - 21); text("\(t)°", L + 174, H - 21, 15, t < 6 ? hex("8ec0f0") : (bad ? RED : INK), align: .left)   // cold in ice blue, heat in red
     if s.weather == "clear" { icon(night ? "moon" : "sun", L + 222, H - 21) } else { icon(s.weather, L + 222, H - 21) }
     text(s.weather, L + 234, H - 21, 13, hex("c8c2b6"), align: .left, font: FONTR); text(g.homeTier > 0 ? SHELTERS[g.homeTier].name + " · " + g.townName : g.townName, L + 282, H - 21, 12, g.homeTier > 0 ? GOLD : DIM, align: .left, font: FONTR)
     button(R - 78, H - 37, 78, 30, "    NIGHT", primary: true, size: 13) { self.go(.plan) }; dot(R - 62, H - 22, 5, "e8e0c8"); dot(R - 59.6, H - 20.8, 4.4, "2f4a34")
