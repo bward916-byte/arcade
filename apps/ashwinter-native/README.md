@@ -86,3 +86,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Rounds 80-89: rain splashing on the pavement, steam off the pot, someone feverish shivers, the sounds of breaking up furniture and digging, the ending names who made it, deep side windows and coal hatch, clearer words over people at work, grey ash-snow in Ashwinter.
 - Rounds 90-99: the first time the wood runs out in the cold the report says furniture will burn; people say when they are thirsty or feverish; the night plan shows medicine when someone is ill; the dose each person carries in Ashwinter; medicine can be given by day (MEDS); Ashwinter's bearing one night shorter; the ending's names clear of its button.
 - Bot balance at the last check (six games each, varies run to run): Solar Storm 5, Runaway Heat 6, Outbreak 6, Asteroid Impact 4, Ashwinter 0 (before the last easing), games lasting 14 to 29 days.
+- Round 100: built and sent to TestFlight.
