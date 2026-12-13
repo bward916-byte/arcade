@@ -42,6 +42,7 @@ final class GameScene: SKScene {
   // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
+  var dustT = 0.0   // when the next puff of dust comes off a heap being dug
   var nightFalling = false, lastTap = CGPoint.zero, armedAt = CGPoint.zero, armedT = 0.0   // armedAt: where on the screen the first tap on a thing landed
   var armed: [Int: String] = [:], workTotal: [Int: Double] = [:]   // armed: the thing each person was sent to stand at (a second tap on it uses it); workTotal: how long the job they are on takes in all
   var fpsOn = false, fpsN = 0, fpsT = 0.0; let fpsLabel = SKLabelNode(fontNamed: "Menlo")   // a frame counter for testing: tap the build number on the title to show it
@@ -522,7 +523,7 @@ final class GameScene: SKScene {
     let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
     let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
-  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt)
+  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .home { workDust(dt) }
     camStep(dt)
     if demoI >= 0 { demoT -= dt; if demoT <= 0 { demoNext(); return } }
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }

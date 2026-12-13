@@ -55,4 +55,10 @@ extension GameScene {
   // The marker over something not yet searched, as a node named "dot": a bead of light with a soft glow round it.
   func bead() -> SKNode { let d = SKNode(); d.name = "dot"; let hl = SKSpriteNode(texture: glowTex); hl.size = CGSize(width: 24, height: 24); hl.color = GOLD; hl.colorBlendFactor = 0.8; hl.blendMode = .add; hl.alpha = 0.45; d.addChild(hl)
     let pp = SKSpriteNode(texture: pipTex()); pp.size = CGSize(width: 10, height: 10); d.addChild(pp); return d }
+  // Digging raises dust: a puff off the heap now and then while someone works at it, drifting up and thinning out; breaking furniture throws up wood dust
+  func workDust(_ dt: Double) { guard let g = game else { return }; dustT -= dt; guard dustT <= 0 else { return }; dustT = 0.55
+    for v in g.s.survivors where v.alive && v.busy > 0 && (v.doing == "Digging" || v.doing == "Breaking") && abs(v.x - v.tx) < 0.004 {
+      let x = hx + hw * CGFloat(v.x) + CGFloat.random(in: -12...18), y = fy(v.floor) + 10
+      let p = SKSpriteNode(texture: softTex); p.color = hex(v.doing == "Digging" ? "a89c8c" : "8a6a48"); p.colorBlendFactor = 1; p.alpha = 0; p.size = CGSize(width: 14, height: 12); p.position = CGPoint(x: x, y: y); p.zPosition = 30; world.addChild(p)
+      p.run(.sequence([.group([.fadeAlpha(to: 0.45, duration: 0.2), .moveBy(x: CGFloat.random(in: -10...10), y: 26, duration: 1.6), .scale(to: 3, duration: 1.6), .sequence([.wait(forDuration: 0.3), .fadeOut(withDuration: 1.3)])]), .removeFromParent()])) } }
 }
