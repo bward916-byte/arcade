@@ -6051,6 +6051,12 @@ final class Renderer {
             c.seg(ex - 4, b - 1.6, ex - 6.6, b - 1.6 + (sin(NOW * 6 + seed) > 0.7 ? -1.4 : 0.6), 0.7, fur)
             c.ell(ex, b + 0.4, 5, 0.6, Col(0x000000, 0.12))
             c.ell(ex + 7, b - 0.4, 1.4, 0.6, Col(0x8a8f96)); c.ell(ex + 7, b - 0.6, 1, 0.35, Col(0x7ab0d0, 0.7))
+        } else if e < 0.48 {
+            // a cargo carrier on the hitch with the generator chained down, a gas can beside it
+            c.R(ex - 6, b - 4.6, 12, 1, Col(0x2a2a2a)); c.R(ex - 6, b - 4.6, 0.6, 2, Col(0x2a2a2a)); c.R(ex + 5.4, b - 4.6, 0.6, 2, Col(0x2a2a2a))
+            c.RR(ex - 4.4, b - 9, 6.4, 4.4, 0.6, Col(0xc8281e).shade(sh)); c.R(ex - 4.4, b - 9.6, 6.4, 0.8, Col(0x2a2a2a))
+            c.seg(ex - 5, b - 7, ex + 3, b - 7, 0.3, Col(0x8a8f96))
+            c.RR(ex + 2.6, b - 8, 2.6, 3.4, 0.4, Col(0xd8b020).shade(sh))
         } else if e < 0.5 {
             // a cat on the dash of the rig, or on the step
             let cx0 = ex + 2, cyy = b - 2
