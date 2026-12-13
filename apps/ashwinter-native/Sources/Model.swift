@@ -452,7 +452,8 @@ final class Game {
     let fit = al.sorted { s.survivors[$0].health + s.survivors[$0].fatigue > s.survivors[$1].health + s.survivors[$1].fatigue }
     for i in al { s.survivors[i].job = "sleep" }
     let ashFalling = s.camp == "ash" && (s.weather == "snow" || s.weather == "storm") && !masked(s.survivors[fit.first ?? 0]) && food >= 2 * al.count   // nobody sensible goes out in the hot ash without a mask, unless the food is running out
-    if let g = fit.first, s.survivors[g].health > 35, !ashFalling { let opts = places.filter { reachable($0.id) && (s.left[$0.id] == nil || !(s.left[$0.id] ?? []).isEmpty || $0.id == "relay") }
+    if let g = fit.first, reachable("relay") { s.survivors[g].job = "scav"; s.survivors[g].dest = "relay" }   // once the relay can be reached, whoever is fittest goes, hurt or not: a person would
+    else if let g = fit.first, s.survivors[g].health > 35, !ashFalling { let opts = places.filter { reachable($0.id) && (s.left[$0.id] == nil || !(s.left[$0.id] ?? []).isEmpty || $0.id == "relay") }
       // the relay if it can be reached; then whatever is needed; then somewhere new, the safest first; then wherever has most left
       let needAt = activeNeed.map { needPlaces($0).map { $0.id } } ?? []
       let pick = opts.first(where: { $0.id == "relay" }) ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
