@@ -2599,7 +2599,10 @@ final class Game {
         case .stray:
             return hasDog ? nil : Offer(label: "Share your sandwich with the stray", cost: 5, earn: 0, dur: 2.4)
         case .pizza:
-            return seen.contains(24) ? nil : Offer(label: "Pizza and a cold one", cost: 15, earn: 0, dur: 1.6)
+            if seen.contains(24) { return nil }
+            // Friday nights there's a band on the patio
+            if weekday == 5 && dayT > 0.66 && hour() < 22 { return Offer(label: "Friday night: pizza and a band on the patio", cost: 18, earn: 0, dur: 2.2) }
+            return Offer(label: "Pizza and a cold one", cost: 15, earn: 0, dur: 1.6)
         case .post:
             return day - mailDay >= 7 ? Offer(label: "Pick up your General Delivery mail", cost: 0, earn: 0, dur: 1.2) : nil
         case .pool:
@@ -2975,7 +2978,8 @@ final class Game {
             seen.insert(24)
             health = min(100, health + 30)
             cred += 1
-            float("Best slice in town", x, GREEN)
+            if o.label.hasPrefix("Friday") { cred += 2; float(["A classic rock cover band, and the whole patio singing along", "Two-stepping between the tables", "The drummer is somebody's grandpa. He's great"][day % 3], x, GOLD) }
+            else { float("Best slice in town", x, GREEN) }
             post("pizza at Silly Al's", 15)
         case .post:
             mailDay = day
