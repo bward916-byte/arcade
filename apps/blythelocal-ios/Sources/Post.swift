@@ -1,6 +1,8 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
-// Posting a listing in four short steps: what kind, what it is, the details, then a last look.
+// Posting a listing in five short steps: what kind, what it is, the details, photos, then a last look.
 struct PostListingView: View {
     @EnvironmentObject var account: Account
     @EnvironmentObject var store: Store
@@ -20,11 +22,19 @@ struct PostListingView: View {
     @State private var wrong = ""
     @State private var busy = false
     @State private var done = false
+    @State private var beds = ""
+    @State private var baths = ""
+    @State private var size = ""
+    @State private var link = ""
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var photos: [UIImage] = []
+    private var photoLimit: Int { kind == "homes" ? 8 : 3 }
 
     private let kinds: [[String]] = [
         ["sale", "For sale", "Something you are selling or giving away"],
         ["wanted", "Wanted", "Something you are looking for"],
         ["yardsale", "Garage sale", "A sale at your place, with days and hours"],
+        ["homes", "Home by owner", "Your own home, sold by you"],
         ["services", "Service", "Work you do for hire"],
         ["needed", "Service wanted", "Work you need done"],
         ["oddjob", "Odd job", "A small one-time job you will pay for"]
@@ -45,12 +55,13 @@ struct PostListingView: View {
                         ListNote(symbol: "checkmark.circle.fill", words: "Posted. It is showing on Blythe Local now. To change it or mark it sold, open your account and tap My listings.")
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
-                        StepDots(step: step, of: 4)
+                        StepDots(step: step, of: 5)
                         Card {
                             switch step {
                             case 0: kindStep
                             case 1: whatStep
                             case 2: detailStep
+                            case 3: photoStep
                             default: lookStep
                             }
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
@@ -60,7 +71,7 @@ struct PostListingView: View {
                                 Button { problem = ""; wrong = ""; withAnimation { step -= 1 } } label: { HStack { Image(systemName: "chevron.left"); Text("Back") } }.buttonStyle(SoftButton())
                             }
                             Spacer()
-                            if step < 3 {
+                            if step < 4 {
                                 Button { next() } label: { HStack { Text("Next"); Image(systemName: "chevron.right") } }.buttonStyle(MainButton())
                             } else {
                                 Button { post() } label: { HStack { Image(systemName: "checkmark"); Text(busy ? "Posting…" : "Post it") } }.buttonStyle(MainButton()).disabled(busy)
@@ -108,12 +119,25 @@ struct PostListingView: View {
             Text(titleLabel).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $title).textFieldStyle(.roundedBorder).accessibilityLabel(titleLabel)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
-            Text("A few words, like: Couch in good shape").font(.footnote).foregroundColor(Look.soft)
+            Text(kind == "homes" ? "A short headline, like: 3 bedroom home on Chanslor Way" : "A few words, like: Couch in good shape").font(.footnote).foregroundColor(Look.soft)
+            if kind == "homes" {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Bedrooms").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                        TextField("", text: $beds).textFieldStyle(.roundedBorder).keyboardType(.numberPad).accessibilityLabel("Bedrooms")
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Bathrooms").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                        TextField("", text: $baths).textFieldStyle(.roundedBorder).keyboardType(.decimalPad).accessibilityLabel("Bathrooms")
+                    }
+                }
+                .padding(.top, 6)
+            }
             if kind != "yardsale" {
-                Text(kind == "services" ? "Price or rate (optional)" : "Price (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 6)
+                Text(kind == "homes" ? "Asking price" : kind == "services" ? "Price or rate (optional)" : "Price (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 6)
                 TextField("", text: $price).textFieldStyle(.roundedBorder).accessibilityLabel("Price, optional")
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
-                Text("Like: $80, Free, or $40 an hour").font(.footnote).foregroundColor(Look.soft)
+                Text(kind == "homes" ? "Like: $189,000" : "Like: $80, Free, or $40 an hour").font(.footnote).foregroundColor(Look.soft)
             }
         }
     }
@@ -133,6 +157,18 @@ struct PostListingView: View {
                 .padding(.horizontal, 6)
                 .background(Color(red: 0.86, green: 0.92, blue: 0.89))
                 .clipShape(Capsule())
+            if kind == "homes" {
+                Text("Address of the home").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
+                TextField("", text: $addr).textFieldStyle(.roundedBorder).textContentType(.streetAddressLine1).accessibilityLabel("Address of the home")
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
+                Text("Size (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $size).textFieldStyle(.roundedBorder).accessibilityLabel("Size, optional")
+                Text("Like: 1,400 sq ft on half an acre").font(.footnote).foregroundColor(Look.soft)
+                Text("Link to your listing on another site (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $link).textFieldStyle(.roundedBorder).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Link to your listing on another site, optional")
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "link" ? Color.red : Color.clear, lineWidth: 2))
+                Text("Describe the home, not the buyer you want. Fair housing law does not allow wording about race, religion, family, disability and the like.").font(.footnote).foregroundColor(Look.soft)
+            }
             if kind == "yardsale" {
                 Text("Street address").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
                 TextField("", text: $addr).textFieldStyle(.roundedBorder).textContentType(.streetAddressLine1).accessibilityLabel("Street address")
@@ -144,6 +180,49 @@ struct PostListingView: View {
                 Text("Like: 7 am to noon").font(.footnote).foregroundColor(Look.soft)
             }
         }
+    }
+
+    private var photoStep: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Add photos (optional)").font(.headline).foregroundColor(Look.ink)
+            Text("Up to \(photoLimit). Listings with a photo get more replies.").font(.footnote).foregroundColor(Look.soft)
+            if !photos.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Array(photos.enumerated()), id: \.offset) { _, image in
+                            Image(uiImage: image).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                    }
+                }
+            }
+            PhotosPicker(selection: $picked, maxSelectionCount: photoLimit, matching: .images) {
+                HStack { Image(systemName: "photo.on.rectangle.angled"); Text(photos.isEmpty ? "Choose photos" : "Change photos") }.frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MainButton(color: Look.teal, words: .white))
+            .onChange(of: picked) { items in
+                Task {
+                    var loaded: [UIImage] = []
+                    for item in items {
+                        if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { loaded.append(Self.shrink(image)) }
+                    }
+                    photos = loaded
+                }
+            }
+            if !photos.isEmpty {
+                Button { picked = []; photos = [] } label: { HStack { Image(systemName: "trash"); Text("Remove the photos") } }.buttonStyle(SoftButton())
+            }
+        }
+    }
+
+    // Photos are sent no wider than 1600 points, which keeps each one small enough for the site.
+    private static func shrink(_ image: UIImage) -> UIImage {
+        let longest = max(image.size.width, image.size.height)
+        if longest <= 1600 { return image }
+        let scale = 1600 / longest
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
     }
 
     private var lookStep: some View {
@@ -162,8 +241,14 @@ struct PostListingView: View {
                 Text(saleLine).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 Text(addr).font(.subheadline).foregroundColor(Look.ink)
             }
+            if kind == "homes" {
+                let line = [beds.isEmpty ? "" : beds + " bed", baths.isEmpty ? "" : baths + " bath", size].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !line.isEmpty { Text(line).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
+                Text(addr).font(.subheadline).foregroundColor(Look.ink)
+            }
             if !details.isEmpty { Text(details).font(.body).foregroundColor(Look.ink) }
-            Text(kind == "yardsale" ? "It comes down by itself after the last day." : kind == "services" ? "It stays up until you remove it." : "It stays up for 30 days, or until you mark it sold.")
+            if !photos.isEmpty { Text(photos.count == 1 ? "1 photo" : "\(photos.count) photos").font(.footnote.weight(.semibold)).foregroundColor(Look.green) }
+            Text(kind == "homes" ? "It stays up for 90 days, or until you mark it sold." : kind == "yardsale" ? "It comes down by itself after the last day." : kind == "services" ? "It stays up until you remove it." : "It stays up for 30 days, or until you mark it sold.")
                 .font(.footnote).foregroundColor(Look.soft)
         }
     }
@@ -172,6 +257,7 @@ struct PostListingView: View {
         switch kind {
         case "wanted": return "What are you looking for?"
         case "yardsale": return "A name for your sale"
+        case "homes": return "A headline for your home"
         case "services": return "What do you do?"
         case "needed": return "What do you need done?"
         case "oddjob": return "What is the job?"
@@ -194,7 +280,9 @@ struct PostListingView: View {
         }
         if step == 2 {
             if details.count > 600 { wrong = "details"; problem = "Keep the details under 600 letters."; return }
-            if kind == "yardsale" && addr.trimmingCharacters(in: .whitespacesAndNewlines).count < 4 { wrong = "addr"; problem = "Add the street address so people can find the sale."; return }
+            if (kind == "yardsale" || kind == "homes") && addr.trimmingCharacters(in: .whitespacesAndNewlines).count < 4 { wrong = "addr"; problem = kind == "homes" ? "Add the address of the home." : "Add the street address so people can find the sale."; return }
+            let web = link.trimmingCharacters(in: .whitespacesAndNewlines)
+            if kind == "homes" && !web.isEmpty && !web.hasPrefix("https://") { wrong = "link"; problem = "The link should start with https://"; return }
             if lastDay < firstDay { lastDay = firstDay }
         }
         Haptic.tap()
@@ -214,10 +302,23 @@ struct PostListingView: View {
         } else {
             fields["price"] = price.trimmingCharacters(in: .whitespacesAndNewlines)
             if kind == "services" { fields["run"] = "year" }
-            else { fields["run"] = "dates"; fields["from"] = Site.today(); fields["to"] = Site.dayString(Date().addingTimeInterval(30 * 86400)) }
+            else { fields["run"] = "dates"; fields["from"] = Site.today(); fields["to"] = Site.dayString(Date().addingTimeInterval((kind == "homes" ? 90 : 30) * 86400)) }
         }
+        if kind == "homes" {
+            fields["addr"] = addr.trimmingCharacters(in: .whitespacesAndNewlines)
+            fields["beds"] = beds; fields["baths"] = baths; fields["size"] = size
+            fields["link"] = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let pictures = Array(photos.prefix(photoLimit))
+        let ready = fields
         Task {
             do {
+                var ids: [String] = []
+                for picture in pictures {
+                    if let jpeg = picture.jpegData(compressionQuality: 0.8) { ids.append(try await Site.uploadPhoto(jpeg)) }
+                }
+                var fields = ready
+                fields["photos"] = ids
                 try await Site.postListing(account.key, fields)
                 Haptic.done()
                 done = true

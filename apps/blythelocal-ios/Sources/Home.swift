@@ -26,7 +26,7 @@ struct HomeView: View {
                     }
                     LazyVGrid(columns: columns, spacing: 12) {
                         NavigationLink(value: Route.news) { Tile(title: "News", line: store.news.isEmpty ? "Local stories" : "\(store.news.count) stories", symbol: "newspaper.fill", color: Look.green).riseIn(0) }
-                        NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)).riseIn(1) }
+                        NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count + store.listings(of: "homes").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)).riseIn(1) }
                         NavigationLink(value: Route.services) { Tile(title: "Services", line: store.places.isEmpty ? "Local businesses" : "\(store.places.count) local businesses and offices", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63)).riseIn(2) }
                         NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)).riseIn(3) }
                     }
@@ -42,7 +42,7 @@ struct HomeView: View {
                             NavigationLink(value: Route.events) { EventCard(item: item) }.buttonStyle(PressStyle())
                         }
                     }
-                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.prefix(2))
+                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale", "homes"].contains($0.kind) }.prefix(2))
                     if !fresh.isEmpty {
                         SectionTitle(words: "Just listed")
                         ForEach(fresh) { item in

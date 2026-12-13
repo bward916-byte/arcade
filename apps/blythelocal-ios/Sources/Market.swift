@@ -7,8 +7,8 @@ struct MarketView: View {
     @State private var find = ""
     @State private var showPost = false
 
-    private let tabs = [["sale", "For sale"], ["wanted", "Wanted"], ["yardsale", "Garage sales"]]
-    private let empty = ["sale": "Nothing for sale right now.", "wanted": "Nobody is looking for anything right now.", "yardsale": "No garage sales coming up."]
+    private let tabs = [["sale", "For sale"], ["wanted", "Wanted"], ["yardsale", "Garage sales"], ["homes", "Homes"]]
+    private let empty = ["sale": "Nothing for sale right now.", "wanted": "Nobody is looking for anything right now.", "yardsale": "No garage sales coming up.", "homes": "No homes listed by their owners right now."]
 
     var body: some View {
         let words = find.lowercased().split(separator: " ").map(String.init)
@@ -18,15 +18,18 @@ struct MarketView: View {
             return words.allSatisfy { hay.contains($0) }
         }
         Page {
-            Banner(title: "For Sale", line: "For sale, wanted and garage sales", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
+            Banner(title: "For Sale", line: "For sale, wanted, garage sales and homes by owner", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             Picker("Kind of listing", selection: $tab) {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }
             .pickerStyle(.segmented)
             Button { showPost = true } label: {
-                HStack { Image(systemName: "plus.circle.fill"); Text(tab == "wanted" ? "Post what you are looking for" : tab == "yardsale" ? "Post a garage sale" : "Post something for sale") }.frame(maxWidth: .infinity)
+                HStack { Image(systemName: "plus.circle.fill"); Text(tab == "wanted" ? "Post what you are looking for" : tab == "yardsale" ? "Post a garage sale" : tab == "homes" ? "List your home for sale" : "Post something for sale") }.frame(maxWidth: .infinity)
             }
             .buttonStyle(MainButton())
+            if tab == "homes" {
+                Text("Listed by the owners themselves. Blythe Local is not a broker and has not checked these homes. Visit in person and use a title or escrow company before any money changes hands.").font(.footnote).foregroundColor(Look.soft)
+            }
             if all.count > 3 {
                 Text("Search these listings").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
@@ -50,15 +53,16 @@ struct MarketView: View {
 
 enum ListingLook {
     static func name(_ kind: String) -> String {
-        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job"][kind] ?? "For sale"
+        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "homes": "Home by owner", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job"][kind] ?? "For sale"
     }
     static func symbol(_ kind: String) -> String {
-        ["sale": "tag.fill", "wanted": "magnifyingglass", "yardsale": "house.fill", "services": "wrench.and.screwdriver.fill", "needed": "hand.raised.fill", "oddjob": "hammer.fill"][kind] ?? "tag.fill"
+        ["sale": "tag.fill", "wanted": "magnifyingglass", "yardsale": "signpost.right.fill", "homes": "house.fill", "services": "wrench.and.screwdriver.fill", "needed": "hand.raised.fill", "oddjob": "hammer.fill"][kind] ?? "tag.fill"
     }
     static func color(_ kind: String) -> Color {
         switch kind {
         case "wanted": return Color(red: 0.49, green: 0.23, blue: 0.93)
         case "yardsale": return Color(red: 0.71, green: 0.33, blue: 0.04)
+        case "homes": return Color(red: 0.01, green: 0.41, blue: 0.63)
         case "services": return Color(red: 0.06, green: 0.46, blue: 0.43)
         case "needed": return Color(red: 0.01, green: 0.41, blue: 0.63)
         case "oddjob": return Color(red: 0.30, green: 0.49, blue: 0.06)
@@ -92,6 +96,7 @@ struct ListingCard: View {
                     if item.kind == "yardsale", !ListingLook.days(item).isEmpty {
                         Text(ListingLook.days(item) + (item.hours.isEmpty ? "" : " · " + item.hours)).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                     }
+                    if !item.homeLine.isEmpty { Text(item.homeLine).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
                     if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundColor(Look.soft).lineLimit(2).multilineTextAlignment(.leading) }
                     HStack(spacing: 8) {
                         Tag(words: item.sold ? "Sold" : ListingLook.name(item.kind), color: item.sold ? Look.soft : ListingLook.color(item.kind))
@@ -125,7 +130,14 @@ struct ListingView: View {
             if item.kind == "yardsale", !ListingLook.days(item).isEmpty {
                 Text(ListingLook.days(item) + (item.hours.isEmpty ? "" : " · " + item.hours)).font(.headline).foregroundColor(Look.ink)
             }
+            if !item.homeLine.isEmpty { Text(item.homeLine).font(.headline).foregroundColor(Look.ink) }
             if !item.text.isEmpty { Text(item.text).font(.body).foregroundColor(Look.ink).textSelection(.enabled) }
+            if let url = URL(string: item.link), item.link.hasPrefix("https://") {
+                Link(destination: url) { HStack { Image(systemName: "link"); Text("See the owner's full listing") } }.buttonStyle(SoftButton())
+            }
+            if item.kind == "homes" {
+                Text("Listed by the owner. Blythe Local is not a broker and has not checked this home.").font(.footnote).foregroundColor(Look.soft)
+            }
             if item.kind != "yardsale", !item.hours.isEmpty { Text("Hours: " + item.hours).font(.subheadline).foregroundColor(Look.soft) }
             if !item.addr.isEmpty {
                 Text(item.addr).font(.body).foregroundColor(Look.ink)

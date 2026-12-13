@@ -46,6 +46,7 @@ final class Store: ObservableObject {
     @Published var events: [EventItem] = []
     @Published var groups: [String] = []
     @Published var places: [Place] = []
+    @Published var sports: [SportLink] = []
     @Published var loading = false
     @Published var failed = false
     private var loadedAt = Date.distantPast
@@ -70,7 +71,7 @@ final class Store: ObservableObject {
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
         var found: [EventItem] = []
         if let data = try? await Site.appData() {
-            found = data.events; groups = data.groups; places = data.places; anyWorked = true
+            found = data.events; groups = data.groups; places = data.places; sports = data.sports; anyWorked = true
         }
         if let rows = try? await Site.postedEvents() { found += rows }
         events = found

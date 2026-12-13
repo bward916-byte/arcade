@@ -30,6 +30,22 @@ struct NewsView: View {
                 }
                 .padding(.horizontal, -14)
             }
+            if !store.sports.isEmpty && (topic.isEmpty || topic == "Sports") {
+                Card {
+                    HStack(spacing: 10) {
+                        Chip(symbol: "sportscourt.fill", color: Color(red: 0.11, green: 0.31, blue: 0.85))
+                        Text("Yellow Jackets scores").font(.headline).foregroundColor(Look.ink)
+                    }
+                    Text("Coaches enter scores on MaxPreps. Pick a team to open its scores and schedule there.").font(.footnote).foregroundColor(Look.soft)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(store.sports) { team in
+                                Link(destination: team.url) { Text(team.name) }.buttonStyle(SoftButton())
+                            }
+                        }
+                    }
+                }
+            }
             ForEach(Array(shown.enumerated()), id: \.element.id) { n, story in
                 NavigationLink(value: Route.story(story)) { StoryCard(story: story) }.buttonStyle(PressStyle()).riseIn(n)
             }

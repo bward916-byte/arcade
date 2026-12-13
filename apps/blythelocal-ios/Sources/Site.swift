@@ -31,9 +31,16 @@ struct Listing: Identifiable, Hashable {
     let photos: [String]
     let sold: Bool
     let ts: Double
+    var beds = ""
+    var baths = ""
+    var size = ""
+    var link = ""
+
+    // A home's facts on one line, like: 3 bed · 2 bath · 1,400 sq ft.
+    var homeLine: String { [beds.isEmpty ? "" : beds + " bed", baths.isEmpty ? "" : baths + " bath", size].filter { !$0.isEmpty }.joined(separator: " · ") }
 
     // Which page of the app it belongs on.
-    var kind: String { ["wanted", "yardsale", "services", "needed", "oddjob"].contains(cat) ? cat : "sale" }
+    var kind: String { ["wanted", "yardsale", "services", "needed", "oddjob", "homes"].contains(cat) ? cat : "sale" }
 }
 
 // Something on the calendar.
@@ -86,6 +93,13 @@ struct OwnListing: Identifiable, Hashable {
     let title: String
     var sold: Bool
     let token: String
+}
+
+// A school team's page of scores and schedules.
+struct SportLink: Identifiable, Hashable {
+    var id: String { name }
+    let name: String
+    let url: URL
 }
 
 struct AlertChoices {
@@ -202,6 +216,21 @@ enum Site {
         _ = try await post("/api/pm/mark", ["key": key, "thread": thread, "action": action])
     }
 
+    // Sends one photo and gets back the id the listing keeps.
+    static func uploadPhoto(_ jpeg: Data) async throws -> String {
+        var req = URLRequest(url: URL(string: "/api/photos", relativeTo: base)!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        let (data, response) = try await URLSession.shared.upload(for: req, from: jpeg)
+        let answer = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status >= 200, status < 300, let id = answer["id"] as? String else {
+            throw SiteError(message: answer["error"] as? String ?? "A photo could not be sent. Try again, or post without it.")
+        }
+        return id
+    }
+
     // Posts a listing for someone who is signed in. It shows on the site right away.
     static func postListing(_ key: String, _ fields: [String: Any]) async throws {
         var body = fields
@@ -253,17 +282,18 @@ enum Site {
             if title.isEmpty { continue }
             out.append(Listing(id: id, title: title, price: text(d, "price"), cat: text(d, "cat"), area: text(d, "area"), text: text(d, "text"),
                                addr: text(d, "addr"), hours: text(d, "hours"), saleFrom: text(d, "saleFrom"), to: text(d, "to"),
-                               photos: (d["photos"] as? [String]) ?? [], sold: (d["sold"] as? Bool) ?? false, ts: number(d, "ts")))
+                               photos: (d["photos"] as? [String]) ?? [], sold: (d["sold"] as? Bool) ?? false, ts: number(d, "ts"),
+                               beds: text(d, "beds"), baths: text(d, "baths"), size: text(d, "size"), link: text(d, "link")))
         }
         return out.sorted { $0.ts > $1.ts }
     }
 
     // The lists kept with the website: events we found ourselves and the business directory.
-    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place]) {
+    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink]) {
         var req = URLRequest(url: URL(string: "/app-data.json", relativeTo: base)!)
         req.timeoutInterval = 20
         let (data, _) = try await URLSession.shared.data(for: req)
-        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], []) }
+        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], []) }
         var events: [EventItem] = []
         for (n, e) in ((top["events"] as? [[String: Any]]) ?? []).enumerated() {
             events.append(EventItem(id: "ours\(n)", day: text(e, "day"), title: text(e, "title"), when: text(e, "when"), place: text(e, "where"), text: text(e, "text"), tag: "Event"))
@@ -273,7 +303,11 @@ enum Site {
             places.append(Place(id: "p\(n)", group: text(f, "group"), name: text(f, "name"), town: text(f, "where"), addr: text(f, "addr"),
                                 hours: text(f, "hours"), phone: text(f, "phone"), note: text(f, "note")))
         }
-        return (events, (top["groups"] as? [String]) ?? [], places)
+        var sports: [SportLink] = []
+        for s in (top["sports"] as? [[String: Any]]) ?? [] {
+            if let url = URL(string: text(s, "url")), !text(s, "name").isEmpty { sports.append(SportLink(name: text(s, "name"), url: url)) }
+        }
+        return (events, (top["groups"] as? [String]) ?? [], places, sports)
     }
 
     // Events people posted on the site.
