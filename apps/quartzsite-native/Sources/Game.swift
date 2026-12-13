@@ -2568,6 +2568,8 @@ final class Game {
             if sp.arg == 3 { return permitDays < 4 ? Offer(label: "Pay the host: 14-day permit, cash or check", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 1 { return isOpenNow && permitDays < 4 ? Offer(label: "Check in: 14-day permit and decal", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 2 { return isOpenNow && permitDays < 300 ? Offer(label: "Season permit and decal, good to April 15", cost: 180, earn: 0, dur: 1.2) : nil }
+            // Monday, Wednesday and Friday a walking group heads out from the host's site at sunset
+            if [1, 3, 5].contains(weekday) && dayT > 0.56 && dayT < 0.66 && !seen.contains(100) { return Offer(label: "Join the sunset walking group", cost: 0, earn: 0, dur: 2) }
             // Saturday evening the hosts put on a potluck: bring a dish, meet the whole loop
             if weekday == 6 && dayT > 0.55 && dayT < 0.78 && !seen.contains(84) { return Offer(label: "Saturday potluck at the host's: bring a dish", cost: 4, earn: 0, dur: 2.2) }
             return wood < 10 ? Offer(label: "Buy a firewood bundle from the host", cost: 7, earn: 0, dur: 0.8) : nil
@@ -3042,7 +3044,13 @@ final class Game {
                 float(["They'll be warm till midnight now", "Mesquite, the good stuff", "Traded a story for a beer on top of the coins"][(day + xv("sold")) % 3], x, CREAM)
             }
         case .host:
-            if o.label.hasPrefix("Saturday") {
+            if o.label.hasPrefix("Join the sunset") {
+                seen.insert(100)
+                cred += 1
+                health = min(100, health + 10)
+                float(["Two miles of wash and gossip", "Somebody spotted a bighorn on the ridge", "The pace is set by an 84-year-old. It's brisk"][day % 3], x, CREAM)
+                discover("Someone in the walking group", 0.3)
+            } else if o.label.hasPrefix("Saturday") {
                 seen.insert(84)
                 cred += 3
                 health = min(100, health + 25)
