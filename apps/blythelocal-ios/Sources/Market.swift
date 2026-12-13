@@ -112,6 +112,7 @@ struct ListingCard: View {
 struct ListingView: View {
     let item: Listing
     @State private var showWrite = false
+    @State private var report = ""
     init(listing: Listing) { item = listing }
 
     var body: some View {
@@ -151,10 +152,24 @@ struct ListingView: View {
                 }
                 .buttonStyle(MainButton())
             }
-            ShareLink(item: Site.link(item.id)) {
-                HStack { Image(systemName: "square.and.arrow.up"); Text("Share this listing") }
+            HStack(spacing: 10) {
+                ShareLink(item: Site.link(item.id)) {
+                    HStack { Image(systemName: "square.and.arrow.up"); Text("Share") }
+                }
+                .buttonStyle(SoftButton())
+                Button {
+                    if report == "" { report = "sure"; return }
+                    if report != "sure" { return }
+                    report = "sending"
+                    Task {
+                        do { try await Site.report(listing: item.id); report = "done"; Haptic.done() } catch { report = "" }
+                    }
+                } label: {
+                    HStack { Image(systemName: "flag.fill"); Text(report == "sure" ? "Tap again to report" : report == "done" ? "Reported. Thank you." : "Report") }
+                }
+                .buttonStyle(SoftButton())
+                .disabled(report == "done" || report == "sending")
             }
-            .buttonStyle(SoftButton())
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)

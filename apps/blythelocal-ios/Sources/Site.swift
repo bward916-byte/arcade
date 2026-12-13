@@ -95,6 +95,16 @@ struct OwnListing: Identifiable, Hashable {
     let token: String
 }
 
+// A place on the map: a park, a hike, a river spot and the like.
+struct Spot: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let lat: Double
+    let lon: Double
+    let kind: String
+    let text: String
+}
+
 // A school team's page of scores and schedules.
 struct SportLink: Identifiable, Hashable {
     var id: String { name }
@@ -216,6 +226,16 @@ enum Site {
         _ = try await post("/api/pm/mark", ["key": key, "thread": thread, "action": action])
     }
 
+    // Adds an event to the calendar. It shows to everyone once it has been checked.
+    static func addEvent(_ fields: [String: Any]) async throws {
+        _ = try await post("/api/meetups", fields)
+    }
+
+    // Tells the owner a listing looks wrong.
+    static func report(listing id: String) async throws {
+        _ = try await post("/api/ads/" + id + "/report", [:])
+    }
+
     // Sends one photo and gets back the id the listing keeps.
     static func uploadPhoto(_ jpeg: Data) async throws -> String {
         var req = URLRequest(url: URL(string: "/api/photos", relativeTo: base)!)
@@ -289,11 +309,11 @@ enum Site {
     }
 
     // The lists kept with the website: events we found ourselves and the business directory.
-    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink]) {
+    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink], spots: [Spot], spotKinds: [String: String]) {
         var req = URLRequest(url: URL(string: "/app-data.json", relativeTo: base)!)
         req.timeoutInterval = 20
         let (data, _) = try await URLSession.shared.data(for: req)
-        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], []) }
+        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], [], [], [:]) }
         var events: [EventItem] = []
         for (n, e) in ((top["events"] as? [[String: Any]]) ?? []).enumerated() {
             events.append(EventItem(id: "ours\(n)", day: text(e, "day"), title: text(e, "title"), when: text(e, "when"), place: text(e, "where"), text: text(e, "text"), tag: "Event"))
@@ -307,7 +327,13 @@ enum Site {
         for s in (top["sports"] as? [[String: Any]]) ?? [] {
             if let url = URL(string: text(s, "url")), !text(s, "name").isEmpty { sports.append(SportLink(name: text(s, "name"), url: url)) }
         }
-        return (events, (top["groups"] as? [String]) ?? [], places, sports)
+        var spots: [Spot] = []
+        for (n, p) in ((top["spots"] as? [[String: Any]]) ?? []).enumerated() {
+            let lat = number(p, "lat"), lon = number(p, "lon")
+            if lat == 0 || lon == 0 || text(p, "name").isEmpty { continue }
+            spots.append(Spot(id: "s\(n)", name: text(p, "name"), lat: lat, lon: lon, kind: text(p, "cat"), text: text(p, "text")))
+        }
+        return (events, (top["groups"] as? [String]) ?? [], places, sports, spots, (top["spotCats"] as? [String: String]) ?? [:])
     }
 
     // Events people posted on the site.

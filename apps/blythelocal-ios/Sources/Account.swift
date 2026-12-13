@@ -104,6 +104,11 @@ struct SignInView: View {
                 Button(busy ? "Sending…" : "Email me a code") { send() }
                     .buttonStyle(MainButton())
                     .disabled(busy)
+                Text("By signing in you agree to the terms of use. Abusive posts and messages are removed, and the people who send them are blocked.").font(.footnote).foregroundColor(Look.soft).padding(.top, 4)
+                HStack(spacing: 10) {
+                    Link(destination: Site.base.appendingPathComponent("terms")) { Text("Terms of use") }.buttonStyle(SoftButton())
+                    Link(destination: Site.base.appendingPathComponent("privacy")) { Text("Privacy") }.buttonStyle(SoftButton())
+                }
             } else {
                 Text("We sent a code to \(sentTo). It works for 15 minutes.").font(.subheadline).foregroundColor(Look.soft)
                 Text("Six-digit code").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)

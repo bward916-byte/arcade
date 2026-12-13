@@ -17,6 +17,7 @@ struct BlytheLocalApp: App {
         case "services": path.append(Route.services)
         case "events": path.append(Route.events)
         case "messages": path.append(Route.messages)
+        case "map": path.append(Route.map)
         default: break
         }
     }
@@ -47,6 +48,8 @@ final class Store: ObservableObject {
     @Published var groups: [String] = []
     @Published var places: [Place] = []
     @Published var sports: [SportLink] = []
+    @Published var spots: [Spot] = []
+    @Published var spotKinds: [String: String] = [:]
     @Published var loading = false
     @Published var failed = false
     private var loadedAt = Date.distantPast
@@ -71,7 +74,7 @@ final class Store: ObservableObject {
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
         var found: [EventItem] = []
         if let data = try? await Site.appData() {
-            found = data.events; groups = data.groups; places = data.places; sports = data.sports; anyWorked = true
+            found = data.events; groups = data.groups; places = data.places; sports = data.sports; spots = data.spots; spotKinds = data.spotKinds; anyWorked = true
         }
         if let rows = try? await Site.postedEvents() { found += rows }
         events = found

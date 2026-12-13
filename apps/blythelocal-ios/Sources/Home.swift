@@ -28,6 +28,8 @@ struct HomeView: View {
                         NavigationLink(value: Route.news) { Tile(title: "News", line: store.news.isEmpty ? "Local stories" : "\(store.news.count) stories", symbol: "newspaper.fill", color: Look.green).riseIn(0) }
                         NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count + store.listings(of: "homes").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)).riseIn(1) }
                         NavigationLink(value: Route.services) { Tile(title: "Services", line: store.places.isEmpty ? "Local businesses" : "\(store.places.count) local businesses and offices", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63)).riseIn(2) }
+                        NavigationLink(value: Route.map) { Tile(title: "Map", line: store.spots.isEmpty ? "Places around the valley" : "\(store.spots.count) places to go", symbol: "map.fill", color: Color(red: 0.18, green: 0.42, blue: 0.23)) }
+                        NavigationLink(value: Route.messages) { Tile(title: "Messages", line: account.unread > 0 ? "\(account.unread) new" : "Private, with neighbors", symbol: "envelope.fill", color: Look.teal) }
                         NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)).riseIn(3) }
                     }
                     .buttonStyle(PressStyle())
@@ -51,8 +53,8 @@ struct HomeView: View {
                     }
                     Link(destination: Site.base) {
                         HStack {
-                            Image(systemName: "map.fill")
-                            Text("Map, history and more on blythelocal.com")
+                            Image(systemName: "clock.arrow.circlepath")
+                            Text("History and more on blythelocal.com")
                             Spacer()
                             Image(systemName: "arrow.up.right")
                         }
@@ -103,6 +105,7 @@ struct HomeView: View {
             case .services: ServicesView()
             case .events: EventsView()
             case .messages: MessagesView()
+            case .map: PlacesMapView()
             case .story(let story): StoryView(story: story)
             case .listing(let listing): ListingView(listing: listing)
             }
@@ -116,7 +119,7 @@ struct HomeView: View {
 }
 
 enum Route: Hashable {
-    case news, market, services, events, messages
+    case news, market, services, events, messages, map
     case story(Story)
     case listing(Listing)
 }
