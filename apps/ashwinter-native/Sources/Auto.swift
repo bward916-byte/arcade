@@ -85,7 +85,7 @@ extension GameScene {
     while mode == .walk && t < 60 { updateWalk(0.05); t += 0.05 }
     return "walk: \(Int(t))s · captions shown \(walkCap)/\(WALK_CAPS.count) · ended in \(mode)\n" }
   func autoEvents() -> String { var out = ""
-    for e in EVENTS { for yes in [true, false] where yes || e.no != "" { let g = Game.fresh("ash"); g.add("scrap", 5); g.add("wood", 6); g.add("meds", 1); g.s.built.append("radio"); let n0 = g.s.survivors.count, f0 = g.food
+    for e in EVENTS + MORE_EVENTS { for yes in [true, false] where yes || e.no != "" { let g = Game.fresh("ash"); g.add("parts", 3); g.add("canned", 3); g.add("water", 3); g.s.survivors[0].health = 40; g.s.survivors[1].sick = true; g.add("scrap", 5); g.add("wood", 6); g.add("meds", 1); g.s.built.append("radio"); let n0 = g.s.survivors.count, f0 = g.food
         let m = g.applyEvent(e, yes); out += "event \(e.id) \(yes ? "yes" : "no"): \(m) · people \(n0)>\(g.s.survivors.count) food \(f0)>\(g.food) signal \(g.s.signal)\n" } }
     return out }
   func autoWardrobe() -> String { let g = Game.fresh("ash"); game = g; var out = "wardrobe:"
