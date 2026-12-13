@@ -1,0 +1,105 @@
+import SwiftUI
+
+// People offering work, people asking for it, and the checked directory of local businesses and offices.
+struct ServicesView: View {
+    @EnvironmentObject var store: Store
+    @State private var find = ""
+
+    private static let groupLook: [String: (String, Color)] = [
+        "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
+        "Health": ("cross.fill", Color(red: 0.75, green: 0.07, blue: 0.24)),
+        "Getting around": ("car.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
+        "Food and groceries": ("cart.fill", Color(red: 0.08, green: 0.50, blue: 0.24)),
+        "Places to eat": ("fork.knife", Color(red: 0.76, green: 0.25, blue: 0.05)),
+        "Auto and tires": ("steeringwheel", Color(red: 0.20, green: 0.25, blue: 0.33)),
+        "Home and hardware": ("house.fill", Color(red: 0.71, green: 0.33, blue: 0.04)),
+        "Licensed trades": ("wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
+        "Farm and feed": ("leaf.fill", Color(red: 0.30, green: 0.49, blue: 0.06)),
+        "Kids and school": ("graduationcap.fill", Color(red: 0.49, green: 0.23, blue: 0.93)),
+        "Pets and vets": ("pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03)),
+        "Dump and recycling": ("trash.fill", Color(red: 0.34, green: 0.33, blue: 0.31)),
+        "Utilities": ("bolt.fill", Color(red: 0.79, green: 0.54, blue: 0.02))
+    ]
+
+    var body: some View {
+        let words = find.lowercased().split(separator: " ").map(String.init)
+        let posted = (store.listings(of: "services") + store.listings(of: "needed") + store.listings(of: "oddjob")).filter { !$0.sold }
+        let shown = store.places.filter { place in
+            let hay = (place.name + " " + place.group + " " + place.note + " " + place.addr).lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
+        Page {
+            if !posted.isEmpty && words.isEmpty {
+                Text("Listed by neighbors").font(.title3.weight(.bold)).foregroundColor(Look.green)
+                ForEach(posted) { item in
+                    NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
+                }
+            }
+            Text("Local businesses and offices").font(.title3.weight(.bold)).foregroundColor(Look.green).padding(.top, 4)
+            Text("Checked against their own website or office page. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
+            Text("Find a business or office").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 2)
+            TextField("", text: $find)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .accessibilityLabel("Find a business or office")
+            if store.places.isEmpty {
+                if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                else { ListNote(symbol: "wifi.slash", words: "The directory could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
+            } else if shown.isEmpty {
+                ListNote(symbol: "magnifyingglass", words: "Nothing matches that.")
+            }
+            ForEach(store.groups, id: \.self) { group in
+                let rows = shown.filter { $0.group == group }
+                if !rows.isEmpty {
+                    let look = Self.groupLook[group] ?? ("building.2.fill", Look.green)
+                    HStack(spacing: 10) {
+                        Chip(symbol: look.0, color: look.1, size: 30)
+                        Text(group).font(.headline).foregroundColor(Look.ink)
+                    }
+                    .padding(.top, 8)
+                    ForEach(rows) { place in PlaceCard(place: place) }
+                }
+            }
+        }
+        .navigationTitle("Services")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await store.load() }
+        .refreshable { await store.load(force: true) }
+    }
+}
+
+struct PlaceCard: View {
+    let place: Place
+    var body: some View {
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text(place.name).font(.headline).foregroundColor(Look.ink)
+                Spacer(minLength: 6)
+                if !place.town.isEmpty { Tag(words: place.town, color: Look.clay) }
+            }
+            if !place.hours.isEmpty { Text(place.hours).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
+            if !place.addr.isEmpty { Text(place.addr).font(.subheadline).foregroundColor(Look.ink) }
+            if !place.note.isEmpty { Text(place.note).font(.footnote).foregroundColor(Look.soft) }
+            HStack(spacing: 10) {
+                if let url = phoneLink {
+                    Link(destination: url) { HStack { Image(systemName: "phone.fill"); Text(place.phone) } }.buttonStyle(SoftButton())
+                }
+                if let url = mapLink {
+                    Link(destination: url) { HStack { Image(systemName: "map.fill"); Text("Maps") } }.buttonStyle(SoftButton())
+                }
+            }
+        }
+    }
+
+    private var phoneLink: URL? {
+        let digits = place.phone.filter { $0.isNumber }
+        return digits.count >= 10 ? URL(string: "tel:" + digits) : nil
+    }
+    private var mapLink: URL? {
+        if place.addr.isEmpty { return nil }
+        var parts = URLComponents(string: "https://maps.apple.com/")
+        parts?.queryItems = [URLQueryItem(name: "q", value: place.addr + ", " + (place.town.isEmpty ? "Blythe" : place.town) + ", CA")]
+        return parts?.url
+    }
+}

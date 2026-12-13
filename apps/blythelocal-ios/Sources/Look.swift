@@ -1,0 +1,135 @@
+import SwiftUI
+
+// The colours and the few shared pieces every screen uses.
+enum Look {
+    static let green = Color(red: 0.04, green: 0.42, blue: 0.23)
+    static let teal = Color(red: 0.12, green: 0.30, blue: 0.29)
+    static let yellow = Color(red: 1.0, green: 0.80, blue: 0.0)
+    static let clay = Color(red: 0.79, green: 0.47, blue: 0.24)
+    static let page = Color(red: 0.94, green: 0.95, blue: 0.93)
+    static let ink = Color(red: 0.10, green: 0.14, blue: 0.13)
+    static let soft = Color(red: 0.36, green: 0.41, blue: 0.39)
+    static let line = Color(red: 0.84, green: 0.87, blue: 0.85)
+}
+
+// The main yellow button.
+struct MainButton: ButtonStyle {
+    var color: Color = Look.yellow
+    var words: Color = Look.ink
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundColor(words)
+            .padding(.vertical, 12).padding(.horizontal, 18)
+            .frame(minHeight: 46)
+            .background(color.opacity(configuration.isPressed ? 0.75 : 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+// A quieter filled button for second choices.
+struct SoftButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundColor(Look.green)
+            .padding(.vertical, 9).padding(.horizontal, 14)
+            .background(Color(red: 0.86, green: 0.92, blue: 0.89).opacity(configuration.isPressed ? 0.7 : 1))
+            .clipShape(Capsule())
+    }
+}
+
+// A white card.
+struct Card<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) { content }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+}
+
+// A small coloured square with a picture in it.
+struct Chip: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 34
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .foregroundColor(.white)
+            .frame(width: size, height: size)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+    }
+}
+
+// A small label, like "For sale" or "Traffic".
+struct Tag: View {
+    let words: String
+    var symbol: String? = nil
+    var color: Color = Look.green
+    var body: some View {
+        HStack(spacing: 4) {
+            if let symbol = symbol { Image(systemName: symbol).font(.system(size: 10, weight: .bold)) }
+            Text(words.uppercased()).font(.system(size: 11, weight: .bold))
+        }
+        .foregroundColor(.white)
+        .padding(.vertical, 3).padding(.horizontal, 7)
+        .background(color)
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+// What a list shows while it loads, when it fails, or when it is empty.
+struct ListNote: View {
+    let symbol: String
+    let words: String
+    var retry: (() -> Void)? = nil
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 34)).foregroundColor(Look.clay)
+                .frame(width: 76, height: 76).background(Color(red: 1, green: 0.95, blue: 0.77)).clipShape(Circle())
+            Text(words).font(.body).foregroundColor(Look.soft).multilineTextAlignment(.center)
+            if let retry = retry { Button("Try again", action: retry).buttonStyle(MainButton()) }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+    }
+}
+
+// A page with the app's background and a scrolling column of cards.
+struct Page<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) { content }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+        }
+        .background(Look.page.ignoresSafeArea())
+    }
+}
+
+// A picture from the web that simply is not shown when it cannot load.
+struct WebPhoto: View {
+    let url: URL
+    var height: CGFloat = 180
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .success(let image):
+                image.resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: height).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            case .empty:
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.line.opacity(0.5)).frame(height: height)
+            default:
+                EmptyView()
+            }
+        }
+    }
+}

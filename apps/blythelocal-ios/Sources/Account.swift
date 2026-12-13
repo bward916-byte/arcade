@@ -1,0 +1,233 @@
+import SwiftUI
+import Security
+
+// Who is signed in. The key from the website is kept in the phone's keychain, so one sign-in lasts.
+@MainActor
+final class Account: ObservableObject {
+    @Published var key: String = Keychain.read("memberKey")
+    @Published var email: String = UserDefaults.standard.string(forKey: "email") ?? ""
+    var signedIn: Bool { !key.isEmpty }
+
+    func signIn(key: String, email: String) {
+        self.key = key
+        self.email = email
+        Keychain.save("memberKey", key)
+        UserDefaults.standard.set(email, forKey: "email")
+    }
+
+    func signOut() {
+        key = ""
+        Keychain.save("memberKey", "")
+    }
+}
+
+enum Keychain {
+    private static func query(_ name: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.brianward.blythelocal", kSecAttrAccount as String: name]
+    }
+    static func save(_ name: String, _ value: String) {
+        SecItemDelete(query(name) as CFDictionary)
+        if value.isEmpty { return }
+        var item = query(name)
+        item[kSecValueData as String] = Data(value.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(item as CFDictionary, nil)
+    }
+    static func read(_ name: String) -> String {
+        var item = query(name)
+        item[kSecReturnData as String] = true
+        item[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(item as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return "" }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+}
+
+// Sign in with an emailed code, then choose alerts, sign out or delete the account.
+struct AccountView: View {
+    @EnvironmentObject var account: Account
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if account.signedIn { SignedInView() } else { SignInView() }
+                }
+                .padding(16)
+            }
+            .background(Look.page.ignoresSafeArea())
+            .navigationTitle(account.signedIn ? "Your account" : "Sign in")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Close") { dismiss() }.buttonStyle(SoftButton())
+                }
+            }
+        }
+    }
+}
+
+struct SignInView: View {
+    @EnvironmentObject var account: Account
+    @State private var email = UserDefaults.standard.string(forKey: "email") ?? ""
+    @State private var code = ""
+    @State private var sentTo = ""
+    @State private var busy = false
+    @State private var problem = ""
+    @FocusState private var codeFocus: Bool
+
+    var body: some View {
+        Card {
+            if sentTo.isEmpty {
+                Text("No password. We email you a six-digit code. Your email is never shown to anyone.").font(.subheadline).foregroundColor(Look.soft)
+                Text("Your email").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $email)
+                    .textFieldStyle(.roundedBorder)
+                    .keyboardType(.emailAddress)
+                    .textContentType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Your email")
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(problem.isEmpty ? Color.clear : Color.red, lineWidth: 2))
+                if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
+                Button(busy ? "Sending…" : "Email me a code") { send() }
+                    .buttonStyle(MainButton())
+                    .disabled(busy)
+            } else {
+                Text("We sent a code to \(sentTo). It works for 15 minutes.").font(.subheadline).foregroundColor(Look.soft)
+                Text("Six-digit code").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $code)
+                    .font(.system(size: 30, weight: .bold, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .focused($codeFocus)
+                    .padding(10)
+                    .background(Color.white)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: 2))
+                    .accessibilityLabel("Six-digit code")
+                    .onChange(of: code) { value in
+                        let digits = String(value.filter { $0.isNumber }.prefix(6))
+                        if digits != value { code = digits }
+                        if digits.count == 6 && !busy { check(digits) }
+                    }
+                if busy { ProgressView() }
+                if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
+                HStack(spacing: 10) {
+                    Button("Send a new code") { send() }.buttonStyle(SoftButton()).disabled(busy)
+                    Button("Use another email") { sentTo = ""; code = ""; problem = "" }.buttonStyle(SoftButton())
+                }
+            }
+        }
+    }
+
+    private func send() {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !address.contains("@") || !address.contains(".") { problem = "That does not look like an email address."; return }
+        busy = true; problem = ""
+        Task {
+            do {
+                try await Site.sendCode(address)
+                sentTo = address; code = ""; codeFocus = true
+            } catch { problem = error.localizedDescription }
+            busy = false
+        }
+    }
+
+    private func check(_ digits: String) {
+        busy = true; problem = ""
+        Task {
+            do {
+                let key = try await Site.useCode(sentTo, digits)
+                account.signIn(key: key, email: sentTo)
+            } catch { problem = error.localizedDescription; code = "" }
+            busy = false
+        }
+    }
+}
+
+struct SignedInView: View {
+    @EnvironmentObject var account: Account
+    @State private var choices = AlertChoices()
+    @State private var loaded = false
+    @State private var note = ""
+    @State private var sureDelete = false
+    @State private var busy = false
+
+    var body: some View {
+        Card {
+            HStack(spacing: 10) {
+                Chip(symbol: "person.fill", color: Look.green)
+                VStack(alignment: .leading) {
+                    Text("Signed in").font(.headline).foregroundColor(Look.ink)
+                    if !account.email.isEmpty { Text(account.email).font(.footnote).foregroundColor(Look.soft) }
+                }
+            }
+            Text("You stay signed in on this phone until you sign out.").font(.footnote).foregroundColor(Look.soft)
+            Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
+        }
+        Card {
+            HStack(spacing: 10) {
+                Chip(symbol: "envelope.fill", color: Look.green)
+                Text("Email me about").font(.headline).foregroundColor(Look.ink)
+            }
+            AlertSwitch(title: "Road closures and safety alerts", words: "Crashes, closures, weather warnings. Four emails a day at most.", on: $choices.roads) { save("roads", $0) }
+            AlertSwitch(title: "New garage sales", words: "When someone posts a garage sale.", on: $choices.sales) { save("sales", $0) }
+            AlertSwitch(title: "Someone sent me a message", words: "A short note by email. The message itself stays on the site.", on: $choices.replies) { save("replies", $0) }
+            if !note.isEmpty { Text(note).font(.footnote).foregroundColor(Look.soft) }
+        }
+        .disabled(!loaded)
+        .opacity(loaded ? 1 : 0.6)
+        .task { await load() }
+        Card {
+            Text("Delete my account").font(.headline).foregroundColor(Look.ink)
+            Text("This removes your listings, photos, reviews, posts, events, messages and name. It cannot be undone.").font(.footnote).foregroundColor(Look.soft)
+            Button(busy ? "Deleting…" : sureDelete ? "Tap again to delete everything" : "Delete my account") { remove() }
+                .buttonStyle(MainButton(color: Color(red: 0.73, green: 0.11, blue: 0.11), words: .white))
+                .disabled(busy)
+        }
+    }
+
+    private func load() async {
+        do { choices = try await Site.alerts(account.key); loaded = true; note = "" }
+        catch {
+            if error.localizedDescription.contains("Sign in") { account.signOut() } else { note = error.localizedDescription }
+        }
+    }
+
+    private func save(_ kind: String, _ value: Bool) {
+        Task {
+            do { choices = try await Site.alerts(account.key, set: [kind: value]); note = value ? "On. We will email you." : "Off." }
+            catch { note = error.localizedDescription; await load() }
+        }
+    }
+
+    private func remove() {
+        if !sureDelete { sureDelete = true; return }
+        busy = true
+        Task {
+            do { try await Site.deleteAccount(account.key); UserDefaults.standard.removeObject(forKey: "email"); account.email = ""; account.signOut() }
+            catch { note = error.localizedDescription }
+            busy = false
+        }
+    }
+}
+
+// One alert with its on/off switch. The change is sent as soon as the switch moves.
+struct AlertSwitch: View {
+    let title: String
+    let words: String
+    @Binding var on: Bool
+    let changed: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { on = $0; changed($0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                Text(words).font(.footnote).foregroundColor(Look.soft)
+            }
+        }
+        .tint(Look.green)
+    }
+}
