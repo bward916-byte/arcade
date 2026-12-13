@@ -153,6 +153,9 @@ extension GameScene {
       standShadow(x + 22, b, 46, 50); box3(x, b, 44, 50, 6, "6a6e72"); q(x + 4, b + 20, 36, 20, "1a1a1c"); q(x + 4, b + 40, 36, 2, "8a8e94"); q(x + 4, b + 16, 36, 4, "5a5e64"); dot(x + 8, b + 46, 1.6, "c8ccd0"); dot(x + 14, b + 46, 1.6, "c8ccd0")
       for tr in 0..<5 { q(x + 54, b + 6 + CGFloat(tr) * 10, 26, 1.6, "a8acb0") }; q(x + 54, b, 1.6, 54, "8a8e94"); q(x + 78, b, 1.6, 54, "8a8e94")
       soft(x + 30, b + 1, 50, 5, hex("e8e4dc"), 0.35); return true
+    case "farm", "greenhouse":   // a long planter of dead stalks, a watering can, a sack of feed slumped against it
+      standShadow(x + 36, b, 74, 20); box3(x, b, 72, 16, 5, "5a3e2a"); q(x + 2, b + 14, 68, 2, "2a1e14"); for st in 0..<9 { let sx = x + 6 + CGFloat(st) * 7.5; tilt(sx, b + 22, 0.9, 14, "6a5a3a", CGFloat(seeded(st + k)) * 0.6 - 0.3); tilt(sx + 2, b + 27, 4, 1.2, "7a6a44", CGFloat(seeded(st * 3)) * 1.4 - 0.7, 0.8) }
+      cyl(x + 80, b, 12, 12, "4a6a4a"); tilt(x + 95, b + 9, 10, 1.6, "4a6a4a", 0.5); poly([(x + 104, b), (x + 120, b), (x + 118, b + 20), (x + 108, b + 22)], "a89068"); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
