@@ -1774,6 +1774,15 @@ final class Game {
     }
     private func go(_ to: Area) {
         if !known(to.rawValue) { mapMsg = "You haven't heard of this place yet. Ask around"; mapMsgT = 2.5; return }
+        // broke and far out in the desert: somebody heading into town always has room
+        if !inPast && money < 10 && (to == .main || to == .ltva) && milesBetween(area, to) > 6 {
+            inRig = false; onToy = false; vx = 0
+            mapOpen = false
+            travel(to)
+            hintT = 0
+            hint("hitch\(day)", "Out of money and out in the desert: a rockhound heading into town gave you a ride. Your rig stays where you left it.")
+            return
+        }
         if rigFor(to) { inRig = true; px = rigX; vx = 0 }
         else if toyFor(to) { onToy = true; px = toyX; vx = 0 }
         else if onToy, to != .trail, area != .trail, TOYS[toy].range > 0, milesBetween(area, to) > TOYS[toy].range { onToy = false; toyX = px }
@@ -4135,7 +4144,7 @@ extension Game {
                 for k in 0..<40 {
                     guard let a = Area(rawValue: k), a != area, known(k) else { continue }
                     let t = trip(a)
-                    if !t.ok || Double(t.cost) > max(2, money * 0.25) { continue }
+                    if (!t.ok || Double(t.cost) > max(2, money * 0.25)) && !(money < 10 && (a == .main || a == .ltva)) { continue }
                     var w = (1 + r()) / Double(1 + (visits[k] ?? 0))
                     // hungry with nothing here: head for town and groceries
                     if health < 35 && (a == .main || a == .ltva) { w += 5 }
