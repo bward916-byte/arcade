@@ -120,3 +120,5 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Rounds 375-379: a card at the place the relay road starts from; the NIGHT button glows at dusk; someone who came back says a word about it; in Ashwinter the morning says when the ash was washed off.
 - Rounds 381-385: a gold star on the card of each ending survived; the journal notes who joined and when; a word on how a night out works the very first time, and on what to do in the first raid; later tips at the moment they help (cooking, breaking furniture for the stove).
 - Bot at round 380 (twelve games each): Solar Storm 7, Runaway Heat 7, Outbreak 10, Asteroid Impact 8, Ashwinter 5.
+- Rounds 387-390: As last night does not send out the sick or badly hurt, and says who it sent where; Warmest on says what was put on; the wardrobe and the night plan show their own message line.
+- Round 391: built and sent to TestFlight, with pictures and the bot.
