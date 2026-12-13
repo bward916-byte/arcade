@@ -213,7 +213,7 @@ extension GameScene {
       if !counter { for r in 0..<4 { q(kx + 4 + CGFloat(r) * 4.5, b + 26, 1, 9, "8a8474") }; q(kx + 3, b + 26, 17, 1, "8a8474"); rr(kx + 6, b + 27, 9, 7, "c8c2b4", 3, "8a8474") }
       let ck = x0 + ww * 0.62; soft(ck + 2, b + 64, 18, 18, .black, 0.45); dot(ck, b + 66, 6.5, "2a2018"); dot(ck, b + 66, 5.4, "d8d0bc"); tilt(ck, b + 67.6, 0.9, 3.6, "1a1410", 0); tilt(ck + 1.3, b + 66, 0.9, 3, "1a1410", 1.2)
       let cal = x0 + ww * 0.78; hung(cal - 6, b + 54, 12, 15); q(cal - 6, b + 54, 12, 15, "d8d0bc"); q(cal - 6, b + 66, 12, 3, "a83a2a"); for cy in 0..<3 { for cx in 0..<4 { q(cal - 5 + CGFloat(cx) * 2.8, b + 56 + CGFloat(cy) * 3, 1.8, 1.8, "8a8474", 0.6) } }; tilt(cal + 2, b + 60, 5, 0.7, "a83a2a", 0.6)
-      for u in 0..<3 { let ux = kx + 10 + CGFloat(u) * 7; q(ux, b + 70, 1, 8, "6a6a6e"); q(ux - 1.5, b + 66, 4, 4, ["8a8e94", "6a5038", "8a8e94"][u]) }; q(kx + 6, b + 78, 26, 1.2, "4a4e54")
+      for u in 0..<3 { let ux = kx + 10 + CGFloat(u) * 7; q(ux + 1.5, b + 64, 1.2, 12, "000000", 0.25); q(ux, b + 70, 1, 8, "6a6a6e"); cyl(ux - 1.5, b + 66, 4, 4, ["8a8e94", "6a5038", "8a8e94"][u]) }; cyl(kx + 6, b + 77.6, 26, 2, "6a6e74", vertical: false)   // a rail of ladles and a spoon, round, their shadows on the tiles
     } else {
       wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23")
       wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221")
