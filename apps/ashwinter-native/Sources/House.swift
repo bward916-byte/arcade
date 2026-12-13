@@ -168,7 +168,8 @@ extension GameScene {
       q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
       let bx = x0 + ww * 0.9; if prop("prop_boiler", bx, b, fh / 150 * 0.86) == nil { q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40") }   // the boiler, painted as the web game paints it
       let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
-      for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "7a5a3a"); dot(lx, ly, 2.2, "a8845a"); dot(lx, ly, 0.8, "6a4a2c") }
+      if wood > 0 { standShadow(wx + 15, b, 40, CGFloat((wood + 3) / 4) * 8 + 2) }   // the stack's shadow on the bricks
+      for i in 0..<wood { let col = i % 4, rowN = i / 4; let off: CGFloat = rowN % 2 == 0 ? 0 : 4.5; let lx = wx + CGFloat(col) * 9 + off, ly = b + 4.5 + CGFloat(rowN) * 8; dot(lx, ly, 4.4, "5a4028"); dot(lx - 0.4, ly + 0.4, 3.6, "8a6a44"); dot(lx - 0.4, ly + 0.4, 2.2, "b8946a"); dot(lx - 0.4, ly + 0.4, 0.8, "6a4a2c") }   // bark round each cut end, the end lit from above
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
       // stock you can see grow and shrink: scrap heaped by the bench, a box of parts, the ammunition tin
       let sc = min(9, g.s.inv["scrap"] ?? 0), sx0 = x0 + ww * 0.805; for i in 0..<sc { tilt(sx0 + CGFloat(i % 4) * 5 - 6, b + 2 + CGFloat(i / 4) * 3.5, 9 + CGFloat(seeded(i)) * 5, 2.4, ["6a6e74", "7a6050", "5a5e64"][i % 3], CGFloat(seeded(i * 3) - 0.5) * 1.2) }
