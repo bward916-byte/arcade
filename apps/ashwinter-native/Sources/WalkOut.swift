@@ -15,7 +15,7 @@ extension GameScene {
     let nm = g.s.survivors[walkOut].name
     return [(80, nm + " heads out for the " + p.name + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]),
             (walkLen * 0.3, ["Keep to the middle of the road. Doorways hide people.", "Nobody burns a light this late without a reason.", "The cold gets in through the boots first."][g.s.day % 3]),
-            (walkLen - 300, "The " + p.name + ". The door is ahead.")] }
+            (walkLen - 300, "The " + p.name + ". " + (g.s.signal >= SIGNAL_MAX && g.roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) ? "The road to the relay starts past it." : "The door is ahead."))] }
 
   func drawWalkOut(_ g: Game, _ gy: CGFloat) { guard let p = g.place(g.s.survivors[walkOut].dest) else { return }
     var k = g.s.day * 13; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 9973 }
