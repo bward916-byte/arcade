@@ -82,7 +82,7 @@ extension GameScene {
   // soot above them, and the earth the cellars are dug into.
   func neighbours(_ g: Game) { let x0 = hx, ww = hw
     for side in 0..<2 { let l: CGFloat = side == 0 ? -220 : x0 + ww + 7, r: CGFloat = side == 0 ? x0 - 7 : W + 220, w = r - l, ht = fy(2) + fh * (side == 0 ? 0.7 : 0.35)
-      q(l, fy(0), w, fy(1) - fy(0), "17130f"); for k in 0..<6 { q(l + CGFloat(seeded(k + side * 9)) * w, fy(0) + CGFloat(seeded(k * 3 + side)) * fh * 0.8, 3 + CGFloat(seeded(k + 4)) * 4, 2, "2a241c") }
+      let et = SKSpriteNode(texture: earthTex(ceil(w), ceil(fy(1) - fy(0)), side)); et.anchorPoint = .zero; et.position = CGPoint(x: l, y: fy(0)); et.size = CGSize(width: ceil(w), height: ceil(fy(1) - fy(0))); pen.addChild(et)   // the earth beside the cellar
       wall(l, fy(1), w, ht - fy(1), "brick", side == 0 ? "3a2e28" : "34302c", 70 + side, edges: 0, ao: 0.5)
       var px = l; var k = side * 11; var pts: [(CGFloat, CGFloat)] = [(l, ht)]; while px < r { px += 10 + CGFloat(seeded(k)) * 18; pts.append((min(px, r), ht + CGFloat(seeded(k + 5) - 0.5) * 22)); k += 1 }; pts.append((r, ht - 30)); pts.append((l, ht - 30))
       poly(pts, side == 0 ? "3a2e28" : "34302c"); q(l, ht - 30, w, 30, "000000", 0.35)
