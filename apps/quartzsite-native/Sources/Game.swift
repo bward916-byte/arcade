@@ -3661,7 +3661,8 @@ final class Game {
             hintT = 0
             hint("wind\(day)", "A windy day. Dust everywhere. Tie down your awning.")
         }
-        var total = panels * 6 * (upgrades.contains(UP_LITHIUM) ? 2 : 1)
+        // panels make less under cloud, and nothing in a rainstorm
+        var total = panels * [6, 6, 3, 1][max(0, min(3, weather))] * (upgrades.contains(UP_LITHIUM) ? 2 : 1)
         if business > 0 {
             var b = 0
             for k in 0..<business { b += BIZ[k].pay }
