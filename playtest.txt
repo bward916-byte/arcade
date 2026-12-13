@@ -1,0 +1,716 @@
+QUARTZSITE WINTER PLAYTEST
+
+==== Nomad in a minivan ====
+Days played: 110   real play time at normal speed: 7.3 hours
+Actions done: 1029   different actions: 176   share from the top 5: 34%
+Places visited: 33 of 33   trips: 467
+Ended with money 18119, cred 753, health 53, rig Used skoolie
+Idle time (nothing worth doing here, waiting): 38% of the season
+Hours at zero health: 0.6 game hours   broke ticks: 915
+Walk timeouts: 0   holds that failed: 20
+Days with nothing new: 55 of 109   last day something new happened: 103
+New things found in week 1: 68   after week 1: 108
+Minigames opened: choice: coffee 2, choice: fire 35, choice: haggle 16, choice: hound 63, choice: job 36, choice: price 4, choice: rough 5, the old mine 23, timing: bingo 1, timing: cornhole 1, timing: dance 7, timing: detect 111, timing: fish 16, timing: geode 3, timing: karaoke 17, timing: pickle 3, timing: wrap 1, trail ride / hike 15
+
+-- goals reached (day)
+  d4   Start your page at the Computer Corner
+  d10  Reach 1,000 followers and get paid
+  d6   Sell at a show booth
+  ---  Throw a party for the neighbors
+  ---  Visit all 6 camel sculptures
+  d19  Put solar on your rig
+  d37  Trade up to a bigger rig
+  d22  Start a business at Town Hall
+  d6   Adopt a dog from the dog park
+  ---  Go back in time and fill 10 field notes
+  d56  Save 5,000 coins
+  d33  Get a year-round RV site or a house
+
+-- most repeated actions (times, net coins)
+   111    1261  detect: Swing
+    77    1604  Use the outhouse
+    77     212  rockhound: Look
+    58    1085  fire: Sell
+    34       0  Read the board
+    32    1338  fire: Pull
+    29       0  Pick up trash with the cleanup crew
+    27    -189  Buy a firewood bundle from the host
+    25    1014  booth: A
+    23       0  mine: Explore
+    20    -180  Burger and fries
+    19     258  Search the old cabin
+    17    -264  Burger and karaoke
+    16       0  Look around the stone cabin ruin
+    16       0  Hike up to the palms
+    14     644  booth: Sell
+    14    -350  Ice, water and a weekly dune permit
+    14    -168  Pick out a cactus for camp
+    13       0  Duck under the cable for a closer look
+    12       0  Walk the fence line to the figures
+    12       0  Cast a line
+    10    -450  Cleaning and a checkup
+     9    -135  Groceries, and meals to pack
+     9    -135  Pizza and a cold one
+     8       0  Hike the Ridgeline Jeep Trail
+
+-- best earners (net coins)
+    1604  Use the outhouse
+    1338  fire: Pull
+    1261  detect: Swing
+    1140  Turn in at your site
+    1085  fire: Sell
+    1014  booth: A
+     644  booth: Sell
+     258  Search the old cabin
+     219  Sit by the river
+     212  rockhound: Look
+
+-- everything done at least once (times)
+  A bag of fresh jerky for the road 5  |  A cold drink and live music 1  |  A cold one at Beer Belly's 8
+  Antojitos at Echate 4  |  Bingo night at the community center 1  |  Browse the books 1
+  Burger and fries 20  |  Burger and karaoke 17  |  Buy 5 firewood bundles 6
+  Buy a firewood bundle from the host 27  |  Buy a fishing license on your phone 1  |  Buy a round for the whole bar 2
+  Buy the house 1  |  Call the number on the flyer: Biscuit's going home 1  |  Cast a line 12
+  Cleaning and a checkup 10  |  Climb the guard tower 1  |  Coax the lost heeler out of the brush 1
+  Coffee at Camel Camp 4  |  Coffee to go from the counter 4  |  Coffee with the neighbor 1
+  Comb the cholla off your dog 1  |  Cow skull or other oddity 5  |  Day pass: swim in the new pool 7
+  Donate to the town food bank 3  |  Duck under the cable for a closer look 13  |  Fill propane 3
+  Get on the air with the hams 2  |  Grab a few things 4  |  Grind and polish a cab from your rough 7
+  Groceries, and meals to pack 9  |  Hike the Dome Rock Trail 3  |  Hike the Ridgeline Jeep Trail 8
+  Hike up to the palms 16  |  Hull Mine tour: underground, fluorescent minerals 1  |  Ice, water and a weekly dune permit 14
+  Join the sunset walking group 1  |  Jump-start a neighbor's truck 1  |  Let your dog run 3
+  Line dancing at the QIA 7  |  Look around Joseph Cone's cabins 6  |  Look around the stone cabin ruin 16
+  Look at the 1902 assay office 1  |  Look at the old arrastre 1  |  Look at the petroglyphs 2
+  Look in the old barbershop 1  |  Look over the deepest dam in the world 1  |  Mail a pendant to family back home 1
+  Metal detector 1  |  Night fishing for catfish by lantern 3  |  Odd job: Clean out a rental storage unit 2
+  Odd job: Deliver firewood around the LTVA 1  |  Odd job: Dog-sit for the day 4  |  Odd job: Fix a flat on a fifth wheel 1
+  Odd job: Haul a neighbor's trash to the transfer station 2  |  Odd job: Haul water for a neighbor 2  |  Odd job: Help set up a vendor tent 1
+  Odd job: Install a neighbor's solar panel 1  |  Odd job: Load a pallet of slabs onto a truck 2  |  Odd job: Paint a sign for a swap meet seller 2
+  Odd job: Rake gravel at an RV park 1  |  Odd job: Run a dealer's card reader for the morning 1  |  Odd job: Scrub a roof and reseal the seams 2
+  Odd job: Sort tumbled stones for a dealer 2  |  Odd job: Swap a water pump on a travel trailer 2  |  Odd job: Tape up shelving in a vendor's booth 2
+  Odd job: Unload a rock dealer's trailer 3  |  Odd job: Wash a Class A 1  |  Odd job: Wash solar panels down a whole row 2
+  Odd job: Wash the windows on a bus conversion 1  |  Odd job: Watch a vendor's booth over lunch 1  |  Odd job: Wave cars into a show parking lot 1
+  Off-Road Rendezvous: side-by-sides, rides and vendors 1  |  Park in the big lot and walk across 1  |  Pay respects at Hi Jolly's tomb 1
+  Photograph the camel sculpture 5  |  Pick out a cactus for camp 14  |  Pick up trash with the cleanup crew 29
+  Pick up your General Delivery mail 3  |  Pizza and a cold one 9  |  Play pickleball 3
+  Post an ad: Firewood delivery 4  |  Post an ad: Jewelry booth 1  |  Post an ad: Mobile RV repair 4
+  Post an ad: Solar installs 2  |  Potluck at the circle 3  |  Read the board 34
+  Read the marker and visit the grave 1  |  Read the markers on Monument Row 1  |  Read the rockhounds' sign 1
+  Read the sign leaving Hope 1  |  Read the stage-stop plaque 1  |  Rest at home 1
+  Rest at your site 6  |  Rest by your fire 4  |  Rest in the shade 4
+  Ride the Ridgeline Jeep Trail 4  |  Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking 1  |  Saturday potluck at the host's: bring a dish 1
+  Saturday yard sales: dig through a neighbor's boxes 1  |  Say hello at the Magic Circle 5  |  Search the old cabin 19
+  Season permit and decal, good to April 15 1  |  Second solar panel 1  |  See the Bouse Fisherman from the fence 1
+  See the grinding holes 1  |  Senior coffee and a booth by the window 6  |  Share your sandwich with the stray 1
+  Show a first-timer where the dump station is 1  |  Shower and laundry 6  |  Shut off the generator 2
+  Sit by the river 8  |  Sit by the spring in the cave 1  |  Solar panel, installed 1
+  Stand at the memorial a while 1  |  Stargaze from your camp chair 2  |  Starlink dish 1
+  Start a Facebook page 1  |  Stock the pantry for trips out 2  |  Stock up: snacks, batteries, a tarp 7
+  Stroll the Potty Garden 1  |  Stroll the channel walk 1  |  Sunday pancake breakfast, by donation 1
+  Take a LOST DOG flyer off the board 1  |  Take a cabbing class 1  |  Throw a party for the neighbors 1
+  Tour a converted bus 3  |  Tour the old cell block 1  |  Tour the old stage station 1
+  Turn in at home 1  |  Turn in at your site 8  |  Turn in for the night 4
+  Use the outhouse 77  |  Valentine's supper: a heart-shaped pizza 1  |  Vendor space for today 4
+  Visit the old cemetery 1  |  Volunteer as a museum docent for the afternoon 1  |  Walk Celia's Rainbow Gardens 1
+  Walk across the London Bridge 1  |  Walk around the airmail arrow 1  |  Walk the dealer rows 5
+  Walk the dog around the loop 1  |  Walk the fence line to the figures 12  |  Walk the ghost town 1
+  Walk the labyrinth to the middle 5  |  Walk the nature trail to the deck 1  |  Walk the old Midland townsite 1
+  Walk the old cemetery 1  |  Walk the smelter ruins 1  |  Watch the birds on the reservoir 1
+  Watch the sandhill cranes in the fields 1  |  Watch the side-by-sides climb the hill 1  |  Watch the sunset with your camera 3
+  Winterfest on McCulloch Boulevard: 200 vendors 1  |  Wire-wrap a pendant 1  |  Year-round site 1
+  booth: A 25  |  booth: Sell 14  |  detect: Swing 111
+  fire: Pull 32  |  fire: Sell 58  |  gemworld: A 1
+  gemworld: Rough 5  |  hall: License: 4  |  lot: Trade 2
+  mine: Explore 23  |  rides: Trade 6  |  rockhound: Look 77
+  tools: Awning 1  |  tools: Bigger 1  |  tools: Catalytic 1
+  tools: Composting 1  |  tools: Lithium 1  |  tools: Roof 1
+  vendors: Mineral 1  |  vendors: Swap-meet 1
+
+-- every day
+d1   money    193  health  99  cred  17  known 10  acts 12  new 12  idle   0%  La Posa South  top: Walk the labyrinth to the middle x1
+d2   money     39  health  95  cred  30  known 13  acts 17  new 13  idle   0%  Main Street  top: Read the board x2
+d3   money     23  health  87  cred  39  known 14  acts 17  new 16  idle  11%  Ehrenberg  top: Senior coffee and a booth by the window x1
+d4   money     61  health  12  cred  51  known 15  acts 13  new 10  idle   6%  Main Street  top: Use the outhouse x2
+d5   money     26  health  86  cred  58  known 16  acts 10  new  6  idle   0%  Hi Jolly  top: gemworld: Rough x1
+d6   money    165  health  54  cred  84  known 16  acts 22  new 10  idle   1%  Tyson Wells  top: rockhound: Look x5
+d7   money      8  health  40  cred  86  known 17  acts  8  new  1  idle  39%  Dome Rock  top: rockhound: Look x3
+d8   money     24  health  61  cred  92  known 17  acts 14  new  3  idle   0%  Scaddan Wash  top: detect: Swing x4
+d9   money     32  health  55  cred 100  known 17  acts 10  new  3  idle  11%  Crystal Hill  top: rockhound: Look x3
+d10  money     42  health  37  cred 113  known 18  acts 12  new  1  idle  43%  Hi Jolly  top: rockhound: Look x3
+d11  money    125  health   9  cred 117  known 19  acts 15  new  1  idle   1%  Main Street  top: detect: Swing x4
+d12  money     98  health  44  cred 126  known 19  acts 14  new  2  idle   0%  Plomosa Road  top: mine: Explore x2
+d13  money    125  health  77  cred 136  known 20  acts 11  new  5  idle   7%  Scaddan Wash  top: Say hello at the Magic Circle x1
+d14  money    200  health  25  cred 141  known 22  acts 10  new  1  idle   1%  La Posa South  top: rockhound: Look x3
+d15  money    268  health  21  cred 148  known 23  acts 15  new  2  idle   2%  Tyson Wells  top: Use the outhouse x4
+d16  money    304  health  41  cred 156  known 23  acts 11  new  4  idle  37%  Tyson Wells  top: Cast a line x3
+d17  money    501  health  24  cred 162  known 23  acts 12  new  0  idle  30%  Tyson Wells  top: detect: Swing x5
+d18  money    128  health  69  cred 166  known 23  acts 15  new  5  idle  11%  Main Street  top: Use the outhouse x2
+d19  money     91  health  72  cred 166  known 24  acts  4  new  2  idle   0%  Main Street  top: Rest in the shade x1
+d20  money    144  health  56  cred 175  known 24  acts 14  new  4  idle   9%  Ironwood Street  top: Buy 5 firewood bundles x2
+d21  money    819  health  52  cred 213  known 24  acts 24  new  3  idle   9%  Main Street  top: booth: A x6
+d22  money    169  health  77  cred 227  known 24  acts 17  new  9  idle   0%  Crystal Hill  top: Antojitos at Echate x1
+d23  money    282  health  53  cred 239  known 24  acts  8  new  4  idle  53%  Poston  top: fire: Pull x1
+d24  money    424  health  51  cred 242  known 24  acts 12  new  1  idle  37%  Tyson Wash  top: detect: Swing x4
+d25  money    973  health  33  cred 270  known 24  acts 24  new  1  idle  13%  Ironwood Street  top: booth: A x6
+d26  money    232  health  50  cred 285  known 24  acts 20  new  5  idle  15%  Dome Rock  top: detect: Swing x4
+d27  money    327  health  60  cred 296  known 25  acts 14  new  0  idle  20%  Tyson Wash  top: detect: Swing x4
+d28  money    537  health  83  cred 310  known 26  acts 19  new  1  idle   1%  Tyson Wells  top: rockhound: Look x3
+d29  money    705  health  75  cred 322  known 26  acts 12  new  0  idle  13%  Pipeline Trail  top: Night fishing for catfish by lantern x2
+d30  money    926  health  62  cred 330  known 26  acts 17  new  1  idle  15%  Ironwood Street  top: Read the board x4
+d31  money   1114  health  32  cred 335  known 27  acts 12  new  0  idle  39%  La Posa South  top: rockhound: Look x6
+d32  money   1359  health  16  cred 351  known 28  acts 16  new  0  idle   3%  Pipeline Trail  top: Use the outhouse x3
+d33  money    417  health  99  cred 358  known 28  acts 14  new  4  idle   2%  Main Street  top: rockhound: Look x2
+d34  money    717  health  79  cred 367  known 28  acts  9  new  1  idle  14%  Tyson Wash  top: detect: Swing x4
+d35  money    668  health  51  cred 385  known 29  acts 17  new  1  idle   0%  Ehrenberg  top: booth: A x5
+d36  money    816  health  99  cred 394  known 29  acts 18  new  0  idle   0%  Main Street  top: Cast a line x3
+d37  money    290  health  70  cred 399  known 29  acts 14  new  1  idle  18%  Ehrenberg  top: rockhound: Look x4
+d38  money    560  health  75  cred 408  known 29  acts 10  new  0  idle  47%  Plomosa Road  top: fire: Sell x3
+d39  money   1025  health  71  cred 430  known 29  acts 29  new  0  idle   0%  Tyson Wells  top: booth: Sell x7
+d40  money   1263  health  46  cred 437  known 29  acts 13  new  0  idle   4%  Main Street  top: detect: Swing x4
+d41  money    855  health  86  cred 446  known 29  acts 11  new  3  idle  23%  Lake Havasu City  top: Shower and laundry x1
+d42  money   1160  health  68  cred 463  known 29  acts 14  new  9  idle   3%  Swansea  top: rockhound: Look x4
+d43  money   1470  health  49  cred 472  known 29  acts 15  new  3  idle  25%  Dripping Springs  top: rockhound: Look x9
+d44  money   1811  health  51  cred 477  known 29  acts  6  new  1  idle  34%  La Posa South  top: Use the outhouse x2
+d45  money   2135  health  41  cred 484  known 29  acts  6  new  1  idle  60%  Midland LTVA  top: Pick out a cactus for camp x1
+d46  money   2495  health  31  cred 493  known 30  acts 10  new  2  idle  29%  La Posa South  top: detect: Swing x4
+d47  money   2874  health  58  cred 498  known 30  acts 12  new  1  idle  47%  Salome and Hope  top: Use the outhouse x5
+d48  money   3226  health  36  cred 499  known 30  acts  1  new  0  idle  87%  Cibola Refuge  top: Look around the stone cabin ruin x1
+d49  money   3581  health  99  cred 502  known 30  acts  5  new  2  idle  23%  Main Street  top: Valentine's supper: a heart-shaped pizza x1
+d50  money   1923  health  82  cred 519  known 30  acts 13  new  2  idle  25%  Palm Canyon  top: detect: Swing x4
+d51  money   2460  health  53  cred 526  known 30  acts  7  new  0  idle  58%  Dripping Springs  top: detect: Swing x4
+d52  money   2984  health  50  cred 530  known 31  acts 16  new  1  idle  64%  Glamis Dunes  top: Read the board x9
+d53  money   3483  health  88  cred 532  known 31  acts  5  new  2  idle  33%  Main Street  top: Watch the side-by-sides climb the hill x1
+d54  money   4064  health  76  cred 533  known 31  acts  6  new  0  idle  59%  Salome and Hope  top: Ice, water and a weekly dune permit x1
+d55  money   4591  health  48  cred 537  known 31  acts  3  new  1  idle  31%  Imperial Dam LTVA  top: Walk the ghost town x1
+d56  money   5065  health  43  cred 545  known 31  acts  5  new  1  idle  67%  Midland LTVA  top: fire: Pull x2
+d57  money   4239  health  91  cred 550  known 31  acts  9  new  0  idle  44%  Main Street  top: fire: Sell x2
+d58  money   3929  health  89  cred 553  known 32  acts  5  new  0  idle  67%  Los Algodones  top: rides: Trade x1
+d59  money   4385  health  79  cred 554  known 32  acts  6  new  2  idle  67%  Yuma  top: detect: Swing x4
+d60  money   4855  health  72  cred 555  known 32  acts  2  new  0  idle  79%  Castle Dome  top: Cleaning and a checkup x1
+d61  money   5306  health  71  cred 559  known 32  acts  4  new  0  idle  63%  Yuma  top: Hike up to the palms x1
+d62  money   5867  health  48  cred 560  known 32  acts  1  new  0  idle  47%  Castle Dome  top: Look around the stone cabin ruin x1
+d63  money   6414  health  77  cred 560  known 32  acts  2  new  0  idle  50%  Main Street  top: Burger and fries x1
+d64  money   7002  health  71  cred 561  known 32  acts  9  new  0  idle  54%  Mule Mountain LTVA  top: detect: Swing x4
+d65  money   7562  health  55  cred 562  known 32  acts  2  new  0  idle  78%  Castle Dome  top: Use the outhouse x1
+d66  money   8074  health  48  cred 562  known 32  acts  1  new  0  idle  82%  Lake Havasu City  top: Cleaning and a checkup x1
+d67  money   8744  health  47  cred 568  known 32  acts 10  new  0  idle  42%  Midland LTVA  top: Use the outhouse x2
+d68  money   9425  health  57  cred 575  known 32  acts 10  new  0  idle  33%  Dripping Springs  top: Buy a firewood bundle from the host x5
+d69  money  10025  health  35  cred 578  known 32  acts  8  new  0  idle  57%  La Posa South  top: detect: Swing x4
+d70  money  10708  health  44  cred 584  known 32  acts  8  new  1  idle  51%  Imperial Dam LTVA  top: fire: Sell x4
+d71  money  11357  health  99  cred 586  known 32  acts  4  new  0  idle  12%  Main Street  top: Burger and karaoke x1
+d72  money   8639  health  92  cred 601  known 33  acts  9  new  2  idle  36%  Parker Dam  top: Donate to the town food bank x1
+d73  money   9345  health  76  cred 601  known 33  acts  2  new  0  idle  80%  Parker Dam  top: Use the outhouse x1
+d74  money  10126  health  53  cred 602  known 33  acts  1  new  0  idle  87%  Hauser Geode Beds  top: Look around the stone cabin ruin x1
+d75  money  11134  health  31  cred 608  known 33  acts  4  new  0  idle  75%  Yuma  top: detect: Swing x4
+d76  money  11991  health  72  cred 614  known 33  acts  7  new  2  idle  35%  Castle Dome  top: Post an ad: Mobile RV repair x1
+d77  money  12933  health  62  cred 615  known 33  acts  3  new  0  idle  79%  Salome and Hope  top: Use the outhouse x2
+d78  money  14086  health  39  cred 619  known 33  acts  8  new  0  idle  62%  Dripping Springs  top: detect: Swing x4
+d79  money   7863  health  76  cred 620  known 33  acts  7  new  0  idle  54%  Mule Mountain LTVA  top: rides: Trade x3
+d80  money   8618  health  69  cred 621  known 33  acts  5  new  0  idle  67%  Blythe Intaglios  top: Walk the fence line to the figures x1
+d81  money   9456  health  58  cred 622  known 33  acts  4  new  0  idle  77%  Lake Havasu City  top: Use the outhouse x2
+d82  money  10239  health  49  cred 625  known 33  acts  2  new  0  idle  73%  Swansea  top: Pick out a cactus for camp x1
+d83  money  11119  health  33  cred 627  known 33  acts  5  new  0  idle  28%  Main Street  top: detect: Swing x4
+d84  money  11943  health  65  cred 631  known 33  acts  6  new  0  idle  55%  Crystal Hill  top: Hike up to the palms x1
+d85  money  12762  health  49  cred 633  known 33  acts  2  new  0  idle  79%  Yuma  top: fire: Pull x1
+d86  money  13767  health  37  cred 634  known 33  acts  5  new  0  idle  52%  La Posa South  top: Odd job: Haul a neighbor's trash to the transfer station x1
+d87  money  14841  health  59  cred 642  known 33  acts  7  new  1  idle  48%  Palm Canyon  top: Hike up to the palms x1
+d88  money  15831  health  58  cred 645  known 33  acts  5  new  0  idle  68%  Dripping Springs  top: Use the outhouse x2
+d89  money  16715  health  36  cred 646  known 33  acts  1  new  0  idle  86%  Tyson Wells  top: Look around the stone cabin ruin x1
+d90  money  17732  health  38  cred 655  known 33  acts  7  new  1  idle  50%  Cibola Refuge  top: detect: Swing x4
+d91  money  18644  health  68  cred 656  known 33  acts  2  new  0  idle  64%  Hi Jolly  top: Burger and fries x1
+d92  money  19652  health  54  cred 662  known 33  acts  8  new  0  idle  58%  Imperial Dam LTVA  top: detect: Swing x4
+d93  money  20614  health  36  cred 665  known 33  acts  2  new  0  idle  42%  Glamis Dunes  top: Look around the stone cabin ruin x1
+d94  money   1561  health  91  cred 675  known 33  acts  7  new  2  idle  39%  Blythe Intaglios  top: Buy the house x1
+d95  money   2545  health  80  cred 672  known 33  acts  3  new  0  idle  69%  Hi Jolly  top: Duck under the cable for a closer look x1
+d96  money   3466  health  65  cred 674  known 33  acts  2  new  0  idle  53%  Lake Havasu City  top: Cleaning and a checkup x1
+d97  money   4405  health  45  cred 684  known 33  acts 11  new  1  idle  30%  Los Algodones  top: detect: Swing x4
+d98  money   5328  health  43  cred 692  known 33  acts  6  new  0  idle  51%  Castle Dome  top: fire: Pull x1
+d99  money   6432  health  58  cred 702  known 33  acts 11  new  0  idle  26%  Main Street  top: mine: Explore x2
+d100 money   7461  health  93  cred 702  known 33  acts  4  new  1  idle  50%  Crystal Hill  top: Day pass: swim in the new pool x1
+d101 money   8502  health  75  cred 707  known 33  acts  2  new  0  idle  76%  Scaddan Wash  top: Pick out a cactus for camp x1
+d102 money   9784  health  38  cred 713  known 33  acts  9  new  0  idle  43%  La Posa South  top: Read the board x4
+d103 money  10909  health  57  cred 714  known 33  acts 12  new  1  idle  41%  Bouse  top: Buy 5 firewood bundles x2
+d104 money  12116  health  39  cred 721  known 33  acts 14  new  0  idle  45%  Road Runner  top: detect: Swing x8
+d105 money  13186  health  94  cred 729  known 33  acts 12  new  0  idle  28%  Salome and Hope  top: Cast a line x3
+d106 money  14288  health  55  cred 734  known 33  acts  4  new  0  idle  72%  Dome Rock  top: fire: Sell x2
+d107 money  15566  health  52  cred 743  known 33  acts 21  new  0  idle  45%  Lake Havasu City  top: Buy a firewood bundle from the host x7
+d108 money  16782  health  33  cred 745  known 33  acts  5  new  0  idle  65%  Bouse  top: Use the outhouse x2
+d109 money  18119  health  53  cred 753  known 33  acts 13  new  0  idle  37%  Blythe  top: fire: Sell x4
+
+==== Snowbird in a van ====
+Days played: 110   real play time at normal speed: 7.3 hours
+Actions done: 1008   different actions: 178   share from the top 5: 31%
+Places visited: 33 of 33   trips: 480
+Ended with money 16464, cred 785, health 64, rig Class B
+Idle time (nothing worth doing here, waiting): 41% of the season
+Hours at zero health: 0.0 game hours   broke ticks: 0
+Walk timeouts: 0   holds that failed: 11
+Days with nothing new: 57 of 109   last day something new happened: 106
+New things found in week 1: 67   after week 1: 111
+Minigames opened: choice: coffee 2, choice: fire 33, choice: haggle 14, choice: hound 30, choice: job 44, choice: price 3, choice: rough 3, the old mine 18, timing: bingo 2, timing: cornhole 1, timing: dance 8, timing: detect 105, timing: fish 30, timing: geode 8, timing: karaoke 15, timing: pickle 7, timing: wrap 2, trail ride / hike 15
+
+-- goals reached (day)
+  d7   Start your page at the Computer Corner
+  d10  Reach 1,000 followers and get paid
+  d22  Sell at a show booth
+  ---  Throw a party for the neighbors
+  ---  Visit all 6 camel sculptures
+  d12  Put solar on your rig
+  d48  Trade up to a bigger rig
+  d21  Start a business at Town Hall
+  d5   Adopt a dog from the dog park
+  ---  Go back in time and fill 10 field notes
+  d73  Save 5,000 coins
+  d24  Get a year-round RV site or a house
+
+-- most repeated actions (times, net coins)
+   105     451  detect: Swing
+    73    1117  Use the outhouse
+    54       0  rockhound: Look
+    47     440  fire: Sell
+    40       0  Pick up trash with the cleanup crew
+    39       0  Read the board
+    31    1653  fire: Pull
+    30    -210  Buy a firewood bundle from the host
+    29       0  Cast a line
+    21    1475  Search the old cabin
+    21     566  booth: A
+    18       0  mine: Explore
+    17       0  Hike up to the palms
+    16    -192  Pick out a cactus for camp
+    16    -144  Burger and fries
+    15    -180  Burger and karaoke
+    15       0  Look around the stone cabin ruin
+    14       0  Duck under the cable for a closer look
+    13       0  Walk the fence line to the figures
+    12     -48  Grind and polish a cab from your rough
+    12    -540  Cleaning and a checkup
+    12    -300  Ice, water and a weekly dune permit
+    12       0  Ride the Ridgeline Jeep Trail
+    12       0  Sit by the river
+    10       0  Rest at your site
+
+-- best earners (net coins)
+    1653  fire: Pull
+    1475  Search the old cabin
+    1117  Use the outhouse
+     566  booth: A
+     497  booth: Sell
+     480  Pick up your General Delivery mail
+     451  detect: Swing
+     440  fire: Sell
+     337  Pizza and a cold one
+     180  Odd job: Scrub a roof and reseal the seams
+
+-- everything done at least once (times)
+  A bag of fresh jerky for the road 2  |  A cold drink and live music 2  |  A cold one at Beer Belly's 8
+  Antojitos at Echate 5  |  Bingo night at the community center 1  |  Browse the books 1
+  Burger and fries 16  |  Burger and karaoke 15  |  Buy 5 firewood bundles 3
+  Buy a firewood bundle from the host 30  |  Buy a fishing license on your phone 1  |  Buy a round for the whole bar 4
+  Buy the house 1  |  Call the number on the flyer: Biscuit's going home 1  |  Call the pump-out truck for your tanks 1
+  Cast a line 29  |  Cleaning and a checkup 12  |  Climb the guard tower 1
+  Coax the lost heeler out of the brush 1  |  Coffee at Camel Camp 6  |  Coffee to go from the counter 2
+  Coffee with the neighbor 2  |  Cow skull or other oddity 1  |  Cowboy poetry and live country music 1
+  Day pass: swim in the new pool 9  |  Donate to the town food bank 2  |  Duck under the cable for a closer look 14
+  Fill propane 4  |  Follow the old map to the X 1  |  Friday night: pizza and a band on the patio 1
+  Get on the air with the hams 1  |  Grab a few things 4  |  Grind and polish a cab from your rough 12
+  Groceries, and meals to pack 8  |  Help a neighbor back their fifth wheel in 1  |  Hike the Dome Rock Trail 3
+  Hike up to the palms 17  |  Hull Mine tour: underground, fluorescent minerals 1  |  Ice, water and a weekly dune permit 12
+  Join the sunset walking group 1  |  Jump-start a neighbor's truck 1  |  Kiss the camel for a photo 1
+  Let your dog run 6  |  Line dancing at the QIA 9  |  Look around Joseph Cone's cabins 6
+  Look around the stone cabin ruin 15  |  Look at the 1902 assay office 1  |  Look at the old arrastre 1
+  Look at the petroglyphs 2  |  Look in the old barbershop 1  |  Look over the deepest dam in the world 1
+  Mail a pendant to family back home 1  |  Metal detector 1  |  Night fishing for catfish by lantern 1
+  Odd job: Clean out a rental storage unit 2  |  Odd job: Deliver firewood around the LTVA 1  |  Odd job: Dog-sit for the day 4
+  Odd job: Fix a flat on a fifth wheel 1  |  Odd job: Haul a neighbor's trash to the transfer station 2  |  Odd job: Haul water for a neighbor 2
+  Odd job: Help set up a vendor tent 5  |  Odd job: Help tear down tents after the show 2  |  Odd job: Install a neighbor's solar panel 1
+  Odd job: Paint a sign for a swap meet seller 2  |  Odd job: Rake gravel at an RV park 1  |  Odd job: Run a dealer's card reader for the morning 3
+  Odd job: Scrub a roof and reseal the seams 3  |  Odd job: Sort tumbled stones for a dealer 2  |  Odd job: Swap a water pump on a travel trailer 2
+  Odd job: Tape up shelving in a vendor's booth 1  |  Odd job: Unload a rock dealer's trailer 1  |  Odd job: Wash a Class A 2
+  Odd job: Wash solar panels down a whole row 1  |  Odd job: Wash the windows on a bus conversion 2  |  Odd job: Watch a vendor's booth over lunch 1
+  Odd job: Wave cars into a show parking lot 4  |  Off-Road Rendezvous: side-by-sides, rides and vendors 2  |  Park in the big lot and walk across 1
+  Pay respects at Hi Jolly's tomb 1  |  Photograph the camel sculpture 5  |  Pick out a cactus for camp 16
+  Pick up trash with the cleanup crew 40  |  Pick up your General Delivery mail 4  |  Pizza and a cold one 6
+  Play pickleball 6  |  Post an ad: Firewood delivery 4  |  Post an ad: Jewelry booth 4
+  Post an ad: Mobile RV repair 4  |  Post an ad: Solar installs 3  |  Potluck at the circle 1
+  Presidents' Day weekend on the dunes: watch the hill climbs 2  |  Read the board 39  |  Read the marker and visit the grave 1
+  Read the markers on Monument Row 1  |  Read the rockhounds' sign 1  |  Read the sign leaving Hope 1
+  Read the stage-stop plaque 1  |  Rest at home 1  |  Rest at your site 10
+  Rest by your fire 2  |  Rest in the shade 4  |  Ride the Ridgeline Jeep Trail 12
+  Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking 1  |  Saturday potluck at the host's: bring a dish 1  |  Saturday yard sales: dig through a neighbor's boxes 2
+  Say hello at the Magic Circle 4  |  Search the old cabin 21  |  Season permit and decal, good to April 15 1
+  Second solar panel 1  |  See the Bouse Fisherman from the fence 1  |  See the grinding holes 1
+  Senior coffee and a booth by the window 4  |  Share your sandwich with the stray 1  |  Shower and laundry 7
+  Shut off the generator 1  |  Sit by the river 12  |  Sit by the spring in the cave 1
+  Solar panel, installed 1  |  Stand at the memorial a while 1  |  Stargaze from your camp chair 2
+  Starlink dish 1  |  Start a Facebook page 1  |  Stock the pantry for trips out 1
+  Stock up: snacks, batteries, a tarp 3  |  Stroll the Potty Garden 1  |  Stroll the channel walk 1
+  Sunday pancake breakfast, by donation 1  |  Take a LOST DOG flyer off the board 1  |  Take a cabbing class 1
+  Throw a party for the neighbors 1  |  Tour a converted bus 1  |  Tour the old cell block 1
+  Tour the old stage station 1  |  Tuesday gem club meeting: show-and-tell 1  |  Turn in at home 1
+  Turn in at your site 6  |  Turn in for the night 4  |  Use the outhouse 73
+  Vendor space for today 3  |  Visit the old cemetery 1  |  Volunteer as a museum docent for the afternoon 3
+  Walk Celia's Rainbow Gardens 1  |  Walk across the London Bridge 1  |  Walk around the airmail arrow 1
+  Walk the dealer rows 3  |  Walk the fence line to the figures 13  |  Walk the ghost town 1
+  Walk the labyrinth to the middle 4  |  Walk the nature trail to the deck 1  |  Walk the old Midland townsite 1
+  Walk the old cemetery 1  |  Walk the smelter ruins 1  |  Watch the birds on the reservoir 1
+  Watch the sandhill cranes in the fields 1  |  Watch the side-by-sides climb the hill 1  |  Watch the sunset with your camera 1
+  Water a neighbor's dog while they're away 1  |  Wire-wrap a pendant 2  |  Year-round site 1
+  booth: A 21  |  booth: Sell 8  |  detect: Swing 105
+  fire: Pull 31  |  fire: Sell 47  |  gemworld: A 1
+  gemworld: Rough 3  |  hall: License: 4  |  lot: Trade 1
+  mine: Explore 18  |  rides: Trade 1  |  rockhound: Look 54
+  tools: Awning 1  |  tools: Bigger 1  |  tools: Catalytic 1
+  tools: Composting 1  |  tools: Lithium 1  |  tools: Roof 1
+  vendors: Swap-meet 1
+
+-- every day
+d1   money    183  health  99  cred  10  known  9  acts 13  new 13  idle   0%  La Posa South  top: fire: Sell x1
+d2   money     39  health  20  cred  27  known 10  acts 20  new 13  idle   0%  Main Street  top: Read the board x4
+d3   money    137  health  96  cred  34  known 10  acts 14  new 14  idle   0%  Main Street  top: Groceries, and meals to pack x1
+d4   money     39  health  95  cred  41  known 11  acts 14  new 12  idle   0%  Tyson Wash  top: Buy 5 firewood bundles x2
+d5   money     56  health  57  cred  63  known 11  acts 17  new  6  idle  22%  Hi Jolly  top: rockhound: Look x4
+d6   money     12  health  44  cred  71  known 11  acts 13  new  5  idle  16%  Tyson Wash  top: Cast a line x3
+d7   money     43  health  71  cred  81  known 11  acts 18  new  4  idle   3%  La Posa South  top: rockhound: Look x4
+d8   money     24  health  79  cred  96  known 12  acts 13  new  7  idle   9%  Dripping Springs  top: fire: Sell x2
+d9   money     19  health  50  cred 107  known 12  acts 12  new  3  idle  39%  Tyson Wells  top: mine: Explore x2
+d10  money     97  health  50  cred 117  known 14  acts 21  new  4  idle   9%  Blythe Intaglios  top: Cast a line x3
+d11  money    240  health  99  cred 120  known 15  acts 10  new  3  idle  32%  Main Street  top: Shower and laundry x1
+d12  money     68  health  73  cred 127  known 15  acts 10  new  4  idle  20%  Palm Canyon  top: gemworld: Rough x1
+d13  money    160  health  50  cred 137  known 15  acts  9  new  1  idle  52%  La Posa South  top: Hike up to the palms x1
+d14  money    216  health  56  cred 145  known 16  acts  9  new  2  idle  18%  Tyson Wells  top: Use the outhouse x2
+d15  money     88  health  33  cred 150  known 16  acts  4  new  2  idle  54%  Road Runner  top: Look around the stone cabin ruin x1
+d16  money    109  health   7  cred 154  known 16  acts  5  new  0  idle  49%  Main Street  top: Walk the fence line to the figures x1
+d17  money    108  health  87  cred 163  known 16  acts 13  new  3  idle   0%  Dripping Springs  top: Groceries, and meals to pack x1
+d18  money    140  health  86  cred 165  known 16  acts  6  new  0  idle  47%  Ehrenberg  top: Look around the stone cabin ruin x1
+d19  money    198  health  52  cred 175  known 17  acts 12  new  1  idle  28%  Midland LTVA  top: detect: Swing x3
+d20  money    296  health  56  cred 179  known 17  acts  6  new  2  idle  44%  Main Street  top: Walk the fence line to the figures x1
+d21  money    124  health  75  cred 194  known 18  acts 29  new  4  idle  17%  Ehrenberg  top: Read the board x13
+d22  money    746  health  57  cred 227  known 18  acts 20  new  7  idle  27%  Midland LTVA  top: detect: Swing x4
+d23  money    811  health  51  cred 230  known 18  acts  7  new  0  idle  24%  La Posa South  top: detect: Swing x4
+d24  money    332  health  91  cred 236  known 19  acts 13  new  5  idle  21%  Main Street  top: rockhound: Look x3
+d25  money    199  health  69  cred 245  known 19  acts 13  new  2  idle  22%  Poston  top: Walk the dealer rows x1
+d26  money    297  health  60  cred 266  known 19  acts 14  new  4  idle  35%  Bouse  top: booth: A x6
+d27  money    459  health  34  cred 272  known 19  acts 12  new  0  idle  47%  Blythe Intaglios  top: fire: Sell x4
+d28  money    209  health  86  cred 278  known 21  acts 12  new  3  idle  16%  Palm Canyon  top: Shower and laundry x1
+d29  money    319  health  51  cred 282  known 21  acts  2  new  1  idle  81%  Tyson Wash  top: Hike up to the palms x1
+d30  money    500  health  46  cred 284  known 22  acts  7  new  1  idle  34%  Main Street  top: rockhound: Look x3
+d31  money    643  health  86  cred 300  known 22  acts  9  new  3  idle  16%  Road Runner  top: fire: Pull x1
+d32  money    796  health  52  cred 305  known 23  acts 11  new  0  idle  37%  Mule Mountain LTVA  top: detect: Swing x4
+d33  money   1013  health  47  cred 314  known 23  acts 14  new  0  idle  35%  Mule Mountain LTVA  top: Use the outhouse x4
+d34  money   1121  health  76  cred 316  known 23  acts 12  new  0  idle  27%  Dripping Springs  top: rockhound: Look x4
+d35  money   1243  health  52  cred 322  known 23  acts  7  new  1  idle  53%  Hi Jolly  top: Use the outhouse x2
+d36  money    657  health  34  cred 339  known 23  acts 19  new  3  idle  12%  Ironwood Street  top: booth: A x8
+d37  money    907  health  62  cred 346  known 23  acts 16  new  0  idle   1%  Ehrenberg  top: Use the outhouse x3
+d38  money   1109  health  24  cred 351  known 24  acts 17  new  0  idle  39%  La Posa South  top: rockhound: Look x5
+d39  money   1205  health  67  cred 359  known 24  acts 13  new  4  idle  29%  Palm Canyon  top: rockhound: Look x3
+d40  money   1409  health  41  cred 369  known 25  acts  6  new  1  idle  61%  Cibola Refuge  top: Look around the stone cabin ruin x1
+d41  money    992  health  40  cred 392  known 26  acts 24  new  4  idle  40%  Swansea  top: Buy a firewood bundle from the host x6
+d42  money    700  health  99  cred 402  known 27  acts 11  new  3  idle  16%  Main Street  top: fire: Sell x2
+d43  money    991  health  45  cred 409  known 27  acts 10  new  2  idle  26%  Swansea  top: rockhound: Look x6
+d44  money   1262  health  44  cred 416  known 27  acts 12  new  1  idle  52%  La Posa South  top: rockhound: Look x6
+d45  money   1718  health  89  cred 430  known 29  acts 14  new  4  idle  21%  Lake Havasu City  top: Rest at your site x2
+d46  money   2007  health  54  cred 430  known 29  acts  3  new  0  idle  82%  Hauser Geode Beds  top: rockhound: Look x3
+d47  money   2252  health  32  cred 430  known 29  acts  0  new  0  idle  89%  La Posa South  top: -
+d48  money    666  health  99  cred 436  known 30  acts 13  new  2  idle   0%  Main Street  top: Use the outhouse x2
+d49  money    940  health  95  cred 450  known 30  acts 11  new  3  idle  26%  Glamis Dunes  top: Ice, water and a weekly dune permit x1
+d50  money   1168  health  78  cred 453  known 30  acts  2  new  0  idle  85%  Glamis Dunes  top: Presidents' Day weekend on the dunes: watch the hill climbs x1
+d51  money   1591  health  35  cred 459  known 30  acts  5  new  2  idle  81%  Dome Rock  top: Follow the old map to the X x1
+d52  money   2052  health  95  cred 475  known 30  acts 15  new  1  idle  22%  Crystal Hill  top: Use the outhouse x2
+d53  money   2364  health  75  cred 477  known 30  acts  3  new  0  idle  67%  Bouse  top: Use the outhouse x1
+d54  money   2797  health  52  cred 479  known 30  acts  7  new  0  idle  65%  Blythe  top: detect: Swing x4
+d55  money   3132  health  68  cred 482  known 30  acts 11  new  0  idle  50%  Mule Mountain LTVA  top: detect: Swing x4
+d56  money   3444  health  60  cred 485  known 30  acts  5  new  0  idle  64%  Mule Mountain LTVA  top: Look around the stone cabin ruin x1
+d57  money   3959  health  50  cred 491  known 30  acts  6  new  0  idle  65%  Poston  top: detect: Swing x4
+d58  money   4379  health  30  cred 504  known 31  acts 12  new  0  idle  24%  Main Street  top: Read the board x2
+d59  money    490  health  97  cred 519  known 32  acts 12  new  4  idle  19%  Los Algodones  top: Volunteer as a museum docent for the afternoon x1
+d60  money    871  health  91  cred 521  known 32  acts  2  new  0  idle  74%  Imperial Dam LTVA  top: Cleaning and a checkup x1
+d61  money   1167  health  81  cred 523  known 32  acts  2  new  0  idle  60%  Los Algodones  top: fire: Pull x1
+d62  money   1442  health  97  cred 525  known 32  acts  4  new  0  idle  48%  Cibola Refuge  top: Day pass: swim in the new pool x1
+d63  money   1775  health  87  cred 526  known 32  acts  4  new  0  idle  63%  Plomosa Road  top: Walk the fence line to the figures x1
+d64  money   2197  health  76  cred 530  known 32  acts  5  new  0  idle  65%  Tyson Wells  top: detect: Swing x3
+d65  money   2568  health  64  cred 539  known 32  acts  6  new  1  idle  49%  Salome and Hope  top: Buy a round for the whole bar x1
+d66  money   2982  health  71  cred 544  known 32  acts  7  new  0  idle  54%  Swansea  top: Cast a line x4
+d67  money   3445  health  42  cred 546  known 32  acts  1  new  0  idle  44%  Bouse  top: Hike up to the palms x1
+d68  money   3878  health  99  cred 550  known 32  acts 10  new  1  idle  27%  Main Street  top: detect: Swing x4
+d69  money   2884  health  92  cred 564  known 32  acts 11  new  2  idle  32%  Plomosa Road  top: Use the outhouse x2
+d70  money   3539  health  81  cred 572  known 33  acts  7  new  0  idle  60%  Scaddan Wash  top: detect: Swing x4
+d71  money   4108  health  55  cred 574  known 33  acts  4  new  2  idle  43%  Blythe Intaglios  top: Duck under the cable for a closer look x1
+d72  money   4604  health  33  cred 573  known 33  acts  3  new  0  idle  83%  La Posa South  top: Duck under the cable for a closer look x1
+d73  money   5273  health  99  cred 581  known 33  acts 10  new  0  idle  42%  Main Street  top: Burger and karaoke x1
+d74  money   5915  health  86  cred 586  known 33  acts  6  new  0  idle  53%  Yuma  top: Read the board x2
+d75  money   6524  health  64  cred 586  known 33  acts  1  new  0  idle  88%  Glamis Dunes  top: Ice, water and a weekly dune permit x1
+d76  money   7118  health  69  cred 597  known 33  acts 10  new  0  idle  23%  Ironwood Street  top: detect: Swing x4
+d77  money   7704  health  54  cred 601  known 33  acts  4  new  0  idle  55%  Los Algodones  top: Hike up to the palms x1
+d78  money   8285  health  59  cred 601  known 33  acts  7  new  0  idle  69%  Mule Mountain LTVA  top: detect: Swing x4
+d79  money   8894  health  43  cred 602  known 33  acts  2  new  0  idle  81%  Salome and Hope  top: Use the outhouse x1
+d80  money   9860  health  39  cred 614  known 33  acts 10  new  0  idle  38%  Hi Jolly  top: detect: Swing x5
+d81  money  10694  health  39  cred 623  known 33  acts  9  new  1  idle  33%  Crystal Hill  top: Read the board x1
+d82  money  11436  health  49  cred 629  known 33  acts 12  new  0  idle  39%  Main Street  top: Buy a firewood bundle from the host x2
+d83  money   8885  health  81  cred 639  known 33  acts 13  new  1  idle  25%  Tyson Wash  top: Cast a line x3
+d84  money   9710  health  70  cred 639  known 33  acts  2  new  0  idle  63%  Mule Mountain LTVA  top: Use the outhouse x2
+d85  money  10524  health  66  cred 643  known 33  acts  4  new  0  idle  62%  Hi Jolly  top: fire: Sell x1
+d86  money  11442  health  95  cred 653  known 33  acts 10  new  0  idle  22%  Palm Canyon  top: Cast a line x3
+d87  money  12316  health  72  cred 656  known 33  acts  8  new  0  idle  52%  Mule Mountain LTVA  top: detect: Swing x4
+d88  money  13182  health  52  cred 659  known 33  acts  3  new  0  idle  59%  Midland LTVA  top: Use the outhouse x1
+d89  money  14057  health  32  cred 663  known 33  acts  2  new  0  idle  75%  Yuma  top: fire: Pull x1
+d90  money  15081  health  38  cred 670  known 33  acts  7  new  1  idle  37%  Hi Jolly  top: Burger and karaoke x1
+d91  money  16172  health  59  cred 672  known 33  acts  9  new  0  idle  18%  Dripping Springs  top: detect: Swing x4
+d92  money  17240  health  82  cred 673  known 33  acts  6  new  0  idle  53%  Hauser Geode Beds  top: Day pass: swim in the new pool x1
+d93  money  18255  health  89  cred 681  known 33  acts 10  new  1  idle  42%  Imperial Dam LTVA  top: Cast a line x2
+d94  money  19119  health  74  cred 685  known 33  acts  5  new  0  idle  61%  Lake Havasu City  top: Ice, water and a weekly dune permit x1
+d95  money  20135  health  57  cred 693  known 33  acts  6  new  0  idle  69%  Pipeline Trail  top: Use the outhouse x2
+d96  money  17272  health  65  cred 699  known 33  acts  8  new  0  idle  26%  Main Street  top: detect: Swing x4
+d97  money   2328  health  97  cred 716  known 33  acts 12  new  2  idle  35%  Glamis Dunes  top: detect: Swing x4
+d98  money   3395  health  82  cred 718  known 33  acts  3  new  0  idle  71%  Cibola Refuge  top: Ice, water and a weekly dune permit x1
+d99  money   4692  health  54  cred 728  known 33  acts  8  new  0  idle  52%  Palm Canyon  top: mine: Explore x2
+d100 money   5841  health  34  cred 734  known 33  acts 15  new  0  idle  56%  Pipeline Trail  top: Buy a firewood bundle from the host x6
+d101 money   7028  health  95  cred 742  known 33  acts 10  new  1  idle  26%  Los Algodones  top: Buy a round for the whole bar x1
+d102 money   8136  health  77  cred 743  known 33  acts  5  new  0  idle  66%  Salome and Hope  top: fire: Sell x2
+d103 money   9218  health  61  cred 754  known 33  acts  8  new  0  idle  52%  The Desert Bar  top: fire: Sell x4
+d104 money  10245  health  33  cred 756  known 33  acts  6  new  0  idle  56%  La Posa South  top: detect: Swing x4
+d105 money  11547  health  34  cred 765  known 33  acts 12  new  0  idle  10%  Main Street  top: Use the outhouse x4
+d106 money  12846  health  97  cred 772  known 33  acts 10  new  1  idle   2%  Mule Mountain LTVA  top: mine: Explore x1
+d107 money  14199  health  91  cred 776  known 33  acts 10  new  0  idle  55%  The Desert Bar  top: detect: Swing x4
+d108 money  15222  health  94  cred 779  known 33  acts  4  new  0  idle  58%  Plomosa Road  top: Use the outhouse x1
+d109 money  16464  health  64  cred 785  known 33  acts  7  new  0  idle  62%  Crystal Hill  top: detect: Swing x4
+
+==== Nomad in a tent ====
+Days played: 110   real play time at normal speed: 7.3 hours
+Actions done: 1081   different actions: 185   share from the top 5: 32%
+Places visited: 33 of 33   trips: 465
+Ended with money 33678, cred 867, health 97, rig Used skoolie
+Idle time (nothing worth doing here, waiting): 38% of the season
+Hours at zero health: 0.0 game hours   broke ticks: 0
+Walk timeouts: 0   holds that failed: 14
+Days with nothing new: 61 of 109   last day something new happened: 109
+New things found in week 1: 74   after week 1: 111
+Minigames opened: choice: coffee 3, choice: fire 39, choice: haggle 15, choice: hound 67, choice: job 39, choice: price 8, choice: rough 3, the old mine 14, timing: bingo 2, timing: cornhole 1, timing: dance 8, timing: detect 106, timing: fish 26, timing: geode 2, timing: karaoke 14, timing: pickle 4, timing: wrap 4, trail ride / hike 11
+
+-- goals reached (day)
+  d2   Start your page at the Computer Corner
+  d7   Reach 1,000 followers and get paid
+  d7   Sell at a show booth
+  d1   Throw a party for the neighbors
+  ---  Visit all 6 camel sculptures
+  d18  Put solar on your rig
+  d15  Trade up to a bigger rig
+  d11  Start a business at Town Hall
+  d6   Adopt a dog from the dog park
+  ---  Go back in time and fill 10 field notes
+  d43  Save 5,000 coins
+  d25  Get a year-round RV site or a house
+
+-- most repeated actions (times, net coins)
+   106     538  detect: Swing
+    83       0  rockhound: Look
+    68     613  Use the outhouse
+    54     520  fire: Sell
+    40     368  fire: Pull
+    35       0  Pick up trash with the cleanup crew
+    35    1559  booth: A
+    25    -175  Buy a firewood bundle from the host
+    22       0  Cast a line
+    20       0  Read the board
+    18    -450  Ice, water and a weekly dune permit
+    17    1047  booth: Sell
+    17      81  Search the old cabin
+    16    -720  Cleaning and a checkup
+    16    -192  Pick out a cactus for camp
+    16       0  Walk the fence line to the figures
+    15    1262  Duck under the cable for a closer look
+    15     -20  Rest by your fire
+    14    -168  Burger and karaoke
+    14     593  Burger and fries
+    14       0  mine: Explore
+    13       0  Look around the stone cabin ruin
+    12     766  Hike up to the palms
+    10      74  Pitch your tent here
+    10    1655  Turn in at your site
+
+-- best earners (net coins)
+    1655  Turn in at your site
+    1559  booth: A
+    1262  Duck under the cable for a closer look
+    1047  booth: Sell
+     766  Hike up to the palms
+     613  Use the outhouse
+     593  Burger and fries
+     538  detect: Swing
+     520  fire: Sell
+     368  fire: Pull
+
+-- everything done at least once (times)
+  A bag of fresh jerky for the road 4  |  A cold drink and live music 4  |  A cold one at Beer Belly's 9
+  Antojitos at Echate 3  |  Bingo night at the community center 2  |  Browse the books 1
+  Burger and fries 14  |  Burger and karaoke 14  |  Buy 5 firewood bundles 6
+  Buy a firewood bundle from the host 25  |  Buy a fishing license on your phone 1  |  Buy a round for the whole bar 2
+  Buy the house 1  |  Call the number on the flyer: Biscuit's going home 1  |  Cast a line 22
+  Cleaning and a checkup 16  |  Climb the guard tower 1  |  Coffee at Camel Camp 3
+  Coffee to go from the counter 2  |  Coffee with the neighbor 3  |  Comb the cholla off your dog 1
+  Cow skull or other oddity 4  |  Day pass: swim in the new pool 9  |  Donate to the town food bank 2
+  Duck under the cable for a closer look 15  |  Fill propane 2  |  Follow the old map to the X 1
+  Get on the air with the hams 2  |  Grab a few things 4  |  Grind and polish a cab from your rough 7
+  Groceries, and meals to pack 5  |  Help a neighbor carry a new mattress into their van 1  |  Help a neighbor change a flat on their trailer 1
+  Hike the Dome Rock Trail 2  |  Hike the Ridgeline Jeep Trail 8  |  Hike up to the palms 12
+  Hold the other end of a solar panel 1  |  Hull Mine tour: underground, fluorescent minerals 1  |  Ice, water and a weekly dune permit 18
+  Join the sunset walking group 1  |  Jump-start a neighbor's truck 1  |  Kiss the camel for a photo 1
+  Leave your painted rock along the garden path 1  |  Lend your tire gauge and compressor 3  |  Let your dog run 5
+  Line dancing at the QIA 8  |  Look around Joseph Cone's cabins 8  |  Look around the stone cabin ruin 13
+  Look at the 1902 assay office 1  |  Look at the old arrastre 1  |  Look at the petroglyphs 2
+  Look in the old barbershop 1  |  Look over the deepest dam in the world 1  |  Mail a pendant to family back home 1
+  Metal detector 1  |  Night fishing for catfish by lantern 7  |  Odd job: Clean out a rental storage unit 1
+  Odd job: Deliver firewood around the LTVA 2  |  Odd job: Dog-sit for the day 4  |  Odd job: Fix a flat on a fifth wheel 2
+  Odd job: Haul a neighbor's trash to the transfer station 2  |  Odd job: Haul water for a neighbor 3  |  Odd job: Help set up a vendor tent 1
+  Odd job: Help tear down tents after the show 1  |  Odd job: Install a neighbor's solar panel 1  |  Odd job: Load a pallet of slabs onto a truck 2
+  Odd job: Paint a sign for a swap meet seller 1  |  Odd job: Rake gravel at an RV park 2  |  Odd job: Run a dealer's card reader for the morning 1
+  Odd job: Scrub a roof and reseal the seams 2  |  Odd job: Sort tumbled stones for a dealer 3  |  Odd job: Swap a water pump on a travel trailer 1
+  Odd job: Tape up shelving in a vendor's booth 2  |  Odd job: Unload a rock dealer's trailer 1  |  Odd job: Wash a Class A 1
+  Odd job: Wash solar panels down a whole row 1  |  Odd job: Wash the windows on a bus conversion 2  |  Odd job: Watch a vendor's booth over lunch 3
+  Odd job: Wave cars into a show parking lot 1  |  Park in the big lot and walk across 1  |  Pay respects at Hi Jolly's tomb 1
+  Photograph the camel sculpture 5  |  Pick out a cactus for camp 16  |  Pick up trash with the cleanup crew 35
+  Pick up your General Delivery mail 5  |  Pitch your tent here 10  |  Pizza and a cold one 5
+  Play pickleball 4  |  Post an ad: Firewood delivery 4  |  Post an ad: Jewelry booth 2
+  Post an ad: Mobile RV repair 4  |  Post an ad: Solar installs 4  |  Potluck at the circle 3
+  Presidents' Day weekend on the dunes: watch the hill climbs 1  |  Read the board 20  |  Read the marker and visit the grave 1
+  Read the markers on Monument Row 1  |  Read the rockhounds' sign 1  |  Read the sign leaving Hope 1
+  Read the stage-stop plaque 1  |  Rest at home 1  |  Rest at your site 6
+  Rest by your fire 15  |  Rest in the shade 3  |  Ride the Ridgeline Jeep Trail 1
+  Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking 2  |  Saturday potluck at the host's: bring a dish 1  |  Saturday yard sales: dig through a neighbor's boxes 2
+  Say hello at the Magic Circle 6  |  Search the old cabin 17  |  Season permit and decal, good to April 15 1
+  Second solar panel 1  |  See the Bouse Fisherman from the fence 1  |  See the grinding holes 1
+  Senior coffee and a booth by the window 4  |  Share your sandwich with the stray 1  |  Show a first-timer where the dump station is 1
+  Shower and laundry 6  |  Sit by the river 6  |  Sit by the spring in the cave 1
+  Solar panel, installed 1  |  Stand at the memorial a while 1  |  Stargaze from your camp chair 2
+  Starlink dish 1  |  Start a Facebook page 1  |  Stock the pantry for trips out 2
+  Stock up: snacks, batteries, a tarp 5  |  Stroll the Potty Garden 1  |  Stroll the channel walk 1
+  Sunday pancake breakfast, by donation 1  |  Swap paperbacks with the camp next door 1  |  Take a LOST DOG flyer off the board 1
+  Take a cabbing class 1  |  Throw a party for the neighbors 5  |  Thursday poker in the park clubhouse 1
+  Tour a converted bus 3  |  Tour the old cell block 1  |  Tour the old stage station 1
+  Turn in at home 1  |  Turn in at your site 10  |  Turn in for the night 6
+  Use the outhouse 68  |  Vendor space for today 8  |  Visit the old cemetery 1
+  Volunteer as a museum docent for the afternoon 2  |  Walk Celia's Rainbow Gardens 1  |  Walk across the London Bridge 1
+  Walk around the airmail arrow 1  |  Walk the dealer rows 4  |  Walk the dog around the loop 1
+  Walk the fence line to the figures 16  |  Walk the ghost town 1  |  Walk the labyrinth to the middle 7
+  Walk the nature trail to the deck 1  |  Walk the old Midland townsite 1  |  Walk the old cemetery 1
+  Walk the smelter ruins 1  |  Watch the birds on the reservoir 1  |  Watch the sandhill cranes in the fields 1
+  Watch the side-by-sides climb the hill 1  |  Watch the sunset with your camera 1  |  Wire-wrap a pendant 4
+  Year-round site 1  |  bigtent: Show 1  |  booth: A 35
+  booth: Sell 17  |  detect: Swing 106  |  fire: Pull 40
+  fire: Sell 54  |  gemworld: A 1  |  gemworld: Rough 3
+  hall: License: 4  |  lot: Trade 2  |  mine: Explore 14
+  rides: Trade 6  |  rockhound: Coax 1  |  rockhound: Look 83
+  tools: Awning 1  |  tools: Bigger 1  |  tools: Catalytic 1
+  tools: Composting 1  |  tools: Lithium 1  |  tools: Roof 1
+  vendors: Mineral 2  |  vendors: Swap-meet 7
+
+-- every day
+d1   money    171  health  99  cred  20  known 10  acts 15  new 13  idle   0%  La Posa South  top: Buy a firewood bundle from the host x2
+d2   money    230  health  82  cred  40  known 11  acts 18  new 13  idle   0%  Tyson Wells  top: Odd job: Haul water for a neighbor x1
+d3   money    237  health  95  cred  51  known 11  acts 13  new 12  idle   0%  Main Street  top: Grab a few things x1
+d4   money    154  health  99  cred  58  known 11  acts 12  new 12  idle   0%  Ehrenberg  top: Pay respects at Hi Jolly's tomb x1
+d5   money    115  health  55  cred  78  known 12  acts 19  new 10  idle   0%  Scaddan Wash  top: Cast a line x3
+d6   money     99  health  46  cred  98  known 13  acts 14  new  7  idle   0%  Tyson Wells  top: fire: Sell x2
+d7   money    376  health  43  cred 117  known 13  acts 20  new  7  idle  13%  La Posa South  top: detect: Swing x4
+d8   money    444  health  93  cred 129  known 14  acts 16  new  4  idle   0%  La Posa South  top: Use the outhouse x3
+d9   money    516  health  55  cred 148  known 15  acts 27  new  2  idle   1%  Hi Jolly  top: rockhound: Look x5
+d10  money    557  health  99  cred 154  known 16  acts 17  new  2  idle   1%  Road Runner  top: rockhound: Look x3
+d11  money    114  health  89  cred 169  known 16  acts 13  new  7  idle   0%  Crystal Hill  top: Stargaze from your camp chair x1
+d12  money    196  health  87  cred 179  known 18  acts 15  new  4  idle  27%  La Posa South  top: rockhound: Look x3
+d13  money    327  health  61  cred 193  known 19  acts 19  new  2  idle   1%  Main Street  top: Rest by your fire x5
+d14  money    397  health  69  cred 196  known 19  acts  2  new  1  idle   0%  Main Street  top: Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking x1
+d15  money    112  health  81  cred 209  known 20  acts 16  new  6  idle  24%  Plomosa Road  top: Coffee at Camel Camp x1
+d16  money    211  health  71  cred 209  known 20  acts  4  new  0  idle  25%  Tyson Wash  top: rockhound: Look x1
+d17  money    431  health  58  cred 217  known 20  acts 13  new  1  idle  17%  La Posa South  top: Cast a line x3
+d18  money    147  health  66  cred 226  known 20  acts 23  new  8  idle  27%  Plomosa Road  top: fire: Sell x4
+d19  money    535  health  43  cred 247  known 20  acts 18  new  2  idle  20%  Tyson Wells  top: detect: Swing x4
+d20  money    343  health  60  cred 262  known 20  acts 22  new  6  idle   0%  Tyson Wash  top: rockhound: Look x3
+d21  money    215  health  34  cred 284  known 20  acts 20  new  4  idle  20%  Blythe Intaglios  top: booth: A x7
+d22  money    492  health  32  cred 295  known 21  acts 23  new  1  idle   3%  La Posa South  top: Read the board x5
+d23  money    665  health  49  cred 342  known 21  acts 29  new  5  idle   1%  Hi Jolly  top: booth: A x9
+d24  money    826  health  51  cred 349  known 21  acts 16  new  0  idle   7%  Road Runner  top: detect: Swing x4
+d25  money    425  health  83  cred 355  known 21  acts 14  new  2  idle   9%  Main Street  top: rockhound: Look x6
+d26  money    778  health  97  cred 379  known 21  acts 15  new  0  idle   5%  Tyson Wash  top: booth: Sell x2
+d27  money    762  health  99  cred 389  known 21  acts 13  new  3  idle   0%  Main Street  top: rockhound: Look x3
+d28  money    641  health  73  cred 421  known 22  acts 21  new  2  idle   0%  Plomosa Road  top: booth: Sell x3
+d29  money    966  health  60  cred 434  known 22  acts 18  new  0  idle  14%  Scaddan Wash  top: rockhound: Look x6
+d30  money    370  health  59  cred 440  known 22  acts  7  new  1  idle  16%  Main Street  top: mine: Explore x1
+d31  money    703  health  85  cred 449  known 24  acts 12  new  2  idle   0%  Plomosa Road  top: rockhound: Look x3
+d32  money   1029  health  85  cred 451  known 24  acts 15  new  0  idle  13%  Plomosa Road  top: detect: Swing x4
+d33  money   1461  health  40  cred 462  known 24  acts 16  new  0  idle  15%  Pipeline Trail  top: Cast a line x4
+d34  money   1859  health  46  cred 471  known 26  acts 10  new  1  idle  57%  Scaddan Wash  top: Use the outhouse x2
+d35  money   2267  health  99  cred 476  known 26  acts 13  new  0  idle   3%  Main Street  top: detect: Swing x4
+d36  money   1272  health  94  cred 486  known 26  acts 10  new  0  idle  22%  Dome Rock  top: Night fishing for catfish by lantern x2
+d37  money   1771  health  77  cred 494  known 26  acts  8  new  1  idle   5%  Main Street  top: Hike the Ridgeline Jeep Trail x1
+d38  money   2674  health  99  cred 523  known 27  acts 20  new  2  idle   0%  Main Street  top: booth: A x4
+d39  money   3194  health  48  cred 528  known 27  acts 13  new  1  idle  11%  Road Runner  top: detect: Swing x5
+d40  money   3859  health  83  cred 543  known 27  acts 17  new  0  idle  24%  Hi Jolly  top: booth: A x4
+d41  money   4325  health  81  cred 543  known 27  acts  5  new  0  idle  44%  Ehrenberg  top: Cast a line x3
+d42  money   4844  health  61  cred 553  known 30  acts 17  new  0  idle  16%  La Posa South  top: Read the board x2
+d43  money   5450  health  75  cred 565  known 30  acts 16  new  1  idle   3%  Tyson Wash  top: rockhound: Look x6
+d44  money   6024  health  78  cred 570  known 30  acts 13  new  0  idle   5%  Ironwood Street  top: detect: Swing x4
+d45  money   2456  health  79  cred 581  known 30  acts 18  new  5  idle   6%  Bouse  top: rides: Trade x3
+d46  money   3051  health  62  cred 599  known 30  acts 11  new  6  idle  39%  Blythe  top: detect: Swing x4
+d47  money   3561  health  30  cred 610  known 30  acts 11  new  6  idle  36%  La Posa South  top: rockhound: Look x3
+d48  money   4208  health  49  cred 620  known 31  acts 13  new  3  idle  19%  Midland LTVA  top: rockhound: Look x5
+d49  money   4751  health  38  cred 629  known 32  acts  4  new  3  idle  69%  Parker Dam  top: Walk the ghost town x1
+d50  money   5343  health  98  cred 639  known 33  acts 10  new  5  idle  33%  Glamis Dunes  top: Presidents' Day weekend on the dunes: watch the hill climbs x1
+d51  money   5972  health  96  cred 645  known 33  acts  8  new  0  idle  43%  Blythe  top: rockhound: Look x3
+d52  money   6571  health  80  cred 648  known 33  acts  6  new  0  idle  65%  Imperial Dam LTVA  top: detect: Swing x4
+d53  money   7094  health  72  cred 650  known 33  acts  6  new  0  idle  70%  Lake Havasu City  top: rockhound: Look x3
+d54  money   7695  health  45  cred 653  known 33  acts  2  new  0  idle  72%  Midland LTVA  top: Pick out a cactus for camp x1
+d55  money   8346  health  65  cred 661  known 33  acts  6  new  1  idle  36%  The Desert Bar  top: Use the outhouse x2
+d56  money   9003  health  55  cred 664  known 33  acts  4  new  0  idle  67%  Imperial Dam LTVA  top: Walk the fence line to the figures x1
+d57  money   9636  health  44  cred 666  known 33  acts  3  new  0  idle  82%  Mule Mountain LTVA  top: Use the outhouse x2
+d58  money  10305  health  34  cred 671  known 33  acts  4  new  0  idle  72%  Palm Canyon  top: Pick out a cactus for camp x1
+d59  money  10900  health  49  cred 672  known 33  acts  4  new  0  idle  62%  Midland LTVA  top: Cleaning and a checkup x1
+d60  money  11687  health  33  cred 678  known 33  acts  5  new  0  idle  34%  Main Street  top: detect: Swing x4
+d61  money   6469  health  67  cred 683  known 33  acts 13  new  2  idle  51%  Cibola Refuge  top: Buy 5 firewood bundles x2
+d62  money   7151  health  47  cred 685  known 33  acts  5  new  1  idle  55%  Bouse  top: Pick out a cactus for camp x1
+d63  money   7841  health  34  cred 687  known 33  acts  5  new  0  idle  64%  Palm Canyon  top: detect: Swing x4
+d64  money   8518  health  40  cred 691  known 33  acts  5  new  0  idle  72%  Yuma  top: fire: Sell x2
+d65  money   9172  health  51  cred 696  known 33  acts  6  new  0  idle  55%  Poston  top: Use the outhouse x2
+d66  money   9905  health  49  cred 700  known 33  acts  4  new  0  idle  63%  Main Street  top: fire: Sell x2
+d67  money  10569  health  71  cred 705  known 33  acts  7  new  0  idle  52%  Glamis Dunes  top: fire: Sell x2
+d68  money  11274  health  49  cred 705  known 33  acts  4  new  0  idle  76%  Hauser Geode Beds  top: Look around the stone cabin ruin x1
+d69  money  12026  health  43  cred 713  known 33  acts  4  new  0  idle  69%  Lake Havasu City  top: A cold drink and live music x1
+d70  money  12929  health  99  cred 718  known 33  acts 12  new  0  idle  17%  Main Street  top: detect: Swing x4
+d71  money  13678  health  77  cred 724  known 33  acts  6  new  0  idle  52%  Glamis Dunes  top: fire: Sell x1
+d72  money  14372  health  70  cred 723  known 33  acts  8  new  0  idle  57%  Blythe Intaglios  top: detect: Swing x4
+d73  money  15157  health  60  cred 722  known 33  acts  4  new  0  idle  78%  Blythe  top: Use the outhouse x2
+d74  money  15959  health  37  cred 726  known 33  acts  3  new  0  idle  76%  Yuma  top: fire: Pull x1
+d75  money  16885  health  41  cred 732  known 33  acts  6  new  0  idle  64%  Hauser Geode Beds  top: fire: Sell x3
+d76  money  17780  health  83  cred 733  known 33  acts  5  new  0  idle  39%  Main Street  top: Odd job: Dog-sit for the day x1
+d77  money  15439  health  54  cred 738  known 33  acts  6  new  1  idle  57%  The Desert Bar  top: hall: License: x1
+d78  money  16521  health  38  cred 742  known 33  acts  7  new  0  idle  61%  Mule Mountain LTVA  top: detect: Swing x4
+d79  money  17669  health  56  cred 747  known 33  acts 10  new  1  idle  55%  Imperial Dam LTVA  top: Use the outhouse x3
+d80  money  18836  health  33  cred 754  known 33  acts  3  new  0  idle  79%  The Desert Bar  top: Hike up to the palms x1
+d81  money  19993  health  91  cred 756  known 33  acts  6  new  0  idle  39%  Parker Dam  top: Rest at your site x1
+d82  money  20980  health  83  cred 756  known 33  acts  4  new  0  idle  70%  Los Algodones  top: Pick out a cactus for camp x1
+d83  money  21907  health  76  cred 756  known 33  acts  6  new  0  idle  70%  Glamis Dunes  top: detect: Swing x4
+d84  money  22913  health  47  cred 755  known 33  acts  3  new  0  idle  80%  Crystal Hill  top: Walk the fence line to the figures x1
+d85  money  23988  health  99  cred 757  known 33  acts  5  new  0  idle  50%  Main Street  top: Turn in at your site x1
+d86  money   5241  health  95  cred 773  known 33  acts  7  new  2  idle  31%  The Desert Bar  top: Post an ad: Mobile RV repair x1
+d87  money   6353  health  95  cred 775  known 33  acts  2  new  0  idle  70%  Yuma  top: fire: Pull x1
+d88  money   7491  health  66  cred 775  known 33  acts  1  new  0  idle  88%  Hauser Geode Beds  top: Ice, water and a weekly dune permit x1
+d89  money   8694  health  38  cred 780  known 33  acts  6  new  0  idle  64%  Bouse  top: detect: Swing x4
+d90  money   9792  health  60  cred 788  known 33  acts  5  new  0  idle  50%  Midland LTVA  top: A cold drink and live music x1
+d91  money  10835  health  71  cred 791  known 33  acts  4  new  0  idle  69%  Los Algodones  top: Use the outhouse x1
+d92  money  11857  health  57  cred 791  known 33  acts  1  new  0  idle  85%  Road Runner  top: Cleaning and a checkup x1
+d93  money  13098  health  55  cred 795  known 33  acts  8  new  1  idle  60%  La Posa South  top: Ice, water and a weekly dune permit x1
+d94  money  14455  health  35  cred 800  known 33  acts  7  new  0  idle  59%  Crystal Hill  top: Use the outhouse x3
+d95  money  15772  health  68  cred 807  known 33  acts 11  new  0  idle  26%  Los Algodones  top: Odd job: Rake gravel at an RV park x1
+d96  money  16892  health  58  cred 809  known 33  acts  3  new  0  idle  79%  Cibola Refuge  top: Cleaning and a checkup x1
+d97  money  18074  health  34  cred 811  known 33  acts  5  new  0  idle  67%  Blythe Intaglios  top: detect: Swing x4
+d98  money  19335  health  89  cred 819  known 33  acts 16  new  0  idle  37%  Yuma  top: Read the board x2
+d99  money  20805  health  40  cred 828  known 33  acts  9  new  1  idle  51%  Swansea  top: detect: Swing x4
+d100 money  22238  health  48  cred 831  known 33  acts  9  new  0  idle   0%  Main Street  top: Read the board x3
+d101 money  23447  health  64  cred 831  known 33  acts  5  new  1  idle  69%  Hauser Geode Beds  top: detect: Swing x4
+d102 money  24714  health  34  cred 834  known 33  acts  2  new  0  idle  80%  Castle Dome  top: Look around the stone cabin ruin x1
+d103 money  25918  health  55  cred 841  known 33  acts  7  new  0  idle  39%  Parker Dam  top: Use the outhouse x2
+d104 money  27086  health  72  cred 841  known 33  acts  6  new  0  idle  64%  Poston  top: Night fishing for catfish by lantern x3
+d105 money  28507  health  48  cred 846  known 33  acts  7  new  0  idle  58%  Mule Mountain LTVA  top: detect: Swing x4
+d106 money  29766  health  67  cred 851  known 33  acts  6  new  0  idle  44%  Midland LTVA  top: Walk the fence line to the figures x1
+d107 money  31074  health  49  cred 857  known 33  acts  4  new  0  idle  72%  Dripping Springs  top: Look around the stone cabin ruin x1
+d108 money  32376  health  48  cred 862  known 33  acts  6  new  0  idle  51%  Glamis Dunes  top: fire: Pull x1
+d109 money  33678  health  97  cred 867  known 33  acts  5  new  1  idle  37%  Main Street  top: Thursday poker in the park clubhouse x1

@@ -1,0 +1,21 @@
+run 599  commit 9dd9a1ca4ae46e566aa09a0397576b0783d1242b
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-13 06:56:19.150  INFO: [ContentDelivery.Uploader.BAF060340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 21455aca-1a3d-4ee3-a5f3-c5b1332a497b
+Transferred 2147944 bytes in 0.090 seconds (23.8MB/s, 190.367Mbps)
+==========================================
+2026-12-13 06:56:19.156  WARN: [altool.BAF060340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/QuartzsiteWinter.ipa'.
+---- crash
