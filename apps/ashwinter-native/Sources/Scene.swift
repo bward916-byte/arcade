@@ -308,7 +308,7 @@ final class GameScene: SKScene {
     for id in gr { switch id { case "padded", "stab", "vest", "plate": out.append("vest"); case "hardhat", "helmet": out.append("helmet"); case "ushanka", "woolhat": out.append("woolhat"); case "work", "boots", "winter", "combat": out.append("boots"); default: out.append(id) } }
     return out }
   func figure(_ i: Int) -> SKNode { guard let g = game else { return SKNode() }; let v = g.s.survivors[i], n = SKNode(); n.name = "f\(i)"
-    let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring)
+    let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring); let rgl = SKSpriteNode(texture: softTex); rgl.size = CGSize(width: 44, height: 12); rgl.color = GOLD; rgl.colorBlendFactor = 1; rgl.blendMode = .add; rgl.alpha = 0.3; ring.addChild(rgl)   // a soft glow of light on the floor inside the ring
     let gr = v.gear ?? []; var coat = hex(v.coat); if let c = gr.compactMap({ gearDef($0) }).first(where: { $0.slot == "coat" }) { coat = hex(c.col) }   // the coat they wear is the coat you see
     buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gearLook(gr), hero: heroLookFor(v.name, gr), heroGear: gr)
     let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
