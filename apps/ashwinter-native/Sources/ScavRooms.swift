@@ -32,7 +32,7 @@ extension GameScene {
       let nearSpot = sc.spots.contains(where: { $0.floor == f && abs($0.x - (fx + 30)) < 68 })
       let nearLadder = sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - (fx + 30)) < ($0.offset == 0 ? SSPAN + 50 : 54) })
       if nearSpot || nearLadder { k += 1; fx += 60; continue }
-      if seeded(k + 88) < 0.8 && dressItem(sc.place.id, fx + 30, b, k) { } else if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
+      if k % 3 == 1 && themed(sc.place.id, fx, b, k) { } else if seeded(k + 88) < 0.8 && dressItem(sc.place.id, fx + 30, b, k) { } else if seeded(k + 77) < 0.55 && themed(sc.place.id, fx, b, k) { } else { junk(Int(seeded(k) * 12), fx, b, k) }; k += 1; fx += 130 + CGFloat(seeded(k + 50)) * 150 }
     ceiling(f, sc, y + h - 4, w, dk)
     var dx: CGFloat = 160 + CGFloat(seeded(dk * 3 + f)) * 80; var dkk = dk * 5 + f * 11   // what hangs on the walls, by the kind of place
     while dx < w - 60 {
