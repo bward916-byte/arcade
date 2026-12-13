@@ -3,7 +3,8 @@ import UIKit
 
 // A small picture on every button that does something, so no button is words alone.
 let BTN_ICONS: [String: String] = ["back": "back", "cancel": "back", "back to day": "back", "close": "close", "resume": "play", "how to play": "help", "save and go to the title": "home", "title": "home",
-  "eat": "eat", "read": "read", "treat": "treat", "meds": "meds", "move": "move", "places": "pin", "areas": "pin", "review": "eye", "extras": "star", "demo": "play", "stealth": "sneak", "wear": "coat", "take off": "coat", "new game": "plus"]
+  "eat": "eat", "read": "read", "treat": "treat", "meds": "meds", "move": "move", "places": "pin", "areas": "pin", "review": "eye", "extras": "star", "demo": "play", "stealth": "sneak", "wear": "coat", "take off": "coat", "new game": "plus",
+  "start the day": "sun", "go on": "play", "skip to the door": "door", "skip the walk": "skip", "pass a bandage in": "treat", "nothing to give": "close", "go in": "door", "leave him": "back", "kick the door in": "fist", "slip away": "sneak", "back away": "back"]
 
 func btnIconFor(_ title: String) -> String? { let t = title.lowercased().trimmingCharacters(in: .whitespaces)
   if let k = BTN_ICONS[t] { return k }
@@ -30,6 +31,8 @@ extension GameScene {
     case "star": var pts: [(CGFloat, CGFloat)] = []; for k in 0..<10 { let a = CGFloat(k) * .pi / 5 + .pi / 2, r: CGFloat = k % 2 == 0 ? 7.5 : 3.2; pts.append((cx + cos(a) * r, cy + sin(a) * r)) }; poly(pts, c)
     case "coat": coatPic(cx, cy, "6a5a48", c)
     case "sound", "mute": q(cx - 8, cy - 3, 4, 6, c); poly([(cx - 4, cy - 3), (cx + 1, cy - 7), (cx + 1, cy + 7), (cx - 4, cy + 3)], c); if kind == "sound" { for r in [CGFloat(5), 8.5] { let a = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: cx + 1, y: cy), radius: r, startAngle: -0.7, endAngle: 0.7, clockwise: false); return p }()); a.strokeColor = hex(c); a.lineWidth = 1.4; ui.addChild(a) } } else { tilt(cx + 6, cy, 8, 1.6, c, 0.785); tilt(cx + 6, cy, 8, 1.6, c, -0.785) }
+    case "sun": dot(cx, cy, 4.2, c); for k in 0..<8 { let a = CGFloat(k) * .pi / 4; tilt(cx + cos(a) * 7.2, cy + sin(a) * 7.2, 3, 1.4, c, a) }
+    case "skip": poly([(cx - 8, cy - 5.5), (cx - 8, cy + 5.5), (cx - 1, cy)], c); poly([(cx - 1, cy - 5.5), (cx - 1, cy + 5.5), (cx + 6, cy)], c); q(cx + 6, cy - 5.5, 2, 11, c)
     case "plus": q(cx - 7, cy - 1.2, 14, 2.4, c); q(cx - 1.2, cy - 7, 2.4, 14, c)
     case "tick": tilt(cx - 3, cy - 1, 6, 2.2, c, -0.8); tilt(cx + 2, cy + 1, 11, 2.2, c, 0.9)
     case "box": let b = box(cx - 5.5, cy - 5.5, 11, 11, fill: .clear, stroke: hex(c), r: 2); b.lineWidth = 1.4

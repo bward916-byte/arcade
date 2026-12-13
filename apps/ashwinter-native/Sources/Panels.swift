@@ -52,8 +52,8 @@ extension GameScene {
     let done: (Bool) -> Void = { yes in let n0 = g.s.survivors.count, s0 = g.s.signal, m = g.applyEvent(e, yes); self.event = nil; g.save(); self.go(.home); self.say(m)
       if g.s.survivors.count > n0, let nv = g.s.survivors.last { self.titleCard(nv.name.uppercased() + " JOINS YOU", TRAIT_DESC[nv.trait] ?? "", hex("bfe0b0")) }
       if g.s.signal >= SIGNAL_MAX && s0 < SIGNAL_MAX { self.titleCard("A BEARING", "The Relay Station is on the map  ·  go at night", GOLD) } }
-    if e.no == "" { button(tx - 90, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) } }
-    else { button(tx - 190, r.minY + 14, 180, 42, e.yes, primary: true) { done(true) }; button(tx + 10, r.minY + 14, 180, 42, e.no) { done(false) } }
+    if e.no == "" { button(tx - 90, r.minY + 14, 180, 42, e.yes, primary: true, icon: "tick") { done(true) } }
+    else { button(tx - 190, r.minY + 14, 180, 42, e.yes, primary: true, icon: "tick") { done(true) }; button(tx + 10, r.minY + 14, 180, 42, e.no, icon: "close") { done(false) } }
   }
 
   func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY"); pen = ui

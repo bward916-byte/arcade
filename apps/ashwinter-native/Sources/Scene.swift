@@ -149,10 +149,10 @@ final class GameScene: SKScene {
   @discardableResult func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, fill: UIColor, stroke: UIColor? = nil, r: CGFloat = 0, to parent: SKNode? = nil) -> SKShapeNode {
     let n = SKShapeNode(rect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r); n.fillColor = fill; n.strokeColor = stroke ?? .clear; n.lineWidth = stroke == nil ? 0 : 1.5; (parent ?? ui).addChild(n); return n
   }
-  func button(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ title: String, primary: Bool = false, on: Bool = false, size sz: CGFloat = 15, _ act: @escaping () -> Void) {
+  func button(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ title: String, primary: Bool = false, on: Bool = false, icon: String? = nil, size sz: CGFloat = 15, _ act: @escaping () -> Void) {
     box(x, y, w, h, fill: on ? hex("3a5a40") : (primary ? hex("2f4a34") : hex("24272b")), stroke: on ? GREEN : LINE, r: 7)
     let col = primary || on ? hex("dff0d8") : INK
-    if let ic = btnIconFor(title) { let ic2 = primary || on ? "dff0d8" : "c8c0aa"   // a picture beside the words: above them on a narrow button, to their left on a wide one
+    if let ic = icon ?? btnIconFor(title) { let ic2 = primary || on ? "dff0d8" : "c8c0aa"   // a picture beside the words: above them on a narrow button, to their left on a wide one
       if w < 80 { btnIcon(ic, x + w / 2, y + h * 0.64, ic2); text(title, x + w / 2, y + h * 0.24, min(sz, 10), col) }
       else { btnIcon(ic, x + 17, y + h / 2, ic2); text(title, x + w / 2 + 9, y + h / 2, sz, col) } }
     else { text(title, x + w / 2, y + h / 2, sz, col) }
