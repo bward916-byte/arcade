@@ -2625,7 +2625,10 @@ final class Game {
             if weekday == 5 && dayT > 0.66 && hour() < 22 { return Offer(label: "Friday night: pizza and a band on the patio", cost: 18, earn: 0, dur: 2.2) }
             return Offer(label: "Pizza and a cold one", cost: 15, earn: 0, dur: 1.6)
         case .post:
-            return day - mailDay >= 7 ? Offer(label: "Pick up your General Delivery mail", cost: 0, earn: 0, dur: 1.2) : nil
+            if day - mailDay >= 7 { return Offer(label: "Pick up your General Delivery mail", cost: 0, earn: 0, dur: 1.2) }
+            // a pendant for somebody back home, once a week
+            if !jewelVals.isEmpty && day - xv("sentDay") >= 7 { return Offer(label: "Mail a pendant to family back home", cost: 4, earn: 0, dur: 1.4) }
+            return nil
         case .pool:
             return seen.contains(43) ? nil : Offer(label: "Day pass: swim in the new pool", cost: 8, earn: 0, dur: 2.4)
         case .laundry:
@@ -3033,6 +3036,14 @@ final class Game {
             else { float("Best slice in town", x, GREEN) }
             post("pizza at Silly Al's", 15)
         case .post:
+            if o.label.hasPrefix("Mail a pendant") {
+                jewelVals.removeFirst()
+                ext["sentDay"] = day
+                cred += 2
+                float("Bubble mailer, a note, and off it goes", x, GOLD)
+                hint("sent", "A week later a photo comes back: the pendant on your granddaughter, grinning.")
+                break
+            }
             mailDay = day
             let amt = life == .rver ? 120 : 30
             money += Double(amt)
