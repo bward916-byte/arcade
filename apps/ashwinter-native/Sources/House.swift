@@ -59,7 +59,9 @@ extension GameScene {
   func backWindow(_ cx: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { let sky = skyColors(), l = cx - w / 2
     q(l - 3, y - 3, w + 6, h + 6, "241c17"); q(l, y, w, h, sky.1); q(l, y + h / 2, w, h / 2, sky.0, 0.6); q(l, y, w, h, "0a0c10", 0.32)
     windowWeather(l, y, w, h, k)
-    q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(l - 5, y - 5, w + 10, 3, "34281f")
+    q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(cx + 1, y, 1, h, "5a4632", 0.5); q(l, y + h / 2 + 1, w, 0.8, "5a4632", 0.5)
+    q(l, y + h - 3, w, 3, "000000", 0.4); q(l, y, 2.5, h, "000000", 0.3)   // the sides of the opening, in shadow: the wall is thick
+    box3(l - 5, y - 6, w + 10, 3, 6, "4a3826")   // the sill, standing out from the wall
     tilt(cx - w / 4, y + h * 0.3, 1, h * 0.5, "c8d0d8", 0.5, 0.45)
     if k % 3 == 0 { let dg = sqrt(w * w + h * h) * 0.92, an = atan2(h, w); tilt(cx, y + h / 2, dg, 1.8, "c8b890", an, 0.75); tilt(cx, y + h / 2, dg, 1.8, "c8b890", -an, 0.75) }   // taped against blast
     else if k % 3 == 1 { let c = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: l + w * 0.7, y: y + h)); p.addLine(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.78, y: y + h * 0.5)); p.addLine(to: CGPoint(x: l + w * 0.66, y: y + h * 0.2)); p.move(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.85, y: y + h * 0.82)); return p }()); c.strokeColor = hex("dce4ec", 0.55); c.lineWidth = 0.6; pen.addChild(c) }   // a crack across one pane
@@ -149,7 +151,7 @@ extension GameScene {
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
     if f == 0 {
       wall(x0, y, ww, h, "brick", "3e322c", 11)
-      q(x0, y + h - 13, ww, 3, "3a3c40"); q(x0, y + h - 14, ww, 1, "121316", 0.7); var px = x0 + 40; while px < x0 + ww { q(px, y + h - 14, 4, 5, "4a4c52"); px += 96 }
+      q(x0, y + h - 16, ww, 3, "000000", 0.22); cyl(x0, y + h - 13.5, ww, 4, "4a4c52", vertical: false); var px = x0 + 40; while px < x0 + ww { cyl(px, y + h - 14.5, 5, 6, "5a5c62"); px += 96 }   // the pipe, round, its shadow on the bricks above
       q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
       let bx = x0 + ww * 0.9; if prop("prop_boiler", bx, b, fh / 150 * 0.86) == nil { q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40") }   // the boiler, painted as the web game paints it
       let wood = min(10, g.s.inv["wood"] ?? 0), wx = x0 + ww * 0.415
@@ -157,10 +159,10 @@ extension GameScene {
       backWindow(x0 + ww * 0.27, y + h * 0.6, 26, 14, 3)
       // stock you can see grow and shrink: scrap heaped by the bench, a box of parts, the ammunition tin
       let sc = min(9, g.s.inv["scrap"] ?? 0), sx0 = x0 + ww * 0.805; for i in 0..<sc { tilt(sx0 + CGFloat(i % 4) * 5 - 6, b + 2 + CGFloat(i / 4) * 3.5, 9 + CGFloat(seeded(i)) * 5, 2.4, ["6a6e74", "7a6050", "5a5e64"][i % 3], CGFloat(seeded(i * 3) - 0.5) * 1.2) }
-      if (g.s.inv["parts"] ?? 0) > 0 { q(x0 + ww * 0.56 - 9, b, 18, 9, "4a5a3a"); q(x0 + ww * 0.56 - 9, b + 7, 18, 1, "2a3a1e"); for p in 0..<min(4, g.s.inv["parts"] ?? 0) { dot(x0 + ww * 0.56 - 5 + CGFloat(p) * 3.5, b + 10, 1.6, "8a8e94") } }
-      if (g.s.inv["ammo"] ?? 0) > 0 { let ax = x0 + ww * 0.72 - 33; q(ax, b + 31, 14, 7, "4a5a32"); q(ax, b + 36, 14, 1, "2a3a1a"); q(ax + 5, b + 38, 4, 1.4, "8a8e94") }
+      if (g.s.inv["parts"] ?? 0) > 0 { standShadow(x0 + ww * 0.56, b, 18, 10); box3(x0 + ww * 0.56 - 9, b, 18, 9, 6, "4a5a3a"); q(x0 + ww * 0.56 - 9, b + 7, 18, 1, "2a3a1e"); for p in 0..<min(4, g.s.inv["parts"] ?? 0) { dot(x0 + ww * 0.56 - 5 + CGFloat(p) * 3.5, b + 10, 1.6, "8a8e94") } }
+      if (g.s.inv["ammo"] ?? 0) > 0 { let ax = x0 + ww * 0.72 - 33; box3(ax, b + 31, 14, 7, 5, "4a5a32"); q(ax, b + 36, 14, 1, "2a3a1a"); q(ax + 5, b + 38, 4, 1.4, "8a8e94") }
       // the cellar: sacks slumped in the corner, a spade and a broom against the wall, a puddle under a weeping pipe, cobwebs in the corners
-      let sk = x0 + ww * 0.045; for k in 0..<3 { let sx = sk + CGFloat(k) * 13, sh: CGFloat = 16 - CGFloat(k % 2) * 4; poly([(sx - 7, b), (sx + 7, b), (sx + 6, b + sh - 3), (sx + 2, b + sh), (sx - 4, b + sh - 1), (sx - 6, b + sh - 4)], k == 1 ? "6a5a42" : "7a6a4c"); q(sx - 2, b + sh - 4, 4, 1, "3a3020") }
+      let sk = x0 + ww * 0.045; standShadow(sk + 13, b, 40, 12); for k in 0..<3 { let sx = sk + CGFloat(k) * 13, sh: CGFloat = 16 - CGFloat(k % 2) * 4; poly([(sx - 7, b), (sx + 7, b), (sx + 6, b + sh - 3), (sx + 2, b + sh), (sx - 4, b + sh - 1), (sx - 6, b + sh - 4)], k == 1 ? "6a5a42" : "7a6a4c"); q(sx - 2, b + sh - 4, 4, 1, "3a3020"); soft(sx - 2, b + sh * 0.6, 7, sh * 0.6, hex("ffffff"), 0.12); soft(sx + 4, b + sh * 0.35, 6, sh * 0.7, hex("000000"), 0.28) }
       let tl = x0 + ww * 0.578; tilt(tl, b + 22, 1.6, 44, "6a5038", -0.13); poly([(tl + 1, b), (tl + 7, b + 1), (tl + 6, b + 10), (tl + 1, b + 9)], "6a6e74"); tilt(tl + 12, b + 24, 1.6, 46, "7a6040", -0.1); poly([(tl + 8, b), (tl + 18, b), (tl + 16, b + 8), (tl + 10, b + 8)], "a89060")
       let pd = x0 + ww * 0.36; q(pd - 14, b - 0.5, 28, 1.6, "4a5a6a", 0.55); q(pd - 9, b + 0.5, 12, 0.6, "a8c0d0", 0.4); q(pd + 2, y + h - 12, 2, 3, "3a3c40")
       for (cx, dir) in [(x0 + 2, CGFloat(1)), (x0 + ww - 2, CGFloat(-1))] { for k in 0..<4 { tilt(cx + dir * CGFloat(4 + k * 3), y + h - 18 + CGFloat(k) * 2, 0.5, CGFloat(10 + k * 4), "d0d0d0", dir * (0.6 + CGFloat(k) * 0.15), 0.25) } }
@@ -173,10 +175,10 @@ extension GameScene {
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
       let pf = x0 + ww * 0.5; q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
       // the front room: a side table under the window with a dead lamp and a stack of books, a radiator gone cold, a photo of better days
-      let st = x0 + ww * 0.285; q(st - 9, b, 2, 17, "3a2c20"); q(st + 7, b, 2, 17, "3a2c20"); q(st - 11, b + 17, 22, 2.5, "5a4632"); q(st - 9, b + 6, 18, 1.4, "3a2c20")
+      let st = x0 + ww * 0.285; standShadow(st, b, 22, 20); cyl(st - 9, b, 2.4, 17, "4a3a28"); cyl(st + 6.6, b, 2.4, 17, "4a3a28"); box3(st - 11, b + 16, 22, 3, 7, "5a4632"); box3(st - 9, b + 5.5, 18, 1.6, 4, "3a2c20")
       q(st - 7, b + 19.5, 3, 6, "4a5a6a"); q(st - 8, b + 25.5, 5, 0.9, "c8c2b4"); poly([(st - 9, b + 26), (st - 2, b + 26), (st - 4, b + 32), (st - 7, b + 32)], "c8b890", 0.9)
-      for k in 0..<3 { q(st + 1 - CGFloat(k), b + 19.5 + CGFloat(k) * 2.2, 9, 2.2, ["7a3a2e", "3a5a4a", "8a7a5a"][k]) }
-      let rd = x0 + ww * 0.118; for k in 0..<6 { q(rd + CGFloat(k) * 4, b + 6, 2.6, 16, "5a5e62"); q(rd + CGFloat(k) * 4 + 1.8, b + 6, 0.8, 16, "000000", 0.3) }; q(rd - 1, b + 5, 25, 2, "4a4e52"); q(rd - 1, b + 22, 25, 1.5, "4a4e52")
+      for k in 0..<3 { box3(st + 1 - CGFloat(k), b + 19.5 + CGFloat(k) * 2.6, 9, 2.2, 3, ["7a3a2e", "3a5a4a", "8a7a5a"][k]) }
+      let rd = x0 + ww * 0.118; standShadow(rd + 11.5, b, 24, 22); cyl(rd - 1, b + 4.5, 26, 2.6, "4a4e52", vertical: false); for k in 0..<6 { cyl(rd + CGFloat(k) * 4, b + 6, 3.4, 16, "5e6266") }; cyl(rd - 1, b + 21.5, 26, 2.4, "4e5256", vertical: false); cyl(rd + 1, b, 2, 5, "3a3c40"); cyl(rd + 20, b, 2, 5, "3a3c40"); dot(rd + 24, b + 23, 1.6, "8a6a3a")   // round fins and pipes, the valve wheel
       let md = (g.s.inv["meds"] ?? 0) + (g.s.inv["bandage"] ?? 0); if md > 0 { let mx = x0 + ww * 0.38; q(mx - 8, b + 56, 16, 9, "e8e0d0"); q(mx - 1.5, b + 57.5, 3, 6, "b8281e"); q(mx - 4.5, b + 59, 9, 3, "b8281e"); if md > 2 { q(mx + 9, b + 56, 6, 7, "d8d0c0") } }   // the first-aid tin on the cupboard
       let ph = x0 + ww * 0.44; q(ph - 6, b + 50, 12, 9, "8a6a3a"); q(ph - 5, b + 51, 10, 7, "a89a80"); dot(ph - 2, b + 54, 1.6, "5a4a3a"); dot(ph + 2, b + 54.5, 1.4, "5a4a3a"); q(ph - 3.5, b + 51, 7, 2, "c8d0d8", 0.5)
       let kx = x0 + ww * 0.705, counter = prop("prop_counter", kx + 27, b, fh / 150) != nil; if !counter { q(kx, b, 54, 23, "54452f"); q(kx + 2, b + 3, 24, 18, "63523a"); q(kx + 28, b + 3, 24, 18, "63523a"); q(kx + 22, b + 11, 2, 3, "c8a860"); q(kx + 30, b + 11, 2, 3, "c8a860"); q(kx - 2, b + 23, 58, 3, "8a8474"); q(kx - 2, b + 22, 58, 1, "000000", 0.4) }   // the web game's kitchen counter, pot and kettle and all
@@ -206,9 +208,9 @@ extension GameScene {
         soft(bk, y + h - 6, 46, 14, hex("4a3418"), 0.6); let dr = SKSpriteNode(color: hex("a8c0d8"), size: CGSize(width: 1.4, height: 2.6)); dr.position = CGPoint(x: bk, y: y + h - 8); pen.addChild(dr)
         dr.run(.repeatForever(.sequence([.move(to: CGPoint(x: bk, y: y + h - 8), duration: 0), .fadeIn(withDuration: 0.3), .wait(forDuration: 0.9), .move(to: CGPoint(x: bk, y: b + 10), duration: 0.42), .fadeOut(withDuration: 0.04), .run { if self.mode == .home { Sound.shared.drip() } }]))) }
       // upstairs: a crate for a nightstand with a candle stub and a glass, a rag rug, boots by the wardrobe, a child's drawing pinned up
-      let ns = x0 + ww * 0.765; q(ns - 8, b, 16, 13, "6a5438"); q(ns - 8, b + 6, 16, 1, "3a2c1c"); q(ns - 1, b, 2, 13, "8a7050", 0.6); q(ns - 5, b + 13, 3, 4, "e8e0c8"); q(ns - 4, b + 17, 0.8, 1.5, "1a1410"); q(ns + 1, b + 13, 4, 5, "a8c0c8", 0.45)
+      let ns = x0 + ww * 0.765; standShadow(ns, b, 16, 14); box3(ns - 8, b, 16, 13, 7, "6a5438"); q(ns - 8, b + 6, 16, 1, "3a2c1c"); q(ns - 1, b, 2, 13, "8a7050", 0.6); q(ns - 5, b + 13, 3, 4, "e8e0c8"); q(ns - 4, b + 17, 0.8, 1.5, "1a1410"); q(ns + 1, b + 13, 4, 5, "a8c0c8", 0.45)
       q(x0 + ww * 0.62, b, 60, 1.6, "6a3a3a"); for k in 0..<6 { q(x0 + ww * 0.62 + 4 + CGFloat(k) * 9, b, 4, 1.6, ["8a6a3a", "4a5a6a", "7a4a4a"][k % 3]) }
-      let bt = x0 + ww * 0.255; q(bt, b, 7, 7, "2a2018"); q(bt, b, 10, 2.5, "2a2018"); q(bt + 9, b, 7, 6, "32251a"); q(bt + 9, b, 10, 2.5, "32251a")
+      let bt = x0 + ww * 0.255; standShadow(bt + 9, b, 20, 7); cyl(bt, b, 7, 7, "3a2a1e"); cyl(bt, b, 10.5, 2.8, "2a2018", vertical: false); cyl(bt + 9, b, 7, 6, "42301f"); cyl(bt + 9, b, 10.5, 2.8, "32251a", vertical: false)
       let dr = x0 + ww * 0.43; q(dr - 6, b + 40, 12, 10, "e8e0c8"); dot(dr - 2, b + 46, 2, "e0a030"); q(dr - 4, b + 41, 8, 0.8, "4a8a4a"); q(dr + 1, b + 42, 1, 3, "8a3a2a"); q(dr + 3, b + 42, 1, 2, "8a3a2a"); dot(dr, b + 49.5, 0.8, "a83a2a")
       backWindow(x0 + ww * 0.27, y + h * 0.5, 30, 25, 2); backWindow(x0 + ww * 0.9, y + h * 0.5, 30, 25, 3)
     }
@@ -322,7 +324,10 @@ extension GameScene {
       poly([(sx + 3, y), (sx + 15, y + 3), (sx + 15, y + 59), (sx + 3, y + 62)], f == 1 ? "4a3626" : "3e3a44"); poly([(sx + 5, y + 6), (sx + 13, y + 8), (sx + 13, y + 28), (sx + 5, y + 28)], "000000", 0.2); poly([(sx + 5, y + 34), (sx + 13, y + 34), (sx + 13, y + 54), (sx + 5, y + 56)], "000000", 0.2)
       dot(sx + 13, y + 31, 1.3, "c8a860"); q(sx + 2.5, y + 12, 1.5, 4, "8a8474"); q(sx + 2.5, y + 48, 1.5, 4, "8a8474"); q(sx - 6, y + 65, 12, 1, "6a5038", 0.6); q(sx - 5, y, 1, 62, "6a5038", 0.4) }
     drawStairs()
-    for f in 0..<1 { let lx = x0 + ww * 0.53; q(lx - 9, fy(f) + 5, 2.5, fh, "7a6a50"); q(lx + 7, fy(f) + 5, 2.5, fh, "6a5a42"); var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 9, y, 18, 2, "7a6a50"); q(lx - 9, y - 1, 18, 1, "000000", 0.35); y += 13 } }
+    for f in 0..<1 { let lx = x0 + ww * 0.53
+      q(lx - 6, fy(f) + 2, 3, fh, "000000", 0.28); q(lx + 10, fy(f) + 2, 3, fh, "000000", 0.28)   // its shadow on the wall, a little up and to the right
+      var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 6, y - 3, 18, 2, "000000", 0.25); cyl(lx - 8, y - 0.5, 17, 2.6, "7a6a50", vertical: false); y += 13 }
+      cyl(lx - 10, fy(f) + 5, 3.4, fh, "7a6a50"); cyl(lx + 6.6, fy(f) + 5, 3.4, fh, "6e5e46") }
     for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
       if k == 0 { q(px - 5, y + 27, 10, 2, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); q(px - 4, y + 29, 8, 1.5, "8a8474"); q(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8") }
       else if k == 1 {   // a hurricane lantern on a hook: the chain, the brass cap and handle, the glass globe with a shine, the fount below

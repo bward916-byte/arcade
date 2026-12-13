@@ -1,0 +1,35 @@
+import SpriteKit
+import UIKit
+
+// Giving the flat things in the house their depth: round bars shaded like round bars, boxes with a lit top,
+// and the shadow every solid thing leaves on the wall behind it and on the floor under it.
+
+// Shading across a round bar: dark at the far edge, a bright line where the light catches, falling off to the near edge.
+func cylTex(_ col: String, _ vertical: Bool) -> SKTexture { return paint("cyl|\(col)|\(vertical)", vertical ? 16 : 2, vertical ? 2 : 16) { c in
+  let cols = [tone(col, 0.5), tone(col, 1.35), tone(col, 1.08), tone(col, 0.82), tone(col, 0.48)] as CFArray
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.28, 0.45, 0.78, 1]) {
+    c.drawLinearGradient(g, start: .zero, end: vertical ? CGPoint(x: 16, y: 0) : CGPoint(x: 0, y: 16), options: []) } } }
+
+// The face of a box: a little lighter at the top where the light from above reaches it, darker at its foot.
+func faceTex(_ col: String) -> SKTexture { return paint("face|\(col)", 2, 32) { c in
+  let cols = [tone(col, 0.72), tone(col, 0.98), tone(col, 1.08)] as CFArray
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.7, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 32), options: []) } } }
+
+extension GameScene {
+  // A round bar from (x, y), w across and h up; vertical means it stands upright.
+  @discardableResult func cyl(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, vertical: Bool = true) -> SKSpriteNode {
+    let s = SKSpriteNode(texture: cylTex(col, vertical)); s.anchorPoint = .zero; s.position = CGPoint(x: x, y: y); s.size = CGSize(width: w, height: h); pen.addChild(s); return s }
+  // A box seen from the front and a little above: its face w by h, and its top going back d.
+  func box3(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ d: CGFloat, _ col: String) {
+    let f = SKSpriteNode(texture: faceTex(col)); f.anchorPoint = .zero; f.position = CGPoint(x: x, y: y); f.size = CGSize(width: w, height: h); pen.addChild(f)
+    let k = d * 0.45, sh = d * 0.25
+    let top = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x, y: y + h)); p.addLine(to: CGPoint(x: x + w, y: y + h)); p.addLine(to: CGPoint(x: x + w - sh, y: y + h + k)); p.addLine(to: CGPoint(x: x + sh, y: y + h + k)); p.closeSubpath(); return p }())
+    top.fillColor = UIColor(cgColor: tone(col, 1.32)); top.strokeColor = .clear; pen.addChild(top)
+    q(x, y + h - 0.6, w, 0.9, "ffffff", 0.14)   // the front edge catching the light
+    q(x, y, 0.8, h, "000000", 0.2); q(x + w - 0.8, y, 0.8, h, "000000", 0.28) }
+  // The shadow a thing leaves: soft on the wall just above and behind it, and a dark line where it meets the floor.
+  func standShadow(_ cx: CGFloat, _ floorY: CGFloat, _ w: CGFloat, _ h: CGFloat, to parent: SKNode? = nil) {
+    let host = parent ?? pen
+    let wallS = SKSpriteNode(texture: softTex); wallS.color = .black; wallS.colorBlendFactor = 1; wallS.alpha = 0.32; wallS.size = CGSize(width: w * 1.25 + 10, height: h * 1.12 + 8); wallS.position = CGPoint(x: cx + 3, y: floorY + h * 0.5 + 2); host.addChild(wallS)
+    let foot = SKSpriteNode(texture: softTex); foot.color = .black; foot.colorBlendFactor = 1; foot.alpha = 0.5; foot.size = CGSize(width: w * 1.15 + 8, height: 7); foot.position = CGPoint(x: cx, y: floorY + 1); host.addChild(foot) }
+}
