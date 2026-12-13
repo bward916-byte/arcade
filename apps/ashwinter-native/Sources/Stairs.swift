@@ -55,10 +55,10 @@ extension GameScene {
       q(tx - 2, y0 + (y1 - y0 - 4) * u0, 3, ty - (y0 + (y1 - y0 - 4) * u0), "2a2018")   // riser
       q(tx - 3, ty - 5.5, tw + 6, 2.5, "000000", 0.35); box3(tx - 3, ty - 3, tw + 6, 3.5, 5, i % 2 == 0 ? "6a5038" : "644a34"); q(tx - 3, ty + 0.2, tw + 6, 0.7, "a8865c", 0.6); q(tx + tw * 0.3, ty - 2, tw * 0.5, 0.5, "3a2a1c", 0.5) }   // tread, its worn nosing, its shadow
     let sg = SKShapeNode(path: st); sg.fillColor = hex("3a2c20"); sg.strokeColor = hex("1a1410"); sg.lineWidth = 1; sg.zPosition = 1; pen.addChild(sg)   // the stringer in front
-    for i in 0...TREADS { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; if i == 4 || i == 8 { continue }; q(px - 0.8, py, 1.6, 33 - (i % 2 == 0 ? 0 : 1), "4a3828"); q(px - 0.8, py + 10, 1.6, 1.2, "6a5038") }   // balusters, two of them gone
+    for i in 0...TREADS { let u = CGFloat(i) / CGFloat(TREADS), px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0 - 4) * u; if i == 4 || i == 8 { continue }; cyl(px - 1, py, 2.2, 33 - (i % 2 == 0 ? 0 : 1), "5a4430"); q(px - 1, py + 10, 2.2, 1.2, "7a5a3c") }   // round balusters, two of them gone
     let rail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 34)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 30)); return p }()); rail.strokeColor = hex("5a4430"); rail.lineWidth = 3; rail.zPosition = 2; pen.addChild(rail)
     let hi = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: x0 - 4, y: y0 + 35.2)); p.addLine(to: CGPoint(x: x1 + 4, y: y1 + 31.2)); return p }()); hi.strokeColor = hex("a07a52", 0.7); hi.lineWidth = 0.8; hi.zPosition = 2; pen.addChild(hi)   // the rail worn pale on top by hands
-    for (nx, ny, nh) in [(x0 - 6, y0, CGFloat(40)), (x1 + 1, y1 - 2, CGFloat(38))] { q(nx, ny, 5, nh, "4a3626"); q(nx + 3.6, ny, 1.4, nh, "000000", 0.3); q(nx - 1, ny + nh, 7, 2.5, "5a4430"); q(nx + 0.8, ny + nh + 2.5, 3.4, 2, "6a5038") } }   // newel posts with their caps
+    for (nx, ny, nh) in [(x0 - 6, y0, CGFloat(40)), (x1 + 1, y1 - 2, CGFloat(38))] { box3(nx, ny, 5, nh, 4, "4a3626"); box3(nx - 1, ny + nh, 7, 2.5, 5, "5a4430"); cyl(nx + 0.8, ny + nh + 2.5, 3.4, 2.4, "6a5038") } }   // newel posts with their caps
 
   // A tap in the house that is not on anything: on a person, choose them; on a floor, walk the chosen one there, by the stairs if need be.
   func homeTapWalk(_ p: CGPoint) { guard let g = game, p.y > 62, p.y < H - 46 else { return }
