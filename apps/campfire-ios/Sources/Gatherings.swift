@@ -24,6 +24,7 @@ enum GatherAPI {
         if method == "POST" {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
+            if let key = UserDefaults.standard.string(forKey: "trackAcctKey"), !key.isEmpty { req.setValue(key, forHTTPHeaderField: "X-Track-Key") }   // signed in: the site knows the email is yours
         }
         let (data, response) = try await URLSession.shared.data(for: req)
         let json = try? JSONSerialization.jsonObject(with: data)
@@ -438,6 +439,9 @@ struct GatheringsView: View {
     // The phone's own gatherings, read with the keys it holds, so a host or guest can always get back to them.
     private func loadYours() async {
         var found: [GatherRow] = []
+        if !(UserDefaults.standard.string(forKey: "trackAcctKey") ?? "").isEmpty, let all = await Site.mine() {
+            for g in all.gather where GatherKeys.get("h", g.id).isEmpty { GatherKeys.set("h", g.id, g.key) }
+        }
         for (kind, label) in [("h", "You are hosting"), ("r", "")] {
             for id in GatherKeys.ids(kind) where !found.contains(where: { $0.id == id }) {
                 guard let view = try? await GatherAPI.view(id), !(view["past"] as? Bool ?? false), var row = GatherRow(view, id: id) else { continue }
@@ -761,7 +765,7 @@ struct GatheringDetail: View {
                 named("Your first name", "person.fill") { TextField("", text: $name) }
                 named("A note for the host (optional)", "text.bubble.fill") { TextField("", text: $ask) }
                 if !sure {
-                    named("Email me the answer (optional)", "envelope.fill") {
+                    named(SignedIn.email.isEmpty ? "Email me the answer (optional)" : "Email for the answer (leave empty to use " + SignedIn.email + ")", "envelope.fill") {
                         TextField("", text: $mail).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     }
                 }
@@ -950,7 +954,7 @@ struct GatheringDetail: View {
             }
             body["glat"] = String(at.latitude)
             body["glon"] = String(at.longitude)
-            body["email"] = mail.trimmingCharacters(in: .whitespaces)
+            body["email"] = mail.trimmingCharacters(in: .whitespaces).isEmpty ? SignedIn.email : mail.trimmingCharacters(in: .whitespaces)
         }
         do {
             let back = try await GatherAPI.call("gather/\(id)/ask", body) as? [String: Any] ?? [:]
@@ -1097,6 +1101,7 @@ struct GatherPostForm: View {
     @State private var texting = false
     @State private var busy = false
     @State private var posted: String?
+    @ObservedObject private var account = TrackAccount.shared
     var onPosted: (String) -> Void = { _ in }      // called once the gathering is up and this form has closed
     @State private var locator = WhereAmI()
 
@@ -1317,9 +1322,8 @@ struct GatherPostForm: View {
             entry("Directions to the camp", "directions", $directions, hint: "Only people you approve or invite see these.", lines: true)
         case "you":
             entry("Host name", "name", $name, hint: "Shown on the gathering. A first name is enough.")
-            entry(owner ? "Email (optional)" : "Email", "email", $email,
-                  hint: "Hidden: never shown to guests or anyone else. " + (owner ? "You get a note each time someone asks to come." : "We send a link to confirm, and a note each time someone asks to come."))
-                .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+            AccountBox(why: "You get a note each time someone asks to come.", bad: bad["email"] != nil)
+            if let why = bad["email"] { Text(why).font(.footnote).foregroundColor(.red) }
         case "extras":
             entry("Details (optional)", "text", $text, hint: "Like: bring a chair and a dish to share", lines: true)
             Text("Photo (optional)").font(.subheadline.weight(.semibold))
@@ -1459,7 +1463,8 @@ struct GatherPostForm: View {
             if !onMap && trimmed(directions).count < 5 && trimmed(spot).count < 5 { stop("directions", "With no pin on the map, add directions so the people you let in can find you."); return }
         case "you":
             if trimmed(name).isEmpty { stop("name", "Add the host name. It is shown on the gathering."); return }
-            if !owner && !trimmed(email).contains("@") { stop("email", "Add your email. We send a link to confirm before the gathering goes up."); return }
+            email = account.signedIn ? account.email : ""
+            if !owner && !account.signedIn { stop("email", "Sign in with your email first: enter it, then the code we send. ") ; return }
         case "post":
             await post()
             return

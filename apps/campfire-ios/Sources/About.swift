@@ -56,6 +56,12 @@ struct AboutView: View {
                 Section {
                     Text("\(Region.current.about)")
                 }
+                Section {
+                    AccountBox(why: "One sign-in covers your tracks, ads, services, gatherings and questions.")
+                    NavigationLink { MyListingsView() } label: { Label("My ads and services", systemImage: "tag") }
+                } header: {
+                    Text("Your account")
+                }
                 Section("Rules for posting") {
                     Text("Be kind. No harassment, hate, sexual content, scams or illegal items.")
                     Text("Every post is checked by an automated service.")

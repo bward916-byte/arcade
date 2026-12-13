@@ -4,7 +4,11 @@ import PhotosUI
 // Post an ad from the phone. No account: the site emails a link that publishes it.
 struct PostAdView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("email") private var email = ""
+    var service = false                  // a Camp Helpers service, not something for sale
+    @ObservedObject private var account = TrackAccount.shared
+    @State private var kind = ""
+    @State private var phone = ""
+    @State private var live = false
     @State private var title = ""
     @State private var price = ""
     @State private var cat = "rv"
@@ -29,28 +33,38 @@ struct PostAdView: View {
             Form {
                 if done {
                     Section("Almost done: check your email") {
-                        if let link = testLink, let url = URL(string: link) {
+                        if live {
+                            Text(service ? "Your service is up." : "Your ad is up.")
+                            Text("Change it, pause it or delete it any time under About, My ads and services.").font(.footnote).foregroundColor(.secondary)
+                        } else if let link = testLink, let url = URL(string: link) {
                             Text("Email is not set up on the site yet, so nothing was sent. For testing, open this link to publish the ad.")
                             Link("Publish my ad", destination: url).buttonStyle(WideButton())
                         } else {
-                            Text("We sent a link to \(email). Tap it to publish your ad.")
+                            Text("We sent a link to \(account.email). Tap it to publish your ad.")
                             Text("Keep that email. The same link lets you edit the ad, mark it sold or remove it. Nothing in your inbox? Check spam.")
                                 .font(.footnote).foregroundColor(.secondary)
                         }
-                        Button("Done") { dismiss() }
+                        Button("Done") { dismiss() }.buttonStyle(WideButton())
                     }
                 } else {
-                    Section {
-                        Picker("This ad is for", selection: $wanted) {
-                            Text("Selling").tag(false)
-                            Text("Wanted").tag(true)
+                    if !service {
+                        Section {
+                            Picker("This ad is for", selection: $wanted) {
+                                Text("Selling").tag(false)
+                                Text("Wanted").tag(true)
+                            }
+                            .pickerStyle(.segmented)
                         }
-                        .pickerStyle(.segmented)
                     }
                     Section {
-                        TextField(wanted ? "What are you looking for" : "What are you selling", text: $title)
-                        TextField(wanted ? "What you will pay (optional)" : "Price: $80, free, or trade", text: $price)
-                        if !wanted {
+                        TextField("", text: $title).labeled(service ? "What you offer" : wanted ? "What are you looking for" : "What are you selling", hint: service ? "Like: Water delivery to your camp" : "")
+                        TextField("", text: $price).labeled(wanted ? "What you will pay (optional)" : "Price", hint: service ? "Like: $20 a fill, or ask" : wanted ? "" : "Like: $80, free, or trade")
+                        if service {
+                            Picker("Kind of service", selection: $kind) {
+                                ForEach(ServiceKinds.all, id: \.0) { Text($0.1).tag($0.0) }
+                            }
+                            TextField("", text: $phone).labeled("Phone to show (optional)", hint: "Shown on the listing so campers can call or text.").keyboardType(.phonePad)
+                        } else if !wanted {
                             Picker("Category", selection: $cat) {
                                 ForEach(Site.cats.filter { $0.id != "wanted" }) { c in Text(c.name).tag(c.id) }
                             }
@@ -81,26 +95,21 @@ struct PostAdView: View {
                         }
                     }
                     Section {
-                        TextField("", text: $email).labeled("Your email")
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    } header: {
-                        Text("Your email")
+                        AccountBox(why: "Messages from campers are forwarded to it.")
                     } footer: {
-                        Text(.init("Not shown on your ad. We send your publish link here and forward buyers' messages to it. If you reply to a buyer, they will see your address. By posting you agree to the [terms](\(Region.current.base.absoluteString)/terms): honest, legal, nothing objectionable."))
+                        Text(.init("If you reply to a buyer, they will see your address. By posting you agree to the [terms](\(Region.current.base.absoluteString)/terms): honest, legal, nothing objectionable."))
                     }
                     if !problem.isEmpty {
                         Section { Text(problem).foregroundColor(Theme.accent) }
                     }
                     Section {
                         TermsLine()
-                        Button(sending ? "Posting…" : "Post my ad") { Terms.check(&afterTerms, &askTerms) { send() } }.buttonStyle(WideButton())
+                        Button(sending ? "Posting…" : service ? "Post my service" : "Post my ad") { Terms.check(&afterTerms, &askTerms) { send() } }.buttonStyle(WideButton())
                             .disabled(sending)
                     }
                 }
             }
-            .navigationTitle("Post an ad")
+            .navigationTitle(service ? "Post a service" : "Post an ad")
             .termsGate($askTerms, $afterTerms)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -115,13 +124,13 @@ struct PostAdView: View {
 
     private func send() {
         let name = title.trimmingCharacters(in: .whitespaces)
-        let mail = email.trimmingCharacters(in: .whitespaces)
+        let mail = account.email
         if name.count < 2 {
             problem = "Give it a short title."
             return
         }
-        if !mail.contains("@") || !mail.contains(".") {
-            problem = "Enter your email. We send the link that publishes your ad there."
+        if !account.signedIn {
+            problem = "Sign in with your email first: enter it above, then the code we send."
             return
         }
         sending = true
@@ -139,17 +148,19 @@ struct PostAdView: View {
                 day.locale = Locale(identifier: "en_US_POSIX")
                 day.dateFormat = "yyyy-MM-dd"
                 var ad: [String: Any] = [
-                    "title": name, "price": price.trimmingCharacters(in: .whitespaces), "cat": wanted ? "wanted" : cat, "area": area,
+                    "title": name, "price": price.trimmingCharacters(in: .whitespaces), "cat": service ? "services" : wanted ? "wanted" : cat, "area": area,
                     "text": details.trimmingCharacters(in: .whitespacesAndNewlines), "run": run, "photos": ids, "email": mail
                 ]
                 if run == "dates" {
                     ad["from"] = day.string(from: from)
                     ad["to"] = day.string(from: to)
                 }
+                if service { ad["kind"] = kind; ad["phone"] = phone.trimmingCharacters(in: .whitespaces) }
                 if let amount = Self.amount(in: price) { ad["amount"] = amount }
                 let sent = try await Site.post(ad: ad)
                 testLink = sent.testLink
-                if sent.testLink == nil, let id = sent.id { Waiting.add(id: id, title: name, email: mail) }
+                live = sent.live
+                if !sent.live, sent.testLink == nil, let id = sent.id { Waiting.add(id: id, title: name, email: mail) }
                 done = true
             } catch {
                 problem = error.localizedDescription

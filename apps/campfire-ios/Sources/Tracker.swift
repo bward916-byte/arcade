@@ -442,7 +442,7 @@ final class TrackRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
 struct TrackerView: View {
     @ObservedObject private var recorder = TrackRecorder.shared
     @StateObject private var shelf = RouteShelf()
-    @StateObject private var account = TrackAccount()
+    @ObservedObject private var account = TrackAccount.shared
     @StateObject private var offline = OfflineMap()
     @AppStorage("trackTopo") private var topo = false
     @StateObject private var trails = TrailStore()

@@ -38,6 +38,9 @@ struct HelpersSection: View {
     @State private var helpers: [Helper] = []
     @State private var loaded = false
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var account = TrackAccount.shared
+    @State private var posting = false
+    @State private var managing = false
 
     private var postLink: URL { URL(string: Site.base.absoluteString + "/?post=service") ?? Site.base }
 
@@ -66,8 +69,10 @@ struct HelpersSection: View {
                 }
                 .padding(.vertical, 4)
             }
-            Button { openURL(postLink) } label: { Label("Post your service", systemImage: "plus.circle.fill").font(.subheadline.weight(.semibold)) }
-                .tint(Theme.primary)
+            Button { posting = true } label: { Label("Post your service", systemImage: "plus.circle.fill") }.buttonStyle(WideButton())
+            if account.signedIn {
+                Button { managing = true } label: { Label("Change or delete my services", systemImage: "pencil") }.buttonStyle(WideButton(strong: false))
+            }
         } header: {
             Text("Camp Helpers")
         } footer: {
@@ -76,6 +81,10 @@ struct HelpersSection: View {
         .task {
             helpers = await Site.helpers()
             loaded = true
+        }
+        .sheet(isPresented: $posting, onDismiss: { Task { helpers = await Site.helpers() } }) { PostAdView(service: true) }
+        .sheet(isPresented: $managing, onDismiss: { Task { helpers = await Site.helpers() } }) {
+            NavigationStack { MyListingsView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { managing = false } } } }
         }
     }
 }

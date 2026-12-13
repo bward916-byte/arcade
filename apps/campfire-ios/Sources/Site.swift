@@ -146,17 +146,18 @@ enum Site {
     }
 
     // A new ad. The site emails a link that publishes it. In test mode it hands the link straight back.
-    static func post(ad: [String: Any]) async throws -> (testLink: String?, id: String?) {
+    static func post(ad: [String: Any]) async throws -> (testLink: String?, id: String?, live: Bool) {
         var req = URLRequest(url: base.appendingPathComponent("api").appendingPathComponent("ads"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONSerialization.data(withJSONObject: ad)
+        if let key = UserDefaults.standard.string(forKey: "trackAcctKey"), !key.isEmpty { req.setValue(key, forHTTPHeaderField: "X-Track-Key") }   // signed in: the site knows the email is yours
         let (data, response) = try await URLSession.shared.data(for: req)
         let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
             throw SiteError(message: body?["error"] as? String ?? "That did not go through. Check your signal and try again.")
         }
-        return (body?["testLink"] as? String, body?["id"] as? String)
+        return (body?["testLink"] as? String, body?["id"] as? String, body?["live"] as? Bool ?? false)
     }
 
     // A buyer's message. The site emails it to the seller; the seller's address is never shown.
@@ -176,13 +177,14 @@ enum Site {
 
     // ---- Questions campers ask each other ----
 
-    private static func send(_ parts: [String], _ body: [String: Any], _ fallback: String) async throws -> [String: Any] {
+    static func send(_ parts: [String], _ body: [String: Any], _ fallback: String) async throws -> [String: Any] {
         var url = base.appendingPathComponent("api")
         for p in parts { url = url.appendingPathComponent(p) }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        if let key = UserDefaults.standard.string(forKey: "trackAcctKey"), !key.isEmpty { req.setValue(key, forHTTPHeaderField: "X-Track-Key") }   // signed in: the site knows the email is yours
         let (data, response) = try await URLSession.shared.data(for: req)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {

@@ -54,6 +54,7 @@ struct QuestionsView: View {
     @State private var asking = ""
     @AppStorage("askName") private var name = ""
     @AppStorage("askEmail") private var email = ""
+    @ObservedObject private var account = TrackAccount.shared
     @State private var sending = false
     @State private var askTerms = false
     @State private var reported = false
@@ -109,7 +110,7 @@ struct QuestionsView: View {
                     }
                 }
                 TextField("", text: $name).labeled("Your first name or camp (optional)")
-                TextField("", text: $email).labeled("Email (optional, never shown)").keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                AccountBox(why: "Optional here: sign in to change your posts from another phone.")
                 TermsLine(verb: "asking or answering")
                 Button(sending ? "Posting…" : "Ask campers") {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -119,10 +120,10 @@ struct QuestionsView: View {
             } header: {
                 Text("Ask a question")
             } footer: {
-                Text("You can edit or delete your posts from this phone. Add an email only if you want to do that from another device later.")
+                Text("You can edit or delete your posts from this phone. Signing in is optional, and lets you do that from another phone too.")
             }
 
-            Section {
+            if !account.signedIn { Section {
                 DisclosureGroup("Posted from another device?") {
                     Text("If you gave an email when you posted, enter it here. We send a code that lets this phone edit and delete those posts.").font(.footnote).foregroundColor(.secondary)
                     TextField("", text: $backEmail).labeled("Your email").keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -135,6 +136,7 @@ struct QuestionsView: View {
                     if !backNote.isEmpty { Text(backNote).font(.footnote).foregroundColor(.secondary) }
                 }
                 .font(.subheadline)
+            }
             }
 
             Section {
@@ -209,7 +211,11 @@ struct QuestionsView: View {
         }
             .termsGate($askTerms, $afterTerms)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: account.key) {
+            // signed in: posts made with this email on another phone can be changed here too
+            if account.signedIn, let all = await Site.mine() { for (id, key) in all.questions { MyPosts.keep(id, key) } }
+            await load()
+        }
         .refreshable { await load() }
     }
 
@@ -308,7 +314,7 @@ struct QuestionsView: View {
         note = ""
         Task {
             do {
-                let made = try await Site.ask(text: text, name: name, email: email)
+                let made = try await Site.ask(text: text, name: name, email: account.signedIn ? account.email : email)
                 MyPosts.keep(made.id, made.key)
                 asking = ""
                 note = "Posted. You can see it now; other campers will see it after a quick check."
@@ -324,7 +330,7 @@ struct QuestionsView: View {
         if text.count < 2 { return }
         Task {
             do {
-                let made = try await Site.answer(question: qid, text: text, name: name, email: email)
+                let made = try await Site.answer(question: qid, text: text, name: name, email: account.signedIn ? account.email : email)
                 MyPosts.keep(made.id, made.key)
                 drafts[qid] = ""
                 await load()

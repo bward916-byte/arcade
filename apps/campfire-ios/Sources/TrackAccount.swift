@@ -4,6 +4,7 @@ import SwiftUI
 // on the site, private to you, so they show on your other devices and on the website. Used only where Site.fullTracking is on.
 @MainActor
 final class TrackAccount: ObservableObject {
+    static let shared = TrackAccount()      // one account for the whole app
     @Published var email = UserDefaults.standard.string(forKey: "trackAcctEmail") ?? ""
     @Published var key = UserDefaults.standard.string(forKey: "trackAcctKey") ?? ""
     @Published var busy = false
