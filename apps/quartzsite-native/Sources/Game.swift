@@ -2814,8 +2814,13 @@ final class Game {
             }
         case .bench:
             let v = rockVals.removeFirst()
-            jewelVals.append(v + Int(rnd(14, 28)))
-            float("+1 pendant", x, CREAM)
+            // practice shows: tighter loops, cleaner bails, better prices
+            let skill = min(10, xv("wraps") / 3)
+            ext["wraps", default: 0] += 1
+            jewelVals.append(v + Int(rnd(14, 28)) + skill * 3)
+            float(skill >= 10 ? "+1 pendant. Your best work yet" : "+1 pendant", x, CREAM)
+            if xv("wraps") == 6 { hintT = 0; hint("wrap6", "Your wire wraps are getting neater. Pendants are starting to fetch more.") }
+            if xv("wraps") == 30 { hintT = 0; hint("wrap30", "Thirty pendants in. Your wraps are as clean as the dealers' now, and they price like it.") }
             hint("jewel", "Pendants sell for a bit more than raw stone from a booth at a show. Small money, but it adds up.")
         case .fire:
             if o.label.hasPrefix("Pull up") {
