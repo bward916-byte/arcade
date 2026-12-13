@@ -295,7 +295,7 @@ final class FigBody {
     var shirt: [Ring] = tuck ? [R(at(hips, 8), 14.3 * fat, 9.6 * belly, 9.2 * fat, ["Hips": 0.6, "Spine": 0.4])] : [R(at(hips, 1.5), 16.5 * fat, 10.6 * belly, 11.2 * fat, Hw), R(at(hips, 8), 15.3 * fat, 10.5 * belly, 10.1 * fat, ["Hips": 0.6, "Spine": 0.4])]
     shirt.append(R(at(sp, 4), 14.3 * fat, 9.9 * belly, 9.2 * fat, ["Spine": 1])); shirt.append(R(s1, 14.9 * fat, 10.3 * flerp(1, belly, 0.5) * fat, 9.5 * fat, ["Spine": 0.5, "Spine1": 0.5])); shirt.append(R(at(s1, 6), 15.8 * bw, 10.9 * fat, 9.9 * fat, ["Spine1": 1]))
     shirt.append(R(s2, 16.6 * bw, 11.3 * fat, 10.1 * fat, ["Spine1": 0.5, "Spine2": 0.5])); shirt.append(R(at(s2, 7), max(16.6 * bw, sw + 2.2), 10.9 * fat, 10.2 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 10.2), max(15.5, sw + 0.6), 9.2, 9.2, ["Spine2": 1]))
-    shirt.append(R(at(s2, 12.6), sw - 4.5, 7.8, 8.2, ["Spine2": 1])); shirt.append(R(at(s2, 14.2), sw * 0.5, 6.6, 7.0, ["Spine2": 1]))   // the shoulders slope from the neck down over the tops of the arms; shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))
+    shirt.append(R(at(s2, 12.6), sw - 4.5, 7.8, 8.2, ["Spine2": 1])); shirt.append(R(at(s2, 14.2), sw * 0.5, 6.6, 7.0, ["Spine2": 1])); shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))   // the shoulders slope from the neck down over the tops of the arms
     tube(shirt, topM, true, false)
     tube([R(at(s2, 11), 7 * limb, 6.4 * limb, 6.6 * limb, ["Spine2": 1]), R(nk, 5.7 * limb, 5.5 * limb, 5.7 * limb, ["Spine2": 0.5, "Neck": 0.5]), R(hd, 5.2 * limb, 5.3 * limb, 5.4 * limb, ["Neck": 0.5, "Head": 0.5]), R(at(hd, 5), 5 * limb, 5.2 * limb, 5.2 * limb, ["Head": 1])], skinM, false, false)
     return true }
