@@ -89,9 +89,13 @@ let EVENTS: [EventDef] = [
     EventDef(name: "Hi Jolly Parade", when: "Sat Jan 9", start: 13, end: 13, area: .main),
     EventDef(name: "Quartzfest", when: "Jan 17–23", start: 21, end: 27, area: .roadrunner),
     EventDef(name: "Buck Connors Western Days", when: "Mar 19–20", start: 82, end: 83, area: .main),
-    EventDef(name: "Camelpalooza", when: "Jan 9–14", start: 13, end: 18, area: .main)
+    EventDef(name: "Camelpalooza", when: "Jan 9–14", start: 13, end: 18, area: .main),
+    EventDef(name: "Lake Havasu Winterfest", when: "Feb 6–7", start: 41, end: 42, area: .havasu),
+    EventDef(name: "Truck Camper Rally", when: "Feb 10–14 (projected)", start: 45, end: 49, area: .roadrunner),
+    EventDef(name: "Quartzsite Off-Road Rendezvous", when: "Feb 13–14 (projected)", start: 48, end: 49, area: .main),
+    EventDef(name: "Midnight at the Oasis", when: "Mar 5–7", start: 68, end: 70, area: .yuma)
 ]
-let EV_GEM = 0, EV_RTR = 1, EV_RV = 2, EV_SELL = 3, EV_SKOOL = 4, EV_CRAFT = 5, EV_PAN = 6, EV_PARADE = 7, EV_QFEST = 8, EV_WESTERN = 9, EV_CAMEL = 10
+let EV_GEM = 0, EV_RTR = 1, EV_RV = 2, EV_SELL = 3, EV_SKOOL = 4, EV_CRAFT = 5, EV_PAN = 6, EV_PARADE = 7, EV_QFEST = 8, EV_WESTERN = 9, EV_CAMEL = 10, EV_WINTER = 11, EV_TCR = 12, EV_ORR = 13, EV_OASIS = 14
 /// April 15: the end of the LTVA season. Snowbirds head north the next morning.
 let SEASON_END = 109
 let START_WEEKDAY = 1   // Monday
@@ -2528,6 +2532,7 @@ final class Game {
             if xv("tumbler") == 0 && rig != .tent && day % 3 == 0 && day > 4 { return Offer(label: "A used rock tumbler, half price", cost: 45, earn: 0, dur: 1.2) }
             return rocks < packCap ? Offer(label: "Rough rock to work (\(left(i)) left today)", cost: rockBuy + 14, earn: 0, dur: 1.0) : nil
         case .park:
+            if on(EV_ORR) && !seen.contains(88) { return Offer(label: "Off-Road Rendezvous: side-by-sides, rides and vendors", cost: 0, earn: 0, dur: 2) }
             if on(EV_WESTERN) { return seen.contains(16) ? nil : Offer(label: "Cowboy poetry and live country music", cost: 0, earn: 0, dur: 2) }
             if on(EV_RTR) { return seen.contains(12) ? nil : Offer(label: "Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking", cost: 0, earn: 0, dur: 2) }
             if weekday == 0 && dayT < 0.3 && !seen.contains(81) { return Offer(label: "Sunday pancake breakfast, by donation", cost: 5, earn: 0, dur: 1.6) }
@@ -2596,6 +2601,7 @@ final class Game {
         case .cleanup:
             return seen.contains(21) || health < 15 ? nil : Offer(label: "Pick up trash with the cleanup crew", cost: 0, earn: 0, dur: 2.4)
         case .radio:
+            if on(EV_TCR) && !seen.contains(89) { return Offer(label: "Truck Camper Rally: tour the rigs and swap tips", cost: 0, earn: 0, dur: 2.2) }
             return on(EV_QFEST) && !seen.contains(17) ? Offer(label: "Get on the air with the hams", cost: 0, earn: 0, dur: 2.2) : nil
         case .computer:
             if rig == .tent || upgrades.contains(UP_STARLINK) { return nil }
@@ -2622,6 +2628,8 @@ final class Game {
             return rocks < packCap && health > 10 ? Offer(label: "Look for quartz (\(left(i)) left today)", cost: 0, earn: 0, dur: 2.2) : nil
         case .landmark:
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
+            if sp.arg == 29 && on(EV_WINTER) && !seen.contains(90) { return Offer(label: "Winterfest on McCulloch Boulevard: 200 vendors", cost: 0, earn: 0, dur: 2.2) }
+            if sp.arg == 30 && on(EV_OASIS) && !seen.contains(91) { return Offer(label: "Midnight at the Oasis: a thousand classic cars", cost: 10, earn: 0, dur: 2.4) }
             // the museum takes volunteers on Wednesdays once you know the place
             if sp.arg == 15 && xv("sight15") == year && weekday == 3 && dayT < 0.55 && !seen.contains(87) { return Offer(label: "Volunteer as a museum docent for the afternoon", cost: 0, earn: 0, dur: 2.6) }
             // a sight counts once a winter; after that it's somewhere you've been
@@ -2737,7 +2745,7 @@ final class Game {
         case .dogpark: return hasDog ? "Tired dog, happy dog" : "Off-leash, away from cholla and coyotes"
         case .stray: return "Your dog came from here"
         case .cleanup: return seen.contains(21) ? "The desert looks better. Back tomorrow" : "Too worn out. Rest first"
-        case .radio: return on(EV_QFEST) ? "73 till tomorrow" : "Quartzfest ham radio week: " + EVENTS[EV_QFEST].when
+        case .radio: return on(EV_QFEST) || on(EV_TCR) ? "See you tomorrow" : "Quartzfest: " + EVENTS[EV_QFEST].when + ". Truck Camper Rally: " + EVENTS[EV_TCR].when
         case .computer: return rig == .tent ? "A dish needs a roof. Trade up first" : "Your dish is up. Your page reaches twice as far"
         case .panorama: return on(EV_PAN) ? "Try the old placer diggings at Dome Rock" : "Open " + EVENTS[EV_PAN].when
         case .vendors:
@@ -3061,7 +3069,13 @@ final class Game {
             rockVals.append(rockSell + Int(rnd(-8, 8)))
             float("+1 rough rock", x, CREAM)
         case .park:
-            if on(EV_WESTERN) {
+            if o.label.hasPrefix("Off-Road") {
+                seen.insert(88)
+                cred += 2
+                health = min(100, health + 6)
+                float(["Lift kits, light bars and a ride-along up the wash", "A guided trail run out to the old mines", "Somebody's side-by-side with a full kitchen in the bed"][day % 3], x, GOLD)
+                post("the Off-Road Rendezvous", 45)
+            } else if on(EV_WESTERN) {
                 seen.insert(16)
                 cred += 2
                 health = min(100, health + 10)
@@ -3176,6 +3190,14 @@ final class Game {
             float("Two bags of trash out of the wash", x, GOLD)
             post("a desert cleanup", 20)
         case .radio:
+            if o.label.hasPrefix("Truck Camper") {
+                seen.insert(89)
+                cred += 2
+                float(["A camper with a slide-out on a one-ton. Clever", "Somebody built a bathroom into a six-foot box", "Tie-down tips from a fellow who's crossed Alaska twice"][day % 3], x, GOLD)
+                post("the Truck Camper Rally", 35)
+                discover("A truck camper couple", 0.4)
+                break
+            }
             seen.insert(17)
             cred += 2
             float("You talked to a ham in New Zealand", x, GOLD)
@@ -3245,6 +3267,18 @@ final class Game {
             else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
+            if o.label.hasPrefix("Winterfest") {
+                seen.insert(90); cred += 2; health = min(100, health + 6)
+                float(["Kettle corn, a carved-wood sign, and a street band", "Two hundred booths and the London Bridge at the end"][day % 2], x, GOLD)
+                post("Winterfest in Lake Havasu City", 45)
+                break
+            }
+            if o.label.hasPrefix("Midnight") {
+                seen.insert(91); cred += 2; health = min(100, health + 6)
+                float(["A '57 Bel Air in turquoise, and a band playing Muldaur", "Row after row of chrome on the grass at the stadium"][day % 2], x, GOLD)
+                post("Midnight at the Oasis in Yuma", 55)
+                break
+            }
             if o.label.hasPrefix("Volunteer") {
                 seen.insert(87)
                 cred += 3
