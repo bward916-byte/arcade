@@ -34,6 +34,7 @@ extension GameScene {
       let n: SKNode; if isNew { n = person(PEOPLE[j].3, SKINS[j % 6], "", j, hero: heroLookFor(PEOPLE[j].0, [])); n.setScale(1.9); n.position = CGPoint(x: 85, y: 28); scene.addChild(n) } else { n = caller(85, 1.9, 9, "4a4a44") }; limb(n, "armL")?.zRotation = 2.3; limb(n, "armR")?.zRotation = 2.0; limb(n, "foreL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 0.6   // hands up, where you can see them
     case "trader": _ = caller(78, 1.9, 4, "54483e")
       if e.id == "boots" { for k in 0..<3 { cyl(100 + CGFloat(k) * 8, 28, 6, 10, ["3a2a1e", "6e6a60", "42301f"][k]); cyl(100 + CGFloat(k) * 8, 28, 9, 3.5, "2a2018", vertical: false) } }   // boots on the step
+      else if e.id == "jerrycan" { box3(100, 28, 16, 20, 5, "8a2a1e"); q(104, 48, 8, 2.4, "3a3a3e"); tilt(108, 38, 14, 1.4, "5a1a14", 0.8) }   // the jerrycan, red, its spout
       else if e.id == "shade" { cyl(98, 28, 28, 10, "c8ccd0", vertical: false); q(98, 33, 28, 1, "ffffff", 0.6) }   // a roll of silver sheeting
       else { q(100, 28, 24, 20, "6a5438"); q(100, 40, 24, 1.5, "3a2c1c"); q(110, 28, 3, 20, "94805a", 0.7) }
     case "neighbor": _ = caller(85, 1.9, 6, e.id == "nurse" ? "b8b4a8" : "3e4650")   // the nurse in her pale apron
