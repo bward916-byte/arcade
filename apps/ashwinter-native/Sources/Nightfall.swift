@@ -173,7 +173,7 @@ extension GameScene {
         text(v.name, rx + ps + 13, ry + ch / 2 + 8, 13.5, INK, align: .left, to: card); text(st, rx + ps + 13, ry + ch / 2 - 6, 10, statusColor(st), align: .left, font: FONTR, to: card)
         if v.alive { miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card) } else { card.alpha = 0.55; face.alpha = 0.4; text(v.gone == true ? "walked out" : "died in the night", rx + rollW - 8, ry + ch / 2 - 6, 9.5, DIM, align: .right, font: FONTR, to: card) }
         if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeAlpha(to: v.alive ? 1 : 0.55, duration: 0.4)])) } } }
-    if let st = stores { text("STORES", x0 + 4, r.minY + 27, 10.5, DIM, align: .left, font: FONT); text(String(st.text.dropFirst(12)), x0 + 56, r.minY + 27, 12, INK, align: .left, font: FONTR) }
+    if let st = stores { text("STORES", x0 + 4, r.minY + 27, 10.5, DIM, align: .left, font: FONT); var sx = x0 + 56; for (k, part) in String(st.text.dropFirst(12)).components(separatedBy: " · ").enumerated() { let none = part.split(separator: " ").dropFirst().first == "0"; let l = text((k > 0 ? "  ·  " : "") + part, sx, r.minY + 27, 12, none ? RED : INK, align: .left, font: FONTR); sx += l.frame.width } }   // anything run out shows red
     button(r.maxX - 168, r.minY + 8, 154, 38, g.s.ended == "" ? "START THE DAY" : "GO ON", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) } }
 
   // ----- night falling: the house goes dark, the moon climbs, and only then does the plan for the night come in
