@@ -26,9 +26,11 @@ struct WideButton: ButtonStyle {
     var strong = true
     var danger = false
     var compact = false
+    var tint: Color? = nil      // another colour for the bar, such as the emergency red
+    var tight = false           // one of several side by side: one line, shrinking a little before it would wrap
 
     func makeBody(configuration: Configuration) -> some View {
-        Face(configuration: configuration, strong: strong, danger: danger, compact: compact)
+        Face(configuration: configuration, strong: strong, danger: danger, compact: compact, tint: tint, tight: tight)
     }
 
     private struct Face: View {
@@ -36,16 +38,19 @@ struct WideButton: ButtonStyle {
         let strong: Bool
         let danger: Bool
         let compact: Bool
+        let tint: Color?
+        let tight: Bool
         @Environment(\.isEnabled) private var enabled
 
         var body: some View {
-            let colour = danger ? Color.red : Theme.primary
+            let colour = tint ?? (danger ? Color.red : Theme.primary)
             configuration.label
                 .labelStyle(CenteredLabel())
                 .font((compact ? Font.footnote : Font.subheadline).weight(.semibold))
                 .multilineTextAlignment(.center)
+                .lineLimit(tight ? 1 : nil).minimumScaleFactor(tight ? 0.7 : 1)
                 .frame(maxWidth: compact ? nil : .infinity)
-                .padding(.vertical, compact ? 6 : 11).padding(.horizontal, compact ? 12 : 14)
+                .padding(.vertical, compact ? 6 : 11).padding(.horizontal, tight ? 6 : compact ? 12 : 14)
                 .foregroundColor(strong ? .white : colour)
                 .background(strong ? colour : colour.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: compact ? 9 : 12, style: .continuous))

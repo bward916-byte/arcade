@@ -80,9 +80,8 @@ struct GPSCard: View {
                 fix.find()
             } label: {
                 Label(fix.place == nil ? "Show my GPS coordinates" : "Update my coordinates", systemImage: "location.fill")
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent).tint(Theme.accent)
+            .buttonStyle(WideButton(tint: Theme.accent))
             if fix.busy { Text("Finding where you are…").font(.footnote).foregroundColor(.secondary) }
             if !fix.note.isEmpty { Text(fix.note).font(.footnote).foregroundColor(Theme.accent) }
             if let p = fix.place {
@@ -90,18 +89,17 @@ struct GPSCard: View {
                 Text("Good to within about \(feet(p)) feet." + (near(p).isEmpty ? "" : " " + near(p) + ".")).font(.subheadline)
                 Text("Read the two numbers to the 911 dispatcher exactly as shown: latitude first, then longitude. The minus sign means west.")
                     .font(.footnote).foregroundColor(.secondary)
+                Link(destination: URL(string: "tel:911")!) { Label("Call 911", systemImage: "phone.fill") }.buttonStyle(WideButton(tint: Theme.accent))
                 HStack(spacing: 10) {
-                    Link(destination: URL(string: "tel:911")!) { Label("Call 911", systemImage: "phone.fill") }.buttonStyle(.borderedProminent).tint(Theme.accent)
-                    ShareLink(item: message(p)) { Label("Share", systemImage: "square.and.arrow.up") }.buttonStyle(.bordered)
+                    ShareLink(item: message(p)) { Label("Share", systemImage: "square.and.arrow.up") }.buttonStyle(WideButton(strong: false, tight: true))
                     Button {
                         UIPasteboard.general.string = message(p)
                         copied = true
                     } label: {
                         Label(copied ? "Copied" : "Copy", systemImage: "doc.on.doc")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(WideButton(strong: false, tight: true))
                 }
-                .font(.subheadline.weight(.semibold))
             }
         }
         .padding(.vertical, 4)

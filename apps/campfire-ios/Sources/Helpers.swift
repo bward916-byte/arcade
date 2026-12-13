@@ -67,21 +67,22 @@ struct HelpersSection: View {
                     if !short && !helper.text.isEmpty { Text(helper.text).font(.subheadline) }
                     HStack(spacing: 10) {
                         if !helper.dial.isEmpty {
-                            if let call = URL(string: "tel:" + helper.dial) { Button { openURL(call) } label: { Label("Call", systemImage: "phone.fill").foregroundStyle(.white) }.buttonStyle(.borderedProminent) }
-                            if let text = URL(string: "sms:" + helper.dial) { Button { openURL(text) } label: { Label("Text", systemImage: "message.fill") }.buttonStyle(.bordered) }
+                            if let call = URL(string: "tel:" + helper.dial) { Button { openURL(call) } label: { Label("Call", systemImage: "phone.fill") }.buttonStyle(WideButton(tight: true)) }
+                            if let text = URL(string: "sms:" + helper.dial) { Button { openURL(text) } label: { Label("Text", systemImage: "message.fill") }.buttonStyle(WideButton(strong: false, tight: true)) }
                         }
                         if let page = URL(string: Site.base.absoluteString + "/?l=" + helper.id) {
-                            Button { openURL(page) } label: { Label(helper.dial.isEmpty ? "Message" : "More", systemImage: "arrow.up.right.square") }.buttonStyle(.bordered)
+                            Button { openURL(page) } label: { Label(helper.dial.isEmpty ? "Message" : "More", systemImage: "arrow.up.right.square") }.buttonStyle(WideButton(strong: false, tight: true))
                         }
                     }
-                    .font(.footnote.weight(.semibold)).tint(Theme.primary)
                     if let own = mine[helper.id] {
-                        Button { editing = own } label: { Label("Edit my listing", systemImage: "pencil") }.buttonStyle(WideButton(strong: false, compact: true))
+                        Button { editing = own } label: { Label("Edit my listing", systemImage: "pencil") }.buttonStyle(WideButton(strong: false))
                     }
                 }
                 .padding(.vertical, 4)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }      // the line between listings runs the full width
             }
             Button { sheet = .post } label: { Label("Post your service", systemImage: "plus.circle.fill") }.buttonStyle(WideButton())
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             if account.signedIn {
                 Button { sheet = .manage } label: { Label("Change or delete my services", systemImage: "pencil") }.buttonStyle(WideButton(strong: false))
             }
