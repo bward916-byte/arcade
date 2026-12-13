@@ -102,7 +102,11 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "thief", text: "At first light you catch a boy with his arm in the cupboard and a tin in his fist. He does not run. He just looks at you.", yes: "Let him keep it", no: "Take it back"),
   GEvent(id: "jerrycan", text: "A man with a jerrycan sloshing at his side. Two measures of fuel for three pieces of scrap. It burns hotter than wood, he says.", yes: "Trade", no: "No"),
   GEvent(id: "mapseller", text: "A woman with a satchel of hand-drawn maps of the district, every street and what is left on it. One for two tins of food.", yes: "Buy one", no: "No"),
-  GEvent(id: "violin", text: "At dusk someone across the street played a violin, badly, for nearly an hour. Nobody in the house said a word until it stopped.", yes: "OK", no: "")
+  GEvent(id: "violin", text: "At dusk someone across the street played a violin, badly, for nearly an hour. Nobody in the house said a word until it stopped.", yes: "OK", no: ""),
+  GEvent(id: "streetlights", text: "At three in the morning every street lamp on the row came on together, buzzing, for nearly a minute. Then they went out again.", yes: "OK", no: ""),
+  GEvent(id: "watertruck", text: "A council water truck at the end of the road, handing out what it has. The queue is in full sun and it will be hours.", yes: "Queue for it", no: "Stay in the shade"),
+  GEvent(id: "crates", text: "The tide in the night brought a spill of crates up onto the shore road. People are already going down to them.", yes: "Go down", no: "Leave them"),
+  GEvent(id: "generator", text: "A man two doors down has a petrol generator and one hour of fuel. He will run your radio off it for a tin of food.", yes: "Give a tin", no: "No")
 ]
 let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
   "med+": ("The father you gave medicine to is back. His girl lived. He leaves what he can spare.", "Take it", ["canned": 2, "bandage": 1, "ammo": 2], "gift"),
@@ -136,6 +140,10 @@ extension Game {
     if s.camp != "heat" && s.built.contains("stove") && (s.inv["scrap"] ?? 0) >= 3 { out.append(MORE_EVENTS[15]) }
     if s.flags["need_atlas"] != 2 && s.flags["mapBought"] == nil && food >= 2 && s.day >= 3 { out.append(MORE_EVENTS[16]) }
     if s.day >= 5 && s.flags["violin"] == nil { out.append(MORE_EVENTS[17]) }
+    if s.camp == "storm" && s.flags["streetlights"] == nil && s.day >= 4 { out.append(MORE_EVENTS[18]) }
+    if s.camp == "heat" && s.day >= 3 { out.append(MORE_EVENTS[19]) }
+    if s.camp == "impact" && s.day >= 4 { out.append(MORE_EVENTS[20]) }
+    if s.camp == "storm" && s.built.contains("radio") && s.signal < SIGNAL_MAX && food >= 1 { out.append(MORE_EVENTS[21]) }
     if s.camp == "storm" && s.weather == "clear" && s.flags["auroraSeen"] == nil { out.append(MORE_EVENTS[11]) }
     if s.camp == "outbreak" && (s.inv["canned"] ?? 0) >= 2 && alive.contains(where: { s.survivors[$0].sick }) { out.append(MORE_EVENTS[10]) }
     if s.camp == "heat" && s.flags["shade"] == nil && (s.inv["scrap"] ?? 0) >= 3 && s.day >= 3 { out.append(MORE_EVENTS[9]) }
@@ -166,6 +174,10 @@ extension Game {
     case "jerrycan": if !yes { return "He sloshed off down the row" }; add("scrap", -3); add("fuel", 2); return "Two measures of fuel · about a night of fire between them"
     case "mapseller": if !yes { return "She buckled the satchel and went on" }; for _ in 0..<2 { for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break } }; s.flags["mapBought"] = 1; s.flags["need_atlas"] = 2; mood(3); return "Every place in the district is on the map now"
     case "violin": s.flags["violin"] = 1; mood(5); return "Somebody hummed it afterwards, all evening"
+    case "streetlights": s.flags["streetlights"] = 1; mood(6); return "Somebody, somewhere, is getting the power back"
+    case "watertruck": if !yes { return "You watched the queue shrink in the heat" }; add("water", 4); if let i = alive.first { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 25, 0, 100); return s.survivors[i].name + " stood four hours in the sun · four bottles of water" }; return "Four bottles of water"
+    case "crates": if !yes { return "By noon there was nothing left on the shore road" }; let got = [["canned", "canned", "wood"], ["parts", "canned", "water"], ["wood", "wood", "scrap"]][s.day % 3]; for k in got { add(k) }; if let i = alive.first, rnd() < 0.25 { s.survivors[i].health = clamp(s.survivors[i].health - 15, 0, 100); return "Three things off the shore · and " + s.survivors[i].name + " was hurt in the scramble" }; return "Three things carried up from the shore road"
+    case "generator": if !yes { return "The generator coughed into life for someone else" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; s.signal = min(SIGNAL_MAX, s.signal + 1); mood(4); return "An hour on full power · signal \(s.signal) of \(SIGNAL_MAX)"
     case "leak": if !yes { return "She went without you" }; add("water", 3); mood(2); return "Three bottles filled in the dark from a split in the pipe"
     default: return nil } }
 }
