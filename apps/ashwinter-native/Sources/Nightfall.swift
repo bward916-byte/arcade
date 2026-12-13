@@ -9,6 +9,7 @@ extension GameScene {
   // Returns the space under the band, and the band to draw the picture into (0,0 at its bottom left).
   func scenePanel(_ bandH: CGFloat) -> (CGRect, SKNode) {
     box(0, 0, W, H, fill: UIColor(white: 0, alpha: 0.66)); let x = max(safeL, 14) + 6, w = W - x - max(safeR, 14) - 6, y: CGFloat = max(safeB, 8) + 4, h = H - y - 8
+    let psh = SKSpriteNode(texture: softTex); psh.size = CGSize(width: w + 40, height: h + 30); psh.color = .black; psh.colorBlendFactor = 1; psh.alpha = 0.7; psh.position = CGPoint(x: x + w / 2 + 4, y: y + h / 2 - 6); ui.addChild(psh)
     let pb = box(x, y, w, h, fill: PANEL, stroke: LINE, r: 10); pb.fillTexture = surfaceTex("concrete", "1a1c20", ceil(w), ceil(h), 90, edges: 3, ao: 0.35); pb.fillColor = .white
     let band = SKCropNode(), mask = SKNode(), top = SKShapeNode(rect: CGRect(x: 0, y: 0, width: w - 4, height: bandH), cornerRadius: 8), low = SKSpriteNode(color: .white, size: CGSize(width: w - 4, height: bandH / 2))
     top.fillColor = .white; top.strokeColor = .clear; low.anchorPoint = .zero; mask.addChild(top); mask.addChild(low); band.maskNode = mask   // round at the top corners only
