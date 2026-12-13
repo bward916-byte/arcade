@@ -342,7 +342,7 @@ final class GameScene: SKScene {
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if v.busy <= 0 && !moving && v.st == nil && heroOf(n) != nil && v.spot == "" {   // standing about: hands out to a lit stove if near it; arms wrapped round in a cold house; otherwise just stood
-        let stv = SPOTS.first(where: { $0.id == "stove" }), lit = g.s.built.contains("stove") && g.s.fire > 0, nearStove = stv.map { lit && $0.floor == v.floor && abs(Double($0.x) - v.x) < 0.09 } ?? false
+        let stv = SPOTS.first(where: { $0.id == "stove" }), lit = g.s.built.contains("stove") && g.s.fire > 0, nearStove = stv.map { lit && g.indoorTemp(g.s.hour) < 16 && $0.floor == v.floor && abs(Double($0.x) - v.x) < 0.09 } ?? false
         if nearStove { heroSet(n, "warm"); if let sx = stv?.x { turn(n, Double(sx) > v.x ? 1 : -1) } } else if g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 4 { heroSet(n, "cold") } }
       if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? v.doing : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
