@@ -310,6 +310,7 @@ final class GameScene: SKScene {
     pen = light; lighting(g); pen = world
     if g.s.flags["dog"] == 1, let st = SPOTS.first(where: { $0.id == "stove" }) {   // the dog, lying by the stove, its tail going now and then; on its feet and facing the door in a raid
       let dn = dogNode(5); dn.name = "dog"; dn.setScale(0.9); dn.position = CGPoint(x: hx + hw * (mode == .raid ? 0.12 : st.x - 0.06), y: fy(1) + 5); if mode != .raid { dn.yScale = 0.62 } else { dn.xScale = -0.9 }; figs.addChild(dn)
+      if mode != .raid { let bowl = SKShapeNode(ellipseOf: CGSize(width: 12, height: 4)); bowl.fillColor = hex("6a3a2a"); bowl.strokeColor = hex("2a1a12"); bowl.lineWidth = 0.6; bowl.position = CGPoint(x: hx + hw * (st.x - 0.12), y: fy(1) + 7); figs.addChild(bowl); let rim = SKShapeNode(ellipseOf: CGSize(width: 9, height: 1.6)); rim.fillColor = hex("1a1410"); rim.strokeColor = .clear; rim.position = CGPoint(x: 0, y: 1.2); bowl.addChild(rim) }   // its bowl, a little way off
       if let tail = dn.childNode(withName: "//tail") { tail.run(.repeatForever(.sequence([.wait(forDuration: 3, withRange: 4), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15)]))) } }
     for i in g.s.survivors.indices where g.s.survivors[i].alive && !(mode == .raid && g.s.survivors[i].job == "scav" && g.s.survivors[i].dest != "") { figs.addChild(figure(i)) }   // whoever is out tonight is not in the house when the raid comes
     placeFigures(0)
