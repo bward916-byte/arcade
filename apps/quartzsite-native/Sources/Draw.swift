@@ -5971,10 +5971,62 @@ final class Renderer {
         }
     }
 
+    /// Somebody at the camp doing something: chores by day, music in the evening.
+    private func campActivity(_ x: Double, _ seed: Double) {
+        let b = GY + 0.5
+        let e = hashN(seed + 2631)
+        if e > 0.42 { return }
+        let ax = x + (hashN(seed + 2632) < 0.5 ? -14.0 : 16.0)
+        let lk = Int(seed * 7) % 900 + 40
+        let t = g.dayT
+        if t > 0.6 && t < 0.9 && e < 0.12 {
+            // evening: a guitar in a camp chair, strumming
+            c.seg(ax - 2, b, ax + 1.6, b - 4, 0.5, Col(0x3a3a3e)); c.seg(ax + 2, b, ax - 1.6, b - 4, 0.5, Col(0x3a3a3e)); c.R(ax - 2.4, b - 4.6, 4.8, 1, Col(0x2e4a7a))
+            seated(ax, b - 4.6, lk, 1)
+            let strum = sin(NOW * 9) * 0.4
+            c.ell(ax + 2.6, b - 7.4, 2.2, 1.5, Col(0x9a5a2a)); c.circ(ax + 2.6, b - 7.4, 0.5, Col(0x1c1a1a))
+            c.seg(ax + 4, b - 8, ax + 8, b - 11, 0.6, Col(0x6a3a1a)); c.seg(ax + 1.6, b - 7.4 + strum, ax + 2.4, b - 8.6 + strum, 0.5, Col(0xd9a37a))
+            if Int(NOW * 2 + seed) % 3 == 0 { c.circ(ax + 6, b - 15 - (NOW * 2).truncatingRemainder(dividingBy: 1) * 3, 0.6, CREAM.alpha(0.6)); c.seg(ax + 6.5, b - 15.4 - (NOW * 2).truncatingRemainder(dividingBy: 1) * 3, ax + 6.5, b - 17.4 - (NOW * 2).truncatingRemainder(dividingBy: 1) * 3, 0.25, CREAM.alpha(0.6)) }
+            return
+        }
+        if dark > 0.45 { return }
+        if e < 0.1 {
+            // washing the rig: a long squeegee pole working up and down the side
+            person(ax, b, lk, 1, 0, false)
+            let up = sin(NOW * 1.6 + seed) * 4
+            c.seg(ax + 3, b - 8, ax + 9, b - 18 + up, 0.5, Col(0x8a8f96)); c.R(ax + 7.4, b - 19 + up, 3.2, 1, Col(0x2a2a2a))
+            c.RR(ax - 6, b - 3, 3.4, 3, 0.6, Col(0x3a6ea5)); c.ell(ax - 4.3, b - 3, 1.4, 0.4, Col(0xffffff, 0.6))
+        } else if e < 0.2 {
+            // sweeping the outdoor rug
+            c.R(ax - 10, b + 0.6, 20, 1.4, [Col(0x2e6a5a), Col(0xc85a3a), Col(0x3a4a8a)][Int(hashN(seed + 2633) * 3) % 3].shade(0.95))
+            let sw = sin(NOW * 3 + seed) * 2.4
+            person(ax + sw * 0.3, b, lk, sw > 0 ? 1 : -1, NOW * 3, false)
+            c.seg(ax + 2.4, b - 7, ax + 5 + sw, b + 0.6, 0.5, Col(0x8a6a44)); c.poly(Col(0xc8a060), [ax + 3.8 + sw, b + 1, ax + 6.4 + sw, b + 1, ax + 5.6 + sw, b - 1.4, ax + 4.4 + sw, b - 1.4])
+        } else if e < 0.28 {
+            // up a ladder checking the roof seals
+            c.seg(ax, b, ax + 4, b - 22, 0.5, Col(0xb8b8b4)); c.seg(ax + 3, b, ax + 7, b - 22, 0.5, Col(0xb8b8b4))
+            for q in 0..<6 { let yy = b - 3 - Double(q) * 3.4; c.seg(ax + 0.5 + Double(q) * 0.62, yy, ax + 3.5 + Double(q) * 0.62, yy, 0.4, Col(0xb8b8b4)) }
+            person(ax + 4.6, b - 12, lk, 1, 0, false)
+        } else if e < 0.36 && t < 0.25 {
+            // morning stretches on a yoga mat
+            c.R(ax - 6, b + 0.6, 12, 1, Col(0x6a4a9a))
+            let up = abs(sin(NOW * 0.8 + seed))
+            if up > 0.5 { person(ax, b, lk, 1, 0, false); c.seg(ax, b - 15, ax - 1, b - 20, 0.8, Col(0xd9a37a)); c.seg(ax, b - 15, ax + 1, b - 20, 0.8, Col(0xd9a37a)) }
+            else { seated(ax, b, lk, 0.4) }
+        } else {
+            // reading in the shade with a cold drink on the cooler
+            c.seg(ax - 2, b, ax + 1.6, b - 4, 0.5, Col(0x3a3a3e)); c.seg(ax + 2, b, ax - 1.6, b - 4, 0.5, Col(0x3a3a3e)); c.R(ax - 2.4, b - 4.6, 4.8, 1, Col(0x2e6a3a))
+            seated(ax, b - 4.6, lk, 1)
+            c.R(ax + 2.2, b - 9.4, 2.6, 2, [Col(0xc8281e), Col(0x3a6ea5), Col(0xf2c14e)][Int(hashN(seed + 2634) * 3) % 3]); c.R(ax + 2.2, b - 9.4, 0.3, 2, Col(0xf4f4f0))
+            c.RR(ax - 7, b - 3, 4.4, 3, 0.5, Col(0x2e6aa5)); c.R(ax - 7, b - 3, 4.4, 0.8, Col(0xf4f4f0)); c.RR(ax - 5.6, b - 4.6, 1, 1.6, 0.3, Col(0xc8862a))
+        }
+    }
+
     private func campDress(_ x: Double, _ seed: Double) {
         let b = GY + 0.5
         campExtras(x, seed)
         campExtras2(x, seed)
+        campActivity(x, seed)
         if hashN(seed + 1611) < 0.42 {
             // a pair of solar panels on the ground, propped toward the south sun, a cord running back to the rig
             let sxp = x + (hashN(seed + 1612) < 0.5 ? -34.0 : 34.0)
