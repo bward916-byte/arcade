@@ -386,6 +386,8 @@ final class Game {
     let al = alive
     if s.camp == "heat" { let need = Int((Double(al.count) * 0.5 + (s.day > 8 ? 0.5 : 0)).rounded(.up)), have = min(need, s.inv["water"] ?? 0); add("water", -have)
       if have < need { for i in al { s.survivors[i].health = clamp(s.survivors[i].health - 10 * Double(need - have) / Double(need), 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 8, 0, 100) }; line(have > 0 ? "Not enough water to go round" : "No water · everyone is drying out", 2) } else { line("Water drunk: \(need)", 0) } }
+    if s.camp != "heat" { let need = (al.count + 1) / 2, have = min(need, s.inv["water"] ?? 0); add("water", -have)   // everyone drinks, here too, if less than in the heat
+      if have < need { for i in al { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 8, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 4, 0, 100) }; line(have > 0 ? "Not quite enough water to go round" : "Nothing to drink · everyone is thirsty and slow", 2) } }
     if s.camp == "outbreak" {
       for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 15, 0, 100); line(s.survivors[i].name + " took the medicine · the fever broke", 1) }
       let ill = al.filter { s.survivors[$0].sick }, well = al.filter { !s.survivors[$0].sick }
