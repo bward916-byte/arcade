@@ -425,8 +425,9 @@ final class GameScene: SKScene {
       let fall = SKAction.sequence([.move(to: CGPoint(x: x - 60, y: ground), duration: d), .move(to: CGPoint(x: x, y: H + 20), duration: 0)])
       s.run(.sequence([.wait(forDuration: seeded(i + 300) * d), .repeatForever(fall)])) } }
   func flakes(_ n: Int, _ dur: Double, _ drift: CGFloat) { let ground = fy(1) - 2
-    for i in 0..<n { let s = SKShapeNode(circleOfRadius: 1.1 + CGFloat(seeded(i + 40)) * 1.1); s.fillColor = hex("dcdad4", 0.75); s.strokeColor = .clear
-      let x = CGFloat(seeded(i * 13 + 7)) * (W + drift); let d = dur * (0.7 + seeded(i + 500) * 0.7); s.position = CGPoint(x: x, y: H + 10); wxNode.addChild(s)
+    for i in 0..<n { let near = seeded(i + 40), s = SKShapeNode(circleOfRadius: 1.1 + CGFloat(near) * 1.1); s.fillColor = hex("dcdad4", 0.45 + CGFloat(near) * 0.4); s.strokeColor = .clear   // the nearer ones bigger, brighter and quicker
+      s.run(.repeatForever(.sequence([.moveBy(x: 4, y: 0, duration: 0.9 + seeded(i) * 0.6), .moveBy(x: -4, y: 0, duration: 0.9 + seeded(i) * 0.6)])))   // each one flutters as it comes down
+      let x = CGFloat(seeded(i * 13 + 7)) * (W + drift); let d = dur * (1.1 - near * 0.4) * (0.8 + seeded(i + 500) * 0.4); s.position = CGPoint(x: x, y: H + 10); wxNode.addChild(s)
       let fall = SKAction.sequence([.move(to: CGPoint(x: x - drift, y: ground), duration: d), .move(to: CGPoint(x: x, y: H + 10), duration: 0)])
       s.run(.sequence([.wait(forDuration: seeded(i + 600) * d), .repeatForever(fall)])) } }
   func drawWorldKeepTaps() { if mode == .home { go(.home) } }
