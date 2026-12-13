@@ -135,6 +135,7 @@ extension GameScene {
   // Out the side of the house on the row: a drum someone keeps burning at night, a hydrant, and the light of the fire on the wall
   func yard(_ g: Game) { let gx = hx + hw + 40, gy = fy(1), night = g.s.hour >= 18.5 || g.s.hour < 6.5
     _ = prop("street_hydrant", gx + 22, gy, 0.6)
+    let lp = gx + 78; q(lp + 4, gy + 2, 3, fh * 1.25, "000000", 0.25); cyl(lp - 2, gy, 5, fh * 1.3, "2a2a30"); cyl(lp - 2, gy + fh * 1.3 - 2, 26, 3, "2a2a30", vertical: false); box3(lp + 16, gy + fh * 1.3 - 8, 12, 6, 3, "3a3a40"); cyl(lp - 4, gy, 9, 7, "2a2a30")   // a dead street lamp on the corner
     if prop("drum", gx - 6, gy, 0.56) != nil && night { for j in 0..<3 { flame(gx - 11 + CGFloat(j) * 5, gy + 24, 6, 12 + CGFloat(j % 2) * 5, ["ff8a28", "ffc040", "ff9a30"][j], j, to: pen) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 200, height: 200); gl.blendMode = .add; gl.position = CGPoint(x: gx - 6, y: gy + 28); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
       puffs(gx - 6, gy + 40, 3, 50, to: pen); soft(gx - 6, gy + 2, 150, 18, hex("ff8a30"), 0.25) } }   // and its light on the pavement
