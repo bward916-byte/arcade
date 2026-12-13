@@ -446,6 +446,7 @@ final class GameScene: SKScene {
       box(bx, by, cw, rh - 5, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); itemPic(gd.id, bx + 18, by + (rh - 5) / 2); text(gd.name, bx + 36, by + (rh - 5) / 2 + (two ? 5 : 0), two ? 12 : 15, INK, align: .left)
       text(gd.slot + " · " + gd.note, two ? bx + 36 : bx + 174, by + (rh - 5) / 2 - (two ? 7 : 0), two ? 9 : 12, DIM, align: .left, font: FONTR)
       button(bx + cw - (two ? 74 : 104), by + 2, two ? 70 : 100, rh - 9, on ? "Take off" : "Wear", primary: !on, size: two ? 11 : 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
+    let wv = g.s.survivors[sel]; text("warmth \(Int(g.warmth(wv) * 100))%  ·  armour \(Int(g.armor(wv) * 100))%" + (g.masked(wv) ? "  ·  masked" : ""), r.minX + 88, r.minY + 40, 10.5, DIM, font: FONTR)   // what it all adds up to, under the figure
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
