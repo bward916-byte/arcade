@@ -1,4 +1,6 @@
 import SpriteKit
+
+var FIG_SHADE: CGFloat = 1   // the light in the room the figures stand in: dark at night in the house, a little dim on a night out
 import SceneKit
 
 // A live figure standing in the game: the 3D body drawn where a person is, moved every frame by what the game says they are doing.
@@ -77,7 +79,7 @@ final class FigNode: SKNode {
       let n = Double(TREADS), s = st.u * n, k = s.rounded(.down), stepped = (k + min(1, (s - k) * 1.6)) / n; lift = CGFloat(st.u - stepped) * st.rise * (st.up ? 1 : -1) / sc }   // the game lifts them a tread at a time; the live figure glides and lets its feet find the treads
     else if pose == "idle" || pose == "walk" || pose == "run" || pose == "sneak" { m.ground = { _ in 0 } }
     stair = nil
-    body.hold(tool.isEmpty && !lying && !m.climbing ? (carry.isEmpty ? armed : carry) : tool); body.dim(Float(pow(max(0.05, min(1, own.alpha)), 0.7)))
+    body.hold(tool.isEmpty && !lying && !m.climbing ? (carry.isEmpty ? armed : carry) : tool); body.dim(Float(pow(max(0.05, min(1, own.alpha)), 0.7) * FIG_SHADE))
     if lying { if rig.ko == nil { rig.knock(pose == "dead" && seenAlive ? "crumple" : "back", lying: !(pose == "dead" && seenAlive)) }
       if let k = rig.ko { k.t += Float(dt); if k.phase == "fly" && k.t > (k.style == "crumple" ? 0.64 : 0.5) { k.phase = "lie"; k.t = 0 } } }
     else { seenAlive = true; rig.revive()   // a blow starts when the pose does, and again each time it winds back

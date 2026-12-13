@@ -366,6 +366,7 @@ extension GameScene {
     if (h > 16.5 && h < 19.5) || (h > 5 && h < 8) { let k2 = h > 12 ? CGFloat(1 - abs(h - 18) / 1.5) : CGFloat(1 - abs(h - 6.5) / 1.5)   // the low sun colours the rooms: amber before dark, rose at first light
       let tint = SKSpriteNode(color: hex(h > 12 ? "ff9040" : "ff9a8a"), size: CGSize(width: ww, height: fh * 3)); tint.anchorPoint = .zero; tint.position = CGPoint(x: x0, y: fy(0)); tint.blendMode = .add; tint.alpha = max(0, k2) * 0.09; pen.addChild(tint) }
     if dark > 0.02 { q(x0, fy(0), ww, fh * 3, "04050a", dark) }
+    FIG_SHADE = 1 - dark * 0.85   // the people darken with the rooms at night
     if dark > 0.12 {
       for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, py = fy(lp.0) + 5 + lp.2
         flame(px, py, 4.5, 8, "ffc860", k, to: pen)

@@ -183,6 +183,7 @@ final class GameScene: SKScene {
   func time12(_ h: Double) -> String { let hh = Int(h) % 24, m = Int((h - floor(h)) * 60) / 10 * 10; let h12 = hh % 12 == 0 ? 12 : hh % 12; return "\(h12):" + (m < 10 ? "0\(m)" : "\(m)") + (hh < 12 ? " AM" : " PM") }
 
   func go(_ m: Mode) {
+    FIG_SHADE = m == .scav ? 0.8 : 1   // how much light reaches the people; the house sets its own by the hour
     if m != .title { confirmNew = false }; if m == .pick || m == .areas { msg = ""; msgT = 0 }
     let from = mode
     mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
