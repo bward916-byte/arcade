@@ -47,6 +47,8 @@ extension GameScene {
       pool.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 0.3), .fadeAlpha(to: 0.32, duration: 0.4)])))
       if prop("drum", dx, gy, 0.56, to: road) == nil { rr(dx - 9, gy, 18, 24, "3a3430", 2, "141210"); q(dx - 9, gy + 7, 18, 2, "241e1a"); q(dx - 9, gy + 16, 18, 2, "241e1a") }
       for j in 0..<3 { flame(dx - 5 + CGFloat(j) * 5, gy + 23, 7, 14 + CGFloat(j % 2) * 6, ["ff8a28", "ffc040", "ff9a30"][j], j + d, to: road) }
+      for s in 0..<5 { let sp = SKSpriteNode(color: hex("ffb050"), size: CGSize(width: 1.4, height: 1.4)); sp.blendMode = .add; let p0 = CGPoint(x: dx - 4 + CGFloat(s % 3) * 4, y: gy + 30); sp.position = p0; sp.alpha = 0; road.addChild(sp)   // sparks going up off the fire
+        sp.run(.sequence([.wait(forDuration: Double(s) * 0.5), .repeatForever(.sequence([.move(to: p0, duration: 0), .fadeAlpha(to: 1, duration: 0.05), .group([.moveBy(x: CGFloat(seeded(s + d) - 0.5) * 30, y: 50 + CGFloat(s) * 8, duration: 1.4), .fadeOut(withDuration: 1.4)]), .wait(forDuration: 0.6)]))])) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 260, height: 260); gl.blendMode = .add; gl.position = CGPoint(x: dx, y: gy + 30); road.addChild(gl)
       gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.72, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
       if seeded(k + d * 5) < 0.7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][d % 4], SKINS[(d * 5 + 2) % 6], "", d + 11); n.name = "warm\(d)"; n.position = CGPoint(x: dx + 26, y: gy); road.addChild(n); stride(n, 0, -1)
