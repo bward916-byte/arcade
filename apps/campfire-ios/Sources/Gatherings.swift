@@ -245,7 +245,7 @@ struct EventsView: View {
         } else {
             VStack(spacing: 0) {
                 bar
-                ShowsView(fixed: part)
+                ShowsView(fixed: part).id(part)      // each choice starts at its own top, not where the last list was scrolled to
             }
         }
     }
