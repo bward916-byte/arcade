@@ -2495,6 +2495,8 @@ final class Game {
             if sp.arg == 3 { return permitDays < 4 ? Offer(label: "Pay the host: 14-day permit, cash or check", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 1 { return isOpenNow && permitDays < 4 ? Offer(label: "Check in: 14-day permit and decal", cost: 40, earn: 0, dur: 1.2) : nil }
             if sp.arg == 2 { return isOpenNow && permitDays < 300 ? Offer(label: "Season permit and decal, good to April 15", cost: 180, earn: 0, dur: 1.2) : nil }
+            // Saturday evening the hosts put on a potluck: bring a dish, meet the whole loop
+            if weekday == 6 && dayT > 0.55 && dayT < 0.78 && !seen.contains(84) { return Offer(label: "Saturday potluck at the host's: bring a dish", cost: 4, earn: 0, dur: 2.2) }
             return wood < 10 ? Offer(label: "Buy a firewood bundle from the host", cost: 7, earn: 0, dur: 0.8) : nil
         case .station:
             return inRig && rig != .tent && !seen.contains(11) ? Offer(label: "Dump tanks and fill water", cost: 0, earn: 0, dur: 2) : nil
@@ -2865,7 +2867,13 @@ final class Game {
                 cred += 1
             }
         case .host:
-            if o.label.hasPrefix("Buy a firewood") {
+            if o.label.hasPrefix("Saturday") {
+                seen.insert(84)
+                cred += 3
+                health = min(100, health + 25)
+                float(["Six casseroles, four kinds of chili, one brave pie", "Green chile stew and a Minnesota hotdish, side by side", "Somebody brought fry bread. Gone in minutes"][day % 3], x, GOLD)
+                discover("A couple at the potluck", 0.5)
+            } else if o.label.hasPrefix("Buy a firewood") {
                 wood += 1
                 float("+1 firewood bundle", x, CREAM)
                 hint("woodbuy", "Firewood comes from town: Big Market sells 5 bundles cheaper than the host. Neighbors at their fires pay 10 a bundle.")
