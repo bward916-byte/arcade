@@ -335,6 +335,7 @@ extension GameScene {
       walkCar(0, 0, 3); q(21, 39, 48, 3, "9a968e"); q(2, 24, 18, 2.4, "9a968e"); q(72, 24, 22, 2.4, "9a968e"); pen = n
       let p = person("4a4038", SKINS[2], "", 4); p.position = CGPoint(x: W * 0.36, y: base - 2); p.setScale(1.9); n.addChild(p)
       limb(p, "armR")?.zRotation = 1.15; limb(p, "foreR")?.zRotation = 0.25
+      for k in 0..<6 { let fp = SKShapeNode(ellipseOf: CGSize(width: 9, height: 2.6)); fp.fillColor = hex("2a2624", 0.7); fp.strokeColor = .clear; fp.position = CGPoint(x: W * 0.36 - 22 - CGFloat(k) * 20, y: base - 6 + CGFloat(k % 2) * 4); n.addChild(fp) }   // the footprints behind them, dark where the grey was pressed down
       q(-30, -30, W + 60, H + 60, "0a0808", 0.25); ashFall(70, 3)
     } else {   // still falling
       gradient("141012", "3a2a26", to: n); pen = n; town(base, 5, "0a0808", 0.8)
