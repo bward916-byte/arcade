@@ -204,6 +204,7 @@ final class Game {
   func worn(_ v: Survivor) -> [Gear] { return (v.gear ?? []).compactMap { gearDef($0) } }
   func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
   func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
+  func seasoned(_ i: Int) -> Bool { return (s.flags["outs_\(i)"] ?? 0) >= 6 }   // six nights out and someone knows how to pack
   func masked(_ v: Survivor) -> Bool { return worn(v).contains { $0.mask } }
   func maskCut(_ v: Survivor) -> Double { let w = worn(v); return w.contains { $0.mask && $0.tier >= 2 } ? 0.4 : (w.contains { $0.mask } ? 0.7 : 1) }   // how much of the ash dose gets through: a gas mask stops most, a wet cloth some
   func quiet(_ v: Survivor) -> Bool { return worn(v).contains { $0.quiet } }
@@ -256,6 +257,7 @@ final class Game {
     if let i = scav, let p = place(s.survivors[i].dest) {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
+      let outs = (s.flags["outs_\(i)"] ?? 0) + 1; s.flags["outs_\(i)"] = outs; if outs == 6 { line(v.name + " has been out six nights now · packs tighter, carries one more", 1) }
       if !s.visited.contains(p.id) { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
       if let pl = played {
@@ -267,7 +269,7 @@ final class Game {
       let piece = gearFind(p)
       if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
       if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? ITEM_NAMES[pc] ?? pc).lowercased(), 3) }
-      let cap = 7 + (has("backpack") ? 3 : 0) + (has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0)
+      let cap = 7 + (has("backpack") ? 3 : 0) + (has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0) + (seasoned(i) ? 1 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []
       while got.count < cap && !pool.isEmpty { got.append(pool.removeFirst()) }
       let best = bestWeapon()
