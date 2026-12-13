@@ -43,6 +43,8 @@ extension GameScene {
       px += 340 }
     // drums burning, with whoever has nowhere else to be
     for d in 0..<max(1, Int(walkLen / 600)) { let dx = 520 + CGFloat(d) * 600 + CGFloat(seeded(k + d * 11)) * 120; if dx > walkLen - 420 { break }
+      let pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: 220, height: 34); pool.color = hex("ff8a30"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.3; pool.position = CGPoint(x: dx, y: gy - 4); road.addChild(pool)   // the fire's light lying on the pavement and the road
+      pool.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 0.3), .fadeAlpha(to: 0.32, duration: 0.4)])))
       if prop("drum", dx, gy, 0.56, to: road) == nil { rr(dx - 9, gy, 18, 24, "3a3430", 2, "141210"); q(dx - 9, gy + 7, 18, 2, "241e1a"); q(dx - 9, gy + 16, 18, 2, "241e1a") }
       for j in 0..<3 { flame(dx - 5 + CGFloat(j) * 5, gy + 23, 7, 14 + CGFloat(j % 2) * 6, ["ff8a28", "ffc040", "ff9a30"][j], j + d, to: road) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 260, height: 260); gl.blendMode = .add; gl.position = CGPoint(x: dx, y: gy + 30); road.addChild(gl)
