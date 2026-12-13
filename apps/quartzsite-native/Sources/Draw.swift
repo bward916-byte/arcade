@@ -5806,6 +5806,26 @@ final class Renderer {
             c.RR(ex - 2.6, b - 3.4, 5.2, 3.2, 1.2, Col(0x1c1a1a)); c.R(ex - 3, b - 3.8, 6, 0.6, Col(0x2a2826))
             for k in 0..<3 { c.circ(ex - 1.6 + Double(k) * 1.6, b - 4.2, 0.5, Col(0xe86a2a, 0.7)) }
             c.seg(ex + 4, b, ex + 5.6, b - 5, 0.4, Col(0x8a8f96))
+        } else if e < 0.84 {
+            // an e-bike on its kickstand, battery charging off the solar
+            let bc = [Col(0x2a2a2e), Col(0x3a6ea5), Col(0xc8281e), Col(0x4a6a3a)][Int(hashN(seed + 2615) * 4) % 4].shade(sh)
+            c.ellStroke(ex - 4, b - 2.6, 2.6, 2.6, 0.7, Col(0x1c1a1a)); c.ellStroke(ex + 4, b - 2.6, 2.6, 2.6, 0.7, Col(0x1c1a1a))
+            c.seg(ex - 4, b - 2.6, ex - 0.6, b - 6, 0.7, bc); c.seg(ex - 0.6, b - 6, ex + 4, b - 2.6, 0.7, bc); c.seg(ex - 0.6, b - 6, ex + 2.6, b - 6.4, 0.7, bc); c.seg(ex + 2.6, b - 6.4, ex + 4, b - 2.6, 0.7, bc)
+            c.RR(ex - 2.4, b - 6.2, 3, 1.4, 0.4, Col(0x1c1a1a)); c.seg(ex + 2.6, b - 6.4, ex + 2.2, b - 8.4, 0.5, Col(0x2a2a2a)); c.R(ex + 1.2, b - 8.8, 2.4, 0.6, Col(0x2a2a2a))
+            c.seg(ex - 1, b - 5.4, ex - 4, b - 1, 0.5, Col(0x2a2a2a)); c.R(ex - 5.4, b - 6.6, 2.6, 0.7, Col(0x2a2a2a))
+            c.circ(ex - 1, b - 5.6, 0.35, Col(0x4ae04a, 0.5 + 0.5 * abs(sin(NOW * 2))))
+        } else if e < 0.92 {
+            // two kayaks on a stand, waiting for a day on the river
+            c.R(ex - 7, b - 5, 0.6, 5, Col(0x8a8a88).shade(sh)); c.R(ex + 7, b - 5, 0.6, 5, Col(0x8a8a88).shade(sh))
+            c.ell(ex, b - 5.6, 11, 1.4, Col(0xf28a1e).shade(sh)); c.ell(ex, b - 8.6, 10, 1.3, Col(0x2e8a9a).shade(sh))
+            c.ell(ex - 1, b - 6.3, 2.4, 0.5, Col(0x1c1a1a)); c.ell(ex + 1, b - 9.2, 2.2, 0.5, Col(0x1c1a1a))
+        } else {
+            // solar path lights along the walk, glowing after dark
+            for k in 0..<5 {
+                let lx = ex - 10 + Double(k) * 5
+                c.R(lx, b - 2.6, 0.4, 2.6, Col(0x3a3a3a)); c.RR(lx - 0.8, b - 3.6, 2, 1.2, 0.4, Col(0x2a2a2a))
+                if dark > 0.4 { c.glow(lx + 0.2, b - 2.8, 4, Col(0xfff2c0, 0.5 * dark), Col(0xfff2c0, 0)); c.R(lx - 0.6, b - 2.6, 1.6, 0.6, Col(0xfff2c0)) }
+            }
         }
     }
 
