@@ -3060,11 +3060,15 @@ final class Game {
             mineOpen = true
             hint("minesafe", "Real abandoned mines are deadly: bad air, rotten timbers and open shafts. Stay out and stay alive. This one's only a game.")
         case .detect:
+            // most beeps out here are trash; the old placer ground is where the gold turns up
             let r = Double.random(in: 0..<1)
-            if r < 0.5 { let g = Int(rnd(1, 6)); money += Double(g); float("Old coins +\(g)", x, GOLD) }
-            else if r < 0.65 && odd < 3 { odd += 1; float("A rusty spur", x, CREAM) }
-            else if r < 0.73 { let g = Int(rnd(40, 120)); money += Double(g); float("Gold nugget! +\(g)", x, GOLD); cred += 2; post("a gold nugget", 80) }
-            else { float("Pull tab", x, CREAM) }
+            let goldy = area == .dome || area == .roadrunner || area == .plomosa
+            let junk = ["A pull tab", "A rusted can lid", "A bent nail", "A shotgun shell base", "Foil from somebody's lunch", "A square nail, a hundred years old", "A bottle cap", "Hot rock: just iron in the stone", "A bit of baling wire", "A spent brass casing"]
+            if r < 0.48 { float(junk[Int.random(in: 0..<junk.count)], x, CREAM); ext["junk", default: 0] += 1; if xv("junk") == 25 { hint("junk", "Twenty-five pieces of trash dug and packed out. Detectorists say the desert's cleaner for every one.") } }
+            else if r < 0.7 { let g = Int(rnd(1, 6)); money += Double(g); float("Old coins +\(g)", x, GOLD) }
+            else if r < 0.84 && odd < 3 { odd += 1; float(["A rusty spur", "An old tobacco tin", "A brass harness buckle", "A mule shoe", "A 1940s Army button"][Int.random(in: 0..<5)], x, CREAM) }
+            else if r < (goldy ? 0.93 : 0.87) { let g = Int(rnd(40, 120)); money += Double(g); float("Gold nugget! +\(g)", x, GOLD); cred += 2; post("a gold nugget", 80) }
+            else { float("A deep signal. Just a big iron bolt", x, CREAM) }
         case .rockhound:
             health = max(0, health - 4)
             if area == .crystal {
