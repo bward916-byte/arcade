@@ -551,6 +551,12 @@ let REQUESTS: [(String, Int, Int, Int, String)] = [
     ("Help a neighbor rescue their solar panel from a gust", 0, 0, 3, "Caught it before it cartwheeled into the wash"),
     ("Taste-test a neighbor's prickly pear jelly", 0, 0, 1, "Sweet, a little tart, very pink"),
     ("Help set up a neighbor's satellite dish", 0, 10, 2, "Pointed south. Football is back on"),
+    ("Help a neighbor read their propane gauge", 0, 0, 1, "Half full. They'd been worried for nothing"),
+    ("Hold a flashlight while a neighbor fixes their water pump", 0, 5, 2, "A cracked fitting. Fixed by dark"),
+    ("Show a newcomer how to find quartz in the washes", 0, 0, 2, "They found a chunk with a crystal on their first try"),
+    ("Help a neighbor carry a new mattress into their van", 0, 0, 1, "Through the side door, folded in half, sworn at twice"),
+    ("Keep an eye on a neighbor's kids for an hour", 0, 10, 2, "Built a rock fort. Nobody got hurt"),
+    ("Help clear a rattlesnake out of a neighbor's woodpile", 0, 0, 3, "Long stick, slow moves. It went its way, gladly"),
 ]
 /// The people camped around you. Short name, who they are.
 let NEIGHBORS: [(String, String)] = [
