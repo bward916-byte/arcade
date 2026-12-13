@@ -101,7 +101,7 @@ let RECIPES: [Recipe] = [
 ]
 var SIGNAL_CAMP = "storm"   // the campaign being played, set when a game starts or loads
 // How clear the relay's bearing has to be before it is on the map: the later campaigns take longer to find it
-var SIGNAL_MAX: Int { return ["storm": 7, "heat": 9, "outbreak": 8, "impact": 10, "ash": 8][SIGNAL_CAMP] ?? 7 }
+var SIGNAL_MAX: Int { return ["storm": 7, "heat": 10, "outbreak": 8, "impact": 11, "ash": 8][SIGNAL_CAMP] ?? 7 }
 let DAY_LINES: [String: [String]] = [
   "ash": ["The ash lies a finger deep on the sill. Someone has written a name in it.", "The sun comes up the colour of a bruise.", "Snow, then ash on the snow, then snow again. The street looks like a page.", "A dog barked all night somewhere north. This morning it has stopped.", "There is no colour left in anything outside. Even the red door across the road is grey.", "The chimney across the row is smoking. Someone else made it through the night.", "The crows have gone quiet. Nobody knows where they went.", "A man walked past pulling a sledge with a door on it. On the door, under a blanket, something the size of a child.", "Somebody has chalked a list of names on the wall of the bakery. It is longer every morning.", "The ash on the windowsill has a crust on it now, like bread.", "No smoke from the chimneys on the far side of the river today. Not one.", "The sky cleared for an hour at noon. Everybody in the street stood and looked up at it."],
   "storm": ["The aurora is still there in daylight if you know where to look.", "A car alarm went off at dawn. It must have had a battery nobody knew about.", "Every clock in the house says a different time. None of them move.", "The frost has grown ferns on the inside of the glass.", "Someone has painted HOW LONG on the wall opposite. Nobody has answered.", "A plane went over, very high. The first in weeks. Nobody waved.", "Someone across the road is trying to start a car with a crank handle. It has been going on for an hour.", "The water tower is still half full. People are queuing at the bottom with buckets.", "A letter came. Not by post: someone walked it round, house to house, asking if anyone knew the name.", "Somebody has been at the substation in the night. The fence is cut and the cables gone.", "The fridge in the kitchen smells now. Nobody wants to be the one to open it.", "Children are playing in the street again, in the dead cars. It is the first laughing in days."],
@@ -317,9 +317,9 @@ final class Game {
     if s.flags["hintBreak"] == nil && (s.inv["wood"] ?? 0) < 2 && indoorTemp(2, noFire: true) < 6, WOOD_IN.keys.contains(where: { (WOOD_IN[$0] ?? 0) > 0 && (s.house[$0] ?? []).isEmpty && s.flags["broken_" + $0] == nil }) { s.flags["hintBreak"] = 1; line("Out of wood · the emptied furniture will burn: send someone to break it up", 3) }   // said once, when it matters
     if s.built.contains("snare") && s.day % 2 == 1 && rnd() < 0.6 { add("raw", 1); line("A rat in the snare in the cellar. It is food", 1) }   // there are always rats
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
-    if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
+    if s.day % (s.camp == "storm" || s.camp == "ash" ? 2 : 3) == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
-      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood") }
+      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood") }; if s.camp == "storm" { more.append("canned") }
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
@@ -396,7 +396,7 @@ final class Game {
     if s.camp == "outbreak" {
       for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 15, 0, 100); line(s.survivors[i].name + " took the medicine · the fever broke", 1) }
       let ill = al.filter { s.survivors[$0].sick }, well = al.filter { !s.survivors[$0].sick }
-      if !ill.isEmpty && !well.isEmpty && rnd() < 0.2 { let i = well.randomElement()!; s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
+      if !ill.isEmpty && !well.isEmpty && rnd() < 0.28 { let i = well.randomElement()!; s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
       else if let i = scav, s.survivors[i].alive, !s.survivors[i].sick, !masked(s.survivors[i]), s.day > 2, rnd() < 0.1 { s.survivors[i].sick = true; line(s.survivors[i].name + " came back with the fever", 2) }
     } else { for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; line(s.survivors[i].name + " took the medicine · the fever broke", 1) } }
     if s.camp == "impact" { let p = impPhase, d = s.day + 1
