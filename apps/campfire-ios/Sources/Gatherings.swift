@@ -1322,8 +1322,7 @@ struct GatherPostForm: View {
             entry("Directions to the camp", "directions", $directions, hint: "Only people you approve or invite see these.", lines: true)
         case "you":
             entry("Host name", "name", $name, hint: "Shown on the gathering. A first name is enough.")
-            AccountBox(why: "You get a note each time someone asks to come.", bad: bad["email"] != nil)
-            if let why = bad["email"] { Text(why).font(.footnote).foregroundColor(.red) }
+            AccountBox(why: "You get a note each time someone asks to come.", bad: bad == "email")
         case "extras":
             entry("Details (optional)", "text", $text, hint: "Like: bring a chair and a dish to share", lines: true)
             Text("Photo (optional)").font(.subheadline.weight(.semibold))
