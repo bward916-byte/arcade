@@ -69,6 +69,7 @@ extension GameScene {
     q(cx - 1, y, 2, h, "241c17"); q(l, y + h / 2 - 1, w, 2, "241c17"); q(cx + 1, y, 1, h, "5a4632", 0.5); q(l, y + h / 2 + 1, w, 0.8, "5a4632", 0.5)
     q(l, y + h - 3, w, 3, "000000", 0.4); q(l, y, 2.5, h, "000000", 0.3)   // the sides of the opening, in shadow: the wall is thick
     box3(l - 5, y - 6, w + 10, 3, 6, "4a3826")   // the sill, standing out from the wall
+    if let g = game, g.s.camp != "heat", g.s.weather == "snow" || g.outdoorTemp(g.s.hour) < -4 { q(l + 1, y + 0.5, w - 2, 2, g.s.camp == "ash" ? "b8b4ae" : "eef2f6", 0.85) }   // snow banked against the bottom of the glass, outside
     tilt(cx - w / 4, y + h * 0.3, 1, h * 0.5, "c8d0d8", 0.5, 0.45)
     if k % 3 == 0 { let dg = sqrt(w * w + h * h) * 0.92, an = atan2(h, w); tilt(cx, y + h / 2, dg, 1.8, "c8b890", an, 0.75); tilt(cx, y + h / 2, dg, 1.8, "c8b890", -an, 0.75) }   // taped against blast
     else if k % 3 == 1 { let c = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: l + w * 0.7, y: y + h)); p.addLine(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.78, y: y + h * 0.5)); p.addLine(to: CGPoint(x: l + w * 0.66, y: y + h * 0.2)); p.move(to: CGPoint(x: l + w * 0.6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: l + w * 0.85, y: y + h * 0.82)); return p }()); c.strokeColor = hex("dce4ec", 0.55); c.lineWidth = 0.6; pen.addChild(c) }   // a crack across one pane
