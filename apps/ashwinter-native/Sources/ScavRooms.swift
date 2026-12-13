@@ -180,6 +180,10 @@ extension GameScene {
       standShadow(x + 34, b, 70, 30); q(x + 4, b, 3, 24, "2a2a2e"); q(x + 62, b, 3, 24, "2a2a2e"); poly([(x, b + 24), (x + 68, b + 24), (x + 64, b + 34), (x + 4, b + 34)], "3a3e44"); for f in 0..<8 { let fx = x + 8 + CGFloat(f) * 7; q(fx, b + 26, 1, 6, "1a1a1c"); q(fx - 1.5, b + 27 + CGFloat(seeded(f + k)) * 4, 4, 1.6, "c8ccd0") }
       q(x + 70, b + 24, 1.6, 26, "5a5e64"); tilt(x + 62, b + 52, 18, 1.6, "5a5e64", -0.3); rr(x + 50, b + 50, 6, 9, "2a2a2e", 3)
       rr(x + 10, b + 62, 46, 12, "2a1a1a", 3); q(x + 14, b + 66, 38, 4, "6a2a2a", 0.8); return true
+    case "station":   // a long bench for waiting, the departures board above it gone dark, a suitcase nobody came back for
+      standShadow(x + 32, b, 64, 16); q(x + 4, b, 3, 10, "3a3a3e"); q(x + 56, b, 3, 10, "3a3a3e"); for s in 0..<3 { q(x, b + 10 + CGFloat(s) * 2.6, 64, 1.8, "6a5238") }; for s in 0..<3 { q(x, b + 20 + CGFloat(s) * 3, 64, 2, "6a5238") }
+      q(x + 2, b + 56, 70, 22, "0e1012"); q(x + 1, b + 55, 72, 1.5, "3a3e44"); for l in 0..<4 { q(x + 6, b + 60 + CGFloat(l) * 4.5, 40, 2, "3a3a24", 0.6); q(x + 52, b + 60 + CGFloat(l) * 4.5, 14, 2, "3a3a24", 0.6) }; q(x + 36, b + 78, 2, 10, "3a3e44")
+      box3(x + 76, b, 22, 15, 4, "6a3a2a"); q(x + 84, b + 15, 6, 3, "2a1a14"); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
