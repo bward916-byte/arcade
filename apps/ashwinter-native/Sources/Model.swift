@@ -343,7 +343,8 @@ final class Game {
     if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
     needsDawn()
-    let news = s.report.filter { !$0.text.hasPrefix("Stores now") && $0.tone != 0 }.prefix(2).map { $0.text }; var lg = s.log ?? []; lg.append("Night \(s.day) · " + (news.isEmpty ? "a quiet night" : news.joined(separator: " · "))); s.log = Array(lg.suffix(60))
+    let rep = s.report.filter { !$0.text.hasPrefix("Stores now") && $0.tone != 0 }, worst = rep.filter { $0.text.contains("died in the night") || $0.text.contains("was gone in the morning") }   // the losses first
+    let news = (worst + rep.filter { l in !worst.contains(where: { $0.text == l.text }) }).prefix(2).map { $0.text }; var lg = s.log ?? []; lg.append("Night \(s.day) · " + (news.isEmpty ? "a quiet night" : news.joined(separator: " · "))); s.log = Array(lg.suffix(60))
     func delta(_ n: Int, _ was: Int) -> String { let d = n - was; return d == 0 ? "\(n)" : "\(n) (" + (d > 0 ? "+\(d)" : "\u{2212}\(-d)") + ")" }
     line("Stores now: food " + delta(food, preStores.0) + " · water " + delta(s.inv["water"] ?? 0, preStores.1) + " · wood " + delta(s.inv["wood"] ?? 0, preStores.2), 0)   // what the night cost, and what it brought
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
