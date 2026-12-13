@@ -11866,6 +11866,16 @@ final class Renderer {
                 }
             }
         }
+        // after dark somebody on the loop points out the constellations with a green laser
+        if night && (ar == .ltva || ar == .tysonwash || ar == .roadrunner) {
+            let lc = (NOW + 7).truncatingRemainder(dividingBy: 23)
+            if lc < 6 {
+                let lx = W * 0.62, ly = GY - 2
+                let a = -PI / 2 + 0.5 + sin(lc * 0.6) * 0.35
+                c.seg(lx, ly, lx + cos(a) * GY, ly + sin(a) * GY, 0.4, Col(0x6aff6a, 0.45))
+                c.circ(lx, ly, 0.8, Col(0x6aff6a, 0.8))
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
