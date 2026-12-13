@@ -101,6 +101,7 @@ extension GameScene {
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
+    q(x0 - 7, base, 1, top - base, "6a5a4c", 0.45); q(x0 + ww + 6, base, 1, top - base, "000000", 0.4); q(x0 - 1, base, 1, top - base, "000000", 0.5); q(x0 + ww, base, 1, top - base, "000000", 0.5)   // the cut ends of the outer walls: lit on the left, shaded on the right, dark where they meet the rooms
     let cx = x0 + ww * 0.68; box3(cx, top + 3, 14, 26, 5, "2b2320"); box3(cx - 2, top + 27, 18, 4, 6, "2a2420"); q(cx + 3, top + 31, 3, 3, "3a2a20"); q(cx + 8, top + 31, 3, 3.5, "3a2a20"); q(cx, top + 14, 14, 1, "15110f"); q(cx, top + 21, 14, 1, "15110f")
     if g.s.built.contains("stove") && g.s.fire > 0 { puffs(cx + 7, top + 34, 4, 60, to: pen) }
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
