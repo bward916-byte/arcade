@@ -97,7 +97,7 @@ extension GameScene {
     q(x0 - 9, base - 5, ww + 18, 5, "0e0c0b")
     q(x0 - 7, base, 7, top - base, "1f1a17"); q(x0 + ww, base, 7, top - base, "1f1a17")
     var yy = base + 6; while yy < top { q(x0 - 7, yy, 7, 1, "0d0b0a", 0.8); q(x0 + ww, yy, 7, 1, "0d0b0a", 0.8); yy += 7 }
-    let cx = x0 + ww * 0.68; q(cx, top + 3, 14, 26, "2b2320"); q(cx - 2, top + 27, 18, 4, "1a1513"); q(cx, top + 14, 14, 1, "15110f"); q(cx, top + 21, 14, 1, "15110f")
+    let cx = x0 + ww * 0.68; box3(cx, top + 3, 14, 26, 5, "2b2320"); box3(cx - 2, top + 27, 18, 4, 6, "2a2420"); q(cx + 3, top + 31, 3, 3, "3a2a20"); q(cx + 8, top + 31, 3, 3.5, "3a2a20"); q(cx, top + 14, 14, 1, "15110f"); q(cx, top + 21, 14, 1, "15110f")
     if g.s.built.contains("stove") && g.s.fire > 0 { puffs(cx + 7, top + 34, 4, 60, to: pen) }
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
