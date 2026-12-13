@@ -412,8 +412,8 @@ final class Game {
         if s.flags["waterTip"] == nil && !s.built.contains("collector") { s.flags["waterTip"] = 1; line("A rain collector on the roof would catch what falls; snow can be melted on a lit stove", 0) } } }   // once, where to look for it
     if s.camp == "outbreak" {
       for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 15, 0, 100); line(s.survivors[i].name + " took the medicine · the fever broke", 1) }
-      let ill = al.filter { s.survivors[$0].sick }, well = al.filter { !s.survivors[$0].sick }
-      if !ill.isEmpty && !well.isEmpty && rnd() < 0.28 { let i = well.randomElement()!; s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
+      let ill = al.filter { s.survivors[$0].sick && s.survivors[$0].job == "sleep" }, well = al.filter { !s.survivors[$0].sick }   // the sick who sat up by the door all night were kept apart
+      if !ill.isEmpty && !well.isEmpty, let i = well.randomElement(), rnd() < 0.28 * (masked(s.survivors[i]) ? 0.5 : 1) { s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
       else if let i = scav, s.survivors[i].alive, !s.survivors[i].sick, !masked(s.survivors[i]), s.day > 2, rnd() < 0.1 { s.survivors[i].sick = true; line(s.survivors[i].name + " came back with the fever", 2) }
     } else { for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; line(s.survivors[i].name + " took the medicine · the fever broke", 1) } }
     if s.camp == "impact" { let p = impPhase, d = s.day + 1
