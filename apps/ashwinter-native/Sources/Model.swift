@@ -73,6 +73,7 @@ let NEEDS: [Need] = [
   Need(id: "atlas", name: "District atlas", at: ["library", "museum", "observatory"], gives: "every street and building on paper: the whole district is on the map"),
   Need(id: "manual", name: "A first-aid manual", at: ["library", "school", "hospital", "pharmacy", "vet", "dentist", "firehouse"], gives: "a bandage does as much as a medic's would"),
   Need(id: "insul", name: "Rolls of insulation", at: ["hardware", "construction", "depot", "garage", "coldstore"], gives: "stuffed in the walls and the loft: the house holds two degrees more against the weather"),
+  Need(id: "net", name: "A fishing net", at: ["boathouse", "freighter", "cannery", "lighthouse"], gives: "set in the flooded street: something raw every other morning"),
   Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
@@ -364,6 +365,7 @@ final class Game {
   func needsDawn() {
     if s.flags["need_filter"] == 2 { add("water", 1) }
     for i in alive where (s.survivors[i].gear ?? []).contains("fancycoat") { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }
+    if s.flags["need_net"] == 2 && s.day % 2 == 0 { add("raw", 1); line("Something silver in the net this morning", 1) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
     let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
