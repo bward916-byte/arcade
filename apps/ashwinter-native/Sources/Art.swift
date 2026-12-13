@@ -65,7 +65,8 @@ extension GameScene {
           q(wx, wy + 15, 13, 3, "000000", 0.45); q(wx, wy, 2.2, 18, "000000", 0.35); q(wx - 3, wy - 5.5, 19, 2, "000000", 0.4); q(wx - 3, wy - 1.4, 19, 0.6, "8a8682", 0.5)   // set back in the wall: the head and one reveal in shade, the sill lit on top and shadowed under
           wx += 27; c += 1 }
         wy += 34; row += 1 }
-      if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
+      if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9); tilt(x + 30, gy + 15, 1, 20, "8aa0b0", 0.5, 0.25); box3(x + 8, gy + 30, bw - 20, 5, 6, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 10, gy + 25, bw - 24, 5, "000000", 0.45)   // the shop window and its fascia, the shade under it
+        for s in 0..<Int((bw - 24) / 12) where s % 2 == 0 { poly([(x + 10 + CGFloat(s) * 12, gy + 30), (x + 22 + CGFloat(s) * 12, gy + 30), (x + 21 + CGFloat(s) * 12, gy + 24 - CGFloat(seeded(k + s)) * 4), (x + 11 + CGFloat(s) * 12, gy + 25)], "8a8478", 0.35) } }   // what is left of a striped awning
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
       // each frontage is baked into one picture, so a street is a dozen sprites and not a thousand; what glows or burns stays live on top
       pen = host; let rect = CGRect(x: x - 4, y: gy, width: bw + 8, height: bh + 2)
