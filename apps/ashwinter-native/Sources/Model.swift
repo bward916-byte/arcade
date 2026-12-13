@@ -481,7 +481,7 @@ final class Game {
     while s.built.contains("stove") && has("canned") && has("water") && (s.camp != "heat" || (s.inv["water"] ?? 0) > al.count) { add("canned", -1); add("water", -1); add("meal", 2) }
     while s.built.contains("stove") && has("raw") && s.fire > 0 { add("raw", -1); add("meal", 1) }
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) }; if s.survivors[i].rad >= 40 && !s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 25, 0, 100) } }
-    if s.built.contains("radio") && s.signal < SIGNAL_MAX && rnd() < 0.6 { s.signal += 1 }   // most nights the radio gives a little more; some nights only static
+    if s.built.contains("radio") && s.signal < SIGNAL_MAX && rnd() < 0.6 { s.signal += 1; for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale + 4, 0, 100) } }   // most nights the radio gives a little more, and a voice lifts everyone as it does for a player; some nights only static
     tick(14)
     if s.fire > 0 && al.count >= 2 { for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale + 6, 0, 100) } }   // the evening by the stove a player gets, given to the bot too
     if s.signal >= SIGNAL_MAX && s.flags["botBearing"] == nil { s.flags["botBearing"] = s.day }
