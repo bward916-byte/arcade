@@ -112,7 +112,9 @@ extension GameScene {
   func finishRaid() { guard let r = raidS, let g = game else { return }
     let took = g.raidLoss(r.took); g.s.kills += r.downed; g.s.flags["raidDay"] = g.s.day + 1; g.s.flags["raidHeld"] = took > 0 ? 0 : 1
     if took > 0 { g.line("Raiders got into the house · \(took) things taken", 2); for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - 8, 0, 100) } } else { g.line("They came for the house in the night and were driven off", 1) }
-    if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0) }
+    if r.downed > 0 { g.line("\(r.downed) of them did not leave", 0)   // and what they carried is yours now
+      var spoil: [String] = []; for k in 0..<r.downed { let it = ["knife", "canned", "scrap", "ammo", "bandage", "wood"][(g.s.day + k * 3) % 6]; if it == "knife" && g.has("knife") { spoil.append("scrap"); g.add("scrap") } else { spoil.append(it); g.add(it) } }
+      g.line("In their pockets: " + spoil.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "), 1) }
     for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < 3 + Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
     for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
     raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2
