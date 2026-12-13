@@ -255,7 +255,7 @@ final class Game {
     if let i = scav, let p = place(s.survivors[i].dest) {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
-      if !s.visited.contains(p.id) { s.visited.append(p.id) }
+      if !s.visited.contains(p.id) { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
       if let pl = played {
         s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
