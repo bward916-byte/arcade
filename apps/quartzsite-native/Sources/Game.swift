@@ -939,6 +939,7 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "detect": detectDig(best, s.x)
         case "pickle":
             let returned = s.got.filter { $0 > 0 }.count
             let won = returned >= 4
@@ -2931,6 +2932,20 @@ final class Game {
         }
     }
 
+    /// What's under the coil, once you've pinpointed it.
+    private func detectDig(_ q: Int, _ x: Double) {
+        // most beeps out here are trash; the old placer ground is where the gold turns up
+        // a sloppy pinpoint digs the junk; a good one finds the real target
+        let r = q == 0 ? Double.random(in: 0..<0.5) : (q == 2 ? 0.48 + Double.random(in: 0..<0.52) : Double.random(in: 0..<1))
+        let goldy = area == .dome || area == .roadrunner || area == .plomosa
+        let junk = ["A pull tab", "A rusted can lid", "A bent nail", "A shotgun shell base", "Foil from somebody's lunch", "A square nail, a hundred years old", "A bottle cap", "Hot rock: just iron in the stone", "A bit of baling wire", "A spent brass casing"]
+        if r < 0.48 { float(junk[Int.random(in: 0..<junk.count)], x, CREAM); ext["junk", default: 0] += 1; if xv("junk") == 25 { hint("junk", "Twenty-five pieces of trash dug and packed out. Detectorists say the desert's cleaner for every one.") } }
+        else if r < 0.7 { let g = Int(rnd(1, 6)); money += Double(g); float("Old coins +\(g)", x, GOLD) }
+        else if r < 0.84 && odd < 3 { odd += 1; float(["A rusty spur", "An old tobacco tin", "A brass harness buckle", "A mule shoe", "A 1940s Army button", "A Camp Bouse tank-track pin", "A square-nail hinge off a mine door", "A brass cartridge from the 1890s", "A miner's pick head"][Int.random(in: 0..<9)], x, CREAM) }
+        else if r < (goldy ? 0.93 : 0.87) { let g = Int(rnd(40, 120)); money += Double(g); float("Gold nugget! +\(g)", x, GOLD); cred += 2; post("a gold nugget", 80) }
+        else { float("A deep signal. Just a big iron bolt", x, CREAM) }
+    }
+
     /// The fish on the end of the line, once the hook is set.
     private func fishCatch(_ q: Int, _ x: Double, _ night: Bool) {
                 // winter water is cold and the bite is slow; dusk helps
@@ -3567,15 +3582,7 @@ final class Game {
             mineOpen = true
             hint("minesafe", "Real abandoned mines are deadly: bad air, rotten timbers and open shafts. Stay out and stay alive. This one's only a game.")
         case .detect:
-            // most beeps out here are trash; the old placer ground is where the gold turns up
-            let r = Double.random(in: 0..<1)
-            let goldy = area == .dome || area == .roadrunner || area == .plomosa
-            let junk = ["A pull tab", "A rusted can lid", "A bent nail", "A shotgun shell base", "Foil from somebody's lunch", "A square nail, a hundred years old", "A bottle cap", "Hot rock: just iron in the stone", "A bit of baling wire", "A spent brass casing"]
-            if r < 0.48 { float(junk[Int.random(in: 0..<junk.count)], x, CREAM); ext["junk", default: 0] += 1; if xv("junk") == 25 { hint("junk", "Twenty-five pieces of trash dug and packed out. Detectorists say the desert's cleaner for every one.") } }
-            else if r < 0.7 { let g = Int(rnd(1, 6)); money += Double(g); float("Old coins +\(g)", x, GOLD) }
-            else if r < 0.84 && odd < 3 { odd += 1; float(["A rusty spur", "An old tobacco tin", "A brass harness buckle", "A mule shoe", "A 1940s Army button", "A Camp Bouse tank-track pin", "A square-nail hinge off a mine door", "A brass cartridge from the 1890s", "A miner's pick head"][Int.random(in: 0..<9)], x, CREAM) }
-            else if r < (goldy ? 0.93 : 0.87) { let g = Int(rnd(40, 120)); money += Double(g); float("Gold nugget! +\(g)", x, GOLD); cred += 2; post("a gold nugget", 80) }
-            else { float("A deep signal. Just a big iron bolt", x, CREAM) }
+            startSkill("detect", "Pinpoint the signal", "Sweep the coil: tap when the needle peaks in the green", tries: 1, width: 0.12, speed: 3.6, x: x, label: "")
         case .rockhound:
             health = max(0, health - 4)
             if area == .crystal {
