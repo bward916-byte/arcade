@@ -9340,6 +9340,7 @@ final class Renderer {
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, paper)
         c.vfill(x0 + 3, y0 + 3, x1 - x0 - 6, 30, [(0, Col(0xfff8e4, 0.55)), (1, Col(0xfff8e4, 0))])
         g.text("WHERE TO?", x0 + 10, y0 + 10, 8, ink, align: 1, bold: true)
+        if !g.inPast { g.text("Places you know: \(g.knownCount) of \(AREAS.count)", x1 - 26, y0 + 10, 3.6, ink.alpha(0.6), align: 2, bold: true) }
         g.text(dateText(g.day + (g.dayT > 0.66 && g.hour() < 7 ? 1 : 0)) + "  ·  age \(g.age)  ·  season \(g.year)", x0 + 10, y0 + 18.4, 3.6, ink.alpha(0.7), align: 1, bold: true)
         // close
         c.circ(x1 - 11, y0 + 10, 6, ink.alpha(0.12))
@@ -9427,6 +9428,15 @@ final class Renderer {
             if big && !inside(clampD(d.lat, 33.50, 33.77), clampD(d.lon, -114.42, -114.09)) { continue }
             let p = mp(d.lat, d.lon)
             let here = a == g.area.rawValue
+            if !g.known(a) {
+                // not heard of yet: a dark smudge and a question mark
+                c.circ(p.0, p.1, big ? 9 : 5, ink.alpha(0.13))
+                c.circ(p.0, p.1, big ? 5 : 3, ink.alpha(0.12))
+                c.circ(p.0, p.1, big ? 2 : 1.4, ink.alpha(0.35))
+                if big || inside(d.lat, d.lon) { g.text("?", p.0, p.1 - (big ? 4.6 : 3.4), big ? 4.6 : 3.4, ink.alpha(0.4), bold: true) }
+                g.hits.append(Hit(id: 70 + a, x: p.0 - 7, y: p.1 - 7, w: 14, h: 14))
+                continue
+            }
             if !big && !inside(d.lat, d.lon) && !here {
                 c.circ(p.0, p.1, 1.6, REDC.alpha(0.6))
                 g.hits.append(Hit(id: 70 + a, x: p.0 - 6, y: p.1 - 6, w: 12, h: 12))

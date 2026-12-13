@@ -884,6 +884,23 @@ final class Game {
     /// small counters and flags kept by the newer parts of the game, saved with everything else
     var ext: [String: Int] = [:]
     func xv(_ k: String) -> Int { return ext[k] ?? 0 }
+    /// Places start dark on the map until somebody tells you about them. The town and the camps nearby are known from the start.
+    func known(_ a: Int) -> Bool {
+        return xv("kinit") == 0 || a < 9 || xv("k\(a)") == 1 || a == area.rawValue || a == rigArea.rawValue || inPast
+    }
+    var knownCount: Int { return AREAS.indices.filter { known($0) }.count }
+    /// Word of mouth: a neighbor, the board, a fire, a job. Nearer places come up first.
+    func discover(_ who: String, _ chance: Double) {
+        if Double.random(in: 0..<1) > chance { return }
+        let hidden = AREAS.indices.filter { !known($0) }.sorted { milesBetween(.ltva, Area(rawValue: $0) ?? .ltva) < milesBetween(.ltva, Area(rawValue: $1) ?? .ltva) }
+        if hidden.isEmpty { return }
+        let a = hidden[Int.random(in: 0..<min(3, hidden.count))]
+        ext["k\(a)"] = 1
+        hintT = 0
+        hint("disc\(a)", who + " told you about " + AREAS[a].name + ": " + AREAS[a].sub + ". It's on your map now.")
+        float("New place on your map", px, GOLD)
+        events.append(5)
+    }
     /// hours since the season began, for things that come back after a few hours
     var hourStamp: Int { return day * 24 + Int(hour()) }
     var kissT = 0.0
@@ -1313,7 +1330,7 @@ final class Game {
         age = life == .nomad ? 31 : 61
         year = 1; resident = false; house = false; upgrades = []; followers = 0; camels = []; hasDog = false; dogCholla = false; weather = 0; afterRain = 0
         shown = []
-        ext = [:]
+        ext = ["kinit": 1]
         floaters = []
         phase = .play
         arriveT = 4.5
@@ -1723,6 +1740,7 @@ final class Game {
         return !(t.range > 0 && milesBetween(area, to) > t.range)
     }
     private func go(_ to: Area) {
+        if !known(to.rawValue) { mapMsg = "You haven't heard of this place yet. Ask around"; mapMsgT = 2.5; return }
         if rigFor(to) { inRig = true; px = rigX; vx = 0 }
         else if toyFor(to) { onToy = true; px = toyX; vx = 0 }
         else if onToy, to != .trail, area != .trail, TOYS[toy].range > 0, milesBetween(area, to) > TOYS[toy].range { onToy = false; toyX = px }
@@ -3826,7 +3844,7 @@ extension Game {
             if travelCool <= 0 {
                 var pick: Area? = nil, pw = -1.0
                 for k in 0..<40 {
-                    guard let a = Area(rawValue: k), a != area else { continue }
+                    guard let a = Area(rawValue: k), a != area, known(k) else { continue }
                     let t = trip(a)
                     if !t.ok || Double(t.cost) > money * 0.25 { continue }
                     var w = (1 + r()) / Double(1 + (visits[k] ?? 0))
