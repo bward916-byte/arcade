@@ -481,8 +481,8 @@ final class Game {
   }
   static func botReport(_ games: Int = 6) -> String {
     var out = ""
-    for c in CAMPAIGNS { var wins = 0, days = 0, kept = 0; for run in 0..<games { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }; if g.s.ended == "win" { wins += 1; kept += g.alive.count }; days += g.s.day
-      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food) bearing day \(g.s.flags["botBearing"] ?? 0) gate \(g.roads.filter { $0.flag == "relay" }.map { ($0.a == "relay" ? $0.b : $0.a) + (g.s.visited.contains($0.a == "relay" ? $0.b : $0.a) ? " seen" : " not seen") }.joined()) relay \(g.known("relay") ? "known" : "unknown") \(g.reachable("relay") ? "reachable" : "cut off")\n"; for d in g.deaths { out += "    " + d + "\n" } }; out = "\(c.id): \(wins) of \(games) won, \(days / games) days on average, \(kept) people brought through to the relay\n" + out }
+    for c in CAMPAIGNS { var wins = 0, days = 0, kept = 0, left = 0; for run in 0..<games { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }; if g.s.ended == "win" { wins += 1; kept += g.alive.count }; days += g.s.day; left += g.s.survivors.filter { $0.gone == true }.count
+      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food) bearing day \(g.s.flags["botBearing"] ?? 0) gate \(g.roads.filter { $0.flag == "relay" }.map { ($0.a == "relay" ? $0.b : $0.a) + (g.s.visited.contains($0.a == "relay" ? $0.b : $0.a) ? " seen" : " not seen") }.joined()) relay \(g.known("relay") ? "known" : "unknown") \(g.reachable("relay") ? "reachable" : "cut off")\n"; for d in g.deaths { out += "    " + d + "\n" } }; out = "\(c.id): \(wins) of \(games) won, \(days / games) days on average, \(kept) people brought through to the relay, \(left) walked out\n" + out }
     UserDefaults.standard.removeObject(forKey: key)
     return out
   }
