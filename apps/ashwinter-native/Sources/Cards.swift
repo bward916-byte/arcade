@@ -58,8 +58,8 @@ extension GameScene {
     if lines.isEmpty { text("Nothing written yet. Each morning adds a line.", r.midX, r.midY, 14, DIM, font: FONTR) }
     var y = r.maxY - 16
     for (k, l) in lines.enumerated() { let parts = l.components(separatedBy: " · "), head = parts.first ?? "", rest = parts.dropFirst().joined(separator: " · ")   // each night on a band of its own, the night in gold
-      let sad = ["died", "was gone", "nobody was left", "walked out"].contains { l.contains($0) }, won = l.contains("reached the Relay")   // a loss reads red, the relay green
-      let t = text(rest.isEmpty ? head : rest, r.minX + 96, y - 4, 12, sad ? RED : (won ? GREEN : INK), align: .left, font: FONTR, width: r.width - 124); t.verticalAlignmentMode = .top; t.zPosition = 0.2; let hgt = t.frame.height + 8
+      let sad = ["died", "was gone", "nobody was left", "walked out"].contains { l.contains($0) }, won = l.contains("reached the Relay"), ill = !sad && ["caught the fever", "badly hurt", "was hurt"].contains { l.contains($0) }   // a loss reads red, the relay green, a sickness amber
+      let t = text(rest.isEmpty ? head : rest, r.minX + 96, y - 4, 12, sad ? RED : (won ? GREEN : (ill ? hex("e0a060") : INK)), align: .left, font: FONTR, width: r.width - 124); t.verticalAlignmentMode = .top; t.zPosition = 0.2; let hgt = t.frame.height + 8
       let band = box(r.minX + 14, y - hgt + 1, r.width - 28, hgt - 2, fill: hex(k % 2 == 0 ? "0c0e12" : "14171c", 0.74), r: 5); band.zPosition = 0.05
       if !rest.isEmpty { let hl = text(head, r.minX + 24, y - 4, 12, GOLD, align: .left, font: FONT); hl.verticalAlignmentMode = .top; hl.zPosition = 0.2 }
       y -= hgt + 2; if y < r.minY + 56 { break } }
