@@ -77,6 +77,7 @@ extension GameScene {
     let nm = g.s.survivors[sel].name, searched = g.s.house.count < 7
     if g.s.flags["coach1"] == nil { g.s.flags["coach1"] = 1; say("Tap something with a gold light over it, and " + nm + " goes to search it · tap it again to start", 6); return }
     if searched && g.s.flags["coach2"] == nil { g.s.flags["coach2"] = 1; say("The workbench is in the cellar: the stove, the radio and tools are made there", 6); return }
+    if g.s.hour >= 11 && g.s.flags["coach4"] == nil, let t = ["ash": "In Ashwinter the cold and the falling ash kill: keep the stove fed, and wear a mask out in the ash", "outbreak": "In the Outbreak the fever is the danger: masks on, and keep the sick apart", "heat": "In the heat, water is everything: there must be enough to drink every night", "impact": "After the impact the cold is coming: get wood in while the days are still warm", "storm": "Alone, for now: others will come to the door"][g.s.camp] { g.s.flags["coach4"] = 1; say(t, 6); return }   // what this ending asks of you, said once
     if g.s.hour >= 16 && g.s.flags["coach3"] == nil { g.s.flags["coach3"] = 1; say("When you are ready, tap NIGHT: each of you sleeps, guards, or goes out", 6) } }
   // Nobody stands stock still for hours: now and then someone not doing anything shifts a few steps, to a window, to the warm, and stops again.
   func idleWander(_ dt: Double) { guard let g = game, !shotMode else { return }; wanderT -= dt; guard wanderT <= 0 else { return }; wanderT = Double.random(in: 7...14)
