@@ -29,7 +29,7 @@ extension GameScene {
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
-    sc.quiet = g.quiet(v); sc.armor = g.armor(v); sc.speed = CGFloat(g.worn(v).reduce(0) { $0 + $1.speed })   // good boots are quicker; a plate carrier slows you
+    sc.quiet = g.quiet(v); sc.armor = g.armor(v); sc.speed = CGFloat(g.worn(v).reduce(0) { $0 + $1.speed }) - (v.fatigue < 20 ? 0.15 : 0)   // good boots are quicker; a plate carrier slows you
     sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (g.has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0) + (g.seasoned(i) ? 1 : 0); sc.soft = v.trait == "quiet"
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
     let been = g.s.left[p.id] != nil, full = max(1, p.loot.count * 3), doneBy = 1 - CGFloat((g.s.left[p.id] ?? []).count) / CGFloat(full)
