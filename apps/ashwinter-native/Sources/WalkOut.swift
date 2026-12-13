@@ -13,8 +13,9 @@ extension GameScene {
 
   func walkOutCaps() -> [(CGFloat, String)] { guard let g = game, walkOut >= 0, let p = g.place(g.s.survivors[walkOut].dest) else { return [] }
     let nm = g.s.survivors[walkOut].name
+    let mids = (["outbreak": ["A loudspeaker somewhere, far off: stay in your homes, stay in your homes.", "A red cross on every third door down this street."], "heat": ["The road is still warm through your soles at midnight.", "Something is moving in the dry canal. Leave it be."], "impact": ["The road has a step in it now, a hand high, where the ground moved.", "Salt on the wind from the flooded docks."], "ash": ["The snow squeaks under the boot, grey on top.", "Every window on this street is black."]][g.s.camp] ?? []) + ["Keep to the middle of the road. Doorways hide people.", "Nobody burns a light this late without a reason."] + (g.s.camp == "heat" ? [] : ["The cold gets in through the boots first."])   // what the street is like on the way, by the campaign
     return [(80, nm + " heads out for the " + p.name + " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]),
-            (walkLen * 0.3, ["Keep to the middle of the road. Doorways hide people.", "Nobody burns a light this late without a reason.", "The cold gets in through the boots first."][g.s.day % 3]),
+            (walkLen * 0.3, mids[g.s.day % mids.count]),
             (walkLen - 300, "The " + p.name + ". " + (g.s.signal >= SIGNAL_MAX && g.roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) ? "The road to the relay starts past it." : "The door is ahead."))] }
 
   func drawWalkOut(_ g: Game, _ gy: CGFloat) { guard let p = g.place(g.s.survivors[walkOut].dest) else { return }
