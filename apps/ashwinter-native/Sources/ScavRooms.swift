@@ -88,7 +88,7 @@ extension GameScene {
       q(x - 24, b + 44, 48, 30, "5a3a22"); q(x - 22, b + 46, 44, 26, "8a6a44")
       for n in 0..<5 { let nx = x - 19 + CGFloat(n) * 8.5 + CGFloat(seeded(k + n)) * 3, ny = b + 49 + CGFloat(seeded(k * 3 + n)) * 12; tilt(nx + 3, ny + 5, 7, 9, ["e8e0c8", "e8d890", "c8d8e0"][n % 3], CGFloat(seeded(n + k) - 0.5) * 0.3); dot(nx + 3, ny + 9, 0.9, "a83a2a") }
     } else if r < 0.5 {
-      q(x - 4, b + 16, 8, 20, "a8281e"); q(x - 4, b + 33, 8, 3, "1a1a1a"); q(x - 1, b + 36, 2, 3, "1a1a1a"); tilt(x + 5, b + 31, 1.2, 8, "1a1a1a", -0.5); q(x - 2, b + 20, 1.5, 12, "e86a5a", 0.4)   // an extinguisher on its bracket
+      hung(x - 4, b + 16, 8, 20, 3); cyl(x - 4, b + 16, 8, 20, "a8281e"); q(x - 4, b + 33, 8, 3, "1a1a1a"); q(x - 1, b + 36, 2, 3, "1a1a1a"); tilt(x + 5, b + 31, 1.2, 8, "1a1a1a", -0.5); q(x - 1, b + 20, 1.2, 12, "ffffff", 0.2)   // an extinguisher on its bracket
       q(x - 6, b + 14, 12, 2, "4a4e52")
     } else {
       q(x - 12, b + 66, 24, 9, "1e3a26"); let l = SKLabelNode(fontNamed: "AvenirNext-Bold"); l.text = "EXIT"; l.fontSize = 6.5; l.fontColor = hex("4a7a52"); l.verticalAlignmentMode = .center; l.position = CGPoint(x: x, y: b + 70.5); pen.addChild(l)
