@@ -3490,6 +3490,22 @@ final class Game {
             permitDays -= 1
             if permitDays == 0 { hintT = 0; hint("permit\(day)", "Your LTVA permit ran out. The contact station by the entrance sells another 14 days, 9 to 4 daily.") }
         }
+        // camping in a long-term visitor area with no permit: the rangers do patrol
+        let ltvaCamp = rigArea == .ltva || rigArea == .tysonwash || rigArea == .midland || rigArea == .mulemtn || rigArea == .imperial
+        if ltvaCamp && permitDays <= 0 && !inPast && !resident && !house {
+            ext["noPermit", default: 0] += 1
+            if xv("noPermit") == 1 {
+                hintT = 0
+                hint("ranger\(day)", "A BLM ranger left a notice on your door: no permit decal. Buy one at the contact station today.")
+            } else if Double.random(in: 0..<1) < 0.5 {
+                money -= 100
+                cred = max(0, cred - 2)
+                hintT = 0
+                hint("citation\(day)", "The ranger came back. A citation for camping without a permit: 100 coins. The decal is cheaper.")
+            }
+        } else {
+            ext["noPermit"] = 0
+        }
         if rigArea == .dome || rigArea == .scaddan || rigArea == .roadrunner {
             campDays += 1
             if campDays == 12 { hintT = 0; hint("limit\(day)", "Two days left on your 14 at " + areaName(rigArea) + ". BLM wants you to move on after that.") }
