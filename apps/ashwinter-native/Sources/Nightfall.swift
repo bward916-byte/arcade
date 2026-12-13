@@ -78,7 +78,7 @@ extension GameScene {
     for i in g.alive { let v = g.s.survivors[i]; y -= rowH; let ch = rowH - 6, ps = min(40, ch - 8), st = g.status(v)
       box(x0, y, listW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 8)
       let face = portrait(i, ps); face.position = CGPoint(x: x0 + 8 + ps / 2, y: y + ch / 2); ui.addChild(face)
-      let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); text(st, tx, y + ch / 2 - 6, 10.5, statusColor(st), align: .left, font: FONTR)
+      let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); let sl = text(st, tx, y + ch / 2 - 6, 10.5, statusColor(st), align: .left, font: FONTR); text("· " + v.trait, tx + sl.frame.width + 4, y + ch / 2 - 6, 10, DIM, align: .left, font: FONTR)   // and what they are good at
       miniBars(v, tx + 58, y + ch / 2 + 9, 30, to: ui)
       let bx = tx + 100, bw = (x0 + listW - 8 - bx - 12) / 3, bh = min(40, ch - 8), by = y + (ch - bh) / 2
       var dest = ""; if v.job == "scav", let p = g.place(v.dest) { dest = p.name }
