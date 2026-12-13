@@ -2487,6 +2487,8 @@ final class Game {
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
         case .bench:
             if rigArea != area { return nil }
+            // a rock tumbler grinds away for a week: load it with rough, come back to polished stones
+            if xv("tumbler") == 1 && xv("tumbleDay") == 0 && rocks >= 2 { return Offer(label: "Load the rock tumbler with two rough stones", cost: 0, earn: 0, dur: 1.6) }
             return rocks > 0 && jewelry < 4 ? Offer(label: "Wire-wrap a pendant", cost: 0, earn: 0, dur: 2.6) : nil
         case .fire:
             if (dayT > 0.7 || dayT < 0.02) && !seen.contains(76) { return Offer(label: "Pull up a chair at " + neighbor(sp.x > 1400 ? 2 : 4).0 + "'s fire", cost: 0, earn: 0, dur: 2.2) }
@@ -2515,6 +2517,7 @@ final class Game {
             if money < 15 && health < 80 && !seen.contains(79) { return Offer(label: "Free community lunch at the church hall", cost: 0, earn: 0, dur: 1.6) }
             return health < 96 ? Offer(label: "Groceries, and meals to pack", cost: 15, earn: 0, dur: 1.0) : nil
         case .gemworld:
+            if xv("tumbler") == 0 && rig != .tent && day % 3 == 0 && day > 4 { return Offer(label: "A used rock tumbler, half price", cost: 45, earn: 0, dur: 1.2) }
             return rocks < packCap ? Offer(label: "Rough rock to work (\(left(i)) left today)", cost: rockBuy + 14, earn: 0, dur: 1.0) : nil
         case .park:
             if on(EV_WESTERN) { return seen.contains(16) ? nil : Offer(label: "Cowboy poetry and live country music", cost: 0, earn: 0, dur: 2) }
@@ -2854,6 +2857,13 @@ final class Game {
                 float(upgrades.contains(UP_AWNING) ? "Rested in the shade" : "Rested", x, GREEN)
             }
         case .bench:
+            if o.label.hasPrefix("Load") {
+                ext["tumbleA"] = rockVals.removeFirst(); ext["tumbleB"] = rockVals.removeFirst()
+                ext["tumbleDay"] = day + 7
+                float("Grit, water, and a week of grinding", x, CREAM)
+                hint("tumble", "Tumbling takes a week of coarse, medium and fine grit, then polish. Come back in seven days.")
+                break
+            }
             let v = rockVals.removeFirst()
             // practice shows: tighter loops, cleaner bails, better prices
             let skill = min(10, xv("wraps") / 3)
@@ -3026,6 +3036,11 @@ final class Game {
             ext["pantry"] = min(6, xv("pantry") + 2)
             float("Fed, and \(xv("pantry")) meals packed", x, GREEN)
         case .gemworld:
+            if o.label.hasPrefix("A used rock tumbler") {
+                ext["tumbler"] = 1
+                float("A used tumbler. Set it up at your bench", x, CREAM)
+                break
+            }
             rockVals.append(rockSell + Int(rnd(-8, 8)))
             float("+1 rough rock", x, CREAM)
         case .park:
@@ -3490,6 +3505,13 @@ final class Game {
         seen = []
         dug = [:]
         ext["req"] = Int.random(in: 0..<REQUESTS.count); ext["reqDone"] = 0
+        if xv("tumbleDay") > 0 && day >= xv("tumbleDay") {
+            // out of the barrel: two polished stones, worth a good deal more than the rough went in
+            rockVals.append(xv("tumbleA") + Int(rnd(14, 26))); rockVals.append(xv("tumbleB") + Int(rnd(14, 26)))
+            ext["tumbleDay"] = 0
+            hintT = 0
+            hint("tumbled\(day)", "The tumbler's done: two polished stones, glossy as glass. They're in your pack.")
+        }
         if afterRain > 0 { afterRain -= 1 }
         if rig != .tent && !resident && !house && !inPast {
             // a composting toilet leaves only gray water; a bigger tank lasts longer between dumps
