@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct BlytheLocalApp: App {
@@ -142,6 +143,7 @@ struct TabBar: View {
         }
         .padding(.horizontal, 8)
         .padding(.top, 8)
+        .padding(.bottom, Self.bottomInset > 0 ? 0 : 12)
         .background(
             Rectangle().fill(.ultraThinMaterial)
                 .overlay(Color.white.opacity(0.55))
@@ -149,6 +151,12 @@ struct TabBar: View {
                 .ignoresSafeArea(edges: .bottom)
                 .shadow(color: .black.opacity(0.08), radius: 8, y: -3)
         )
+    }
+
+    // Phones with a home button report no space under the bar; phones without one already leave some.
+    private static var bottomInset: CGFloat {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.windows.first?.safeAreaInsets.bottom ?? 0
     }
 
     private func item(_ tab: Int, _ title: String, _ symbol: String) -> some View {

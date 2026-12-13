@@ -7,14 +7,16 @@ final class Account: ObservableObject {
     @Published var key: String = Keychain.read("memberKey")
     @Published var email: String = UserDefaults.standard.string(forKey: "email") ?? ""
     @Published var inbox: [Conversation] = []
+    @Published var mine: [OwnListing] = []      // the listings this person posted, so the app can offer to edit them
     var signedIn: Bool { !key.isEmpty }
     var unread: Int { inbox.reduce(0) { $0 + $1.unread } }
 
     // Reads the inbox. A sign-in the site no longer knows is cleared.
     func loadInbox() async {
-        if key.isEmpty { inbox = []; return }
+        if key.isEmpty { inbox = []; mine = []; return }
         do { inbox = try await Site.inbox(key) }
         catch { if error.localizedDescription.contains("Sign in") { signOut() } }
+        if !key.isEmpty, let rows = try? await Site.myListings(key) { mine = rows }
     }
 
     func signIn(key: String, email: String) {
@@ -27,6 +29,7 @@ final class Account: ObservableObject {
     func signOut() {
         key = ""
         inbox = []
+        mine = []
         Keychain.save("memberKey", "")
     }
 }

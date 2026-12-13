@@ -38,6 +38,12 @@ struct Listing: Identifiable, Hashable {
     var baths = ""
     var size = ""
     var link = ""
+    var run = ""
+    var from = ""
+    var lic = ""
+    var phone = ""
+    var lat: Double? = nil
+    var lon: Double? = nil
 
     // A home's facts on one line, like: 3 bed · 2 bath · 1,400 sq ft.
     var homeLine: String { [beds.isEmpty ? "" : beds + " bed", baths.isEmpty ? "" : baths + " bath", size].filter { !$0.isEmpty }.joined(separator: " · ") }
@@ -325,6 +331,15 @@ enum Site {
         return out
     }
 
+    // Saves the owner's changes. Everything the listing already had is sent back with them, so nothing is lost.
+    static func update(_ own: OwnListing, from item: Listing, title: String, price: String, text: String, area: String, addr: String, hours: String) async throws {
+        var body: [String: Any] = ["token": own.token, "action": "update", "title": title, "price": price, "text": text, "area": area, "addr": addr, "hours": hours,
+                                   "cat": item.cat, "run": item.run, "from": item.from, "to": item.to, "saleFrom": item.saleFrom, "lic": item.lic, "phone": item.phone,
+                                   "beds": item.beds, "baths": item.baths, "size": item.size, "link": item.link]
+        if let lat = item.lat, let lon = item.lon { body["lat"] = lat; body["lon"] = lon }
+        _ = try await post("/api/ads/" + own.id + "/manage", body)
+    }
+
     // action is sold, unsold or delete.
     static func manage(_ item: OwnListing, action: String) async throws {
         _ = try await post("/api/ads/" + item.id + "/manage", ["token": item.token, "action": action])
@@ -393,7 +408,9 @@ enum Site {
             out.append(Listing(id: id, title: title, price: text(d, "price"), cat: text(d, "cat"), area: text(d, "area"), text: text(d, "text"),
                                addr: text(d, "addr"), hours: text(d, "hours"), saleFrom: text(d, "saleFrom"), to: text(d, "to"),
                                photos: (d["photos"] as? [String]) ?? [], sold: (d["sold"] as? Bool) ?? false, ts: number(d, "ts"),
-                               beds: text(d, "beds"), baths: text(d, "baths"), size: text(d, "size"), link: text(d, "link")))
+                               beds: text(d, "beds"), baths: text(d, "baths"), size: text(d, "size"), link: text(d, "link"),
+                               run: text(d, "run"), from: text(d, "from"), lic: text(d, "lic"), phone: text(d, "phone"),
+                               lat: (d["lat"] as? NSNumber)?.doubleValue, lon: (d["lon"] as? NSNumber)?.doubleValue))
         }
         return out.sorted { $0.ts > $1.ts }
     }

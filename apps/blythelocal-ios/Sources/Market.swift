@@ -114,15 +114,46 @@ struct ListingCard: View {
 }
 
 struct ListingView: View {
-    let item: Listing
+    let original: Listing
     @State private var showWrite = false
     @State private var showReview = false
+    @State private var showEdit = false
+    @State private var showSignIn = false
+    @State private var sureRemove = false
+    @State private var ownerNote = ""
     @EnvironmentObject var store: Store
+    @EnvironmentObject var account: Account
+    @Environment(\.dismiss) private var dismiss
     @State private var report = ""
-    init(listing: Listing) { item = listing }
+    init(listing: Listing) { original = listing }
+
+    // The newest copy of the listing, so an edit shows as soon as it is saved.
+    private var item: Listing { store.listings.first { $0.id == original.id } ?? original }
 
     var body: some View {
+        let own = account.mine.first { $0.id == original.id }
         Page {
+            if let own = own {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.crop.circle.fill.badge.checkmark").font(.headline)
+                        Text("This is your listing").font(.headline)
+                    }
+                    .foregroundColor(.white)
+                    Button { showEdit = true } label: { HStack { Image(systemName: "pencil"); Text("Edit it") }.frame(maxWidth: .infinity) }
+                        .buttonStyle(MainButton())
+                    HStack(spacing: 10) {
+                        Button(item.sold ? "Mark as not sold" : (["services", "needed", "wanted", "oddjob"].contains(item.kind) ? "Close it" : "Mark as sold")) { change(own, item.sold ? "unsold" : "sold") }
+                            .buttonStyle(MainButton(color: .white, words: Look.ink))
+                        Button(sureRemove ? "Tap again to remove" : "Remove") { if sureRemove { change(own, "delete") } else { sureRemove = true } }
+                            .buttonStyle(MainButton(color: Color(red: 0.73, green: 0.11, blue: 0.11), words: .white))
+                    }
+                    if !ownerNote.isEmpty { Text(ownerNote).font(.footnote).foregroundColor(.white) }
+                }
+                .padding(14)
+                .background(LinearGradient(colors: [Look.teal, Look.green], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
             HStack(spacing: 8) {
                 Tag(words: item.sold ? "Sold" : ListingLook.name(item.kind), color: item.sold ? Look.soft : ListingLook.color(item.kind))
                 if !item.area.isEmpty { Text(item.area).font(.footnote).foregroundColor(Look.soft) }
@@ -152,7 +183,7 @@ struct ListingView: View {
                     Link(destination: url) { HStack { Image(systemName: "map.fill"); Text("Open in Maps") } }.buttonStyle(SoftButton())
                 }
             }
-            if !item.sold {
+            if !item.sold && own == nil {
                 Button { showWrite = true } label: {
                     HStack { Image(systemName: "envelope.fill"); Text(item.kind == "needed" ? "Offer to help" : item.kind == "oddjob" ? "Ask about this job" : "Send a message") }.frame(maxWidth: .infinity)
                 }
@@ -172,7 +203,7 @@ struct ListingView: View {
                         Text(review.text).font(.subheadline).foregroundColor(Look.ink)
                     }
                 }
-                Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text("Write a review") } }.buttonStyle(SoftButton())
+                if own == nil { Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text("Write a review") } }.buttonStyle(SoftButton()) }
             }
             HStack(spacing: 10) {
                 ShareLink(item: Site.link(item.id)) {
@@ -191,12 +222,33 @@ struct ListingView: View {
                 }
                 .buttonStyle(SoftButton())
                 .disabled(report == "done" || report == "sending")
+                .opacity(own == nil ? 1 : 0)
+            }
+            if !account.signedIn {
+                Button { showSignIn = true } label: { HStack { Image(systemName: "pencil"); Text("Yours? Sign in to edit it") } }.buttonStyle(SoftButton())
             }
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showWrite) { WriteMessageView(listing: item) }
         .sheet(isPresented: $showReview) { WriteReviewView(listing: item) }
+        .sheet(isPresented: $showSignIn) { AccountView() }
+        .sheet(isPresented: $showEdit) { if let own = own { EditListingView(item: item, own: own) } }
+        .task(id: account.key) { if account.signedIn && account.mine.isEmpty { await account.loadInbox() } }
+    }
+
+    // Marks it sold, opens it again, or takes it down.
+    private func change(_ own: OwnListing, _ action: String) {
+        ownerNote = ""
+        Task {
+            do {
+                try await Site.manage(own, action: action)
+                Haptic.done()
+                await store.load(force: true)
+                await account.loadInbox()
+                if action == "delete" { dismiss() }
+            } catch { ownerNote = error.localizedDescription }
+        }
     }
 
     private var mapLink: URL? {
@@ -296,6 +348,124 @@ struct WriteReviewView: View {
                 try await Site.postReview(account.key, listing: listing.id, stars: stars, text: text, name: first)
                 Haptic.done(); done = true
                 await store.load(force: true)
+            } catch { problem = error.localizedDescription }
+            busy = false
+        }
+    }
+}
+
+// Changing your own listing, in two short steps.
+struct EditListingView: View {
+    let item: Listing
+    let own: OwnListing
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = 0
+    @State private var title: String
+    @State private var price: String
+    @State private var details: String
+    @State private var area: String
+    @State private var addr: String
+    @State private var hours: String
+    @State private var problem = ""
+    @State private var wrong = ""
+    @State private var busy = false
+    private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
+
+    init(item: Listing, own: OwnListing) {
+        self.item = item
+        self.own = own
+        _title = State(initialValue: item.title)
+        _price = State(initialValue: item.price)
+        _details = State(initialValue: item.text)
+        _area = State(initialValue: item.area.isEmpty ? "Blythe" : item.area)
+        _addr = State(initialValue: item.addr)
+        _hours = State(initialValue: item.hours)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    StepDots(step: step, of: 2)
+                    Card {
+                        if step == 0 {
+                            label("Title")
+                            TextField("", text: $title).textFieldStyle(.roundedBorder).accessibilityLabel("Title")
+                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
+                            if item.kind != "yardsale" {
+                                label("Price")
+                                TextField("", text: $price).textFieldStyle(.roundedBorder).accessibilityLabel("Price")
+                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
+                            }
+                            label("Details")
+                            TextEditor(text: $details)
+                                .frame(minHeight: 110).padding(6)
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
+                                .accessibilityLabel("Details")
+                            Text("\(details.count) of 600 letters").font(.footnote).foregroundColor(details.count > 600 ? .red : Look.soft)
+                        } else {
+                            label("Town")
+                            Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
+                                .pickerStyle(.menu).padding(.horizontal, 6).background(Color(red: 0.86, green: 0.92, blue: 0.89)).clipShape(Capsule())
+                            label(item.kind == "yardsale" || item.kind == "homes" ? "Address" : "Address or cross streets (optional)")
+                            TextField("", text: $addr).textFieldStyle(.roundedBorder).accessibilityLabel("Address")
+                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
+                            if item.kind != "homes" {
+                                label(item.kind == "yardsale" ? "Hours" : "Hours (optional)")
+                                TextField("", text: $hours).textFieldStyle(.roundedBorder).accessibilityLabel("Hours")
+                            }
+                        }
+                        if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
+                    }
+                    HStack(spacing: 10) {
+                        if step == 1 {
+                            Button { problem = ""; wrong = ""; withAnimation { step = 0 } } label: { HStack { Image(systemName: "chevron.left"); Text("Back") } }.buttonStyle(SoftButton())
+                        }
+                        Spacer()
+                        if step == 0 {
+                            Button { next() } label: { HStack { Text("Next"); Image(systemName: "chevron.right") } }.buttonStyle(MainButton())
+                        } else {
+                            Button { save() } label: { HStack { Image(systemName: "checkmark"); Text(busy ? "Saving…" : "Save changes") } }.buttonStyle(MainButton()).disabled(busy)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(Look.page.ignoresSafeArea())
+            .navigationTitle("Edit your listing")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
+            }
+        }
+    }
+
+    private func label(_ words: String) -> some View {
+        Text(words).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+    }
+
+    private func next() {
+        problem = ""; wrong = ""
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.count < 2 || t.count > 80 { wrong = "title"; problem = "Give it a short title, 2 to 80 letters."; return }
+        if price.count > 30 { wrong = "price"; problem = "Keep the price short."; return }
+        if details.count > 600 { wrong = "details"; problem = "Keep the details under 600 letters."; return }
+        withAnimation { step = 1 }
+    }
+
+    private func save() {
+        problem = ""; wrong = ""
+        let place = addr.trimmingCharacters(in: .whitespacesAndNewlines)
+        if (item.kind == "yardsale" || item.kind == "homes") && place.count < 4 { wrong = "addr"; problem = "Add the address."; return }
+        busy = true
+        Task {
+            do {
+                try await Site.update(own, from: item, title: title.trimmingCharacters(in: .whitespacesAndNewlines), price: item.kind == "yardsale" ? "" : price.trimmingCharacters(in: .whitespacesAndNewlines),
+                                      text: details.trimmingCharacters(in: .whitespacesAndNewlines), area: area, addr: place, hours: hours.trimmingCharacters(in: .whitespacesAndNewlines))
+                Haptic.done()
+                await store.load(force: true)
+                dismiss()
             } catch { problem = error.localizedDescription }
             busy = false
         }
