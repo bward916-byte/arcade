@@ -53,13 +53,13 @@ extension GameScene {
   func junkAlso(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { if !themed(id, x - 30, b, k) { junk(Int(seeded(k) * 12), x - 30, b, k) }; return true }   // a lamp or a web overhead, and something on the floor under it
   // Under each ceiling: a duct or a run of pipe, cables come loose and hanging in loops, dead strip lights, one tube dangling.
   func ceiling(_ f: Int, _ sc: Scav, _ top: CGFloat, _ w: CGFloat, _ dk: Int) { guard extraOn("ceiling") else { return }; let r = seeded(dk * 13 + f * 5)
-    if r < 0.45 { q(0, top - 12, w, 9, "4a4e52"); q(0, top - 12, w, 1.2, "000000", 0.4); q(0, top - 5, w, 1, "7a7e82", 0.5); var jx: CGFloat = 40; while jx < w { q(jx, top - 13, 3, 11, "3a3e42"); jx += 120 } }
-    else if r < 0.8 { for (k, c) in ["5a4030", "3e4a52"].enumerated() { let py = top - 6 - CGFloat(k) * 6; q(0, py, w, 3, c); q(0, py + 2.2, w, 0.8, "000000", 0.35) }; var bx: CGFloat = 70; while bx < w { q(bx, top - 14, 1.5, 12, "2a2622"); bx += 160 } }
+    if r < 0.45 { q(0, top - 15, w, 4, "000000", 0.25); cyl(0, top - 12, w, 9, "4a4e52", vertical: false); var jx: CGFloat = 40; while jx < w { cyl(jx, top - 13.5, 4, 12, "3a3e42"); jx += 120 } }   // a round duct, its collars, a shadow on the wall under it
+    else if r < 0.8 { for (k, c) in ["5a4030", "3e4a52"].enumerated() { let py = top - 6 - CGFloat(k) * 6; q(0, py - 2.5, w, 2, "000000", 0.22); cyl(0, py, w, 3.4, c, vertical: false) }; var bx: CGFloat = 70; while bx < w { q(bx, top - 14, 1.5, 12, "2a2622"); bx += 160 } }
     var cx: CGFloat = 120 + CGFloat(seeded(dk + f * 3)) * 200; var k = dk + f * 17
     while cx < w - 80 {
       if seeded(k) < 0.5 { let span = 60 + CGFloat(seeded(k + 1)) * 70, sag = 10 + CGFloat(seeded(k + 2)) * 16, p = CGMutablePath(); p.move(to: CGPoint(x: cx, y: top - 2)); p.addQuadCurve(to: CGPoint(x: cx + span, y: top - 2), control: CGPoint(x: cx + span / 2, y: top - 2 - sag * 2))
         let c = SKShapeNode(path: p); c.strokeColor = hex("15130f"); c.lineWidth = 1.2; c.fillColor = .clear; pen.addChild(c) }
-      else { q(cx - 22, top - 5, 44, 4, "5a5e62"); q(cx - 20, top - 7, 40, 2, "c8ccc0", 0.35); if seeded(k + 3) < 0.5 { tilt(cx + 10, top - 14, 1.6, 22, "c8ccc0", 1.1, 0.55); q(cx + 19, top - 7, 1, 3, "2a2622") } }
+      else { box3(cx - 22, top - 6, 44, 4, 3, "5a5e62"); cyl(cx - 20, top - 8, 40, 2.4, "c8ccc0", vertical: false).alpha = 0.5; if seeded(k + 3) < 0.5 { tilt(cx + 10, top - 14, 1.6, 22, "c8ccc0", 1.1, 0.55); q(cx + 19, top - 7, 1, 3, "2a2622") } }
       k += 1; cx += 220 + CGFloat(seeded(k + 9)) * 200 } }
 
   // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
