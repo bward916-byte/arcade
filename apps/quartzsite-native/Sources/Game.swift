@@ -4253,10 +4253,10 @@ extension Game {
     /// Two full seasons played by a bot through the same loop a player uses, written up as plain text.
     static func playtestReport() -> String {
         var out: [String] = ["QUARTZSITE WINTER PLAYTEST", ""]
-        for (n, setup) in [(Life.nomad, 1), (Life.rver, 2)].enumerated() {
+        for (n, setup) in [(Life.nomad, 1), (Life.rver, 2), (Life.nomad, 0)].enumerated() {
             let g = Game()
             g.life = setup.0; g.pickRig = setup.1
-            out += g.botSeason(n == 0 ? "Nomad in a minivan" : "Snowbird in a van", seed: UInt64(17 + n * 31))
+            out += g.botSeason(["Nomad in a minivan", "Snowbird in a van", "Nomad in a tent"][n], seed: UInt64(17 + n * 31))
             out.append("")
         }
         return out.joined(separator: "\n")
