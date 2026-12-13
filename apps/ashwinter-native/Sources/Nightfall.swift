@@ -105,7 +105,10 @@ extension GameScene {
     if warn != "" { let fw = min(rx - lx - 4, CGFloat(warn.count) * 6.1 + 50), mid = (lx + rx) / 2   // a warning, in a band of its own colour
       box(mid - fw / 2, r.minY + 11, fw, 30, fill: hex("3a1410", 0.75), stroke: hex("e0705a", 0.55), r: 15)
       let wl = text(warn, mid + 9, r.minY + 26, 12.5, hex("f0a090"), font: FONT); pen = ui; mark(2, mid + 9 - wl.frame.width / 2 - 12, r.minY + 26) }
-    if warn == "" { barLegend(lx + 24, r.minY + 26) }
+    let toRelay = g.alive.contains(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest == "relay" })
+    if warn == "" && g.reachable("relay") { let t = toRelay ? "Tonight someone goes for the Relay Station" : "The Relay Station can be reached tonight", fw = min(rx - lx - 4, CGFloat(t.count) * 6.1 + 50), mid = (lx + rx) / 2   // the way out, in gold, when it is open
+      box(mid - fw / 2, r.minY + 11, fw, 30, fill: hex("2a2210", 0.8), stroke: hex("e0b860", 0.6), r: 15); text(t, mid + 9, r.minY + 26, 12.5, GOLD, font: FONT); pen = ui; dot(mid + 9 - CGFloat(t.count) * 3 - 10, r.minY + 26, 3, "e0b860") }
+    else if warn == "" { barLegend(lx + 24, r.minY + 26) }
     if !late { button(r.minX + 14, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
     button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
 
