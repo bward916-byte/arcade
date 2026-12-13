@@ -25,6 +25,13 @@ func floorTex(_ col: String) -> SKTexture { return paint("floor|\(col)", 2, 16) 
   let cols = [tone(col, 1.15), tone(col, 0.92), tone(col, 0.6)] as CFArray
   if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.5, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 16), options: []) } } }
 
+// The whole floor band in one picture, seams and all, so a long building is one sprite and not hundreds.
+func floorBandTex(_ col: String, _ w: CGFloat, _ seams: Bool) -> SKTexture { return paint("fband|\(col)|\(Int(w))|\(seams)", w, 8) { c in
+  let cols = [tone(col, 1.15), tone(col, 0.92), tone(col, 0.6)] as CFArray
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.5, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 8), options: []) }
+  if seams { c.setStrokeColor(tone(col, 0.35, 0.5)); c.setLineWidth(0.6); var x: CGFloat = 9; while x < w { c.move(to: CGPoint(x: x, y: 0)); c.addLine(to: CGPoint(x: x + 3, y: 8)); x += 17 }; c.strokePath() }
+  c.setFillColor(UIColor(white: 0, alpha: 0.35).cgColor); c.fill(CGRect(x: 0, y: 7.2, width: w, height: 0.8)) } }
+
 extension GameScene {
   // A round bar from (x, y), w across and h up; vertical means it stands upright.
   @discardableResult func cyl(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, vertical: Bool = true) -> SKSpriteNode {

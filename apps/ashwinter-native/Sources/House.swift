@@ -158,9 +158,7 @@ extension GameScene {
   // ----- one floor: its walls, what hangs on them, what stands against them but is never used
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
     func floorBand() {   // the floor seen going back to the wall: lit at the front, darker into the room, the boards' seams running away from you
-      let fl = SKSpriteNode(texture: floorTex(f == 0 ? "3a342e" : "5e4a36")); fl.anchorPoint = .zero; fl.position = CGPoint(x: x0, y: b); fl.size = CGSize(width: ww, height: 8); pen.addChild(fl)
-      if f > 0 { var sx2 = x0 + 9; while sx2 < x0 + ww { tilt(sx2 + 1.5, b + 4, 0.6, 8.4, "1e160e", -0.35, 0.45); sx2 += 17 } }
-      q(x0, b + 7.4, ww, 1.2, "000000", 0.35) }
+      let fl = SKSpriteNode(texture: floorBandTex(f == 0 ? "3a342e" : "5e4a36", ceil(ww), f > 0)); fl.anchorPoint = .zero; fl.position = CGPoint(x: x0, y: b); fl.size = CGSize(width: ceil(ww), height: 8); pen.addChild(fl) }
     if f == 0 {
       wall(x0, y, ww, h, "brick", "3e322c", 11)
       floorBand()

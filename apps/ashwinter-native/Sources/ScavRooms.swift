@@ -20,6 +20,7 @@ extension GameScene {
       var px: CGFloat = 165; while px < w - 60 { dot(px, y + h * 0.62, 11, "1a2228"); dot(px, y + h * 0.62, 8, "0c141c"); dot(px - 2.5, y + h * 0.62 + 2.5, 2.4, "8aa0b0", 0.25); q(px - 1, y + h * 0.62 - 26, 2, 15, "6a3a20", 0.35); px += 300 } }
     if pal.2 == 3 { wall(0, b, w, 34, "tile", "5e6a70", dk + f, ao: 0.35); q(0, b + 34, w, 2, "000000", 0.4) }
     else if pal.2 != 2 { wall(0, b, w, 25, "boards", pal.2 == 0 ? "3a3028" : "2e3430", dk + f * 3, ao: 0.4); q(0, b + 25, w, 2, "000000", 0.4) }
+    let fl = SKSpriteNode(texture: floorBandTex(sc.place.id == "freighter" ? "3a4248" : "4a3e32", ceil(w), sc.place.id != "freighter")); fl.anchorPoint = .zero; fl.position = CGPoint(x: 0, y: b); fl.size = CGSize(width: ceil(w), height: 8); pen.addChild(fl)   // the floor going back to the wall
     var x: CGFloat = 250 + CGFloat(seeded(dk + f * 7)) * 60; var kk = f * 7 + dk; var wins: [CGFloat] = []
     while x < w - 90 {
       if sc.ladders.enumerated().contains(where: { ($0.offset == f || $0.offset == f - 1) && abs($0.element - x) < ($0.offset == 0 ? SSPAN + 30 : 34) }) { x += 2 * SSPAN + 40 }
