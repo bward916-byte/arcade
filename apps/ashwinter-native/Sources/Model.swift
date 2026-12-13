@@ -72,6 +72,7 @@ let NEEDS: [Need] = [
   Need(id: "letter", name: "A letter", at: ["postoffice"], gives: "news from someone who got out, read aloud twice over"),
   Need(id: "atlas", name: "District atlas", at: ["library", "museum", "observatory"], gives: "every street and building on paper: the whole district is on the map"),
   Need(id: "manual", name: "A first-aid manual", at: ["library", "school", "hospital", "pharmacy", "vet", "dentist", "firehouse"], gives: "a bandage does as much as a medic's would"),
+  Need(id: "insul", name: "Rolls of insulation", at: ["hardware", "construction", "depot", "garage", "coldstore"], gives: "stuffed in the walls and the loft: the house holds two degrees more against the weather"),
   Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
@@ -200,7 +201,7 @@ final class Game {
   }
   var insulation: Double { return Double(s.boards.reduce(0, +)) / 9.0 }
   func indoorTemp(_ hour: Double, noFire: Bool = false) -> Double { let ins = SHELTERS[min(SHELTERS.count - 1, homeTier)].ins   // a better shelter holds the heat (or keeps it out)
-    if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation - ins - (s.flags["shade"] == 1 && hour > 8 && hour < 19 ? 2.5 : 0) }; return outdoorTemp(hour) + 5 + 4 * insulation + ins + (!noFire && s.fire > 0 ? 16 : 0) }
+    if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation - ins - (s.flags["shade"] == 1 && hour > 8 && hour < 19 ? 2.5 : 0) - (s.flags["need_insul"] == 2 ? 2 : 0) }; return outdoorTemp(hour) + 5 + 4 * insulation + ins + (s.flags["need_insul"] == 2 ? 2 : 0) + (!noFire && s.fire > 0 ? 16 : 0) }
   func worn(_ v: Survivor) -> [Gear] { return (v.gear ?? []).compactMap { gearDef($0) } }
   func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
   func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
