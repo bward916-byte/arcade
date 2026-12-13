@@ -2469,6 +2469,8 @@ final class Game {
             if dogCholla { return Offer(label: "Comb the cholla off your dog", cost: 0, earn: 0, dur: 2.4) }
             if genOn { return Offer(label: "Shut off the generator", cost: 0, earn: 0, dur: 0.8) }
             if neighborVisit { return Offer(label: "Coffee with the neighbor", cost: 0, earn: 0, dur: 1.6) }
+            // wind coming: an awning left out is an awning lost
+            if weather == 1 && upgrades.contains(UP_AWNING) && rig != .tent && !seen.contains(82) && xv("awnD") != day { return Offer(label: "Roll up your awning before the gusts", cost: 0, earn: 0, dur: 1.4) }
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
@@ -2771,6 +2773,9 @@ final class Game {
                 float(q.4, x, GOLD)
                 discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Roll up") {
+                seen.insert(82)
+                float("Rolled up and strapped. Let it blow", x, CREAM)
             } else if o.label.hasPrefix("Stargaze") {
                 seen.insert(75)
                 health = min(100, health + 8)
@@ -3675,6 +3680,14 @@ final class Game {
             hint("gen", "No solar yet, so your generator runs in the evening. Shut it off at your camp before 10 PM. Quiet hours run until 6 AM. Solar panels at K&B Tools mean no generator at all.")
         }
         if genOn && dayT < 0.3 { genOn = false }
+        // an afternoon gust takes any awning still out
+        if weather == 1 && upgrades.contains(UP_AWNING) && rig != .tent && !seen.contains(82) && dayT > 0.45 && xv("awnD") != day && !inPast && !resident && !house {
+            ext["awnD"] = day
+            money -= 60
+            hintT = 0
+            hint("awning\(day)", "A gust flipped your awning over the roof and bent an arm. 60 coins to fix. On windy days, roll it up first thing.")
+            float("-60 awning repair", px, REDC)
+        }
         if previewing { genMadDay = day }
         if genOn && quietHours && genMadDay != day && !shown.contains("genwarn") {
             // the first time is a warning, not a fine
