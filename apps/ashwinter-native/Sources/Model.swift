@@ -319,7 +319,7 @@ final class Game {
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % (s.camp == "storm" || s.camp == "ash" ? 2 : 3) == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
-      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood"); more.append("wood") }; if s.camp == "storm" { more.append("canned") }
+      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood"); more.append("wood") }; if s.camp == "storm" || s.camp == "ash" { more.append("canned") }   // the dead leave tins behind them too
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
