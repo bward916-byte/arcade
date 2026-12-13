@@ -139,7 +139,8 @@ extension GameScene {
       soft((l + r) / 2, gy + 1, r - l, 10, hex("6a7a9a"), 0.45)
       for side2 in [x0 - 7, x0 + ww + 7] where side2 >= l - 1 && side2 <= r + 1 { soft(side2, gy + 10, 40, 26, hex("5a6a8a"), 0.35) }
       for k2 in 0..<Int((r - l) / 18) { let sx = l + CGFloat(seeded(k2 * 13 + Int(l))) * (r - l), sy = gy + 2 + CGFloat(seeded(k2 * 7 + 3)) * 6 * deep; q(sx, sy, 1, 1, "ffffff", 0.9) } }
-    for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } } }
+    for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } }
+    if g.s.survivors.indices.contains(where: { (g.s.flags["lj_\($0)"] ?? 0) == 3 }) { for k in 0..<9 { let fp = SKShapeNode(ellipseOf: CGSize(width: 5, height: 1.8)); fp.fillColor = hex(g.s.camp == "ash" ? "5a5650" : "8a96a8", 0.6); fp.strokeColor = .clear; fp.position = CGPoint(x: x0 - 14 - CGFloat(k) * 13, y: gy + 4 + CGFloat(k % 2) * 2.5); pen.addChild(fp) } } }   // tracks in the snow from the door, where someone went out last night and came back
   // Out the side of the house on the row: a drum someone keeps burning at night, a hydrant, and the light of the fire on the wall
   func yard(_ g: Game) { let gx = hx + hw + 40, gy = fy(1), night = g.s.hour >= 18.5 || g.s.hour < 6.5
     _ = prop("street_hydrant", gx + 22, gy, 0.6)
