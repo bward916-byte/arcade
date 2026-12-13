@@ -297,6 +297,13 @@ final class Game {
   }
   func finishNight() {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
+    else if s.built.contains("collector") && s.camp == "heat" { add("water", 1); line("A cupful of dew in the collector by morning: 1 water", 1) }   // no rain in the heat, but the night still leaves something on the sheet
+    // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
+    if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
+      let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
+      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? "water" : "canned"))
+      s.left[p.id] = (s.left[p.id] ?? []) + more
+      line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; deaths.append("day \(s.day) \(s.survivors[i].name): food \(Int(s.survivors[i].hunger)) rest \(Int(s.survivors[i].fatigue)) mood \(Int(s.survivors[i].morale)) rad \(Int(s.survivors[i].rad)) sick \(s.survivors[i].sick) indoors \(Int(indoorTemp(2))) stove \(s.built.contains("stove")) wood \(s.inv["wood"] ?? 0) stores \(food) water \(s.inv["water"] ?? 0) job \(s.survivors[i].job)"); line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; return }
