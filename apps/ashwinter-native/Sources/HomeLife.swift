@@ -78,7 +78,12 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "medbeg", text: "A man begs for medicine for his daughter.", yes: "Give medicine", no: "Refuse"),
   GEvent(id: "warm", text: "A half-frozen traveller asks to sit by your stove.", yes: "Let him warm up", no: "Keep the door shut"),
   GEvent(id: "horde", text: "A gang is sweeping the street. Stay quiet today.", yes: "OK", no: ""),
-  GEvent(id: "dog", text: "A thin dog on the step, a chewed rope still round its neck. It does not bark. It just waits.", yes: "Let it in", no: "Shoo it off")
+  GEvent(id: "dog", text: "A thin dog on the step, a chewed rope still round its neck. It does not bark. It just waits.", yes: "Let it in", no: "Shoo it off"),
+  GEvent(id: "ration", text: "An army truck at the end of the row is handing out ration packs. You would have to queue in the open, among people coughing.", yes: "Queue for it", no: "Stay in"),
+  GEvent(id: "cleansnow", text: "Snow fell in the last hour before dawn, and for once there is no grey in it. Enough to melt down.", yes: "Gather it", no: ""),
+  GEvent(id: "beam", text: "The house shook at first light. A beam in the cellar has split along its length.", yes: "Shore it up · 2 wood", no: "Leave it"),
+  GEvent(id: "windup", text: "A woman with a wind-up radio, the kind that needs no batteries. She will part with it for a meal.", yes: "Give a meal for it", no: "No"),
+  GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you if you share.", yes: "Go with her", no: "Not tonight")
 ]
 let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
   "med+": ("The father you gave medicine to is back. His girl lived. He leaves what he can spare.", "Take it", ["canned": 2, "bandage": 1, "ammo": 2], "gift"),
@@ -101,6 +106,11 @@ extension Game {
     if s.built.contains("stove") && s.fire > 0 && s.camp != "heat" { out.append(MORE_EVENTS[1]) }
     if s.day > 4 { out.append(MORE_EVENTS[2]) }
     if s.day >= 4 && s.flags["dog"] == nil && s.flags["dogGone"] == nil { out.append(MORE_EVENTS[3]) }
+    if s.camp == "outbreak" && s.day >= 3 { out.append(MORE_EVENTS[4]) }
+    if s.camp == "ash" && s.weather != "storm" { out.append(MORE_EVENTS[5]) }
+    if s.camp == "impact" && s.day >= 5 && (s.inv["wood"] ?? 0) >= 2 { out.append(MORE_EVENTS[6]) }
+    if s.camp == "storm" && food >= 1 && s.signal < SIGNAL_MAX { out.append(MORE_EVENTS[7]) }
+    if s.camp == "heat" { out.append(MORE_EVENTS[8]) }
     return out }
   func applyMore(_ e: GEvent, _ yes: Bool) -> String? {
     func mood(_ m: Double) { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + m, 0, 100) } }
@@ -114,5 +124,10 @@ extension Game {
     case "warm": if !yes { mood(-6); return "He went on into the cold" }; let gift = ["bandage", "ammo", "fuel", "parts"].randomElement() ?? "parts"; add(gift); mood(6); return "He left something behind: " + (ITEM_NAMES[gift] ?? gift).lowercased()
     case "horde": s.flags["horde"] = 1; return "Keep the noise down · a raid is likelier tonight"
     case "dog": if !yes { s.flags["dogGone"] = 1; mood(-3); return "It went back down the road, slowly, looking back" }; s.flags["dog"] = 1; if food > 0 { for k in ["raw", "canned"] where has(k) { add(k, -1); break } }; mood(10); return "It ate, and then \(s.built.contains("stove") ? "slept by the stove" : "slept in the front room") for eleven hours · it will hear them coming before you do"
+    case "ration": if !yes { return "You watched them from the window" }; add("canned", 3); if let i = alive.first, rnd() < 0.3, !masked(s.survivors[i]) { s.survivors[i].sick = true; return "Three ration packs · and " + s.survivors[i].name + " came back with a cough that turned to fever" }; return "Three ration packs, and nobody close enough to cough on you"
+    case "cleansnow": add("water", 3); mood(3); return "Three pots of clean snow melting by the stove"
+    case "beam": if !yes { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1 }; mood(-4); return "It held, mostly. The next tremor shook a board loose" }; add("wood", -2); mood(3); return "Propped with two lengths of timber · it will hold"
+    case "windup": if !yes { return "She went on to the next door" }; for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); break }; s.signal = min(SIGNAL_MAX, s.signal + 1); mood(5); return "Turned the handle and the dial lit · signal \(s.signal) of \(SIGNAL_MAX)"
+    case "leak": if !yes { return "She went without you" }; add("water", 3); mood(2); return "Three bottles filled in the dark from a split in the pipe"
     default: return nil } }
 }
