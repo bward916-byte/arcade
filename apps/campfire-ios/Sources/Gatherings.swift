@@ -329,8 +329,8 @@ struct GatheringsView: View {
                     if ownerIn {
                         Label("Signed in as the owner", systemImage: "checkmark.seal")
                     } else {
-                        TextField("Owner name", text: $handle).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        SecureField("Password", text: $password)
+                        TextField("", text: $handle).labeled("Owner name").textInputAutocapitalization(.never).autocorrectionDisabled()
+                        SecureField("", text: $password).labeled("Password")
                         Button("Sign in as the owner") { Task { await signIn() } }.buttonStyle(WideButton())
                             .disabled(handle.isEmpty || password.isEmpty)
                     }
@@ -868,7 +868,7 @@ struct GatheringDetail: View {
                     Button(state == "yes" ? "Remove" : "Decline") { hideKeyboard(); Task { await answer(rid, "decline", one) } }.buttonStyle(.bordered)
                 }
             }
-            TextField("Message to send with your answer (optional)", text: Binding(get: { replies[rid] ?? (one["reply"] as? String ?? "") }, set: { replies[rid] = $0 }))
+            TextField("", text: Binding(get: { replies[rid] ?? (one["reply"] as? String ?? "") }, set: { replies[rid] = $0 })).labeled("Message to send with your answer (optional)")
                 .textFieldStyle(.roundedBorder)
         }
         .padding(.vertical, 2)

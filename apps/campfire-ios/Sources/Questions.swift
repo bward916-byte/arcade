@@ -100,7 +100,7 @@ struct QuestionsView: View {
     var body: some View {
         List {
             Section {
-                TextField("Type a question. Where can I…?", text: $asking, axis: .vertical).lineLimit(2...4)
+                TextField("", text: $asking, axis: .vertical).labeled("Your question", hint: "Like: Where can I fill propane on a Sunday?").lineLimit(2...4)
                 ForEach(matches, id: \.self) { card in
                     DisclosureGroup {
                         Text(CampWords.linked(card.text)).font(.subheadline)
@@ -108,8 +108,8 @@ struct QuestionsView: View {
                         Label(card.title, systemImage: "book").font(.subheadline.weight(.semibold))
                     }
                 }
-                TextField("Your first name or camp (optional)", text: $name)
-                TextField("Email (optional, never shown)", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("", text: $name).labeled("Your first name or camp (optional)")
+                TextField("", text: $email).labeled("Email (optional, never shown)").keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                 TermsLine(verb: "asking or answering")
                 Button(sending ? "Posting…" : "Ask campers") {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -125,10 +125,10 @@ struct QuestionsView: View {
             Section {
                 DisclosureGroup("Posted from another device?") {
                     Text("If you gave an email when you posted, enter it here. We send a code that lets this phone edit and delete those posts.").font(.footnote).foregroundColor(.secondary)
-                    TextField("you@example.com", text: $backEmail).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("", text: $backEmail).labeled("Your email").keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Email me a code") { sendCode() }.buttonStyle(WideButton())
                     if backSent {
-                        TextField("6-digit code", text: $backCode).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                        TextField("", text: $backCode).labeled("6-digit code from the email").keyboardType(.numberPad).textContentType(.oneTimeCode)
                             .onChange(of: backCode) { typed in if typed.trimmingCharacters(in: .whitespaces).count == 6 { useCode() } }
                         Button("Unlock my posts") { useCode() }.buttonStyle(WideButton())
                     }
@@ -182,7 +182,7 @@ struct QuestionsView: View {
                             }
                             .padding(.vertical, 2)
                         }
-                        TextField("Know the answer? Share it.", text: Binding(get: { drafts[q.id] ?? "" }, set: { drafts[q.id] = $0 }), axis: .vertical).lineLimit(1...4)
+                        TextField("", text: Binding(get: { drafts[q.id] ?? "" }, set: { drafts[q.id] = $0 }), axis: .vertical).labeled("Know the answer? Share it.").lineLimit(1...4)
                         Button("Answer") { Terms.check(&afterTerms, &askTerms) { answer(q.id) } }.buttonStyle(WideButton())
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
@@ -236,7 +236,7 @@ struct QuestionsView: View {
         let id = answer.isEmpty ? question : answer
         if let key = MyPosts.key(id), !joined {
             if editing == id {
-                TextField("Your words", text: $editText, axis: .vertical).lineLimit(1...5)
+                TextField("", text: $editText, axis: .vertical).labeled("Your words").lineLimit(1...5)
                 HStack {
                     Button("Save") { change(question, answer, key, "edit", editText) }.buttonStyle(WideButton(strong: false, compact: true))
                     Spacer()

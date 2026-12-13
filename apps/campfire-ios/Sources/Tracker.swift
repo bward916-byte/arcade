@@ -647,8 +647,8 @@ struct TrackerView: View {
                 .confirmationDialog("Remove the offline map? It takes a while and a good signal to save again.", isPresented: $removingOffline, titleVisibility: .visible) {
                     Button("Remove it", role: .destructive) { offline.delete() }
                 }
-                .alert("Name this track", isPresented: $renaming) {
-                    TextField("Like Crossman Peak loop", text: $newName)
+                .alert("Name this track", isPresented: $renaming) {   // the box starts empty; the title says what it is for
+                    TextField("", text: $newName)
                     Button("Save") {
                         if var route = shown {
                             let name = newName.trimmingCharacters(in: .whitespaces)
@@ -1088,7 +1088,7 @@ struct TrackerView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("you@example.com", text: $typed)
+                    TextField("", text: $typed).labeled("Your email")
                         .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if purpose == .send { Toggle("Remember this address", isOn: $remember) }
                 } header: {
@@ -1159,7 +1159,7 @@ struct TrackerView: View {
                         Button { backUp() } label: { Label("Back up my tracks by email", systemImage: "envelope.badge").font(.headline) }
                     }
                     if !Site.fullTracking, MFMailComposeViewController.canSendMail() {
-                        TextField("Backup email", text: $savedEmail)
+                        TextField("", text: $savedEmail).labeled("Backup email")
                             .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Toggle("Also offer a backup each time I stop a track", isOn: $autoBackup)
                     }
@@ -1235,7 +1235,7 @@ struct MarkSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField("Name, like Gate or Camp", text: $name) }
+                Section { TextField("", text: $name).labeled("Name of this spot", hint: "Like: Gate, or Camp") }
                 Section {
                     if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220) }
                     Button(image == nil ? "Take a photo" : "Take it again") { shooting = true }.buttonStyle(WideButton())

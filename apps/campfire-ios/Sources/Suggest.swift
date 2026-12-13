@@ -27,7 +27,7 @@ struct SuggestSheet: View {
                         }
                     }
                     Section("Which place or listing") {
-                        TextField("Name of the place", text: $listing)
+                        TextField("", text: $listing).labeled("Name of the place")
                     }
                     Section("What should it say") {
                         TextEditor(text: $details).frame(minHeight: 110)

@@ -81,7 +81,7 @@ struct PostAdView: View {
                         }
                     }
                     Section {
-                        TextField("you@example.com", text: $email)
+                        TextField("", text: $email).labeled("Your email")
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

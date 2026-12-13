@@ -267,7 +267,7 @@ struct AddPhotoView: View {
                 }
                 Section {
                     TextField(Region.current.captionHint, text: $caption)
-                    TextField("Your name (optional)", text: $name)
+                    TextField("", text: $name).labeled("Your name (optional)")
                 } footer: {
                     Text("Photos and videos taken around \(Region.current.around), please. Videos can be up to 30 seconds. Each one is checked before others see it.")
                 }

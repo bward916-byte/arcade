@@ -8,6 +8,18 @@ struct CenteredLabel: LabelStyle {
     }
 }
 
+// A box to type in never carries its own name or instructions inside it. Its name sits above it, small, and any example
+// sits under it, so the words are still there once typing starts.
+extension View {
+    func labeled(_ label: String, hint: String = "") -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.caption.weight(.semibold)).foregroundColor(.secondary)
+            self.accessibilityLabel(label)
+            if !hint.isEmpty { Text(hint).font(.caption).foregroundColor(.secondary) }
+        }
+    }
+}
+
 // The one look for every button that sits in a form or a list: a filled, full-width bar, never bare coloured text.
 // strong is the main action on the screen; the softer kind is for everything else. compact is for small buttons side by side.
 struct WideButton: ButtonStyle {

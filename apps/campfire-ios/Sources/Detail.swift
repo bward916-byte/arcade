@@ -118,7 +118,7 @@ struct ContactSheet: View {
                         TextEditor(text: $message).frame(minHeight: 110)
                     }
                     Section("Your email or phone, so the seller can reply") {
-                        TextField("you@example.com or 555-123-4567", text: $from)
+                        TextField("", text: $from).labeled("Your email or phone number", hint: "So the seller can answer you")
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
