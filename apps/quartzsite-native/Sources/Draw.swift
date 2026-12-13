@@ -11877,6 +11877,18 @@ final class Renderer {
             let ha = NOW * 0.35
             hawk(W * 0.55 + cos(ha) * 60, GY * 0.42 + sin(ha) * 8, NOW)
         }
+        // by day a Gila woodpecker works the same saguaro, tapping at a nest hole
+        if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner) {
+            let ox = 520 - cam
+            if ox > -20 && ox < W + 20 {
+                saguaro(ox, GY + 1, 44, 77, SAG, true)
+                let tap = sin(NOW * 14) > 0.5 ? 0.6 : 0
+                c.ell(ox + 1.6 - tap * 0.3, GY - 30, 1.2, 2, Col(0x9a8a6a)); c.circ(ox + 1.2 - tap * 0.3, GY - 32, 0.9, Col(0xa8987a)); c.circ(ox + 1.3 - tap * 0.3, GY - 32.6, 0.4, Col(0xd02a2a))
+                for q in 0..<3 { c.R(ox + 1.2, GY - 30.6 + Double(q) * 0.8, 1.4, 0.25, Col(0x2a2420)) }
+                c.seg(ox + 0.4 - tap * 0.3, GY - 32, ox - 0.8 - tap * 0.6, GY - 31.8, 0.3, Col(0x2a2a2a))
+                c.ell(ox - 0.6, GY - 26, 0.8, 1.1, Col(0x2a2420))
+            }
+        }
         // a great horned owl on a saguaro at night
         if night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner) {
             let ox = 520 - cam
