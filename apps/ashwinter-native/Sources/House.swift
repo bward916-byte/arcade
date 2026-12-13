@@ -315,6 +315,7 @@ extension GameScene {
       if g.s.built.contains("trap") {   // the door trap: a wire across just inside at shin height, tins strung on it to rattle, a board of nails on the floor
         q(x + 9, y + 12, 46, 0.8, "a8acb0"); for t in 0..<3 { let tx = x + 18 + CGFloat(t) * 12; q(tx, y + 6, 5, 6, ["a85a44", "8a8a6a", "8a8e94"][t]); q(tx + 2, y + 12, 0.6, 1, "a8acb0") }
         q(x + 12, y, 30, 2.5, "5a4630"); for nl in 0..<6 { q(x + 14 + CGFloat(nl) * 4.6, y + 2.5, 0.8, 3, "a8acb0") } }
+      if g.s.kills > 0 { for t in 0..<min(15, g.s.kills) { let grp = t / 5, j = t % 5, tx = x + 30 + CGFloat(grp) * 13 + CGFloat(j) * 2.2, ty = y + 44; if j < 4 { q(tx, ty, 0.9, 8, "d8d4c8", 0.55) } else { tilt(tx - 4.4, ty + 4, 11, 0.9, "d8d4c8", 0.6, 0.55) } } }   // chalk tallies by the door, one for each raider put down
       // a front door wide enough to carry things through: frame, four panels, a letter flap, the handle, a kick plate, the step
       q(x - 9, y, 34, 68, "1c1512"); woodPanel(x - 7, y, 30, 65, "5a3f2a", 9); q(x - 7, y, 2, 65, "6e4e34", 0.6)
       q(x - 7, y + 61, 30, 4, "000000", 0.45); q(x + 20, y, 3, 65, "000000", 0.35)   // the lintel and the far jamb throw shade on the door: it is set back in a thick wall
