@@ -11830,6 +11830,14 @@ final class Renderer {
                 c.ell(qx - 4.6, qb - 8, 1.8, 1.1, pup); c.circ(qx - 6.4, qb - 9.2, 0.9, pup); c.ell(qx - 6.8, qb - 10.2, 0.35, 0.7, pup.shade(0.8))
             }
         }
+        // the sunset walking group strung out along the road, Mondays, Wednesdays and Fridays
+        if (ar == .ltva || ar == .tysonwash) && [1, 3, 5].contains(g.weekday) && t > 0.56 && t < 0.66 {
+            let wc = (t - 0.56) / 0.1
+            for k in 0..<6 {
+                let px0 = -30 + wc * (W + 60) - Double(k) * 9
+                person(px0, GY + 13 + Double(k % 2), 600 + k, 1, NOW * 7 + Double(k), true)
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
