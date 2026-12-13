@@ -24,6 +24,7 @@ struct MainView: View {
     @State private var shownMarks: [Waypoint] = []     // the marks of the saved track drawn on the map
     @State private var mail: MailJob?
     @State private var gpxNote = ""
+    @AppStorage("welcomed") private var welcomed = false
     @AppStorage("backupEmail") private var savedEmail = ""
     @AppStorage("backupAtStop") private var backupAtStop = false
     @Environment(\.scenePhase) private var phase
@@ -99,6 +100,13 @@ struct MainView: View {
             }
         }
         .sheet(item: $mail) { MailSheet(job: $0).ignoresSafeArea() }
+        .fullScreenCover(isPresented: Binding(get: { !welcomed }, set: { _ in })) {
+            Welcome { offline in
+                welcomed = true
+                map.followMe()
+                if offline { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showLayers = true } }
+            }
+        }
         .alert("Tracks loaded", isPresented: Binding(get: { !gpxNote.isEmpty }, set: { if !$0 { gpxNote = "" } })) {
             Button("OK") { gpxNote = "" }
         } message: { Text(gpxNote) }
@@ -148,7 +156,7 @@ struct MainView: View {
         .sheet(isPresented: $map.showAlerts) { AlertSheet(map: map).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents(layersTall ? [.large] : [.medium, .large]) }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
-            TextField("Name", text: $pinName)
+            TextField("", text: $pinName)
             Button("Save") {
                 if let c = map.pendingPin {
                     store.add(waypoint: Waypoint(name: pinName.isEmpty ? "Waypoint" : pinName, lat: c.latitude, lon: c.longitude))
@@ -158,7 +166,7 @@ struct MainView: View {
             }
             Button("Cancel", role: .cancel) { pinName = ""; map.pendingPin = nil }
         } message: {
-            Text("Press and hold anywhere on the map to drop one.")
+            Text("Type a name for this spot.")
         }
     }
 
@@ -194,9 +202,10 @@ struct MainView: View {
                     Spacer()
                     AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
+                    GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
-                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                        ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
                     }
                     Color.clear.frame(height: 8)
                 }
@@ -217,6 +226,8 @@ struct MainView: View {
                         ControlStack(items: [
                             ("square.3.layers.3d", { showLayers = true }),
                             ("location.fill", { map.followMe() }),
+                            ("plus", { map.zoom(by: 1) }),
+                            ("minus", { map.zoom(by: -1) }),
                             ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
                         ])
                         .padding(.trailing, 12)
@@ -224,9 +235,10 @@ struct MainView: View {
                     Spacer()
                     AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
+                    GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
-                        ParcelCard(info: parcel) { map.picked = nil }.padding(.horizontal, 12)
+                        ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
                     }
                     RecordBar(tracker: tracker, mark: { marking = true }) { finished in
                         guard let finished else { return }
@@ -318,6 +330,7 @@ struct Chip: View {
 // Shown above the record bar after a tap on a parcel or a map feature.
 struct ParcelCard: View {
     let info: ParcelInfo
+    let go: (CLLocationCoordinate2D) -> Void
     let close: () -> Void
     // Arizona State Trust land is not open public land: a permit is needed. The assessor lists it under the state's
     // name, but so are highway strips and other state lots, so the federal land map must also call the spot state land.
@@ -363,8 +376,9 @@ struct ParcelCard: View {
                             if let url = lookup {
                                 Link(destination: url) {
                                     Label("Look up", systemImage: "magnifyingglass").font(.caption.weight(.semibold))
-                                        .padding(.horizontal, 10).padding(.vertical, 5)
-                                        .background(Theme.parcel.opacity(0.15), in: Capsule())
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10).padding(.vertical, 6)
+                                        .background(Theme.parcel, in: Capsule())
                                 }
                             }
                             Button {
@@ -372,10 +386,10 @@ struct ParcelCard: View {
                                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                             } label: {
                                 Label("Copy number", systemImage: "doc.on.doc").font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10).padding(.vertical, 5)
-                                    .background(Color.primary.opacity(0.08), in: Capsule())
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Theme.night, in: Capsule())
                             }
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
                         }
                         .padding(.top, 2)
                     }
@@ -393,6 +407,15 @@ struct ParcelCard: View {
                 }
                 if !info.elevation.isEmpty {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                if let spot = info.spot {
+                    Button { go(spot) } label: {
+                        Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Theme.sage, in: Capsule())
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.top, 2)
                 }
                 if info.layer.isEmpty {
                     Text("Lines are approximate, not legal boundaries").font(.caption2).foregroundStyle(.tertiary)
@@ -457,7 +480,7 @@ struct AlertSheet: View {
             }
             .navigationTitle("Weather alerts")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { map.showAlerts = false } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { map.showAlerts = false }.buttonStyle(Filled()) } }
         }
     }
 }
@@ -740,5 +763,72 @@ struct BaseCard: View {
             }
         }
         .buttonStyle(PressStyle())
+    }
+}
+
+// How far and which way to the spot picked with "Go here". Straight line, not a route.
+struct GoLine: View {
+    @ObservedObject var map: MapModel
+    let heading: Double?
+
+    var body: some View {
+        if let target = map.target {
+            TimelineView(.periodic(from: .now, by: 2)) { _ in
+                HStack(spacing: 10) {
+                    if let here = map.here {
+                        let there = CLLocation(latitude: target.latitude, longitude: target.longitude)
+                        BackToStart(miles: there.distance(from: here) / 1609.344, bearing: Self.bearing(from: here.coordinate, to: target), heading: heading, title: "To your spot, straight line")
+                    } else {
+                        Text("Waiting for GPS").font(.subheadline.weight(.semibold))
+                    }
+                    Spacer(minLength: 0)
+                    Button { map.go(to: target) } label: { Label("Show", systemImage: "scope") }.buttonStyle(Filled(color: Theme.sage))
+                    Button { map.target = nil } label: { Label("Stop", systemImage: "xmark") }.buttonStyle(Filled(color: Theme.night))
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .glass()
+            }
+        }
+    }
+
+    static func bearing(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> Double {
+        let lat1 = a.latitude * .pi / 180, lat2 = b.latitude * .pi / 180, dLon = (b.longitude - a.longitude) * .pi / 180
+        let y = sin(dLon) * cos(lat2), x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+        return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+    }
+}
+
+// Shown once, the first time the app opens.
+struct Welcome: View {
+    let done: (_ offline: Bool) -> Void
+
+    private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 44, height: 44).background(Theme.sage, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(text).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            Spacer()
+            Text("Welcome").font(.largeTitle.weight(.bold))
+            row("map.fill", "Whose land is it", "Public land, parcel lines, roads, trails, camps and mines on one map.")
+            row("record.circle", "Record your drive", "Miles, time, marked spots, and the way back to where you started.")
+            row("antenna.radiowaves.left.and.right.slash", "Works with no signal", "Download an area before you leave and it stays on the phone.")
+            Text("Next, the phone asks to use your location. It is used to show where you are and to record tracks. It stays on this phone.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+            Button { done(false) } label: { Label("Show me the map", systemImage: "location.fill") }.buttonStyle(Filled(wide: true))
+            Button { done(true) } label: { Label("Download maps for no signal", systemImage: "arrow.down.circle.fill") }.buttonStyle(Filled(color: Theme.sage, wide: true))
+        }
+        .padding(24)
+        .background(Theme.sand.ignoresSafeArea())
+        .foregroundStyle(Theme.night)
+        .interactiveDismissDisabled()
     }
 }

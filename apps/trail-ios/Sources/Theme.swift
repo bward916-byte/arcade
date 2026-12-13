@@ -92,3 +92,24 @@ struct RecordButton: View {
         .accessibilityLabel(recording ? "Stop recording" : "Record a track")
     }
 }
+
+// A real button: solid color, white words. Used for every action that is not a map control.
+struct Filled: ButtonStyle {
+    var color: Color = Theme.rust
+    var wide = false
+    func makeBody(configuration: Configuration) -> some View { Face(label: configuration.label, pressed: configuration.isPressed, color: color, wide: wide) }
+    private struct Face<L: View>: View {
+        let label: L
+        let pressed: Bool
+        let color: Color
+        let wide: Bool
+        @Environment(\.isEnabled) private var enabled
+        var body: some View {
+            label.font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                .frame(maxWidth: wide ? .infinity : nil)
+                .padding(.horizontal, 14).padding(.vertical, wide ? 11 : 7)
+                .background(enabled ? color : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .opacity(pressed ? 0.7 : 1)
+        }
+    }
+}

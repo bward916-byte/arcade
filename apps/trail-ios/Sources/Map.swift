@@ -652,6 +652,15 @@ final class MapModel: ObservableObject {
         shownAreas = want.sorted()
     }
 
+    // The spot being headed for, set from a card's "Go here".
+    @Published var target: CLLocationCoordinate2D?
+    var here: CLLocation? { view?.userLocation?.location }
+
+    func zoom(by step: Double) {
+        guard let view else { return }
+        view.setZoomLevel(view.zoomLevel + step, animated: true)
+    }
+
     func followMe() {
         view?.showsUserLocation = true
         view?.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
@@ -840,7 +849,8 @@ struct MapBox: UIViewRepresentable {
         } else {
             view.setCenter(CLLocationCoordinate2D(latitude: 33.66, longitude: -114.23), zoomLevel: 9, animated: false)
         }
-        view.showsUserLocation = true
+        // The first time, the welcome screen asks before the phone's location question comes up.
+        view.showsUserLocation = UserDefaults.standard.bool(forKey: "welcomed")
         // The dot for where you are stays the familiar blue.
         view.tintColor = .systemBlue
         // A distance scale and the compass sit under the switches, clear of them.

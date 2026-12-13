@@ -88,7 +88,7 @@ jobs:
           shot() {
             xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
             xcrun simctl location "$UDID" set "$2" || true
-            xcrun simctl launch "$UDID" com.brianward.trailapp -startzoom "$3" -overlays "$4"
+            xcrun simctl launch "$UDID" com.brianward.trailapp -startzoom "$3" -overlays "$4" -welcomed "${5:-YES}"
             sleep 32
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1.png"
           }
@@ -103,7 +103,7 @@ jobs:
           # The terrain shot runs with the app's error output saved, to see why the app closes.
           xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
           xcrun simctl location "$UDID" set 33.70,-114.10 || true
-          xcrun simctl launch --stderr="$RUNNER_TEMP/dem-stderr.txt" --stdout="$RUNNER_TEMP/dem-stdout.txt" "$UDID" com.brianward.trailapp -startzoom 12 -overlays dem
+          xcrun simctl launch --stderr="$RUNNER_TEMP/dem-stderr.txt" --stdout="$RUNNER_TEMP/dem-stdout.txt" "$UDID" com.brianward.trailapp -startzoom 12 -overlays dem -welcomed YES
           sleep 32
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/dem.png"
           {
@@ -123,6 +123,7 @@ jobs:
           done
           shot offline 33.664,-114.230 11 ""
           shot layers 33.664,-114.230 11 "layers"
+          shot welcome 33.664,-114.230 11 "" NO
           # Real La Paz parcels close up, to see owner names fitted inside them.
           curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/az_la_paz.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/az_la_paz.pmtiles" || true
           shot owners 33.6655,-114.2235 16.5 ""

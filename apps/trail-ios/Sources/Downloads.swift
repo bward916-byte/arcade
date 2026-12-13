@@ -255,7 +255,7 @@ struct FileRow: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             } else {
                 Button("Download") { Task { await downloads.download(item, then: loaded) } }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(Filled())
                     .disabled(downloads.busy != nil)
             }
         }
@@ -279,11 +279,13 @@ struct DownloadSection: View {
                 .foregroundStyle(.primary)
             // Only needed for files on a home computer; the built-in store needs nothing typed.
             DisclosureGroup("Advanced") {
-                TextField("Address, e.g. 192.168.1.20:8080", text: $downloads.address)
+                Text("Address, e.g. 192.168.1.20:8080").font(.caption).foregroundStyle(.secondary)
+                TextField("", text: $downloads.address)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                SecureField("Access key (only if asked for)", text: $downloads.key)
+                Text("Access key (only if asked for)").font(.caption).foregroundStyle(.secondary)
+                SecureField("", text: $downloads.key)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
@@ -295,7 +297,8 @@ struct DownloadSection: View {
         if !layers.isEmpty {
             Section("Map layers") {
                 if layers.contains(where: { !downloads.have($0) }) {
-                    Button("Download all layers") { Task { await downloads.downloadAll(layers, then: loaded) } }.disabled(downloads.busy != nil)
+                    Button { Task { await downloads.downloadAll(layers, then: loaded) } } label: { Label("Download all layers", systemImage: "arrow.down.circle.fill") }
+                        .buttonStyle(Filled(wide: true)).disabled(downloads.busy != nil)
                 }
                 ForEach(layers) { item in FileRow(downloads: downloads, item: item, title: Offline.look(item.area)?.title ?? item.area, loaded: loaded) }
                 if let grid = downloads.grid { FileRow(downloads: downloads, item: grid, title: "Whose land you are on, with no signal", loaded: loaded) }

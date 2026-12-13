@@ -72,6 +72,7 @@ struct BackToStart: View {
     let miles: Double
     let bearing: Double
     let heading: Double?
+    var title = "Back to start"
 
     var body: some View {
         let compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Int((bearing + 22.5) / 45) % 8]
@@ -84,7 +85,7 @@ struct BackToStart: View {
                 .background(Color(red: 0.13, green: 0.65, blue: 0.25), in: Circle())
                 .animation(.easeOut(duration: 0.25), value: heading)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Back to start").font(.caption2).foregroundStyle(.secondary)
+                Text(title).font(.caption2).foregroundStyle(.secondary)
                 Text(far + " " + compass).font(.subheadline.weight(.bold)).monospacedDigit()
             }
         }
@@ -140,17 +141,18 @@ struct MarkSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name (gate, camp, turn…)", text: $name)
+                Section("Name (gate, camp, turn…)") { TextField("", text: $name) }
                 Section {
                     if let photo { Image(uiImage: photo).resizable().scaledToFit().frame(maxHeight: 220) }
-                    Button(photo == nil ? "Add a photo" : "Take another photo") { camera = true }
+                    Button { camera = true } label: { Label(photo == nil ? "Add a photo" : "Take another photo", systemImage: "camera.fill") }
+                        .buttonStyle(Filled(color: Theme.sage, wide: true))
                 }
             }
             .navigationTitle("Mark this spot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(name, photo); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.buttonStyle(Filled(color: Theme.night)) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(name, photo); dismiss() }.buttonStyle(Filled()) }
             }
             .sheet(isPresented: $camera) { CameraPicker { photo = $0 }.ignoresSafeArea() }
         }
@@ -303,13 +305,15 @@ struct TripsScreen: View {
                     Button { importing = true } label: { Label("Load tracks from a GPX file", systemImage: "square.and.arrow.down") }
                     Toggle("Email a backup each time I stop", isOn: $backupAtStop)
                     if !savedEmail.isEmpty {
-                        Button("Backups go to \(savedEmail) (change)") { typed = savedEmail; asking = true }.font(.footnote)
+                        Text("Backups go to \(savedEmail)").font(.footnote).foregroundStyle(.secondary)
+                        Button { typed = savedEmail; asking = true } label: { Label("Change the backup address", systemImage: "at") }
                     }
                 } header: {
                     Text("Backup")
                 } footer: {
                     Text(importNote.isEmpty ? "Tracks stay on this phone. A backup is one GPX file with every track and waypoint; open it on an iPhone and choose Trail to bring them back. onX, Gaia GPS and Google Earth open it too." : importNote)
                 }
+                .buttonStyle(Filled(color: Theme.sage, wide: true))
                 Section("Waypoints") {
                     if store.waypoints.isEmpty { Text("Press and hold on the map to drop a waypoint.").foregroundStyle(.secondary) }
                     ForEach(store.waypoints) { pin in
@@ -333,7 +337,7 @@ struct TripsScreen: View {
                 importNote = t + w == 0 ? "Nothing new in that file: no tracks, or they are already here." : "Loaded \(t) track\(t == 1 ? "" : "s") and \(w) waypoint\(w == 1 ? "" : "s")."
             }
             .alert("Where should backups go?", isPresented: $asking) {
-                TextField("Email address", text: $typed).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                TextField("", text: $typed).keyboardType(.emailAddress).textInputAutocapitalization(.never)
                 Button("Save") {
                     savedEmail = typed.trimmingCharacters(in: .whitespaces)
                     if shareFile != nil, MFMailComposeViewController.canSendMail(), let file = shareFile { mail = job(file) }
@@ -420,7 +424,9 @@ struct TrackDetail: View {
                     }
                     Button { newName = track.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                     Button(role: .destructive) { deleting = true } label: { Label("Delete", systemImage: "trash") }
+                        .buttonStyle(Filled(color: Theme.record, wide: true))
                 }
+                .buttonStyle(Filled(color: Theme.sage, wide: true))
                 if let marks = track.marks, !marks.isEmpty {
                     Section("Marked spots") {
                         ForEach(marks) { m in
@@ -445,7 +451,7 @@ struct TrackDetail: View {
             .navigationTitle(track.name)
             .navigationBarTitleDisplayMode(.inline)
             .alert("Rename track", isPresented: $renaming) {
-                TextField("Name", text: $newName)
+                TextField("", text: $newName)
                 Button("Save") { store.rename(track, to: newName) }
                 Button("Cancel", role: .cancel) {}
             }
@@ -463,7 +469,7 @@ struct TrackDetail: View {
                     .padding()
                     .navigationTitle(m.name)
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { viewing = nil } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { viewing = nil }.buttonStyle(Filled()) } }
                 }
             }
         } else {
