@@ -3129,7 +3129,7 @@ final class Game {
             if o.label.hasPrefix("Saturday") {
                 seen.insert(83)
                 odd += 1
-                float(["A box of old Arizona Highways and a brass compass", "A cast-iron trivet shaped like a cactus", "Somebody's rock tumbler, barely used", "A 1970s Quartzsite show program", "A kerosene lantern with the globe intact"][Int.random(in: 0..<5)], x, CREAM)
+                float(["A box of old Arizona Highways and a brass compass", "A cast-iron trivet shaped like a cactus", "Somebody's rock tumbler, barely used", "A 1970s Quartzsite show program", "A kerosene lantern with the globe intact", "A bolo tie with a petrified-wood slide", "A coffee can of old marbles", "A brass miner's candlestick", "A hand-drawn map of old mine roads", "A set of Depression glass dishes in green", "A rock hammer with a hickory handle"][Int.random(in: 0..<11)], x, CREAM)
                 break
             }
             if o.label.hasPrefix("Read") {
@@ -3344,7 +3344,7 @@ final class Game {
             let junk = ["A pull tab", "A rusted can lid", "A bent nail", "A shotgun shell base", "Foil from somebody's lunch", "A square nail, a hundred years old", "A bottle cap", "Hot rock: just iron in the stone", "A bit of baling wire", "A spent brass casing"]
             if r < 0.48 { float(junk[Int.random(in: 0..<junk.count)], x, CREAM); ext["junk", default: 0] += 1; if xv("junk") == 25 { hint("junk", "Twenty-five pieces of trash dug and packed out. Detectorists say the desert's cleaner for every one.") } }
             else if r < 0.7 { let g = Int(rnd(1, 6)); money += Double(g); float("Old coins +\(g)", x, GOLD) }
-            else if r < 0.84 && odd < 3 { odd += 1; float(["A rusty spur", "An old tobacco tin", "A brass harness buckle", "A mule shoe", "A 1940s Army button"][Int.random(in: 0..<5)], x, CREAM) }
+            else if r < 0.84 && odd < 3 { odd += 1; float(["A rusty spur", "An old tobacco tin", "A brass harness buckle", "A mule shoe", "A 1940s Army button", "A Camp Bouse tank-track pin", "A square-nail hinge off a mine door", "A brass cartridge from the 1890s", "A miner's pick head"][Int.random(in: 0..<9)], x, CREAM) }
             else if r < (goldy ? 0.93 : 0.87) { let g = Int(rnd(40, 120)); money += Double(g); float("Gold nugget! +\(g)", x, GOLD); cred += 2; post("a gold nugget", 80) }
             else { float("A deep signal. Just a big iron bolt", x, CREAM) }
         case .rockhound:
