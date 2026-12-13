@@ -70,3 +70,13 @@ In the house and out scavenging, the first tap on a thing walks there and the se
 
 The night plan and the morning report (`Sources/Nightfall.swift`) share one frame: a picture across the top, people as cards, and a slow way in.
 
+
+## Rounds of Dec 12 (100 unattended)
+
+- Places picked clean fill again every few days (`finishNight` in `Model.swift`), word of it in the morning report; wood among it in the cold campaigns; the rain collector gathers dew in the heat.
+- Emptied shelves, boxes, cupboard and trunk can be broken up for firewood (`WOOD_IN` in `Scene.swift`); rat snares at the workbench; raw food cooked into a meal, and eaten raw it can make someone sick.
+- With nobody on watch the stove is banked once at bedtime; a warm night together lifts everyone; three nights with no heart left and someone walks out (shown as gone, not dead); a fever can be slept off.
+- The night plan shows the stores and how long the food lasts, and warns when nobody is up for the stove or on guard.
+- Depth (`Depth.swift`): round bars (`cyl`), boxes with a lit top (`box3`), the shadow a thing leaves on the wall and floor (`standShadow`, also under every furniture picture), things hung on the wall (`hung`), floors going back to the wall in every room.
+- Painted things (`Real.swift`): fire, the moon, the sun, clouds, the bomb cloud, the district map, skies and roofs for the night and morning screens.
+- The bot plays like a person (relay, then needs, then somewhere new) and reports wins per campaign and how each person who died was doing.
