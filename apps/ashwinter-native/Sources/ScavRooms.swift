@@ -102,8 +102,8 @@ extension GameScene {
     if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, FH / 150) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
     switch id {
     case "hospital", "general", "vet", "dentist":
-      q(x, b, 3, 18, "8a8e94"); q(x + 54, b, 3, 22, "8a8e94"); q(x, b + 16, 57, 3, "8a8e94"); cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); q(x + 54, b + 22, 3, 10, "8a8e94")
-      q(x + 70, b, 1.4, 52, "a8acb0"); q(x + 64, b, 14, 1.6, "a8acb0"); rr(x + 66, b + 40, 9, 12, "c8e0e8", 2, "6a8a94"); tilt(x + 72, b + 30, 0.8, 22, "c8e0e8", 0.4, 0.6); return true
+      cyl(x, b, 3, 18, "8a8e94"); cyl(x + 54, b, 3, 22, "8a8e94"); cyl(x, b + 16, 57, 3, "8a8e94", vertical: false); for wh in [x + 1.5, x + 55.5] { dot(wh, b + 1.6, 1.8, "2a2c30") }; cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); cyl(x + 54, b + 22, 3, 10, "8a8e94")
+      cyl(x + 69.5, b, 2, 52, "a8acb0"); cyl(x + 64, b, 14, 2, "a8acb0", vertical: false); rr(x + 66, b + 40, 9, 12, "c8e0e8", 2, "6a8a94"); tilt(x + 72, b + 30, 0.8, 22, "c8e0e8", 0.4, 0.6); return true
     case "school":
       for d in 0..<2 { let dx = x + CGFloat(d) * 34; q(dx, b, 2, 16, "5a5e64"); q(dx + 22, b, 2, 16, "5a5e64"); woodPanel(dx - 1, b + 16, 26, 3, "8a6a44", k + d); q(dx + 4, b + 19, 8, 1.4, "e8e0c8") }
       q(x + 6, b + 42, 70, 34, "3a2a1a"); q(x + 9, b + 45, 64, 28, "1e3026"); for w in 0..<3 { tilt(x + 22 + CGFloat(w) * 16, b + 62 - CGFloat(w) * 5, 12, 0.8, "c8d0c8", 0.05, 0.6) }; q(x + 9, b + 44, 64, 1.5, "8a6a44"); return true
