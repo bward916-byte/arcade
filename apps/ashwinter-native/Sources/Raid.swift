@@ -41,9 +41,9 @@ extension GameScene {
     // where to stand: the door or the window, each with the boards still on it
     pen = ui; let dx = R - 250, wx = R - 122
     button(dx, 8, 120, 42, "", primary: true) { g.s.survivors[r.sel].tx = 0.06; Sound.shared.tap() }; actIcon("door", dx + 20, 29, ""); text("DOOR", dx + 57, 29, 13, lit)
-    for b in 0..<min(3, g.s.boards[0]) { self.q(dx + 86 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
+    for b in 0..<min(3, g.s.boards[0]) { self.box3(dx + 86 + CGFloat(b) * 8, 22, 5, 14, 3, "a8845a") }
     button(wx, 8, 122, 42, "", primary: true) { g.s.survivors[r.sel].tx = 0.94; Sound.shared.tap() }; actIcon("window", wx + 20, 29, ""); text("WINDOW", wx + 63, 29, 12, lit)
-    for b in 0..<min(3, g.s.boards[1]) { self.q(wx + 96 + CGFloat(b) * 8, 22, 5, 14, "a8845a") }
+    for b in 0..<min(3, g.s.boards[1]) { self.box3(wx + 96 + CGFloat(b) * 8, 22, 5, 14, 3, "a8845a") }
     if msgT > 0 && msg != "" { let l = text(msg, W / 2, H - 62, 14, INK); let bw = l.frame.width + 26; let b = box(W / 2 - bw / 2, H - 76, bw, 28, fill: UIColor(white: 0, alpha: 0.78), r: 8); b.zPosition = 1; l.zPosition = 2 }
   }
   // A blow: the arm goes back and comes down.
