@@ -138,7 +138,7 @@ extension GameScene {
       poly([(-30, fl + H * 0.14), (W * 0.2, fl + H * 0.24), (W * 0.45, fl + H * 0.16), (W * 0.7, fl + H * 0.26), (W + 30, fl + H * 0.18), (W + 30, fl), (-30, fl)], "a8683c")
       pylon(W * 0.14, fl + H * 0.2, H * 0.2, "5a3420"); pylon(W * 0.36, fl + H * 0.17, H * 0.2, "5a3420"); wire(W * 0.14, fl + H * 0.35, W * 0.36, fl + H * 0.32, "5a3420", 0.8)
       // the dam, and the line where the water used to stand
-      poly([(W * 0.6, fl), (W * 0.66, fl + H * 0.36), (W + 30, fl + H * 0.36), (W + 30, fl)], "8a7a68"); q(W * 0.655, fl + H * 0.35, W * 0.4, 4, "6a5c4e")
+      poly([(W * 0.6, fl), (W * 0.66, fl + H * 0.36), (W + 30, fl + H * 0.36), (W + 30, fl)], "6e6052"); wall(W * 0.66, fl, W * 0.36, H * 0.36, "concrete", "8a7a68", 77, edges: 1, ao: 0.6); q(W * 0.655, fl + H * 0.35, W * 0.4, 4, "6a5c4e")   // the dam: poured concrete, its sloped foot in shade
       q(W * 0.67, fl, W * 0.4, H * 0.26, "4a3e36", 0.4); q(W * 0.662, fl + H * 0.26, W * 0.4, H * 0.014, "d8ccb8", 0.7)
       var sy = fl + H * 0.05; while sy < fl + H * 0.34 { q(W * 0.67, sy, W * 0.4, 1, "5a4c40", 0.5); sy += H * 0.05 }
       // the bed, cracked; a boat where the water left it; the post that measured the depth
