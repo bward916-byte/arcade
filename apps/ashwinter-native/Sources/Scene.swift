@@ -513,10 +513,10 @@ final class GameScene: SKScene {
     if won { let names = g.alive.map { g.s.survivors[$0].name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who made it, by name
       text(list + (names.count == 1 ? " made it." : " made it, together."), W / 2, H * 0.355, 13, GOLD, font: FONTR)
       let after = ["Hank": "Hank had the relay's second generator running inside a week.", "Willow": "Willow carried the post between the camps that spring, on foot.", "Eli": "Eli kept a ward of eleven beds and lost only one.", "Nora": "Nora cooked for forty, from almost nothing, every night.", "Bruno": "Bruno built the bridge back over the river, mostly by hand.", "Tess": "Tess started a school in the relay's canteen. Nine children."]
-      for (k, nm) in names.prefix(2).enumerated() { if let a = after[nm] { text(a, W / 2, H * (0.31 - 0.035 * CGFloat(k)), 11.5, hex("c8c2b4"), font: FONTR) } } }   // what became of them, a line each
+      for (k, nm) in names.prefix(2).enumerated() { if let a = after[nm] { text(a, W / 2, H * (0.318 - 0.034 * CGFloat(k)), 11, hex("c8c2b4"), font: FONTR) } } }   // what became of them, a line each
     else { let names = g.s.survivors.filter { $0.gone != true }.map { $0.name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who is under the boards by the wall
       if !names.isEmpty { text(list + (names.count == 1 ? " is" : " are") + " remembered.", W / 2, H * 0.355, 13, DIM, font: FONTR) } }
-    button(W / 2 - 80, H * 0.14, 160, 44, "TITLE", primary: true) { Game.clear(); self.game = nil; self.go(.title) }
+    button(W / 2 - 80, H * 0.1, 160, 40, "TITLE", primary: true) { Game.clear(); self.game = nil; self.go(.title) }
   }
 
   // ----- touch and time
