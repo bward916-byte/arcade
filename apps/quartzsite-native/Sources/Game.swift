@@ -1446,7 +1446,7 @@ final class Game {
         if [.crystal, .palms, .desertbar, .intaglios, .dripping, .castledome, .hauser, .midland, .bouse, .swansea, .cibola, .salome, .poston, .mulemtn, .havasu, .yuma, .parkerdam, .algodones, .blythe, .imperial, .glamis].contains(to) { return Trip(ok: false, cost: 0, how: "\(Int(mi)) miles out. You need wheels") }
         if area == .skoolie { return Trip(ok: true, cost: 0, how: "Ride back with a nomad family") }
         // broke is no reason to be stuck: everything in town is a walk away
-        if money < 2 { return Trip(ok: true, cost: 0, how: "Walk it. A long, dusty walk") }
+        if money < 10 { return Trip(ok: true, cost: 0, how: "Walk it and save your coins") }
         return Trip(ok: true, cost: 2, how: "Camel Express dial-a-ride")
     }
 
@@ -2483,6 +2483,7 @@ final class Game {
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
             if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
+            if dayT > 0.78 && !genOn { return Offer(label: "Turn in for the night", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
         case .bench:
             if rigArea != area { return nil }
@@ -2781,6 +2782,12 @@ final class Game {
                 float(q.4, x, GOLD)
                 discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Turn in") {
+                // sleep through to first light
+                health = min(100, health + (upgrades.contains(UP_CATALYTIC) || house || resident ? 30 : 22))
+                dayT = 0.995
+                float("Sleep. The coyotes sing you off", x, CREAM)
+                hint("sleep", "Turning in at your camp skips the night. You wake rested at first light.")
             } else if o.label.hasPrefix("Roll up") {
                 seen.insert(82)
                 float("Rolled up and strapped. Let it blow", x, CREAM)
@@ -3948,6 +3955,7 @@ extension Game {
                 if heals && health < 55 { s += 9 }
                 if heals && health > 90 { s -= 2 }
                 if o.cost > 0 && money - Double(o.cost) < 40 { s -= 3 }
+                if o.cost > 0 && money - Double(o.cost) < 15 && !heals { continue }
                 s -= abs(sp.x - px) / 1400
                 s += r() * 1.5
                 if s > bestS { bestS = s; best = i; bestKey = key; bestDur = o.dur }
@@ -3962,7 +3970,7 @@ extension Game {
                 for k in 0..<40 {
                     guard let a = Area(rawValue: k), a != area, known(k) else { continue }
                     let t = trip(a)
-                    if !t.ok || Double(t.cost) > money * 0.25 { continue }
+                    if !t.ok || Double(t.cost) > max(2, money * 0.25) { continue }
                     var w = (1 + r()) / Double(1 + (visits[k] ?? 0))
                     // hungry with nothing here: head for town and groceries
                     if health < 35 && (a == .main || a == .ltva) { w += 5 }
