@@ -27,8 +27,8 @@ func figFaceImage(_ L: FigLook, closed: Bool) -> UIImage {
     // the planes of the face: lit forehead, cheekbones and bridge; shadow at the temples, the sockets, under nose, lip and jaw
     shade(cx, 84, 46, 22, figRGBA(255, 240, 225, 0.12)); shade(cx - 34, 138, 20, 11, figRGBA(255, 235, 220, 0.12)); shade(cx + 34, 138, 20, 11, figRGBA(255, 235, 220, 0.12)); shade(cx, 122, 5, 16, figRGBA(255, 240, 225, 0.12))
     shade(cx - 70, 120, 30, 70, figRGBA(40, 15, 5, 0.16)); shade(cx + 70, 120, 30, 70, figRGBA(40, 15, 5, 0.16)); shade(cx, 208, 62, 26, figRGBA(40, 15, 5, 0.18))
-    shade(cx - 44, 166, 22, 26, figRGBA(60, 25, 15, 0.15)); shade(cx + 44, 166, 22, 26, figRGBA(60, 25, 15, 0.15))   // shadow in under the cheekbones
-    shade(cx - 36, 148, 16, 9, figRGBA(205, 85, 75, 0.05)); shade(cx + 36, 148, 16, 9, figRGBA(205, 85, 75, 0.05))
+    let hol = 0.03 + 0.15 * (1 - CGFloat(L.cheek)); shade(cx - 44, 166, 22, 26, figRGBA(60, 25, 15, hol)); shade(cx + 44, 166, 22, 26, figRGBA(60, 25, 15, hol))   // shadow in under the cheekbones, deeper on a lean face
+    let blush = 0.03 + 0.1 * CGFloat(L.cheek) * CGFloat(L.cheek); shade(cx - 36, 150, 18, 11, figRGBA(205, 85, 75, blush)); shade(cx + 36, 150, 18, 11, figRGBA(205, 85, 75, blush))   // colour in full cheeks
     shade(cx - ex, ey - 4, ew + 10, eh + 12, figRGBA(50, 20, 10, 0.26)); shade(cx + ex, ey - 4, ew + 10, eh + 12, figRGBA(50, 20, 10, 0.26))
     shade(cx - ex + 2, ey + 9, ew + 2, 4.6, figRGBA(80, 35, 55, 0.1 + 0.2 * tired)); shade(cx + ex - 2, ey + 9, ew + 2, 4.6, figRGBA(80, 35, 55, 0.1 + 0.2 * tired))   // the nights show under the eyes
     shade(cx - 9, 128, 7, 24, figRGBA(50, 20, 10, 0.07)); shade(cx + 9, 128, 7, 24, figRGBA(50, 20, 10, 0.07)); shade(cx, 160, 11, 4, figRGBA(50, 20, 10, 0.1)); shade(cx, 164, 3.4, 5, figRGBA(50, 20, 10, 0.12))
