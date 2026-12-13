@@ -259,6 +259,7 @@ final class Game {
     if let i = scav, let p = place(s.survivors[i].dest) {
       let v = s.survivors[i]
       if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); s.log = (s.log ?? []) + ["Night \(s.day) · " + v.name + " reached the Relay Station"]; return }
+      if (s.survivors[i].gear ?? []).contains("ragmask") { let mu = (s.flags["mask_\(i)"] ?? 0) + 1; s.flags["mask_\(i)"] = mu; if mu >= 5 { s.flags["mask_\(i)"] = 0; s.survivors[i].gear?.removeAll { $0 == "ragmask" }; line(v.name + "'s cloth mask is worn through · the bench can make another", 0) } }   // a wet cloth lasts five nights out
       let outs = (s.flags["outs_\(i)"] ?? 0) + 1; s.flags["outs_\(i)"] = outs; if outs == 6 { line(v.name + " has been out six nights now · packs tighter, carries one more", 1) }
       if !s.visited.contains(p.id) { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
