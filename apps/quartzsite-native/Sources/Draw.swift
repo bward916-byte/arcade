@@ -8566,9 +8566,25 @@ final class Renderer {
                         let p = (NOW * 0.25 + Double(q) / 7).truncatingRemainder(dividingBy: 1)
                         c.R(mx + 1 + p * 16, my + 0.4 + sin(p * 9) * 0.5, 0.45, 0.3, INK)
                     }
-                } else {
+                } else if hm < 0.86 {
                     c.seg(mx - 4, my, mx + 4, my - 0.8, 0.7, Col(0xb8a888).shade(sh)); c.seg(mx - 1, my - 0.2, mx + 1.4, my - 2.2, 0.4, Col(0xb8a888).shade(sh))
                     for q in 0..<4 { c.circ(mx - 3 + Double(q) * 2, my - 0.3, 0.2, Col(0x6a5a40)) }
+                } else if hm < 0.9 {
+                    // old bottle glass turned purple by a century of desert sun, glinting
+                    for q in 0..<3 { c.poly(Col(0xa080c8, 0.8).shade(sh), [mx - 1 + Double(q) * 1.6, my, mx + Double(q) * 1.6, my - 1, mx + 0.9 + Double(q) * 1.6, my - 0.2]) }
+                    if sin(NOW * 2 + mseed) > 0.9 && dark < 0.4 { c.R(mx + 1, my - 1.6, 0.3, 1.4, Col(0xffffff, 0.9)); c.R(mx + 0.45, my - 1.05, 1.4, 0.3, Col(0xffffff, 0.9)) }
+                } else if hm < 0.94 {
+                    // a lizard's tracks and drag line, crossing the sand
+                    for q in 0..<5 { let tx = mx - 4 + Double(q) * 2; c.circ(tx, my - 0.5, 0.2, Col(0x6a5a40, 0.7)); c.circ(tx + 1, my + 0.5, 0.2, Col(0x6a5a40, 0.7)) }
+                    c.seg(mx - 4.4, my, mx + 5, my, 0.15, Col(0x6a5a40, 0.5))
+                } else if hm < 0.97 {
+                    // a rusty can lid and a square nail, the leavings of a hundred-year-old camp
+                    c.ell(mx, my, 1.6, 0.5, Col(0x8a4a2a).shade(sh)); c.seg(mx + 2.4, my - 0.2, mx + 4, my - 0.6, 0.35, Col(0x5a3a2a).shade(sh))
+                } else {
+                    // a packrat's midden of sticks and cholla joints at the base of a bush
+                    c.ell(mx, my - 0.8, 3.6, 1.6, Col(0x8a7a5a).shade(sh))
+                    for q in 0..<6 { let a = Double(q) * 0.6; c.seg(mx - 3 + Double(q), my - 0.4, mx - 2 + Double(q) + cos(a), my - 2.2, 0.3, Col(0x6a5a40).shade(sh)) }
+                    for q in 0..<3 { c.circ(mx - 1.6 + Double(q) * 1.6, my - 1.8, 0.5, Col(0x9a9a6a).shade(sh)) }
                 }
             }
         }
