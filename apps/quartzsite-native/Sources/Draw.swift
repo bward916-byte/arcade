@@ -11361,6 +11361,34 @@ final class Renderer {
             let jc = (NOW + 13).truncatingRemainder(dividingBy: 19)
             if jc < 5 { jackrabbit(W + 30 - jc * (W + 60) / 5, GY + 5, NOW * 9) }
         }
+        // a chuckwalla basking on a boulder on a warm, still afternoon
+        if !night && g.weather == 0 && t > 0.2 && t < 0.6 && (ar == .dome || ar == .palms || ar == .crystal || ar == .scaddan || ar == .castledome || ar == .roadrunner) {
+            let kx = 760 - cam
+            if kx > -30 && kx < W + 30 {
+                let rk = Col(0x6a4a3a).shade(1 - dark * 0.5)
+                c.poly(rk, [kx - 12, GY + 3, kx - 9, GY - 5, kx - 2, GY - 8, kx + 7, GY - 7, kx + 12, GY - 2, kx + 13, GY + 3])
+                c.poly(rk.shade(1.15), [kx - 9, GY - 5, kx - 2, GY - 8, kx + 7, GY - 7, kx + 2, GY - 5])
+                let puff = abs(g.px - (kx + cam)) < 40 ? 0.6 : 0.0
+                c.ell(kx + 1, GY - 8.6 - puff * 0.4, 3.4, 1.1 + puff, Col(0x3a3230))
+                c.ell(kx + 4.2, GY - 8.9, 1.3, 0.9, Col(0x2a2422))
+                c.curve(kx - 2, GY - 8.4, kx - 6, GY - 8.2, kx - 8, GY - 6.4, 1, Col(0xc8a070))
+                c.seg(kx - 1, GY - 8, kx - 2, GY - 7.2, 0.4, Col(0x2a2422)); c.seg(kx + 3, GY - 8, kx + 4, GY - 7.2, 0.4, Col(0x2a2422))
+            }
+        }
+        // a cactus wren on top of a cholla, scolding
+        if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
+            let wx = 1380 - cam
+            if wx > -20 && wx < W + 20 {
+                cholla(wx, GY + 1, 1, 77)
+                let bob = sin(NOW * 7) > 0.6 ? 0.6 : 0
+                let wb = Col(0x8a6a4a).shade(1 - dark * 0.5)
+                c.ell(wx + 0.4, GY - 15 - bob, 2.2, 1.4, wb)
+                for k in 0..<3 { c.circ(wx - 0.4 + Double(k) * 0.9, GY - 14.4 - bob, 0.25, Col(0xf4f0e0)) }
+                c.circ(wx + 2.2, GY - 16 - bob, 1, wb.shade(0.9)); c.R(wx + 1.6, GY - 16.4 - bob, 1.6, 0.3, Col(0xf4f0e0))
+                c.seg(wx + 3, GY - 16 - bob, wx + 4.4, GY - 15.4 - bob, 0.35, Col(0x2a2a2a))
+                c.seg(wx - 1.6, GY - 15.4 - bob, wx - 3.4, GY - 17 - bob, 0.8, wb.shade(0.8))
+            }
+        }
         // a red-tailed hawk circling high
         if !night && g.weather < 2 {
             let ha = NOW * 0.35
