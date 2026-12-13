@@ -4390,6 +4390,10 @@ extension Game {
         o.append("-- best earners (net coins)")
         for (k, v) in net.sorted(by: { $0.value > $1.value }).prefix(10) where v > 0 { o.append(String(format: "  %6d  ", v) + k) }
         o.append("")
+        o.append("-- everything done at least once (times)")
+        let all = done.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }
+        for k in stride(from: 0, to: all.count, by: 3) { o.append("  " + all[k..<min(all.count, k + 3)].joined(separator: "  |  ")) }
+        o.append("")
         o.append("-- every day")
         o += rows
         return o
