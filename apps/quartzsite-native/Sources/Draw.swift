@@ -3927,6 +3927,18 @@ final class Renderer {
                 person(x + 60, GY + 2, 721, -1, 0, false); c.RR(x + 54.6, GY - 12, 5, 2.4, 0.3, Col(0xb8925e).shade(gsd))
             }
             c.R(x - 150, GY - 7, 36, 5, Col(0x2e5a9a).shade(1 - dark * 0.4)); g.text("OPEN 7 DAYS", x - 132, GY - 4.4, 2, Col(0xf4f1ea), bold: true)
+            // Saturday evening: the potluck tables out front, a crowd with plates, string lights overhead
+            if g.phase == .play && g.weekday == 6 && g.dayT > 0.5 && g.dayT < 0.8 && !g.inPast {
+                for k in 0..<2 {
+                    let tx = x + 30 + Double(k) * 26
+                    c.R(tx - 10, GY - 6, 20, 1.2, Col(0xf4f1ea)); c.R(tx - 10, GY - 6, 20, 0.4, Col(0xc8281e))
+                    c.seg(tx - 8, GY - 5, tx - 6, GY, 0.5, Col(0x8a8a88)); c.seg(tx + 8, GY - 5, tx + 6, GY, 0.5, Col(0x8a8a88))
+                    for q in 0..<4 { let dx = tx - 7 + Double(q) * 4.6; c.ell(dx, GY - 7, 1.9, 0.8, [Col(0x8a3a1e), Col(0xd8b04a), Col(0x4a7a3a), Col(0xc85a3a)][(q + k) % 4]); c.ell(dx, GY - 6.4, 2.1, 0.5, Col(0xd8d8d4)) }
+                }
+                for k in 0..<6 { person(x + 22 + Double(k) * 9.5, GY + 2 + Double(k % 2), 300 + k, k % 2 == 0 ? 1 : -1, 0, false) }
+                for k in 0..<12 { let lx = x + 18 + Double(k) * 5; c.circ(lx, GY - 22 + abs(sin(Double(k) * 0.6)) * 2, 0.6, Col(0xffd890, dark > 0.3 ? 1 : 0.5)) }
+                if dark > 0.3 { lights.append((x + 44, GY - 14, 40)) }
+            }
         case .park:
             // Town Park: shade ramadas and palms; banners and a crowd during the Rubber Tramp Rendezvous
             let rtr = g.phase == .play && g.on(EV_RTR)
