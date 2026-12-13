@@ -3085,6 +3085,11 @@ final class Game {
                 discover("The fellow you worked for", 0.3)
                 health = max(0, health - 8)
                 cred += 1
+                // how the job went
+                let r = Double.random(in: 0..<1)
+                if r < 0.15 { money += 10; float("They tipped you 10 for doing it right", x, GOLD) }
+                else if r < 0.25 { float("Harder than it looked. You'll feel that tomorrow", x, CREAM); health = max(0, health - 6) }
+                else { float(["Good work, good company", "Done by lunch", "They want you back next week", "Paid in cash and a cold soda"][day % 4], x, CREAM) }
             } else {
                 adDays = 3
                 cred += 1
