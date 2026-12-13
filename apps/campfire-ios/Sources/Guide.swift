@@ -122,7 +122,6 @@ final class GuideStore: ObservableObject {
 
 struct GuideView: View {
     @State private var storying = false
-    @State private var selling = false
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
     @State private var about = false
@@ -245,18 +244,7 @@ struct GuideView: View {
                 if search.isEmpty && section == "start" {
                     GatheringsRow()
                 }
-                if search.isEmpty && section == "start" {
-                    Section {
-                        Button { selling = true } label: {
-                            Label("For sale and wanted", systemImage: "tag.fill")
-                        }
-                        .buttonStyle(WideButton(strong: false))
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                        .fullScreenCover(isPresented: $selling) { ForSaleView(onClose: { selling = false }) }
-                    } footer: {
-                        Text("Buy, sell and trade with campers and locals. Posting is free.")
-                    }
-                }
+
                 if search.isEmpty && section == "start" && Region.current.id == "quartzsite" {
                     Section {
                         Button { storying = true } label: {

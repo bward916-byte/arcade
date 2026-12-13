@@ -132,7 +132,6 @@ struct MyListingsView: View {
     @State private var editing: MyAd?
     @State private var deleting: MyAd?
     @State private var postingService = false
-    @State private var postingAd = false
 
     private func load() async {
         guard account.signedIn else { ads = []; loaded = true; return }
@@ -179,7 +178,6 @@ struct MyListingsView: View {
                 }
                 Section {
                     Button { postingService = true } label: { Label("Post a service", systemImage: "plus.circle.fill") }.buttonStyle(WideButton(strong: false))
-                    Button { postingAd = true } label: { Label("Post an ad", systemImage: "plus.circle.fill") }.buttonStyle(WideButton(strong: false))
                 }
             }
         }
@@ -189,7 +187,6 @@ struct MyListingsView: View {
         .task(id: account.key) { await load() }
         .sheet(item: $editing, onDismiss: { Task { await load() } }) { EditMyAd(ad: $0) }
         .sheet(isPresented: $postingService, onDismiss: { Task { await load() } }) { PostAdView(service: true) }
-        .sheet(isPresented: $postingAd, onDismiss: { Task { await load() } }) { PostAdView() }
         .confirmationDialog("Delete \"\(deleting?.title ?? "")\" and its photos? This cannot be undone.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete it", role: .destructive) { if let ad = deleting { act(ad, "delete") }; deleting = nil }
             Button("Keep it", role: .cancel) { deleting = nil }
