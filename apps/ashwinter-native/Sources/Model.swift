@@ -455,6 +455,7 @@ final class Game {
     for i in al { if s.survivors[i].hunger < 55 { _ = eat(i) }; if s.survivors[i].health < 60 && has("bandage") { add("bandage", -1); s.survivors[i].health = clamp(s.survivors[i].health + 25, 0, 100) } }
     if s.built.contains("radio") && s.signal < SIGNAL_MAX && rnd() < 0.6 { s.signal += 1 }   // most nights the radio gives a little more; some nights only static
     tick(14)
+    if s.signal >= SIGNAL_MAX && s.flags["botBearing"] == nil { s.flags["botBearing"] = s.day }
     let fit = al.sorted { s.survivors[$0].health + s.survivors[$0].fatigue > s.survivors[$1].health + s.survivors[$1].fatigue }
     for i in al { s.survivors[i].job = "sleep" }
     let ashFalling = s.camp == "ash" && (s.weather == "snow" || s.weather == "storm") && !masked(s.survivors[fit.first ?? 0]) && food >= 2 * al.count   // nobody sensible goes out in the hot ash without a mask, unless the food is running out
@@ -474,7 +475,7 @@ final class Game {
   static func botReport() -> String {
     var out = ""
     for c in CAMPAIGNS { var wins = 0, days = 0, kept = 0; for run in 0..<6 { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }; if g.s.ended == "win" { wins += 1; kept += g.alive.count }; days += g.s.day
-      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food)\n"; for d in g.deaths { out += "    " + d + "\n" } }; out = "\(c.id): \(wins) of 6 won, \(days / 6) days on average, \(kept) people brought through to the relay\n" + out }
+      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food) bearing day \(g.s.flags["botBearing"] ?? 0) gate \(g.roads.filter { $0.flag == "relay" }.map { ($0.a == "relay" ? $0.b : $0.a) + (g.s.visited.contains($0.a == "relay" ? $0.b : $0.a) ? " seen" : " not seen") }.joined()) relay \(g.known("relay") ? "known" : "unknown") \(g.reachable("relay") ? "reachable" : "cut off")\n"; for d in g.deaths { out += "    " + d + "\n" } }; out = "\(c.id): \(wins) of 6 won, \(days / 6) days on average, \(kept) people brought through to the relay\n" + out }
     UserDefaults.standard.removeObject(forKey: key)
     return out
   }
