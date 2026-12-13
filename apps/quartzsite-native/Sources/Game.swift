@@ -4094,7 +4094,8 @@ final class Game {
         ringProg += dt / o.dur
         let want = Double(o.cost) * min(1, ringProg)
         let step = want - ringPaid
-        if step > money + 0.001 {
+        // free things stay free even when you're in the red
+        if step > 0.001 && step > money + 0.001 {
             refund()
             holdLock = true
             float("Not enough coins", px, REDC)
@@ -4208,7 +4209,7 @@ extension Game {
             // pick the next thing to do here
             var best = -1, bestS = -1e9, bestKey = "", bestDur = 1.0
             for (i, sp) in spots.enumerated() {
-                guard let o = offer(i), Double(o.cost) <= money else { continue }
+                guard let o = offer(i), o.cost == 0 || Double(o.cost) <= money else { continue }
                 let key = botKey(sp, o.label)
                 if skip.contains(key) { continue }
                 let n = done[key] ?? 0
