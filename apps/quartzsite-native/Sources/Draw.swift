@@ -10059,11 +10059,13 @@ final class Renderer {
         if g.phoneTab == 2 {
             // the winter log: what you've done and found so far
             g.text("YOUR WINTER SO FAR", x0 + 8, y0 + 46, 4, Col(0x3b5bdb), align: 1, bold: true)
-            for (i, row) in g.winterLog().enumerated() {
-                let gy = y0 + 54 + Double(i) * 9
-                c.RR(x0 + 5, gy - 4, pw - 10, 8, 2.5, i % 2 == 0 ? Col(0xffffff) : Col(0xf2f2f6))
-                g.text(row.0, x0 + 9, gy, 3.5, Col(0x3a3a3e), align: 1)
-                g.text(row.1, x0 + pw - 9, gy, 3.5, Col(0x1c1c1e), align: 2, bold: true)
+            let rows = g.winterLog()
+            let rh = min(9, (ph - 74) / Double(max(1, rows.count)))
+            for (i, row) in rows.enumerated() {
+                let gy = y0 + 54 + Double(i) * rh
+                c.RR(x0 + 5, gy - rh / 2, pw - 10, rh - 0.8, 2, i % 2 == 0 ? Col(0xffffff) : Col(0xf2f2f6))
+                g.text(row.0, x0 + 9, gy, min(3.5, rh * 0.42), Col(0x3a3a3e), align: 1)
+                g.text(row.1, x0 + pw - 9, gy, min(3.5, rh * 0.42), Col(0x1c1c1e), align: 2, bold: true)
             }
         } else if g.phoneTab == 1 {
             // goals: a checklist for a Quartzsite life
