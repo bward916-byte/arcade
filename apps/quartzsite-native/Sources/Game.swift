@@ -1040,6 +1040,10 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "dance":
+            let steps = s.got.filter { $0 > 0 }.count
+            cred += steps >= 3 ? 2 : 0
+            float(steps == 4 ? "Every step on the beat. The caller pointed you out" : (steps >= 3 ? "Boot-scootin'. Mostly on the beat" : "Turned left when everyone turned right"), s.x, steps >= 3 ? GOLD : CREAM)
         case "karaoke":
             let total = s.got.reduce(0, +)
             cred += total >= 5 ? 3 : (total >= 3 ? 1 : 0)
@@ -3397,7 +3401,8 @@ final class Game {
                 cred += 1
                 startSkill("bingo", "Bingo night", "Numbers are called fast: tap in the green to dab each one on your card", tries: 4, width: 0.14, speed: 3.6, x: x, label: "")
             } else {
-                seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
+                seen.insert(72); health = min(100, health + 6)
+                startSkill("dance", "Line dancing", "Step on the beat: tap in the green for each step of the grapevine", tries: 4, width: 0.16, speed: 2.4, x: x, label: "")
             }
         case .shop where sp.arg == 19 && o.label.hasPrefix("Tuesday gem club"):
             seen.insert(105); cred += 2
