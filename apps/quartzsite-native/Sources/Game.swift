@@ -2721,7 +2721,7 @@ final class Game {
             if health < 60 && !seen.contains(74) { return Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) }
             // fishing: an Arizona license is bought online, good for a year
             if xv("fishlic") != year { return Offer(label: "Buy a fishing license on your phone", cost: 55, earn: 0, dur: 1.2) }
-            if hour() >= 6 && hour() < 19 && (xv("fishd") != day || xv("fishn") < 3) { return Offer(label: "Cast a line", cost: 0, earn: 0, dur: 3) }
+            if hour() >= 6 && hour() < 22 && (xv("fishd") != day || xv("fishn") < 3) { return Offer(label: hour() >= 19 ? "Night fishing for catfish by lantern" : "Cast a line", cost: 0, earn: 0, dur: 3) }
             return health < 96 && !seen.contains(74) ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
         case .watch:
             if sp.arg == 16 && dayT < 0.5 { return nil }
@@ -2849,7 +2849,7 @@ final class Game {
         case .detect: return "You need a metal detector from Prospectors Panorama"
         case .rockhound: return rocks >= packCap ? "Pack is full" : "Too worn out. Rest first"
         case .landmark: return sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) ? "Open 10 to 5, every day through the winter" : (xv("sight\(sp.arg)") == year ? "Seen it this winter. \(xv("sights\(year)")) sights so far" : "You've been here today")
-        case .river: return xv("fishd") == day && xv("fishn") >= 3 ? "Fished out for today. Best so far: \(Double(xv("bigfish")) / 10) lb" : (hour() >= 19 || hour() < 6 ? "Too dark to fish. Back at first light" : "The river's nice today")
+        case .river: return xv("fishd") == day && xv("fishn") >= 3 ? "Fished out for today. Best so far: \(Double(xv("bigfish")) / 10) lb" : (hour() >= 22 || hour() < 6 ? "Too late to fish. Back at first light" : "The river's nice today")
         case .watch: return sp.arg == 16 && !fieldNotes.contains(16) ? "Big cat tracks in the mud. Come back toward dusk" : "In your field notes. Sit and watch as long as you like"
         case .village: return seen.contains(39) ? "They wave as you pass. Come back tomorrow" : "Bring a stone to trade for a pot"
         case .labyrinth: return "You've walked it today. Getting to the middle is the point"
@@ -3575,7 +3575,7 @@ final class Game {
                 hint("fishlic", "Lower Colorado catfish, bass and sunfish. Winter fishing is slow: be patient, and dusk is best.")
                 break
             }
-            if o.label.hasPrefix("Cast") {
+            if o.label.hasPrefix("Cast") || o.label.hasPrefix("Night fishing") {
                 if xv("fishd") != day { ext["fishd"] = day; ext["fishn"] = 0 }
                 ext["fishn"] = xv("fishn") + 1
                 // winter water is cold and the bite is slow; dusk helps
@@ -3591,7 +3591,8 @@ final class Game {
                     hint("razorback", "Razorback suckers once filled the Colorado. They're endangered now, raised in hatcheries and put back. Always release one.")
                     post("a razorback sucker, released", 60)
                 } else {
-                    let k = min(fish.count - 1, Int(pow(Double.random(in: 0..<1), 1.8) * Double(fish.count)))
+                    // after dark it's catfish or nothing
+                let k = o.label.hasPrefix("Night") ? (Double.random(in: 0..<1) < 0.7 ? 0 : 7) : min(fish.count - 1, Int(pow(Double.random(in: 0..<1), 1.8) * Double(fish.count)))
                     let f = fish[k]
                     let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
                     ext["fishcaught", default: 0] += 1
