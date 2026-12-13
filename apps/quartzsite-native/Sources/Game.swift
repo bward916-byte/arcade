@@ -2503,6 +2503,7 @@ final class Game {
             return health < 96 && hourStamp - xv("outT") >= 3 ? Offer(label: "Use the outhouse", cost: 0, earn: 0, dur: 1.0) : nil
         case .board:
             if business > 0 && adDays == 0 { return Offer(label: "Post an ad: " + BIZ[business - 1].name, cost: 10, earn: 0, dur: 1.2) }
+            if weekday == 6 && odd < 3 && !seen.contains(83) { return Offer(label: "Saturday yard sales: dig through a neighbor's boxes", cost: 6, earn: 0, dur: 2.2) }
             if !seen.contains(23) && health > 15 { let j = JOBS[day % JOBS.count]; return Offer(label: "Odd job: " + j.0, cost: 0, earn: j.1, dur: 2.6) }
             return Offer(label: "Read the board", cost: 0, earn: 0, dur: 0.4)
         case .grocery:
@@ -2970,6 +2971,12 @@ final class Game {
             }
             float("Relief", x, GREEN)
         case .board:
+            if o.label.hasPrefix("Saturday") {
+                seen.insert(83)
+                odd += 1
+                float(["A box of old Arizona Highways and a brass compass", "A cast-iron trivet shaped like a cactus", "Somebody's rock tumbler, barely used", "A 1970s Quartzsite show program", "A kerosene lantern with the globe intact"][Int.random(in: 0..<5)], x, CREAM)
+                break
+            }
             if o.label.hasPrefix("Read") {
                 boardOpen = true
                 if !seen.contains(78) { seen.insert(78); discover("A flyer on the board", 0.25) }
