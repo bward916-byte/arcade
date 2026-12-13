@@ -2437,7 +2437,8 @@ final class Game {
         // now and then a collector at the table pays well over the going price
         let mix: Int = day * 13 + rocks * 3 + odd * 7 + jewelry * 11
         let collector: Bool = hashN(Double(mix) + 0.5) > 0.72
-        let m = collector ? 1.35 : 1.0
+        // a table with regulars sells for a little more
+        let m = (collector ? 1.35 : 1.0) * (1 + Double(min(25, xv("sold"))) * 0.008)
         let who = collector ? "A collector wants " : "Sell "
         if let v = jewelVals.first { return Offer(label: who + (collector ? "your pendant" : "a pendant"), cost: 0, earn: Int(Double(v) * m), dur: 1.1) }
         if odd > 0 { return Offer(label: who + (collector ? "your oddity" : "an oddity"), cost: 0, earn: Int(Double(oddSell) * m), dur: 1.1) }
@@ -2747,7 +2748,10 @@ final class Game {
         dug["\(area.rawValue)-\(i)", default: 0] += 1
         switch sp.kind {
         case .park, .radio, .circle, .parade, .bigtent, .vendors: stats[6] += 1
-        case .booth: stats[4] += 1
+        case .booth:
+            stats[4] += 1
+            ext["sold", default: 0] += 1
+            if xv("sold") == 12 { hintT = 0; hint("regulars", "People stop at your table on purpose now. Regulars pay a little more, and they tell their friends.") }
         case .mine, .detect, .rockhound: stats[5] += 1
         default: break
         }
