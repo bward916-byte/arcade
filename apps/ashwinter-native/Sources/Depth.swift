@@ -20,6 +20,11 @@ func pipTex() -> SKTexture { return paint("pip", 20, 20) { c in
   radial(c, CGPoint(x: 9, y: 11), 0, 10, [hex("fff6d8"), hex("f0c868"), hex("a8781e"), hex("6a4a10", 0)], [0, 0.35, 0.85, 1])
   c.setFillColor(UIColor(white: 1, alpha: 0.8).cgColor); c.fillEllipse(in: CGRect(x: 6, y: 12, width: 4, height: 3)) } }
 
+// A floor going back from the eye: lighter at the front edge, darker where it runs in under the wall.
+func floorTex(_ col: String) -> SKTexture { return paint("floor|\(col)", 2, 16) { c in
+  let cols = [tone(col, 1.15), tone(col, 0.92), tone(col, 0.6)] as CFArray
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.5, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 16), options: []) } } }
+
 extension GameScene {
   // A round bar from (x, y), w across and h up; vertical means it stands upright.
   @discardableResult func cyl(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, vertical: Bool = true) -> SKSpriteNode {

@@ -157,8 +157,13 @@ extension GameScene {
 
   // ----- one floor: its walls, what hangs on them, what stands against them but is never used
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
+    func floorBand() {   // the floor seen going back to the wall: lit at the front, darker into the room, the boards' seams running away from you
+      let fl = SKSpriteNode(texture: floorTex(f == 0 ? "3a342e" : "5e4a36")); fl.anchorPoint = .zero; fl.position = CGPoint(x: x0, y: b); fl.size = CGSize(width: ww, height: 8); pen.addChild(fl)
+      if f > 0 { var sx2 = x0 + 9; while sx2 < x0 + ww { tilt(sx2 + 1.5, b + 4, 0.6, 8.4, "1e160e", -0.35, 0.45); sx2 += 17 } }
+      q(x0, b + 7.4, ww, 1.2, "000000", 0.35) }
     if f == 0 {
       wall(x0, y, ww, h, "brick", "3e322c", 11)
+      floorBand()
       q(x0, y + h - 16, ww, 3, "000000", 0.22); cyl(x0, y + h - 13.5, ww, 4, "4a4c52", vertical: false); var px = x0 + 40; while px < x0 + ww { cyl(px, y + h - 14.5, 5, 6, "5a5c62"); px += 96 }   // the pipe, round, its shadow on the bricks above
       q(x0 + ww * 0.3, y + h - 22, 3, 9, "3a3c40"); q(x0 + ww * 0.3 - 3, y + h - 25, 9, 4, "6a3a2e")
       let bx = x0 + ww * 0.9; if prop("prop_boiler", bx, b, fh / 150 * 0.86) == nil { q(bx - 2, b + 50, 4, h - 68, "3a3c40"); rr(bx - 13, b, 26, 52, "3a3d42", 8, "15161a"); q(bx - 13, b + 14, 26, 1.5, "202226"); q(bx - 13, b + 38, 26, 1.5, "202226"); dot(bx, b + 27, 4, "c8c4b0"); q(bx - 0.5, b + 27, 3, 1, "8a2a20"); q(bx - 6, b + 4, 12, 7, "17181a"); q(bx + 13, b + 20, 9, 3, "3a3c40") }   // the boiler, painted as the web game paints it
@@ -179,6 +184,7 @@ extension GameScene {
       wall(x0, y, lw, h, "stripes", "4c4135", 21, edges: 1); wall(x0, b, lw, 25, "boards", "3a3128", 24, edges: 1, ao: 0.4); q(x0, b + 25, lw, 2, "251e18")
       var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
       wall(split, y, rw, h, "plaster", "3a453d", 22, edges: 2); wall(split, b, rw, 33, "tile", "6a786c", 23, edges: 2, ao: 0.35); q(split, b + 33, rw, 2, "232a25")
+      floorBand()
       q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
       let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
@@ -206,6 +212,7 @@ extension GameScene {
     } else {
       wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23")
       wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221")
+      floorBand()
       let pf = x0 + ww * 0.1; hung(pf - 9, b + 42, 18, 22); q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; hung(mr - 7, b + 40, 14, 20); q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
