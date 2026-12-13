@@ -11829,7 +11829,7 @@ final class Renderer {
         // a roadrunner sprinting the road now and then
         if !night {
             let cyc = (NOW + 7).truncatingRemainder(dividingBy: 24)
-            if cyc < 6 { let rrx = g.px - cam - W * 0.6 + cyc * (W * 1.2 / 6); roadrunner(rrx, GY + 8, NOW * 30); if g.phase == .play { g.hits.append(Hit(id: 920, x: rrx - 14, y: GY - 8, w: 28, h: 20)) } }
+            if cyc < 6 { let rrx = g.px - cam - W * 0.6 + cyc * (W * 1.2 / 6); roadrunner(rrx, GY + 8, NOW * 30); if g.phase == .play { g.hits.append(Hit(id: 920, x: rrx - 14, y: GY - 8, w: 28, h: 20)); if rrx > 20 && rrx < W - 20 && !g.overlay { g.hint("snaptip", "A roadrunner! Tap it to take its picture. Burros, quail, jackrabbits and hawks work too.") } } }
         }
         // a jackrabbit, all ears, bounding through by day
         if !night && ar != .skoolie {
