@@ -122,7 +122,7 @@ final class FigBody {
     for i in 0..<bones.count { bones[i].simdOrientation = r.q[i] }; if !bones.isEmpty { bones[0].simdPosition = r.hips } }
 
   func tick(_ dt: Float) { hairT += dt; if !locks.isEmpty { let mv = fclamp(rig.speed / 2, 0, 1), w = 2.1 + mv * 3   // still, the hair barely stirs; walking, it trails and bounces
-      for l in locks { let sx = (0.34 * mv + sin(hairT * w + l.ph) * (0.05 + 0.13 * mv)) * l.amp, sz = sin(hairT * 1.6 + l.ph * 1.7) * (0.04 + 0.08 * mv) * l.amp; l.n.simdOrientation = fqX(sx) * fqZ(sz) * l.q0 } }
+      for l in locks { let sx = (0.2 * mv + sin(hairT * w + l.ph) * (0.05 + 0.09 * mv)) * l.amp, sz = sin(hairT * 1.6 + l.ph * 1.7) * (0.04 + 0.08 * mv) * l.amp; l.n.simdOrientation = fqX(sx) * fqZ(sz) * l.q0 } }
     blinkT -= dt; if blinkT < -0.11 { blinkT = Float.random(in: 2..<6) }
     let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count == 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] } }
 
@@ -224,7 +224,7 @@ final class FigBody {
     func out(_ a: Float) -> FV { return FV(sin(a), 0, cos(a)) }
     if hs == "short" { for _ in 0..<16 { let a = 1.2 + hd.f() * 3.9, e = 1.05 + hd.f() * 0.45; lock(on(a, e), FV(0, -1, 0) + out(a) * 0.35, 3 + hd.f() * 1.8, 1.25, 0.5) }
       for _ in 0..<5 { let a = (hd.f() - 0.5) * 1.3; lock(on(a, 0.72), FV(0, -1, 0) + out(a) * 0.7, 2.4 + hd.f() * 0.8, 1.05, 0.4) } }   // a fringe over the forehead, short of the eyes
-    else if hs == "long" { for _ in 0..<22 { let a = 1.0 + hd.f() * 4.3, e = 0.85 + hd.f() * 0.6; lock(on(a, e), FV(0, -1, 0) + out(a) * 0.28, 13 + hd.f() * 6, 2.1, 1, 2) }
+    else if hs == "long" { for _ in 0..<28 { let a = 1.0 + hd.f() * 4.3, e = 0.85 + hd.f() * 0.6; lock(on(a, e), FV(0, -1, 0) + out(a) * 0.22, 13 + hd.f() * 6, 2.7, 0.8, 2) }
       for _ in 0..<4 { let a = (hd.f() - 0.5) * 1.2; lock(on(a, 0.62), FV(0, -1, 0) + out(a) * 0.8, 2.6, 1.1, 0.4) } }
     else if hs == "ponytail" { lock(FV(0, cy + 3, cz - 11.4), FV(0, -1, -0.45), 15, 2.6, 1.2, 4); for _ in 0..<3 { let a = 2.6 + hd.f() * 1.1; lock(on(a, 1.45), FV(0, -1, 0) + out(a) * 0.3, 3, 0.8, 0.6) } }
     else if hs == "bun" { for _ in 0..<4 { let a = 2.5 + hd.f() * 1.3; lock(on(a, 1.5), FV(0, -1, 0) + out(a) * 0.3, 3.5 + hd.f() * 1.5, 0.7, 0.7) } }
