@@ -658,6 +658,7 @@ struct SaveData: Codable {
     var magic: Bool?
     var stripe: Int?
     var flag: Int?
+    var ext: [String: Int]?
 }
 
 final class Input {
@@ -854,6 +855,11 @@ final class Game {
     var genOn = false, genMadDay = -1
     // living in a rig: the tanks fill up and the propane runs down
     var tanks = 100.0, propane = 100.0
+    /// small counters and flags kept by the newer parts of the game, saved with everything else
+    var ext: [String: Int] = [:]
+    func xv(_ k: String) -> Int { return ext[k] ?? 0 }
+    /// hours since the season began, for things that come back after a few hours
+    var hourStamp: Int { return day * 24 + Int(hour()) }
     var kissT = 0.0
     var popFreeze = false
     var zooShow = false
@@ -1281,6 +1287,7 @@ final class Game {
         age = life == .nomad ? 31 : 61
         year = 1; resident = false; house = false; upgrades = []; followers = 0; camels = []; hasDog = false; dogCholla = false; weather = 0; afterRain = 0
         shown = []
+        ext = [:]
         floaters = []
         phase = .play
         arriveT = 4.5
@@ -2009,7 +2016,7 @@ final class Game {
                         age: age, year: year, resident: resident, house: house, upgrades: Array(upgrades), followers: followers,
                         camels: Array(camels), hasDog: hasDog, dogCholla: dogCholla,
                         weather: weather, afterRain: afterRain, tanks: tanks, propane: propane, stats: stats, notes: Array(fieldNotes), era: era, sStart: seasonStartCred, best: bestSeason, began: seasonBegan,
-                        seen: Array(seen), dug: dug, boothDay: boothDay, mailDay: mailDay, magic: foundMagic, stripe: stripe, flag: flag)
+                        seen: Array(seen), dug: dug, boothDay: boothDay, mailDay: mailDay, magic: foundMagic, stripe: stripe, flag: flag, ext: ext)
     }
     func restore(_ s: SaveData) {
         life = Life(rawValue: s.life) ?? .nomad
@@ -2033,6 +2040,7 @@ final class Game {
         foundMagic = s.magic ?? false
         stripe = s.stripe ?? 0
         flag = s.flag ?? 0
+        ext = s.ext ?? [:]
         inRig = false; onToy = false
         shown = ["start"]
         hasSave = true
