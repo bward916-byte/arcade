@@ -358,7 +358,7 @@ final class GameScene: SKScene {
     if v.doing == "Boarding" { g.add("wood", 2) } else if v.doing == "Mending" { g.add("wood", 3); g.add("scrap", 1) }
     g.s.survivors[i].busy = 0; g.s.survivors[i].doing = ""; g.s.survivors[i].spot = ""; workTotal[i] = nil; say(v.name + " stops"); hudT = 1; return true }
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
-    func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id; workTotal[i] = g.s.survivors[i].busy }
+    func work(_ h: Double, _ d: String) { let v0 = g.s.survivors[i]; g.s.survivors[i].busy = h * (v0.trait == "handy" ? 0.8 : 1) * (v0.fatigue < 25 ? 1.3 : 1) * (v0.hunger < 20 ? 1.2 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id; workTotal[i] = g.s.survivors[i].busy }
     switch sp.kind {
     case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else if g.s.flags["broken_" + id] == 1 || (WOOD_IN[id] ?? 2) == 0 { say("Nothing left there") } else { work(1.5, "Breaking"); say(nm + " starts breaking it up for firewood") } } else { work(1, "Searching") }   // empty, it is still wood
     case "dig": if g.rubbleLeft(id) == 0 { say("Cleared") } else { work(g.digHours(), "Digging"); say(g.has("shovel") ? nm + " sets to it with the shovel" : nm + " starts on it by hand · slow going without a shovel") }
@@ -540,7 +540,7 @@ final class GameScene: SKScene {
       let goal = v.floor != v.tfloor ? (v.tfloor > v.floor ? g.link(v.floor, up: true).bot : g.link(v.floor, up: false).top) : v.tx, left = abs(goal - v.x)
       let want = (v.floor != v.tfloor || left > 0.004) && v.st == nil ? min(1, 0.35 + left / 0.035) : 0   // ease in from standing, ease off into the last steps
       let e0 = fx.ease[i] ?? 0, e = e0 + (want - e0) * min(1, dt * 6); fx.ease[i] = e
-      let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
+      let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * (v.fatigue < 25 ? 0.8 : 1) * (v.hunger < 20 ? 0.85 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
       let ph0 = fx.phase[i] ?? 0; fx.phase[i] = ph0 + dt * 11 * (fast ? 2 : 1) * max(0.4, e) * (fx.run[i] == true ? 1.45 : 1)
       if i == sel && e > 0.2 && Int(ph0 / Double.pi) != Int((fx.phase[i] ?? 0) / Double.pi) { Sound.shared.step() }   // footfalls on the boards, for the one you are following
       if let t = v.st, i == sel, !(g.link(v.floor, up: (v.sdir ?? 1) > 0).ladder), Int(t * Double(TREADS)) != Int(min(1, t + dt * 0.7) * Double(TREADS)), rnd() < 0.3 { Sound.shared.creak() }   // and a tread that gives
