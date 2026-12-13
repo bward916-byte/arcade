@@ -1104,6 +1104,7 @@ final class Game {
             ("Sights seen this winter", "\(xv("sights\(year)"))"),
             ("Favors for neighbors", "\(xv("helped"))"),
             ("Fish caught", "\(xv("fishcaught"))  ·  best \(fishBest)"),
+            ("Kinds of fish", "\((0..<8).filter { xv("fk\($0)") == 1 }.count) of 8"),
             ("Pendants wrapped", "\(xv("wraps"))"),
             ("Cabochons polished", "\(xv("cabs"))"),
             ("Show sales", "\(xv("sold"))"),
@@ -3374,6 +3375,7 @@ final class Game {
                     let f = fish[k]
                     let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
                     ext["fishcaught", default: 0] += 1
+                    if xv("fk\(k)") == 0 { ext["fk\(k)"] = 1; if k >= 5 { hintT = 0; hint("fk\(k)", "First " + f.0 + " of your life. Into the log it goes.") } }
                     let tenths = Int(lb * 10)
                     if tenths > xv("bigfish") {
                         if xv("bigfish") > 0 { cred += 1; post("a new personal best: a \(lb) lb " + f.0, 40) }
