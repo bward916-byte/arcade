@@ -120,7 +120,12 @@ extension GameScene {
     let x0 = hx, ww = hw, gy = fy(1), deep = CGFloat(min(1, max(0.35, -g.outdoorTemp(g.s.hour) / 12)))
     for (l, r) in [(CGFloat(-220), x0 - 7), (x0 + ww + 7, W + 220)] { var pts: [(CGFloat, CGFloat)] = [(l, gy - 2)]; var x = l; var k = Int(l)
       while x < r { x += 14; k += 1; let nearWall = min(abs(x - (x0 - 7)), abs(x - (x0 + ww + 7))); pts.append((min(x, r), gy + 3 + 5 * deep + CGFloat(seeded(k)) * 3 + max(0, 18 - nearWall) * 0.6 * deep)) }
-      pts.append((r, gy - 2)); poly(pts, "dfe6ee", 0.95); q(l, gy + 1, r - l, 1, "ffffff", 0.35) }
+      pts.append((r, gy - 2)); poly(pts, "d4dce6", 0.96); q(l, gy + 1, r - l, 1, "ffffff", 0.35)
+      // snow is not flat white: blue in its hollows and where the wall shades it, bright along the crest, with a glitter here and there
+      var crest = pts; crest.removeFirst(); crest.removeLast(); for (i, p) in crest.enumerated() where i > 0 { let a = crest[i - 1]; let dx = p.0 - a.0, dy = p.1 - a.1; tilt((a.0 + p.0) / 2, (a.1 + p.1) / 2 - 0.8, sqrt(dx * dx + dy * dy) + 0.6, 1.6, "ffffff", atan2(dy, dx), 0.55) }
+      soft((l + r) / 2, gy + 1, r - l, 10, hex("6a7a9a"), 0.45)
+      for side2 in [x0 - 7, x0 + ww + 7] where side2 >= l - 1 && side2 <= r + 1 { soft(side2, gy + 10, 40, 26, hex("5a6a8a"), 0.35) }
+      for k2 in 0..<Int((r - l) / 18) { let sx = l + CGFloat(seeded(k2 * 13 + Int(l))) * (r - l), sy = gy + 2 + CGFloat(seeded(k2 * 7 + 3)) * 6 * deep; q(sx, sy, 1, 1, "ffffff", 0.9) } }
     for side in 0..<2 { let wxc = side == 0 ? x0 - 41 : x0 + ww + 41, wy = fy(1) + fh * 0.42; if wxc > -200 && wxc < W + 200 { q(wxc - 15, wy - 4, 30, 2.5, "e6ecf2", 0.9) } } }
   // Out the side of the house on the row: a drum someone keeps burning at night, a hydrant, and the light of the fire on the wall
   func yard(_ g: Game) { let gx = hx + hw + 40, gy = fy(1), night = g.s.hour >= 18.5 || g.s.hour < 6.5
