@@ -414,7 +414,7 @@ final class GameScene: SKScene {
       s.run(.sequence([.wait(forDuration: seeded(i + 600) * d), .repeatForever(fall)])) } }
   func drawWorldKeepTaps() { if mode == .home { go(.home) } }
 
-  func drawCraft() { guard let g = game else { return }; let r = panel("WORKBENCH", g.s.survivors[sel].name), cols = 3, cw = (r.width - 32) / CGFloat(cols), rh: CGFloat = min(46, (r.height - 50) / 4)
+  func drawCraft() { guard let g = game else { return }; let r = panel("WORKBENCH", g.s.survivors[sel].name), cols = 3, cw = (r.width - 32) / CGFloat(cols), rh: CGFloat = min(46, (r.height - 50) / CGFloat((RECIPES.count + 2) / 3) - 5)
     for (k, rc) in RECIPES.enumerated() { let cx = r.minX + 12 + CGFloat(k % cols) * (cw + 4), cy = r.maxY - 8 - CGFloat(k / cols + 1) * (rh + 5), have = rc.build ? g.s.built.contains(rc.id) : g.has(rc.id), ok = g.can(rc.cost) && !have
       box(cx, cy, cw, rh, fill: hex(ok ? "26302a" : "1e2023"), stroke: ok ? GREEN : LINE, r: 6); pen = ui; itemPic(rc.id, cx + 20, cy + rh / 2); text(rc.name, cx + 40, cy + rh / 2 + 8, 14, have ? DIM : INK, align: .left)
       var cs: [String] = []; for ck in rc.cost.keys.sorted() { cs.append("\(rc.cost[ck] ?? 0) " + ck) }; text(have ? "have it" : cs.joined(separator: " · "), cx + 40, cy + rh / 2 - 9, 11, ok ? GREEN : DIM, align: .left, font: FONTR)

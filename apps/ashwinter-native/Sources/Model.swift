@@ -88,6 +88,7 @@ let RECIPES: [Recipe] = [
   Recipe(id: "bed", name: "Bed", cost: ["wood": 4], build: true, hours: 2),
   Recipe(id: "radio", name: "Radio", cost: ["parts": 2], build: true, hours: 2),
   Recipe(id: "trap", name: "Door trap", cost: ["scrap": 3, "parts": 1], build: true, hours: 2),
+  Recipe(id: "snare", name: "Rat snares", cost: ["scrap": 1, "wood": 1], build: true, hours: 1),
   Recipe(id: "shovel", name: "Shovel", cost: ["wood": 1, "scrap": 1], build: false, hours: 1),
   Recipe(id: "crowbar", name: "Crowbar", cost: ["scrap": 2], build: false, hours: 1),
   Recipe(id: "lockpick", name: "Lockpick", cost: ["parts": 1], build: false, hours: 1),
@@ -305,6 +306,7 @@ final class Game {
   func finishNight() {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     else if s.built.contains("collector") && s.camp == "heat" { add("water", 1); line("A cupful of dew in the collector by morning: 1 water", 1) }   // no rain in the heat, but the night still leaves something on the sheet
+    if s.built.contains("snare") && s.day % 2 == 1 && rnd() < 0.6 { add("raw", 1); line("A rat in the snare in the cellar. It is food", 1) }   // there are always rats
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
