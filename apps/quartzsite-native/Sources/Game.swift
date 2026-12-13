@@ -2443,7 +2443,7 @@ final class Game {
             if !seen.contains(23) && health > 15 { let j = JOBS[day % JOBS.count]; return Offer(label: "Odd job: " + j.0, cost: 0, earn: j.1, dur: 2.6) }
             return Offer(label: "Read the board", cost: 0, earn: 0, dur: 0.4)
         case .grocery:
-            return health < 96 ? Offer(label: "Groceries", cost: 15, earn: 0, dur: 1.0) : nil
+            return health < 96 ? Offer(label: "Groceries, and meals to pack", cost: 15, earn: 0, dur: 1.0) : nil
         case .gemworld:
             return rocks < packCap ? Offer(label: "Rough rock to work (\(left(i)) left today)", cost: rockBuy + 14, earn: 0, dur: 1.0) : nil
         case .park:
@@ -2857,7 +2857,8 @@ final class Game {
             }
         case .grocery:
             health = min(100, health + 45)
-            float("Fed", x, GREEN)
+            ext["pantry"] = min(6, xv("pantry") + 2)
+            float("Fed, and \(xv("pantry")) meals packed", x, GREEN)
         case .gemworld:
             rockVals.append(rockSell + Int(rnd(-8, 8)))
             float("+1 rough rock", x, CREAM)
@@ -3522,6 +3523,13 @@ final class Game {
             hint("genaway\(day)", "Your generator ran past 10 PM while you were away. The neighbors are not happy.  -2 cred")
         }
         health = max(0, health - dt * 100 / (DAYLEN * 4.5) * (weather == 1 ? 1.3 : 1))
+        // out in the desert, a packed meal keeps you going
+        if health < 30 && xv("pantry") > 0 && !inPast && !input.hold {
+            ext["pantry"] = xv("pantry") - 1
+            health = min(100, health + 28)
+            float("Ate a packed meal. \(xv("pantry")) left", px, GREEN)
+            hint("pantry", "You keep a few meals packed from the grocery. When you run low out in the desert, you eat one. Restock in town.")
+        }
         if health < 35 && inPast { hint("hungrypast", "You're run down, and there's no grocery for a thousand years. Open the map and return to 2026.") }
         else if health < 62 && !inPast { hint("wearing", "A day outdoors wears you down, cold wind faster. Eat, rest at camp or sit in the shade to bring the heart bar back up.") }
         if health < 35 && !inPast { hint("hungry", "You're run down. Groceries on Main Street, the outhouse and your own camp all help.") }
