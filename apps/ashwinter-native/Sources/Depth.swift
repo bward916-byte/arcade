@@ -61,6 +61,7 @@ extension GameScene {
       if v.doing == "Cooking", let st = SPOTS.first(where: { $0.id == "stove" }) { let p = SKSpriteNode(texture: softTex); p.color = .white; p.colorBlendFactor = 1; p.alpha = 0; p.size = CGSize(width: 8, height: 8); p.position = CGPoint(x: hx + hw * st.x + CGFloat.random(in: -6...6), y: fy(st.floor) + 46); p.zPosition = 30; world.addChild(p)   // steam off the pot
         p.run(.sequence([.group([.fadeAlpha(to: 0.35, duration: 0.3), .moveBy(x: CGFloat.random(in: -6...6), y: 30, duration: 1.8), .scale(to: 3, duration: 1.8), .sequence([.wait(forDuration: 0.4), .fadeOut(withDuration: 1.4)])]), .removeFromParent()])); continue }
       let x = hx + hw * CGFloat(v.x) + CGFloat.random(in: -12...18), y = fy(v.floor) + 10
+      if v.doing == "Breaking" && Int.random(in: 0...2) == 0 { Sound.shared.knock() } else if v.doing == "Digging" && Int.random(in: 0...3) == 0 { Sound.shared.step() }   // the crack of wood coming apart; the scrape of rubble
       let p = SKSpriteNode(texture: softTex); p.color = hex(v.doing == "Digging" ? "a89c8c" : "8a6a48"); p.colorBlendFactor = 1; p.alpha = 0; p.size = CGSize(width: 14, height: 12); p.position = CGPoint(x: x, y: y); p.zPosition = 30; world.addChild(p)
       p.run(.sequence([.group([.fadeAlpha(to: 0.45, duration: 0.2), .moveBy(x: CGFloat.random(in: -10...10), y: 26, duration: 1.6), .scale(to: 3, duration: 1.6), .sequence([.wait(forDuration: 0.3), .fadeOut(withDuration: 1.3)])]), .removeFromParent()])) } }
 }
