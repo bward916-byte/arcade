@@ -15,6 +15,11 @@ func faceTex(_ col: String) -> SKTexture { return paint("face|\(col)", 2, 32) { 
   let cols = [tone(col, 0.72), tone(col, 0.98), tone(col, 1.08)] as CFArray
   if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 0.7, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 32), options: []) } } }
 
+// The marker over a thing not yet searched: a bead of light, white at its heart, gold at its rim, a shine at the top.
+func pipTex() -> SKTexture { return paint("pip", 20, 20) { c in
+  radial(c, CGPoint(x: 9, y: 11), 0, 10, [hex("fff6d8"), hex("f0c868"), hex("a8781e"), hex("6a4a10", 0)], [0, 0.35, 0.85, 1])
+  c.setFillColor(UIColor(white: 1, alpha: 0.8).cgColor); c.fillEllipse(in: CGRect(x: 6, y: 12, width: 4, height: 3)) } }
+
 extension GameScene {
   // A round bar from (x, y), w across and h up; vertical means it stands upright.
   @discardableResult func cyl(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, vertical: Bool = true) -> SKSpriteNode {
