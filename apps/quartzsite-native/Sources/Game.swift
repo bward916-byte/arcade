@@ -884,8 +884,6 @@ final class Game {
     /// small counters and flags kept by the newer parts of the game, saved with everything else
     var ext: [String: Int] = [:]
     func xv(_ k: String) -> Int { return ext[k] ?? 0 }
-    /// 0 is Sunday
-    var weekday: Int { return (START_WEEKDAY + day - 1) % 7 }
     /// Places start dark on the map until somebody tells you about them. The town and the camps nearby are known from the start.
     func known(_ a: Int) -> Bool {
         return xv("kinit") == 0 || a < 9 || xv("k\(a)") == 1 || a == area.rawValue || a == rigArea.rawValue || inPast
