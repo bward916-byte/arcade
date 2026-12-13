@@ -47,3 +47,14 @@ extension GameScene {
     var a = "Nobody goes out"; if let i = out, let p = g.place(g.s.survivors[i].dest) { a = g.s.survivors[i].name + " goes out to the " + p.name }
     titleCard("NIGHT \(g.s.day)", a + "  ·  " + (gs.isEmpty ? "nobody on guard" : gs.joined(separator: " and ") + " on guard"), hex("c9d2e6")) }
 }
+
+// The days so far: a line or two for every night, newest first, from the morning reports.
+extension GameScene {
+  func drawJournal() { guard let g = game else { go(.home); return }; let r = panel("THE DAYS SO FAR", campaign(g.s.camp).name.capitalized); pen = ui
+    let lines = Array((g.s.log ?? []).reversed())
+    if lines.isEmpty { text("Nothing written yet. Each morning adds a line.", r.midX, r.midY, 14, DIM, font: FONTR) }
+    var y = r.maxY - 16
+    for l in lines { let t = text(l, r.minX + 24, y, 12, INK, align: .left, font: FONTR, width: r.width - 48); t.verticalAlignmentMode = .top; y -= t.frame.height + 8; if y < r.minY + 56 { break } }
+    button(r.midX - 60, r.minY + 8, 120, 34, "Back") { self.go(.pause) }
+  }
+}

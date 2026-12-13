@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
+enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help, journal }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let WOOD_IN: [String: Int] = ["shelves": 3, "boxes": 2, "cupboard": 3, "attic": 2, "fridge": 0]   // what an emptied piece of furniture gives when it is broken up for the stove
 let SPOT_HOME: [Spot] = [
@@ -214,6 +214,7 @@ final class GameScene: SKScene {
     case .wardrobe: drawWorld(); drawHud(); drawWardrobe()
     case .pause: drawWorld(); drawPause()
     case .help: if game != nil { drawWorld() }; drawHelp()
+    case .journal: drawWorld(); drawJournal()
     }
     ui.removeAction(forKey: "in"); ui.alpha = 1   // the night's plan and the morning's report come in, they do not snap on
     if !shotMode && (m == .plan || m == .dawn) && from != m && !(m == .plan && from == .map) { ui.alpha = 0; ui.run(.fadeIn(withDuration: m == .dawn ? 0.8 : 0.55), withKey: "in") }
@@ -463,6 +464,7 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, "Resume", primary: true) { self.go(.home) }; y -= 48
     button(x, y, bw, 40, Sound.shared.on ? "Sound: on" : "Sound: off", on: Sound.shared.on) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.pause) }; y -= 48
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
+    button(x, y, bw, 40, "The days so far", icon: "read") { self.go(.journal) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
     text("\(g.s.visited.count) places searched  ·  signal \(min(g.s.signal, SIGNAL_MAX)) of \(SIGNAL_MAX)  ·  \(g.s.kills) raiders down  ·  \(g.s.lost) lost", x + bw / 2, r.minY + 14, 10.5, DIM, font: FONTR)   // the game so far, in one line
   }
