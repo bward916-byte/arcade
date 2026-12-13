@@ -1043,7 +1043,7 @@ final class Renderer {
                     let face = hashN(n + 1240) < 0.5 ? 1.0 : -1.0
                     let st = hashN(n + 1250)
                     if st < 0.36 { camper(0, sx, GY + 0.5, face, n, 0.56) }
-                    else if st < 0.5 { camper(Int(hashN(n + 1260) * 17) % 17, sx, GY + 0.5, face, n, 0.5) }
+                    else if st < 0.5 { camper(Int(hashN(n + 1260) * 21) % 21, sx, GY + 0.5, face, n, 0.5) }
                     else { rigPaintSeed = n; rig(k, sx, GY + 0.5, hashN(n + 1230) < 0.5 ? 2 : 0, face, 0.5); rigPaintSeed = -1 }
                     campDress(sx, n)
                 } else if h < 0.8 {
@@ -7341,6 +7341,43 @@ final class Renderer {
             c.RR(-50, -18, 3, 6, 0.5, Col(0x3a5a3a)); c.RR(-50, -26, 3, 6, 0.5, Col(0xc8281e))
             c.RR(-38, -44, 14, 1.8, 0.6, Col(0xf28a1e)); c.RR(-20, -44, 14, 1.8, 0.6, Col(0xf28a1e))
             c.R(-30, -8, 1, 6, Col(0x1c1a1a)); c.R(-30, -2, 3, 2, Col(0x1c1a1a))
+        case 17:
+            // a retired ambulance turned camper: the box still white, the old stripe painted over, solar on top, a ladder at the back
+            let cab = [Col(0xf4f4f0), Col(0x3a3a3e), Col(0x8a2a24)][Int(hashN(seed + 7811) * 3) % 3]
+            c.poly(cab, [10, -8, 10, -27, 20, -27, 27, -18, 31, -16, 31, -8])
+            c.poly(GLASS, [12, -26, 19, -26, 24.6, -18.6, 12, -18.6])
+            c.RR(-42, -42, 53, 34, 2, Col(0xf4f4f0)); c.R(-42, -26, 53, 3, Col(0xe8e4dc)); c.R(-42, -23, 53, 0.6, Col(0xd8d4cc))
+            c.RR(-38, -38, 9, 6, 1, GLASS); c.R(-20, -38, 10, 27, Col(0xece8e0)); c.RR(-18.4, -36, 6.8, 6, 1, GLASS)
+            c.R(-43, -40, 0.6, 30, Col(0xb8b8b4)); for q in 0..<6 { c.R(-44, -38 + Double(q) * 5, 1.8, 0.4, Col(0xb8b8b4)) }
+            for q in 0..<2 { c.R(-36 + Double(q) * 18, -44.4, 16, 1.6, Col(0x1c2f6b)) }
+            c.RR(-2, -44, 6, 2, 0.6, Col(0xe8e8e4)); c.circ(-40, -41, 0.7, Col(0xf2a03a)); c.circ(8, -41, 0.7, Col(0xf2a03a))
+            c.R(30, -9, 2.4, 1.6, Col(0xd8d8d4))
+            wheel(-30, 4.6); wheel(20, 4.4)
+        case 18:
+            // a tiny house on a trailer: cedar siding, a pitched metal roof, a window box, a porch light, two axles
+            let cedar = [Col(0xb07a4a), Col(0x8a5a3a), Col(0xc8a070), Col(0x5a6a5a)][Int(hashN(seed + 7812) * 4) % 4]
+            c.R(-44, -40, 56, 32, cedar)
+            for q in 0..<7 { c.R(-44, -36 + Double(q) * 4.4, 56, 0.4, cedar.shade(0.82)) }
+            c.poly(Col(0x5a5e64), [-47, -39, -16, -54, 15, -39])
+            c.seg(-47, -39, -16, -54, 0.8, Col(0x3a3e44)); c.seg(-16, -54, 15, -39, 0.8, Col(0x3a3e44))
+            c.RR(-36, -34, 9, 9, 0.6, GLASS); c.R(-36.4, -24.6, 9.8, 2, Col(0x6a4a2a)); for q in 0..<4 { c.circ(-35 + Double(q) * 2.4, -25.2, 0.9, [Col(0xd9412e), Col(0xf2c14e), Col(0xc84aa0), Col(0x4a9a5a)][q]) }
+            c.R(-14, -34, 9, 26, cedar.shade(0.7)); c.RR(-12.6, -32, 6.2, 7, 1, GLASS); c.circ(-7, -21, 0.5, GOLD)
+            c.RR(-3, -35, 1.4, 1.4, 0.4, Col(0xfff2c0))
+            c.RR(1, -32, 8, 8, 0.6, GLASS); c.seg(5, -32, 5, -24, 0.4, cedar.shade(0.6)); c.seg(1, -28, 9, -28, 0.4, cedar.shade(0.6))
+            c.R(-44, -8.6, 56, 2, Col(0x2a2a2a)); c.seg(12, -7, 22, -6, 1, Col(0x2a2a2a)); c.RR(14, -11, 2.4, 4, 1, Col(0xf4f4f0))
+            wheel(-26, 3.6); wheel(-16, 3.6)
+        case 19:
+            // a gooseneck horse trailer turned living quarters: brushed aluminum, slat windows, the old feed door now the front door
+            towTruck(11, tcol, false)
+            let al = Col(0xc8ccd0)
+            c.poly(al, [-56, -8, -56, -38, 8, -38, 26, -36, 26, -27, 8, -27, 8, -8])
+            c.poly(al.shade(0.88), [8, -27, 26, -27, 26, -29, 8, -29])
+            for q in 0..<9 { c.R(-55 + Double(q) * 7, -38, 0.4, 30, al.shade(0.86)) }
+            for q in 0..<4 { c.RR(-48 + Double(q) * 10, -34, 7, 3, 0.8, GLASS) }
+            c.RR(12, -36, 10, 5, 1, GLASS)
+            c.R(-4, -30, 9, 22, al.shade(0.9)); c.RR(-2.4, -28, 5.8, 5, 0.8, GLASS)
+            c.R(-56, -38, 64, 1.2, al.shade(1.08)); c.R(-20, -40, 12, 2, Col(0x1c2f6b))
+            wheel(-42, 4); wheel(-32, 4)
         default:
             // a pop-up tent trailer with its canvas bunk ends out
             towTruck(10, tcol, true)
@@ -7371,7 +7408,7 @@ final class Renderer {
     private func campRig(_ n: Double, _ kind: RigKind, _ sx: Double, _ panels: Int, _ dir: Double) {
         let pick = hashN(n * 3.3 + 7700 + Double(g.area.rawValue))
         if pick < 0.3 { camper(0, sx, GY + 0.5, dir, n, 0.56) }
-        else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 17) % 17, sx, GY + 0.5, dir, n, 0.5) }
+        else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 21) % 21, sx, GY + 0.5, dir, n, 0.5) }
         else { rigPaintSeed = n; rig(kind, sx, GY + 0.5, panels, dir, 0.5); rigPaintSeed = -1 }
         // after dark the camps light up window by window: warm lamps in most, the blue flicker of a TV in some
         if dark > 0.5 {
