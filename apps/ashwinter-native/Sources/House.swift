@@ -193,9 +193,9 @@ extension GameScene {
       let pd = x0 + ww * 0.36; q(pd - 14, b - 0.5, 28, 1.6, "4a5a6a", 0.55); q(pd - 9, b + 0.5, 12, 0.6, "a8c0d0", 0.4); q(pd + 2, y + h - 12, 2, 3, "3a3c40")
       for (cx, dir) in [(x0 + 2, CGFloat(1)), (x0 + ww - 2, CGFloat(-1))] { for k in 0..<4 { tilt(cx + dir * CGFloat(4 + k * 3), y + h - 18 + CGFloat(k) * 2, 0.5, CGFloat(10 + k * 4), "d0d0d0", dir * (0.6 + CGFloat(k) * 0.15), 0.25) } }
     } else if f == 1 {
-      wall(x0, y, lw, h, "stripes", "4c4135", 21, edges: 1); wall(x0, b, lw, 25, "boards", "3a3128", 24, edges: 1, ao: 0.4); q(x0, b + 25, lw, 2, "251e18")
+      wall(x0, y, lw, h, "stripes", "4c4135", 21, edges: 1); wall(x0, b, lw, 25, "boards", "3a3128", 24, edges: 1, ao: 0.4); q(x0, b + 25, lw, 2, "251e18"); q(x0, b + 27, lw, 0.8, "8a6e4c", 0.55); q(x0, b + 23.4, lw, 1.6, "000000", 0.3)
       var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
-      wall(split, y, rw, h, "plaster", "3a453d", 22, edges: 2); wall(split, b, rw, 33, "tile", "6a786c", 23, edges: 2, ao: 0.35); q(split, b + 33, rw, 2, "232a25")
+      wall(split, y, rw, h, "plaster", "3a453d", 22, edges: 2); wall(split, b, rw, 33, "tile", "6a786c", 23, edges: 2, ao: 0.35); q(split, b + 33, rw, 2, "232a25"); q(split, b + 35, rw, 0.7, "c8d0c8", 0.4); q(split, b + 31.6, rw, 1.4, "000000", 0.25)
       floorBand()
       let tm = min(g.s.day - 1, 40); if tm > 0 { let tx0 = x0 + ww * 0.02 + 26, ty0 = b + 40   // the days, scratched into the plaster by the door in fives
         for d in 0..<tm { let grp = d / 5, k = d % 5, gx = tx0 + CGFloat(grp % 4) * 13, gy0 = ty0 + CGFloat(grp / 4) * 10
@@ -225,8 +225,8 @@ extension GameScene {
       let cal = x0 + ww * 0.78; hung(cal - 6, b + 54, 12, 15); q(cal - 6, b + 54, 12, 15, "d8d0bc"); q(cal - 6, b + 66, 12, 3, "a83a2a"); for cy in 0..<3 { for cx in 0..<4 { q(cal - 5 + CGFloat(cx) * 2.8, b + 56 + CGFloat(cy) * 3, 1.8, 1.8, "8a8474", 0.6) } }; tilt(cal + 2, b + 60, 5, 0.7, "a83a2a", 0.6)
       for u in 0..<3 { let ux = kx + 10 + CGFloat(u) * 7; q(ux + 1.5, b + 64, 1.2, 12, "000000", 0.25); q(ux, b + 70, 1, 8, "6a6a6e"); cyl(ux - 1.5, b + 66, 4, 4, ["8a8e94", "6a5038", "8a8e94"][u]) }; cyl(kx + 6, b + 77.6, 26, 2, "6a6e74", vertical: false)   // a rail of ladles and a spoon, round, their shadows on the tiles
     } else {
-      wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23")
-      wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221")
+      wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23"); q(x0, b + 25, lw, 0.8, "8a7a8a", 0.45); q(x0, b + 21.4, lw, 1.6, "000000", 0.3)
+      wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221"); q(split, b + 25, rw, 0.8, "7a8a88", 0.45); q(split, b + 21.4, rw, 1.6, "000000", 0.3)
       floorBand()
       let pf = x0 + ww * 0.1; hung(pf - 9, b + 42, 18, 22); q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a"); tilt(pf - 2, b + 54, 1.2, 16, "ffffff", 0.6, 0.18)
       let mr = x0 + ww * 0.775; hung(mr - 7, b + 40, 14, 20); q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
