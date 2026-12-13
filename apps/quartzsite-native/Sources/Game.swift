@@ -2569,7 +2569,11 @@ final class Game {
             if sp.arg == 16 && !seen.contains(70) { return Offer(label: "Pick out a cactus for camp", cost: 12, earn: 0, dur: 1.6) }
             if sp.arg == 17 && !seen.contains(71) { return Offer(label: "Ice, water and a weekly dune permit", cost: 25, earn: 0, dur: 1.4) }
             if sp.arg == 18 && !seen.contains(72) { return Offer(label: "Line dancing at the QIA", cost: 2, earn: 0, dur: 2.4) }
-            if sp.arg == 19 && !seen.contains(73) { return Offer(label: "Take a cabbing class", cost: 15, earn: 0, dur: 2.8) }
+            if sp.arg == 19 && !seen.contains(73) {
+                // one class a winter teaches you the saw and the wheels; after that, club members grind their own
+                if xv("cabClass") != year { return Offer(label: "Take a cabbing class", cost: 15, earn: 0, dur: 2.8) }
+                if rocks > 0 { return Offer(label: "Grind and polish a cab from your rough", cost: 4, earn: 0, dur: 2.6) }
+            }
             if sp.arg == 9 && !seen.contains(63) { return Offer(label: "Coffee at Camel Camp", cost: 4, earn: 0, dur: 1.6) }
             return nil
         case .cleanup:
@@ -2928,7 +2932,17 @@ final class Game {
         case .shop where sp.arg == 18:
             seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
         case .shop where sp.arg == 19:
-            seen.insert(73); cred += 2; float("You polished your first cabochon. +2 cred", x, GOLD)
+            seen.insert(73)
+            if o.label.hasPrefix("Take") {
+                ext["cabClass"] = year
+                cred += 2
+                float("You polished your first cabochon. +2 cred", x, GOLD)
+                hint("cabclass", "Now you can use the club's saws and wheels: bring your rough and grind it into cabochons. Polished stones sell for more.")
+            } else if !rockVals.isEmpty {
+                rockVals[0] += Int(rnd(18, 34))
+                ext["cabs", default: 0] += 1
+                float(["A polished cab. Worth more at the table", "Domed and shined. The pattern pops now", "Your best cab yet: no undercutting"][min(2, xv("cabs") / 8)], x, GOLD)
+            }
         case .shop where sp.arg == 9:
             seen.insert(63); health = min(100, health + 5); cred += 1; float("Coffee and a chat. +1 cred", x, GOLD)
         case .shop:
