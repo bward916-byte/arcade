@@ -258,7 +258,7 @@ final class Game {
     // out in the town
     if let i = scav, let p = place(s.survivors[i].dest) {
       let v = s.survivors[i]
-      if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); return }
+      if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); s.log = (s.log ?? []) + ["Night \(s.day) · " + v.name + " reached the Relay Station"]; return }
       let outs = (s.flags["outs_\(i)"] ?? 0) + 1; s.flags["outs_\(i)"] = outs; if outs == 6 { line(v.name + " has been out six nights now · packs tighter, carries one more", 1) }
       if !s.visited.contains(p.id) { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
@@ -338,7 +338,7 @@ final class Game {
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 && !(s.survivors[i].gear ?? []).isEmpty { for gd in s.survivors[i].gear ?? [] { add(gd) }; s.survivors[i].gear = []; line("What " + s.survivors[i].name + " wore went back in the cupboard · nobody wanted to be the one to do it", 0) }   // the clothes of the dead are kept for the living
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; s.flags["lost_\(i)"] = s.day + 1; deaths.append("day \(s.day) \(s.survivors[i].name): food \(Int(s.survivors[i].hunger)) rest \(Int(s.survivors[i].fatigue)) mood \(Int(s.survivors[i].morale)) rad \(Int(s.survivors[i].rad)) sick \(s.survivors[i].sick) indoors \(Int(indoorTemp(2))) stove \(s.built.contains("stove")) wood \(s.inv["wood"] ?? 0) stores \(food) water \(s.inv["water"] ?? 0) job \(s.survivors[i].job)"); let vd = s.survivors[i], why = vd.hunger <= 0 ? ", starved" : (vd.rad >= 60 ? ", sick from the ash" : (vd.sick ? ", the fever" : (indoorTemp(2) < 0 ? ", of the cold" : ", of their wounds"))); line(vd.name + " died in the night" + why, 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
-    if alive.isEmpty { s.ended = "lose"; return }
+    if alive.isEmpty { s.ended = "lose"; s.log = (s.log ?? []) + ["Night \(s.day) · nobody was left by morning"]; return }
     let ideas = RECIPES.filter { s.flags["idea_" + $0.id] == nil && !s.built.contains($0.id) && can($0.cost) }; for r in ideas { s.flags["idea_" + r.id] = 1 }
     if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
