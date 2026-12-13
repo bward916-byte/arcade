@@ -32,7 +32,7 @@ extension GameScene {
     let to = -w / 2 + 30 + (w - 60) * CGFloat(min(g.s.signal, SIGNAL_MAX)) / CGFloat(SIGNAL_MAX)
     needle.run(.sequence([.moveTo(x: w / 2 - 40, duration: 0.7), .moveTo(x: -w / 2 + 60, duration: 0.6), .moveTo(x: to + 8, duration: 0.4), .moveTo(x: to, duration: 0.3)]))
     for k in 0..<2 { let kn = SKShapeNode(circleOfRadius: 9); kn.fillColor = hex("3a3026"); kn.strokeColor = hex("6a5a40"); kn.position = CGPoint(x: k == 0 ? -w / 2 + 24 : w / 2 - 24, y: -50); n.addChild(kn); let mk = SKSpriteNode(color: hex("c8b890"), size: CGSize(width: 1.4, height: 6)); mk.position = CGPoint(x: 0, y: 4); kn.addChild(mk); if k == 0 { kn.run(.sequence([.rotate(byAngle: 1.6, duration: 1.4), .rotate(byAngle: -0.6, duration: 0.6)])) } }
-    let line = RADIO_STEPS[max(0, min(RADIO_STEPS.count - 1, g.s.signal - 1))], bit = RADIO_BITS[(g.s.day * 7 + g.s.signal) % RADIO_BITS.count]
+    let line = RADIO_STEPS[max(0, min(RADIO_STEPS.count - 1, Int((Double(g.s.signal) / Double(SIGNAL_MAX) * Double(RADIO_STEPS.count)).rounded(.up)) - 1))]   // the story told in step with how clear the bearing is, however many steps this campaign needs, bit = RADIO_BITS[(g.s.day * 7 + g.s.signal) % RADIO_BITS.count]
     let full = line + "\n" + bit
     let l = SKLabelNode(fontNamed: FONTR); l.fontSize = 12.5; l.fontColor = hex("c8e8c8"); l.numberOfLines = 0; l.preferredMaxLayoutWidth = w - 50; l.verticalAlignmentMode = .center; l.position = CGPoint(x: 0, y: -10); l.text = ""; n.addChild(l)
     var acts: [SKAction] = [.wait(forDuration: 2.0)]; var shown = ""
