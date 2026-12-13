@@ -248,7 +248,7 @@ final class Game {
   func line(_ t: String, _ tone: Int = 0) { s.report.append(ReportLine(text: t, tone: tone)) }
   var pendingRaid: (Int, [Int])? = nil   // a raid waiting to be played: how many, and who is on guard
   func endDay(_ played: Played? = nil, live: Bool = false) {
-    s.report = []; let day = s.day
+    s.report = []; let day = s.day; let pre = (food, s.inv["water"] ?? 0, s.inv["wood"] ?? 0)
     var scav: Int? = nil; var guards: [Int] = []
     for i in alive { let j = s.survivors[i].job; if j == "scav" && scav == nil && s.survivors[i].dest != "" { scav = i } else if j == "guard" { guards.append(i) } }
     // out in the town
@@ -335,6 +335,8 @@ final class Game {
     if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
     needsDawn()
+    func delta(_ n: Int, _ was: Int) -> String { let d = n - was; return d == 0 ? "\(n)" : "\(n) (" + (d > 0 ? "+\(d)" : "\u{2212}\(-d)") + ")" }
+    line("Stores now: food " + delta(food, pre.0) + " · water " + delta(s.inv["water"] ?? 0, pre.1) + " · wood " + delta(s.inv["wood"] ?? 0, pre.2), 0)   // what the night cost, and what it brought
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
     if let m = [10: "Ten days. Somebody has been scratching a mark on the doorframe for each one.", 20: "Twenty marks on the doorframe now. Nobody talks about the number.", 30: "Thirty days. Someone cut the marks into groups of five so they are easier to count.", 40: "Forty marks. The doorframe is running out of room."][s.day] { line(m, 0); for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + 4, 0, 100) } }   // still here
     let dl = DAY_LINES[s.camp] ?? DAY_LINES["ash"] ?? []; if !dl.isEmpty && s.day % 2 == 0 { line(dl[(s.day / 2) % dl.count], 0) }   // how the world looks this morning, every other day
