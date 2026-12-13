@@ -2591,7 +2591,8 @@ final class Game {
             if rig == .tent { return nil }
             return panels < 2 ? Offer(label: panels == 0 ? "Solar panel, installed" : "Second solar panel", cost: panels == 0 ? 120 : 200, earn: 0, dur: 1.6) : nil
         case .beerbelly:
-            return seen.contains(44) ? nil : Offer(label: "A cold one at Beer Belly's", cost: 6, earn: 0, dur: 1.6)
+            if seen.contains(44) { return nil }
+            return Offer(label: day == 80 ? "St. Patrick's Day: a green beer at Beer Belly's" : "A cold one at Beer Belly's", cost: 6, earn: 0, dur: 1.6)
         case .carls:
             return seen.contains(45) || hour() < 6 || hour() >= 23 ? nil : Offer(label: inRig ? "Drive-thru burger" : "Burger and fries", cost: 9, earn: 0, dur: 1.4)
         case .terribles:
