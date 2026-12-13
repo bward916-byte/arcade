@@ -2658,6 +2658,8 @@ final class Game {
             return on(EV_SKOOL) && !seen.contains(28) ? Offer(label: "Tour a converted bus", cost: 0, earn: 0, dur: 1.4) : nil
         case .shop:
             if sp.arg == 0 && wood <= 5 { return Offer(label: "Buy 5 firewood bundles", cost: 25, earn: 0, dur: 1.2) }
+            // stock the pantry for trips out of town: cans, tortillas, peanut butter
+            if sp.arg == 0 && xv("pantry") < 3 { return Offer(label: "Stock the pantry for trips out", cost: 18, earn: 0, dur: 1.2) }
             if (sp.arg == 1 || sp.arg == 5) && rig != .tent && propane < 90 { return Offer(label: "Fill propane", cost: Int((100 - propane) * 0.3) + 4, earn: 0, dur: 1.4) }
             if sp.arg == 8 && !seen.contains(62) { return Offer(label: "A bag of fresh jerky for the road", cost: 9, earn: 0, dur: 1.2) }
             if sp.arg == 10 && !seen.contains(64) { return Offer(label: "Senior coffee and a booth by the window", cost: 2, earn: 0, dur: 1.6) }
@@ -3196,7 +3198,10 @@ final class Game {
         case .shop where sp.arg == 9:
             seen.insert(63); health = min(100, health + 5); cred += 1; float("Coffee and a chat. +1 cred", x, GOLD)
         case .shop:
-            if o.label.hasPrefix("Buy 5 firewood") {
+            if o.label.hasPrefix("Stock the pantry") {
+                ext["pantry"] = min(6, xv("pantry") + 4)
+                float("Cans, tortillas and peanut butter: \(xv("pantry")) meals packed", x, CREAM)
+            } else if o.label.hasPrefix("Buy 5 firewood") {
                 wood += 5
                 float("+5 firewood bundles", x, CREAM)
                 hint("woodbuy", "Sell bundles to neighbors at their campfires for 10 apiece. No gathering wood on BLM land.")
