@@ -50,7 +50,7 @@ extension GameScene {
     let host: SKNode = pen
     while x < len + 520 { let flat = SKNode(), live = SKNode(); pen = flat; let bw = 150 + CGFloat(seeded(k)) * 110, bh = H * (0.3 + CGFloat(seeded(k + 30)) * 0.26), col = ["121318", "16161c", "101216", "17151a"][k % 4]
       wall(x, gy, bw, bh, ["brick", "block", "plaster", "brick"][k % 4], ["221a18", "1c1c1e", "1e1e22", "241c1a"][k % 4], k * 7 + 3, edges: 3, ao: 0.8)
-      q(x - 3, gy + bh - 6, bw + 6, 6, "0c0c0e"); q(x - 3, gy + bh - 6, bw + 6, 1, "3a3a40", 0.5); q(x, gy + bh * 0.5, bw, 2, "000000", 0.3)   // the cornice and a string course
+      q(x - 3, gy + bh - 6, bw + 6, 6, "0c0c0e"); q(x - 3, gy + bh - 6, bw + 6, 1, "3a3a40", 0.5); q(x, gy + bh - 13, bw, 7, "000000", 0.35); q(x, gy + bh * 0.5, bw, 2, "000000", 0.3)   // the cornice and a string course
       var wy = gy + 44; var row = 0
       while wy < gy + bh - 26 { var wx = x + 14; var c = 0
         while wx < x + bw - 22 { let r = seeded(k * 13 + row * 7 + c)   // each window: a candle, dark glass, boarded, smashed, or burning
@@ -62,6 +62,7 @@ extension GameScene {
           else if r < 0.2 { q(wx, wy, 13, 18, "0a0b0d"); plank(wx + 6.5, wy + 5, 17, c); plank(wx + 6.5, wy + 12, 17, c + 1) }
           else if r < 0.34 { q(wx, wy, 13, 18, "050608"); poly([(wx, wy + 18), (wx + 5, wy + 18), (wx, wy + 9)], "6a7a84", 0.45); poly([(wx + 13, wy), (wx + 13, wy + 7), (wx + 8, wy)], "6a7a84", 0.4) }
           else { q(wx, wy, 13, 18, "1a242c", 0.85); q(wx + 6, wy, 1, 18, col); q(wx, wy + 9, 13, 1, col); tilt(wx + 4, wy + 12, 0.8, 7, "8aa0b0", 0.5, 0.35) }
+          q(wx, wy + 15, 13, 3, "000000", 0.45); q(wx, wy, 2.2, 18, "000000", 0.35); q(wx - 3, wy - 5.5, 19, 2, "000000", 0.4); q(wx - 3, wy - 1.4, 19, 0.6, "8a8682", 0.5)   // set back in the wall: the head and one reveal in shade, the sill lit on top and shadowed under
           wx += 27; c += 1 }
         wy += 34; row += 1 }
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 8, gy + 30, bw - 20, 5, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9) }
