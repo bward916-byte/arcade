@@ -2587,6 +2587,8 @@ final class Game {
             return Offer(label: "Read the board", cost: 0, earn: 0, dur: 0.4)
         case .grocery:
             // short on money: the church hall serves a free community lunch, and nobody asks questions
+            // doing well: the food bank in town always needs it
+            if money > 2500 && day - xv("gaveDay") >= 7 && health >= 96 { return Offer(label: "Donate to the town food bank", cost: 100, earn: 0, dur: 1.2) }
             if money < 15 && health < 80 && !seen.contains(79) { return Offer(label: "Free community lunch at the church hall", cost: 0, earn: 0, dur: 1.6) }
             return health < 96 ? Offer(label: "Groceries, and meals to pack", cost: 15, earn: 0, dur: 1.0) : nil
         case .gemworld:
@@ -3231,6 +3233,14 @@ final class Game {
                 float("Ad posted for 3 days", x, CREAM)
             }
         case .grocery:
+            if o.label.hasPrefix("Donate") {
+                ext["gaveDay"] = day
+                ext["given", default: 0] += 100
+                cred += 6
+                float("Groceries for six families this week", x, GOLD)
+                if xv("given") >= 1000 { hint("given1000", "A thousand coins to the food bank this winter. They put your name on the thank-you board.") }
+                break
+            }
             if o.label.hasPrefix("Free") {
                 seen.insert(79)
                 health = min(100, health + 40)
