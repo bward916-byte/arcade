@@ -1040,6 +1040,10 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "bingo":
+            let dabbed = s.got.filter { $0 > 0 }.count
+            if dabbed == 4 && Double.random(in: 0..<1) < 0.6 { let w = Int(rnd(20, 60)); money += Double(w); float("BINGO! The pot: +\(w)", s.x, GOLD); events.append(5) }
+            else { float(dabbed < 4 ? "Missed a number. The lady next to you won" : ["One number away. Twice", "B-12, and the whole room groans"][day % 2], s.x, CREAM) }
         case "cornhole":
             let pts = s.got.reduce(0) { $0 + ($1 == 2 ? 3 : $1) }
             if pts >= 7 { cred += 2; float("\(pts) points. You and your partner take the board", s.x, GOLD) }
@@ -3387,8 +3391,7 @@ final class Game {
             if o.label.hasPrefix("Bingo") {
                 seen.insert(85)
                 cred += 1
-                if Double.random(in: 0..<1) < 0.22 { let w = Int(rnd(20, 60)); money += Double(w); float("BINGO! The pot: +\(w)", x, GOLD); events.append(5) }
-                else { float(["One number away. Twice", "B-12, and the whole room groans", "The lady with six cards won again", "Free coffee and a dauber that leaks"][Int.random(in: 0..<4)], x, CREAM) }
+                startSkill("bingo", "Bingo night", "Numbers are called fast: tap in the green to dab each one on your card", tries: 4, width: 0.14, speed: 3.6, x: x, label: "")
             } else {
                 seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
             }
