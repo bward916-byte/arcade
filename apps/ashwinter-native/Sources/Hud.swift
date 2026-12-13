@@ -146,6 +146,7 @@ extension GameScene {
       if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
     text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
+    if many { var lx = r.maxX - 16; for (t, c) in [("dangerous", RED), ("risky", GOLD), ("safer", hex("a8c8a0"))] { let l = text(t, lx, r.minY + 25, 10, c, align: .right, font: FONTR); lx -= l.frame.width + 14 } }   // what the colours of the names mean
   }
 }
 
