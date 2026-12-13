@@ -10,6 +10,8 @@ let TALK: [String: [String]] = [
   "tired": ["I could sleep standing up.", "Just ten minutes. That is all I ask.", "My eyes are full of sand."],
   "hurt": ["It only hurts when I breathe.", "Does this look infected to you?", "I have had worse. I think."],
   "sad": ["What are we even holding out for?", "I cannot remember their voices.", "Leave me be for a while."],
+  "thirsty": ["My mouth tastes of dust.", "Is there a drop of water anywhere in this house?", "I would trade my boots for a glass of water."],
+  "fever": ["I am so cold. Why am I so cold?", "Everything is too loud.", "Do not come close. You will catch it."],
   "cold": ["I cannot feel my hands.", "We need that stove lit.", "You can see your breath in here."],
   "stairs": ["Somebody should see to those stairs.", "There is a good bed up there, if we could reach it."],
   "storm": ["Listen to that wind.", "Nobody will come out in this. I hope."],
@@ -81,7 +83,7 @@ extension GameScene {
     fx.talkIn -= dt; guard fx.talkIn <= 0 else { return }; fx.talkIn = 16 + Double.random(in: 0...14)
     let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
     let cold = g.s.camp != "heat" && g.s.fire <= 0 && g.outdoorTemp(g.s.hour) < 2
-    let k = v.sick || v.health < 50 ? "hurt" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))
+    let k = v.sick ? "fever" : (v.health < 50 ? "hurt" : ((g.s.inv["water"] ?? 0) == 0 && rnd() < 0.5 ? "thirsty" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))))
     var kk = k; if k == "fine" || k == "sad" { let lost = g.s.survivors.contains { !$0.alive }; if lost && (g.s.flags["lastDeath"] ?? -9) >= g.s.day - 2 && rnd() < 0.6 { kk = "grief" } else if let rr = g.s.flags["raidDay"], rr >= g.s.day - 1, rnd() < 0.6 { kk = (g.s.flags["raidHeld"] ?? 0) == 1 ? "held" : "robbed" } }   // what happened lately is on their minds
     var line = TALK[kk]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
     let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)
