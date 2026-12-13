@@ -288,7 +288,13 @@ final class Game {
     let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10)
     if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
+    if lit >= 10 && alive.count > 1 { for i in alive where scav != i { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }; if s.day % 4 == 0 { line("They sat up round the stove and talked about before", 1) } }   // a warm night together lifts them
     campNight(scav)
+    // someone who has given up: three nights at the bottom and, if there is anyone left to leave, they go
+    for i in alive where alive.count > 1 { let k = "low_\(i)"
+      if s.survivors[i].morale <= 3 { s.flags[k] = (s.flags[k] ?? 0) + 1 } else { s.flags[k] = nil }
+      if (s.flags[k] ?? 0) >= 3 { s.survivors[i].alive = false; s.survivors[i].health = 0; s.flags[k] = nil; s.flags["left_\(i)"] = 1; line(s.survivors[i].name + " was gone in the morning. They took nothing. Nobody had seen it coming, and everybody had", 2); break }
+      else if s.survivors[i].morale < 15 && s.day % 2 == 0 { line(s.survivors[i].name + " has stopped talking · a fire, a book, a good night would help", 2) } }
     let st = raidStrength()
     if st > 0 && guards.isEmpty, let ls = alive.first(where: { s.survivors[$0].quirk == "lightsleeper" && $0 != scav }) { guards.append(ls); line(s.survivors[ls].name + " sleeps light and woke at the first sound outside", 1) }   // a light sleeper is up before the boards are tried
     if st > 0 && live && !guards.isEmpty { pendingRaid = (st, guards); return }
