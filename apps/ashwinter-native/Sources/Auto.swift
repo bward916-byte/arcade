@@ -7,7 +7,7 @@ extension GameScene {
     for c in CAMPAIGNS { for run in 0..<2 { out += autoScav(c.id, run) } }; out += autoScav("ash", 2)   // run 2 carries a pistol and six rounds
     for c in CAMPAIGNS { out += autoRaid(c.id) }
     out += autoHeld(); out += autoStealth(); out += autoSit()
-    out += autoWalk(); out += autoEvents(); out += autoWardrobe()
+    out += autoWalk(); out += autoEvents(); out += autoWardrobe(); out += autoJournal()
     Sound.shared.on = snd; shotMode = was; scav = nil; raidS = nil; Game.clear(); return out }
   // The quiet tools, one at a time: from behind, the thing thrown, a walk that is heard and a creep that is not, glass, the street door.
   func autoStealth() -> String { let g = Game.fresh("ash"); game = g; g.s.day = 9
@@ -88,6 +88,10 @@ extension GameScene {
     for e in EVENTS + MORE_EVENTS { for yes in [true, false] where yes || e.no != "" { let g = Game.fresh("ash"); g.add("parts", 3); g.add("canned", 3); g.add("water", 3); g.s.survivors[0].health = 40; g.s.survivors[1].sick = true; g.add("scrap", 5); g.add("wood", 6); g.add("meds", 1); g.s.built.append("radio"); let n0 = g.s.survivors.count, f0 = g.food
         let m = g.applyEvent(e, yes); out += "event \(e.id) \(yes ? "yes" : "no"): \(m) · people \(n0)>\(g.s.survivors.count) food \(f0)>\(g.food) signal \(g.s.signal)\n" } }
     return out }
+  // A few days played by the bot: the journal gets a line a night, and last night's plan is kept for the next.
+  func autoJournal() -> String { let g = Game.fresh("ash"); for _ in 0..<5 { g.botDay() }
+    let lj = g.alive.map { "\(g.s.survivors[$0].name):\(g.s.flags["lj_\($0)"] ?? 0)/\(g.s.flags["ld_\($0)"] ?? 0)" }.joined(separator: ",")
+    return "journal: \((g.s.log ?? []).count) lines after day \(g.s.day) · last: \((g.s.log ?? []).last ?? "none") · last night's plan kept \(lj)\n" }
   func autoWardrobe() -> String { let g = Game.fresh("ash"); game = g; var out = "wardrobe:"
     for gd in GEAR { g.add(gd.id); g.wear(0, gd.id) }
     let v = g.s.survivors[0]; out += " wearing \((v.gear ?? []).joined(separator: ",")) · warmth \(g.warmth(v)) armor \(g.armor(v)) quiet \(g.quiet(v)) mask \(g.masked(v)) · back in the cupboard: \(GEAR.filter { g.has($0.id) }.map { $0.id }.joined(separator: ","))"
