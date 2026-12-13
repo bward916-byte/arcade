@@ -55,6 +55,7 @@ struct QuestionsView: View {
     @AppStorage("askName") private var name = ""
     @AppStorage("askEmail") private var email = ""
     @ObservedObject private var account = TrackAccount.shared
+    @State private var deleting: [String] = []     // question, answer and key of the post about to be deleted
     @State private var sending = false
     @State private var askTerms = false
     @State private var reported = false
@@ -210,6 +211,11 @@ struct QuestionsView: View {
             Text("Thank you. The owner has been told and will look at it within 24 hours. It is hidden on this phone now.")
         }
             .termsGate($askTerms, $afterTerms)
+            .confirmationDialog("Delete this post? This cannot be undone.", isPresented: Binding(get: { deleting.count == 3 }, set: { if !$0 { deleting = [] } }), titleVisibility: .visible) {
+                Button("Delete it", role: .destructive) { if deleting.count == 3 { change(deleting[0], deleting[1], deleting[2], "delete", "") }; deleting = [] }
+                Button("Keep it", role: .cancel) { deleting = [] }
+            }
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } } }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: account.key) {
             // signed in: posts made with this email on another phone can be changed here too
@@ -253,7 +259,7 @@ struct QuestionsView: View {
                     Text("Yours").font(.footnote).foregroundColor(.secondary)
                     Spacer()
                     Button("Edit") { editText = text; editing = id }.buttonStyle(WideButton(strong: false, compact: true))
-                    Button("Delete", role: .destructive) { change(question, answer, key, "delete", "") }.buttonStyle(WideButton(strong: false, danger: true, compact: true))
+                    Button("Delete", role: .destructive) { deleting = [question, answer, key] }.buttonStyle(WideButton(strong: false, danger: true, compact: true))
                 }
                 .font(.footnote)
             }

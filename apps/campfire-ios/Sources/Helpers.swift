@@ -32,6 +32,8 @@ extension Site {
     }
 }
 
+enum HelperSheet: String, Identifiable { case post, manage; var id: String { rawValue } }
+
 // The box at the top of Services (and a short one on Start here).
 struct HelpersSection: View {
     var short = false
@@ -39,8 +41,7 @@ struct HelpersSection: View {
     @State private var loaded = false
     @Environment(\.openURL) private var openURL
     @ObservedObject private var account = TrackAccount.shared
-    @State private var posting = false
-    @State private var managing = false
+    @State private var sheet: HelperSheet?      // one sheet, so the two buttons can never open each other's screen
 
     private var postLink: URL { URL(string: Site.base.absoluteString + "/?post=service") ?? Site.base }
 
@@ -69,9 +70,9 @@ struct HelpersSection: View {
                 }
                 .padding(.vertical, 4)
             }
-            Button { posting = true } label: { Label("Post your service", systemImage: "plus.circle.fill") }.buttonStyle(WideButton())
+            Button { sheet = .post } label: { Label("Post your service", systemImage: "plus.circle.fill") }.buttonStyle(WideButton())
             if account.signedIn {
-                Button { managing = true } label: { Label("Change or delete my services", systemImage: "pencil") }.buttonStyle(WideButton(strong: false))
+                Button { sheet = .manage } label: { Label("Change or delete my services", systemImage: "pencil") }.buttonStyle(WideButton(strong: false))
             }
         } header: {
             Text("Camp Helpers")
@@ -82,9 +83,9 @@ struct HelpersSection: View {
             helpers = await Site.helpers()
             loaded = true
         }
-        .sheet(isPresented: $posting, onDismiss: { Task { helpers = await Site.helpers() } }) { PostAdView(service: true) }
-        .sheet(isPresented: $managing, onDismiss: { Task { helpers = await Site.helpers() } }) {
-            NavigationStack { MyListingsView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { managing = false } } } }
+        .sheet(item: $sheet, onDismiss: { Task { helpers = await Site.helpers() } }) { which in
+            if which == .post { PostAdView(service: true) }
+            else { NavigationStack { MyListingsView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { sheet = nil } } } } }
         }
     }
 }

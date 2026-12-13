@@ -78,6 +78,13 @@ struct MyAd: Identifiable {
         if data["pending"] as? Bool == true { return "Not up yet" }
         if data["sold"] as? Bool == true { return isService ? "Paused" : "Marked sold" }
         if !((data["flag"] as? String) ?? "").isEmpty { return "Hidden while it is checked" }
+        // days are counted in Arizona time, as the site counts them
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "America/Phoenix")
+        let today = f.string(from: Date())
+        if (data["run"] as? String) == "dates" {
+            if let from = data["from"] as? String, from > today { return "Starts " + from }
+            if let to = data["to"] as? String, to < today { return "Ended " + to }
+        }
         return "Showing"
     }
 }
@@ -206,16 +213,16 @@ struct EditMyAd: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("", text: $title).labeled(ad.isService ? "What you offer" : "Title")
-                    TextField("", text: $price).labeled("Price", hint: ad.isService ? "Like: $20 a fill, or ask" : "Like: $80, free, or trade")
+                    TextField("", text: $title).textFieldStyle(.roundedBorder).labeled(ad.isService ? "What you offer" : "Title")
+                    TextField("", text: $price).textFieldStyle(.roundedBorder).labeled("Price", hint: ad.isService ? "Like: $20 a fill, or ask" : "Like: $80, free, or trade")
                     if ad.isService {
                         Picker("Kind of service", selection: $kind) {
                             ForEach(ServiceKinds.all, id: \.0) { Text($0.1).tag($0.0) }
                         }
-                        TextField("", text: $phone).labeled("Phone to show (optional)").keyboardType(.phonePad)
+                        TextField("", text: $phone).textFieldStyle(.roundedBorder).labeled("Phone to show (optional)").keyboardType(.phonePad)
                     }
                 }
-                Section("Details") { TextEditor(text: $details).frame(minHeight: 110) }
+                Section("Details") { TextEditor(text: $details).frame(minHeight: 110).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4))) }
                 if !problem.isEmpty { Section { Text(problem).foregroundColor(.red) } }
                 Section {
                     Button(saving ? "Saving…" : "Save changes") { save() }.buttonStyle(WideButton()).disabled(saving)
@@ -224,6 +231,7 @@ struct EditMyAd: View {
             }
             .navigationTitle("Change it")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } } }
         }
         .onAppear {
             title = ad.title

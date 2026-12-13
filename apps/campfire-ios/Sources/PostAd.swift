@@ -32,7 +32,7 @@ struct PostAdView: View {
         NavigationStack {
             Form {
                 if done {
-                    Section("Almost done: check your email") {
+                    Section(live ? (service ? "Your service is posted" : "Your ad is posted") : "Almost done: check your email") {
                         if live {
                             Text(service ? "Your service is up." : "Your ad is up.")
                             Text("Change it, pause it or delete it any time under About, My ads and services.").font(.footnote).foregroundColor(.secondary)
@@ -57,13 +57,13 @@ struct PostAdView: View {
                         }
                     }
                     Section {
-                        TextField("", text: $title).labeled(service ? "What you offer" : wanted ? "What are you looking for" : "What are you selling", hint: service ? "Like: Water delivery to your camp" : "")
-                        TextField("", text: $price).labeled(wanted ? "What you will pay (optional)" : "Price", hint: service ? "Like: $20 a fill, or ask" : wanted ? "" : "Like: $80, free, or trade")
+                        TextField("", text: $title).textFieldStyle(.roundedBorder).labeled(service ? "What you offer" : wanted ? "What are you looking for" : "What are you selling", hint: service ? "Like: Water delivery to your camp" : "")
+                        TextField("", text: $price).textFieldStyle(.roundedBorder).labeled(wanted ? "What you will pay (optional)" : "Price", hint: service ? "Like: $20 a fill, or ask" : wanted ? "" : "Like: $80, free, or trade")
                         if service {
                             Picker("Kind of service", selection: $kind) {
                                 ForEach(ServiceKinds.all, id: \.0) { Text($0.1).tag($0.0) }
                             }
-                            TextField("", text: $phone).labeled("Phone to show (optional)", hint: "Shown on the listing so campers can call or text.").keyboardType(.phonePad)
+                            TextField("", text: $phone).textFieldStyle(.roundedBorder).labeled("Phone to show (optional)", hint: "Shown on the listing so campers can call or text.").keyboardType(.phonePad)
                         } else if !wanted {
                             Picker("Category", selection: $cat) {
                                 ForEach(Site.cats.filter { $0.id != "wanted" }) { c in Text(c.name).tag(c.id) }
@@ -74,7 +74,7 @@ struct PostAdView: View {
                         }
                     }
                     Section("Details") {
-                        TextEditor(text: $details).frame(minHeight: 90)
+                        TextEditor(text: $details).frame(minHeight: 90).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4)))
                     }
                     Section("When should it show") {
                         Picker("Show it", selection: $run) {
@@ -112,6 +112,8 @@ struct PostAdView: View {
             .navigationTitle(service ? "Post a service" : "Post an ad")
             .termsGate($askTerms, $afterTerms)
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: account.key) { _ in problem = "" }
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } } }
             .toolbar {
                 // On the right, clear of the first box, so a tap on "What are you selling" is never taken by this button.
                 ToolbarItem(placement: .topBarTrailing) {
@@ -147,12 +149,16 @@ struct PostAdView: View {
                 day.calendar = Calendar(identifier: .gregorian)
                 day.locale = Locale(identifier: "en_US_POSIX")
                 day.dateFormat = "yyyy-MM-dd"
+                // The site counts days in Arizona time. "Starting today" means today there, even when this phone's date is already tomorrow.
+                let arizona = DateFormatter()
+                arizona.calendar = day.calendar; arizona.locale = day.locale; arizona.dateFormat = day.dateFormat
+                arizona.timeZone = TimeZone(identifier: "America/Phoenix")
                 var ad: [String: Any] = [
                     "title": name, "price": price.trimmingCharacters(in: .whitespaces), "cat": service ? "services" : wanted ? "wanted" : cat, "area": area,
                     "text": details.trimmingCharacters(in: .whitespacesAndNewlines), "run": run, "photos": ids, "email": mail
                 ]
                 if run == "dates" {
-                    ad["from"] = day.string(from: from)
+                    ad["from"] = Calendar.current.isDateInToday(from) || from < Date() ? arizona.string(from: Date()) : day.string(from: from)
                     ad["to"] = day.string(from: to)
                 }
                 if service { ad["kind"] = kind; ad["phone"] = phone.trimmingCharacters(in: .whitespaces) }

@@ -146,7 +146,7 @@ struct AlertKind {
         func has(_ words: String...) -> Bool { words.contains { t.contains($0) } }
         if id.hasPrefix("cityalert") { return AlertKind(name: "City alert", icon: "megaphone.fill", tint: .red) }
         if id.hasPrefix("cf") || has("wildfire", "brush fire", "fire restriction", "evacuat") { return AlertKind(name: "Fire", icon: "flame.fill", tint: .orange) }
-        if id.hasPrefix("rd") || has("road closed", "closure", "crash", "lane", "detour", "i-10", "us-95", "highway") { return AlertKind(name: "Roads", icon: "car.fill", tint: Color(red: 0.35, green: 0.4, blue: 0.5)) }
+        if id.hasPrefix("rd") || has("road closed", "road closure", "lanes closed", "lane closure", "crash", "detour", "i-10", "us-95", "highway ") { return AlertKind(name: "Roads", icon: "car.fill", tint: Color(red: 0.35, green: 0.4, blue: 0.5)) }
         if id.hasPrefix("bw") || has("border wait", "port of entry") { return AlertKind(name: "Border wait", icon: "clock.fill", tint: .indigo) }
         if id.hasPrefix("fc") || has("forecast") { return AlertKind(name: "Forecast", icon: "cloud.sun.fill", tint: .blue) }
         if id.hasPrefix("wx") {
