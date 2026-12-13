@@ -193,7 +193,7 @@ extension GameScene {
       let rg1 = x0 + lw * 0.12; poly([(rg1, b + 0.5), (rg1 + 118, b + 0.5), (rg1 + 114, b + 6.5), (rg1 + 4, b + 6.5)], "6a3a34"); poly([(rg1 + 6, b + 1.5), (rg1 + 112, b + 1.5), (rg1 + 109, b + 5.5), (rg1 + 9, b + 5.5)], "8a4e40"); q(rg1 + 8, b + 3.2, 100, 0.8, "c8a070", 0.5)   // the front room's rug, lying on the floor with a border
       let hk = x0 + ww * 0.092; soft(hk + 1, b + 36, 30, 34, .black, 0.4); box3(hk - 11, b + 52, 22, 3, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a"); tilt(hk - 8, b + 38, 1, 22, "000000", 0.05, 0.3); tilt(hk + 6.5, b + 42, 1, 14, "000000", -0.03, 0.3); q(hk - 15, b + 25, 3, 26, "ffffff", 0.06)   // folds in the hanging coats, a little light down one edge
-      let pf = x0 + ww * 0.5; hung(pf - 8, b + 44, 16, 20); q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
+      let pf = x0 + ww * 0.5; hung(pf - 8, b + 44, 16, 20); q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a"); tilt(pf - 1, b + 55, 1.2, 14, "ffffff", 0.6, 0.18)
       // the front room: a side table under the window with a dead lamp and a stack of books, a radiator gone cold, a photo of better days
       let st = x0 + ww * 0.285; standShadow(st, b, 22, 20); cyl(st - 9, b, 2.4, 17, "4a3a28"); cyl(st + 6.6, b, 2.4, 17, "4a3a28"); box3(st - 11, b + 16, 22, 3, 7, "5a4632"); box3(st - 9, b + 5.5, 18, 1.6, 4, "3a2c20")
       q(st - 7, b + 19.5, 3, 6, "4a5a6a"); q(st - 8, b + 25.5, 5, 0.9, "c8c2b4"); poly([(st - 9, b + 26), (st - 2, b + 26), (st - 4, b + 32), (st - 7, b + 32)], "c8b890", 0.9)
@@ -218,7 +218,7 @@ extension GameScene {
       wall(x0, y, lw, h, "damask", "3d3644", 31, edges: 1); wall(x0, b, lw, 23, "boards", "2e2833", 34, edges: 1, ao: 0.4); q(x0, b + 23, lw, 2, "1f1a23")
       wall(split, y, rw, h, "stripes", "33403f", 32, edges: 2); wall(split, b, rw, 23, "boards", "283231", 35, edges: 2, ao: 0.4); q(split, b + 23, rw, 2, "1a2221")
       floorBand()
-      let pf = x0 + ww * 0.1; hung(pf - 9, b + 42, 18, 22); q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
+      let pf = x0 + ww * 0.1; hung(pf - 9, b + 42, 18, 22); q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a"); tilt(pf - 2, b + 54, 1.2, 16, "ffffff", 0.6, 0.18)
       let mr = x0 + ww * 0.775; hung(mr - 7, b + 40, 14, 20); q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
       let rg2 = x0 + lw * 0.52; poly([(rg2, b + 0.5), (rg2 + 70, b + 0.5), (rg2 + 67, b + 6), (rg2 + 3, b + 6)], "4a5a6a"); poly([(rg2 + 5, b + 1.5), (rg2 + 65, b + 1.5), (rg2 + 63, b + 5), (rg2 + 7, b + 5)], "5a6a7a")
       if g.s.flags["need_seeds"] == 2 {   // the seed crates under the window, something green coming up, more of it as the days go
