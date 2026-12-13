@@ -12,3 +12,4 @@ No web view. Rules are in `Sources/Game.swift`; every shape is drawn with CoreGr
 - TestFlight needs the bundle ID registered and an app record in App Store Connect before the upload step can succeed.
 - The App Store Connect app record for `com.brianward.quartzsitewinter` exists, so builds upload to TestFlight.
 
+
