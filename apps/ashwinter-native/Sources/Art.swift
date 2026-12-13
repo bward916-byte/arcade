@@ -67,7 +67,7 @@ extension GameScene {
         wy += 34; row += 1 }
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9); tilt(x + 30, gy + 15, 1, 20, "8aa0b0", 0.5, 0.25); box3(x + 8, gy + 30, bw - 20, 5, 6, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 10, gy + 25, bw - 24, 5, "000000", 0.45)   // the shop window and its fascia, the shade under it
         for s in 0..<Int((bw - 24) / 12) where s % 2 == 0 { poly([(x + 10 + CGFloat(s) * 12, gy + 30), (x + 22 + CGFloat(s) * 12, gy + 30), (x + 21 + CGFloat(s) * 12, gy + 24 - CGFloat(seeded(k + s)) * 4), (x + 11 + CGFloat(s) * 12, gy + 25)], "8a8478", 0.35) } }   // what is left of a striped awning
-      else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 - 2, gy + 30, 20, 2, "23232a") }
+      else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 + 2, gy + 2, 12, 26, "1a1612", 0.9); q(x + bw * 0.4 + 2, gy + 15, 12, 0.8, "0b0b0d"); dot(x + bw * 0.4 + 11.5, gy + 14, 0.9, "8a7a5a"); box3(x + bw * 0.4 - 2, gy + 30, 20, 2, 4, "23232a"); box3(x + bw * 0.4 - 3, gy, 22, 2.5, 5, "2a2a2e"); q(x + bw * 0.4, gy + 26, 16, 4, "000000", 0.5) }   // a door set back in its frame, a step before it
       // each frontage is baked into one picture, so a street is a dozen sprites and not a thousand; what glows or burns stays live on top
       pen = host; let rect = CGRect(x: x - 4, y: gy, width: bw + 8, height: bh + 2)
       if let v = view, let t = v.texture(from: flat, crop: rect) { let sp = SKSpriteNode(texture: t); sp.anchorPoint = .zero; sp.size = rect.size; sp.position = rect.origin; host.addChild(sp) } else { host.addChild(flat) }
