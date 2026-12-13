@@ -166,6 +166,9 @@ extension GameScene {
     case "motel":   // a bed with the cover thrown back, a television on the chest of drawers, a framed print of a beach crooked over it
       standShadow(x + 26, b, 54, 20); box3(x, b, 52, 14, 5, "5a4630"); rr(x + 1, b + 14, 50, 6, "c8c0b0", 2); poly([(x + 20, b + 20), (x + 50, b + 20), (x + 48, b + 14), (x + 26, b + 13)], "6a3a4a"); rr(x - 2, b + 14, 10, 18, "5a4630", 2)
       box3(x + 64, b, 28, 26, 4, "6a5238"); q(x + 64, b + 13, 28, 1, "3a2a1a"); rr(x + 68, b + 26, 20, 16, "1a1a1e", 2); q(x + 70, b + 28, 16, 12, "2a3a44", 0.6); tilt(x + 78, b + 56, 20, 14, "3a2a1a", 0.08); tilt(x + 78, b + 56, 17, 11, "6a9ab8", 0.08); tilt(x + 78, b + 52, 17, 4, "c8b890", 0.08); return true
+    case "gunshop":   // the rack on the wall, emptied, the outlines of what hung there, a glass counter smashed in
+      q(x, b + 40, 60, 34, "3a2e22"); for r in 0..<3 { let ry = b + 46 + CGFloat(r) * 10; q(x + 2, ry, 56, 1.4, "5a4630"); for p in 0..<4 { q(x + 6 + CGFloat(p) * 14, ry + 1.4, 1.4, 3, "8a8e94") }; q(x + 8, ry + 3.5, 44, 2.6, "2a2018", 0.8) }
+      standShadow(x + 80, b, 40, 26); box3(x + 62, b, 38, 24, 5, "3a3e44"); q(x + 63, b + 14, 36, 8, "8ab0c8", 0.25); for s in 0..<5 { tilt(x + 66 + CGFloat(s) * 7, b + 2, 4, 1.6, "c8dce8", CGFloat(seeded(s + k)) * 3, 0.7) }; return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
