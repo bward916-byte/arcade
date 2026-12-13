@@ -261,7 +261,7 @@ final class GameScene: SKScene {
       var ty = y0 + ch - ah - 22; text(c.name, x + cw / 2, ty, min(17, cw / 8.2), INK, font: FONTB); ty -= 26
       let l = text(c.sub + "\n\n" + c.l1 + "\n" + c.l2, x + cw / 2, ty, 11.5, hex("b9b4a8"), font: FONTR, width: cw - 14); l.verticalAlignmentMode = .top
       for k in 0..<5 { let d = SKShapeNode(circleOfRadius: 3.5); d.fillColor = k <= i ? RED : hex("33353a"); d.strokeColor = .clear; d.position = CGPoint(x: x + cw / 2 - 28 + CGFloat(k) * 14, y: y0 + 48); ui.addChild(d) }
-      box(x + 10, y0 + 10, cw - 20, 26, fill: hex("2f4a34"), r: 6); text("PLAY", x + cw / 2, y0 + 23, 13, hex("cfe8c8"), font: FONTB)
+      box(x + 10, y0 + 10, cw - 20, 26, fill: hex("2f4a34"), r: 6); text("PLAY", x + cw / 2 + 8, y0 + 23, 13, hex("cfe8c8"), font: FONTB); btnIcon("play", x + cw / 2 - 18, y0 + 23, "cfe8c8")
       let best = UserDefaults.standard.integer(forKey: "ashwinter_best_" + c.id), won = UserDefaults.standard.bool(forKey: "ashwinter_won_" + c.id)   // how far you have got in this one before
       if best > 0 { text(won ? "reached the relay · best day \(best)" : "longest: day \(best)", x + cw / 2, y0 + 64, 10, won ? GOLD : DIM, font: FONTR) }
       taps.append((CGRect(x: x, y: y0, width: cw, height: ch), { self.introCamp = c.id; self.introT = 0; self.go(.intro) })) }
