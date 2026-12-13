@@ -1412,6 +1412,7 @@ final class Game {
     func openMap() {
         refund()
         mapOpen = true
+        if knownCount < AREAS.count && !inPast { hint("mapdark", "Gray smudges on the map are places you haven't heard of yet. Coffee with neighbors, nights at their fires, favors, odd jobs and the board: word gets around.") }
         mapMsg = ""
         hint("map", "Pick a place. You go in whatever you're in: your rig, your ride, or on foot by the Camel Express dial-a-ride.")
     }
@@ -2336,6 +2337,7 @@ final class Game {
         if key == "pool" { place(.tyson, 3090); dayT = 0.5; clockFreeze = true }
         if key == "custom" { place(.ltva, 1180); dayT = 0.5; clockFreeze = true; stripe = 3; flag = 2; customOpen = true }
         if key == "mapq" { place(.ltva, 1180); mapOpen = true; mapQuad = 1 }
+        if key == "mapdark" { place(.ltva, 1180); ext = ["kinit": 1, "k9": 1, "k20": 1, "k12": 1]; mapOpen = true }
         if key == "busy" { place(.ltva, 1900); dayT = 0.4; clockFreeze = true; stripe = 5; flag = 1 }
         if key == "pops" { place(.dome, 600); dayT = 0.4; clockFreeze = true; popFreeze = true }
         if key == "deep" { place(.ltva, 1250); era = 3; dayT = 0.4; clockFreeze = true }
