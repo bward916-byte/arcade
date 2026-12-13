@@ -120,7 +120,6 @@ extension GameScene {
     let ax = x0 + ww * 0.32, ay = top + 28 * 0.64; q(ax, ay, 1.4, 30, "1a1a1e"); q(ax - 12, ay + 26, 24, 1.2, "1a1a1e"); q(ax - 8, ay + 21, 16, 1.2, "1a1a1e"); tilt(ax + 6, ay + 30, 12, 1, "1a1a1e", -0.4)
     if g.s.built.contains("aerial") { q(ax - 0.4, ay + 30, 2.2, 34, "3a3c40"); for (k, wdt) in [(0, CGFloat(30)), (1, 22), (2, 14)] { q(ax + 1 - wdt / 2, ay + 44 + CGFloat(k) * 9, wdt, 1.4, "3a3c40") }; tilt(ax - 10, ay + 36, 1, 30, "2a2a2e", 0.5, 0.7); tilt(ax + 12, ay + 36, 1, 30, "2a2a2e", -0.5, 0.7); let tip = SKShapeNode(circleOfRadius: 1.6); tip.fillColor = hex("ff3a2a"); tip.strokeColor = .clear; tip.position = CGPoint(x: ax + 0.7, y: ay + 65); pen.addChild(tip); tip.run(.repeatForever(.sequence([.fadeAlpha(to: 0.15, duration: 0.8), .fadeAlpha(to: 1, duration: 0.2)]))) }   // the new aerial: a tall mast, its cross-bars, guy wires, a light at the top
     houseWinter(g, x0, ww, top)
-    if g.homeTier > 0 { let tint = ["", "8a2a1e", "6a4a2a", "4a6a7a", "6a6a6a"][min(4, g.homeTier)]; q(x0, base, ww, top - base, tint, 0.07); text(SHELTERS[min(SHELTERS.count - 1, g.homeTier)].name.uppercased(), x0 + ww / 2, top + 40, 10, hex("c8b898", 0.55), font: FONTB, to: pen) }   // a sturdier place moved into: its own cast to the walls, its name over the roof
     if g.s.camp == "heat" && g.s.hour > 10 && g.s.hour < 17 { for k in 0..<4 { let ln = q(x0 - 30, top + 30 + CGFloat(k) * 9, ww + 60, 1.4, "fff0c8", 0.09); let d = 1.1 + Double(k) * 0.25; ln.run(.repeatForever(.sequence([.moveBy(x: 5, y: 3, duration: d), .moveBy(x: -5, y: -3, duration: d)]))) } }   // the air over the roof shimmering in the heat of the day
     if g.s.built.contains("collector") {   // the rain collector: a blue drum on the roof by the gutter, a funnel of sheeting over it, a tap
       let cx = x0 + ww * 0.86, u = abs(cx - (x0 + ww / 2)) / (ww / 2 + 18), cy = top + 28 * (1 - u); rr(cx - 9, cy, 18, 22, "2a5a8a", 3, "0c1a2a"); q(cx - 9, cy + 7, 18, 1.4, "1a3a5a"); q(cx - 9, cy + 15, 18, 1.4, "1a3a5a")
@@ -395,6 +394,7 @@ extension GameScene {
 
   // ----- light: the dark comes down over the rooms and the people in them, and flames push it back
   func lighting(_ g: Game) { let x0 = hx, ww = hw, h = g.s.hour
+    if g.homeTier > 0 { let tint = ["", "8a2a1e", "6a4a2a", "4a6a7a", "6a6a6a"][min(4, g.homeTier)]; q(x0, fy(0), ww, fh * 3, tint, 0.07); text(SHELTERS[min(SHELTERS.count - 1, g.homeTier)].name.uppercased(), x0 + ww / 2, fy(3) + 40, 10, hex("c8b898", 0.55), font: FONTB, to: pen) }   // a sturdier place moved into: its own cast to the walls, its name over the roof
     var dark: CGFloat = 0
     if h < 5.5 || h > 19 || mode == .raid { dark = 0.46 } else if h < 7.5 { dark = 0.46 * CGFloat((7.5 - h) / 2) } else if h > 17 { dark = 0.46 * CGFloat((h - 17) / 2) }
     if (h > 16.5 && h < 19.5) || (h > 5 && h < 8) { let k2 = h > 12 ? CGFloat(1 - abs(h - 18) / 1.5) : CGFloat(1 - abs(h - 6.5) / 1.5)   // the low sun colours the rooms: amber before dark, rose at first light
