@@ -2946,6 +2946,10 @@ final class Game {
             money += Double(amt)
             float(life == .rver ? "Your check came  +\(amt)" : "A card from home with \(amt) inside", x, GOLD)
             events.append(5)
+            // and whatever else came General Delivery this week
+            let extra = ["A drawing from your granddaughter: you, a cactus, and a camel", "A seed catalog you never ordered", "A postcard from last winter's neighbors, now in Oregon", "A package of tumbling grit you forgot you ordered", "A letter from your sister about the snow back home", "Your renewed registration, finally", "A newsletter from the rock club back home", "A birthday card, two weeks early"]
+            hintT = 0
+            hint("mail\(day)", "Also in the box: " + extra[(day / 7 + year) % extra.count].lowercased() + ".")
         case .pool:
             seen.insert(43)
             health = min(100, health + 25)
@@ -3175,7 +3179,7 @@ final class Game {
             seen.insert(22)
             cred += 1
             health = min(100, health + 6)
-            float("Zoomies", x, GOLD)
+            float(["Zoomies", "Made friends with a three-legged heeler", "Played keep-away with a basset hound and lost", "Ran the fence line with a husky who hates the heat"][day % 4], x, GOLD)
             post("the dog at the dog park", 40)
         case .stray:
             hasDog = true
