@@ -161,7 +161,9 @@ extension GameScene {
   // ----- one floor: its walls, what hangs on them, what stands against them but is never used
   func room(_ f: Int, _ g: Game) { let x0 = hx, ww = hw, y = fy(f), h = fh, b = fy(f) + 5, split = hx + hw * 0.585, lw = split - x0, rw = x0 + ww - split
     func floorBand() {   // the floor seen going back to the wall: lit at the front, darker into the room, the boards' seams running away from you
-      let fl = SKSpriteNode(texture: floorBandTex(f == 0 ? "3a342e" : "5e4a36", ceil(ww), f > 0)); fl.anchorPoint = .zero; fl.position = CGPoint(x: x0, y: b); fl.size = CGSize(width: ceil(ww), height: 8); pen.addChild(fl) }
+      let fl = SKSpriteNode(texture: floorBandTex(f == 0 ? "3a342e" : "5e4a36", ceil(ww), f > 0)); fl.anchorPoint = .zero; fl.position = CGPoint(x: x0, y: b); fl.size = CGSize(width: ceil(ww), height: 8); pen.addChild(fl)
+      if f > 0 { let bx = x0 + ww * (f == 1 ? 0.43 : 0.26), top = y + h - 4   // a dead bulb on its flex from the ceiling, a little dust on its shoulder
+        q(bx - 0.4, top - 16, 0.8, 16, "1a1814"); cyl(bx - 2, top - 20, 4, 4, "3a3630"); dot(bx, top - 24, 3.6, "8a8678", 0.8); dot(bx - 1.2, top - 23, 1.1, "ffffff", 0.45) } }
     if f == 0 {
       wall(x0, y, ww, h, "brick", "3e322c", 11)
       floorBand()
