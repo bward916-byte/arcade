@@ -3185,7 +3185,8 @@ final class Game {
                 if Double.random(in: 0..<1) < 0.35 { rockVals.append(Int(rnd(16, 40))); float("A chunk of vein quartz from the old dump", x, CREAM) } else { float("Just country rock", x, CREAM) }
             }
             else if afterRain > 0 && Double.random(in: 0..<1) < 0.5 { rockVals.append(Int(rnd(20, 45))); float("A jasper pebble, washed out by the rain", x, GOLD) }
-            else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float("+1 chip of agate", x, CREAM) }
+            else if Double.random(in: 0..<1) < 0.12 { rockVals.append(Int(rnd(16, 34))); float(["A chalcedony rose, the kind this desert is known for", "A knobby chalcedony rose, white as bone", "A little cluster of chalcedony roses"][Int.random(in: 0..<3)], x, GOLD) }
+            else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
             seen.insert(sp.arg)
