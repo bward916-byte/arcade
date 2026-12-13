@@ -23,7 +23,7 @@ let TALK: [String: [String]] = [
   "held": ["They will think twice before they come back.", "My hands have not stopped shaking.", "The boards held. The boards held."],
   "robbed": ["They took the lot.", "We should have boarded the window too.", "Next time I sleep by the door."],
   "hot": ["Keep the shutters closed. Keep the heat out.", "Is there any water left?", "Even the walls are warm."],
-  "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?"]
+  "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?", "Somebody should write all this down. For after.", "I dreamt about a supermarket. Just walking up and down it.", "Do you think the birds know?"]
 ]
 
 extension GameScene {
