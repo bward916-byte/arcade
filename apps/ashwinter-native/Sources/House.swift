@@ -190,7 +190,7 @@ extension GameScene {
       let tm = min(g.s.day - 1, 40); if tm > 0 { let tx0 = x0 + ww * 0.02 + 26, ty0 = b + 40   // the days, scratched into the plaster by the door in fives
         for d in 0..<tm { let grp = d / 5, k = d % 5, gx = tx0 + CGFloat(grp % 4) * 13, gy0 = ty0 + CGFloat(grp / 4) * 10
           if k < 4 { q(gx + CGFloat(k) * 2.2, gy0, 0.8, 7, "d8ccb0", 0.55) } else { tilt(gx + 3.3, gy0 + 3.5, 0.8, 10, "d8ccb0", -1.0, 0.55) } } }
-      q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
+      let rg1 = x0 + lw * 0.12; poly([(rg1, b + 0.5), (rg1 + 118, b + 0.5), (rg1 + 114, b + 6.5), (rg1 + 4, b + 6.5)], "6a3a34"); poly([(rg1 + 6, b + 1.5), (rg1 + 112, b + 1.5), (rg1 + 109, b + 5.5), (rg1 + 9, b + 5.5)], "8a4e40"); q(rg1 + 8, b + 3.2, 100, 0.8, "c8a070", 0.5)   // the front room's rug, lying on the floor with a border
       let hk = x0 + ww * 0.092; soft(hk + 1, b + 36, 30, 34, .black, 0.4); box3(hk - 11, b + 52, 22, 3, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a"); tilt(hk - 8, b + 38, 1, 22, "000000", 0.05, 0.3); tilt(hk + 6.5, b + 42, 1, 14, "000000", -0.03, 0.3); q(hk - 15, b + 25, 3, 26, "ffffff", 0.06)   // folds in the hanging coats, a little light down one edge
       let pf = x0 + ww * 0.5; hung(pf - 8, b + 44, 16, 20); q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
@@ -220,7 +220,7 @@ extension GameScene {
       floorBand()
       let pf = x0 + ww * 0.1; hung(pf - 9, b + 42, 18, 22); q(pf - 9, b + 42, 18, 22, "2a2018"); q(pf - 7, b + 44, 14, 18, "8a7a62"); dot(pf, b + 55, 4, "5a4a3a"); q(pf - 4, b + 44, 8, 7, "5a4a3a")
       let mr = x0 + ww * 0.775; hung(mr - 7, b + 40, 14, 20); q(mr - 7, b + 40, 14, 20, "2a2018"); q(mr - 5, b + 42, 10, 16, "7a8a92", 0.7); tilt(mr - 1, b + 50, 1, 12, "d0d8e0", 0.6, 0.5)
-      q(x0 + lw * 0.52, b, 70, 2, "4a5a6a"); q(x0 + lw * 0.52 + 5, b, 60, 1, "7a8a9a", 0.6)
+      let rg2 = x0 + lw * 0.52; poly([(rg2, b + 0.5), (rg2 + 70, b + 0.5), (rg2 + 67, b + 6), (rg2 + 3, b + 6)], "4a5a6a"); poly([(rg2 + 5, b + 1.5), (rg2 + 65, b + 1.5), (rg2 + 63, b + 5), (rg2 + 7, b + 5)], "5a6a7a")
       if g.s.flags["need_seeds"] == 2 {   // the seed crates under the window, something green coming up, more of it as the days go
         let cx = x0 + ww * 0.3, grow = CGFloat(min(1, Double(g.s.day % 9 + 3) / 9)); for c in 0..<2 { let bx = cx - 18 + CGFloat(c) * 20; q(bx, b, 18, 8, "6a5438"); q(bx, b + 7, 18, 1.5, "3a2a18"); q(bx + 1, b + 8, 16, 1.5, "2a2016")
           for s2 in 0..<4 { let sx = bx + 2.5 + CGFloat(s2) * 4.2, sh = (5 + CGFloat(seeded(s2 + c * 5)) * 6) * grow; q(sx, b + 9, 0.9, sh, "4a7a3a"); dot(sx + 1.4, b + 9 + sh, 1.6 * grow + 0.6, "5a9a48"); dot(sx - 1, b + 8 + sh * 0.6, 1.3 * grow + 0.4, "4a8a3a") } } }
