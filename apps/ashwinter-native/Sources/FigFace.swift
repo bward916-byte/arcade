@@ -95,3 +95,16 @@ func figFaceImage(_ L: FigLook, closed: Bool) -> UIImage {
     if grime > 0 { for _ in 0..<7 { let gx = cx + (R() - 0.5) * 110, gy = 70 + R() * 130, grx = 8 + R() * 16, gry = 5 + R() * 12, ga = grime * (0.08 + R() * 0.16); shade(gx, gy, grx, gry, figRGBA(40, 30, 22, ga)) }
       g.setStrokeColor(figRGBA(40, 30, 22, grime * 0.22)); g.setLineWidth(2.2); for _ in 0..<2 { let x0 = cx + (R() - 0.5) * 70, y0 = 90 + R() * 80, x1 = x0 + 8 + R() * 10, y1 = y0 + (R() - 0.5) * 6; line(x0, y0, x1, y1) } }   // weeks without a wash
   } }
+
+
+// A steady number from a string (the same on every run), to seed the hair.
+func figSeed(_ t: String) -> UInt32 { var sd: UInt32 = 7; for u in t.unicodeScalars { sd = sd &* 31 &+ u.value }; return sd | 1 }
+
+// Hair is strands, not paint: streaks running from the crown down, lighter and darker than the colour, so the light catches it in lines.
+func figHairImage(_ col: String, _ seed: UInt32) -> UIImage {
+  let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+  return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 256), format: fmt).image { ctx in let g = ctx.cgContext, d = FigDice(seed)
+    g.setFillColor(hex(col).cgColor); g.fill(CGRect(x: 0, y: 0, width: 128, height: 256)); g.setLineCap(.round)
+    for k in 0..<170 { let x = CGFloat(d.r()) * 128, y0 = CGFloat(d.r()) * 80 - 30, y1 = y0 + 120 + CGFloat(d.r()) * 160, bend = (CGFloat(d.r()) - 0.5) * 10
+      let light = k % 3 == 0; g.setStrokeColor(light ? UIColor(white: 1, alpha: 0.12 + CGFloat(d.r()) * 0.12).cgColor : UIColor(white: 0, alpha: 0.16 + CGFloat(d.r()) * 0.16).cgColor)
+      g.setLineWidth(0.7 + CGFloat(d.r()) * 1.1); g.beginPath(); g.move(to: CGPoint(x: x, y: y0)); g.addQuadCurve(to: CGPoint(x: x + bend * 0.4, y: y1), control: CGPoint(x: x + bend, y: (y0 + y1) / 2)); g.strokePath() } } }

@@ -93,6 +93,7 @@ func figItem(_ name: String) -> SCNNode? { let g = SCNNode()
 final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()
   var bones: [SCNNode] = [], parts: [SCNNode] = [], skull: SCNNode? = nil, faceM: [SCNMaterial] = [], blinkT = Float.random(in: 2..<5), heldNode: SCNNode? = nil, heldName = "", look = FigLook(), shut = false
+  var locks: [(n: SCNNode, q0: FQ, ph: Float, amp: Float)] = [], hairT: Float = Float.random(in: 0..<9)   // the hair: locks that hang from the head and swing
   var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0], lights: [(SCNLight, CGFloat)] = [], dimK: Float = 1
 
   init() { let D = RigData.shared
@@ -120,7 +121,9 @@ final class FigBody {
   func apply() { let r = rig; holder.simdOrientation = fqY(r.heading + r.yaw); holder.simdScale = FV(r.height, r.height, r.height); spin.simdPosition = FV(0, r.spinY, 0); spin.simdOrientation = fqX(r.spinX)
     for i in 0..<bones.count { bones[i].simdOrientation = r.q[i] }; if !bones.isEmpty { bones[0].simdPosition = r.hips } }
 
-  func tick(_ dt: Float) { blinkT -= dt; if blinkT < -0.11 { blinkT = Float.random(in: 2..<6) }
+  func tick(_ dt: Float) { hairT += dt; if !locks.isEmpty { let mv = fclamp(rig.speed / 2, 0, 1), w = 2.1 + mv * 3   // still, the hair barely stirs; walking, it trails and bounces
+      for l in locks { let sx = (0.34 * mv + sin(hairT * w + l.ph) * (0.05 + 0.13 * mv)) * l.amp, sz = sin(hairT * 1.6 + l.ph * 1.7) * (0.04 + 0.08 * mv) * l.amp; l.n.simdOrientation = fqX(sx) * fqZ(sz) * l.q0 } }
+    blinkT -= dt; if blinkT < -0.11 { blinkT = Float.random(in: 2..<6) }
     let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count == 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] } }
 
   func hold(_ name: String, pose: String = "low") { if name == heldName { return }; heldName = name; heldNode?.removeFromParentNode(); heldNode = nil; rig.held = nil
@@ -157,9 +160,10 @@ final class FigBody {
   func paint(_ m: SCNMaterial, _ now: Bool, _ make: @escaping () -> UIImage) { if now { m.diffuse.contents = make(); return }; let gen = lookGen
     FigBody.paintQueue.async { let img = make(); DispatchQueue.main.async { [weak self] in if self?.lookGen == gen { m.diffuse.contents = img } } } }
 
-  func setLook(_ L: FigLook, now: Bool = false) { look = L; lookGen += 1; for p in parts { p.removeFromParentNode() }; parts = []; skull = nil; faceM = []; shut = false; marksN = [0, 0]
+  func setLook(_ L: FigLook, now: Bool = false) { look = L; lookGen += 1; for p in parts { p.removeFromParentNode() }; parts = []; locks = []; skull = nil; faceM = []; shut = false; marksN = [0, 0]
     var skinM = figMat(hex(L.skin)), topM = figMat(hex(L.top)), botM = figMat(hex(L.bottom)), shoeM = figMat(hex(L.shoes)), hatM = figMat(hex(L.hatColor))
-    let hairM = figMat(hex(L.hairColor), shine: 8, spec: 0.08), beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
+    let hairM = figMat(hex(L.hairColor), shine: 22, spec: 0.14); do { let hc = L.hairColor, hsd = figSeed(L.hairColor); paint(hairM, now) { figHairImage(hc, hsd) }; hairM.diffuse.mipFilter = .linear }   // strands in it, and a sheen
+    let beltM = figMat(hex("2a2018")), darkM = figMat(hex("1a1a1e"))
     var topL = topM, botL = botM, shoeL = shoeM   // the left arm and leg wear a different stretch of the same cloth
     if L.wear > 0 && FIG_WORN { let sd = max(1, L.wearSeed), wTop: Float = L.coat.isEmpty ? L.wear : 0.15
       func tx(_ col: String, _ k: Int, _ wr: Float, _ un: String) -> SCNMaterial { let m = figMat(hex(col), shine: 5, spec: 0.05); paint(m, now) { figClothImage(col, sd * 31 + k * 977, wr, un) }; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .clamp; m.diffuse.mipFilter = .linear; return m }
@@ -206,10 +210,25 @@ final class FigBody {
     if hs == "buzz" { H.addChildNode(dome(hairM, 1.035, 1.5, 0.42)) }
     else if hs == "short" { H.addChildNode(dome(hairM, 1.07, 1.62, 0.5, 0.3)) }
     else if hs == "long" { H.addChildNode(dome(hairM, 1.09, 1.7, 0.5, 0.3)); H.addChildNode(figEll(hairM, 10.2, 15, 6.2, 0, cy - 7, cz - 5.4)) }
-    else if hs == "ponytail" { H.addChildNode(dome(hairM, 1.06, 1.62, 0.5, 0.3)); H.addChildNode(figEll(hairM, 3, 3, 3, 0, cy + 4, cz - 10.6)); H.addChildNode(figEll(hairM, 2.6, 9.5, 2.8, 0, cy - 5, cz - 12.5)) }
+    else if hs == "ponytail" { H.addChildNode(dome(hairM, 1.06, 1.62, 0.5, 0.3)); H.addChildNode(figEll(hairM, 3, 3, 3, 0, cy + 4, cz - 10.6)) }
     else if hs == "bun" { H.addChildNode(dome(hairM, 1.06, 1.62, 0.5, 0.3)); H.addChildNode(figEll(hairM, 4.4, 4.2, 4.4, 0, cy + 11.5, cz - 5)) }
     else if hs == "afro" { H.addChildNode(dome(hairM, 1.38, 1.6, 0.62, 1.5)) }
     else if hs == "mohawk" { H.addChildNode(figEll(hairM, 1.5, 6.5, 10.5, 0, cy + 8.2, cz - 1.5)); H.addChildNode(dome(hairM, 1.015, 1.2, 0.5)) }
+    // Real hair: locks rooted round the head that hang, swing as they move and trail behind when they walk. A ponytail is a chain that whips.
+    let hd = FigDice(figSeed(L.hairColor + hs + L.skin))
+    func on(_ a: Float, _ e: Float, _ k: Float = 1.06) -> FV { return FV(sin(e) * sin(a) * rx * k, cy + cos(e) * ry * k, cz + sin(e) * cos(a) * rz * k) }
+    func lock(_ root: FV, _ dir: FV, _ len: Float, _ r0: Float, _ amp: Float, _ segs: Int = 1, into: SCNNode? = nil) { var host: SCNNode = into ?? H, at = root, ph = hd.f() * 6.28
+      for k in 0..<segs { let pv = SCNNode(); pv.simdPosition = at; let q0 = k == 0 ? fqBetween(FV(0, -1, 0), simd_normalize(dir)) : FQ(ix: 0, iy: 0, iz: 0, r: 1); pv.simdOrientation = q0
+        let t0 = Float(k) / Float(segs), t1 = Float(k + 1) / Float(segs), sl = len / Float(segs), c = figCyl(hairM, r0 * (1 - t0 * 0.75), r0 * (1 - t1 * 0.75) + 0.12, sl, 7); c.simdPosition = FV(0, -sl / 2, 0); pv.addChildNode(c)
+        host.addChildNode(pv); locks.append((pv, q0, ph, amp)); host = pv; at = FV(0, -sl * 0.92, 0); ph += 0.7 } }
+    func out(_ a: Float) -> FV { return FV(sin(a), 0, cos(a)) }
+    if hs == "short" { for _ in 0..<16 { let a = 1.2 + hd.f() * 3.9, e = 1.05 + hd.f() * 0.45; lock(on(a, e), FV(0, -1, 0) + out(a) * 0.35, 3 + hd.f() * 1.8, 1.25, 0.5) }
+      for _ in 0..<5 { let a = (hd.f() - 0.5) * 1.3; lock(on(a, 0.72), FV(0, -1, 0) + out(a) * 0.7, 2.4 + hd.f() * 0.8, 1.05, 0.4) } }   // a fringe over the forehead, short of the eyes
+    else if hs == "long" { for _ in 0..<22 { let a = 1.0 + hd.f() * 4.3, e = 0.85 + hd.f() * 0.6; lock(on(a, e), FV(0, -1, 0) + out(a) * 0.28, 13 + hd.f() * 6, 2.1, 1, 2) }
+      for _ in 0..<4 { let a = (hd.f() - 0.5) * 1.2; lock(on(a, 0.62), FV(0, -1, 0) + out(a) * 0.8, 2.6, 1.1, 0.4) } }
+    else if hs == "ponytail" { lock(FV(0, cy + 3, cz - 11.4), FV(0, -1, -0.45), 15, 2.6, 1.2, 4); for _ in 0..<3 { let a = 2.6 + hd.f() * 1.1; lock(on(a, 1.45), FV(0, -1, 0) + out(a) * 0.3, 3, 0.8, 0.6) } }
+    else if hs == "bun" { for _ in 0..<4 { let a = 2.5 + hd.f() * 1.3; lock(on(a, 1.5), FV(0, -1, 0) + out(a) * 0.3, 3.5 + hd.f() * 1.5, 0.7, 0.7) } }
+    else if hs == "afro" { for _ in 0..<26 { let a = hd.f() * 6.28, e = hd.f() * 1.45; if e > 0.9 && cos(a) > 0.45 { continue }; let c = figEll(hairM, 2.1 + hd.f() * 0.6, 2.1 + hd.f() * 0.6, 2.1 + hd.f() * 0.6); c.simdPosition = FV(sin(e) * sin(a) * rx * 1.36, cy + 1.5 + cos(e) * ry * 1.3, cz + sin(e) * cos(a) * rz * 1.36); H.addChildNode(c) } }   // tight curls over the round of it
     let hatless = L.hat == "none" && L.head.isEmpty
     if L.wear > 0.3 && hs != "bald" && hs != "buzz" && hatless { let dice = FigDice(UInt32(truncatingIfNeeded: max(1, L.wearSeed) * 53 + 11))   // tufts that stand out from the head at whatever angle they slept at
       for _ in 0..<Int((4 + L.wear * 8).rounded()) { let a = dice.f() * 6.2832, e = 0.15 + dice.f() * 1.15, nx = sin(e) * cos(a), ny = cos(e), nz = sin(e) * sin(a) - 0.25, ln = 1.6 + dice.f() * 2.2
