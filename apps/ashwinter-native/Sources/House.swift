@@ -102,6 +102,7 @@ extension GameScene {
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww + 18, top)], "1a1514")
     poly([(x0 - 18, top), (x0 + ww / 2, top + 28), (x0 + ww / 2, top + 24), (x0 - 4, top)], "2b2220")
     q(x0 - 18, top - 2, ww + 36, 3, "0e0c0b")
+    let rl = sqrt(pow(ww / 2 + 18, 2) + 28 * 28), ra = atan2(28, ww / 2 + 18); tilt(x0 - 18 + (ww / 2 + 18) / 2, top + 14.6, rl, 1.2, "8a7a6a", ra, 0.5); tilt(x0 + ww + 18 - (ww / 2 + 18) / 2, top + 14.6, rl, 1, "4a4038", -ra, 0.5)   // the roof's edge against the sky, lit on the near slope
     // the roof finished: courses of slates, a few slipped or gone, a gutter along the eaves and a downpipe to the ground, an aerial
     for c in 1..<5 { let u = CGFloat(c) / 5, yy = top + 28 * u; let lx = x0 - 18 + (ww / 2 + 18) * u, rx = x0 + ww + 18 - (ww / 2 + 18) * u
       q(lx, yy, rx - lx, 0.8, "0a0808", 0.7); var sx = lx + CGFloat(c % 2) * 6; while sx < rx { q(sx, yy - 5.5, 0.6, 5.5, "0a0808", 0.5); sx += 12 } }
