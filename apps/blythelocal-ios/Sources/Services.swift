@@ -4,6 +4,7 @@ import SwiftUI
 struct ServicesView: View {
     @EnvironmentObject var store: Store
     @State private var find = ""
+    @State private var opened: Set<String> = []
 
     private static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
@@ -31,12 +32,12 @@ struct ServicesView: View {
         Page {
             Banner(title: "Services", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
             if !posted.isEmpty && words.isEmpty {
-                Text("Listed by neighbors").font(.title3.weight(.bold)).foregroundColor(Look.green)
+                SectionTitle(words: "Listed by neighbors")
                 ForEach(posted) { item in
                     NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
                 }
             }
-            Text("Local businesses and offices").font(.title3.weight(.bold)).foregroundColor(Look.green).padding(.top, 4)
+            SectionTitle(words: "Local businesses and offices")
             Text("Checked against their own website or office page. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
             Text("Find a business or office").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 2)
             TextField("", text: $find)
@@ -54,12 +55,30 @@ struct ServicesView: View {
                 let rows = shown.filter { $0.group == group }
                 if !rows.isEmpty {
                     let look = Self.groupLook[group] ?? ("building.2.fill", Look.green)
-                    HStack(spacing: 10) {
-                        Chip(symbol: look.0, color: look.1, size: 30)
-                        Text(group).font(.headline).foregroundColor(Look.ink)
+                    let isOpen = !words.isEmpty || opened.contains(group)
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            if opened.contains(group) { opened.remove(group) } else { opened.insert(group) }
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Chip(symbol: look.0, color: look.1, size: 34)
+                            Text(group).font(.headline).foregroundColor(Look.ink)
+                            Spacer(minLength: 6)
+                            Text("\(rows.count)").font(.subheadline.weight(.bold)).foregroundColor(.white)
+                                .padding(.vertical, 3).padding(.horizontal, 9).background(look.1).clipShape(Capsule())
+                            Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundColor(look.1)
+                                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                        }
+                        .padding(12)
+                        .background(look.1.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .padding(.top, 8)
-                    ForEach(rows) { place in PlaceCard(place: place) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(group), \(rows.count) places")
+                    if isOpen {
+                        ForEach(rows) { place in PlaceCard(place: place) }
+                    }
                 }
             }
         }

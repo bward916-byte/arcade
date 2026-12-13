@@ -4,20 +4,31 @@ import SwiftUI
 struct MarketView: View {
     @EnvironmentObject var store: Store
     @State private var tab = "sale"
+    @State private var find = ""
 
     private let tabs = [["sale", "For sale"], ["wanted", "Wanted"], ["yardsale", "Garage sales"]]
     private let empty = ["sale": "Nothing for sale right now.", "wanted": "Nobody is looking for anything right now.", "yardsale": "No garage sales coming up."]
 
     var body: some View {
-        let rows = store.listings(of: tab)
+        let words = find.lowercased().split(separator: " ").map(String.init)
+        let all = store.listings(of: tab)
+        let rows = all.filter { item in
+            let hay = (item.title + " " + item.text + " " + item.area).lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
         Page {
             Banner(title: "For Sale", line: "For sale, wanted and garage sales", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             Picker("Kind of listing", selection: $tab) {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }
             .pickerStyle(.segmented)
+            if all.count > 3 {
+                Text("Search these listings").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
+            }
             if rows.isEmpty {
                 if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                else if !all.isEmpty { ListNote(symbol: "magnifyingglass", words: "Nothing matches that.") }
                 else { ListNote(symbol: "tag", words: (empty[tab] ?? "") + " Post yours on blythelocal.com. It is free.") }
             }
             ForEach(rows) { item in

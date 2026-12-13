@@ -2,7 +2,14 @@ import SwiftUI
 
 struct NewsView: View {
     @EnvironmentObject var store: Store
+    @State private var topic = ""
+
     var body: some View {
+        // Only topics that have a story today are offered, most stories first.
+        let names = store.news.map { Topic.of($0).name }
+        let counts = Dictionary(names.map { ($0, 1) }, uniquingKeysWith: +)
+        let offered = counts.keys.sorted { (counts[$0] ?? 0, $1) > (counts[$1] ?? 0, $0) }
+        let shown = topic.isEmpty ? store.news : store.news.filter { Topic.of($0).name == topic }
         Page {
             Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Look.green)
             if store.news.isEmpty {
@@ -10,7 +17,20 @@ struct NewsView: View {
                 else if store.failed { ListNote(symbol: "wifi.slash", words: "The news could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
                 else { ListNote(symbol: "newspaper", words: "No news stories yet.") }
             }
-            ForEach(store.news) { story in
+            if offered.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ChoiceChip(words: "All \(store.news.count)", chosen: topic.isEmpty) { topic = "" }
+                        ForEach(offered, id: \.self) { name in
+                            let look = Topic.named(name)
+                            ChoiceChip(words: "\(name) \(counts[name] ?? 0)", symbol: look.symbol, color: look.color, chosen: topic == name) { topic = name }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                }
+                .padding(.horizontal, -14)
+            }
+            ForEach(shown) { story in
                 NavigationLink(value: Route.story(story)) { StoryCard(story: story) }.buttonStyle(.plain)
             }
         }

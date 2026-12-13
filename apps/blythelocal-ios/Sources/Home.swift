@@ -26,6 +26,20 @@ struct HomeView: View {
                         NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)) }
                     }
                     .buttonStyle(.plain)
+                    let soon = Array(store.calendar.prefix(2))
+                    if !soon.isEmpty {
+                        SectionTitle(words: "Coming up")
+                        ForEach(soon) { item in
+                            NavigationLink(value: Route.events) { EventCard(item: item) }.buttonStyle(.plain)
+                        }
+                    }
+                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.prefix(2))
+                    if !fresh.isEmpty {
+                        SectionTitle(words: "Just listed")
+                        ForEach(fresh) { item in
+                            NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
+                        }
+                    }
                     Link(destination: Site.base) {
                         HStack {
                             Image(systemName: "map.fill")

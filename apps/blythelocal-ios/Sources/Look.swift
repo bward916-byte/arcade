@@ -175,3 +175,34 @@ struct Banner: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
+
+// A filled choice chip, used for filters. The chosen one is solid; the rest are a light fill.
+struct ChoiceChip: View {
+    let words: String
+    var symbol: String? = nil
+    var color: Color = Look.green
+    let chosen: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let symbol = symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
+                Text(words).font(.subheadline.weight(.semibold))
+            }
+            .foregroundColor(chosen ? .white : color)
+            .padding(.vertical, 8).padding(.horizontal, 13)
+            .background(chosen ? color : color.opacity(0.14))
+            .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+// A heading for a group of cards.
+struct SectionTitle: View {
+    let words: String
+    var body: some View {
+        Text(words).font(.title3.weight(.bold)).foregroundColor(Look.green).padding(.top, 4)
+    }
+}

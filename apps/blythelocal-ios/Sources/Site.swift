@@ -234,6 +234,11 @@ struct Topic {
         ("Business", "briefcase.fill", Color(red: 0.71, green: 0.33, blue: 0.04), #"\b(business(es)?|store|restaurant|hiring|jobs?|solar|grand opening)\b"#)
     ]
 
+    static func named(_ name: String) -> Topic {
+        if let t = all.first(where: { $0.0 == name }) { return Topic(name: t.0, symbol: t.1, color: t.2) }
+        return Topic(name: "Local news", symbol: "newspaper.fill", color: Look.green)
+    }
+
     static func of(_ story: Story) -> Topic {
         for words in [story.title, story.body] {
             for t in all where words.range(of: t.3, options: [.regularExpression, .caseInsensitive]) != nil {
