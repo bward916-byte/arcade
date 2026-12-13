@@ -21,6 +21,8 @@ extension GameScene {
   func drawWalkOut(_ g: Game, _ gy: CGFloat) { guard let p = g.place(g.s.survivors[walkOut].dest) else { return }
     var k = g.s.day * 13; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 9973 }
     gradient("03050c", "0e1522", to: world); if g.s.weather == "clear" || g.s.weather == "rain" { nightSky(world, k, dim: g.s.camp == "ash" ? 0.4 : (g.s.weather == "rain" ? 0.3 : 1)) }; sky(g.s.camp, to: world); walkBackFires(gy, k); skyline(gy, seed: k % 97, to: world)
+    if g.s.camp != "storm" && !shotMode { let fl = SKSpriteNode(texture: glowTex); fl.size = CGSize(width: 50, height: 30); fl.blendMode = .add; fl.color = hex("ffd8a0"); fl.colorBlendFactor = 1; fl.alpha = 0; fl.position = CGPoint(x: W * 0.7, y: gy + H * 0.18); world.addChild(fl)   // far off over the roofs, now and then, a flash and then the sound of it
+      fl.run(.repeatForever(.sequence([.wait(forDuration: 7, withRange: 8), .run { fl.position.x = CGFloat.random(in: self.W * 0.15...self.W * 0.9) }, .fadeAlpha(to: 0.9, duration: 0.04), .fadeOut(withDuration: 0.25), .wait(forDuration: 0.5), .run { Sound.shared.farShot() }]))) }
     let road = SKNode(); road.name = "road"; world.addChild(road)
     pen = road; wall(-300, 0, walkLen + 900, gy - 14, "concrete", "111113", k % 50, edges: 0, ao: 0.4)   // the road: worn asphalt, cracked, patched, with holes in it
     wall(-300, gy - 14, walkLen + 900, 14, "block", "1c1c20", k % 50 + 1, edges: 0, ao: 0.2); box(-300, gy - 14, walkLen + 900, 2.5, fill: hex("2e2e34"), to: road); box(-300, gy - 16, walkLen + 900, 2, fill: hex("000000", 0.5), to: road)
