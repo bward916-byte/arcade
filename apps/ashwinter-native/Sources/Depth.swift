@@ -37,4 +37,7 @@ extension GameScene {
     let host = parent ?? pen
     let wallS = SKSpriteNode(texture: softTex); wallS.color = .black; wallS.colorBlendFactor = 1; wallS.alpha = 0.32; wallS.size = CGSize(width: w * 1.25 + 10, height: h * 1.12 + 8); wallS.position = CGPoint(x: cx + 3, y: floorY + h * 0.5 + 2); host.addChild(wallS)
     let foot = SKSpriteNode(texture: softTex); foot.color = .black; foot.colorBlendFactor = 1; foot.alpha = 0.5; foot.size = CGSize(width: w * 1.15 + 8, height: 7); foot.position = CGPoint(x: cx, y: floorY + 1); host.addChild(foot) }
+  // The shadow of a thing hung on the wall: down and to the right of it, soft, as if lit from the window side. lift is how far it stands off the wall.
+  func hung(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ lift: CGFloat = 2.2) {
+    let s = SKSpriteNode(texture: softTex); s.color = .black; s.colorBlendFactor = 1; s.alpha = 0.5; s.size = CGSize(width: w + 6 + lift * 2, height: h + 6 + lift * 2); s.position = CGPoint(x: x + w / 2 + lift, y: y + h / 2 - lift); pen.addChild(s) }
 }
