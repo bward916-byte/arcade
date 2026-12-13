@@ -49,7 +49,7 @@ extension GameScene {
     guard out || (mode == .home && night) || mode == .plan else { return }
     fx.ambIn -= dt; guard fx.ambIn <= 0 else { return }; fx.ambIn = Double.random(in: 7...19)
     let r = rnd(); if r < 0.3 && g.s.camp != "storm" { Sound.shared.farShot(); if rnd() < 0.5 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sound.shared.farShot() } } }
-    else if r < 0.55 { Sound.shared.bark() } else if g.s.camp == "outbreak" && r < 0.75 { Sound.shared.siren() } else if g.s.camp == "heat" { Sound.shared.cicadas() } else if g.s.camp != "heat" { Sound.shared.gust() } }   // in the Outbreak, an ambulance somewhere across the town
+    else if r < 0.55 { Sound.shared.bark() } else if g.s.camp == "outbreak" && r < 0.75 { Sound.shared.siren() } else if g.s.camp == "heat" { Sound.shared.cicadas() } else if g.s.camp == "impact" && r < 0.7 { Sound.shared.thunder(2.2) } else if g.s.camp != "heat" { Sound.shared.gust() } }   // in the Outbreak, an ambulance somewhere across the town
   func homeExtras(_ dt: Double) { guard let g = game else { return }; firesideTick(g); homeTalk(g, dt); homeCat(g, dt); homeBodies(g, dt); if g.s.hour >= 19.5 || g.s.hour < 5.5 { walkStars(dt) } }   // falling stars over the house too
 
   // How each person is, shown on them: breath in a cold house, shivering with no fire, z's when resting,
