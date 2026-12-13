@@ -158,8 +158,8 @@ extension GameScene {
     case 11:   // a mattress stood against the wall, stained
       cloth(rr(x, b, 30, 58, "8a8478", 6), "fabric", "8a8478", k); soft(x + 14, b + 30, 18, 22, hex("5a4020"), 0.5); for t in 0..<4 { dot(x + 8 + CGFloat(t % 2) * 14, b + 14 + CGFloat(t / 2) * 26, 1, "5a5448") }
     default:
-      q(x + 2, b, 3, 24, "3a3e44"); q(x + 51, b, 3, 24, "3a3e44"); q(x, b + 24, 56, 4, "5a5e64"); q(x + 34, b + 4, 18, 18, "4a4e54"); q(x + 40, b + 12, 6, 2, "8a8e94")
-      tilt(x + 12, b + 29, 12, 8, "c8c2b4", 0.2); tilt(x + 70, b + 2, 11, 8, "c8c2b4", 0.5, 0.8); tilt(x + 84, b + 2, 10, 7, "b8b2a4", -0.3, 0.8)
+      cyl(x + 2, b, 3, 24, "3a3e44"); cyl(x + 51, b, 3, 24, "3a3e44"); box3(x, b + 24, 56, 4, 8, "5a5e64"); box3(x + 34, b + 4, 18, 18, 5, "4a4e54"); q(x + 40, b + 12, 6, 2, "8a8e94"); q(x + 34, b + 13, 18, 0.8, "000000", 0.35)
+      tilt(x + 12, b + 31, 12, 8, "c8c2b4", 0.2); tilt(x + 70, b + 2, 11, 8, "c8c2b4", 0.5, 0.8); tilt(x + 84, b + 2, 10, 7, "b8b2a4", -0.3, 0.8)
     } }
 
   // something worth opening. Drawn about its own middle; "open" shows once it has been emptied
