@@ -191,8 +191,8 @@ extension GameScene {
         for d in 0..<tm { let grp = d / 5, k = d % 5, gx = tx0 + CGFloat(grp % 4) * 13, gy0 = ty0 + CGFloat(grp / 4) * 10
           if k < 4 { q(gx + CGFloat(k) * 2.2, gy0, 0.8, 7, "d8ccb0", 0.55) } else { tilt(gx + 3.3, gy0 + 3.5, 0.8, 10, "d8ccb0", -1.0, 0.55) } } }
       q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
-      let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
-      poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
+      let hk = x0 + ww * 0.092; soft(hk + 1, b + 36, 30, 34, .black, 0.4); box3(hk - 11, b + 52, 22, 3, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
+      poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a"); tilt(hk - 8, b + 38, 1, 22, "000000", 0.05, 0.3); tilt(hk + 6.5, b + 42, 1, 14, "000000", -0.03, 0.3); q(hk - 15, b + 25, 3, 26, "ffffff", 0.06)   // folds in the hanging coats, a little light down one edge
       let pf = x0 + ww * 0.5; hung(pf - 8, b + 44, 16, 20); q(pf - 8, b + 44, 16, 20, "2a2018"); q(pf - 6, b + 46, 12, 16, "6a6a5a"); q(pf - 6, b + 46, 12, 6, "4a5a4a")
       // the front room: a side table under the window with a dead lamp and a stack of books, a radiator gone cold, a photo of better days
       let st = x0 + ww * 0.285; standShadow(st, b, 22, 20); cyl(st - 9, b, 2.4, 17, "4a3a28"); cyl(st + 6.6, b, 2.4, 17, "4a3a28"); box3(st - 11, b + 16, 22, 3, 7, "5a4632"); box3(st - 9, b + 5.5, 18, 1.6, 4, "3a2c20")
