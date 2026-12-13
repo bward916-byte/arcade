@@ -11712,6 +11712,18 @@ final class Renderer {
                 c.R(ux - 0.4, GY - 9, 0.8, 2.4, Col(0x2a2a2a)); c.circ(ux, GY - 8.6, 0.6, Col(0xb090ff))
             }
         }
+        // a BLM ranger's white pickup rolling slowly through the long-term visitor areas, checking decals
+        if !night && (ar == .ltva || ar == .tysonwash || ar == .midland || ar == .mulemtn || ar == .imperial) {
+            let rc = (NOW + 11).truncatingRemainder(dividingBy: 47)
+            if rc < 16 {
+                let rx = W + 50 - rc * (W + 100) / 16, rb = GY + 12
+                c.RR(rx - 14, rb - 7, 17, 5.4, 1.2, Col(0xf4f4f0)); c.RR(rx - 1, rb - 11, 10, 9, 1.6, Col(0xf4f4f0)); c.R(rx + 9, rb - 6.6, 5, 4.6, Col(0xf4f4f0))
+                c.R(rx - 14, rb - 4.6, 28, 1, Col(0x3a7a4a)); c.RR(rx, rb - 10.2, 7.4, 3.4, 0.8, GLASS)
+                c.R(rx + 1, rb - 11.8, 7, 0.8, Col(0x2a2a2e)); c.R(rx + 1.4, rb - 12.2, 2.4, 0.6, Col(0xff3a2a, 0.6)); c.R(rx + 5, rb - 12.2, 2.4, 0.6, Col(0x3a6aff, 0.6))
+                g.text("BLM", rx - 6, rb - 4.4, 1.6, Col(0x3a7a4a), bold: true)
+                wheelAt(rx - 9, rb, 2.6); wheelAt(rx + 9, rb, 2.6)
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
