@@ -2512,7 +2512,7 @@ final class Game {
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
             if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
-            if dayT > 0.78 && !genOn { return Offer(label: "Turn in for the night", cost: 0, earn: 0, dur: 1.2) }
+            if dayT > 0.72 && !genOn { return Offer(label: "Turn in for the night", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
         case .bench:
             if rigArea != area { return nil }
@@ -2694,9 +2694,11 @@ final class Game {
             return on(EV_PARADE) && !seen.contains(15) ? Offer(label: "Watch the Hi Jolly Parade", cost: 0, earn: 0, dur: 2) : nil
         case .rvpark:
             if !resident { return Offer(label: "Year-round site", cost: 600, earn: 0, dur: 2.4) }
+            if dayT > 0.72 { return Offer(label: "Turn in at your site", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest at your site", cost: 0, earn: 0, dur: 2) : nil
         case .house:
             if !house { return Offer(label: "Buy the house", cost: 20000, earn: 0, dur: 3) }
+            if dayT > 0.72 { return Offer(label: "Turn in at home", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest at home", cost: 0, earn: 0, dur: 2) : nil
         }
     }
@@ -3481,6 +3483,7 @@ final class Game {
             float("Camels, floats and side-by-sides", x, GOLD)
             post("the Hi Jolly Parade", 60)
         case .rvpark:
+            if o.label.hasPrefix("Turn in") { health = min(100, health + 30); dayT = 0.995; float("A real bed. Out like a light", x, CREAM); break }
             if !resident {
                 resident = true
                 float("A site of your own", x, GOLD)
@@ -3491,6 +3494,7 @@ final class Game {
                 float("Rested", x, GREEN)
             }
         case .house:
+            if o.label.hasPrefix("Turn in") { health = min(100, health + 30); dayT = 0.995; float("A real bed. Out like a light", x, CREAM); break }
             if !house {
                 house = true
                 cred += 10
