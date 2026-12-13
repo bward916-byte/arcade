@@ -66,6 +66,7 @@ final class Renderer {
             if g.customOpen { customOverlay() }
             if g.mineOpen { mineOverlay() }
             if g.boardOpen { boardOverlay() }
+            if g.skill != nil { skillOverlay() }
             if g.seasonCard { seasonOverlay() }
             if g.ended { endOverlay() }
             if g.inCine { cinematic() }
@@ -10789,6 +10790,33 @@ final class Renderer {
         g.text(title, W / 2, y0 + 18, 10, Col(0x3a2c1e), bold: true)
         g.text(body, W / 2, y0 + 48, 5, Col(0x3a2c1e).alpha(0.85), wrap: w - 30)
         return (x0, y0, w, h)
+    }
+    /// The timing card: a bar with a green zone and a gold sweet spot, a swinging needle, a big TAP button.
+    private func skillOverlay() {
+        guard let s = g.skill else { return }
+        let w = min(270.0, W - 40), h = 78.0
+        let x0 = (W - w) / 2, y0 = max(8, GY - h - 18)
+        c.R(0, 0, W, H, Col(0x0c0a08, 0.3))
+        c.RR(x0, y0 + 2, w, h, 9, Col(0x000000, 0.25))
+        c.RR(x0, y0, w, h, 9, Col(0xeadfc4))
+        g.text(s.title, x0 + w / 2, y0 + 10, 6.4, Col(0x3a1e14), bold: true)
+        g.text(s.tip, x0 + w / 2, y0 + 19, 3.6, INK.alpha(0.75), wrap: w - 20)
+        let bx = x0 + 16, bw = w - 32, by = y0 + 28
+        c.RR(bx, by, bw, 10, 5, Col(0x3a2c1e, 0.22))
+        let z0 = max(0, s.zone - s.width), z1 = min(1, s.zone + s.width)
+        c.RR(bx + bw * z0, by, bw * (z1 - z0), 10, 5, Col(0x3fb06a, 0.9))
+        let p0 = max(0, s.zone - s.width * 0.3), p1 = min(1, s.zone + s.width * 0.3)
+        c.RR(bx + bw * p0, by + 1, max(2, bw * (p1 - p0)), 8, 3, GOLD)
+        let nx = bx + bw * g.needle
+        c.R(nx - 0.9, by - 3, 1.8, 16, INK)
+        c.poly(INK, [nx - 3.4, by - 6, nx + 3.4, by - 6, nx, by - 2])
+        for k in 0..<s.tries {
+            let q = k < s.got.count ? s.got[k] : -1
+            c.circ(x0 + w / 2 - Double(s.tries - 1) * 6 + Double(k) * 12, by + 17, 3.4, q < 0 ? Col(0x3a2c1e, 0.18) : [REDC, GREEN, GOLD][q])
+        }
+        if g.skillShow > 0 { g.text(g.skillMsg, x0 + w / 2, by - 9, 5.4, g.skillMsg == "Perfect!" ? Col(0xb8862a) : (g.skillMsg == "Good" ? Col(0x2f6a3a) : REDC), bold: true) }
+        g.hits.append(Hit(id: 901, x: 0, y: 0, w: W, h: H))
+        button(900, "TAP!", x0 + w / 2 - 45, y0 + h - 24, 90, g.skillShow <= 0)
     }
     private func button(_ id: Int, _ label: String, _ x: Double, _ y: Double, _ w: Double, _ on: Bool) {
         // a raised gold button with a lit top edge; a flat grey one when it can't be pressed

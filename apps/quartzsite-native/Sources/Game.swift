@@ -902,6 +902,46 @@ final class Game {
     /// small counters and flags kept by the newer parts of the game, saved with everything else
     var ext: [String: Int] = [:]
     func xv(_ k: String) -> Int { return ext[k] ?? 0 }
+    // MARK: hands-on moments: a timing needle you stop in the green
+    struct Skill { var kind: String; var title: String; var tip: String; var zone: Double; var width: Double; var speed: Double; var tries: Int; var got: [Int]; var x: Double; var label: String }
+    var skill: Skill? = nil
+    var skillT = 0.0, skillShow = 0.0, skillMsg = ""
+    /// 0 to 1 and back, eased at the ends like a swinging needle
+    var needle: Double { guard let s = skill else { return 0 }; return 0.5 - 0.5 * cos(skillT * s.speed) }
+    func startSkill(_ kind: String, _ title: String, _ tip: String, tries: Int, width: Double, speed: Double, x: Double, label: String) {
+        skill = Skill(kind: kind, title: title, tip: tip, zone: rnd(0.22, 0.78), width: width, speed: speed, tries: tries, got: [], x: x, label: label)
+        skillT = Double.random(in: 0..<2); skillShow = 0; skillMsg = ""
+        events.append(3)
+    }
+    func skillTap() {
+        guard var s = skill, skillShow <= 0 else { return }
+        let dd = abs(needle - s.zone)
+        let q = dd < s.width * 0.3 ? 2 : (dd < s.width ? 1 : 0)
+        s.got.append(q)
+        skillMsg = [["Missed", "Too early", "Too late"][dd > 0 && needle < s.zone ? 1 : 2], "Good", "Perfect!"][q]
+        if q == 0 { skillMsg = needle < s.zone ? "Too early" : "Too late" }
+        events.append(q == 2 ? 5 : (q == 1 ? 1 : 6))
+        if s.got.count < s.tries { s.zone = rnd(0.22, 0.78); s.speed *= 1.1 }
+        skillShow = s.got.count >= s.tries ? 1.0 : 0.55
+        skill = s
+    }
+    private func skillStep(_ dt: Double) {
+        guard let s = skill else { return }
+        if skillShow > 0 {
+            skillShow -= dt
+            if skillShow <= 0 && s.got.count >= s.tries { skill = nil; finishSkill(s) }
+            return
+        }
+        skillT += dt
+    }
+    /// What a round of the needle earned you: the best and the total of the taps.
+    private func finishSkill(_ s: Skill) {
+        let best = s.got.max() ?? 0
+        switch s.kind {
+        case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        default: break
+        }
+    }
     /// Places start dark on the map until somebody tells you about them. The town and the camps nearby are known from the start.
     func known(_ a: Int) -> Bool {
         return xv("kinit") == 0 || a < 9 || xv("k\(a)") == 1 || a == area.rawValue || a == rigArea.rawValue || inPast
@@ -1045,7 +1085,7 @@ final class Game {
     }
     func areaName(_ a: Area) -> String { return AREAS[a.rawValue].name }
     /// A full-screen card is up and the day stands still.
-    var overlay: Bool { return quickT >= 0 || townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen }
+    var overlay: Bool { return quickT >= 0 || townOpen || mapOpen || browseOpen || seasonCard || ended || inCine || driving || phoneOpen || tourOpen || mineOpen || boardOpen || alsOpen || customOpen || poolOpen || skill != nil }
     var tourOpen = false, tourBus = 0
     var boardOpen = false
     var petT = -99.0                      // when you last petted the dog
@@ -1228,6 +1268,7 @@ final class Game {
             if id == 99 { begin() }
             if id >= 0 { events.append(3) }
         case .play:
+            if skill != nil { skillTap(); return }
             if previewing && id == 86 { endPreview(); events.append(3); return }
             if inCine {
                 // a tap skips ahead to the last shot, a second tap ends it
@@ -2875,6 +2916,42 @@ final class Game {
         }
     }
 
+    /// The fish on the end of the line, once the hook is set.
+    private func fishCatch(_ q: Int, _ x: Double, _ night: Bool) {
+                // winter water is cold and the bite is slow; dusk helps
+                if q == 0 { float(["It spat the hook", "Set it too soft. Gone", "A big swirl, then nothing"][Int.random(in: 0..<3)], x, CREAM); return }
+                // a clean hook-set lands the better fish
+                let r = max(Double.random(in: 0..<1) - (dayT > 0.55 ? 0.12 : 0), q == 2 ? 0.62 : 0.3)
+                let fish: [(String, Double, Double, Bool)] = [("channel catfish", 1.5, 6, true), ("bluegill", 0.3, 0.8, true), ("redear sunfish", 0.4, 1.2, true), ("largemouth bass", 1, 5, false), ("smallmouth bass", 0.8, 3, false), ("striped bass", 2, 9, true), ("common carp", 3, 12, false), ("flathead catfish", 5, 30, true)]
+                if r < 0.45 {
+                    float(["Nothing. A nibble, maybe", "Snagged on a tamarisk root", "Lost your bait to something", "A pelican watched you catch nothing"][Int.random(in: 0..<4)], x, CREAM)
+                } else if r > 0.985 {
+                    // the razorback sucker is endangered: back it goes, gently
+                    cred += 3
+                    float("A razorback sucker! Endangered. Released", x, GOLD)
+                    hintT = 0
+                    hint("razorback", "Razorback suckers once filled the Colorado. They're endangered now, raised in hatcheries and put back. Always release one.")
+                    post("a razorback sucker, released", 60)
+                } else {
+                    // after dark it's catfish or nothing
+                let k = night ? (Double.random(in: 0..<1) < 0.7 ? 0 : 7) : min(fish.count - 1, Int(pow(Double.random(in: 0..<1), q == 2 ? 1.1 : 1.8) * Double(fish.count)))
+                    let f = fish[k]
+                    let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
+                    ext["fishcaught", default: 0] += 1
+                    if xv("fk\(k)") == 0 { ext["fk\(k)"] = 1; if k >= 5 { hintT = 0; hint("fk\(k)", "First " + f.0 + " of your life. Into the log it goes.") } }
+                    let tenths = Int(lb * 10)
+                    if tenths > xv("bigfish") {
+                        if xv("bigfish") > 0 { cred += 1; post("a new personal best: a \(lb) lb " + f.0, 40) }
+                        ext["bigfish"] = tenths; ext["bigkind"] = k
+                    }
+                    // a good day on the river means a fish fry back at camp
+                    if xv("fishn") == 3 && f.3 && !seen.contains(80) { seen.insert(80); cred += 2; hintT = 0; hint("fishfry\(day)", "Three casts, a full stringer. Fish fry at camp tonight, and the neighbors bring the sides.") }
+                    if xv("fishcaught") == 10 { hintT = 0; hint("fish10", "Ten fish out of the Colorado. Your best so far: \(Double(xv("bigfish")) / 10) lb.") }
+                    if f.3 { health = min(100, health + 12); float("A \(lb) lb " + f.0 + ". Supper", x, GOLD) }
+                    else { float("A \(lb) lb " + f.0 + ". Photo, then back it goes", x, GOLD) }
+                }
+    }
+
     private func complete(_ i: Int, _ o: Offer) {
         let sp = spots[i]
         let x = sp.x
@@ -3589,36 +3666,7 @@ final class Game {
             if o.label.hasPrefix("Cast") || o.label.hasPrefix("Night fishing") {
                 if xv("fishd") != day { ext["fishd"] = day; ext["fishn"] = 0 }
                 ext["fishn"] = xv("fishn") + 1
-                // winter water is cold and the bite is slow; dusk helps
-                let r = Double.random(in: 0..<1) - (dayT > 0.55 ? 0.12 : 0)
-                let fish: [(String, Double, Double, Bool)] = [("channel catfish", 1.5, 6, true), ("bluegill", 0.3, 0.8, true), ("redear sunfish", 0.4, 1.2, true), ("largemouth bass", 1, 5, false), ("smallmouth bass", 0.8, 3, false), ("striped bass", 2, 9, true), ("common carp", 3, 12, false), ("flathead catfish", 5, 30, true)]
-                if r < 0.45 {
-                    float(["Nothing. A nibble, maybe", "Snagged on a tamarisk root", "Lost your bait to something", "A pelican watched you catch nothing"][Int.random(in: 0..<4)], x, CREAM)
-                } else if r > 0.985 {
-                    // the razorback sucker is endangered: back it goes, gently
-                    cred += 3
-                    float("A razorback sucker! Endangered. Released", x, GOLD)
-                    hintT = 0
-                    hint("razorback", "Razorback suckers once filled the Colorado. They're endangered now, raised in hatcheries and put back. Always release one.")
-                    post("a razorback sucker, released", 60)
-                } else {
-                    // after dark it's catfish or nothing
-                let k = o.label.hasPrefix("Night") ? (Double.random(in: 0..<1) < 0.7 ? 0 : 7) : min(fish.count - 1, Int(pow(Double.random(in: 0..<1), 1.8) * Double(fish.count)))
-                    let f = fish[k]
-                    let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
-                    ext["fishcaught", default: 0] += 1
-                    if xv("fk\(k)") == 0 { ext["fk\(k)"] = 1; if k >= 5 { hintT = 0; hint("fk\(k)", "First " + f.0 + " of your life. Into the log it goes.") } }
-                    let tenths = Int(lb * 10)
-                    if tenths > xv("bigfish") {
-                        if xv("bigfish") > 0 { cred += 1; post("a new personal best: a \(lb) lb " + f.0, 40) }
-                        ext["bigfish"] = tenths; ext["bigkind"] = k
-                    }
-                    // a good day on the river means a fish fry back at camp
-                    if xv("fishn") == 3 && f.3 && !seen.contains(80) { seen.insert(80); cred += 2; hintT = 0; hint("fishfry\(day)", "Three casts, a full stringer. Fish fry at camp tonight, and the neighbors bring the sides.") }
-                    if xv("fishcaught") == 10 { hintT = 0; hint("fish10", "Ten fish out of the Colorado. Your best so far: \(Double(xv("bigfish")) / 10) lb.") }
-                    if f.3 { health = min(100, health + 12); float("A \(lb) lb " + f.0 + ". Supper", x, GOLD) }
-                    else { float("A \(lb) lb " + f.0 + ". Photo, then back it goes", x, GOLD) }
-                }
+                startSkill("fish", "Fish on!", "Tap when the needle swings into the green to set the hook", tries: 1, width: 0.13, speed: 3.4, x: x, label: o.label)
                 break
             }
             seen.insert(74)
@@ -3810,6 +3858,7 @@ final class Game {
         if phase == .play && driving { driveStep(dt) }
         if poolOpen { poolStep(dt) }
         if mineOpen { mineStep(dt) }
+        if skill != nil { skillStep(dt) }
         if townOpen { townStep(dt) }
         if quickT >= 0 { quickT += dt; if quickT > QUICK { quickT = -1 } }
         // a fast cutscene the first evening the town is lit up for the holidays
@@ -4312,6 +4361,7 @@ extension Game {
             if driving {
                 if trailMode != 0 { mini["trail ride / hike", default: 0] += 1; trailDone() } else { driveLeft = 0; driving = false; offroad = false }
             }
+            if var s = skill { while s.got.count < s.tries { s.got.append(Int.random(in: 0...2)) }; skill = nil; finishSkill(s); mini["timing: " + s.kind, default: 0] += 1 }
             if inRig { toggleRig() }
             if onToy && !driving { toggleToy() }
             update(dt)
