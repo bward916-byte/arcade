@@ -2847,7 +2847,7 @@ final class Game {
                     rockVals.append(Int(rnd(18, 40)))
                     float(neighbor(0).0 + " gave you a geode they cracked", x, GOLD)
                 } else {
-                    let tips = ["The agate's better after rain.", "Gem show crowds are lighter before ten.", "Your dog and ours should be friends.", "Ask me anything about solar.", "I know a guy with a cheap used side-by-side.", "The dump station line is short at lunch.", "Coffee's on any morning you want it."]
+                    let tips = ["The agate's better after rain.", "Gem show crowds are lighter before ten.", "Your dog and ours should be friends.", "Ask me anything about solar.", "I know a guy with a cheap used side-by-side.", "The dump station line is short at lunch.", "Coffee's on any morning you want it.", "Fill water at the dump station before the weekend rush.", "Big Market's firewood beats the host's price.", "Watch the generator hours. The rangers do.", "The museum takes volunteers on Wednesdays.", "Sundays there's pancakes in the town park.", "Roll your awning up when the wind starts. Learned that one the hard way.", "Catfish bite at dusk on the river.", "Saturday night potluck at the host's. Bring a dish."]
                     let n = neighbor(0)
                     float(n.0 + ": \"" + tips[day % tips.count] + "\"", x, CREAM)
                     hint("met" + n.0, "You met " + n.0 + ", " + n.1 + ".")
