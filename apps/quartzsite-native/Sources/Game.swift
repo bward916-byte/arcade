@@ -2705,6 +2705,7 @@ final class Game {
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
             if sp.arg == 29 && on(EV_WINTER) && !seen.contains(90) { return Offer(label: "Winterfest on McCulloch Boulevard: 200 vendors", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 30 && on(EV_OASIS) && !seen.contains(91) { return Offer(label: "Midnight at the Oasis: a thousand classic cars", cost: 10, earn: 0, dur: 2.4) }
+            if sp.arg == 15 && xv("photoQ\(year)") == 1 { return Offer(label: "Give the museum the old stage-station photo", cost: 0, earn: 0, dur: 1.4) }
             if sp.arg == 4 && xv("painted") == 1 { return Offer(label: "Leave your painted rock along the garden path", cost: 0, earn: 0, dur: 1.2) }
             // the museum takes volunteers on Wednesdays once you know the place
             if sp.arg == 15 && xv("sight15") == year && weekday == 3 && dayT < 0.55 && !seen.contains(87) { return Offer(label: "Volunteer as a museum docent for the afternoon", cost: 0, earn: 0, dur: 2.6) }
@@ -2985,6 +2986,12 @@ final class Game {
                     float(n.0 + ": \"" + tips[day % tips.count] + "\"", x, CREAM)
                     hint("met" + n.0, "You met " + n.0 + ", " + n.1 + ".")
                     discover(n.0, 0.5)
+                    // an old photo the museum would want
+                    if xv("sight15") > 0 && xv("photoQ\(year)") == 0 && Double.random(in: 0..<1) < 0.25 {
+                        ext["photoQ\(year)"] = 1
+                        hintT = 0
+                        hint("photoq\(year)", n.0 + " dug out an old photo: the stage station in 1912, wagons out front. \"The museum ought to have this.\" Take it to the Quartzsite Museum.")
+                    }
                 }
             } else if rigArea != area {
                 rigArea = area
@@ -3466,6 +3473,13 @@ final class Game {
             else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
+            if o.label.hasPrefix("Give the museum") {
+                ext["photoQ\(year)"] = 2
+                cred += 5
+                float("They hang it by the door with your name on the card", x, GOLD)
+                post("an old photo, now in the museum", 70)
+                break
+            }
             if o.label.hasPrefix("Leave your painted") {
                 ext["painted"] = 0
                 ext["rocksLeft", default: 0] += 1
