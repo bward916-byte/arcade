@@ -2978,6 +2978,8 @@ final class Game {
                     cred += 1
                     float("Quadrantid meteors! Dozens an hour, streaking out of the north", x, GOLD)
                     post("the Quadrantid meteor shower", 60)
+                } else if (day + 9) % 29 == 0 {
+                    float("A full moon so bright the saguaros throw shadows", x, CREAM)
                 } else {
                     float(sky[(day + year) % sky.count], x, CREAM)
                     if day % 4 == 0 { post("the night sky over camp", 30) }
