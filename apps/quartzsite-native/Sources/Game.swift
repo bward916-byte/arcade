@@ -934,6 +934,9 @@ final class Game {
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "price":
+            ext["priceMode"] = k + 1
+            float(["Low tags. Things will fly", "Fair tags. Steady sales", "High tags. Expect haggling"][k], x, CREAM)
         case "job":
             if k == 0 { money += 10; health = max(0, health - 10); float("Done in half the time. +10 for speed, and you'll feel it tomorrow", x, CREAM) }
             else if Double.random(in: 0..<1) < 0.45 { money += 15; cred += 1; float("Done right. They tipped 15 and want you back", x, GOLD) }
@@ -2653,9 +2656,9 @@ final class Game {
         let mix: Int = day * 13 + rocks * 3 + odd * 7 + jewelry * 11
         let collector: Bool = hashN(Double(mix) + 0.5) > 0.72
         // a table with regulars sells for a little more
-        let m = (collector ? 1.35 : 1.0) * (1 + Double(min(25, xv("sold"))) * 0.008)
+        let m = (collector ? 1.35 : 1.0) * (1 + Double(min(25, xv("sold"))) * 0.008) * [1.0, 0.85, 1.0, 1.25][min(3, xv("priceMode"))]
         // some buyers want to haggle
-        let haggler: Bool = !collector && hashN(Double(mix) + 7.3) > 0.6
+        let haggler: Bool = !collector && hashN(Double(mix) + 7.3) > [0.6, 0.85, 0.6, 0.35][min(3, xv("priceMode"))]
         let who = collector ? "A collector wants " : (haggler ? "A buyer wants to haggle over " : "Sell ")
         if let v = jewelVals.first { return Offer(label: who + (collector ? "your pendant" : "a pendant"), cost: 0, earn: Int(Double(v) * m), dur: 1.1) }
         if odd > 0 { return Offer(label: who + (collector ? "your oddity" : "an oddity"), cost: 0, earn: Int(Double(oddSell) * m), dur: 1.1) }
@@ -3640,6 +3643,7 @@ final class Game {
         case .office:
             boothDay = day
             float("Your booth is set up", x, CREAM)
+            ask("price", "Price your table", "How do you mark your things today?", ["Priced to move", "Fair price", "Collector prices"], x: x)
         case .booth:
             // who bought it
             let buyers = ["A couple from Wisconsin, for their grandkid", "A dealer from Tucson, haggling hard", "A first-timer who'd never seen one", "A lady who collects them, she says, by the hundred", "A trucker on his day off", "A young nomad who paid in quarters"]
