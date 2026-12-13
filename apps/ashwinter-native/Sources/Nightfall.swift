@@ -133,7 +133,8 @@ extension GameScene {
     let n = g.alive.count, wxs = g.s.weather.prefix(1).uppercased() + String(g.s.weather.dropFirst())
     bandTitle(band, bandH, g.s.ended == "" ? "DAWN" : "THE NIGHT", g.s.ended == "" ? "day \(g.s.day)  ·  " + wxs + "  ·  " + (n == 1 ? "one of you left" : "\(n) of you") : wxs); pen = ui
     let rollW: CGFloat = n > 0 ? min(176, r.width * 0.27) : 0, x0 = r.minX + 12, listW = r.width - 24 - (n > 0 ? rollW + 12 : 0), top = r.maxY - 8, foot: CGFloat = 50
-    let rep0 = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, loss = rep0.filter { $0.text.contains("died in the night") || $0.text.contains("was gone in the morning") }   // the worst news first
+    let stores = g.s.report.first(where: { $0.text.hasPrefix("Stores now: ") }), rep1 = g.s.report.filter { !$0.text.hasPrefix("Stores now: ") }   // the stores go in the footer, not among the news
+    let rep0 = rep1.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : rep1, loss = rep0.filter { $0.text.contains("died in the night") || $0.text.contains("was gone in the morning") }   // the worst news first
     let lines = Array((loss + rep0.filter { l in !loss.contains(where: { $0.text == l.text }) }).prefix(14)), wait0 = cardBusy ? 2.6 : 0.25
     // every line gets a row of its own, as tall as its words need; what was carried home is laid out under the line that says so
     let fs0: CGFloat = 13, perLine = max(24, Int((listW - 46) / (fs0 * 0.47)))
@@ -166,6 +167,7 @@ extension GameScene {
         text(v.name, rx + ps + 13, ry + ch / 2 + 8, 13.5, INK, align: .left, to: card); text(st, rx + ps + 13, ry + ch / 2 - 6, 10, statusColor(st), align: .left, font: FONTR, to: card)
         if v.alive { miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card) } else { card.alpha = 0.55; face.alpha = 0.4; text(v.gone == true ? "walked out" : "died in the night", rx + rollW - 8, ry + ch / 2 - 6, 9.5, DIM, align: .right, font: FONTR, to: card) }
         if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeAlpha(to: v.alive ? 1 : 0.55, duration: 0.4)])) } } }
+    if let st = stores { text("STORES", x0 + 4, r.minY + 27, 10.5, DIM, align: .left, font: FONT); text(String(st.text.dropFirst(12)), x0 + 56, r.minY + 27, 12, INK, align: .left, font: FONTR) }
     button(r.maxX - 168, r.minY + 8, 154, 38, g.s.ended == "" ? "START THE DAY" : "GO ON", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) } }
 
   // ----- night falling: the house goes dark, the moon climbs, and only then does the plan for the night come in
