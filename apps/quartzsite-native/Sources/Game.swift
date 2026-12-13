@@ -2957,6 +2957,7 @@ final class Game {
             } else {
                 wood -= 1
                 cred += 1
+                float(["They'll be warm till midnight now", "Mesquite, the good stuff", "Traded a story for a beer on top of the coins"][(day + xv("sold")) % 3], x, CREAM)
             }
         case .host:
             if o.label.hasPrefix("Saturday") {
@@ -3276,7 +3277,9 @@ final class Game {
             boothDay = day
             float("Your booth is set up", x, CREAM)
         case .booth:
-            if o.label.hasPrefix("A collector") { float("Sold to a collector!", x, GOLD) } else { float("Sold!", x, GREEN) }
+            // who bought it
+            let buyers = ["A couple from Wisconsin, for their grandkid", "A dealer from Tucson, haggling hard", "A first-timer who'd never seen one", "A lady who collects them, she says, by the hundred", "A trucker on his day off", "A young nomad who paid in quarters"]
+            if o.label.hasPrefix("A collector") { float("Sold to a collector!", x, GOLD) } else { float("Sold! " + buyers[(day * 7 + xv("sold")) % buyers.count], x, GREEN) }
             if !jewelVals.isEmpty { jewelVals.removeFirst(); cred += 2 } else if odd > 0 { odd -= 1; cred += 3 } else { rockVals.removeFirst(); cred += 2 }
             if sp.arg == 1 { cred += 1 }
         case .mine:
