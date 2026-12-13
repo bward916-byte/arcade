@@ -8,6 +8,7 @@ let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat
 
 enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
+let WOOD_IN: [String: Int] = ["shelves": 3, "boxes": 2, "cupboard": 3, "attic": 2, "fridge": 0]   // what an emptied piece of furniture gives when it is broken up for the stove
 let SPOT_HOME: [Spot] = [
   Spot(id: "shelves", floor: 0, x: 0.14, name: "Shelves", kind: "search", w: 46, h: 50, col: "5a4a38"),
   Spot(id: "boxes", floor: 0, x: 0.32, name: "Boxes", kind: "search", w: 40, h: 28, col: "6a5a40"),
@@ -359,7 +360,7 @@ final class GameScene: SKScene {
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
     func work(_ h: Double, _ d: String) { g.s.survivors[i].busy = h * (g.s.survivors[i].trait == "handy" ? 0.8 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id; workTotal[i] = g.s.survivors[i].busy }
     switch sp.kind {
-    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else { say("Nothing left there") } } else { work(1, "Searching") }
+    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else if g.s.flags["broken_" + id] == 1 || (WOOD_IN[id] ?? 2) == 0 { say("Nothing left there") } else { work(1.5, "Breaking"); say(nm + " starts breaking it up for firewood") } } else { work(1, "Searching") }   // empty, it is still wood
     case "dig": if g.rubbleLeft(id) == 0 { say("Cleared") } else { work(g.digHours(), "Digging"); say(g.has("shovel") ? nm + " sets to it with the shovel" : nm + " starts on it by hand · slow going without a shovel") }
     case "bench": sel = i; go(.craft)
     case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
@@ -375,6 +376,8 @@ final class GameScene: SKScene {
     switch sp.kind {
     case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); titleCard("THE STAIRS HOLD", "the top floor is yours again", hex("e0c890")); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
     case "search" where id == "sofa" && (g.s.house[id] ?? []).isEmpty: g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + 22, 0, 100); say(nm + " rested on the sofa")
+    case "search" where g.s.flags["broken_" + id] != 1 && (g.s.house[id] ?? []).isEmpty:
+      let wd = WOOD_IN[id] ?? 2; g.s.flags["broken_" + id] = 1; g.add("wood", wd); Sound.shared.found(); say(nm + " broke up the " + sp.name.lowercased() + " · \(wd) wood")
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal")
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))

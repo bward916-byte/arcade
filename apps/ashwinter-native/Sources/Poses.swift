@@ -16,7 +16,7 @@ extension GameScene {
     default: break } }
 
   func workPose(_ n: SKNode, _ doing: String, _ t: Double, _ i: Int) { let rig = n.childNode(withName: "rig") ?? n, dir: CGFloat = rig.xScale < 0 ? -1 : 1
-    if heroOf(n) != nil { rig.zRotation = 0; let map = ["Searching": "searchlow", "Boarding": "hammer", "Mending": "hammer", "Building": "hammer", "Digging": "dig", "Cooking": "cook", "Listening": "searchlow", "Resting": "sit"]
+    if heroOf(n) != nil { rig.zRotation = 0; let map = ["Searching": "searchlow", "Boarding": "hammer", "Mending": "hammer", "Building": "hammer", "Breaking": "hammer", "Digging": "dig", "Cooking": "cook", "Listening": "searchlow", "Resting": "sit"]
       if var p = map[doing] { let live = figOf(n) != nil
         if doing == "Searching", let g = game, g.s.survivors.indices.contains(i) { let v = g.s.survivors[i], h = SPOTS.first(where: { "!" + $0.id == v.spot })?.h ?? 30, done = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)
           // a tall thing is gone through from the top down, a low one on the knees
@@ -28,7 +28,7 @@ extension GameScene {
     switch doing {
     case "Searching": let k = CGFloat(sin(t * 7 + Double(i))); kneel(); rig.zRotation = -0.1 * dir   // on one knee, both hands in it, turning things over
       set("armR", 0.9 + k * 0.3); set("foreR", 0.5 - k * 0.3); set("armL", 0.7 - k * 0.25); set("foreL", 0.6 + k * 0.2); set("head", -0.12); workTool(n, "")
-    case "Boarding", "Mending", "Building": let ph = (t * 1.6 + Double(i) * 0.3).truncatingRemainder(dividingBy: 1), k = CGFloat(ph < 0.7 ? ph / 0.7 : 1 - (ph - 0.7) / 0.3)   // the arm goes back slowly and comes down fast
+    case "Boarding", "Mending", "Building", "Breaking": let ph = (t * 1.6 + Double(i) * 0.3).truncatingRemainder(dividingBy: 1), k = CGFloat(ph < 0.7 ? ph / 0.7 : 1 - (ph - 0.7) / 0.3)   // the arm goes back slowly and comes down fast
       set("armR", 0.55 + k * 1.15); set("foreR", 0.9 + k * 0.5); set("armL", 1.05); set("foreL", 0.45); set("head", -0.05 - k * 0.06); rig.zRotation = (-0.04 + k * 0.03) * dir; workTool(n, "hammer")
       if doing == "Mending" { rig.position.y = -4; set("legR", 0.5); set("shinR", -0.9); set("legL", -0.2); set("shinL", -0.5) }
     case "Digging": let ph = (t * 0.9 + Double(i) * 0.3).truncatingRemainder(dividingBy: 1)   // drive it in, lean on it, lift and throw

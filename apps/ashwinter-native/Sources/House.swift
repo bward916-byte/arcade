@@ -227,6 +227,10 @@ extension GameScene {
   func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
     // the web game's own paintings of each piece, where there is one; searched and emptied, it sits a shade darker
     if sp.kind == "dig" { drawRubble(sp, x, y, g); return }
+    if g.s.flags["broken_" + sp.id] == 1 {   // broken up for the stove: a few splintered ends left on the floor, a clean patch on the wall where it stood
+      q(x - sp.w / 2, y + 2, sp.w, sp.h * 0.9, "ffffff", 0.04); standShadow(x, y, sp.w * 0.6, 4)
+      for k in 0..<4 { tilt(x - sp.w * 0.3 + CGFloat(k) * sp.w * 0.18, y + 2 + CGFloat(k % 2) * 2, 10 + CGFloat(seeded(k + sp.id.count)) * 8, 2, ["6a5238", "5a4630", "7a6040"][k % 3], CGFloat(seeded(k * 5 + 3)) - 0.5) }
+      return }
     let kh = fh / 150, pic: [String: String] = ["shelves": "prop_garshelf", "boxes": "prop_crates", "bench": "prop_bench", "sofa": "prop_sofa", "cupboard": "prop_cabinet", "fridge": "prop_fridge", "wardrobe": "hide_closet", "attic": "hide_crate", "bed": "prop_bedframe", "radio": "st_radio"]
     if sp.id == "stove" && built, prop(g.s.fire > 0 ? "st_stove_lit" : "st_stove_cold", x, y, kh * 0.95) != nil { let top = propTop("st_stove_lit", kh * 0.95); q(x - 2.4, y + top - 3, 4.8, fh - top - 2, "4a4c4a"); q(x - 2.4, y + top - 3, 1.2, fh - top - 2, "7a7c7a", 0.6); return }   // the flue on up through the ceiling
     if let nm = pic[sp.id], built || !["bed", "radio"].contains(sp.id), prop(nm, x, y, kh, dim: sp.kind == "search" && !full ? 0.35 : 0) != nil { return }
