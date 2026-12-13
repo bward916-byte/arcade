@@ -60,7 +60,7 @@ extension GameScene {
     while cx < w - 80 {
       if seeded(k) < 0.5 { let span = 60 + CGFloat(seeded(k + 1)) * 70, sag = 10 + CGFloat(seeded(k + 2)) * 16, p = CGMutablePath(); p.move(to: CGPoint(x: cx, y: top - 2)); p.addQuadCurve(to: CGPoint(x: cx + span, y: top - 2), control: CGPoint(x: cx + span / 2, y: top - 2 - sag * 2))
         let c = SKShapeNode(path: p); c.strokeColor = hex("15130f"); c.lineWidth = 1.2; c.fillColor = .clear; pen.addChild(c) }
-      else { box3(cx - 22, top - 6, 44, 4, 3, "5a5e62"); cyl(cx - 20, top - 8, 40, 2.4, "c8ccc0", vertical: false).alpha = 0.5; if seeded(k + 3) < 0.5 { tilt(cx + 10, top - 14, 1.6, 22, "c8ccc0", 1.1, 0.55); q(cx + 19, top - 7, 1, 3, "2a2622") } }
+      else { soft(cx, top - 12, 54, 10, .black, 0.3); q(cx - 18, top - 2, 1, 2, "2a2622"); q(cx + 17, top - 2, 1, 2, "2a2622"); box3(cx - 22, top - 6, 44, 4, 3, "5a5e62"); cyl(cx - 20, top - 8, 40, 2.4, "c8ccc0", vertical: false).alpha = 0.5; if seeded(k + 3) < 0.5 { tilt(cx + 10, top - 14, 1.6, 22, "c8ccc0", 1.1, 0.55); q(cx + 19, top - 7, 1, 3, "2a2622") } }
       k += 1; cx += 220 + CGFloat(seeded(k + 9)) * 200 } }
 
   // On the wall, above head height: a pegboard of tools in the trade places, aisle signs in the shops, a red cross where the sick were seen,
