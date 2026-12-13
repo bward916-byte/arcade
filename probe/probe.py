@@ -16,6 +16,7 @@ def probe(name, url):
             out.append(f"  http {status}, not json: {text[:160].strip()!r}"); return "\n".join(out)
         if "error" in d: out.append(f"  ERROR {json.dumps(d['error'])[:200]}"); return "\n".join(out)
         if "count" in d: out.append(f"  count: {d['count']}")
+        if "resultCount" in d: out.append("  apps: " + " | ".join(f"{r.get('trackName')} ({r.get('sellerName')})" for r in d.get("results", [])[:8])[:900])
         if d.get("features") is not None:
             if any("geometry" in f for f in d["features"]) or "geometryType" in d: out.append(f"  without a shape: {sum(1 for f in d['features'] if not (f.get('geometry') or {}).get('paths'))} of {len(d['features'])}")
             out.append(f"  {len(d['features'])} features: " + json.dumps([f.get("attributes") for f in d["features"][:40]])[:3000])
