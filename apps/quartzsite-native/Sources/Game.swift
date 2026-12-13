@@ -934,6 +934,18 @@ final class Game {
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "hound":
+            // each spot has its own odds; after a rain the gravel bars are best
+            let r = Double.random(in: 0..<1)
+            let odds = [afterRain > 0 ? 0.6 : 0.3, 0.35, 0.22][k]
+            if r < odds {
+                let v = [Int(rnd(14, 34)), Int(rnd(16, 40)), Int(rnd(30, 70))][k]
+                rockVals.append(v)
+                float([["A jasper pebble, polished by the water", "+1 banded agate nodule"], ["A chalcedony rose in the bank", "+1 bit of petrified wood"], ["Followed the float to a quartz seam: a real specimen", "Up the slope, a chunk of fire agate"]][k][day % 2], x, k == 2 ? GOLD : CREAM)
+            } else {
+                health = max(0, health - (k == 2 ? 4 : 0))
+                float(["Pretty gravel, nothing to keep", "Just mud and roots", "A long climb for nothing but the view"][k], x, CREAM)
+            }
         case "price":
             ext["priceMode"] = k + 1
             float(["Low tags. Things will fly", "Fair tags. Steady sales", "High tags. Expect haggling"][k], x, CREAM)
@@ -3688,10 +3700,7 @@ final class Game {
                 // mine tailings: broken vein rock dumped out of the workings
                 if Double.random(in: 0..<1) < 0.35 { rockVals.append(Int(rnd(16, 40))); float("A chunk of vein quartz from the old dump", x, CREAM) } else { float("Just country rock", x, CREAM) }
             }
-            else if afterRain > 0 && Double.random(in: 0..<1) < 0.5 { rockVals.append(Int(rnd(20, 45))); float("A jasper pebble, washed out by the rain", x, GOLD) }
-            else if Double.random(in: 0..<1) < 0.12 { rockVals.append(Int(rnd(16, 34))); float(["A chalcedony rose, the kind this desert is known for", "A knobby chalcedony rose, white as bone", "A little cluster of chalcedony roses"][Int.random(in: 0..<3)], x, GOLD) }
-            else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
-            else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
+            else { ask("hound", "Where do you look?", afterRain > 0 ? "The wash ran two days ago. Fresh gravel everywhere." : "A dry wash, gravel bars and a cut bank.", ["Gravel bar", "Under the cut bank", "Follow the float uphill"], x: x) }
         case .landmark:
             if o.label.hasPrefix("Give the museum") {
                 ext["photoQ\(year)"] = 2
