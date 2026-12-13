@@ -66,7 +66,7 @@ extension GameScene {
   func miniBars(_ v: Survivor, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, to parent: SKNode) {
     for (k, pair) in [(v.health, "c96a5a"), (v.hunger, "d0a850"), (v.fatigue, "6a94c8")].enumerated() { let yy = y - CGFloat(k) * 5.5
       box(x, yy, w, 3, fill: hex("000000", 0.5), r: 1.5, to: parent); let bw0 = max(2, w * CGFloat(min(100, max(0, pair.0)) / 100)); box(x, yy, bw0, 3, fill: hex(pair.1), r: 1.5, to: parent); box(x + 0.5, yy + 1.9, max(1, bw0 - 1), 0.8, fill: hex("ffffff", 0.3), to: parent) } }   // each bar lit along its top
-  func statusColor(_ st: String) -> UIColor { return st == "fine" ? DIM : (["badly hurt", "starving", "fever", "radiation", "exhausted", "dead"].contains(st) ? RED : GOLD) }
+  func statusColor(_ st: String) -> UIColor { return st == "fine" ? DIM : (["badly hurt", "starving", "fever", "radiation", "exhausted", "dead", "freezing"].contains(st) ? RED : GOLD) }
 
   // ----- the night's plan
   func drawPlan() { guard let g = game else { return }; pen = ui
