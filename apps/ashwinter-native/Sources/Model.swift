@@ -450,8 +450,8 @@ final class Game {
   }
   static func botReport() -> String {
     var out = ""
-    for c in CAMPAIGNS { for run in 0..<6 { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }
-      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food)\n"; for d in g.deaths { out += "    " + d + "\n" } } }
+    for c in CAMPAIGNS { var wins = 0, days = 0; for run in 0..<6 { let g = Game.fresh(c.id); var n = 0; while g.s.ended == "" && n < 60 { g.botDay(); n += 1 }; if g.s.ended == "win" { wins += 1 }; days += g.s.day
+      out += "\(c.id) run \(run): \(g.s.ended == "" ? "alive" : g.s.ended) day \(g.s.day) people \(g.alive.count)/\(g.s.survivors.count) places \(g.s.visited.count) signal \(g.s.signal) food \(g.food)\n"; for d in g.deaths { out += "    " + d + "\n" } }; out = "\(c.id): \(wins) of 6 won, \(days / 6) days on average\n" + out }
     UserDefaults.standard.removeObject(forKey: key)
     return out
   }
