@@ -11499,6 +11499,24 @@ final class Renderer {
                 owl(ox, GY - 45, NOW)
             }
         }
+        // tumbleweeds bounding across on a windy day, one after another
+        if g.weather == 1 && ar != .main && ar != .tyson {
+            for k in 0..<3 {
+                let cyc = (NOW * 1.0 + Double(k) * 4.3).truncatingRemainder(dividingBy: 11)
+                let tx = -20 + cyc * (W + 40) / 7
+                if tx > W + 20 { continue }
+                let hop = abs(sin(NOW * 3.2 + Double(k) * 2)) * 6
+                let ty = GY + 4 - hop - Double(k) * 1.4
+                let r = 2.6 + Double(k % 2) * 1.2
+                let ang = NOW * 5 + Double(k)
+                let tw = Col(0xb8a070).shade(1 - dark * 0.5)
+                c.circ(tx, ty - r, r, tw.alpha(0.25))
+                for q in 0..<7 {
+                    let a = ang + Double(q) * 0.9
+                    c.curve(tx + cos(a) * r, ty - r + sin(a) * r, tx + cos(a + 1.7) * r * 0.2, ty - r + sin(a + 1.7) * r * 0.2, tx + cos(a + 3) * r, ty - r + sin(a + 3) * r, 0.3, tw)
+                }
+            }
+        }
         // a dust devil spinning across on windy days
         if g.weather == 1 && !night {
             let dc = (NOW + 5).truncatingRemainder(dividingBy: 26)
