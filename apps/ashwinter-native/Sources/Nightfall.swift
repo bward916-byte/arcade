@@ -75,7 +75,9 @@ extension GameScene {
     let mw = CGFloat(mood.count) * 5.6, mr = r.width - 4 - 16   // how the street feels tonight, in a chip at the corner of the picture
     box(mr - mw - 24, 3, mw + 34, 20, fill: hex("05070d", 0.72), stroke: hex("ffffff", 0.14), r: 10, to: band); text(mood, mr, 13, 12, mc, align: .right, font: FONT, to: band)
     if g.s.day > 1 && g.alive.allSatisfy({ g.s.survivors[$0].job == "sleep" }) && g.alive.contains(where: { (g.s.flags["lj_\($0)"] ?? 1) > 1 }) {   // the same as last night, in one tap
-      button(r.maxX - 22 - mw - 34 - 132, r.maxY + 6, 124, 24, "As last night", icon: "restart", size: 11) { for i in g.alive { let j = g.s.flags["lj_\(i)"] ?? 1, d = (g.s.flags["ld_\(i)"] ?? 0) - 1; if j == 2 { g.s.survivors[i].job = "guard" } else if j == 3, d >= 0, d < g.places.count, g.s.survivors[i].health >= 35, !g.s.survivors[i].sick, g.reachable(g.places[d].id), !(g.s.left[g.places[d].id]?.isEmpty ?? false) { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = g.places[d].id } }; self.go(.plan) } }
+      button(r.maxX - 22 - mw - 34 - 132, r.maxY + 6, 124, 24, "As last night", icon: "restart", size: 11) { for i in g.alive { let j = g.s.flags["lj_\(i)"] ?? 1, d = (g.s.flags["ld_\(i)"] ?? 0) - 1; if j == 2 { g.s.survivors[i].job = "guard" } else if j == 3, d >= 0, d < g.places.count, g.s.survivors[i].health >= 35, !g.s.survivors[i].sick, g.reachable(g.places[d].id), !(g.s.left[g.places[d].id]?.isEmpty ?? false) { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = g.places[d].id } }
+        let out = g.alive.filter { g.s.survivors[$0].job == "scav" }.compactMap { i in g.place(g.s.survivors[i].dest).map { g.s.survivors[i].name + " to the " + $0.name } }, gd = g.alive.filter { g.s.survivors[$0].job == "guard" }.map { g.s.survivors[$0].name }
+        self.say("As last night" + (out.isEmpty ? "" : ": " + out.joined(separator: ", ")) + (gd.isEmpty ? "" : " · " + gd.joined(separator: " and ") + " on guard"), 3.5); self.go(.plan) } }
     let cd = SKShapeNode(circleOfRadius: 3); cd.fillColor = mc; cd.strokeColor = .clear; cd.position = CGPoint(x: mr - mw - 12, y: 13); band.addChild(cd)
     let foot: CGFloat = 52, top = r.maxY - 8, picW = min(190, r.width * 0.27), x0 = r.minX + 14, listW = r.width - picW - 42, n = g.alive.count
     let rowH = min(56, (top - r.minY - foot - 2) / CGFloat(max(1, n))); var y = top
@@ -113,6 +115,7 @@ extension GameScene {
     if warn == "" && g.reachable("relay") { let t = toRelay ? "Tonight someone goes for the Relay Station" : "The Relay Station can be reached tonight", fw = min(rx - lx - 4, CGFloat(t.count) * 6.1 + 50), mid = (lx + rx) / 2   // the way out, in gold, when it is open
       box(mid - fw / 2, r.minY + 11, fw, 30, fill: hex("2a2210", 0.8), stroke: hex("e0b860", 0.6), r: 15); text(t, mid + 9, r.minY + 26, 12.5, GOLD, font: FONT); pen = ui; dot(mid + 9 - CGFloat(t.count) * 3 - 10, r.minY + 26, 3, "e0b860") }
     else if warn == "" { barLegend(lx + 24, r.minY + 26) }
+    if msgT > 0 && msg.hasPrefix("As last night") { let l = text(msg, (lx + rx) / 2, r.minY + 58, 12.5, INK, font: FONTR); l.zPosition = 2; let bb = box(l.position.x - l.frame.width / 2 - 12, r.minY + 46, l.frame.width + 24, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 }   // a word in answer to a tap, over the list
     if !late { button(r.minX + 14, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
     button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
 
