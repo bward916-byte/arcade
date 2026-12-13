@@ -355,7 +355,7 @@ extension GameScene {
       var y = fy(f) + 14; while y < fy(f + 1) { q(lx - 6, y - 3, 18, 2, "000000", 0.25); cyl(lx - 8, y - 0.5, 17, 2.6, "7a6a50", vertical: false); y += 13 }
       cyl(lx - 10, fy(f) + 5, 3.4, fh, "7a6a50"); cyl(lx + 6.6, fy(f) + 5, 3.4, fh, "6e5e46") }
     for (k, lp) in LAMPS.enumerated() { let px = x0 + ww * lp.1, y = fy(lp.0) + 5
-      if k == 0 { q(px - 5, y + 27, 10, 2, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); q(px - 4, y + 29, 8, 1.5, "8a8474"); q(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8") }
+      if k == 0 { hung(px - 5, y + 20, 10, 9, 1.5); box3(px - 5, y + 26.5, 10, 2, 3, "3a2e22"); q(px - 1, y + 20, 2, 7, "3a2e22"); cyl(px - 4, y + 28.5, 8, 2, "a89a70", vertical: false); cyl(px - 1.5, y + 30.5, 3, 8.5, "e8e0c8"); q(px + 0.5, y + 33, 1, 4, "f4ecd8", 0.8) }   // a candle on a wall bracket: its brass dish, a run of wax down one side
       else if k == 1 {   // a hurricane lantern on a hook: the chain, the brass cap and handle, the glass globe with a shine, the fount below
         var cy = y + 76; while cy < fy(2) - 2 { q(px - 0.8, cy, 1.6, 2.2, "5a4a32"); cy += 3 }
         let hd = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: px, y: y + 72), radius: 5, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); hd.strokeColor = hex("8a6a3a"); hd.lineWidth = 1; hd.fillColor = .clear; pen.addChild(hd)
@@ -363,7 +363,7 @@ extension GameScene {
         let gl = SKShapeNode(ellipseOf: CGSize(width: 10, height: 13)); gl.fillColor = hex("e8d8b0", 0.2); gl.strokeColor = hex("c8b890", 0.5); gl.lineWidth = 0.6; gl.position = CGPoint(x: px, y: y + 62.5); pen.addChild(gl)
         q(px - 3, y + 60, 1, 6, "ffffff", 0.35); q(px - 5, y + 57, 1, 12, "6a5028"); q(px + 4, y + 57, 1, 12, "6a5028")
         rr(px - 6, y + 52, 12, 5, "8a6a3a", 2, "4a3418"); q(px - 4, y + 53.5, 8, 1, "c8a060", 0.6) }
-      else { q(px - 9, y, 18, 14, "5a452e"); q(px - 9, y + 9, 18, 1, "3a2c1c"); q(px - 2.5, y + 14, 5, 8, "3a5a40"); q(px - 1.2, y + 22, 2.4, 6, "e8e0c8") } } }
+      else { standShadow(px, y, 18, 22); box3(px - 9, y, 18, 14, 6, "5a452e"); q(px - 9, y + 9, 18, 1, "3a2c1c"); cyl(px - 2.5, y + 14, 5, 8, "3a5a40"); cyl(px - 1.2, y + 22, 2.4, 6, "e8e0c8"); q(px - 2.8, y + 17, 1, 4, "ffffff", 0.3) } } }   // a candle stuck in a bottle on a crate
 
   // ----- light: the dark comes down over the rooms and the people in them, and flames push it back
   func lighting(_ g: Game) { let x0 = hx, ww = hw, h = g.s.hour
