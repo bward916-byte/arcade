@@ -2641,6 +2641,7 @@ final class Game {
         case .pizza:
             if seen.contains(24) { return nil }
             // Friday nights there's a band on the patio
+            if day == 49 && dayT > 0.6 && hour() < 22 { return Offer(label: "Valentine's supper: a heart-shaped pizza", cost: 22, earn: 0, dur: 2) }
             if weekday == 5 && dayT > 0.66 && hour() < 22 { return Offer(label: "Friday night: pizza and a band on the patio", cost: 18, earn: 0, dur: 2.2) }
             return Offer(label: "Pizza and a cold one", cost: 15, earn: 0, dur: 1.6)
         case .post:
@@ -3102,7 +3103,8 @@ final class Game {
             seen.insert(24)
             health = min(100, health + 30)
             cred += 1
-            if o.label.hasPrefix("Friday") { cred += 2; float(["A classic rock cover band, and the whole patio singing along", "Two-stepping between the tables", "The drummer is somebody's grandpa. He's great"][day % 3], x, GOLD) }
+            if o.label.hasPrefix("Valentine") { cred += 2; float("Heart-shaped, slightly lopsided, perfect", x, GOLD); post("Valentine's at Silly Al's", 35) }
+            else if o.label.hasPrefix("Friday") { cred += 2; float(["A classic rock cover band, and the whole patio singing along", "Two-stepping between the tables", "The drummer is somebody's grandpa. He's great"][day % 3], x, GOLD) }
             else { float("Best slice in town", x, GREEN) }
             post("pizza at Silly Al's", 15)
         case .post:
