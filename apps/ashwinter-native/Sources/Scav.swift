@@ -294,6 +294,7 @@ extension GameScene {
         if q.alert >= 1 { q.chase = true; q.look = false; q.cool = 0.7; q.aimT = 0; say(q.dog ? "A dog has your scent · it is coming" : (q.armed ? "A guard has seen you · get out of his line" : "Someone has seen you · hit back, hide, or run for the door")); Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
     layoutScav(clock); scavPulse(sc, dt); if let b = world.childNode(withName: "bld"), sc.climb <= 0, !sc.hidden { outBreath(dt, b, CGPoint(x: sc.px, y: scavY(sc.pfloor) + 5 - (sc.searching > 0 ? 12 : 0)), sc.facing, sc.npcs.contains(where: { $0.chase && $0.alive })) }
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
+    if sc.time < 30 { if sc.time + d >= 30 { say("The sky is going grey · first light soon") }; if let dk = world.childNode(withName: "bld")?.childNode(withName: "dark") { dk.alpha = 0.38 * (1 - 0.45 * (30 - max(0, sc.time)) / 30) } }   // dawn coming: a warning, and the dark thinning
     if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
     _ = g }
   func finishScav(_ collapsed: Bool) { guard let sc = scav, let g = game else { return }; let nm = g.s.survivors[sc.who].name
