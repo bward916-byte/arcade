@@ -344,7 +344,7 @@ final class Store: ObservableObject {
     func backupFile() -> URL? {
         let day = DateFormatter()
         day.dateFormat = "yyyy-MM-dd"
-        return Store.writeGPX(tracks: tracks, waypoints: waypoints, named: "Trail backup " + day.string(from: Date()))
+        return Store.writeGPX(tracks: tracks, waypoints: waypoints, named: "Field Guide backup " + day.string(from: Date()))
     }
 
     // A continued track replaces its earlier self.

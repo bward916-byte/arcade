@@ -47,7 +47,7 @@ struct RecordBar: View {
             } else {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Trail").font(.system(size: 22, weight: .heavy, design: .rounded))
+                        Text("Field Guide").font(.system(size: 22, weight: .heavy, design: .rounded))
                         Text(tracker.note.isEmpty ? "Tap the red button to record your route" : tracker.note)
                             .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                     }
@@ -201,7 +201,7 @@ struct MailSheet: UIViewControllerRepresentable {
         mail.mailComposeDelegate = context.coordinator
         if !job.to.isEmpty { mail.setToRecipients([job.to]) }
         mail.setSubject(job.subject)
-        mail.setMessageBody("Tracks from the Trail app. To bring them back, open the attached file on your iPhone and choose Trail.", isHTML: false)
+        mail.setMessageBody("Tracks from the Off-Road Field Guide app. To bring them back, open the attached file on your iPhone and choose Field Guide.", isHTML: false)
         if let data = try? Data(contentsOf: job.file) {
             mail.addAttachmentData(data, mimeType: "application/gpx+xml", fileName: job.file.lastPathComponent)
         }
@@ -311,7 +311,7 @@ struct TripsScreen: View {
                 } header: {
                     Text("Backup")
                 } footer: {
-                    Text(importNote.isEmpty ? "Tracks stay on this phone. A backup is one GPX file with every track and waypoint; open it on an iPhone and choose Trail to bring them back. onX, Gaia GPS and Google Earth open it too." : importNote)
+                    Text(importNote.isEmpty ? "Tracks stay on this phone. A backup is one GPX file with every track and waypoint; open it on an iPhone and choose Field Guide to bring them back. onX, Gaia GPS and Google Earth open it too." : importNote)
                 }
                 .buttonStyle(Filled(color: Theme.sage, wide: true))
                 Section("Waypoints") {
@@ -352,7 +352,7 @@ struct TripsScreen: View {
 
     private func job(_ file: URL) -> MailJob {
         let n = store.tracks.count
-        return MailJob(to: savedEmail, subject: "Trail tracks backup (\(n) track\(n == 1 ? "" : "s"))", file: file)
+        return MailJob(to: savedEmail, subject: "Field Guide tracks backup (\(n) track\(n == 1 ? "" : "s"))", file: file)
     }
 
     // One tap: every track goes into one file and Mail opens with it attached. Without Apple Mail, the file is offered to share instead.

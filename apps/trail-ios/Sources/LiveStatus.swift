@@ -12,7 +12,7 @@ enum LiveStatus {
         clear()
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = TrailActivity.ContentState(miles: miles, started: started, paused: false, clock: "")
-        box = try? Activity<TrailActivity>.request(attributes: TrailActivity(name: "Trail"), content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+        box = try? Activity<TrailActivity>.request(attributes: TrailActivity(name: "Field Guide"), content: ActivityContent(state: state, staleDate: nil), pushType: nil)
         sent = Date()
         sentMiles = miles
     }

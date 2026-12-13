@@ -23,7 +23,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Trail
+        CFBundleDisplayName: Field Guide
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -95,7 +95,7 @@ targets:
     info:
       path: Live/Info.plist
       properties:
-        CFBundleDisplayName: Trail
+        CFBundleDisplayName: Field Guide
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

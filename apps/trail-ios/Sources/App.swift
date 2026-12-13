@@ -88,7 +88,7 @@ struct MainView: View {
         .onAppear {
             let note = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Put parcel files here.txt")
             if !FileManager.default.fileExists(atPath: note.path) {
-                try? "Copy .pmtiles parcel files into this folder, then open Trail > Layers.\n".write(to: note, atomically: true, encoding: .utf8)
+                try? "Copy .pmtiles parcel files into this folder, then open Field Guide > Layers.\n".write(to: note, atomically: true, encoding: .utf8)
             }
         }
         .onChange(of: store.waypoints) { _ in showPins() }
@@ -409,10 +409,21 @@ struct ParcelCard: View {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 if let spot = info.spot {
-                    Button { go(spot) } label: {
-                        Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Theme.sage, in: Capsule())
+                    // The spot's coordinates, to read out over a radio or paste into a message.
+                    let place = String(format: "%.5f, %.5f", spot.latitude, spot.longitude)
+                    Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    HStack(spacing: 8) {
+                        Button { go(spot) } label: {
+                            Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Theme.sage, in: Capsule())
+                        }
+                        // Sends the spot as text with a map link that opens on any phone.
+                        ShareLink(item: "Meet me here: " + place + "\nhttps://maps.apple.com/?ll=" + String(format: "%.5f,%.5f", spot.latitude, spot.longitude) + "&q=Shared%20spot") {
+                            Label("Share spot", systemImage: "square.and.arrow.up").font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Theme.rust, in: Capsule())
+                        }
                     }
                     .foregroundStyle(.white)
                     .padding(.top, 2)
@@ -816,7 +827,7 @@ struct Welcome: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             Spacer()
-            Text("Welcome").font(.largeTitle.weight(.bold))
+            Text("Off-Road Field Guide").font(.largeTitle.weight(.bold))
             row("map.fill", "Whose land is it", "Public land, parcel lines, roads, trails, camps and mines on one map.")
             row("record.circle", "Record your drive", "Miles, time, marked spots, and the way back to where you started.")
             row("antenna.radiowaves.left.and.right.slash", "Works with no signal", "Download an area before you leave and it stays on the phone.")
