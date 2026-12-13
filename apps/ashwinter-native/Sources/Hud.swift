@@ -124,8 +124,9 @@ extension GameScene {
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
     for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let key = rd.a < rd.b ? rd.a + rd.b : rd.b + rd.a; if drawnRoads.contains(key) { continue }; drawnRoads.insert(key); let a = pt(rd.a), b = pt(rd.b), bl = g.blocked(rd)
       let p = CGMutablePath(); p.move(to: a); p.addLine(to: b)
+      let sh = SKShapeNode(path: p); sh.strokeColor = hex("000000", 0.35); sh.lineWidth = 9; sh.lineCap = .round; sh.position = CGPoint(x: 1.2, y: -1.2); ui.addChild(sh)   // the road sits on the map, a little shadow along it
       let bed = SKShapeNode(path: p); bed.strokeColor = hex(bl == "" ? "3c3d37" : "4a2a24"); bed.lineWidth = 6; bed.lineCap = .round; ui.addChild(bed)
-      let mid = SKShapeNode(path: p); mid.strokeColor = hex(bl == "" ? "8a8d82" : "9a4a3c", 0.55); mid.lineWidth = 1; ui.addChild(mid)
+      let mid = SKShapeNode(path: p.copy(dashingWithPhase: 0, lengths: [5, 4])); mid.strokeColor = hex(bl == "" ? "8a8d82" : "9a4a3c", 0.55); mid.lineWidth = 1; ui.addChild(mid)
       if bl != "" { text(bl, (a.x + b.x) / 2, (a.y + b.y) / 2 + 7, 9, RED, font: FONTR) } }
     let many = g.places.filter { g.known($0.id) }.count > 14
     let hp = pt("home"); poly([(hp.x - 10, hp.y + 7), (hp.x, hp.y + 15), (hp.x + 10, hp.y + 7)], "e0b860"); q(hp.x - 8, hp.y - 1, 16, 9, "e0b860"); q(hp.x - 2, hp.y - 1, 4, 6, "3a3020"); q(hp.x + 3, hp.y + 2, 3, 3, "ffd890"); let hg = SKSpriteNode(texture: glowTex); hg.size = CGSize(width: 40, height: 40); hg.blendMode = .add; hg.alpha = 0.5; hg.position = CGPoint(x: hp.x + 4.5, y: hp.y + 3.5); ui.addChild(hg);   // a light on at home text("home", hp.x, hp.y - 9, 10, GOLD)
