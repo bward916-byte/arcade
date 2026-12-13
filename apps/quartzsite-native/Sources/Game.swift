@@ -3596,6 +3596,9 @@ final class Game {
         if o.cost > 0 { events.append(6) }
         if cred >= 12 { hint("cred12", "Folks wave when you walk by now.") }
         if cred >= 25 && !page { hint("cred25", "People know your name. Start a Facebook page at your camp.") }
+        if cred >= 100 { hint("cred100", "Folks know your rig by sight now. They wave you over for coffee.") }
+        if cred >= 250 { hint("cred250", "You're one of the regulars. Newcomers get sent to you with their questions.") }
+        if cred >= 500 { hint("cred500", "Half the LTVA knows your name. The other half has heard about you.") }
         events.append(1)
     }
 
