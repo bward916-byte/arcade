@@ -2516,6 +2516,11 @@ final class Game {
         let sp = spots[i]
         if inRig && sp.kind != .station { return nil }
         if left(i) <= 0 { return nil }
+        // the lost heeler from the board flyer, hiding in the brush where it was last seen
+        let questy: [SpotKind] = [.wash, .cleanup, .rockhound, .detect, .hike, .mine, .cabin]
+        if xv("dogQ\(year)") == 1 && area.rawValue == xv("dogArea") && questy.contains(sp.kind) { return Offer(label: "Coax the lost heeler out of the brush", cost: 0, earn: 0, dur: 2.4) }
+        // the old map from the yard sale: an X near the workings
+        if xv("mapQ\(year)") == 1 && area.rawValue == xv("mapArea") && questy.contains(sp.kind) { return Offer(label: "Follow the old map to the X", cost: 0, earn: 0, dur: 3) }
         switch sp.kind {
         case .wash:
             // no wood gathering on BLM land: the dead wood is shelter for the desert
@@ -2572,6 +2577,8 @@ final class Game {
             return health < 96 && hourStamp - xv("outT") >= 3 ? Offer(label: "Use the outhouse", cost: 0, earn: 0, dur: 1.0) : nil
         case .board:
             if business > 0 && adDays == 0 { return Offer(label: "Post an ad: " + BIZ[business - 1].name, cost: 10, earn: 0, dur: 1.2) }
+            if xv("dogQ\(year)") == 2 { return Offer(label: "Call the number on the flyer: Biscuit's going home", cost: 0, earn: 0, dur: 1.4) }
+            if xv("dogQ\(year)") == 0 && day > 10 && day % 9 == 0 && !seen.contains(99) { return Offer(label: "Take a LOST DOG flyer off the board", cost: 0, earn: 0, dur: 0.8) }
             if weekday == 6 && odd < 3 && !seen.contains(83) { return Offer(label: "Saturday yard sales: dig through a neighbor's boxes", cost: 6, earn: 0, dur: 2.2) }
             if !seen.contains(23) && health > 15 { let j = JOBS[day % JOBS.count]; return Offer(label: "Odd job: " + j.0, cost: 0, earn: j.1, dur: 2.6) }
             return Offer(label: "Read the board", cost: 0, earn: 0, dur: 0.4)
@@ -2849,6 +2856,29 @@ final class Game {
         let sp = spots[i]
         let x = sp.x
         dug["\(area.rawValue)-\(i)", default: 0] += 1
+        if o.label.hasPrefix("Coax the lost") {
+            ext["dogQ\(year)"] = 2
+            health = max(0, health - 4)
+            float("A tan heeler, thirsty and scared. He licks your hand", x, GOLD)
+            hintT = 0
+            hint("dogfound\(year)", "That's Biscuit, from the flyer. Take him to the community board on Main Street and call the number.")
+            events.append(1)
+            return
+        }
+        if o.label.hasPrefix("Follow the old map") {
+            ext["mapQ\(year)"] = 2
+            health = max(0, health - 10)
+            let g = Int(rnd(120, 260))
+            money += Double(g)
+            if odd < 3 { odd += 1 }
+            cred += 3
+            float("Under a flat rock by the old cabin: a coffee can of nuggets. +\(g)", x, GOLD)
+            hintT = 0
+            hint("mapdone\(year)", "Whoever drew that map never came back for their stash. Some old-timer's luck, finally spent.")
+            post("treasure from an old map", 90)
+            events.append(5); events.append(1)
+            return
+        }
         switch sp.kind {
         case .park, .radio, .circle, .parade, .bigtent, .vendors: stats[6] += 1
         case .booth:
@@ -3137,6 +3167,22 @@ final class Game {
             }
             float("Relief", x, GREEN)
         case .board:
+            if o.label.hasPrefix("Take a LOST DOG") {
+                seen.insert(99)
+                let dogSpots: [Area] = [.scaddan, .dome, .roadrunner, .tysonwash, .hijolly, .plomosa]
+                let a = dogSpots[Int.random(in: 0..<dogSpots.count)]
+                ext["dogArea"] = a.rawValue; ext["dogQ\(year)"] = 1; ext["k\(a.rawValue)"] = 1
+                hintT = 0
+                hint("dogflyer\(year)", "LOST: tan heeler, answers to Biscuit. Last seen near " + areaName(a) + ". Scared, won't come to strangers. Reward.")
+                break
+            }
+            if o.label.hasPrefix("Call the number") {
+                ext["dogQ\(year)"] = 3
+                money += 50; cred += 5
+                float("A couple from Ohio, crying and laughing. Reward: 50", x, GOLD)
+                post("Biscuit going home", 120)
+                break
+            }
             if o.label.hasPrefix("Saturday") {
                 seen.insert(83)
                 odd += 1
