@@ -470,7 +470,10 @@ final class Game {
       let cold = s.camp != "heat" && s.camp != "outbreak", woodLow = cold && (s.inv["wood"] ?? 0) < 6
       let woody = woodLow && food >= 2 * al.count ? opts.filter({ p in !s.visited.contains(p.id) && p.loot.contains("wood") && p.danger <= 3 }).sorted(by: { $0.danger < $1.danger }).first : nil   // short of wood in the cold, and fed: somewhere new that should have wood
       let gate = s.signal >= SIGNAL_MAX ? roads.filter({ $0.flag == "relay" }).map({ $0.a == "relay" ? $0.b : $0.a }).first(where: { !s.visited.contains($0) }) : nil   // with the bearing, the place the relay road starts from comes first
-      let pick = opts.first(where: { $0.id == "relay" }) ?? opts.first(where: { $0.id == gate }) ?? woody ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
+      var toward: Place? = nil   // the gate not yet in reach: somewhere new on the way to it, by the open roads
+      if let gt = gate { var dist: [String: Int] = [gt: 0]; var q = [gt]; while !q.isEmpty { let a = q.removeFirst(); for r in roads where blocked(r) == "" && r.flag != "relay" { let b = r.a == a ? r.b : (r.b == a ? r.a : ""); if b != "" && dist[b] == nil { dist[b] = (dist[a] ?? 0) + 1; q.append(b) } } }
+        toward = opts.filter({ !s.visited.contains($0.id) && dist[$0.id] != nil }).min(by: { (dist[$0.id] ?? 99) < (dist[$1.id] ?? 99) }) }
+      let pick = opts.first(where: { $0.id == "relay" }) ?? opts.first(where: { $0.id == gate }) ?? toward ?? woody ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
       if let p = pick { s.survivors[g].job = "scav"; s.survivors[g].dest = p.id } }
     if fit.count > 1 { s.survivors[fit[1]].job = "guard" }
     endDay()
