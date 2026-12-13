@@ -493,6 +493,8 @@ final class GameScene: SKScene {
     text("\(c.name.capitalized) · day \(g.s.day) · \(g.s.visited.count) places · \(g.alive.count) alive · \(g.s.lost) lost", W / 2, H * 0.42, 13, DIM, font: FONTR)
     if won { let names = g.alive.map { g.s.survivors[$0].name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who made it, by name
       text(list + (names.count == 1 ? " made it." : " made it, together."), W / 2, H * 0.355, 13, GOLD, font: FONTR) }
+    else { let names = g.s.survivors.filter { $0.gone != true }.map { $0.name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who is under the boards by the wall
+      if !names.isEmpty { text(list + (names.count == 1 ? " is" : " are") + " remembered.", W / 2, H * 0.355, 13, DIM, font: FONTR) } }
     button(W / 2 - 80, H * 0.14, 160, 44, "TITLE", primary: true) { Game.clear(); self.game = nil; self.go(.title) }
   }
 
