@@ -3942,6 +3942,24 @@ final class Renderer {
         case .park:
             // Town Park: shade ramadas and palms; banners and a crowd during the Rubber Tramp Rendezvous
             let rtr = g.phase == .play && g.on(EV_RTR)
+            // Sunday mornings: a big griddle, volunteers in aprons, folding tables and a line for pancakes
+            if g.phase == .play && g.weekday == 0 && g.dayT < 0.3 && !g.inPast {
+                c.R(x - 62, GY - 8, 14, 1.4, Col(0x2a2a2a)); c.R(x - 62, GY - 6.6, 1, 6.6, Col(0x5a5a5e)); c.R(x - 49, GY - 6.6, 1, 6.6, Col(0x5a5a5e))
+                for q in 0..<4 { c.ell(x - 59 + Double(q) * 3, GY - 8.6, 1.2, 0.4, Col(0xe8b860)) }
+                for q in 0..<3 { let t = (NOW * 0.7 + Double(q) / 3).truncatingRemainder(dividingBy: 1); c.circ(x - 56 + Double(q) * 2, GY - 10 - t * 8, 0.8 + t, Col(0xffffff, 0.3 * (1 - t))) }
+                person(x - 55, GY - 1, 410, 1, 0, false); c.R(x - 56.4, GY - 12, 2.8, 5, Col(0xf4f4f0, 0.9))
+                for k in 0..<5 { person(x - 44 + Double(k) * 6, GY + 2, 420 + k, -1, NOW * 2, false) }
+            }
+            // the Off-Road Rendezvous: side-by-sides lined up on the grass with flags on whips
+            if g.phase == .play && g.on(EV_ORR) {
+                for k in 0..<3 {
+                    let sx = x + 56 + Double(k) * 26
+                    c.RR(sx - 10, GY - 9, 20, 5, 1.4, [Col(0xd9412e), Col(0x3a3a3e), Col(0xf2c14e)][k])
+                    c.seg(sx - 6, GY - 9, sx - 3, GY - 16, 0.8, Col(0x1c1a1a)); c.seg(sx + 6, GY - 9, sx + 3, GY - 16, 0.8, Col(0x1c1a1a)); c.R(sx - 4, GY - 16.6, 8, 1, Col(0x1c1a1a))
+                    wheelAt(sx - 6, GY, 3.4); wheelAt(sx + 6, GY, 3.4)
+                    c.seg(sx - 9, GY - 9, sx - 10, GY - 26, 0.3, Col(0x1c1a1a)); c.poly(Col(0xf28a1e), [sx - 10, GY - 26, sx - 5 + sin(NOW * 4 + Double(k)) * 0.5, GY - 24.6, sx - 10, GY - 23])
+                }
+            }
             for side in [-22.0, 22.0] {
                 c.R(x + side - 12, GY - 16, 1, 16, Col(0x8a8f96)); c.R(x + side + 11, GY - 16, 1, 16, Col(0x8a8f96))
                 c.poly(Col(0x4f7a6a), [x + side - 15, GY - 16, x + side, GY - 22, x + side + 15, GY - 16])
