@@ -206,8 +206,9 @@ extension GameScene {
       cyl(bx + W * 0.2, base, 5, 30, "c8c8c0")
       let tx = W * 0.72   // the truck, and who came with it
       rr(tx, base + 8, 130, 56, "2a3a2c", 5, "0a100c"); rr(tx - 42, base + 8, 44, 40, "34463a", 5, "0a100c"); q(tx - 36, base + 28, 22, 14, "10181a"); q(tx - 44, base + 6, 178, 6, "0a100c")
-      dot(tx - 20, base + 6, 11, "050706"); dot(tx + 50, base + 6, 11, "050706"); dot(tx + 100, base + 6, 11, "050706")
-      var rb = tx + 22; while rb < tx + 126 { q(rb, base + 12, 1.5, 50, "1a281e"); rb += 26 }
+      soft(tx + 40, base + 2, 200, 12, .black, 0.7); for wx in [tx - 20, tx + 50, tx + 100] { dot(wx, base + 6, 11, "050706"); dot(wx, base + 6, 5, "2a302c"); dot(wx, base + 6, 2, "0a0c0a") }   // its wheels, hubs and all, the dark under it
+      var rb = tx + 22; while rb < tx + 126 { q(rb, base + 12, 1.5, 50, "1a281e"); soft(rb + 13, base + 36, 18, 44, hex("5a6a5a"), 0.12); rb += 26 }   // the canvas sagging between its ribs
+      q(tx - 41, base + 46, 42, 1.4, "6a7a6a", 0.4); q(tx + 2, base + 62, 126, 1.2, "6a7a6a", 0.35)
       q(W * 0.66, base, 3, H * 0.4, "0a100c"); q(W * 0.66 - 8, base + H * 0.4, 20, 6, "c8d0c0"); glow(W * 0.66, base + H * 0.4, 260, 0.9)   // a light on a pole
       poly([(W * 0.66 - 6, base + H * 0.4), (W * 0.66 + 10, base + H * 0.4), (W * 0.62, base), (W * 0.44, base)], "e8f0e0", 0.1)
       for k2 in 0..<3 { let px = W * (0.48 + 0.055 * CGFloat(k2)), p = sil(px, base, 1.05, k2 + 2)
