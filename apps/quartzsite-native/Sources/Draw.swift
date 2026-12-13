@@ -11857,6 +11857,15 @@ final class Renderer {
                 for q in 0..<4 { c.seg(bx - 14 - Double(q) * 6, by + 0.4 - Double(q) * 0.2, bx - 18 - Double(q) * 6, by + 0.4 + Double(q) * 0.4, 0.4, Col(0xffffff, 0.35 - Double(q) * 0.07)) }
             }
         }
+        // far off on the hills, a dirt bike's dust plume crawling along a trail
+        if !night && g.weather != 3 && (ar == .dome || ar == .scaddan || ar == .ltva || ar == .roadrunner || ar == .plomosa) {
+            let dc = (NOW * 0.5 + 3).truncatingRemainder(dividingBy: 30)
+            if dc < 16 {
+                let dx = W * 0.15 + dc * W * 0.05, dy = GY - 30 + sin(dc * 0.6) * 2
+                for q in 0..<8 { let t = Double(q) / 8; c.circ(dx - t * 22, dy - t * 3, 1.4 + t * 3, Col(0xd8c4a0, 0.28 * (1 - t))) }
+                c.R(dx - 0.6, dy - 1.2, 1.4, 0.8, Col(0x2a2a2a, 0.8))
+            }
+        }
         // a long V of snow geese headed for the river fields, morning and evening
         if (t < 0.12 || (t > 0.58 && t < 0.7)) && g.day % 3 == 0 {
             let gc = (NOW + 17).truncatingRemainder(dividingBy: 40)
