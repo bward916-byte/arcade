@@ -77,7 +77,16 @@ struct AlertsView: View {
                 }
                 ForEach(posts) { post in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(Site.ago(post.ts)).font(.caption).foregroundColor(.secondary)
+                        HStack(spacing: 10) {
+                            let kind = AlertKind.of(post)
+                            Image(systemName: kind.icon)
+                                .font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                                .frame(width: 32, height: 32).background(Circle().fill(kind.tint))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(kind.name).font(.subheadline.weight(.semibold))
+                                Text(Site.ago(post.ts)).font(.caption).foregroundColor(.secondary)
+                            }
+                        }
                         if !post.text.isEmpty {
                             Text(post.text).font(.subheadline)
                         }
@@ -125,5 +134,30 @@ struct AlertsView: View {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
         let range = NSRange(post.text.startIndex..., in: post.text)
         return detector.firstMatch(in: post.text, options: [], range: range)?.url
+    }
+}
+
+// What an alert is about, for its icon. The automated posts say so in their id; anything else is read from its words.
+struct AlertKind {
+    let name: String, icon: String, tint: Color
+
+    static func of(_ post: AlertPost) -> AlertKind {
+        let id = post.id, t = post.text.lowercased()
+        func has(_ words: String...) -> Bool { words.contains { t.contains($0) } }
+        if id.hasPrefix("cityalert") { return AlertKind(name: "City alert", icon: "megaphone.fill", tint: .red) }
+        if id.hasPrefix("cf") || has("wildfire", "brush fire", "fire restriction", "evacuat") { return AlertKind(name: "Fire", icon: "flame.fill", tint: .orange) }
+        if id.hasPrefix("rd") || has("road closed", "closure", "crash", "lane", "detour", "i-10", "us-95", "highway") { return AlertKind(name: "Roads", icon: "car.fill", tint: Color(red: 0.35, green: 0.4, blue: 0.5)) }
+        if id.hasPrefix("bw") || has("border wait", "port of entry") { return AlertKind(name: "Border wait", icon: "clock.fill", tint: .indigo) }
+        if id.hasPrefix("fc") || has("forecast") { return AlertKind(name: "Forecast", icon: "cloud.sun.fill", tint: .blue) }
+        if id.hasPrefix("wx") {
+            if has("wind", "dust") { return AlertKind(name: "Wind and dust", icon: "wind", tint: .teal) }
+            if has("flood", "rain", "thunderstorm") { return AlertKind(name: "Rain and flooding", icon: "cloud.heavyrain.fill", tint: .blue) }
+            if has("heat") { return AlertKind(name: "Heat", icon: "thermometer.sun.fill", tint: .red) }
+            if has("freeze", "frost", "cold") { return AlertKind(name: "Cold", icon: "snowflake", tint: .cyan) }
+            return AlertKind(name: "Weather alert", icon: "exclamationmark.triangle.fill", tint: .orange)
+        }
+        if has("power outage", "outage", "water main", "boil water") { return AlertKind(name: "Utilities", icon: "bolt.fill", tint: .yellow) }
+        if has("wind advisory", "dust storm", "flash flood", "weather") { return AlertKind(name: "Weather", icon: "cloud.fill", tint: .blue) }
+        return AlertKind(name: "News", icon: "newspaper.fill", tint: Theme.accent)
     }
 }
