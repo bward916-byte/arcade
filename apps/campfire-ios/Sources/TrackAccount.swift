@@ -205,7 +205,10 @@ struct TrackAccountSection: View {
                 Button("Delete my account", role: .destructive) { confirming = true }.buttonStyle(WideButton(strong: false, danger: true))
             } else if waiting {
                 // The sixth digit signs in, so nobody has to find the button.
-                TextField("6-digit code from the email", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("6-digit code from the email").font(.caption).foregroundColor(.secondary)
+                    TextField("", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).accessibilityLabel("6-digit code from the email")
+                }
                     .onChange(of: code) { typed in
                         if typed.trimmingCharacters(in: .whitespaces).count == 6 && !account.busy { useCode() }
                     }
@@ -213,8 +216,11 @@ struct TrackAccountSection: View {
                 .disabled(code.count < 6 || account.busy)
                 Button("Use a different email") { waiting = false; wrong = "" }.buttonStyle(WideButton(strong: false))
             } else {
-                TextField("you@example.com", text: $address)
-                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your email").font(.caption).foregroundColor(.secondary)
+                    TextField("", text: $address)
+                        .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Your email")
+                }
                 Button("Email me a sign-in code") {
                     Task {
                         address = address.trimmingCharacters(in: .whitespaces)

@@ -216,6 +216,10 @@ struct GatherRow: Identifiable {
 final class EventsDepth: ObservableObject {
     static let shared = EventsDepth()
     @Published var open = 0
+    func enter() { open += 1 }
+    // A page going away is counted a moment later, so moving from one gathering page to the next never flips the bar
+    // while the move is still happening.
+    func leave() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.open = max(0, self.open - 1) } }
 }
 
 struct EventsView: View {
@@ -552,8 +556,8 @@ struct GatheringDetail: View {
         }
         .navigationTitle("Gathering")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { EventsDepth.shared.open += 1 }
-        .onDisappear { EventsDepth.shared.open -= 1 }
+        .onAppear { EventsDepth.shared.enter() }
+        .onDisappear { EventsDepth.shared.leave() }
         .task {
             await reload()
             // A host waiting on requests, or a guest waiting on an answer, sees changes without pulling down.
@@ -583,6 +587,17 @@ struct GatheringDetail: View {
     // A full-width button with a picture, used for every action on this page.
     private func wide(_ words: String, _ icon: String) -> some View {
         Label(words, systemImage: icon).labelStyle(CenteredLabel()).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 5)
+    }
+
+    // A box to type in, with its picture on the left and its name above it. The box itself starts empty.
+    private func named<Box: View>(_ label: String, _ icon: String, @ViewBuilder box: () -> Box) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).foregroundColor(Theme.primary).frame(width: 26).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.caption).foregroundColor(.secondary)
+                box().accessibilityLabel(label)
+            }
+        }
     }
 
     // One fact: a picture, what it is, and its value.
@@ -717,13 +732,12 @@ struct GatheringDetail: View {
                     }
                 }
                 .padding(.vertical, 4)
-                Label { TextField("Your first name", text: $name) } icon: { Image(systemName: "person.fill").foregroundColor(Theme.primary) }
-                Label { TextField("A note for the host (optional)", text: $ask) } icon: { Image(systemName: "text.bubble.fill").foregroundColor(Theme.primary) }
+                named("Your first name", "person.fill") { TextField("", text: $name) }
+                named("A note for the host (optional)", "text.bubble.fill") { TextField("", text: $ask) }
                 if !sure {
-                    Label {
-                        TextField("Email me the answer (optional)", text: $mail)
-                            .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    } icon: { Image(systemName: "envelope.fill").foregroundColor(Theme.primary) }
+                    named("Email me the answer (optional)", "envelope.fill") {
+                        TextField("", text: $mail).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    }
                 }
             }
             Section {
@@ -1057,6 +1071,7 @@ struct GatherPostForm: View {
     @State private var texting = false
     @State private var busy = false
     @State private var posted: String?
+    @State private var showPosted = false
     @State private var locator = WhereAmI()
 
     private let kinds = [("open", "megaphone.fill", "Open", "Everyone welcome"),
@@ -1135,8 +1150,8 @@ struct GatherPostForm: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Host a gathering")
-        .onAppear { EventsDepth.shared.open += 1 }
-        .onDisappear { EventsDepth.shared.open -= 1 }
+        .onAppear { EventsDepth.shared.enter() }
+        .onDisappear { EventsDepth.shared.leave() }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(step > 0)
         .toolbar {
@@ -1155,9 +1170,11 @@ struct GatherPostForm: View {
         }
         // Someone signed in for their tracks has their email filled in already.
         .onAppear { if email.isEmpty { email = UserDefaults.standard.string(forKey: "trackAcctEmail") ?? "" } }
-        .navigationDestination(isPresented: Binding(get: { posted != nil }, set: { if !$0 { posted = nil; if done { dismiss() } } })) {
+        // The new gathering opens on top of this form. Coming back from it closes the form, so it cannot be posted twice.
+        .navigationDestination(isPresented: $showPosted) {
             GatheringDetail(id: posted ?? "")
         }
+        .onChange(of: showPosted) { showing in if !showing && done { dismiss() } }
         .onAppear { if !started { mode = start; onMap = start != "open"; started = true } }
         .onChange(of: pick) { item in
             Task { @MainActor in
@@ -1455,6 +1472,10 @@ struct GatherPostForm: View {
                 GatherKeys.set("h", id, back["key"] as? String ?? "")
                 done = true
                 posted = id
+                busy = false
+                // The button settles first; the new gathering opens on the next pass, never in the middle of this one.
+                DispatchQueue.main.async { showPosted = true }
+                return
             }
         } catch {
             note = error.localizedDescription

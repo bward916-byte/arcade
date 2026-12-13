@@ -121,7 +121,6 @@ final class GuideStore: ObservableObject {
 }
 
 struct GuideView: View {
-    @State private var messaging = false
     @State private var storying = false
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
@@ -255,18 +254,6 @@ struct GuideView: View {
                         .sheet(isPresented: $storying) { SafariView(url: URL(string: Region.current.base.absoluteString + "/story.html")!).ignoresSafeArea() }
                     } footer: {
                         Text("How a desert well became the winter home of about 2 million visitors, in moving pictures.")
-                    }
-                }
-                if search.isEmpty && section == "start" {
-                    Section {
-                        Button { messaging = true } label: {
-                            Label("Messages and camp chats", systemImage: "bubble.left.and.bubble.right.fill")
-                        }
-                        .buttonStyle(WideButton(strong: false))
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                        .sheet(isPresented: $messaging) { SafariView(url: URL(string: Region.current.base.absoluteString + "/#messages")!).ignoresSafeArea() }
-                    } footer: {
-                        Text("Message another camper or your camp group. Opens the website's messages inside the app; sign in there with your camp name.")
                     }
                 }
                 if let weather = guide.data?.weather, (search.isEmpty ? section == "start" : weatherHit) {
