@@ -939,6 +939,10 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "wrap":
+            let total = s.got.reduce(0, +)
+            jewelVals.append(max(5, xv("wrapV") + (total - 3) * 5))
+            float(total >= 6 ? "+1 pendant. Flawless wraps, a showpiece" : (total >= 3 ? "+1 pendant" : "+1 pendant, a little lumpy"), s.x, total >= 6 ? GOLD : CREAM)
         case "geode":
             let inside = ["sparkling white calcite", "a lining of blue-gray chalcedony", "little amethyst points", "black calcite crystals"][Int.random(in: 0..<4)]
             let v = xv("geodeV")
@@ -3143,10 +3147,10 @@ final class Game {
             }
             let v = rockVals.removeFirst()
             // practice shows: tighter loops, cleaner bails, better prices
-            let skill = min(10, xv("wraps") / 3)
+            let wrapSkill = min(10, xv("wraps") / 3)
             ext["wraps", default: 0] += 1
-            jewelVals.append(v + Int(rnd(14, 28)) + skill * 3)
-            float(skill >= 10 ? "+1 pendant. Your best work yet" : "+1 pendant", x, CREAM)
+            ext["wrapV"] = v + Int(rnd(14, 28)) + wrapSkill * 3
+            startSkill("wrap", "Wrap the stone", "Three bends: tap in the green for each tight, even loop", tries: 3, width: 0.15 + Double(wrapSkill) * 0.006, speed: 2.6, x: x, label: "")
             if xv("wraps") == 6 { hintT = 0; hint("wrap6", "Your wire wraps are getting neater. Pendants are starting to fetch more.") }
             if xv("wraps") == 30 { hintT = 0; hint("wrap30", "Thirty pendants in. Your wraps are as clean as the dealers' now, and they price like it.") }
             hint("jewel", "Pendants sell for a bit more than raw stone from a booth at a show. Small money, but it adds up.")
