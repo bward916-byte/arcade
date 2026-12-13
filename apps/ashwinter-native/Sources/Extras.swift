@@ -29,7 +29,7 @@ let TALK: [String: [String]] = [
   "fine_impact": ["The floor moved again in the night. Or I did.", "Every crack in that wall has a name now.", "Where did the sun go? It is up there somewhere."],
   "fine_ash": ["It keeps coming down. Grey on grey.", "I shook a whole bucket of ash off my coat.", "Was the snow always this dark?"],
   "feared": ["They give this house a wide berth now.", "Word gets round. Good.", "Let them count the marks by the door."],
-  "found": ["That was worth going out for.", "Things are looking up. A little.", "We will make good use of that."],
+  "found": ["That was worth going out for.", "Things are looking up. A little.", "We will make good use of that.", "Did you see what came home? We needed that."],
   "fine": ["Quiet today.", "We are still here. That is something.", "I found myself humming. Imagine.", "When this is over I am going to sit in the sun.", "The cat seems to like you.", "Did you hear the birds this morning?", "Somebody should write all this down. For after.", "I dreamt about a supermarket. Just walking up and down it.", "Do you think the birds know?"]
 ]
 
