@@ -270,6 +270,7 @@ final class Game {
         else { let keep = got.count / 2; pool = Array(got.suffix(got.count - keep)) + pool; got = Array(got.prefix(keep)); line(v.name + " was set on at the " + p.name + " and dropped half the pack running", 2) }
       } else if p.danger <= 3 && rnd() < 0.22 { let gift = ["canned", "water", "bandage"].randomElement() ?? "canned"; got.append(gift); line("Someone sheltering at the " + p.name + " shared what they had", 1) }
       s.left[p.id] = pool
+      s.flags["refill_" + p.id] = nil
       if got.isEmpty { line(p.name + ": picked clean", 0) } else { var c: [String: Int] = [:]; for g in got { c[g, default: 0] += 1; add(g) }; var parts: [String] = []; for k in c.keys.sorted() { let nm = (ITEM_NAMES[k] ?? k).lowercased(), q = c[k] ?? 1; parts.append(q > 1 ? "\(q) " + nm : nm) }; line(v.name + " brought back " + parts.joined(separator: ", "), 1) }
       s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
       }
@@ -313,6 +314,7 @@ final class Game {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
       var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? "water" : "canned"))
       s.left[p.id] = (s.left[p.id] ?? []) + more
+      s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
     // who is left
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; s.flags["lost_\(i)"] = s.day + 1; deaths.append("day \(s.day) \(s.survivors[i].name): food \(Int(s.survivors[i].hunger)) rest \(Int(s.survivors[i].fatigue)) mood \(Int(s.survivors[i].morale)) rad \(Int(s.survivors[i].rad)) sick \(s.survivors[i].sick) indoors \(Int(indoorTemp(2))) stove \(s.built.contains("stove")) wood \(s.inv["wood"] ?? 0) stores \(food) water \(s.inv["water"] ?? 0) job \(s.survivors[i].job)"); line(s.survivors[i].name + " died in the night", 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }

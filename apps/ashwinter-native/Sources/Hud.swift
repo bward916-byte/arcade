@@ -132,7 +132,7 @@ extension GameScene {
       var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
       let bh = mapBuilding(c, p.floors, ok && !empty, p.id == "relay" || need, many)
       // each place on its own label: the name, and under it in the same label how dangerous it is, so no label hides another's words
-      var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }
+      var dc = hex("a8c8a0"); if empty { dc = DIM } else if p.danger >= 4 { dc = RED } else if p.danger == 3 { dc = GOLD }; var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger); if !empty && g.s.flags["refill_" + p.id] != nil { dl = "worth another look"; dc = GOLD }; if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }
       let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, ok ? INK : DIM); nl.zPosition = 0.5; var pw = nl.frame.width, pbot = c.y - 8 - nl.frame.height / 2 - 2
       if !many { let sl = text(dl, c.x, c.y - 19, 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
       let pill = box(c.x - pw / 2 - 4, pbot, pw + 8, c.y - 8 + nl.frame.height / 2 + 2 - pbot, fill: hex("15161a", 0.86), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3
