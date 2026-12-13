@@ -2522,6 +2522,7 @@ final class Game {
             if dayT > 0.6 && dayT < 0.68 && !seen.contains(86) && weather < 3 { return Offer(label: "Watch the sunset with your camera", cost: 0, earn: 0, dur: 1.6) }
             // a rainy day keeps everyone in: cards around somebody's dinette
             if weather == 3 && dayT > 0.1 && dayT < 0.6 && !seen.contains(93) { return Offer(label: "Rainy day: cribbage in the neighbor's rig", cost: 0, earn: 0, dur: 2.4) }
+            if day >= SEASON_END - 6 && dayT > 0.3 && dayT < 0.7 && xv("bye\(year)") < 3 && !seen.contains(94) && !resident && !house { return Offer(label: "Say goodbye to neighbors pulling out", cost: 0, earn: 0, dur: 1.8) }
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
@@ -2849,6 +2850,11 @@ final class Game {
                 float(q.4, x, GOLD)
                 discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Say goodbye") {
+                seen.insert(94)
+                ext["bye\(year)", default: 0] += 1
+                cred += 2
+                float(["Hugs, a phone number, and \"same spot next year?\"", "They left you their extra firewood and a jar of salsa", "A honk and a wave as the rig pulls onto the pavement"][xv("bye\(year)") % 3], x, GOLD)
             } else if o.label.hasPrefix("Rainy day") {
                 seen.insert(93)
                 cred += 2
