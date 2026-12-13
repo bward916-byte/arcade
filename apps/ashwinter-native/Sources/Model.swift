@@ -69,7 +69,9 @@ let NEEDS: [Need] = [
   Need(id: "batteries", name: "Batteries", at: ["toyshop", "arcade", "exchange", "substation", "postoffice", "museum", "pawn"], gives: "the radio pulls in twice as much"),
   Need(id: "valve", name: "Radio valve", at: ["exchange", "radiostation", "pawn"], gives: "voices come out of the static: the signal is two nearer"),
   Need(id: "letter", name: "A letter", at: ["postoffice"], gives: "news from someone who got out, read aloud twice over"),
-  Need(id: "atlas", name: "District atlas", at: ["library", "museum", "observatory"], gives: "every street and building on paper: the whole district is on the map")
+  Need(id: "atlas", name: "District atlas", at: ["library", "museum", "observatory"], gives: "every street and building on paper: the whole district is on the map"),
+  Need(id: "manual", name: "A first-aid manual", at: ["library", "school", "hospital", "pharmacy", "vet", "dentist", "firehouse"], gives: "a bandage does as much as a medic's would"),
+  Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
 let EVENTS: [GEvent] = [

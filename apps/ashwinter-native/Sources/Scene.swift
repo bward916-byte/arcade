@@ -372,7 +372,7 @@ final class GameScene: SKScene {
     case "stairfix": if g.s.flags["stairsOut"] != 1 { say("The stairs hold now") } else if (g.s.inv["wood"] ?? 0) >= 3 && g.has("scrap") { g.add("wood", -3); g.add("scrap", -1); work(1.5, "Mending") } else { say("Mending the stairs takes 3 wood and 1 scrap") }
     case "bed": work(2, "Resting")
     case "radio": if !g.s.built.contains("radio") { say("No radio yet · build one at the workbench") } else if g.s.flags["radio\(g.s.day)"] != nil { say("Only static now · try tomorrow") } else if g.s.signal >= SIGNAL_MAX { say("The relay station is on the map") } else { work(1, "Listening") }
-    default: let b = Int(String(sp.kind.last!)) ?? 0; if g.board(b) >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(1.5, "Boarding") }
+    default: let b = Int(String(sp.kind.last!)) ?? 0; if g.board(b) >= 3 { say("Boarded as far as it will go") } else if (g.s.inv["wood"] ?? 0) < 2 { say("Boards need 2 wood") } else { g.add("wood", -2); work(g.s.flags["need_saw"] == 2 ? 1.0 : 1.5, "Boarding") }
     }
     _ = nm }
   func finish(_ i: Int) { guard let g = game else { return }; let id = String(g.s.survivors[i].spot.dropFirst()); g.s.survivors[i].spot = ""; g.s.survivors[i].doing = ""; let nm = g.s.survivors[i].name
@@ -382,7 +382,7 @@ final class GameScene: SKScene {
     case "stairfix": g.s.flags["stairsOut"] = nil; Sound.shared.found(); say("Stairs mended · the top floor is open"); titleCard("THE STAIRS HOLD", "the top floor is yours again", hex("e0c890")); for k in g.alive { g.s.survivors[k].morale = clamp(g.s.survivors[k].morale + 5, 0, 100) }
     case "search" where id == "sofa" && (g.s.house[id] ?? []).isEmpty: g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + 22, 0, 100); say(nm + " rested on the sofa")
     case "search" where g.s.flags["broken_" + id] != 1 && (g.s.house[id] ?? []).isEmpty:
-      let wd = WOOD_IN[id] ?? 2; g.s.flags["broken_" + id] = 1; g.s.flags["noisy"] = g.s.day; g.add("wood", wd); Sound.shared.found(); say(nm + " broke up the " + sp.name.lowercased() + " · \(wd) wood")
+      let wd = (WOOD_IN[id] ?? 2) + (g.s.flags["need_saw"] == 2 ? 1 : 0); g.s.flags["broken_" + id] = 1; g.s.flags["noisy"] = g.s.day; g.add("wood", wd); Sound.shared.found(); say(nm + " broke up the " + sp.name.lowercased() + " · \(wd) wood")
     case "search": let got = g.s.house[id] ?? []; g.s.house[id] = nil; for k in got { g.add(k) }; Sound.shared.found(); say("Found: " + got.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "))
     case "stove": if g.has("canned") && g.has("water") { g.add("canned", -1); g.add("water", -1); g.add("meal", g.s.survivors[i].quirk == "cook" ? 3 : 2); say(nm + " cooked a meal") } else if g.has("raw") { g.add("raw", -1); if g.s.fire <= 0 { g.add("wood", -1) }; g.add("meal", g.s.survivors[i].quirk == "cook" ? 2 : 1); say(nm + " cooked what there was · it is hot, at least") } else { say("Nothing left to cook") }
     case "bed": g.s.survivors[i].fatigue = clamp(g.s.survivors[i].fatigue + (g.s.built.contains("bed") ? 34 : 18), 0, 100); say(nm + " rested" + (g.s.built.contains("bed") ? "" : " on the floor"))
