@@ -295,7 +295,7 @@ final class Game {
     if s.built.contains("stove") && !guards.isEmpty && tn < 6 { var fed = false; while s.fire < 10 && ((s.inv["wood"] ?? 0) >= 2 || has("fuel")) { if (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire = min(18, s.fire + 6 + (s.flags["need_flue"] == 2 ? 2 : 0)) } else { add("fuel", -1); s.fire = min(18, s.fire + 6) }; fed = true }; if fed { line(s.survivors[guards[0]].name + (s.fire >= 10 ? " kept the stove fed through the night" : " fed the stove until the wood ran out"), s.fire >= 10 ? 1 : 0) } }
     if s.built.contains("stove") && guards.isEmpty && tn < 6 && s.fire < 6 && (s.inv["wood"] ?? 0) >= 2 { add("wood", -2); s.fire += 6; line("The stove was banked up at bedtime · nobody up to feed it later", 0) }   // with nobody on watch, one load before bed and that is all
     let lit = min(10, s.fire), unlit = Double(10 - lit); s.fire = max(0, s.fire - 10); if lit > 0 { s.flags["lit"] = s.day }
-    if unlit > 0 && tn < 6 { for i in alive where scav != i { let c = coldOf(s.survivors[i], tn); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
+    if unlit > 0 && tn < 6 { let huddle = alive.filter { s.survivors[$0].job == "sleep" }.count >= 2 ? 0.75 : 1.0; for i in alive where scav != i { let c = coldOf(s.survivors[i], tn) * (s.survivors[i].job == "sleep" ? huddle : 1); s.survivors[i].health = clamp(s.survivors[i].health - min(14, 9 * c) * unlit / 10, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 6 * c * unlit / 10, 0, 100) }; line((lit > 0 ? "The fire died in the night · " : "No fire · ") + "\(Int(tn.rounded()))° indoors", 2) }
     else if lit >= 10 && tn < 6 { line("The stove burned all night", 1) }
     if lit >= 10 && alive.count > 1 { for i in alive where scav != i { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }; if s.day % 4 == 0 { line("They sat up round the stove and talked about before", 1) } }   // a warm night together lifts them
     campNight(scav)
@@ -319,7 +319,7 @@ final class Game {
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % (s.camp == "storm" || s.camp == "ash" ? 2 : 3) == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
       let cold = s.camp == "ash" || s.camp == "impact" || s.camp == "storm"
-      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood") }; if s.camp == "storm" { more.append("canned") }
+      var more = Array(p.loot.shuffled().prefix(2)); more.append(cold ? "wood" : (s.camp == "heat" ? (s.day % 2 == 0 ? "water" : "scrap") : "canned")); if s.camp == "ash" { more.append("wood"); more.append("wood") }; if s.camp == "storm" { more.append("canned") }
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
