@@ -85,6 +85,13 @@ extension GameScene {
       jobButton(bx, by, bw, bh, "sleep", "Sleep", "", v.job == "sleep") { g.s.survivors[i].job = "sleep"; self.go(.plan) }
       jobButton(bx + bw + 6, by, bw, bh, "guard", "Guard", "", v.job == "guard") { g.s.survivors[i].job = "guard"; self.go(.plan) }
       jobButton(bx + (bw + 6) * 2, by, bw, bh, "out", "Go out", dest, v.job == "scav") { self.planFor = i; self.go(.map) } }
+    // what the house has, and how long it lasts, under the people when there is room
+    if y - (r.minY + foot) >= 24 { let n0 = max(1, n), fd = g.food, wt = g.s.inv["water"] ?? 0, wd = g.s.inv["wood"] ?? 0, days = fd / n0
+      let sy = y - 14; text("STORES", x0 + 4, sy, 10.5, DIM, align: .left, font: FONT)
+      let line = "food \(fd)  ·  water \(wt)  ·  wood \(wd)", warmNeed = g.indoorTemp(2, noFire: true) < 6
+      text(line, x0 + 56, sy, 12, INK, align: .left, font: FONTR)
+      let last = fd == 0 ? "no food in the house" : (days <= 1 ? "food for a day" : "food for \(days) days"), lc = days <= 1 ? RED : (days <= 3 ? GOLD : DIM)
+      text(last + (warmNeed && wd < 2 && !g.has("fuel") ? "  ·  nothing to burn" : ""), x0 + listW - 6, sy, 11.5, lc, align: .right, font: FONT) }
     // the street tonight, as it will look
     let px = r.maxX - picW - 14, py = r.minY + foot + 2, ph = top - py
     planPicture(g, CGRect(x: px, y: py, width: picW, height: ph)); box(px, py, picW, ph, fill: .clear, stroke: hex("ffffff", 0.16), r: 2)
