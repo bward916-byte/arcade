@@ -57,7 +57,10 @@ extension GameScene {
           let l = SKShapeNode(path: p); l.name = "c\(k)"; l.strokeColor = hex("0a0806"); l.lineWidth = 1.3; l.isHidden = true; n.addChild(l) }
         let hole = SKSpriteNode(color: hex("05060a"), size: CGSize(width: 18, height: 50)); hole.name = "hole"; hole.anchorPoint = CGPoint(x: 0.5, y: 0); hole.position = CGPoint(x: 0, y: 4); hole.isHidden = true; n.addChild(hole) }
       guard let n = c else { continue }; let dmg = r.hold0[o] > 0 ? 1 - r.hold[o] / r.hold0[o] : (r.broke[o] ? 1 : 0)
-      for k in 0..<7 { n.childNode(withName: "c\(k)")?.isHidden = Double(k) >= dmg * 7.5 }; n.childNode(withName: "hole")?.isHidden = !r.broke[o] } }
+      for k in 0..<7 { guard let cn = n.childNode(withName: "c\(k)") else { continue }; let hide = Double(k) >= dmg * 7.5
+        if cn.isHidden && !hide { for s in 0..<4 { let sp = SKSpriteNode(color: hex(["a8845a", "8a6a44", "c8a878"][s % 3]), size: CGSize(width: 3.5, height: 1.2)); sp.position = CGPoint(x: 0, y: CGFloat(14 + k * 9)); sp.zRotation = CGFloat(s); n.addChild(sp); let dx = (o == 0 ? 1 : -1) * CGFloat(10 + s * 7)
+          sp.run(.sequence([.group([.moveBy(x: dx, y: CGFloat(6 - s * 4), duration: 0.25), .rotate(byAngle: 6, duration: 0.5)]), .moveTo(y: -4, duration: 0.3), .wait(forDuration: 1.5), .fadeOut(withDuration: 0.5), .removeFromParent()])) } }   // splinters thrown off each time a board gives
+        cn.isHidden = hide }; n.childNode(withName: "hole")?.isHidden = !r.broke[o] } }
   // The night a raid comes does not start with a fight; it starts with a sound.
   func raidDread() { let d = SKNode(); d.name = "dread"; d.zPosition = 880; addChild(d)
     let bg = SKSpriteNode(color: .black, size: CGSize(width: W, height: H)); bg.position = CGPoint(x: W / 2, y: H / 2); bg.alpha = 0; d.addChild(bg)
