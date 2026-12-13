@@ -2535,7 +2535,8 @@ final class Game {
             return rocks < packCap && health > 10 ? Offer(label: "Look for quartz (\(left(i)) left today)", cost: 0, earn: 0, dur: 2.2) : nil
         case .landmark:
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
-            return seen.contains(sp.arg) ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
+            // a sight counts once a winter; after that it's somewhere you've been
+            return seen.contains(sp.arg) || xv("sight\(sp.arg)") == year ? nil : Offer(label: LANDMARKS[sp.arg], cost: sp.arg == 11 ? 20 : (sp.arg == 13 ? 75 : 0), earn: 0, dur: sp.arg == 13 ? 3 : 1.5)
         case .river:
             return health < 96 && !seen.contains(74) ? Offer(label: "Sit by the river", cost: 0, earn: 0, dur: 2.2) : nil
         case .watch:
@@ -2660,7 +2661,7 @@ final class Game {
         case .mine: return "Too worn out. Rest first"
         case .detect: return "You need a metal detector from Prospectors Panorama"
         case .rockhound: return rocks >= packCap ? "Pack is full" : "Too worn out. Rest first"
-        case .landmark: return sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) ? "Open 10 to 5, every day through the winter" : "You've been here today"
+        case .landmark: return sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) ? "Open 10 to 5, every day through the winter" : (xv("sight\(sp.arg)") == year ? "Seen it this winter. \(xv("sights\(year)")) sights so far" : "You've been here today")
         case .river: return "The river's nice today"
         case .watch: return sp.arg == 16 && !fieldNotes.contains(16) ? "Big cat tracks in the mud. Come back toward dusk" : "In your field notes. Sit and watch as long as you like"
         case .village: return seen.contains(39) ? "They wave as you pass. Come back tomorrow" : "Bring a stone to trade for a pot"
@@ -3035,6 +3036,8 @@ final class Game {
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
             seen.insert(sp.arg)
+            ext["sight\(sp.arg)"] = year
+            ext["sights\(year)", default: 0] += 1
             cred += 1
             float("+1 cred", x, GOLD)
             post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk", "the Yuma Territorial Prison", "the prison guard tower", "Parker Dam", "the Andrade crossing", "Senator Wash Reservoir", "Oldsmobile Hill at Glamis"][sp.arg], 20)
