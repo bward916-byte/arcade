@@ -109,7 +109,8 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "generator", text: "A man two doors down has a petrol generator and one hour of fuel. He will run your radio off it for a tin of food.", yes: "Give a tin", no: "No"),
   GEvent(id: "sunset", text: "For ten minutes last night the ash in the air turned the sunset every colour there is. Everyone stood at the back window until it was gone.", yes: "OK", no: ""),
   GEvent(id: "convoy", text: "Army trucks went through at first light and did not stop. One of them lost a crate off the back at the corner. Nobody else has seen it yet.", yes: "Fetch it", no: "Leave it"),
-  GEvent(id: "chemist", text: "A woman in a chemist's white coat, a scarf over her mouth, knocks with a box of bandages under her arm. She wants a tin for it. Nothing else.", yes: "Give a tin", no: "Send her on")
+  GEvent(id: "chemist", text: "A woman in a chemist's white coat, a scarf over her mouth, knocks with a box of bandages under her arm. She wants a tin for it. Nothing else.", yes: "Give a tin", no: "Send her on"),
+  GEvent(id: "ice", text: "A boy pulling a cool box on a pram, water running out of the bottom. Ice, he says, from a freezer that still works somewhere. One tin for a bag.", yes: "Give a tin", no: "Send him on")
 ]
 let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
   "med+": ("The father you gave medicine to is back. His girl lived. He leaves what he can spare.", "Take it", ["canned": 2, "bandage": 1, "ammo": 2], "gift"),
@@ -150,6 +151,7 @@ extension Game {
     if s.camp == "ash" && s.day >= 3 && s.flags["sunset\(s.day / 6)"] == nil { out.append(MORE_EVENTS[22]) }
     if (s.camp == "ash" || s.camp == "impact") && s.day >= 6 && s.flags["convoy"] == nil { out.append(MORE_EVENTS[23]) }
     if s.camp == "outbreak" && s.day >= 4 && food >= 2 && s.flags["chemist"] == nil { out.append(MORE_EVENTS[24]) }
+    if s.camp == "heat" && s.day >= 3 && food >= 2 && s.flags["ice\(s.day / 5)"] == nil { out.append(MORE_EVENTS[25]) }
     if s.camp == "storm" && s.weather == "clear" && s.flags["auroraSeen"] == nil { out.append(MORE_EVENTS[11]) }
     if s.camp == "outbreak" && (s.inv["canned"] ?? 0) >= 2 && alive.contains(where: { s.survivors[$0].sick }) { out.append(MORE_EVENTS[10]) }
     if s.camp == "heat" && s.flags["shade"] == nil && (s.inv["scrap"] ?? 0) >= 3 && s.day >= 3 { out.append(MORE_EVENTS[9]) }
@@ -185,6 +187,7 @@ extension Game {
     case "crates": if !yes { return "By noon there was nothing left on the shore road" }; let got = [["canned", "canned", "wood"], ["parts", "canned", "water"], ["wood", "wood", "scrap"]][s.day % 3]; for k in got { add(k) }; if let i = alive.first, rnd() < 0.25 { s.survivors[i].health = clamp(s.survivors[i].health - 15, 0, 100); return "Three things off the shore · and " + s.survivors[i].name + " was hurt in the scramble" }; return "Three things carried up from the shore road"
     case "generator": if !yes { return "The generator coughed into life for someone else" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; s.signal = min(SIGNAL_MAX, s.signal + 1); mood(4); return "An hour on full power · signal \(s.signal) of \(SIGNAL_MAX)"
     case "sunset": s.flags["sunset\(s.day / 6)"] = 1; mood(8); return "Nobody said it was beautiful. Everybody thought it"
+    case "ice": s.flags["ice\(s.day / 5)"] = 1; if !yes { return "He went on down the road, leaving a wet line behind him" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; add("water", 2); mood(4); return "A bag of ice, melting into two bottles of cold water · everyone had a piece to hold"
     case "chemist": s.flags["chemist"] = 1; if !yes { return "She nodded through the scarf and went to the next door" }; for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break }; add("bandage", 2); mood(1); return "A tin for two clean bandages, still in their paper"
     case "convoy": s.flags["convoy"] = 1; if !yes { return "By noon somebody else had found it" }; add("canned", 3); add("meds", 1); if s.camp == "ash" && (s.weather == "snow" || s.weather == "storm"), let i = alive.first { s.survivors[i].rad = clamp(s.survivors[i].rad + 8, 0, 100); return "Three tins and a box of medicine · and a dose of the falling ash for " + s.survivors[i].name }; return "Three tins and a box of medicine, army issue"
     case "leak": if !yes { return "She went without you" }; add("water", 3); mood(2); return "Three bottles filled in the dark from a split in the pipe"
