@@ -921,7 +921,7 @@ final class Game {
     }
     /// Tap an animal to take its picture: once a day each, and the page loves them.
     func snapWild(_ k: Int) {
-        let names = ["a roadrunner mid-stride", "a jackrabbit, all ears", "a red-tailed hawk circling"]
+        let names = ["a roadrunner mid-stride", "a jackrabbit, all ears", "a red-tailed hawk circling", "wild burros grazing", "a family of javelina", "a covey of Gambel's quail", "a coyote in the dark, eyes shining"]
         if seen.contains(110 + k) { float("Already got that shot today", px, CREAM); return }
         seen.insert(110 + k)
         ext["wildpics", default: 0] += 1
@@ -1404,7 +1404,7 @@ final class Game {
         case .play:
             if skill != nil { skillTap(); return }
             if choice != nil { if id >= 910 && id < 914 { choose(id - 910) }; return }
-            if id >= 920 && id <= 922 && !overlay && !inRig { snapWild(id - 920); return }
+            if id >= 920 && id <= 926 && !overlay && !inRig { snapWild(id - 920); return }
             if previewing && id == 86 { endPreview(); events.append(3); return }
             if inCine {
                 // a tap skips ahead to the last shot, a second tap ends it

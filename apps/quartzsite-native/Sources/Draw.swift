@@ -11812,16 +11812,19 @@ final class Renderer {
         if (ar == .dome || ar == .trail || ar == .scaddan || ar == .cibola || ar == .havasu) && !night {
             let hx = g.herdX() - 39
             for k in 0..<4 { burro(hx + Double(k) * 26 - cam, GY + 2 + Double(k % 2), Double(k) * 1.7) }
+            if g.phase == .play { g.hits.append(Hit(id: 923, x: hx - cam - 14, y: GY - 22, w: 104, h: 28)) }
         }
         // javelina at dusk
         if (ar == .ltva || ar == .dome || ar == .scaddan) && dusk {
             let jx = w * 0.7 - (NOW * 9).truncatingRemainder(dividingBy: w * 0.8)
             for k in 0..<3 { javelina(jx + Double(k) * 12 - cam, GY + 3, NOW * 8 + Double(k)) }
+            if g.phase == .play { g.hits.append(Hit(id: 924, x: jx - cam - 10, y: GY - 12, w: 44, h: 18)) }
         }
         // quail running in a line by day
         if !night && ar != .skoolie {
             let qx = (NOW * 22 + 420).truncatingRemainder(dividingBy: w + 600) - 300
             for k in 0..<5 { quail(qx - Double(k) * 6 - cam, GY + 6, NOW * 20 + Double(k)) }
+            if g.phase == .play { g.hits.append(Hit(id: 925, x: qx - cam - 32, y: GY - 4, w: 40, h: 14)) }
         }
         // a roadrunner sprinting the road now and then
         if !night {
@@ -12050,6 +12053,7 @@ final class Renderer {
         if night {
             let cx = (NOW * 18).truncatingRemainder(dividingBy: w + 300) - 150
             coyote(cx - cam, GY + 4, NOW * 10)
+            if g.phase == .play { g.hits.append(Hit(id: 926, x: cx - cam - 14, y: GY - 10, w: 28, h: 18)) }
         }
         // bats out at dusk, flickering after insects
         if dusk || (dark > 0.3 && dark < 0.75) {
