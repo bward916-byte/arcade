@@ -35,6 +35,7 @@ extension GameScene {
   // ----- first light: nobody goes without being named; then the day, its weather, and how many of you there are. A band of low sun crosses once
   func dawnCards() { guard let g = game, !shotMode else { return }
     if g.s.report.contains(where: { $0.text.lowercased().contains("aftershock") }) { let sh = SKAction.sequence([.moveBy(x: 4, y: -2, duration: 0.05), .moveBy(x: -7, y: 3, duration: 0.05), .moveBy(x: 3, y: -1, duration: 0.05)]); world.run(.sequence([.wait(forDuration: 0.8), .repeat(sh, count: 5)])); Sound.shared.thud() }   // the morning after an aftershock starts with one more
+    if g.s.report.contains(where: { $0.text.contains("caught the fever") || $0.text.contains("came back with the fever") }) { run(.sequence([.wait(forDuration: 1.2), .run { Sound.shared.cough() }])) }   // and a morning of fever starts with a cough
     for v in g.s.survivors where !v.alive && g.s.flags["mourn_" + v.name] == nil { g.s.flags["mourn_" + v.name] = 1; titleCard(v.name.uppercased(), "did not see day \(g.s.day)", hex("c9685c")) }
     let n = g.alive.count, wx = g.s.weather, t = Int(g.outdoorTemp(8).rounded())
     let marks: [Int: (String, String)] = [7: ("ONE WEEK", "nobody thought the house would last this long"), 14: ("TWO WEEKS", "the street has learned there are people here"), 21: ("THREE WEEKS", "the days are getting longer, or it feels that way"), 30: ("A MONTH", "a month of nights, and still the stove")]
