@@ -133,3 +133,45 @@ struct WebPhoto: View {
         }
     }
 }
+
+// A filled pill that marks a card as something to tap. The whole card is the button; this shows where it leads.
+struct Pill: View {
+    let words: String
+    var symbol: String? = nil
+    var color: Color = Look.green
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(words).font(.subheadline.weight(.semibold))
+            if let symbol = symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
+        }
+        .foregroundColor(.white)
+        .padding(.vertical, 6).padding(.horizontal, 12)
+        .background(color)
+        .clipShape(Capsule())
+    }
+}
+
+// The coloured band at the top of each section, with its picture and a line about what is there.
+struct Banner: View {
+    let title: String
+    let line: String
+    let symbol: String
+    let color: Color
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(color)
+                .frame(width: 50, height: 50).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.title2.weight(.heavy)).foregroundColor(.white)
+                Text(line).font(.subheadline).foregroundColor(.white.opacity(0.9))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(alignment: .trailing) {
+            Image(systemName: symbol).font(.system(size: 96, weight: .bold)).foregroundColor(.white.opacity(0.13)).rotationEffect(.degrees(-10)).offset(x: 18, y: 10)
+        }
+        .background(LinearGradient(colors: [color, color.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}

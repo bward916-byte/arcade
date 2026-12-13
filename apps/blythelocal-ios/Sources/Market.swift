@@ -11,6 +11,7 @@ struct MarketView: View {
     var body: some View {
         let rows = store.listings(of: tab)
         Page {
+            Banner(title: "For Sale", line: "For sale, wanted and garage sales", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             Picker("Kind of listing", selection: $tab) {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }
@@ -23,7 +24,7 @@ struct MarketView: View {
                 NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
             }
         }
-        .navigationTitle("For Sale")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.load() }
         .refreshable { await store.load(force: true) }

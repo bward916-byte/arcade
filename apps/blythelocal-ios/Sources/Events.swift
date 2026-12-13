@@ -8,7 +8,7 @@ struct EventsView: View {
         let items = store.calendar
         let days = Array(Set(items.map { $0.day })).sorted()
         Page {
-            Text("Next 30 days").font(.title3.weight(.bold)).foregroundColor(Look.green)
+            Banner(title: "Events", line: "The next 30 days, garage sales included", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36))
             if items.isEmpty {
                 if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
                 else { ListNote(symbol: "calendar", words: "Nothing on the calendar yet. Add an event on blythelocal.com.") }
@@ -18,7 +18,7 @@ struct EventsView: View {
                 ForEach(items.filter { $0.day == day }) { item in EventCard(item: item) }
             }
         }
-        .navigationTitle("Events")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.load() }
         .refreshable { await store.load(force: true) }

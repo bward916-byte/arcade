@@ -29,6 +29,7 @@ struct ServicesView: View {
             return words.allSatisfy { hay.contains($0) }
         }
         Page {
+            Banner(title: "Services", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
             if !posted.isEmpty && words.isEmpty {
                 Text("Listed by neighbors").font(.title3.weight(.bold)).foregroundColor(Look.green)
                 ForEach(posted) { item in
@@ -62,7 +63,7 @@ struct ServicesView: View {
                 }
             }
         }
-        .navigationTitle("Services")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
