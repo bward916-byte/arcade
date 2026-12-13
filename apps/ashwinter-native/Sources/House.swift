@@ -347,6 +347,7 @@ extension GameScene {
     q(x0 - 2, fy(3) - 4, ww + 4, 5, "1c1611"); var rx = x0 + 23; while rx < x0 + ww - 8 { q(rx - 3, fy(3) - 10, 6, 6, "2a1f15"); rx += 46 }
     for f in 1..<3 { let y = fy(f) + 5, sx = x0 + ww * 0.585; q(sx - 3, y + 64, 6, fh - 69, "241c17"); q(sx - 4, y, 2, 64, "34281f"); q(sx + 2, y, 2, 64, "34281f"); q(sx - 5, y + 62, 10, 3, "34281f")
       // the door between the rooms, stood open into the far room: its leaf seen edge-on and swung back, a hinge, a handle, the frame's moulding
+      soft(sx + 12, y + 1, 26, 6, .black, 0.45); soft(sx + 20, y + 32, 14, 60, .black, 0.25)   // the open door's shadow on the floor and the wall behind it
       poly([(sx + 3, y), (sx + 15, y + 3), (sx + 15, y + 59), (sx + 3, y + 62)], f == 1 ? "4a3626" : "3e3a44"); poly([(sx + 5, y + 6), (sx + 13, y + 8), (sx + 13, y + 28), (sx + 5, y + 28)], "000000", 0.2); poly([(sx + 5, y + 34), (sx + 13, y + 34), (sx + 13, y + 54), (sx + 5, y + 56)], "000000", 0.2)
       dot(sx + 13, y + 31, 1.3, "c8a860"); q(sx + 2.5, y + 12, 1.5, 4, "8a8474"); q(sx + 2.5, y + 48, 1.5, 4, "8a8474"); q(sx - 6, y + 65, 12, 1, "6a5038", 0.6); q(sx - 5, y, 1, 62, "6a5038", 0.4) }
     drawStairs()
