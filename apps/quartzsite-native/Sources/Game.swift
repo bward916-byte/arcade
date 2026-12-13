@@ -3666,6 +3666,7 @@ extension Game {
         var goalDay: [String: Int] = [:]
         var target = -1, targetKey = "", tT = 0.0, holding = false, peak = 0.0, moneyAt = 0.0, tLimit = 0.0
         var todayKeys: [String: Int] = [:]
+        var skip: Set<String> = []
         var newPerDay: [Int] = []
         let maxTicks = Int(Double(SEASON_END + 2) * DAYLEN / dt)
         var ticks = 0
@@ -3682,6 +3683,7 @@ extension Game {
                 if trailMode != 0 { mini["trail ride / hike", default: 0] += 1; trailDone() } else { driveLeft = 0; driving = false; offroad = false }
             }
             if inRig { toggleRig() }
+            if onToy && !driving { toggleToy() }
             update(dt)
             events.removeAll()
             if health <= 0.5 { zeroHealth += dt }
@@ -3692,7 +3694,7 @@ extension Game {
                 rows.append(String(format: "d%-3d money %6d  health %3d  cred %3d  acts %2d  new %2d  idle %3d%%  %@  top: %@", lastDay, Int(money), Int(health), cred, todayKeys.values.reduce(0, +), fresh, Int(idleDay / DAYLEN * 100), areaName(area), top.map { "\($0.key) x\($0.value)" } ?? "-"))
                 newPerDay.append(fresh)
                 for (gname, ok) in goals() where ok && goalDay[gname] == nil { goalDay[gname] = lastDay }
-                fresh = 0; todayKeys = [:]; idleDay = 0; lastDay = day
+                fresh = 0; todayKeys = [:]; idleDay = 0; lastDay = day; skip = []
             }
             if arriveT > 0 { continue }
             if target >= 0 {
@@ -3702,7 +3704,7 @@ extension Game {
                 if !holding {
                     moveTarget = sp.x
                     if active == target && abs(px - sp.x) < 8 { moveTarget = nil; input.hold = true; holding = true; peak = 0; moneyAt = money; tT = 0 }
-                    else if tT > tLimit { walkFails += 1; target = -1; moveTarget = nil }
+                    else if tT > tLimit { walkFails += 1; skip.insert(targetKey); target = -1; moveTarget = nil }
                 } else {
                     peak = max(peak, ringProg)
                     if holdLock || tT > tLimit {
@@ -3724,6 +3726,7 @@ extension Game {
             for (i, sp) in spots.enumerated() {
                 guard let o = offer(i), Double(o.cost) <= money else { continue }
                 let key = botKey(sp, o.label)
+                if skip.contains(key) { continue }
                 let n = done[key] ?? 0
                 var s = n == 0 ? 6.0 : 2.4 / Double(1 + n)
                 if o.earn > 0 { s += 2.5 + Double(o.earn) / 40 }
@@ -3735,7 +3738,7 @@ extension Game {
                 s += r() * 1.5
                 if s > bestS { bestS = s; best = i; bestKey = key; bestDur = o.dur }
             }
-            if best >= 0 && (bestS > 1.3 || travelCool > 0) {
+            if best >= 0 && (bestS > 1.3 || travelCool > 0) && !(health < 25 && bestS < 9 && travelCool <= 0) {
                 target = best; targetKey = bestKey; tT = 0; holding = false
                 tLimit = abs(spots[best].x - px) / 30 + bestDur * 3 + 25
                 continue
@@ -3746,7 +3749,9 @@ extension Game {
                     guard let a = Area(rawValue: k), a != area else { continue }
                     let t = trip(a)
                     if !t.ok || Double(t.cost) > money * 0.25 { continue }
-                    let w = (1 + r()) / Double(1 + (visits[k] ?? 0))
+                    var w = (1 + r()) / Double(1 + (visits[k] ?? 0))
+                    // hungry with nothing here: head for town and groceries
+                    if health < 35 && (a == .main || a == .ltva) { w += 5 }
                     if w > pw { pw = w; pick = a }
                 }
                 if let a = pick {
