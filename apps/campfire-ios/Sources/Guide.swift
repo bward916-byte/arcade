@@ -122,6 +122,8 @@ final class GuideStore: ObservableObject {
 
 struct GuideView: View {
     @State private var storying = false
+    @State private var accounting = false
+    @ObservedObject private var account = TrackAccount.shared
     @EnvironmentObject private var guide: GuideStore
     @State private var suggesting = false
     @State private var about = false
@@ -171,6 +173,8 @@ struct GuideView: View {
                         }
                         .padding(.horizontal, 10).padding(.vertical, 8)
                         .background(Color.black.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                        Button { accounting = true } label: { Image(systemName: account.signedIn ? "person.crop.circle.badge.checkmark" : "person.crop.circle").font(.title2) }
+                            .buttonStyle(.plain).foregroundColor(Theme.primary).accessibilityLabel(account.signedIn ? "Your account, signed in" : "Your account, sign in")
                         Button { about = true } label: { Image(systemName: "info.circle").font(.title3) }
                             .buttonStyle(.plain).foregroundColor(Theme.primary).accessibilityLabel("About this app")
                     }
@@ -345,6 +349,7 @@ struct GuideView: View {
             .navigationTitle("Guide")
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $about) { AboutView() }
+            .sheet(isPresented: $accounting) { AccountSheet() }
             .sheet(isPresented: $suggesting) { SuggestSheet() }
             .refreshable { await guide.load() }
         }

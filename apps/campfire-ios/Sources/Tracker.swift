@@ -560,7 +560,7 @@ struct TrackerView: View {
                         Form { TrackAccountSection(account: account, shelf: shelf) }
                             .navigationTitle(account.signedIn ? "Your account" : "Save your tracks")
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(account.signedIn ? "Done" : "Not now") { signingIn = false } } }
+                            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { signingIn = false } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }.accessibilityLabel("Close") } }
                     }
                     .presentationDetents([.medium, .large])
                 }

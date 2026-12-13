@@ -205,6 +205,14 @@ struct EditMyAd: View {
     @State private var kind = ""
     @State private var saving = false
     @State private var problem = ""
+    @State private var deleting = false
+
+    private func act(_ action: String) {
+        Task {
+            do { try await Site.manage(ad, action); dismiss() }
+            catch { problem = error.localizedDescription }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -225,6 +233,18 @@ struct EditMyAd: View {
                     Button(saving ? "Saving…" : "Save changes") { save() }.buttonStyle(WideButton()).disabled(saving)
                     Button("Cancel") { dismiss() }.buttonStyle(WideButton(strong: false))
                 }
+                Section {
+                    if ad.data["sold"] as? Bool == true {
+                        Button { act("unsold") } label: { Label(ad.isService ? "Show it again" : "Not sold: show it again", systemImage: "arrow.uturn.left") }.buttonStyle(WideButton(strong: false))
+                    } else {
+                        Button { act("sold") } label: { Label(ad.isService ? "Pause it" : "Mark it sold", systemImage: ad.isService ? "pause.circle" : "tag") }.buttonStyle(WideButton(strong: false))
+                    }
+                    Button { deleting = true } label: { Label("Delete it", systemImage: "trash") }.buttonStyle(WideButton(strong: false, danger: true))
+                }
+            }
+            .confirmationDialog("Delete \"\(ad.title)\" and its photos? This cannot be undone.", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Delete it", role: .destructive) { act("delete") }
+                Button("Keep it", role: .cancel) {}
             }
             .navigationTitle("Change it")
             .navigationBarTitleDisplayMode(.inline)
@@ -265,5 +285,43 @@ enum SignedIn {
     static var email: String {
         let d = UserDefaults.standard
         return (d.string(forKey: "trackAcctKey") ?? "").isEmpty ? "" : (d.string(forKey: "trackAcctEmail") ?? "")
+    }
+}
+
+// Your account, one tap from the top of the Guide: sign in or out, your services, and deleting the account.
+struct AccountSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var account = TrackAccount.shared
+    @State private var asking = false
+    @State private var wrong = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    AccountBox(why: "One sign-in covers your tracks, services, gatherings and questions.")
+                } footer: {
+                    if !account.signedIn { Text("Everything can be read with no account. Sign in to post a gathering or a service, and to keep your tracks safe.") }
+                }
+                if account.signedIn {
+                    Section {
+                        NavigationLink { MyListingsView() } label: { Label("My ads and services", systemImage: "tag") }
+                    }
+                    Section {
+                        Button { asking = true } label: { Label("Delete my account", systemImage: "trash") }.buttonStyle(WideButton(strong: false, danger: true))
+                        if !wrong.isEmpty { Text(wrong).font(.footnote).foregroundColor(.red) }
+                    } footer: {
+                        Text("Removes the account and its saved tracks and photos from our server. Tracks on this phone stay.")
+                    }
+                }
+            }
+            .navigationTitle("Your account")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }.accessibilityLabel("Close") } }
+            .confirmationDialog("Delete your account and everything saved in it? This cannot be undone.", isPresented: $asking, titleVisibility: .visible) {
+                Button("Delete my account", role: .destructive) { Task { wrong = await account.deleteAccount() ?? "" } }
+                Button("Keep it", role: .cancel) {}
+            }
+        }
     }
 }

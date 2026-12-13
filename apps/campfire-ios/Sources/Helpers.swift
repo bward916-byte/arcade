@@ -42,6 +42,14 @@ struct HelpersSection: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var account = TrackAccount.shared
     @State private var sheet: HelperSheet?      // one sheet, so the two buttons can never open each other's screen
+    @State private var mine: [String: MyAd] = [:]      // the signed-in person's own listings, which get an Edit button
+    @State private var editing: MyAd?
+
+    private func load() async {
+        helpers = await Site.helpers()
+        loaded = true
+        if account.signedIn, let all = await Site.mine() { mine = Dictionary(all.ads.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) } else { mine = [:] }
+    }
 
     private var postLink: URL { URL(string: Site.base.absoluteString + "/?post=service") ?? Site.base }
 
@@ -67,6 +75,9 @@ struct HelpersSection: View {
                         }
                     }
                     .font(.footnote.weight(.semibold)).tint(Theme.primary)
+                    if let own = mine[helper.id] {
+                        Button { editing = own } label: { Label("Edit my listing", systemImage: "pencil") }.buttonStyle(WideButton(strong: false, compact: true))
+                    }
                 }
                 .padding(.vertical, 4)
             }
@@ -79,11 +90,9 @@ struct HelpersSection: View {
         } footer: {
             Text(short ? "More under Services." : "These are campers and locals, not businesses this guide has checked. Agree on the price before the work starts.")
         }
-        .task {
-            helpers = await Site.helpers()
-            loaded = true
-        }
-        .sheet(item: $sheet, onDismiss: { Task { helpers = await Site.helpers() } }) { which in
+        .task(id: account.key) { await load() }
+        .sheet(item: $editing, onDismiss: { Task { await load() } }) { EditMyAd(ad: $0) }
+        .sheet(item: $sheet, onDismiss: { Task { await load() } }) { which in
             if which == .post { PostAdView(service: true) }
             else { NavigationStack { MyListingsView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { sheet = nil } } } } }
         }

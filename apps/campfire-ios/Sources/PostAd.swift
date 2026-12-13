@@ -78,7 +78,7 @@ struct PostAdView: View {
                     }
                     Section("When should it show") {
                         Picker("Show it", selection: $run) {
-                            Text("For a set time").tag("dates")
+                            if !service { Text("For a set time").tag("dates") }
                             Text("Winter season only").tag("winter")
                             Text("Year round").tag("year")
                         }
@@ -113,6 +113,7 @@ struct PostAdView: View {
             .termsGate($askTerms, $afterTerms)
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: account.key) { _ in problem = "" }
+            .onAppear { if service && run == "dates" { run = "winter" } }      // a service runs for the season or all year
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } } }
             .toolbar {
                 // On the right, clear of the first box, so a tap on "What are you selling" is never taken by this button.
