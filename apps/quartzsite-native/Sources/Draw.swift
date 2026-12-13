@@ -2971,6 +2971,16 @@ final class Renderer {
             c.R(x + 18, GY - 5, 0.7, 5, Col(0x6a6a6a)); c.ell(x + 18.3, GY - 5.4, 2.6, 0.9, Col(0x8a5a32))
             c.RR(x - 20, GY - 6, 6, 6, 0.6, Col(0xc8281e).shade(1 - dark * 0.4)); c.R(x - 19.4, GY - 4, 4.8, 0.3, Col(0x7a1812)); c.R(x - 19.4, GY - 2, 4.8, 0.3, Col(0x7a1812))
             c.seg(x + 9, GY - 9.2, x + 10, GY - 15, 0.4, Col(0x3a3a3e)); c.poly(Col(0x3a3a3e), [x + 8.4, GY - 15, x + 11.6, GY - 16.4, x + 12, GY - 14.4]); if dark > 0.3 { lights.append((x + 6, GY - 10, 14)) }
+            // a rock tumbler on a crate, the barrel turning while a batch grinds
+            if g.xv("tumbler") == 1 {
+                let tx = x + 22, tb = GY
+                c.R(tx - 4, tb - 4, 8, 4, Col(0x9a7a4a).shade(1 - dark * 0.4)); c.R(tx - 4, tb - 2.2, 8, 0.4, Col(0x6a5030))
+                c.R(tx - 3.6, tb - 5.2, 7.2, 1.2, Col(0x3a3a3e))
+                let spin = g.xv("tumbleDay") > 0 ? NOW * 4 : 0
+                c.ell(tx, tb - 7.4, 3.2, 2.2, Col(0x1c1a1a)); c.ell(tx, tb - 7.4, 2.2, 1.4, Col(0x2a2a2e))
+                c.seg(tx + cos(spin) * 1.8, tb - 7.4 + sin(spin) * 1.2, tx - cos(spin) * 1.8, tb - 7.4 - sin(spin) * 1.2, 0.4, Col(0x5a5a5e))
+                if g.xv("tumbleDay") > 0 { c.circ(tx + 3.6, tb - 4.6, 0.4, Col(0x4ae04a, 0.6 + 0.4 * abs(sin(NOW * 2)))) }
+            }
             c.R(x - 12, GY - 9, 24, 1.6, Col(0xd8d4cc))
             c.seg(x - 10, GY - 7.4, x - 7, GY, 0.8, Col(0x6a6a6a)); c.seg(x - 7, GY - 7.4, x - 10, GY, 0.8, Col(0x6a6a6a))
             c.seg(x + 10, GY - 7.4, x + 7, GY, 0.8, Col(0x6a6a6a)); c.seg(x + 7, GY - 7.4, x + 10, GY, 0.8, Col(0x6a6a6a))
