@@ -83,9 +83,9 @@ extension GameScene {
     for (si, sp) in sc.spots.enumerated() { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
       if sp.locked { let lk = SKNode(); lk.name = "lock"; lk.position = CGPoint(x: 0, y: 46); n.addChild(lk); let sh = SKShapeNode(rectOf: CGSize(width: 9, height: 7), cornerRadius: 1.5); sh.fillColor = hex("b89a58"); sh.strokeColor = hex("4a3a1a"); lk.addChild(sh)
         let arc = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 3.5), radius: 3, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); arc.strokeColor = hex("b89a58"); arc.lineWidth = 1.6; lk.addChild(arc) }
-      if sp.body { let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: 26); d.isHidden = sp.items.isEmpty; n.addChild(d) }
+      if sp.body { let d = bead(); d.position = CGPoint(x: 0, y: 26); d.isHidden = sp.items.isEmpty; n.addChild(d) }
       else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id) }
-      else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = SKShapeNode(circleOfRadius: 4); d.name = "dot"; d.fillColor = GOLD; d.strokeColor = .clear; d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
+      else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = bead(); d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
     if sc.rubLeft > 0 { let pl = rubblePile(sc.rubX, scavY(sc.rubF) + 5); pl.name = "srub"; pl.zPosition = 5; setRubble(pl, sc.rubLeft); let l = SKLabelNode(fontNamed: FONTR); l.name = "pct"; l.text = "Rubble · tap past it to dig"; l.fontSize = 9; l.fontColor = GOLD; l.position = CGPoint(x: 0, y: 40); pl.addChild(l) }
     for (gi, gl) in sc.glass.enumerated() { let gy = scavY(gl.1) + 5; for k in 0..<7 { tilt(gl.0 - 22 + CGFloat(k) * 7 + CGFloat(seeded(gi * 9 + k)) * 4, gy + 1.5, 5, 1.4, k % 2 == 0 ? "c8d8dc" : "8aa0a8", CGFloat(seeded(gi * 5 + k)) * 3, 0.85) } }

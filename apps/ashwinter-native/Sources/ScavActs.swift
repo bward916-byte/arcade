@@ -59,7 +59,7 @@ extension GameScene {
     for _ in 0..<n { sp.items.append(pockets.randomElement() ?? "scrap") }
     sc.spots.append(sp)
     if let b = world.childNode(withName: "bld") { let node = SKNode(); node.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(node); sp.node = node
-      let dt = SKShapeNode(circleOfRadius: 4); dt.name = "dot"; dt.fillColor = GOLD; dt.strokeColor = .clear; dt.position = CGPoint(x: 0, y: 26); dt.isHidden = sp.items.isEmpty; node.addChild(dt) }
+      let dt = bead(); dt.position = CGPoint(x: 0, y: 26); dt.isHidden = sp.items.isEmpty; node.addChild(dt) }
     hudT = 1 }
   // ----- a blow lands: a few drops, and a stain that stays for the rest of the visit
   func scavBlood(_ sc: Scav, _ x: CGFloat, _ f: Int, _ big: Bool) { guard let b = world.childNode(withName: "bld") else { return }

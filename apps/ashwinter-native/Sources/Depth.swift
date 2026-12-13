@@ -52,4 +52,7 @@ extension GameScene {
   // The shadow of a thing hung on the wall: down and to the right of it, soft, as if lit from the window side. lift is how far it stands off the wall.
   func hung(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ lift: CGFloat = 2.2) {
     let s = SKSpriteNode(texture: softTex); s.color = .black; s.colorBlendFactor = 1; s.alpha = 0.5; s.size = CGSize(width: w + 6 + lift * 2, height: h + 6 + lift * 2); s.position = CGPoint(x: x + w / 2 + lift, y: y + h / 2 - lift); pen.addChild(s) }
+  // The marker over something not yet searched, as a node named "dot": a bead of light with a soft glow round it.
+  func bead() -> SKNode { let d = SKNode(); d.name = "dot"; let hl = SKSpriteNode(texture: glowTex); hl.size = CGSize(width: 24, height: 24); hl.color = GOLD; hl.colorBlendFactor = 0.8; hl.blendMode = .add; hl.alpha = 0.45; d.addChild(hl)
+    let pp = SKSpriteNode(texture: pipTex()); pp.size = CGSize(width: 10, height: 10); d.addChild(pp); return d }
 }
