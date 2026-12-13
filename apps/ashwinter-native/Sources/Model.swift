@@ -290,7 +290,7 @@ final class Game {
       if s.survivors[i].hunger < 22 && food > 0 { _ = eat(i); line(s.survivors[i].name + " was starving and ate", 3) }
       if s.survivors[i].hunger <= 0 { s.survivors[i].health = clamp(s.survivors[i].health - 15, 0, 100); line(s.survivors[i].name + " is starving", 2) }
       if s.survivors[i].fatigue <= 5 { s.survivors[i].health = clamp(s.survivors[i].health - 6, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 5, 0, 100); line(s.survivors[i].name + " is dead on their feet · they need a night's sleep", 2) }   // no rest at all wears the body down too
-      if s.survivors[i].sick && j == "sleep" && s.survivors[i].hunger > 40 && indoorTemp(2) > 4 && rnd() < (s.camp == "outbreak" ? 0.07 : 0.14) * (alive.contains(where: { s.survivors[$0].trait == "medic" && $0 != i }) ? 2 : 1) { s.survivors[i].sick = false; line(s.survivors[i].name + " slept it off · the fever broke on its own", 1) }   // fed, warm and resting, a fever can pass
+      if s.survivors[i].sick && j == "sleep" && s.survivors[i].hunger > 40 && indoorTemp(2) > 4 && rnd() < (s.camp == "outbreak" ? 0.07 : 0.14) * (alive.contains(where: { s.survivors[$0].trait == "medic" && $0 != i }) ? 2 : 1) * (s.built.contains("bed") ? 1.5 : 1) { s.survivors[i].sick = false; line(s.survivors[i].name + " slept it off · the fever broke on its own", 1) }   // fed, warm and resting, a fever can pass
       if s.survivors[i].sick { s.survivors[i].health = clamp(s.survivors[i].health - 9, 0, 100); s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 10, 0, 100); line(s.survivors[i].name + " is worse: the fever", 2) }
     }
     // the cold
