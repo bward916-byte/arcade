@@ -59,6 +59,8 @@ extension GameScene {
     box(-300, 0, WALK_LEN + 900, gy, fill: hex("121214"), to: road); var rx: CGFloat = -300; var rk = 0; while rx < WALK_LEN + 600 { let rt = SKSpriteNode(texture: roadTex(1000, ceil(gy), rk % 3)); rt.anchorPoint = .zero; rt.position = CGPoint(x: rx, y: 0); rt.size = CGSize(width: 1000, height: ceil(gy)); road.addChild(rt); rx += 1000; rk += 1 }   // old tarmac, patched and cracked
     box(-300, gy - 4, WALK_LEN + 900, 4, fill: hex("2a2a2e"), to: road)
     var x: CGFloat = 0; while x < WALK_LEN + 400 { box(x, gy * 0.5, 46, 3, fill: hex("3a3a30"), to: road); x += 120 }
+    var pd: CGFloat = 180; var pk = 0; while pd < WALK_LEN + 300 { pk += 1; let pw = 50 + CGFloat(seeded(pk * 3)) * 60, py = gy * (0.2 + CGFloat(seeded(pk)) * 0.6); let p = SKShapeNode(ellipseOf: CGSize(width: pw, height: pw * 0.1)); p.fillColor = hex("1e2a3a", 0.7); p.strokeColor = .clear; p.position = CGPoint(x: pd, y: py); road.addChild(p)   // puddles holding the sky, a streak of light across each
+      let st = SKSpriteNode(texture: softTex); st.size = CGSize(width: pw * 0.6, height: 2); st.color = hex("8aa0c0"); st.colorBlendFactor = 1; st.blendMode = .add; st.alpha = 0.35; st.position = CGPoint(x: pd - pw * 0.1, y: py + 0.5); road.addChild(st); pd += 260 + CGFloat(seeded(pk + 9)) * 300 }
     pen = road; walkStreet(gy)
     wreck(1560, gy, to: road)
     for k in 0..<7 { let cx = 230 + CGFloat(k) * 330 + CGFloat(seeded(k + 3)) * 90
