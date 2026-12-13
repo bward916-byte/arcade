@@ -125,7 +125,8 @@ extension GameScene {
     let n = g.alive.count, wxs = g.s.weather.prefix(1).uppercased() + String(g.s.weather.dropFirst())
     bandTitle(band, bandH, g.s.ended == "" ? "DAWN" : "THE NIGHT", g.s.ended == "" ? "day \(g.s.day)  ·  " + wxs + "  ·  " + (n == 1 ? "one of you left" : "\(n) of you") : wxs); pen = ui
     let rollW: CGFloat = n > 0 ? min(176, r.width * 0.27) : 0, x0 = r.minX + 12, listW = r.width - 24 - (n > 0 ? rollW + 12 : 0), top = r.maxY - 8, foot: CGFloat = 50
-    let lines = Array((g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report).prefix(14)), wait0 = cardBusy ? 2.6 : 0.25
+    let rep0 = g.s.report.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : g.s.report, loss = rep0.filter { $0.text.contains("died in the night") || $0.text.contains("was gone in the morning") }   // the worst news first
+    let lines = Array((loss + rep0.filter { l in !loss.contains(where: { $0.text == l.text }) }).prefix(14)), wait0 = cardBusy ? 2.6 : 0.25
     // every line gets a row of its own, as tall as its words need; what was carried home is laid out under the line that says so
     let fs0: CGFloat = 13, perLine = max(24, Int((listW - 46) / (fs0 * 0.47)))
     var units: [CGFloat] = [], trays: [[(String, Int)]] = []
