@@ -232,6 +232,7 @@ struct TripsScreen: View {
     @State private var shareFile: URL?
     @State private var importing = false
     @State private var importNote = ""
+    @ObservedObject private var account = Account.shared
 
     // Tracks under the month they were recorded in, newest month first.
     private var months: [(String, [Track])] {
@@ -296,6 +297,7 @@ struct TripsScreen: View {
                         .onDelete { rows in for i in rows { store.delete(tracks[i]) } }
                     }
                 }
+                AccountSection(account: account, store: store)
                 Section {
                     Button { backUp() } label: { Label("Back up all tracks by email", systemImage: "envelope.badge") }
                         .disabled(store.tracks.isEmpty && store.waypoints.isEmpty)
@@ -328,6 +330,7 @@ struct TripsScreen: View {
                 }
             }
             .navigationTitle("Trips")
+            .task { await account.sync(store) }
             .navigationDestination(for: UUID.self) { id in
                 TrackDetail(store: store, id: id, carryOn: carryOn, show: show)
             }

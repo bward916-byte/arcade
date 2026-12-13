@@ -831,7 +831,7 @@ struct Welcome: View {
             row("map.fill", "Whose land is it", "Public land, parcel lines, roads, trails, camps and mines on one map.")
             row("record.circle", "Record your drive", "Miles, time, marked spots, and the way back to where you started.")
             row("antenna.radiowaves.left.and.right.slash", "Works offline", "Download maps before you leave and they stay on the phone.")
-            Text("Next, the phone asks to use your location. It is used to show where you are and to record tracks. It stays on this phone.")
+            Text("Next, the phone asks to use your location. It is used to show where you are and to record tracks. Tracks stay on this phone unless you sign in to save them to an account.")
                 .font(.footnote).foregroundStyle(.secondary)
             Spacer()
             Button { done(false) } label: { Label("Show me the map", systemImage: "location.fill") }.buttonStyle(Filled(wide: true))

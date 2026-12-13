@@ -20,6 +20,7 @@ struct Track: Codable, Identifiable {
     var maxMph: Double? = nil
     var climb: Double? = nil          // metres climbed
     var seconds: Double? = nil        // time recording, not counting pauses
+    var edited: Double? = nil         // when it was last changed, so the newer copy wins between phones
 
     var time: String {
         var s = seconds ?? 0
@@ -301,10 +302,13 @@ final class Store: ObservableObject {
     func rename(_ track: Track, to name: String) {
         guard let i = tracks.firstIndex(where: { $0.id == track.id }), !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         tracks[i].name = name.trimmingCharacters(in: .whitespaces)
+        tracks[i].edited = Date().timeIntervalSince1970
         save()
     }
 
-    func delete(_ track: Track) { tracks.removeAll { $0.id == track.id }; save() }
+    func delete(_ track: Track) { Account.removed(track.id); forget(track) }
+    // Dropped from this phone only: the account already knows it is gone.
+    func forget(_ track: Track) { tracks.removeAll { $0.id == track.id }; save() }
 
     // Brings a GPX file in: a backup coming home, or a track from onX, Gaia GPS and the like. Tracks already here are skipped.
     func importGPX(_ url: URL) -> (tracks: Int, waypoints: Int) {
@@ -348,9 +352,15 @@ final class Store: ObservableObject {
     }
 
     // A continued track replaces its earlier self.
-    func add(track: Track) { tracks.removeAll { $0.id == track.id }; tracks.insert(track, at: 0); save() }
+    func add(track: Track, stamp: Bool = true) {
+        var kept = track
+        if stamp { kept.edited = Date().timeIntervalSince1970 }
+        tracks.removeAll { $0.id == kept.id }
+        tracks.insert(kept, at: 0)
+        save()
+    }
     func add(waypoint: Waypoint) { waypoints.append(waypoint); save() }
-    func removeTracks(at offsets: IndexSet) { for i in offsets.sorted(by: >) { tracks.remove(at: i) }; save() }
+    func removeTracks(at offsets: IndexSet) { for i in offsets.sorted(by: >) { Account.removed(tracks[i].id); tracks.remove(at: i) }; save() }
     func removeWaypoints(at offsets: IndexSet) { for i in offsets.sorted(by: >) { waypoints.remove(at: i) }; save() }
 
     // A GPX copy of a track for sharing, written to the temporary folder. Its marks go in as waypoints.
