@@ -9894,6 +9894,9 @@ final class Renderer {
                 continue
             }
             if here { c.circ(p.0, p.1, 5 + sin(NOW * 4) * 0.8, GOLD.alpha(0.5)) }
+            // a quest waiting out there: a paw print for the lost dog, a red X for the old map
+            if !g.inPast && g.xv("dogQ\(g.year)") == 1 && g.xv("dogArea") == a { c.circ(p.0 + 5, p.1 - 5, 2.4, Col(0xf4f1ea)); c.circ(p.0 + 5, p.1 - 4.6, 1, Col(0x5a3a1e)); for q in 0..<3 { c.circ(p.0 + 3.6 + Double(q) * 1.4, p.1 - 6.6, 0.45, Col(0x5a3a1e)) } }
+            if !g.inPast && g.xv("mapQ\(g.year)") == 1 && g.xv("mapArea") == a { c.seg(p.0 + 3, p.1 - 7, p.0 + 7, p.1 - 3, 0.9, REDC); c.seg(p.0 + 7, p.1 - 7, p.0 + 3, p.1 - 3, 0.9, REDC) }
             // heard of but never been: a soft pulse to draw you out there
             if !here && !g.inPast && g.xv("kinit") == 1 && g.xv("v\(a)") == 0 { c.circ(p.0, p.1, 4 + abs(sin(NOW * 2.4)) * 3, Col(0x3fb06a, 0.35)) }
             c.ell(p.0 + 0.7, p.1 + 2.5, 2.6, 0.9, Col(0x000000, 0.18))
