@@ -42,6 +42,7 @@ extension GameScene {
     case "cleansnow": rr(68, 28, 34, 22, "5a5e62", 4, "2a2c2e"); poly([(66, 48), (104, 48), (98, 60), (74, 60)], "eef2f6"); soft(86, 56, 40, 14, .white, 0.4)   // a pot heaped with clean snow on the step
     case "beam": tilt(85, sh * 0.55, 80, 9, "5a4630", 0.35); tilt(85, sh * 0.55, 30, 2, "0c0806", 0.35); for k in 0..<4 { dot(60 + CGFloat(k) * 14, 34, 3, "6a6662") }   // the split beam, plaster fallen under it
     case "windup", "leak": _ = caller(85, 1.9, e.id == "windup" ? 14 : 15, e.id == "windup" ? "5a4a3a" : "4a4e5a")
+    case "aurora": for k in 0..<3 { let a = SKSpriteNode(texture: softTex); a.size = CGSize(width: 40, height: sh * 0.7); a.color = hex(["5affaa", "e6466e", "6ae0c8"][k]); a.colorBlendFactor = 1; a.blendMode = .add; a.alpha = 0.5; a.position = CGPoint(x: 62 + CGFloat(k) * 22, y: sh * 0.62); scene.addChild(a); a.run(.repeatForever(.sequence([.fadeAlpha(to: 0.2, duration: 1.4 + Double(k) * 0.3), .fadeAlpha(to: 0.55, duration: 1.6)]))) }   // the lights in the sky, through the open door
     default: let pn = SKNode(); pn.setScale(4.5); pn.position = CGPoint(x: 85, y: 70); scene.addChild(pn); pen = pn; itemPic("radio", 0, 0); pen = scene
     }
     q(0, 0, sw, 24, "2a2018"); q(0, 23, sw, 1, "000000", 0.5); poly([(44, 24), (28, 10), (28, sh - 26), (44, sh - 18)], "4a3322"); q(126, 22, 4, sh - 40, "34281f"); q(40, 22, 4, sh - 40, "34281f"); q(40, sh - 20, 90, 4, "34281f")
