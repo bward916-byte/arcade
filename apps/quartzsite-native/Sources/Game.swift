@@ -3948,7 +3948,7 @@ extension Game {
             travelCool -= dt
             if day != lastDay {
                 let top = todayKeys.max { $0.value < $1.value }
-                rows.append(String(format: "d%-3d money %6d  health %3d  cred %3d  acts %2d  new %2d  idle %3d%%  %@  top: %@", lastDay, Int(money), Int(health), cred, todayKeys.values.reduce(0, +), fresh, Int(idleDay / DAYLEN * 100), areaName(area), top.map { "\($0.key) x\($0.value)" } ?? "-"))
+                rows.append(String(format: "d%-3d money %6d  health %3d  cred %3d  known %2d  acts %2d  new %2d  idle %3d%%  %@  top: %@", lastDay, Int(money), Int(health), cred, knownCount, todayKeys.values.reduce(0, +), fresh, Int(idleDay / DAYLEN * 100), areaName(area), top.map { "\($0.key) x\($0.value)" } ?? "-"))
                 newPerDay.append(fresh)
                 for (gname, ok) in goals() where ok && goalDay[gname] == nil { goalDay[gname] = lastDay }
                 fresh = 0; todayKeys = [:]; idleDay = 0; lastDay = day; skip = []
@@ -3990,6 +3990,8 @@ extension Game {
                 let heals = ["Rest", "Groceries", "Sit by", "outhouse", "shade", "burger", "Burger", "Pizza"].contains { key.contains($0) }
                 if heals && health < 55 { s += 9 }
                 if heals && health > 90 { s -= 2 }
+                // a player turns in at night rather than standing around in the dark
+                if key.hasPrefix("Turn in") { s += 6 }
                 if o.cost > 0 && money - Double(o.cost) < 40 { s -= 3 }
                 if o.cost > 0 && money - Double(o.cost) < 15 && !heals { continue }
                 s -= abs(sp.x - px) / 1400
