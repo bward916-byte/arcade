@@ -193,7 +193,8 @@ final class ParcelDownloads: ObservableObject {
 // so data waiting on permission can be tried out without being published.
 enum Release {
     // States whose parcel data has written permission.
-    static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va"]
+    // Maryland and Virginia allow boundaries only; they come back once their files no longer carry owner names.
+    static let cleared: Set<String> = ["ny", "mt", "mn", "wi"]
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
     static let noNames: Set<String> = ["md", "va"]
 
