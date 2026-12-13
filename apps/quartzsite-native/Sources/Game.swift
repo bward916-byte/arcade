@@ -2527,6 +2527,8 @@ final class Game {
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
+            // New Year's Eve: no fireworks on BLM land, so it's pots and pans at midnight
+            if day == 4 && dayT > 0.78 && !seen.contains(97) { return Offer(label: "Ring in the New Year with the whole loop", cost: 0, earn: 0, dur: 2.4) }
             if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
             // tanks nearly full and no wish to break camp: the mobile pump-out truck makes the rounds
             if rig != .tent && tanks < 35 && dayT > 0.05 && dayT < 0.6 && !resident && !house { return Offer(label: "Call the pump-out truck for your tanks", cost: 45, earn: 0, dur: 2) }
@@ -2864,6 +2866,12 @@ final class Game {
                 health = min(100, health + 6)
                 float(["Every camp has a dog that wants to say hi", "Stopped to chat at four camps. Took an hour", "Your dog found a jackrabbit. The jackrabbit won", "Biscuits from the lady in the Airstream, for both of you"][day % 4], x, CREAM)
                 discover("A dog walker on the loop", 0.25)
+            } else if o.label.hasPrefix("Ring in") {
+                seen.insert(97)
+                cred += 3
+                health = min(100, health + 8)
+                float("Countdown at the fire, then pots, pans and air horns. Happy New Year", x, GOLD)
+                post("New Year's Eve at camp", 50)
             } else if o.label.hasPrefix("Rainy day") {
                 seen.insert(93)
                 cred += 2
