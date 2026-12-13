@@ -1101,6 +1101,7 @@ final class Game {
         let fishBest = xv("bigfish") > 0 ? String(format: "%.1f lb", Double(xv("bigfish")) / 10) : "none yet"
         return [
             ("Places you know", "\(knownCount) of \(AREAS.count)"),
+            ("Places you've been", "\(AREAS.indices.filter { xv("v\($0)") == 1 }.count) of \(AREAS.count)"),
             ("Sights seen this winter", "\(xv("sights\(year)"))"),
             ("Favors for neighbors", "\(xv("helped"))"),
             ("Fish caught", "\(xv("fishcaught"))  ·  best \(fishBest)"),
