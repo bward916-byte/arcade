@@ -75,6 +75,7 @@ final class Sound {
   func flareHiss() { add(4, 1800, 900, 1.2, 0.04) }
   func rotor() { for k in 0..<10 { add(4, 90, 80, 0.08 + Double(k) * 0.12, 0.05) } }
   func squeak() { add(1, 3200, 4200, 0.06, 0.05); add(1, 3600, 2800, 0.05, 0.04) }
+  func siren() { for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.1) { self.add(0, 620, 880, 0.55, 0.018); DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { self.add(0, 880, 620, 0.55, 0.018) } } } }   // far off, rising and falling
   func farShot() { add(4, 500, 200, 0.12, 0.05); add(0, 90, 50, 0.3, 0.05) }
   func bark() { for k in 0..<2 { add(3, 420 - Double(k) * 30, 300, 0.09 + Double(k) * 0.16, 0.035) } }
   func thunder(_ far: Double) { add(4, 70, 30, 1.6 + far * 0.4, 0.3 / (0.6 + far * 0.4)); add(0, 48, 30, 1.2, 0.18 / (0.6 + far * 0.3)) }
