@@ -73,7 +73,11 @@ extension GameScene {
       let p = SKSpriteNode(texture: softTex); p.color = hex(v.doing == "Digging" ? "a89c8c" : "8a6a48"); p.colorBlendFactor = 1; p.alpha = 0; p.size = CGSize(width: 14, height: 12); p.position = CGPoint(x: x, y: y); p.zPosition = 30; world.addChild(p)
       p.run(.sequence([.group([.fadeAlpha(to: 0.45, duration: 0.2), .moveBy(x: CGFloat.random(in: -10...10), y: 26, duration: 1.6), .scale(to: 3, duration: 1.6), .sequence([.wait(forDuration: 0.3), .fadeOut(withDuration: 1.3)])]), .removeFromParent()])) } }
   // The first day, a few words at the right moment for someone who has not played: what the gold lights are, where things are made, how the day ends.
-  func coachTick() { guard let g = game, !shotMode, g.s.day <= 2, msgT <= 0, cardQ.isEmpty, !cardBusy, g.s.survivors.indices.contains(sel) else { return }
+  // Later on, a tip at the moment it is useful, each once a game.
+  func tipTick() { guard let g = game, !shotMode, mode == .home, msgT <= 0, cardQ.isEmpty, !cardBusy, g.s.hour > 8 && g.s.hour < 18 else { return }
+    if g.s.flags["tipCook"] == nil && g.s.built.contains("stove") && g.has("canned") && g.has("water") { g.s.flags["tipCook"] = 1; say("A tin and a bottle at the stove make two meals: more filling, and better for the spirits", 6); return }
+    if g.s.flags["tipBreak"] == nil && (g.s.inv["wood"] ?? 0) == 0 && g.indoorTemp(2, noFire: true) < 6 && WOOD_IN.keys.contains(where: { (WOOD_IN[$0] ?? 0) > 0 && (g.s.house[$0] ?? []).isEmpty && g.s.flags["broken_" + $0] != 1 }) { g.s.flags["tipBreak"] = 1; say("Out of wood: anything already searched can be broken up for the stove", 6); return } }
+  func coachTick() { tipTick(); guard let g = game, !shotMode, g.s.day <= 2, msgT <= 0, cardQ.isEmpty, !cardBusy, g.s.survivors.indices.contains(sel) else { return }
     let nm = g.s.survivors[sel].name, searched = g.s.house.count < 7
     if g.s.flags["coach1"] == nil { g.s.flags["coach1"] = 1; say("Tap something with a gold light over it, and " + nm + " goes to search it · tap it again to start", 6); return }
     if searched && g.s.flags["coach2"] == nil { g.s.flags["coach2"] = 1; say("The workbench is in the cellar: the stove, the radio and tools are made there", 6); return }
