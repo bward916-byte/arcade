@@ -70,4 +70,11 @@ extension GameScene {
     if g.s.flags["coach1"] == nil { g.s.flags["coach1"] = 1; say("Tap something with a gold light over it, and " + nm + " goes to search it · tap it again to start", 6); return }
     if searched && g.s.flags["coach2"] == nil { g.s.flags["coach2"] = 1; say("The workbench is in the cellar: the stove, the radio and tools are made there", 6); return }
     if g.s.hour >= 16 && g.s.flags["coach3"] == nil { g.s.flags["coach3"] = 1; say("When you are ready, tap NIGHT: each of you sleeps, guards, or goes out", 6) } }
+  // Nobody stands stock still for hours: now and then someone not doing anything shifts a few steps, to a window, to the warm, and stops again.
+  func idleWander(_ dt: Double) { guard let g = game, !shotMode else { return }; wanderT -= dt; guard wanderT <= 0 else { return }; wanderT = Double.random(in: 7...14)
+    let idle = g.alive.filter { $0 != sel && g.s.survivors[$0].busy <= 0 && g.s.survivors[$0].spot == "" && g.s.survivors[$0].st == nil && g.s.survivors[$0].floor == g.s.survivors[$0].tfloor && abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) < 0.004 }
+    guard let i = idle.randomElement() else { return }; let v = g.s.survivors[i]
+    var to = v.x + Double.random(in: 0.025...0.06) * (Bool.random() ? 1 : -1)
+    if let st = SPOTS.first(where: { $0.id == "stove" }), g.s.fire > 0, st.floor == v.floor, g.indoorTemp(g.s.hour) < 12 { to = Double(st.x) - 0.05 + Double.random(in: -0.02...0.02) }   // cold: drawn to the fire
+    g.s.survivors[i].tx = min(0.93, max(0.07, to)) }
 }
