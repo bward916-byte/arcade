@@ -474,7 +474,7 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
     button(x, y, bw, 40, "The days so far", icon: "read") { JOURNAL_BACK = .pause; self.go(.journal) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
-    text("\(g.s.visited.count) places searched  ·  signal \(min(g.s.signal, SIGNAL_MAX)) of \(SIGNAL_MAX)  ·  \(g.s.kills) raiders down  ·  \(g.s.lost) lost", x + bw / 2, r.minY + 14, 10.5, DIM, font: FONTR)   // the game so far, in one line
+    text("\(g.s.visited.count) places searched  ·  signal \(min(g.s.signal, SIGNAL_MAX)) of \(SIGNAL_MAX)  ·  \(g.s.kills) raiders down" + (g.s.flags["feared"] == 1 ? " (the gangs fear this house)" : "") + "  ·  \(g.s.lost) lost", r.midX, r.minY + 14, 10.5, DIM, font: FONTR)   // the game so far, in one line
     let got = NEEDS.filter { g.s.flags["need_" + $0.id] == 2 }.map { $0.name.lowercased() }; if !got.isEmpty { text("Found for the house: " + got.joined(separator: " · "), x + bw / 2, r.minY + 26, 10, GOLD, font: FONTR, width: bw + 40).verticalAlignmentMode = .bottom }   // the needs already met, so the house's gains are in one place
   }
   // The night as it will be, seen from the street: the house dark but for the rooms where someone keeps watch (a figure at the glass),
