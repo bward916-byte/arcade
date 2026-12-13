@@ -74,6 +74,8 @@ let NEEDS: [Need] = [
   Need(id: "manual", name: "A first-aid manual", at: ["library", "school", "hospital", "pharmacy", "vet", "dentist", "firehouse"], gives: "a bandage does as much as a medic's would"),
   Need(id: "insul", name: "Rolls of insulation", at: ["hardware", "construction", "depot", "garage", "coldstore"], gives: "stuffed in the walls and the loft: the house holds two degrees more against the weather"),
   Need(id: "net", name: "A fishing net", at: ["boathouse", "freighter", "cannery", "lighthouse"], gives: "set in the flooded street: something raw every other morning"),
+  Need(id: "bleach", name: "Bleach", at: ["pharmacy", "hospital", "general", "laundry", "dentist", "vet"], gives: "everything wiped down: a fever spreads half as often"),
+  Need(id: "sheeting", name: "Plastic sheeting", at: ["hardware", "construction", "greenhouse", "depot"], gives: "taped over every gap: half as much of the falling ash gets into the house"),
   Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
@@ -368,7 +370,7 @@ final class Game {
     if s.flags["need_net"] == 2 && s.day % 2 == 0 { add("raw", 1); line("Something silver in the net this morning", 1) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
-    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
@@ -422,7 +424,7 @@ final class Game {
     if s.camp == "outbreak" {
       for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 15, 0, 100); line(s.survivors[i].name + " took the medicine · the fever broke", 1) }
       let ill = al.filter { s.survivors[$0].sick && s.survivors[$0].job == "sleep" }, well = al.filter { !s.survivors[$0].sick }   // the sick who sat up by the door all night were kept apart
-      if !ill.isEmpty && !well.isEmpty, let i = well.randomElement(), rnd() < 0.28 * (masked(s.survivors[i]) ? 0.5 : 1) { s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
+      if !ill.isEmpty && !well.isEmpty, let i = well.randomElement(), rnd() < 0.28 * (masked(s.survivors[i]) ? 0.5 : 1) * (s.flags["need_bleach"] == 2 ? 0.5 : 1) { s.survivors[i].sick = true; line(s.survivors[i].name + " has caught the fever", 2) }
       else if let i = scav, s.survivors[i].alive, !s.survivors[i].sick, !masked(s.survivors[i]), s.day > 2, rnd() < 0.1 { s.survivors[i].sick = true; line(s.survivors[i].name + " came back with the fever", 2) }
     } else { for i in al where s.survivors[i].sick && has("meds") { add("meds", -1); s.survivors[i].sick = false; line(s.survivors[i].name + " took the medicine · the fever broke", 1) } }
     if s.camp == "impact" { let p = impPhase, d = s.day + 1
@@ -432,7 +434,7 @@ final class Game {
       if p == 2 && rnd() < 0.5 { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1; line("An aftershock · boards shaken loose", 2) } else { line("An aftershock in the night", 2) }; for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale - 3, 0, 100) } } }
     if s.camp == "ash" { let hot = s.weather == "storm" ? 2.0 : (s.weather == "snow" ? 1.0 : 0.0)
       if hot > 0 && s.flags["radNote"] == nil { s.flags["radNote"] = 1; line("The ash that falls with the snow is hot. A night out in it is a dose.", 3) }
-      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * maskCut(s.survivors[i]) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100); if s.survivors[i].rad >= 25 && (s.inv["water"] ?? 0) > al.count { add("water", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 5, 0, 100); if s.flags["wash\(s.day)"] == nil { s.flags["wash\(s.day)"] = 1; line(s.survivors[i].name + " washed the ash out of hair and clothes with a spare bottle · the dose eased a little", 0) } }   // a spare bottle to wash the ash out of hair and clothes takes some of the dose off
+      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * maskCut(s.survivors[i]) : (hot * 3 * (1 - insulation) * (s.flags["need_sheeting"] == 2 ? 0.5 : 1)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100); if s.survivors[i].rad >= 25 && (s.inv["water"] ?? 0) > al.count { add("water", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 5, 0, 100); if s.flags["wash\(s.day)"] == nil { s.flags["wash\(s.day)"] = 1; line(s.survivors[i].name + " washed the ash out of hair and clothes with a spare bottle · the dose eased a little", 0) } }   // a spare bottle to wash the ash out of hair and clothes takes some of the dose off
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
