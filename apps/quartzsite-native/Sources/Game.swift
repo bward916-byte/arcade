@@ -2535,6 +2535,8 @@ final class Game {
             if rigArea != area { return nil }
             // a rock tumbler grinds away for a week: load it with rough, come back to polished stones
             if xv("tumbler") == 1 && xv("tumbleDay") == 0 && rocks >= 2 { return Offer(label: "Load the rock tumbler with two rough stones", cost: 0, earn: 0, dur: 1.6) }
+            // once you're good, folks ask you to teach them
+            if xv("wraps") >= 15 && weekday == 2 && !seen.contains(95) && rocks > 0 { return Offer(label: "Teach a neighbor to wire-wrap", cost: 0, earn: 0, dur: 2.4) }
             return rocks > 0 && jewelry < 4 ? Offer(label: "Wire-wrap a pendant", cost: 0, earn: 0, dur: 2.6) : nil
         case .fire:
             if (dayT > 0.7 || dayT < 0.02) && !seen.contains(76) { return Offer(label: "Pull up a chair at " + neighbor(sp.x > 1400 ? 2 : 4).0 + "'s fire", cost: 0, earn: 0, dur: 2.2) }
@@ -2936,6 +2938,12 @@ final class Game {
                 float(upgrades.contains(UP_AWNING) ? "Rested in the shade" : "Rested", x, GREEN)
             }
         case .bench:
+            if o.label.hasPrefix("Teach") {
+                seen.insert(95)
+                cred += 3
+                float(["Her first wrap is crooked. Her second is lovely", "He bought his own pliers on the spot", "Now there are two benches going at this camp"][day % 3], x, GOLD)
+                break
+            }
             if o.label.hasPrefix("Load") {
                 ext["tumbleA"] = rockVals.removeFirst(); ext["tumbleB"] = rockVals.removeFirst()
                 ext["tumbleDay"] = day + 7
