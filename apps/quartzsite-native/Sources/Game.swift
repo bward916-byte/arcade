@@ -2666,6 +2666,8 @@ final class Game {
             if sp.arg == 14 && !seen.contains(68) { return Offer(label: "Walk the dealer rows", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 15 && !seen.contains(69) { return Offer(label: "Cleaning and a checkup", cost: 45, earn: 0, dur: 2.4) }
             if sp.arg == 16 && !seen.contains(70) { return Offer(label: "Pick out a cactus for camp", cost: 12, earn: 0, dur: 1.6) }
+            // Presidents' Day weekend is the busiest of the year at Glamis
+            if sp.arg == 17 && day >= 48 && day <= 50 && !seen.contains(103) { return Offer(label: "Presidents' Day weekend on the dunes: watch the hill climbs", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 17 && !seen.contains(71) { return Offer(label: "Ice, water and a weekly dune permit", cost: 25, earn: 0, dur: 1.4) }
             if sp.arg == 18 && (weekday == 2 || weekday == 4) && dayT > 0.66 && hour() < 21 && !seen.contains(85) { return Offer(label: "Bingo night at the community center", cost: 5, earn: 0, dur: 2.6) }
             if sp.arg == 18 && !seen.contains(72) && dayT < 0.66 { return Offer(label: "Line dancing at the QIA", cost: 2, earn: 0, dur: 2.4) }
@@ -3159,6 +3161,10 @@ final class Game {
             hint("molar", "Los Algodones has hundreds of dentists, mostly serving Americans and Canadians. Ask friends at camp who they trust before you book.")
         case .shop where sp.arg == 16:
             seen.insert(70); cred += 1; float("A new cactus for camp. +1 cred", x, GOLD)
+        case .shop where sp.arg == 17 && o.label.hasPrefix("Presidents"):
+            seen.insert(103); cred += 3; health = min(100, health + 6)
+            float(["Sand rails up Competition Hill, a city of rigs on the flats", "Glow-whips on every dune buggy after dark", "Tens of thousands of people and not a tree in sight"][day - 48], x, GOLD)
+            post("Presidents' Day weekend at Glamis", 60)
         case .shop where sp.arg == 17:
             seen.insert(71); float("Permit on the windshield. Go play", x, CREAM)
         case .shop where sp.arg == 18:
