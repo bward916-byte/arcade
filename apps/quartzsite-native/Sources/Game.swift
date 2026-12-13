@@ -551,7 +551,7 @@ let NEIGHBORS: [(String, String)] = [
     ("Gloria", "has been coming since 1979")
 ]
 /// Odd jobs pinned to the bulletin board: one a day, a new one each morning.
-let JOBS: [(String, Int)] = [("Wash a Class A", 40), ("Help set up a vendor tent", 30), ("Haul water for a neighbor", 20), ("Fix a flat on a fifth wheel", 35), ("Dog-sit for the day", 25), ("Install a neighbor's solar panel", 50), ("Unload a rock dealer's trailer", 45)]
+let JOBS: [(String, Int)] = [("Wash a Class A", 40), ("Help set up a vendor tent", 30), ("Haul water for a neighbor", 20), ("Fix a flat on a fifth wheel", 35), ("Dog-sit for the day", 25), ("Install a neighbor's solar panel", 50), ("Unload a rock dealer's trailer", 45), ("Watch a vendor's booth over lunch", 20), ("Wash solar panels down a whole row", 30), ("Sort tumbled stones for a dealer", 25), ("Wave cars into a show parking lot", 35), ("Scrub a roof and reseal the seams", 60), ("Deliver firewood around the LTVA", 30), ("Swap a water pump on a travel trailer", 45), ("Haul a neighbor's trash to the transfer station", 20), ("Tape up shelving in a vendor's booth", 25), ("Polish slabs at a dealer's saw", 40), ("Help tear down tents after the show", 40), ("Wash the windows on a bus conversion", 25), ("Paint a sign for a swap meet seller", 30), ("Clean out a rental storage unit", 35), ("Run a dealer's card reader for the morning", 30), ("Load a pallet of slabs onto a truck", 45), ("Rake gravel at an RV park", 25)]
 /// Traffic on the highway: a car, then rigs. Lengths match the drawings.
 let CAR_LEN: [Double] = [46, 59, 63, 87, 118, 96]
 
