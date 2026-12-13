@@ -76,7 +76,7 @@ jobs:
           }
           if [ "$BOT_ONLY" = "true" ]; then
             # [bot]: only the bot's games, no pictures
-            xcrun simctl launch "$UDID" $BID -bot-report
+            xcrun simctl launch "$UDID" $BID -bot-report -bot-many
             DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
             for t in $(seq 1 40); do sleep 3; [ -s "$DATA/Documents/bot.txt" ] && break; done
             sleep 2; cp "$DATA/Documents/bot.txt" "$RUNNER_TEMP/shots/bot.txt" || true

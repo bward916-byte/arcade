@@ -89,7 +89,7 @@ final class GameScene: SKScene {
     let zs = UserDefaults.standard.double(forKey: "ashwinter_zoom"); if zs >= 1 { zoomHome = CGFloat(min(2.4, zs)) }
     if (view.gestureRecognizers ?? []).isEmpty { view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(onPinch(_:)))) }; Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
-    if a.contains("-bot-report") { let t = Game.botReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
+    if a.contains("-bot-report") { let t = Game.botReport(a.contains("-bot-many") ? 12 : 6); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
     if a.contains("-auto-report") { let t = autoReport(); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("auto.txt"), atomically: true, encoding: .utf8) }; shotMode = true; return }
     if let i = a.firstIndex(of: "-shot"), i + 2 < a.count { shotMode = true; shot(a[i + 1], a[i + 2]); return }
     go(.title)
