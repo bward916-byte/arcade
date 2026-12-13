@@ -57,9 +57,9 @@ extension GameScene {
   }
 
   func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY"); pen = ui
-    let rows = ["Tap a person, then tap a thing in the house.", "A gold light means not searched yet. Emptied, it can be broken up for firewood.", "Wood boards the door and the windows.", "NIGHT: each person sleeps, guards, or goes out.", "Out at night: tap to walk, tap a box to search, tap HIDE to hide. Get back to the door.", "Most people you meet are frightened. A few are not.", "A raid: send a guard to the door or the window.", "Build the radio. Follow the signal to the Relay Station."]
-    let cw = (r.width - 48) / 2, rh = (r.height - 64) / 4
-    for (k, line) in rows.enumerated() { let x = r.minX + 24 + CGFloat(k / 4) * cw, y = r.maxY - 24 - CGFloat(k % 4) * rh, ix = x + 14
+    let rows = ["Tap a person, then tap a thing in the house.", "A gold light means not searched yet. Emptied, it can be broken up for firewood.", "Wood boards the door and the windows.", "NIGHT: each person sleeps, guards, or goes out.", "Out at night: tap to walk, tap a box to search, tap HIDE to hide. Get back to the door.", "Most people you meet are frightened. A few are not.", "A raid: send a guard to the door or the window.", "Build the radio. Follow the signal to the Relay Station.", "The cold hurts. A night by the stove takes about four pieces of wood.", "Ash and fever: wear a mask out. The workbench makes a cloth one."]
+    let cw = (r.width - 48) / 2, rh = (r.height - 64) / 5
+    for (k, line) in rows.enumerated() { let x = r.minX + 24 + CGFloat(k / 5) * cw, y = r.maxY - 24 - CGFloat(k % 5) * rh, ix = x + 14
       box(x, y - rh / 2 + 4, cw - 10, rh - 8, fill: hex("1e2023"), stroke: LINE, r: 6)
       switch k {
       case 0: q(ix - 3.5, y - 9, 7, 9, "5a6a4a"); dot(ix, y + 3.5, 3.6, SKINS[0])
@@ -69,7 +69,9 @@ extension GameScene {
       case 4: soft(ix, y, 44, 44, hex("ffb060"), 0.8); q(ix - 5, y - 6, 10, 8, "5a4e3c"); q(ix - 5, y + 2, 10, 2, "463b2d")
       case 5: mark(2, ix, y)
       case 6: q(ix - 5, y - 9, 10, 18, "5a3f2a"); dot(ix + 2.5, y, 1.2, "c8a860"); plank(ix, y + 3, 16, 1)
-      default: itemPic("radio", ix, y)
+      case 7: itemPic("radio", ix, y)
+      case 8: itemPic("stove", ix, y)
+      default: itemPic("ragmask", ix, y)
       }
       let lb = text(line, x + 34, y, 12.5, INK, align: .left, font: FONTR, width: cw - 54); lb.verticalAlignmentMode = .center }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(self.helpBack) }
