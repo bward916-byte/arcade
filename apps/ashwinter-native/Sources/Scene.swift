@@ -442,6 +442,7 @@ final class GameScene: SKScene {
         let short = rc.cost.keys.sorted().filter { (g.s.inv[$0] ?? 0) < (rc.cost[$0] ?? 0) }.map { "\((rc.cost[$0] ?? 0) - (g.s.inv[$0] ?? 0)) more " + $0 }
         taps.append((CGRect(x: cx, y: cy, width: cw, height: rh), { self.say(rc.name + ": " + what + (have ? " · already made" : (short.isEmpty ? "" : " · needs " + short.joined(separator: ", ")))); self.go(.craft) })) }   // a greyed one, tapped, says what it is for and what is missing
       if ok { taps.append((CGRect(x: cx, y: cy, width: cw, height: rh), { g.pay(rc.cost); g.s.survivors[self.sel].busy = rc.hours; g.s.survivors[self.sel].doing = "Building"; g.s.survivors[self.sel].spot = "!make:" + rc.id; self.go(.home) })) } }
+    text("to hand: scrap \(g.s.inv["scrap"] ?? 0) · parts \(g.s.inv["parts"] ?? 0) · wood \(g.s.inv["wood"] ?? 0) · water \(g.s.inv["water"] ?? 0)", r.maxX - 16, r.minY + 25, 11, DIM, align: .right, font: FONTR)   // what there is to make things from
     if msgT > 0 && msg != "" { let l = text(msg, r.midX, r.minY + 56, 13, INK, font: FONTR); l.zPosition = 2; let bb = box(r.midX - l.frame.width / 2 - 12, r.minY + 44, l.frame.width + 24, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
