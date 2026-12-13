@@ -127,6 +127,10 @@ extension GameScene {
     case "diner", "tavern", "brewery":   // a counter with stools along it, bottles on the shelf behind, nobody serving
       standShadow(x + 36, b, 74, 28); box3(x, b, 72, 26, 6, "5a3e2a"); q(x, b + 24, 72, 2, "8a6a44"); q(x + 2, b + 10, 68, 1.2, "000000", 0.3); q(x, b + 50, 72, 2.5, "4a3422"); for k2 in 0..<7 where seeded(k + k2 * 3) > 0.3 { let bx = x + 4 + CGFloat(k2) * 10; cyl(bx, b + 52.5, 4, 9, ["3a5a3a", "6a3a2a", "8a7a4a", "2a3a5a"][k2 % 4]); q(bx + 1.2, b + 61.5, 1.6, 3, "1a1410") }
       for s in 0..<3 { let sx = x + 10 + CGFloat(s) * 24; cyl(sx + 3, b, 1.6, 15, "8a8e94"); dot(sx + 3.8, b + 16, 5, "8a2a26"); q(sx - 1, b + 15, 9.6, 1.4, "5a1a16") }; return true
+    case "garage", "scrapyard", "depot", "construction":   // a stack of old tyres, an oil drum, a jack left under nothing
+      standShadow(x + 16, b, 34, 40); for t in 0..<4 { let ty = b + CGFloat(t) * 9; rr(x, ty, 32, 9, "1a1a1c", 4, "0a0a0a"); q(x + 4, ty + 3.5, 24, 2, "2a2a2e") }
+      standShadow(x + 52, b, 22, 30); cyl(x + 42, b, 20, 30, "2a4a6a"); q(x + 42, b + 10, 20, 1.4, "1a2a3a"); q(x + 42, b + 20, 20, 1.4, "1a2a3a"); soft(x + 52, b + 1, 30, 4, hex("0a0806"), 0.7)
+      q(x + 70, b, 18, 3, "a83a2a"); tilt(x + 80, b + 6, 14, 2, "a83a2a", 0.5); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
