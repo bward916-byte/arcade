@@ -97,7 +97,7 @@ extension GameScene {
     if y - (r.minY + foot) >= 24 { let n0 = max(1, n), fd = g.food, wt = g.s.inv["water"] ?? 0, wd = g.s.inv["wood"] ?? 0, days = fd / n0
       let sy = y - 14; text("STORES", x0 + 4, sy, 10.5, DIM, align: .left, font: FONT)
       let line = "food \(fd)  ·  water \(wt)  ·  wood \(wd)" + ((g.s.inv["fuel"] ?? 0) > 0 ? "  ·  fuel \(g.s.inv["fuel"] ?? 0)" : "") + (g.alive.contains(where: { g.s.survivors[$0].sick }) ? "  ·  medicine \(g.s.inv["meds"] ?? 0)" : ""), warmNeed = g.indoorTemp(2, noFire: true) < 6
-      text(line, x0 + 56, sy, 12, INK, align: .left, font: FONTR)
+      var lx0 = x0 + 56; for (k, part) in line.components(separatedBy: "  ·  ").enumerated() { let none = part.hasSuffix(" 0"); let l = text((k > 0 ? "  ·  " : "") + part, lx0, sy, 12, none ? RED : INK, align: .left, font: FONTR); lx0 += l.frame.width }   // anything run out shows red
       let last = fd == 0 ? "no food in the house" : (days <= 1 ? "food for a day" : "food for \(days) days"), lc = days <= 1 ? RED : (days <= 3 ? GOLD : DIM)
       let nights = wd / 4 + (g.s.inv["fuel"] ?? 0) / 2, burn = !warmNeed ? "" : (wd < 2 && !g.has("fuel") ? "  ·  nothing to burn" : (nights <= 1 ? "  ·  wood for one night" : "  ·  wood for \(nights) nights"))   // a night by the stove takes about four pieces of wood
       let bl = text(burn, x0 + listW - 6, sy, 11.5, (warmNeed && nights <= 1) ? RED : DIM, align: .right, font: FONT); text(last, x0 + listW - 6 - bl.frame.width, sy, 11.5, lc, align: .right, font: FONT) }   // the food and the wood each in their own colour
