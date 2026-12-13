@@ -76,6 +76,7 @@ let NEEDS: [Need] = [
   Need(id: "net", name: "A fishing net", at: ["boathouse", "freighter", "cannery", "lighthouse"], gives: "set in the flooded street: something raw every other morning"),
   Need(id: "bleach", name: "Bleach", at: ["pharmacy", "hospital", "general", "laundry", "dentist", "vet"], gives: "everything wiped down: a fever spreads half as often"),
   Need(id: "sheeting", name: "Plastic sheeting", at: ["hardware", "construction", "greenhouse", "depot"], gives: "taped over every gap: half as much of the falling ash gets into the house"),
+  Need(id: "candles", name: "A box of candles", at: ["church", "market", "general", "museum", "diner"], gives: "a light in every room: spirits hold up better through the dark"),
   Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
@@ -367,10 +368,11 @@ final class Game {
   func needsDawn() {
     if s.flags["need_filter"] == 2 { add("water", 1) }
     for i in alive where (s.survivors[i].gear ?? []).contains("fancycoat") { s.survivors[i].morale = clamp(s.survivors[i].morale + 3, 0, 100) }
+    if s.flags["need_candles"] == 2 { for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + 2, 0, 100) } }
     if s.flags["need_net"] == 2 && s.day % 2 == 0 { add("raw", 1); line("Something silver in the net this morning", 1) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
-    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "candles" || s.camp == "storm" || s.camp == "impact") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
