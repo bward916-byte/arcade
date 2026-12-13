@@ -5,6 +5,7 @@ struct MarketView: View {
     @EnvironmentObject var store: Store
     @State private var tab = "sale"
     @State private var find = ""
+    @State private var showPost = false
 
     private let tabs = [["sale", "For sale"], ["wanted", "Wanted"], ["yardsale", "Garage sales"]]
     private let empty = ["sale": "Nothing for sale right now.", "wanted": "Nobody is looking for anything right now.", "yardsale": "No garage sales coming up."]
@@ -22,6 +23,10 @@ struct MarketView: View {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }
             .pickerStyle(.segmented)
+            Button { showPost = true } label: {
+                HStack { Image(systemName: "plus.circle.fill"); Text(tab == "wanted" ? "Post what you are looking for" : tab == "yardsale" ? "Post a garage sale" : "Post something for sale") }.frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MainButton())
             if all.count > 3 {
                 Text("Search these listings").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
@@ -29,7 +34,7 @@ struct MarketView: View {
             if rows.isEmpty {
                 if store.loading { LoadingCards() }
                 else if !all.isEmpty { ListNote(symbol: "magnifyingglass", words: "Nothing matches that.") }
-                else { ListNote(symbol: "tag", words: (empty[tab] ?? "") + " Post yours on blythelocal.com. It is free.") }
+                else { ListNote(symbol: "tag", words: (empty[tab] ?? "") + " Posting is free and takes a minute.") }
             }
             ForEach(rows) { item in
                 NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
@@ -37,6 +42,7 @@ struct MarketView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showPost) { PostListingView(kind: tab) }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
     }
@@ -100,6 +106,7 @@ struct ListingCard: View {
 
 struct ListingView: View {
     let item: Listing
+    @State private var showWrite = false
     init(listing: Listing) { item = listing }
 
     var body: some View {
@@ -126,10 +133,12 @@ struct ListingView: View {
                     Link(destination: url) { HStack { Image(systemName: "map.fill"); Text("Open in Maps") } }.buttonStyle(SoftButton())
                 }
             }
-            Link(destination: Site.link(item.id)) {
-                HStack { Image(systemName: "envelope.fill"); Text("Message the poster on blythelocal.com") }.frame(maxWidth: .infinity)
+            if !item.sold {
+                Button { showWrite = true } label: {
+                    HStack { Image(systemName: "envelope.fill"); Text(item.kind == "needed" ? "Offer to help" : item.kind == "oddjob" ? "Ask about this job" : "Send a message") }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton())
             }
-            .buttonStyle(MainButton())
             ShareLink(item: Site.link(item.id)) {
                 HStack { Image(systemName: "square.and.arrow.up"); Text("Share this listing") }
             }
@@ -137,6 +146,7 @@ struct ListingView: View {
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showWrite) { WriteMessageView(listing: item) }
     }
 
     private var mapLink: URL? {

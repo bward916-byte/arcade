@@ -59,6 +59,35 @@ struct Place: Identifiable, Hashable {
     let note: String
 }
 
+struct Message: Identifiable, Hashable {
+    let id: Int
+    let mine: Bool
+    let text: String
+    let ts: Double
+}
+
+// One private conversation about a listing, post or event.
+struct Conversation: Identifiable, Hashable {
+    let id: String
+    let topic: String
+    let with: String
+    let started: Bool
+    let unread: Int
+    let closed: Bool
+    let ts: Double
+    let messages: [Message]
+
+    var who: String { with.isEmpty ? (started ? "the person who posted this" : "a neighbor who wrote to you") : with }
+}
+
+// A listing the signed-in person posted, with the token that lets them change it.
+struct OwnListing: Identifiable, Hashable {
+    let id: String
+    let title: String
+    var sold: Bool
+    let token: String
+}
+
 struct AlertChoices {
     var roads = false
     var sales = false
@@ -128,6 +157,71 @@ enum Site {
             throw SiteError(message: answer["error"] as? String ?? answer["message"] as? String ?? "That did not work. Please try again.")
         }
         return answer
+    }
+
+    // The same, for answers that are a list.
+    static func postRows(_ path: String, _ body: [String: Any]) async throws -> [[String: Any]] {
+        var req = URLRequest(url: URL(string: path, relativeTo: base)!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status < 200 || status >= 300 {
+            let answer = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            throw SiteError(message: answer["error"] as? String ?? "That did not work. Please try again.")
+        }
+        return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+    }
+
+    // Private messages. They live on the site; the app only reads and sends them.
+    static func inbox(_ key: String) async throws -> [Conversation] {
+        var out: [Conversation] = []
+        for t in try await postRows("/api/pm/list", ["key": key]) {
+            guard let id = t["id"] as? String else { continue }
+            var lines: [Message] = []
+            for (n, m) in ((t["msgs"] as? [[String: Any]]) ?? []).enumerated() {
+                lines.append(Message(id: n, mine: (m["mine"] as? Bool) ?? false, text: text(m, "text"), ts: number(m, "ts")))
+            }
+            out.append(Conversation(id: id, topic: text(t, "topic"), with: text(t, "with"), started: (t["started"] as? Bool) ?? false,
+                                    unread: (t["unread"] as? NSNumber)?.intValue ?? 0, closed: (t["closed"] as? Bool) ?? false, ts: number(t, "ts"), messages: lines))
+        }
+        return out
+    }
+
+    static func send(_ key: String, listing: String = "", thread: String = "", text: String, name: String) async throws {
+        var body: [String: Any] = ["key": key, "text": text, "name": name]
+        if !listing.isEmpty { body["listing"] = listing }
+        if !thread.isEmpty { body["thread"] = thread }
+        _ = try await post("/api/pm/send", body)
+    }
+
+    // action is read, block or report.
+    static func mark(_ key: String, thread: String, action: String) async throws {
+        _ = try await post("/api/pm/mark", ["key": key, "thread": thread, "action": action])
+    }
+
+    // Posts a listing for someone who is signed in. It shows on the site right away.
+    static func postListing(_ key: String, _ fields: [String: Any]) async throws {
+        var body = fields
+        body["key"] = key
+        let answer = try await post("/api/ads", body)
+        if (answer["published"] as? Bool) != true { throw SiteError(message: "Your sign-in ran out. Sign in again and post once more.") }
+    }
+
+    static func myListings(_ key: String) async throws -> [OwnListing] {
+        var out: [OwnListing] = []
+        for d in try await postRows("/api/ads/mine", ["key": key]) {
+            guard let id = d["id"] as? String else { continue }
+            out.append(OwnListing(id: id, title: text(d, "title"), sold: (d["sold"] as? Bool) ?? false, token: text(d, "token")))
+        }
+        return out
+    }
+
+    // action is sold, unsold or delete.
+    static func manage(_ item: OwnListing, action: String) async throws {
+        _ = try await post("/api/ads/" + item.id + "/manage", ["token": item.token, "action": action])
     }
 
     static func news() async throws -> [Story] {

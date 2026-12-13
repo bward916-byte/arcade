@@ -5,6 +5,7 @@ struct BlytheLocalApp: App {
     @StateObject private var store = Store()
     @StateObject private var account = Account()
     @State private var path = NavigationPath()
+    @Environment(\.scenePhase) private var phase
 
     // The build machine starts the app on a given screen to take its picture: -demo news, market, services or events.
     private func openDemoScreen() {
@@ -15,6 +16,7 @@ struct BlytheLocalApp: App {
         case "market": path.append(Route.market)
         case "services": path.append(Route.services)
         case "events": path.append(Route.events)
+        case "messages": path.append(Route.messages)
         default: break
         }
     }
@@ -25,6 +27,9 @@ struct BlytheLocalApp: App {
                 HomeView()
             }
             .onAppear(perform: openDemoScreen)
+            .onChange(of: phase) { now in
+                if now == .active { Task { await account.loadInbox(); await store.load() } }
+            }
             .tint(Look.green)
             .environmentObject(store)
             .environmentObject(account)

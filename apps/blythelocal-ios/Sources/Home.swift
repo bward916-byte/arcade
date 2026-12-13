@@ -5,6 +5,7 @@ struct HomeView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var account: Account
     @State private var showAccount = false
+    @State private var showPost = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -30,6 +31,10 @@ struct HomeView: View {
                         NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)).riseIn(3) }
                     }
                     .buttonStyle(PressStyle())
+                    Button { showPost = true } label: {
+                        HStack { Image(systemName: "plus.circle.fill"); Text("Post a listing. It is free.") }.frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(MainButton())
                     let soon = Array(store.calendar.prefix(2))
                     if !soon.isEmpty {
                         SectionTitle(words: "Coming up")
@@ -63,6 +68,19 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink(value: Route.messages) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "envelope.fill")
+                        if account.unread > 0 { Text("\(account.unread)").font(.subheadline.weight(.bold)) }
+                    }
+                    .foregroundColor(.white)
+                    .padding(.vertical, 7).padding(.horizontal, 10)
+                    .background(account.unread > 0 ? Color.red : Look.teal)
+                    .clipShape(Capsule())
+                }
+                .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button { showAccount = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
@@ -77,25 +95,28 @@ struct HomeView: View {
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
+        .sheet(isPresented: $showPost) { PostListingView() }
         .navigationDestination(for: Route.self) { route in
             switch route {
             case .news: NewsView()
             case .market: MarketView()
             case .services: ServicesView()
             case .events: EventsView()
+            case .messages: MessagesView()
             case .story(let story): StoryView(story: story)
             case .listing(let listing): ListingView(listing: listing)
             }
         }
         .task { await store.load() }
-        .refreshable { await store.load(force: true) }
+        .task(id: account.key) { await account.loadInbox() }
+        .refreshable { await store.load(force: true); await account.loadInbox() }
     }
 
     private func count(_ n: Int, _ word: String) -> String { n == 0 ? "Nothing listed yet" : n == 1 ? "1 \(word)" : "\(n) \(word)s" }
 }
 
 enum Route: Hashable {
-    case news, market, services, events
+    case news, market, services, events, messages
     case story(Story)
     case listing(Listing)
 }

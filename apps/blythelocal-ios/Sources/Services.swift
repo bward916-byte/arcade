@@ -5,6 +5,7 @@ struct ServicesView: View {
     @EnvironmentObject var store: Store
     @State private var find = ""
     @State private var opened: Set<String> = []
+    @State private var showPost = false
 
     private static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
@@ -31,6 +32,12 @@ struct ServicesView: View {
         }
         Page {
             Banner(title: "Services", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
+            if words.isEmpty {
+                Button { showPost = true } label: {
+                    HStack { Image(systemName: "plus.circle.fill"); Text("List your service, or ask for one") }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton())
+            }
             if !posted.isEmpty && words.isEmpty {
                 SectionTitle(words: "Listed by neighbors")
                 ForEach(posted) { item in
@@ -85,6 +92,7 @@ struct ServicesView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showPost) { PostListingView(kind: "services") }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
     }

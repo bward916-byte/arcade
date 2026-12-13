@@ -6,7 +6,16 @@ import Security
 final class Account: ObservableObject {
     @Published var key: String = Keychain.read("memberKey")
     @Published var email: String = UserDefaults.standard.string(forKey: "email") ?? ""
+    @Published var inbox: [Conversation] = []
     var signedIn: Bool { !key.isEmpty }
+    var unread: Int { inbox.reduce(0) { $0 + $1.unread } }
+
+    // Reads the inbox. A sign-in the site no longer knows is cleared.
+    func loadInbox() async {
+        if key.isEmpty { inbox = []; return }
+        do { inbox = try await Site.inbox(key) }
+        catch { if error.localizedDescription.contains("Sign in") { signOut() } }
+    }
 
     func signIn(key: String, email: String) {
         self.key = key
@@ -17,6 +26,7 @@ final class Account: ObservableObject {
 
     func signOut() {
         key = ""
+        inbox = []
         Keychain.save("memberKey", "")
     }
 }
@@ -166,7 +176,10 @@ struct SignedInView: View {
                 }
             }
             Text("You stay signed in on this phone until you sign out.").font(.footnote).foregroundColor(Look.soft)
-            Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
+            HStack(spacing: 10) {
+                NavigationLink { MyListingsView() } label: { HStack { Image(systemName: "tag.fill"); Text("My listings") } }.buttonStyle(MainButton())
+                Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
+            }
         }
         Card {
             HStack(spacing: 10) {
