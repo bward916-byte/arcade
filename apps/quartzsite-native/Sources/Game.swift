@@ -2547,6 +2547,7 @@ final class Game {
             if hasDog && !dogCholla && dayT < 0.2 && !seen.contains(96) { return Offer(label: "Walk the dog around the loop", cost: 0, earn: 0, dur: 1.8) }
             // mid-March an old friend from back home drives down for a few days
             if day >= 72 && day <= 75 && dayT > 0.1 && dayT < 0.55 && !seen.contains(102) && !inPast { return Offer(label: "Show your visiting friend around", cost: 10, earn: 0, dur: 2.4) }
+            if day == 49 && dayT > 0.3 && dayT < 0.62 && !seen.contains(104) { return Offer(label: "Watch the big game on a neighbor's satellite TV", cost: 5, earn: 0, dur: 2.6) }
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
@@ -2947,6 +2948,10 @@ final class Game {
                 health = min(100, health + 10)
                 float(["Took them to Hi Jolly's tomb and the gem warehouse", "They bought a geode the size of a melon", "Sat up late talking about the old days", "They're already asking about renting a rig next year"][day - 72], x, GOLD)
                 post("a friend visiting from back home", 45)
+            } else if o.label.hasPrefix("Watch the big game") {
+                seen.insert(104)
+                cred += 2
+                float("Twenty folding chairs around one TV and a pot of chili", x, GOLD)
             } else if o.label.hasPrefix("Rainy day") {
                 seen.insert(93)
                 cred += 2
