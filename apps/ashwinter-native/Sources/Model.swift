@@ -458,7 +458,7 @@ final class Game {
       // the relay if it can be reached; then whatever is needed; then somewhere new, the safest first; then wherever has most left
       let needAt = activeNeed.map { needPlaces($0).map { $0.id } } ?? []
       let cold = s.camp != "heat" && s.camp != "outbreak", woodLow = cold && (s.inv["wood"] ?? 0) < 6
-      let woody = woodLow ? opts.filter({ p in (s.left[p.id] ?? p.loot).contains("wood") && p.danger <= 3 }).sorted(by: { $0.danger < $1.danger }).first : nil   // short of wood in the cold: wherever has wood left
+      let woody = woodLow && food >= 2 * al.count ? opts.filter({ p in !s.visited.contains(p.id) && p.loot.contains("wood") && p.danger <= 3 }).sorted(by: { $0.danger < $1.danger }).first : nil   // short of wood in the cold, and fed: somewhere new that should have wood
       let pick = opts.first(where: { $0.id == "relay" }) ?? woody ?? opts.first(where: { needAt.contains($0.id) }) ?? opts.filter({ !s.visited.contains($0.id) }).sorted(by: { $0.danger < $1.danger }).first ?? opts.max(by: { (s.left[$0.id] ?? []).count < (s.left[$1.id] ?? []).count })
       if let p = pick { s.survivors[g].job = "scav"; s.survivors[g].dest = p.id } }
     if fit.count > 1 { s.survivors[fit[1]].job = "guard" }
