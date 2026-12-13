@@ -329,6 +329,7 @@ final class Game {
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }
     needsDawn()
     s.day += 1; s.hour = 6; s.weather = rollWeather(s.day)
+    if let m = [10: "Ten days. Somebody has been scratching a mark on the doorframe for each one.", 20: "Twenty marks on the doorframe now. Nobody talks about the number.", 30: "Thirty days. Someone cut the marks into groups of five so they are easier to count.", 40: "Forty marks. The doorframe is running out of room."][s.day] { line(m, 0); for i in alive { s.survivors[i].morale = clamp(s.survivors[i].morale + 4, 0, 100) } }   // still here
     let dl = DAY_LINES[s.camp] ?? DAY_LINES["ash"] ?? []; if !dl.isEmpty && s.day % 2 == 0 { line(dl[(s.day / 2) % dl.count], 0) }   // how the world looks this morning, every other day
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].job == "scav" && s.survivors[i].dest != "" { s.survivors[i].floor = 1; s.survivors[i].tfloor = 1; s.survivors[i].x = 0.025; s.survivors[i].tx = 0.24 }   // whoever was out comes in at the front door in the morning
     for i in s.survivors.indices { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].busy = 0; s.survivors[i].doing = ""; s.survivors[i].st = nil; s.survivors[i].sdir = nil; s.survivors[i].tfloor = s.survivors[i].floor }
