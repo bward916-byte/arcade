@@ -42,7 +42,7 @@ func figLathe(_ pts: [(Float, Float)], _ seg: Int) -> SCNGeometry { var P: [FV] 
 // bridge, tip and nostrils, eyes set back in their sockets, lips that stand a little proud. plain: without the nose and the rest (a beard).
 func figHeadShape(_ L: FigLook, plain: Bool) -> (FV) -> FV {
   let jaw = L.jaw, chin = L.chin, cheek = L.cheek, ridge = L.browRidge, ns = L.noseSize, noseW = L.noseWidth, noseL = L.noseLength, hook = L.noseBridge, lips = L.lips
-  let taper = flerp(0.52, 0.12, jaw)
+  let taper = flerp(0.66, 0.24, jaw)   // a head is an egg, narrower at the jaw, not a ball
   func bump(_ a: Float, _ wa: Float, _ b: Float, _ wb: Float) -> Float { return exp(-(a * a / wa + b * b / wb)) }
   return { p in var x = p.x, y = p.y, z = p.z
     if y < 0 { let k = -y, sq: Float = jaw * 0.1 * sin(min(1, k / 0.75) * .pi)
@@ -50,8 +50,9 @@ func figHeadShape(_ L: FigLook, plain: Bool) -> (FV) -> FV {
       if z > 0 { let w: Float = fstep(0.45, 0.95, k) * min(1, z * 2.2) * (1 - min(1, abs(x) * 1.6)); z += w * (0.1 + chin * 0.3); y -= w * (chin * 0.12) } }
     else if z > 0 { z *= 1 - 0.05 * y }
     if z > 0.15 { let sx: Float = x < 0 ? -1 : 1; var ax = abs(x)
-      let w1: Float = bump(ax - 0.6, 0.05, y + 0.1, 0.03) * (cheek - 0.3) * 0.13; x += sx * w1 * 0.8; z += w1; ax = abs(x)
+      let w1: Float = bump(ax - 0.6, 0.05, y + 0.1, 0.03) * (cheek - 0.3) * 0.07; x += sx * w1 * 0.8; z += w1; ax = abs(x)
       let w2: Float = bump(ax - 0.52, 0.06, y + 0.42, 0.05) * (0.5 - cheek) * -0.05 * (cheek < 0.5 ? -1 : 0.6); x += sx * w2; z += w2 * 0.6; ax = abs(x)
+      let wh: Float = bump(ax - 0.55, 0.04, y + 0.36, 0.04) * 0.05; x -= sx * wh * 0.6; z -= wh; ax = abs(x)   // the soft hollow under the cheekbone, so the cheeks do not puff out
       let e3: Float = exp(-(y - 0.12) * (y - 0.12) / 0.008), w3: Float = e3 * fstep(0.25, 0.6, z) * (1 - min(1, ax * 1.25)) * ridge * 0.07; z += w3 }
     if !plain && z > 0.2 { let ax = abs(x), nw: Float = noseW * (0.82 + 0.18 * ns), y1: Float = -0.47 - 0.1 * (noseL - 1), t: Float = y / y1, pr: Float = 0.215 * ns
       if t > -0.15 && t < 1.45 { let tc = fclamp(t, 0, 1); var hgt: Float = 0
@@ -133,7 +134,7 @@ final class FigBody {
   func mark(_ kind: String, head: Bool) { guard let host = head ? headG : bone("Spine2") else { return }; let slot = head ? 0 : 1; if marksN[slot] >= (head ? 6 : 7) { return }; marksN[slot] += 1
     let col = ["bruise": "4a2b50", "blood": "6a0c0c", "dirt": "6f5d40", "cut": "74100f"][kind] ?? "6a0c0c", soft = kind == "bruise" || kind == "dirt"
     let m = figMat(hex(col), shine: soft ? 2 : 34, spec: soft ? 0 : 0.15); if soft { m.transparency = 0.5; m.writesToDepthBuffer = false }
-    let R: [Float] = head ? [9.4, 11.6, 10.2, 0, 11.2, 1.2] : trunk, side: Float = Bool.random() ? -1 : 1
+    let R: [Float] = head ? [8.8, 12.6, 10.2, 0, 11.2, 1.2] : trunk, side: Float = Bool.random() ? -1 : 1
     func rr(_ a: Float, _ b: Float) -> Float { return Float.random(in: a...b) }
     func spot(_ th: Float, _ ph: Float, _ sx: Float, _ sy: Float) { let cs = cos(ph), d = FV(sin(th) * cs, sin(ph), cos(th) * cs)
       let n = figEll(m, sx, sy, 0.15, R[3] + d.x * R[0] * 1.025, R[4] + d.y * R[1] * 1.025, R[5] + d.z * R[2] * 1.025); n.simdOrientation = fqBetween(FV(0, 0, 1), simd_normalize(FV(d.x / R[0], d.y / R[1], d.z / R[2]))); host.addChildNode(n); if !head { parts.append(n) } }
@@ -195,7 +196,7 @@ final class FigBody {
       add(S + "Foot", capsule(sM, S + "ToeBase", 5.2, 4.6)); add(S + "ToeBase", figEll(sM, 4.8, 6.4, 3.6, 0, 3.2, 0)) }
     // head: skull with a painted face, ears, hair, beard, hat, glasses
     let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H); headG = H; trunk = [16.4 * bw, 13, 11.3 * fat, 0, 5, 0]
-    let rx: Float = 8.9 * L.faceWidth, ry: Float = 11.9 * L.faceLength, rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
+    let rx: Float = 8.3 * L.faceWidth, ry: Float = 12.9 * L.faceLength, rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
     for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = hex(L.skin); paint(m, now) { figFaceImage(L, closed: shutEyes) }; m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
     let sk = SCNNode(geometry: figWith(figSphere(96, 64, shape: figHeadShape(L, plain: false)), faceM[0])); sk.simdScale = FV(rx, ry, rz); sk.simdPosition = FV(0, cy, cz); H.addChildNode(sk); skull = sk
     let er = L.earSize; H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, -rx + 0.15, cy - 2.2, cz - 0.8)); H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, rx - 0.15, cy - 2.2, cz - 0.8))
