@@ -77,7 +77,7 @@ extension GameScene {
     fx.wins = []; scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
     text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
     let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); woodPanel(-7, dy, 7, 63, "5a3f2a", 21); q(-6, dy + 34, 5, 23, "4a3322", 0.6); q(-6, dy + 6, 5, 23, "4a3322", 0.6)
-    q(-12, dy, 3, 70, "3a2c20"); q(-12, dy + 68, 16, 3, "3a2c20"); q(-7, dy, 7, 5, "7a7e84"); q(-7, dy + 30, 7, 2.4, "8a8e94")   // the frame, a kick plate, a push bar
+    box3(-12, dy, 3, 70, 4, "3a2c20"); box3(-12, dy + 68, 16, 3, 5, "3a2c20"); q(-9, dy, 3, 66, "000000", 0.35); q(-7, dy, 7, 5, "7a7e84"); q(-7, dy + 30, 7, 2.4, "8a8e94")   // the frame, a kick plate, a push bar
     let under = SKSpriteNode(texture: softTex); under.size = CGSize(width: 40, height: 6); under.color = hex("8aa8d8"); under.colorBlendFactor = 1; under.blendMode = .add; under.alpha = 0.5; under.position = CGPoint(x: 8, y: dy + 1); b.addChild(under)   // the street's cold light under it text("door", 4, dy + 76, 10, GOLD, font: FONTR, to: b)
     for (f, lx) in sc.ladders.enumerated() { if scavIsStair(f) { scavFlight(lx, f); continue }; q(lx - 6, scavY(f) + 2, 3, FH, "000000", 0.28); q(lx + 10, scavY(f) + 2, 3, FH, "000000", 0.28); var y = scavY(f) + 14; while y < scavY(f + 1) { q(lx - 6, y - 3, 18, 2, "000000", 0.25); cyl(lx - 8, y - 0.5, 17, 2.6, "7a6a50", vertical: false); y += 13 }; cyl(lx - 10, scavY(f) + 5, 3.4, FH, "7a6a50"); cyl(lx + 6.6, scavY(f) + 5, 3.4, FH, "6e5e46") }   // round rails and rungs, and their shadow on the wall
     for (si, sp) in sc.spots.enumerated() { let n = SKNode(); n.position = CGPoint(x: sp.x, y: scavY(sp.floor) + 5); b.addChild(n); sp.node = n
