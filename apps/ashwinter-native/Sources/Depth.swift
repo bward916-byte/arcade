@@ -86,3 +86,12 @@ extension GameScene {
     if let st = SPOTS.first(where: { $0.id == "stove" }), g.s.fire > 0, st.floor == v.floor, g.indoorTemp(g.s.hour) < 12 { to = Double(st.x) - 0.05 + Double.random(in: -0.02...0.02) }   // cold: drawn to the fire
     g.s.survivors[i].tx = min(0.93, max(0.07, to)) }
 }
+
+// The road going back to the kerb: old tarmac, patched and cracked, oil where cars stood, darker toward you.
+func roadTex(_ w: CGFloat, _ h: CGFloat, _ seed: Int) -> SKTexture { return paint("road|\(Int(w))|\(Int(h))|\(seed)", w, h) { c in var d = Dice(seed * 5 + 7)
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [hex("0c0c0e").cgColor, hex("141416").cgColor, hex("1c1c1e").cgColor] as CFArray, locations: [0, 0.6, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: h), options: []) }
+  for _ in 0..<Int(w * h / 90) { c.setFillColor(UIColor(white: d.r(0.04, 0.22), alpha: 0.5).cgColor); c.fill(CGRect(x: d.r(0, w), y: d.r(0, h), width: 1, height: 1)) }   // the grit in it
+  for _ in 0..<Int(w / 160) { let pw = d.r(40, 110), ph = d.r(8, h * 0.35); c.setFillColor(UIColor(white: d.r(0.03, 0.12), alpha: 0.7).cgColor); c.fill(CGRect(x: d.r(0, w - pw), y: d.r(0, h - ph), width: pw, height: ph)) }   // patches laid over it
+  for _ in 0..<Int(w / 120) { c.setFillColor(UIColor(white: 0, alpha: 0.35).cgColor); let ow = d.r(20, 50); c.fillEllipse(in: CGRect(x: d.r(0, w), y: d.r(h * 0.3, h * 0.8), width: ow, height: ow * 0.18)) }   // oil
+  c.setStrokeColor(UIColor(white: 0, alpha: 0.7).cgColor); c.setLineWidth(0.8)
+  for _ in 0..<Int(w / 90) { var x = d.r(0, w), y = d.r(0, h); c.move(to: CGPoint(x: x, y: y)); for _ in 0..<5 { x += d.r(-14, 14); y += d.r(-5, 5); c.addLine(to: CGPoint(x: x, y: y)) }; c.strokePath() } } }   // cracks

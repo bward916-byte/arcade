@@ -56,7 +56,8 @@ extension GameScene {
     if walkOut >= 0 { drawWalkOut(g, gy); return }
     gradient("070b1c", "14263a", to: world); sky("storm", to: world); skyline(gy, seed: 31, to: world)
     let road = SKNode(); road.name = "road"; world.addChild(road)
-    box(-300, 0, WALK_LEN + 900, gy, fill: hex("121214"), to: road); box(-300, gy - 4, WALK_LEN + 900, 4, fill: hex("2a2a2e"), to: road)
+    box(-300, 0, WALK_LEN + 900, gy, fill: hex("121214"), to: road); var rx: CGFloat = -300; var rk = 0; while rx < WALK_LEN + 600 { let rt = SKSpriteNode(texture: roadTex(1000, ceil(gy), rk % 3)); rt.anchorPoint = .zero; rt.position = CGPoint(x: rx, y: 0); rt.size = CGSize(width: 1000, height: ceil(gy)); road.addChild(rt); rx += 1000; rk += 1 }   // old tarmac, patched and cracked
+    box(-300, gy - 4, WALK_LEN + 900, 4, fill: hex("2a2a2e"), to: road)
     var x: CGFloat = 0; while x < WALK_LEN + 400 { box(x, gy * 0.5, 46, 3, fill: hex("3a3a30"), to: road); x += 120 }
     pen = road; walkStreet(gy)
     wreck(1560, gy, to: road)
