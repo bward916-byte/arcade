@@ -4414,6 +4414,15 @@ final class Renderer {
             let cc = Col(0xe8862e).shade(hsd); c.ell(x + 1, GY - 0.8, 2, 0.9, cc); c.circ(x + 2.8, GY - 1.4, 0.9, cc); c.poly(cc, [x + 2.2, GY - 2.1, x + 2.5, GY - 2.9, x + 2.9, GY - 2.2]); c.poly(cc, [x + 3, GY - 2.2, x + 3.4, GY - 2.9, x + 3.6, GY - 2])
             c.curve(x - 1, GY - 0.6, x - 2.6, GY - 0.2, x - 2.4, GY + 0.4, 0.4, cc)
         case .radio:
+            if g.phase == .play && g.on(EV_TCR) {
+                for k in 0..<4 {
+                    let tx = x - 120 + Double(k) * 38
+                    if k == 1 { continue }
+                    rig(.classB, tx, GY + 0.5, 1, k % 2 == 0 ? 1 : -1, 0.5)
+                }
+                c.RR(x - 140, GY - 30, 40, 9, 1.4, Col(0x2e4a6a)); g.text("TRUCK CAMPER RALLY", x - 120, GY - 25.6, 2.6, CREAM, bold: true)
+                c.R(x - 121, GY - 21, 1, 21, Col(0x8a8a88))
+            }
             if g.phase == .play && !g.on(EV_QFEST) {
                 c.R(x - 1, GY - 22, 2, 22, wood)
                 c.RR(x - 30, GY - 36, 60, 16, 2, Col(0x7a5a3a))
