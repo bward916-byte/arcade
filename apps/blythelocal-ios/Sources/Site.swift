@@ -55,6 +55,7 @@ struct EventItem: Identifiable, Hashable {
     let place: String
     let text: String
     let tag: String
+    var posted = false     // true when a neighbor added it, so it can be reported
 }
 
 // A business or office in the directory.
@@ -282,6 +283,11 @@ enum Site {
         _ = try await post("/api/meetups", fields)
     }
 
+    // Tells the owner a neighbor's post or event looks wrong. kind is questions or meetups.
+    static func report(kind: String, id: String) async throws {
+        _ = try await post("/api/" + kind + "/" + id + "/report", [:])
+    }
+
     // Tells the owner a listing looks wrong.
     static func report(listing id: String) async throws {
         _ = try await post("/api/ads/" + id + "/report", [:])
@@ -425,7 +431,7 @@ enum Site {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any] else { continue }
             let day = text(d, "day"), title = text(d, "title")
             if day.isEmpty || title.isEmpty { continue }
-            out.append(EventItem(id: id, day: day, title: title, when: text(d, "when"), place: text(d, "where"), text: text(d, "text"), tag: "Event"))
+            out.append(EventItem(id: id, day: day, title: title, when: text(d, "when"), place: text(d, "where"), text: text(d, "text"), tag: "Event", posted: true))
         }
         return out
     }

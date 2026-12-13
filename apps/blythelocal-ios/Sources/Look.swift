@@ -277,3 +277,23 @@ struct LoadingCards: View {
         .accessibilityLabel("Loading")
     }
 }
+
+// A Report button that asks twice, then says thank you. Used wherever a neighbor's words are shown.
+struct ReportButton: View {
+    let send: () async throws -> Void
+    @State private var state = ""
+    var body: some View {
+        Button {
+            if state == "" { state = "sure"; return }
+            if state != "sure" { return }
+            state = "sending"
+            Task {
+                do { try await send(); state = "done"; Haptic.done() } catch { state = "" }
+            }
+        } label: {
+            HStack { Image(systemName: "flag.fill"); Text(state == "sure" ? "Tap again to report" : state == "done" ? "Reported. Thank you." : "Report") }
+        }
+        .buttonStyle(SoftButton())
+        .disabled(state == "done" || state == "sending")
+    }
+}

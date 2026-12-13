@@ -17,6 +17,36 @@ struct HomeView: View {
                     SunsetHeader(height: 250 + pull).offset(y: -pull)
                 }
                 .frame(height: 250)
+                .overlay(alignment: .topTrailing) {
+                    // Messages and the account, as two plain white buttons over the sky.
+                    HStack(spacing: 10) {
+                        NavigationLink(value: Route.messages) {
+                            HStack(spacing: 5) {
+                                Image(systemName: "envelope.fill")
+                                if account.unread > 0 { Text("\(account.unread)").font(.subheadline.weight(.bold)) }
+                            }
+                            .foregroundColor(account.unread > 0 ? .white : Look.ink)
+                            .padding(.vertical, 9).padding(.horizontal, 12)
+                            .background(account.unread > 0 ? Color.red : Color.white)
+                            .clipShape(Capsule())
+                            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                        }
+                        .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
+                        Button { showAccount = true } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
+                                Text(account.signedIn ? "Account" : "Sign in").font(.subheadline.weight(.semibold))
+                            }
+                            .foregroundColor(Look.ink)
+                            .padding(.vertical, 9).padding(.horizontal, 12)
+                            .background(Color.white)
+                            .clipShape(Capsule())
+                            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                        }
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(.top, 58).padding(.trailing, 14)
+                }
                 VStack(alignment: .leading, spacing: 14) {
                     NavigationLink(value: Route.search) {
                         HStack(spacing: 10) {
@@ -63,7 +93,7 @@ struct HomeView: View {
                     if !soon.isEmpty {
                         SectionTitle(words: "Coming up")
                         ForEach(soon) { item in
-                            NavigationLink(value: Route.events) { EventCard(item: item) }.buttonStyle(PressStyle())
+                            NavigationLink(value: Route.events) { EventCard(item: item, canReport: false) }.buttonStyle(PressStyle())
                         }
                     }
                     let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale", "homes"].contains($0.kind) }.prefix(2))
@@ -90,34 +120,7 @@ struct HomeView: View {
         }
         .background(Look.page.ignoresSafeArea())
         .ignoresSafeArea(edges: .top)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink(value: Route.messages) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "envelope.fill")
-                        if account.unread > 0 { Text("\(account.unread)").font(.subheadline.weight(.bold)) }
-                    }
-                    .foregroundColor(.white)
-                    .padding(.vertical, 7).padding(.horizontal, 10)
-                    .background(account.unread > 0 ? Color.red : Look.teal)
-                    .clipShape(Capsule())
-                }
-                .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button { showAccount = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
-                        Text(account.signedIn ? "Account" : "Sign in").font(.subheadline.weight(.semibold))
-                    }
-                    .foregroundColor(Look.ink)
-                    .padding(.vertical, 6).padding(.horizontal, 10)
-                    .background(Look.yellow)
-                    .clipShape(Capsule())
-                }
-            }
-        }
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
         .sheet(isPresented: $showPost) { PostListingView() }
         .navigationDestination(for: Route.self) { route in
@@ -158,16 +161,13 @@ struct SunsetHeader: View {
                     Self.draw(&ctx, size, clock.date.timeIntervalSinceReferenceDate)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("BLYTHE LOCAL").font(.system(size: 26, weight: .heavy)).foregroundColor(.white)
-                Text("News, for sale, services and what is around").font(.subheadline).foregroundColor(.white.opacity(0.92))
+            // The name sits straight on the picture, with a shadow so it reads over the sky and the trees.
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Blythe Local").font(.system(size: 38, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                Text("News, for sale, services and what is around").font(.subheadline.weight(.semibold)).foregroundColor(.white.opacity(0.95))
             }
-            .padding(.vertical, 8).padding(.horizontal, 12)
-            .background(Look.green.opacity(0.92))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.8), lineWidth: 1.5))
-            .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-            .padding(14)
+            .shadow(color: .black.opacity(0.55), radius: 5, y: 2)
+            .padding(.horizontal, 16).padding(.bottom, 22)
         }
         .frame(height: height)
         .clipped()

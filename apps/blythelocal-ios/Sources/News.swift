@@ -120,6 +120,9 @@ struct StoryView: View {
                     Card { Text(line).font(.subheadline).foregroundColor(Look.ink) }
                 }
             }
+            if !story.neighbor.isEmpty {
+                ReportButton { try await Site.report(kind: "questions", id: String(story.id.dropFirst())) }
+            }
             if let url = URL(string: story.link), story.link.hasPrefix("http") {
                 Link(destination: url) {
                     HStack { Image(systemName: "link"); Text("Open the source") }
