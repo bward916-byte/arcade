@@ -98,6 +98,16 @@ struct OwnListing: Identifiable, Hashable {
     let token: String
 }
 
+// A neighbor's review of a service listed on Blythe Local.
+struct Review: Identifiable, Hashable {
+    let id: String
+    let listing: String
+    let stars: Int
+    let text: String
+    let name: String
+    let ts: Double
+}
+
 // A place on the map: a park, a hike, a river spot and the like.
 struct Spot: Identifiable, Hashable {
     let id: String
@@ -249,6 +259,22 @@ enum Site {
     // action is read, block or report.
     static func mark(_ key: String, thread: String, action: String) async throws {
         _ = try await post("/api/pm/mark", ["key": key, "thread": thread, "action": action])
+    }
+
+    static func reviews() async throws -> [Review] {
+        var out: [Review] = []
+        for row in try await rows("/api/reviews") {
+            guard let id = row["id"] as? String, let d = row["data"] as? [String: Any] else { continue }
+            let stars = (d["stars"] as? NSNumber)?.intValue ?? 0
+            if stars < 1 || text(d, "listing").isEmpty { continue }
+            out.append(Review(id: id, listing: text(d, "listing"), stars: min(stars, 5), text: text(d, "text"), name: text(d, "name"), ts: number(d, "ts")))
+        }
+        return out
+    }
+
+    // One review per person per service; sending again replaces the earlier one.
+    static func postReview(_ key: String, listing: String, stars: Int, text: String, name: String) async throws {
+        _ = try await post("/api/reviews", ["key": key, "listing": listing, "stars": stars, "text": text, "name": name])
     }
 
     // Adds an event to the calendar. It shows to everyone once it has been checked.

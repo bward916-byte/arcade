@@ -78,6 +78,7 @@ enum ListingLook {
 
 struct ListingCard: View {
     let item: Listing
+    @EnvironmentObject var store: Store
     var body: some View {
         Card {
             HStack(alignment: .top, spacing: 12) {
@@ -97,6 +98,7 @@ struct ListingCard: View {
                         Text(ListingLook.days(item) + (item.hours.isEmpty ? "" : " · " + item.hours)).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                     }
                     if !item.homeLine.isEmpty { Text(item.homeLine).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
+                    if item.kind == "services" { let mine = store.reviews(of: item.id); if !mine.isEmpty { Stars(reviews: mine) } }
                     if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundColor(Look.soft).lineLimit(2).multilineTextAlignment(.leading) }
                     HStack(spacing: 8) {
                         Tag(words: item.sold ? "Sold" : ListingLook.name(item.kind), color: item.sold ? Look.soft : ListingLook.color(item.kind))
@@ -112,6 +114,8 @@ struct ListingCard: View {
 struct ListingView: View {
     let item: Listing
     @State private var showWrite = false
+    @State private var showReview = false
+    @EnvironmentObject var store: Store
     @State private var report = ""
     init(listing: Listing) { item = listing }
 
@@ -152,6 +156,22 @@ struct ListingView: View {
                 }
                 .buttonStyle(MainButton())
             }
+            if item.kind == "services" {
+                let mine = store.reviews(of: item.id)
+                SectionTitle(words: "Reviews from neighbors")
+                if mine.isEmpty { Text("No reviews yet. If you have hired them, say how it went.").font(.subheadline).foregroundColor(Look.soft) }
+                else { Stars(reviews: mine) }
+                ForEach(mine) { review in
+                    Card {
+                        HStack(spacing: 2) {
+                            ForEach(1...5, id: \.self) { n in Image(systemName: n <= review.stars ? "star.fill" : "star").font(.footnote).foregroundColor(Look.yellow) }
+                            Text((review.name.isEmpty ? "A neighbor" : review.name) + " · " + Site.ago(review.ts)).font(.footnote).foregroundColor(Look.soft).padding(.leading, 6)
+                        }
+                        Text(review.text).font(.subheadline).foregroundColor(Look.ink)
+                    }
+                }
+                Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text("Write a review") } }.buttonStyle(SoftButton())
+            }
             HStack(spacing: 10) {
                 ShareLink(item: Site.link(item.id)) {
                     HStack { Image(systemName: "square.and.arrow.up"); Text("Share") }
@@ -174,11 +194,108 @@ struct ListingView: View {
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showWrite) { WriteMessageView(listing: item) }
+        .sheet(isPresented: $showReview) { WriteReviewView(listing: item) }
     }
 
     private var mapLink: URL? {
         var parts = URLComponents(string: "https://maps.apple.com/")
         parts?.queryItems = [URLQueryItem(name: "q", value: item.addr + ", " + (item.area.isEmpty ? "Blythe" : item.area) + ", CA")]
         return parts?.url
+    }
+}
+
+// The average of a service's reviews, as stars and a count.
+struct Stars: View {
+    let reviews: [Review]
+    var body: some View {
+        let average = Double(reviews.reduce(0) { $0 + $1.stars }) / Double(max(reviews.count, 1))
+        HStack(spacing: 3) {
+            ForEach(1...5, id: \.self) { n in
+                Image(systemName: average >= Double(n) - 0.25 ? "star.fill" : average >= Double(n) - 0.75 ? "star.leadinghalf.filled" : "star").font(.footnote).foregroundColor(Look.yellow)
+            }
+            Text(String(format: "%.1f", average) + (reviews.count == 1 ? " · 1 review" : " · \(reviews.count) reviews")).font(.footnote.weight(.semibold)).foregroundColor(Look.ink)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: "%.1f stars from %d reviews", average, reviews.count))
+    }
+}
+
+// A review of a service: stars, a few words, and a first name.
+struct WriteReviewView: View {
+    let listing: Listing
+    @EnvironmentObject var account: Account
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var stars = 0
+    @State private var words = ""
+    @State private var name = UserDefaults.standard.string(forKey: "firstName") ?? ""
+    @State private var problem = ""
+    @State private var busy = false
+    @State private var done = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if !account.signedIn {
+                        Text("Sign in first, so each person reviews a service once. Your email is never shown.").font(.subheadline).foregroundColor(Look.soft)
+                        SignInView()
+                    } else if done {
+                        ListNote(symbol: "checkmark.circle.fill", words: "Thank you. Your review is posted.")
+                        Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                    } else {
+                        Card {
+                            Text(listing.title).font(.headline).foregroundColor(Look.ink)
+                            Text("How many stars?").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            HStack(spacing: 8) {
+                                ForEach(1...5, id: \.self) { n in
+                                    Button { Haptic.tap(); stars = n } label: {
+                                        Image(systemName: n <= stars ? "star.fill" : "star").font(.title2).foregroundColor(n <= stars ? Look.ink : Look.soft)
+                                            .frame(width: 48, height: 48).background(n <= stars ? Look.yellow : Look.line).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    }
+                                    .buttonStyle(PressStyle())
+                                    .accessibilityLabel("\(n) star" + (n == 1 ? "" : "s"))
+                                }
+                            }
+                            Text("Your own experience").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            TextEditor(text: $words)
+                                .frame(minHeight: 100).padding(6)
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
+                                .accessibilityLabel("Your own experience")
+                            Text("A sentence or two about work they did for you.").font(.footnote).foregroundColor(Look.soft)
+                            Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
+                            if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
+                            Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : "Post my review") }.frame(maxWidth: .infinity) }
+                                .buttonStyle(MainButton()).disabled(busy)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(Look.page.ignoresSafeArea())
+            .navigationTitle("Write a review")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
+            }
+        }
+    }
+
+    private func send() {
+        let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        if stars < 1 { problem = "Pick 1 to 5 stars."; return }
+        if text.count < 10 { problem = "Write a sentence or two about your own experience."; return }
+        busy = true; problem = ""
+        let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        UserDefaults.standard.set(first, forKey: "firstName")
+        Task {
+            do {
+                try await Site.postReview(account.key, listing: listing.id, stars: stars, text: text, name: first)
+                Haptic.done(); done = true
+                await store.load(force: true)
+            } catch { problem = error.localizedDescription }
+            busy = false
+        }
     }
 }

@@ -52,6 +52,7 @@ final class Store: ObservableObject {
     @Published var spots: [Spot] = []
     @Published var spotKinds: [String: String] = [:]
     @Published var valley = ValleyNow()
+    @Published var reviews: [Review] = []
     @Published var savedCopy = false
     @Published var loading = false
     @Published var failed = false
@@ -79,6 +80,7 @@ final class Store: ObservableObject {
             news = rows; anyWorked = true
         }
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
+        if let rows = try? await Site.reviews() { reviews = rows }
         var found: [EventItem] = []
         if let data = try? await Site.appData() {
             found = data.events; groups = data.groups; places = data.places; sports = data.sports; spots = data.spots; spotKinds = data.spotKinds; anyWorked = true
@@ -93,6 +95,7 @@ final class Store: ObservableObject {
     }
 
     func listings(of kind: String) -> [Listing] { listings.filter { $0.kind == kind } }
+    func reviews(of listing: String) -> [Review] { reviews.filter { $0.listing == listing }.sorted { $0.ts > $1.ts } }
 
     // The next 30 days: events plus each day of each garage sale.
     var calendar: [EventItem] {
