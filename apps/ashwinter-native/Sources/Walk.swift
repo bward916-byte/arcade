@@ -62,8 +62,8 @@ extension GameScene {
     wreck(1560, gy, to: road)
     for k in 0..<7 { let cx = 230 + CGFloat(k) * 330 + CGFloat(seeded(k + 3)) * 90
       walkCar(cx, gy, k)
-      if k % 2 == 0 { for j in 0..<4 { let s = SKShapeNode(circleOfRadius: 6 + CGFloat(j) * 2); s.fillColor = hex("8a8a8a", 0.28); s.strokeColor = .clear; let p0 = CGPoint(x: cx + 6, y: gy + 26); s.position = p0; road.addChild(s)
-          s.run(.sequence([.wait(forDuration: Double(j) * 0.7), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 26, y: p0.y + 90), duration: 2.8), .fadeOut(withDuration: 2.8), .scale(to: 2.2, duration: 2.8)]), .group([.move(to: p0, duration: 0), .fadeIn(withDuration: 0), .scale(to: 1, duration: 0)])]))])) } } }
+      if k % 2 == 0 { for j in 0..<4 { let s = SKSpriteNode(texture: softTex); s.size = CGSize(width: 16 + CGFloat(j) * 4, height: 16 + CGFloat(j) * 4); s.color = hex("6a6a6e"); s.colorBlendFactor = 1; s.alpha = 0.5; let p0 = CGPoint(x: cx + 6, y: gy + 26); s.position = p0; road.addChild(s)
+          s.run(.sequence([.wait(forDuration: Double(j) * 0.7), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 26, y: p0.y + 90), duration: 2.8), .fadeOut(withDuration: 2.8), .scale(to: 2.2, duration: 2.8)]), .group([.move(to: p0, duration: 0), .fadeAlpha(to: 0.5, duration: 0), .scale(to: 1, duration: 0)])]))])) } } }
     for k in 0..<7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][k % 4], SKINS[(k * 5 + 2) % 6], "", k + 1); let px = 420 + CGFloat(k) * 300 + CGFloat(seeded(k + 70)) * 80; n.position = CGPoint(x: px, y: gy); road.addChild(n)
       switch k % 4 {
       case 0: n.run(.repeatForever(.sequence([.moveBy(x: 1.6, y: 0, duration: 0.05), .moveBy(x: -1.6, y: 0, duration: 0.05)])))   // shaking
