@@ -250,7 +250,8 @@ extension GameScene {
         let cr = SKShapeNode(path: p); cr.strokeColor = hex("0a0806", 0.8); cr.lineWidth = 1.3; pen.addChild(cr) } }
     if g.s.camp == "outbreak" && f > 0 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = y + h * 0.5; q(cx - 19, cy - 16, 38, 32, "d8e4e8", 0.22); for (tx, ty) in [(-19, -16), (15, -16), (-19, 12), (15, 12)] as [(CGFloat, CGFloat)] { q(cx + tx, cy + ty, 4, 4, "c8b890", 0.8) } } }   // plastic taped over the windows against what is in the air
     q(x0, b, ww, f == 0 ? 2 : 3.5, f == 0 ? "2e2a26" : "5a4632"); q(x0, b + (f == 0 ? 2 : 3.5), ww, 0.8, "000000", 0.35); if f > 0 { q(x0, b + 3, ww, 0.6, "8a6e4c", 0.5) }
-    if f > 0 { q(split - 10, y, 10, h, "000000", 0.18); q(split, y, 10, h, "000000", 0.18) } }
+    if f > 0 { q(split - 10, y, 10, h, "000000", 0.18); q(split, y, 10, h, "000000", 0.18)
+      var jx = x0 + 14; while jx < x0 + ww - 6 { q(jx, y + 0.5, 4, 4, "241a12", 0.85); q(jx, y + 4, 4, 0.6, "8a6e4c", 0.5); jx += 38 } } }   // the ends of the joists, cut through where the house is opened up
 
   // ----- each thing you can use, drawn as itself. x is its middle, y the floor it stands on
   func furnish(_ sp: Spot, _ x: CGFloat, _ y: CGFloat, _ built: Bool, _ g: Game) { let full = !(g.s.house[sp.id] ?? []).isEmpty
