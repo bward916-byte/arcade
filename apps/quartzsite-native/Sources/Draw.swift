@@ -2664,6 +2664,34 @@ final class Renderer {
             c.R(hx - 4.6, hy - 2.4, 0.9, 1.1, hc.shade(0.9)); c.R(hx + 3.7, hy - 2.4, 0.9, 1.1, hc.shade(0.9))
             c.R(hx - 1.9, hy - 2.2, 3.8, 0.45, Col(0x2a1c14))
         }
+        // what folks carry around town and camp: a daypack, a walking stick, a mug, a rock bucket, a little dog on a leash, a camera
+        if look >= 4 {
+            let kit = hashN(hl + 41)
+            let hx1 = x + face * 3.2, hy1 = sh + 6.6
+            if kit < 0.1 {
+                c.RR(x - face * 3.4, sh + 0.6, 2.4, 5.4, 0.8, [Col(0x3a5a3a), Col(0xb5452f), Col(0x2f4f7a)][Int(hashN(hl + 42) * 3) % 3])
+                c.seg(x - face * 1.4, sh + 0.8, x - face * 1, sh + 4, 0.4, Col(0x1c1a1a))
+            } else if kit < 0.18 {
+                c.seg(hx1, hy1 - 1, x + face * 4.6 + s * 0.8, base, 0.6, Col(0x8a6a44))
+            } else if kit < 0.26 {
+                c.RR(hx1 - 0.7, hy1 - 2.2, 1.6, 2, 0.4, [Col(0xf4f1ea), Col(0x2a5a8a), Col(0xc8281e)][Int(hashN(hl + 43) * 3) % 3])
+                if !moving { c.circ(hx1 + 0.1, hy1 - 3.4 - (NOW * 0.8 + hl).truncatingRemainder(dividingBy: 1) * 2, 0.5, Col(0xffffff, 0.25)) }
+            } else if kit < 0.33 {
+                c.RR(hx1 - 1.6, hy1 - 0.4, 3.2, 3.6, 0.5, Col(0xe8702a)); c.curve(hx1 - 1.4, hy1 - 0.2, hx1, hy1 - 2, hx1 + 1.4, hy1 - 0.2, 0.3, Col(0x8a8f96))
+                for q in 0..<3 { c.circ(hx1 - 0.8 + Double(q) * 0.8, hy1 - 0.6, 0.6, [Col(0xa8a49a), Col(0xc84a3a), Col(0xe8e0d0)][q]) }
+            } else if kit < 0.41 {
+                let dx = x + face * 10, db = base
+                let fur = [Col(0xf4f0e8), Col(0x3a2a1e), Col(0xc8a070), Col(0x8a8a88)][Int(hashN(hl + 44) * 4) % 4]
+                let st = moving ? sin(ph * 1.6) : 0
+                c.curve(hx1, hy1, (hx1 + dx) / 2, hy1 + 3, dx - face * 1.2, db - 3, 0.3, Col(0xc8281e))
+                c.ell(dx, db - 2.6, 2.2, 1.2, fur); c.circ(dx + face * 2.2, db - 3.6, 1, fur); c.ell(dx + face * 2.4, db - 4.6, 0.4, 0.8, fur.shade(0.8))
+                c.circ(dx + face * 2.8, db - 3.8, 0.25, Col(0x1c1a1a))
+                c.seg(dx - face * 2, db - 3, dx - face * 3, db - 4.2 + sin(NOW * 12) * 0.5, 0.5, fur)
+                for k in 0..<4 { let lx = dx - 1.4 + Double(k) * 0.9; c.seg(lx, db - 1.8, lx + st * (k % 2 == 0 ? 0.6 : -0.6), db, 0.45, fur.shade(0.9)) }
+            } else if kit < 0.46 {
+                c.seg(x - face * 0.6, sh + 0.4, x + face * 1.6, sh + 4.4, 0.3, Col(0x1c1a1a)); c.RR(x + face * 1.2 - 1.2, sh + 4.2, 2.4, 1.6, 0.3, Col(0x2a2a2e)); c.circ(x + face * 1.2 + face * 0.8, sh + 5, 0.5, Col(0x5a6a7a))
+            }
+        }
     }
 
     private func fire(_ x: Double, _ base: Double) {
