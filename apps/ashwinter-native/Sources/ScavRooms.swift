@@ -119,7 +119,7 @@ extension GameScene {
       q(x, b, 64, 50, "3a3e44"); for sh in 0..<3 { let sy = b + 4 + CGFloat(sh) * 15; q(x, sy, 64, 2, "8a8e94"); for c in 0..<7 where seeded(k + sh * 9 + c) > 0.55 { q(x + 3 + CGFloat(c) * 8.5, sy + 2, 6, 8, ["a85a44", "8a8a6a", "5a7a9a", "c8a860"][(c + sh) % 4]); q(x + 3 + CGFloat(c) * 8.5, sy + 5, 6, 2, "e8e0c8", 0.5) } }
       q(x + 2, b + 50, 60, 6, "a83a2a"); for t in 0..<3 { tilt(x + 76 + CGFloat(t) * 6, b + 2, 5, 6, "a85a44", CGFloat(t)) }; return true
     case "kennel":
-      for c in 0..<2 { let cx = x + CGFloat(c) * 40; q(cx, b, 34, 30, "3a3a40"); for bar in 0..<7 { q(cx + 2 + CGFloat(bar) * 5, b, 1.4, 30, "6a6e74") }; q(cx, b + 29, 34, 2, "6a6e74") }; tilt(x + 90, b + 2, 12, 5, "8a8e94", 0.1); return true
+      for c in 0..<2 { let cx = x + CGFloat(c) * 40; standShadow(cx + 17, b, 34, 30); q(cx, b, 34, 30, "141418"); q(cx + 2, b + 2, 30, 1.5, "5a4a30", 0.6); for bar in 0..<7 { cyl(cx + 1.5 + CGFloat(bar) * 5, b, 2, 30, "6a6e74") }; cyl(cx, b + 29, 34, 2.4, "6a6e74", vertical: false) }; tilt(x + 90, b + 2, 12, 5, "8a8e94", 0.1); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
