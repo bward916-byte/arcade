@@ -1763,6 +1763,14 @@ final class Game {
         // a side-by-side takes the dirt roads wherever there are any: everywhere but the freeway run to Ehrenberg
         let off = onToy && !inRig && (toy == 2 || toy == 3 || toy >= 5) && to != .skoolie && area != .skoolie && !inPast
         travel(to)
+        // washboard and sharp rock: dirt roads eat tires
+        let rough: [Area] = [.dome, .scaddan, .crystal, .palms, .desertbar, .castledome, .hauser, .midland, .swansea, .bouse, .roadrunner, .plomosa]
+        if (inRig || onToy) && mi >= 2 && rough.contains(to) && !inPast && Double.random(in: 0..<1) < 0.06 {
+            money -= 25
+            dayT = min(0.95, dayT + 0.03)
+            hintT = 0
+            hint("flat\(day)", "A flat on the washboard road. Out with the jack and the spare: an hour and 25 coins for the patch in town.")
+        }
         if mi >= 1 && !hiking { startDrive(to, mi, veh, dirt); if off { startOff(mi) } }
     }
 
