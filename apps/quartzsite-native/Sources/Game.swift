@@ -922,6 +922,14 @@ final class Game {
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "rough":
+            if k < 2 { rockVals.append(rockSell + Int(rnd(-6, 8))); float(k == 0 ? "+1 slab of banded agate" : "+1 chunk of red jasper", x, CREAM) }
+            else {
+                // a grab bag is a gamble: usually tumbled scraps, now and then a real piece
+                let v = Double.random(in: 0..<1) < 0.2 ? Int(rnd(60, 110)) : Int(rnd(6, 30))
+                rockVals.append(v)
+                float(v >= 60 ? "Grab bag: a gem-quality chunk hiding in the gravel!" : "Grab bag: mostly scraps, one decent piece", x, v >= 60 ? GOLD : CREAM)
+            }
         case "fire":
             if k == 0 {
                 let good = Double.random(in: 0..<1) < 0.7
@@ -3463,8 +3471,7 @@ final class Game {
                 float("A used tumbler. Set it up at your bench", x, CREAM)
                 break
             }
-            rockVals.append(rockSell + Int(rnd(-8, 8)))
-            float("+1 rough rock", x, CREAM)
+            ask("rough", "Gem World: which rough?", "Bins of rough down the aisle. Pick one to take home and work.", ["Agate", "Red jasper", "Grab bag"], x: x)
         case .park:
             if o.label.hasPrefix("Off-Road") {
                 seen.insert(88)
