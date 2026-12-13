@@ -11420,6 +11420,30 @@ final class Renderer {
                 c.seg(kx - 1, GY - 8, kx - 2, GY - 7.2, 0.4, Col(0x2a2422)); c.seg(kx + 3, GY - 8, kx + 4, GY - 7.2, 0.4, Col(0x2a2422))
             }
         }
+        // after dark: a kit fox trotting the edge of camp, big ears catching the lamplight
+        if night && (ar == .ltva || ar == .scaddan || ar == .roadrunner || ar == .tysonwash || ar == .midland) {
+            let fc = (NOW + 3).truncatingRemainder(dividingBy: 31)
+            if fc < 9 {
+                let fx = -20 + fc * (W + 40) / 9, fy = GY + 4
+                let fur = Col(0x9a8a72).shade(0.7)
+                let st = sin(NOW * 14)
+                c.ell(fx, fy - 3, 3.4, 1.5, fur)
+                c.circ(fx + 3.4, fy - 4, 1.3, fur); c.poly(fur, [fx + 2.8, fy - 4.6, fx + 2.6, fy - 7.4, fx + 3.6, fy - 5])
+                c.poly(fur, [fx + 3.8, fy - 4.8, fx + 4.4, fy - 7.6, fx + 4.6, fy - 4.6]); c.seg(fx + 4.4, fy - 3.8, fx + 5.6, fy - 3.6, 0.6, fur)
+                c.circ(fx + 4, fy - 4.2, 0.35, Col(0xf2e070, 0.9))
+                c.curve(fx - 3.2, fy - 3.2, fx - 6, fy - 2.4, fx - 7, fy - 3.8, 0.9, fur); c.circ(fx - 7, fy - 3.8, 0.6, Col(0x1c1a1a))
+                for k in 0..<4 { let lx = fx - 2 + Double(k % 2) * 3.6 + (k < 2 ? 0 : 0.6); c.seg(lx, fy - 2, lx + st * (k % 2 == 0 ? 0.8 : -0.8), fy, 0.4, fur) }
+            }
+            // a neighbor out with a UV flashlight; a scorpion glows blue-green in the beam
+            let ux = 1180 - cam
+            if ux > -20 && ux < W + 20 {
+                c.poly(Col(0x9a6aff, 0.12), [ux, GY - 8, ux + 16, GY + 4, ux + 6, GY + 6])
+                c.ell(ux + 9, GY + 4.6, 1.6, 0.6, Col(0x7affd0, 0.85))
+                c.curve(ux + 7.6, GY + 4.4, ux + 6.4, GY + 2.6, ux + 7.8, GY + 2.2, 0.4, Col(0x7affd0, 0.85))
+                c.seg(ux + 10.4, GY + 4.4, ux + 11.6, GY + 3.8, 0.3, Col(0x7affd0, 0.85)); c.seg(ux + 10.4, GY + 4.8, ux + 11.6, GY + 5.2, 0.3, Col(0x7affd0, 0.85))
+                c.R(ux - 0.4, GY - 9, 0.8, 2.4, Col(0x2a2a2a)); c.circ(ux, GY - 8.6, 0.6, Col(0xb090ff))
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
