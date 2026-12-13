@@ -399,7 +399,8 @@ final class Game {
   func campNight(_ scav: Int?) {
     let al = alive
     if s.camp == "heat" { let need = Int((Double(al.count) * 0.5 + (s.day > 8 ? 0.5 : 0)).rounded(.up)), have = min(need, s.inv["water"] ?? 0); add("water", -have)
-      if have < need { for i in al { s.survivors[i].health = clamp(s.survivors[i].health - 10 * Double(need - have) / Double(need), 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 8, 0, 100) }; line(have > 0 ? "Not enough water to go round" : "No water · everyone is drying out", 2) } else { line("Water drunk: \(need)", 0) } }
+      if have < need { for i in al { s.survivors[i].health = clamp(s.survivors[i].health - 10 * Double(need - have) / Double(need), 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 8, 0, 100) }; line(have > 0 ? "Not enough water to go round" : "No water · everyone is drying out", 2)
+        if s.flags["waterTip"] == nil { s.flags["waterTip"] = 1; line("Water turns up in shops, cafés, hospitals and flats; a rain collector catches the odd storm", 0) } } else { line("Water drunk: \(need)", 0) } }
     if s.camp != "heat" { let need = (al.count + 1) / 2, have = min(need, s.inv["water"] ?? 0); add("water", -have)   // everyone drinks, here too, if less than in the heat
       if have < need { for i in al { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 8, 0, 100); s.survivors[i].morale = clamp(s.survivors[i].morale - 4, 0, 100) }; line(have > 0 ? "Not quite enough water to go round" : "Nothing to drink · everyone is thirsty and slow", 2)
         if s.flags["waterTip"] == nil && !s.built.contains("collector") { s.flags["waterTip"] = 1; line("A rain collector on the roof would catch what falls; snow can be melted on a lit stove", 0) } } }   // once, where to look for it
