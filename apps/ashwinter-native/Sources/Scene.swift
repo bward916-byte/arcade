@@ -267,6 +267,7 @@ final class GameScene: SKScene {
       for k in 0..<5 { let d = SKShapeNode(circleOfRadius: 3.5); d.fillColor = k <= i ? RED : hex("33353a"); d.strokeColor = .clear; d.position = CGPoint(x: x + cw / 2 - 28 + CGFloat(k) * 14, y: y0 + 48); ui.addChild(d) }
       box(x + 10, y0 + 10, cw - 20, 26, fill: hex("2f4a34"), r: 6); text("PLAY", x + cw / 2 + 8, y0 + 23, 13, hex("cfe8c8"), font: FONTB); btnIcon("play", x + cw / 2 - 18, y0 + 23, "cfe8c8")
       let best = UserDefaults.standard.integer(forKey: "ashwinter_best_" + c.id), won = UserDefaults.standard.bool(forKey: "ashwinter_won_" + c.id)   // how far you have got in this one before
+      if won { pen = ui; var pts: [(CGFloat, CGFloat)] = []; for k2 in 0..<10 { let a = CGFloat(k2) * .pi / 5 + .pi / 2, rr0: CGFloat = k2 % 2 == 0 ? 9 : 4; pts.append((x + cw - 18 + cos(a) * rr0, y0 + ch - 18 + sin(a) * rr0)) }; poly(pts, "e0b860"); pen = world }   // a gold star on an ending survived
       if best > 0 { text(won ? "reached the relay · best day \(best)" : "longest: day \(best)", x + cw / 2, y0 + 64, 10, won ? GOLD : DIM, font: FONTR) }
       taps.append((CGRect(x: x, y: y0, width: cw, height: ch), { self.introCamp = c.id; self.introT = 0; self.go(.intro) })) }
   }
