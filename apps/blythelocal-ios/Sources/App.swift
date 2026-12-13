@@ -18,6 +18,7 @@ struct BlytheLocalApp: App {
         case "events": path.append(Route.events)
         case "messages": path.append(Route.messages)
         case "map": path.append(Route.map)
+        case "search": path.append(Route.search)
         default: break
         }
     }
@@ -50,6 +51,8 @@ final class Store: ObservableObject {
     @Published var sports: [SportLink] = []
     @Published var spots: [Spot] = []
     @Published var spotKinds: [String: String] = [:]
+    @Published var valley = ValleyNow()
+    @Published var savedCopy = false
     @Published var loading = false
     @Published var failed = false
     private var loadedAt = Date.distantPast
@@ -69,8 +72,12 @@ final class Store: ObservableObject {
 
     private func fetchAll() async {
         loading = true
+        Site.usedSavedCopy = false
         var anyWorked = false
-        if let rows = try? await Site.news() { news = rows; anyWorked = true }
+        if var rows = try? await Site.news() {
+            if let posts = try? await Site.neighborPosts() { rows += posts; rows.sort { $0.ts > $1.ts } }
+            news = rows; anyWorked = true
+        }
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
         var found: [EventItem] = []
         if let data = try? await Site.appData() {
@@ -79,6 +86,8 @@ final class Store: ObservableObject {
         if let rows = try? await Site.postedEvents() { found += rows }
         events = found
         failed = !anyWorked
+        savedCopy = Site.usedSavedCopy
+        Task { let fresh = await ValleyNow.load(); if fresh.temp != nil || fresh.river != nil { valley = fresh } }
         if anyWorked { loadedAt = Date() }
         loading = false
     }

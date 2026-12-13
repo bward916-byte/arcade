@@ -14,6 +14,9 @@ struct Story: Identifiable, Hashable {
     let image: String
     let link: String
     let ts: Double
+    var neighbor = ""          // who posted it, when a neighbor did
+    var town = ""
+    var replies: [String] = []
 }
 
 // A for-sale, wanted, garage sale or service listing.
@@ -160,10 +163,32 @@ enum Site {
     private static func text(_ d: [String: Any], _ key: String) -> String { d[key] as? String ?? "" }
     private static func number(_ d: [String: Any], _ key: String) -> Double { (d[key] as? NSNumber)?.doubleValue ?? 0 }
 
-    private static func rows(_ path: String) async throws -> [[String: Any]] {
+    // True when the last load had to fall back on the copy saved on the phone.
+    static var usedSavedCopy = false
+
+    private static func savedFile(_ path: String) -> URL {
+        let name = path.replacingOccurrences(of: "/", with: "_")
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("site" + name)
+    }
+
+    // Reads from the website and keeps a copy. With no signal, the last copy is used, so the app still opens with something to read.
+    private static func fetch(_ path: String) async throws -> Data {
         var req = URLRequest(url: URL(string: path, relativeTo: base)!)
         req.timeoutInterval = 20
-        let (data, _) = try await URLSession.shared.data(for: req)
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status < 200 || status >= 300 { throw SiteError(message: "The site did not answer.") }
+            try? data.write(to: savedFile(path), options: .atomic)
+            return data
+        } catch {
+            if let saved = try? Data(contentsOf: savedFile(path)) { usedSavedCopy = true; return saved }
+            throw error
+        }
+    }
+
+    private static func rows(_ path: String) async throws -> [[String: Any]] {
+        let data = try await fetch(path)
         return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
     }
 
@@ -294,6 +319,39 @@ enum Site {
         return out.sorted { $0.ts > $1.ts }
     }
 
+    // What neighbors posted under News, once it has been checked.
+    static func neighborPosts() async throws -> [Story] {
+        var out: [Story] = []
+        for row in try await rows("/api/questions") {
+            guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "kind") != "history" else { continue }
+            let whole = text(d, "text").trimmingCharacters(in: .whitespacesAndNewlines)
+            if whole.isEmpty { continue }
+            let firstLine = whole.split(separator: "\n").first.map(String.init) ?? whole
+            let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
+            let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
+            let replies = ((d["answers"] as? [[String: Any]]) ?? []).compactMap { a -> String? in
+                let words = text(a, "text")
+                if words.isEmpty { return nil }
+                return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
+            }
+            out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies))
+        }
+        return out
+    }
+
+    // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
+    static func postNews(text: String, town: String, name: String, key: String) async throws {
+        _ = try await post("/api/questions", ["text": text, "town": town, "name": name, "kind": "news", "photos": [String](), "mkey": key])
+    }
+
+    // The name other people see on what you send.
+    static func alias(_ key: String, set name: String = "") async throws -> String {
+        var body: [String: Any] = ["key": key]
+        if !name.isEmpty { body["alias"] = name }
+        return (try await post("/api/me/alias", body))["alias"] as? String ?? ""
+    }
+
     static func listings() async throws -> [Listing] {
         var out: [Listing] = []
         for row in try await rows("/api/docs/listings") {
@@ -310,9 +368,7 @@ enum Site {
 
     // The lists kept with the website: events we found ourselves and the business directory.
     static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink], spots: [Spot], spotKinds: [String: String]) {
-        var req = URLRequest(url: URL(string: "/app-data.json", relativeTo: base)!)
-        req.timeoutInterval = 20
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let data = try await fetch("/app-data.json")
         guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], [], [], [:]) }
         var events: [EventItem] = []
         for (n, e) in ((top["events"] as? [[String: Any]]) ?? []).enumerated() {
@@ -400,5 +456,56 @@ struct Topic {
             }
         }
         return Topic(name: "Local news", symbol: "newspaper.fill", color: Look.green)
+    }
+}
+
+// The weather at the Blythe airport and the river at the gauge below Palo Verde Dam, straight from the agencies that measure them.
+struct ValleyNow {
+    var temp: Int?
+    var high: Int?
+    var low: Int?
+    var gust: Int?
+    var rain: Double?
+    var sky = ""
+    var river: Int?
+
+    static func load() async -> ValleyNow {
+        var now = ValleyNow()
+        func fahrenheit(_ c: Double) -> Int { Int((c * 9 / 5 + 32).rounded()) }
+        func value(_ o: [String: Any], _ key: String) -> Double? { ((o[key] as? [String: Any])?["value"] as? NSNumber)?.doubleValue }
+        if let url = URL(string: "https://api.weather.gov/stations/KBLH/observations?limit=60") {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            req.setValue("BlytheLocal (info@blythelocal.com)", forHTTPHeaderField: "User-Agent")
+            if let (data, _) = try? await URLSession.shared.data(for: req),
+               let top = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let features = top["features"] as? [[String: Any]] {
+                let iso = ISO8601DateFormatter()
+                var temps: [Double] = [], gusts: [Double] = [], rainByHour: [String: Double] = [:]
+                for f in features {
+                    guard let o = f["properties"] as? [String: Any], let stamp = o["timestamp"] as? String, let when = iso.date(from: stamp) else { continue }
+                    if now.temp == nil, let t = value(o, "temperature") { now.temp = fahrenheit(t); now.sky = o["textDescription"] as? String ?? "" }
+                    if Date().timeIntervalSince(when) > 24 * 3600 { continue }
+                    if let t = value(o, "temperature") { temps.append(t) }
+                    if let g = value(o, "windGust") ?? value(o, "windSpeed") { gusts.append(g) }
+                    if let r = value(o, "precipitationLastHour") { let hour = String(stamp.prefix(13)); rainByHour[hour] = max(rainByHour[hour] ?? 0, r) }
+                }
+                if let hi = temps.max(), let lo = temps.min() { now.high = fahrenheit(hi); now.low = fahrenheit(lo) }
+                if let g = gusts.max() { now.gust = Int((g * 0.621371).rounded()) }
+                if !rainByHour.isEmpty { now.rain = rainByHour.values.reduce(0, +) / 25.4 }
+            }
+        }
+        if let url = URL(string: "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=09429100&parameterCd=00060") {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            if let (data, _) = try? await URLSession.shared.data(for: req),
+               let top = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let series = (top["value"] as? [String: Any])?["timeSeries"] as? [[String: Any]],
+               let values = (series.first?["values"] as? [[String: Any]])?.first?["value"] as? [[String: Any]],
+               let last = values.last?["value"] as? String, let flow = Double(last), flow >= 0 {
+                now.river = Int(flow.rounded())
+            }
+        }
+        return now
     }
 }

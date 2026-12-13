@@ -170,6 +170,8 @@ struct SignedInView: View {
     @State private var note = ""
     @State private var sureDelete = false
     @State private var busy = false
+    @State private var alias = ""
+    @State private var aliasNote = ""
 
     var body: some View {
         Card {
@@ -186,6 +188,14 @@ struct SignedInView: View {
                 Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
             }
         }
+        Card {
+            Text("The name neighbors see").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+            TextField("", text: $alias).textFieldStyle(.roundedBorder).autocorrectionDisabled().accessibilityLabel("The name neighbors see")
+            Text("2 to 24 letters. Not your email or phone number.").font(.footnote).foregroundColor(Look.soft)
+            if !aliasNote.isEmpty { Text(aliasNote).font(.footnote).foregroundColor(aliasNote == "Saved." ? Look.green : .red) }
+            Button("Save my name") { saveAlias() }.buttonStyle(SoftButton())
+        }
+        .task { if let name = try? await Site.alias(account.key) { alias = name } }
         Card {
             HStack(spacing: 10) {
                 Chip(symbol: "envelope.fill", color: Look.green)
@@ -219,6 +229,15 @@ struct SignedInView: View {
         Task {
             do { choices = try await Site.alerts(account.key, set: [kind: value]); note = value ? "On. We will email you." : "Off." }
             catch { note = error.localizedDescription; await load() }
+        }
+    }
+
+    private func saveAlias() {
+        let name = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.count < 2 || name.count > 24 { aliasNote = "Pick a name 2 to 24 letters long."; return }
+        Task {
+            do { alias = try await Site.alias(account.key, set: name); aliasNote = "Saved."; Haptic.done() }
+            catch { aliasNote = error.localizedDescription }
         }
     }
 

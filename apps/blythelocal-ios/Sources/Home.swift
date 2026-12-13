@@ -18,6 +18,27 @@ struct HomeView: View {
                 }
                 .frame(height: 250)
                 VStack(alignment: .leading, spacing: 14) {
+                    NavigationLink(value: Route.search) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "magnifyingglass").font(.headline)
+                            Text("Search Blythe Local").font(.headline)
+                            Spacer()
+                        }
+                        .foregroundColor(Look.green)
+                        .padding(.vertical, 12).padding(.horizontal, 14)
+                        .background(Color(red: 0.86, green: 0.92, blue: 0.89))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle())
+                    if store.savedCopy {
+                        HStack(spacing: 8) {
+                            Image(systemName: "wifi.slash")
+                            Text("No signal. Showing what was saved last time.").font(.footnote.weight(.semibold))
+                        }
+                        .foregroundColor(.white).padding(.vertical, 8).padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
                     if let lead = store.news.first {
                         NavigationLink(value: Route.story(lead)) { LeadCard(story: lead, count: store.news.count) }
                             .buttonStyle(PressStyle())
@@ -37,6 +58,7 @@ struct HomeView: View {
                         HStack { Image(systemName: "plus.circle.fill"); Text("Post a listing. It is free.") }.frame(maxWidth: .infinity)
                     }
                     .buttonStyle(MainButton())
+                    if store.valley.temp != nil || store.valley.river != nil { ValleyCard(now: store.valley) }
                     let soon = Array(store.calendar.prefix(2))
                     if !soon.isEmpty {
                         SectionTitle(words: "Coming up")
@@ -106,6 +128,7 @@ struct HomeView: View {
             case .events: EventsView()
             case .messages: MessagesView()
             case .map: PlacesMapView()
+            case .search: SearchView()
             case .story(let story): StoryView(story: story)
             case .listing(let listing): ListingView(listing: listing)
             }
@@ -119,7 +142,7 @@ struct HomeView: View {
 }
 
 enum Route: Hashable {
-    case news, market, services, events, messages, map
+    case news, market, services, events, messages, map, search
     case story(Story)
     case listing(Listing)
 }
@@ -288,5 +311,45 @@ struct PulseDot: View {
         Circle().fill(Color.red).frame(width: 8, height: 8)
             .background(Circle().stroke(Color.red.opacity(out ? 0 : 0.7), lineWidth: 2).scaleEffect(out ? 2.6 : 1))
             .onAppear { withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { out = true } }
+    }
+}
+
+// Right now in the valley: the weather at the airport and the river at the gauge.
+struct ValleyCard: View {
+    let now: ValleyNow
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("THE VALLEY RIGHT NOW").font(.caption.weight(.bold)).foregroundColor(.white.opacity(0.85))
+            HStack(alignment: .center, spacing: 14) {
+                if let temp = now.temp {
+                    HStack(alignment: .top, spacing: 2) {
+                        Text("\(temp)").font(.system(size: 46, weight: .heavy)).foregroundColor(.white)
+                        Text("°F").font(.headline).foregroundColor(.white.opacity(0.9)).padding(.top, 8)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    if !now.sky.isEmpty { Text(now.sky).font(.headline).foregroundColor(.white) }
+                    if let high = now.high, let low = now.low { Text("Last 24 hours: high \(high)°, low \(low)°").font(.subheadline).foregroundColor(.white.opacity(0.92)) }
+                    if let gust = now.gust, gust > 0 { Text("Strongest wind: \(gust) mph").font(.subheadline).foregroundColor(.white.opacity(0.92)) }
+                    if let rain = now.rain, rain >= 0.01 { Text(String(format: "Rain: %.2f in", rain)).font(.subheadline).foregroundColor(.white.opacity(0.92)) }
+                }
+                Spacer(minLength: 0)
+            }
+            if let river = now.river {
+                HStack(spacing: 8) {
+                    Image(systemName: "water.waves").font(.subheadline.weight(.bold))
+                    Text("Colorado River: \(river.formatted()) cubic feet a second").font(.subheadline.weight(.semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(Color.white.opacity(0.18)).clipShape(Capsule())
+            }
+            Text("Weather: National Weather Service, Blythe airport. River: USGS gauge below Palo Verde Dam.").font(.caption2).foregroundColor(.white.opacity(0.8))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(colors: [Color(red: 0.05, green: 0.36, blue: 0.55), Color(red: 0.07, green: 0.46, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
