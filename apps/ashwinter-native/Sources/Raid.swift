@@ -19,6 +19,7 @@ extension GameScene {
   }
   func drawRaid() { drawWorld(); guard let r = raidS, let g = game else { return }
     box(0, 0, W, H, fill: hex("04060c", 0.16), to: world)
+    if g.s.camp != "heat" && (g.outdoorTemp(2) < 0 || g.s.weather == "snow") { for side in [-1.0, 1.0] as [CGFloat] { let x0 = side < 0 ? hx - 8 : hx + hw + 8; var k = 0; var fx0: CGFloat = 0; while fx0 < 200 { let fp = SKShapeNode(ellipseOf: CGSize(width: 6, height: 2)); fp.fillColor = hex("5a6070", 0.5); fp.strokeColor = .clear; fp.position = CGPoint(x: x0 + side * fx0, y: fy(1) + 3 + CGFloat(k % 2) * 2.5); world.addChild(fp); fx0 += 11; k += 1 } } }   // their tracks in the snow, coming up to the house from both ends of the street
     for (qi, q) in r.raiders.enumerated() { let n = person(["2a1c1a", "1e2228", "2a2620"][qi % 3], SKINS[(qi * 5 + 1) % 6], "", qi + 5); n.isHidden = true; figs.addChild(n); q.node = n
       let rig = n.childNode(withName: "rig") ?? n, w = SKNode(); w.position = CGPoint(x: 7, y: 30); w.zRotation = -0.9; w.zPosition = 30; rig.addChild(w)   // what each one carries: a pipe, a bat, a machete
       switch qi % 3 { case 0: let p = SKSpriteNode(color: hex("5a5e64"), size: CGSize(width: 2.6, height: 24)); p.anchorPoint = CGPoint(x: 0.5, y: 0); w.addChild(p)
