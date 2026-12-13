@@ -939,6 +939,11 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "pickle":
+            let returned = s.got.filter { $0 > 0 }.count
+            let won = returned >= 4
+            if won { cred += 1 }
+            float(won ? ["Won a game of doubles", "Took a set off the regulars", "A dink shot nobody saw coming"][day % 3] : ["Lost to two retirees from Minnesota", "Kitchen-line fault. Again", "A long rally, then into the net"][day % 3], s.x, won ? GOLD : CREAM)
         case "wrap":
             let total = s.got.reduce(0, +)
             jewelVals.append(max(5, xv("wrapV") + (total - 3) * 5))
@@ -3420,8 +3425,7 @@ final class Game {
                 seen.insert(19)
                 cred += 2
                 health = min(100, health + 8)
-                let won = Double.random(in: 0..<1) < 0.5
-                float(won ? ["Won a game of doubles", "Took a set off the regulars", "A dink shot nobody saw coming"][day % 3] : ["Lost to two retirees from Minnesota", "Kitchen-line fault. Again", "A long rally, then into the net"][day % 3], x, won ? GOLD : CREAM)
+                startSkill("pickle", "Pickleball rally", "Tap in the green to get each shot back over the net", tries: 5, width: 0.16, speed: 3.0, x: x, label: "")
             } else {
                 seen.insert(14)
                 health = min(100, health + 10)
