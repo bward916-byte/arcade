@@ -469,7 +469,7 @@ final class GameScene: SKScene {
     button(x, y, bw, 40, "Resume", primary: true) { self.go(.home) }; y -= 48
     button(x, y, bw, 40, Sound.shared.on ? "Sound: on" : "Sound: off", on: Sound.shared.on) { Sound.shared.on.toggle(); UserDefaults.standard.set(!Sound.shared.on, forKey: "ashwinter_sound_off"); self.go(.pause) }; y -= 48
     button(x, y, bw, 40, "How to play") { self.helpBack = .pause; self.go(.help) }; y -= 48
-    button(x, y, bw, 40, "The days so far", icon: "read") { self.go(.journal) }; y -= 48
+    button(x, y, bw, 40, "The days so far", icon: "read") { JOURNAL_BACK = .pause; self.go(.journal) }; y -= 48
     button(x, y, bw, 40, "Save and go to the title") { g.save(); self.game = nil; self.go(.title) }
     text("\(g.s.visited.count) places searched  ·  signal \(min(g.s.signal, SIGNAL_MAX)) of \(SIGNAL_MAX)  ·  \(g.s.kills) raiders down  ·  \(g.s.lost) lost", x + bw / 2, r.minY + 14, 10.5, DIM, font: FONTR)   // the game so far, in one line
   }
@@ -524,6 +524,7 @@ final class GameScene: SKScene {
       for (k, nm) in names.prefix(2).enumerated() { if let a = after[nm] { text(a, W / 2, H * (0.318 - 0.034 * CGFloat(k)), 11, hex("c8c2b4"), font: FONTR) } } }   // what became of them, a line each
     else { let names = g.s.survivors.filter { $0.gone != true }.map { $0.name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who is under the boards by the wall
       if !names.isEmpty { text(list + (names.count == 1 ? " is" : " are") + " remembered.", W / 2, H * 0.355, 13, DIM, font: FONTR) } }
+    if !(g.s.log ?? []).isEmpty { button(W / 2 + 92, H * 0.1, 150, 40, "The days", icon: "read", size: 13) { JOURNAL_BACK = .end; self.go(.journal) } }   // the whole story, read back
     button(W / 2 - 80, H * 0.1, 160, 40, "TITLE", primary: true) { Game.clear(); self.game = nil; self.go(.title) }
   }
 
