@@ -401,7 +401,7 @@ final class Game {
       if p == 2 && rnd() < 0.5 { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1; line("An aftershock · boards shaken loose", 2) } else { line("An aftershock in the night", 2) }; for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale - 3, 0, 100) } } }
     if s.camp == "ash" { let hot = s.weather == "storm" ? 2.0 : (s.weather == "snow" ? 1.0 : 0.0)
       if hot > 0 && s.flags["radNote"] == nil { s.flags["radNote"] = 1; line("The ash that falls with the snow is hot. A night out in it is a dose.", 3) }
-      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * (masked(s.survivors[i]) ? 0.4 : 1) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100)
+      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * (masked(s.survivors[i]) ? 0.4 : 1) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100); if s.survivors[i].rad >= 25 && (s.inv["water"] ?? 0) > al.count { add("water", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 5, 0, 100) }   // a spare bottle to wash the ash out of hair and clothes takes some of the dose off
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
