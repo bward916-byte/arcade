@@ -137,7 +137,7 @@ extension GameScene {
     _ = prop("street_hydrant", gx + 22, gy, 0.6)
     if prop("drum", gx - 6, gy, 0.56) != nil && night { for j in 0..<3 { flame(gx - 11 + CGFloat(j) * 5, gy + 24, 6, 12 + CGFloat(j % 2) * 5, ["ff8a28", "ffc040", "ff9a30"][j], j, to: pen) }
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 200, height: 200); gl.blendMode = .add; gl.position = CGPoint(x: gx - 6, y: gy + 28); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
-      puffs(gx - 6, gy + 40, 3, 50, to: pen) } }
+      puffs(gx - 6, gy + 40, 3, 50, to: pen); soft(gx - 6, gy + 2, 150, 18, hex("ff8a30"), 0.25) } }   // and its light on the pavement
   // The ones who did not make it are buried by the wall: a mound, a cross made of two boards, their name scratched on it, and in the cold
   // a cap of snow on the crossbar. The newest has a candle stub at its foot for a few days.
   func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive }; guard !dead.isEmpty else { return }
