@@ -11843,6 +11843,29 @@ final class Renderer {
                 person(px0, GY + 13 + Double(k % 2), 600 + k, 1, NOW * 7 + Double(k), true)
             }
         }
+        // the lost heeler, peeking out of the brush where the flyer said
+        if !g.inPast && g.xv("dogQ\(g.year)") == 1 && g.xv("dogArea") == ar.rawValue {
+            if let sp = g.spots.first(where: { [SpotKind.wash, .cleanup, .rockhound, .detect, .hike, .mine, .cabin].contains($0.kind) }) {
+                let dx = sp.x + 26 - cam
+                if dx > -20 && dx < W + 20 {
+                    creosote(dx + 3, GY + 2, 4410)
+                    let fur = Col(0xc8a070).shade(1 - dark * 0.5)
+                    let peek = sin(NOW * 0.9) > 0 ? 0.0 : 1.4
+                    c.circ(dx - 2, GY - 3 + peek, 1.6, fur); c.ell(dx - 2.8, GY - 4.8 + peek, 0.5, 1, fur.shade(0.8)); c.ell(dx - 1.4, GY - 4.8 + peek, 0.5, 1, fur.shade(0.8))
+                    c.circ(dx - 2.6, GY - 3.2 + peek, 0.3, Col(0x1c1a1a)); c.circ(dx - 3.4, GY - 2.6 + peek, 0.35, Col(0x1c1a1a))
+                }
+            }
+        }
+        // the old map's X: a little stone cairn with a rag tied on a stick
+        if !g.inPast && g.xv("mapQ\(g.year)") == 1 && g.xv("mapArea") == ar.rawValue {
+            if let sp = g.spots.first(where: { [SpotKind.wash, .cleanup, .rockhound, .detect, .hike, .mine, .cabin].contains($0.kind) }) {
+                let mx = sp.x - 30 - cam
+                if mx > -20 && mx < W + 20 {
+                    for q in 0..<4 { c.ell(mx, GY - 1 - Double(q) * 2, 3 - Double(q) * 0.6, 1.2, Col(0x8a7a6a).shade(1 - dark * 0.5)) }
+                    c.seg(mx, GY - 8, mx + 0.6, GY - 15, 0.4, Col(0x6a4a2a)); c.poly(Col(0xd9412e), [mx + 0.6, GY - 15, mx + 4 + sin(NOW * 3) * 0.6, GY - 14, mx + 0.6, GY - 12.6])
+                }
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
