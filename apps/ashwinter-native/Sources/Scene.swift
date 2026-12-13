@@ -457,7 +457,7 @@ final class GameScene: SKScene {
     let wv = g.s.survivors[sel]; text("warmth \(Int(g.warmth(wv) * 100))%  ·  armour \(Int(g.armor(wv) * 100))%" + (g.masked(wv) ? "  ·  masked" : ""), r.minX + 88, r.minY + 40, 10.5, DIM, font: FONTR)   // what it all adds up to, under the figure
     if any { button(r.maxX - 166, r.minY + 8, 150, 34, "Warmest on", icon: "coat", size: 13) {   // one tap: for every slot, the warmest thing to hand
         var bySlot: [String: Gear] = [:]; for gd in GEAR where (g.s.survivors[self.sel].gear ?? []).contains(gd.id) || g.has(gd.id) { if let cur = bySlot[gd.slot] { if gd.warm > cur.warm || (gd.warm == cur.warm && gd.armor > cur.armor) { bySlot[gd.slot] = gd } } else { bySlot[gd.slot] = gd } }
-        for gd in bySlot.values where !(g.s.survivors[self.sel].gear ?? []).contains(gd.id) { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
+        let put = bySlot.values.filter { !(g.s.survivors[self.sel].gear ?? []).contains($0.id) }; for gd in put { g.wear(self.sel, gd.id) }; self.say(put.isEmpty ? "Already in the warmest there is" : "Put on: " + put.map { $0.name.lowercased() }.joined(separator: ", ")); self.go(.wardrobe) } }
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
