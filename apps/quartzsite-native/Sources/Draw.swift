@@ -11802,6 +11802,25 @@ final class Renderer {
                 wheelAt(rx - 9, rb, 2.6); wheelAt(rx + 9, rb, 2.6)
             }
         }
+        // folks getting around the loop: a cyclist, and a quad going slow with the dog riding on the back
+        if !night && (ar == .ltva || ar == .tysonwash || ar == .midland || ar == .roadrunner || ar == .scaddan) {
+            let bc = (NOW * 0.9 + 9).truncatingRemainder(dividingBy: 23)
+            if bc < 9 {
+                let bx = -20 + bc * (W + 40) / 9, bb = GY + 16
+                c.ellStroke(bx - 3.4, bb - 2.4, 2.4, 2.4, 0.5, Col(0x1c1a1a)); c.ellStroke(bx + 3.4, bb - 2.4, 2.4, 2.4, 0.5, Col(0x1c1a1a))
+                c.seg(bx - 3.4, bb - 2.4, bx, bb - 6, 0.5, Col(0x3a8a5a)); c.seg(bx, bb - 6, bx + 3.4, bb - 2.4, 0.5, Col(0x3a8a5a)); c.seg(bx, bb - 6, bx + 2.6, bb - 7, 0.5, Col(0x3a8a5a))
+                seated(bx - 0.6, bb - 6.4, 780, 1)
+            }
+            let qc = (NOW * 0.6 + 21).truncatingRemainder(dividingBy: 41)
+            if qc < 14 {
+                let qx = W + 30 - qc * (W + 60) / 14, qb = GY + 18
+                c.RR(qx - 6, qb - 6, 12, 3.4, 1, Col(0x6a7a4a)); c.R(qx - 7, qb - 7.4, 4, 1, Col(0x2a2a2a)); c.R(qx + 3, qb - 7.4, 4, 1, Col(0x2a2a2a))
+                wheelAt(qx - 4.4, qb, 2.6); wheelAt(qx + 4.4, qb, 2.6)
+                seated(qx + 1, qb - 6, 790, 0)
+                let pup = Col(0xc8a070)
+                c.ell(qx - 4.6, qb - 8, 1.8, 1.1, pup); c.circ(qx - 6.4, qb - 9.2, 0.9, pup); c.ell(qx - 6.8, qb - 10.2, 0.35, 0.7, pup.shade(0.8))
+            }
+        }
         // a cactus wren on top of a cholla, scolding
         if !night && (ar == .ltva || ar == .dome || ar == .scaddan || ar == .roadrunner || ar == .tysonwash) {
             let wx = 1380 - cam
