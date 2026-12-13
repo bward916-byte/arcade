@@ -3795,7 +3795,9 @@ final class Game {
             hintT = 0
             hint("genaway\(day)", "Your generator ran past 10 PM while you were away. The neighbors are not happy.  -2 cred")
         }
-        health = max(0, health - dt * 100 / (DAYLEN * 4.5) * (weather == 1 ? 1.3 : 1))
+        // by late March the afternoons run hot, and a day out takes more out of you
+        health = max(0, health - dt * 100 / (DAYLEN * 4.5) * (weather == 1 ? 1.3 : 1) * (day > 92 && dayT > 0.25 && dayT < 0.6 ? 1.25 : 1))
+        if day > 92 && !inPast { hint("heat", "The heat's coming back. Afternoons are pushing 90, and the snowbirds are starting to hitch up and head north.") }
         // out in the desert, a packed meal keeps you going
         if health < 30 && xv("pantry") > 0 && !inPast && !input.hold {
             ext["pantry"] = xv("pantry") - 1
