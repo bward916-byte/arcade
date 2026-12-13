@@ -70,9 +70,13 @@ extension GameScene {
     let cx = W / 2, cy = H * 0.58, rx = min(W * 0.34, H * 0.62), ry = H * 0.3
     let crop = SKCropNode(), mask = SKShapeNode(ellipseOf: CGSize(width: rx * 2, height: ry * 2)); mask.fillColor = .white; mask.strokeColor = .clear; crop.maskNode = mask; crop.position = CGPoint(x: cx, y: cy); ui.addChild(crop)
     let hold = SKNode(); crop.addChild(hold); pen = hold; let fy = -ry * 0.66
-    q(-rx, -ry, rx * 2, ry * 2, "2a1c12"); var sx = -rx; while sx < rx { q(sx, fy + 30, 6, ry * 2, "241810", 0.8); sx += 22 }
-    q(-rx, -ry, rx * 2, ry + fy, "1a120c"); q(-rx, fy, rx * 2, 2, "0c0806"); q(-rx, fy + 28, rx * 2, 2, "140e0a")
-    q(-rx * 0.62, fy + 44, 44, 58, "0c1016"); q(-rx * 0.62 + 21, fy + 44, 2, 58, "2a1c12"); q(rx * 0.3, fy, 70, 26, "3a2a1c"); q(rx * 0.3 + 4, fy + 26, 62, 3, "4a3624")
+    // a real room: papered wall gone brown, a skirting board, floorboards, a window with the night in it, their things against the wall
+    wall(-rx, fy, rx * 2, ry - fy, "stripes", "3a2a20", 31, edges: 0); wall(-rx, -ry, rx * 2, ry + fy, "boards", "241810", 32, edges: 0, ao: 0)
+    q(-rx, fy, rx * 2, 2, "0c0806"); q(-rx, fy + 2, rx * 2, 8, "2c2018"); q(-rx, fy + 10, rx * 2, 1, "140e0a")
+    q(-rx * 0.62 - 4, fy + 40, 52, 66, "1c140e"); q(-rx * 0.62, fy + 44, 44, 58, "0a0e16"); q(-rx * 0.62 + 21, fy + 44, 2, 58, "1c140e"); q(-rx * 0.62, fy + 72, 44, 2, "1c140e"); q(-rx * 0.62 - 6, fy + 38, 56, 3, "2c2018")
+    if prop("prop_crates", rx * 0.3 + 38, fy + 2, 1.15) == nil { q(rx * 0.3, fy, 70, 26, "3a2a1c"); q(rx * 0.3 + 4, fy + 26, 62, 3, "4a3624") }
+    prop("dress_sacks", rx * 0.72, fy + 2, 1.7); prop("dress_coats", -rx * 0.2, fy + 2, 1.5)
+    let top = SKSpriteNode(texture: softTex); top.size = CGSize(width: rx * 3, height: ry * 1.2); top.color = .black; top.colorBlendFactor = 1; top.alpha = 0.55; top.position = CGPoint(x: 0, y: ry); hold.addChild(top)   // the dark that gathers under the ceiling
     let lampX: CGFloat = st.kind == "wounded" ? 46 : 4; q(lampX - 3, fy, 6, 9, "8a6a3a"); flame(lampX, fy + 9, 5, 10, "ffc860", 3, to: hold)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: rx * 2.2, height: rx * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: lampX, y: fy + 30); hold.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.33), .fadeAlpha(to: 1, duration: 0.41)])))
     func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); if heroOf(n) != nil { stride(n, 0, face) } else { n.xScale = 2.1 * face }   // a captured or live person turns by their own rig, never by being mirrored whole

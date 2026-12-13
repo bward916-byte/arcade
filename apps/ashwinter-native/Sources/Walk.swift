@@ -12,24 +12,33 @@ extension GameScene {
         a.position = CGPoint(x: W * (0.04 + 0.115 * CGFloat(i)), y: H * 0.72); parent.addChild(a); let slow = 5 + Double(i % 3)
         a.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 1.6 + Double(i % 4) * 0.5), .fadeAlpha(to: 0.7, duration: 1.9 + Double(i % 3) * 0.4)])))
         a.run(.repeatForever(.sequence([.moveBy(x: 26, y: 0, duration: slow), .moveBy(x: -26, y: 0, duration: slow)]))) }
-    case "heat": for (k, rr) in [0.30, 0.22, 0.15].enumerated() { let s = SKShapeNode(circleOfRadius: H * CGFloat(rr)); s.fillColor = hex(["ffd98a", "ffe9b0", "fff6d8"][k], k == 2 ? 1 : 0.35); s.strokeColor = .clear; s.position = CGPoint(x: W * 0.5, y: H * 0.62); parent.addChild(s); s.run(.repeatForever(.sequence([.scale(to: 1.04, duration: 2.2), .scale(to: 1, duration: 2.2)]))) }
+    case "heat": let s = sunAt(W * 0.5, H * 0.62, H * 0.15, to: parent, tint: "ffe9b0"); s.run(.repeatForever(.sequence([.scale(to: 1.04, duration: 2.2), .scale(to: 1, duration: 2.2)])))
+      let hz = SKSpriteNode(texture: glowTex); hz.size = CGSize(width: H * 1.9, height: H * 1.9); hz.blendMode = .add; hz.alpha = 0.55; hz.position = CGPoint(x: W * 0.5, y: H * 0.62); parent.addChild(hz)
     case "outbreak": for i in 0..<14 { let d = SKShapeNode(circleOfRadius: 3 + CGFloat(seeded(i)) * 5); d.fillColor = .clear; d.strokeColor = hex("96dc78", 0.5); d.lineWidth = 1.2; let x = CGFloat(seeded(i * 5 + 1)) * W; d.position = CGPoint(x: x, y: -10); parent.addChild(d); let dur = 9 + seeded(i + 30) * 8
         d.run(.sequence([.wait(forDuration: seeded(i + 60) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x + 30, y: H + 10), duration: dur), .move(to: CGPoint(x: x, y: -10), duration: 0)]))])) }
     case "impact": let st = SKShapeNode(rect: CGRect(x: -110, y: -1.5, width: 110, height: 3), cornerRadius: 1.5); st.fillColor = hex("ffdca0"); st.strokeColor = .clear; st.zRotation = -0.6; parent.addChild(st)
       st.run(.repeatForever(.sequence([.move(to: CGPoint(x: W * 0.95, y: H * 1.05), duration: 0), .move(to: CGPoint(x: W * 0.35, y: H * 0.3), duration: 2.4), .wait(forDuration: 1.6)])))
-      let gl = SKShapeNode(circleOfRadius: H * 0.3); gl.fillColor = hex("ff6020", 0.18); gl.strokeColor = .clear; gl.position = CGPoint(x: W * 0.3, y: H * 0.16); parent.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 1.2), .fadeAlpha(to: 1, duration: 1.2)])))
-    default: let gl = SKShapeNode(circleOfRadius: H * 0.34); gl.fillColor = hex("d8a070", 0.16); gl.strokeColor = .clear; gl.position = CGPoint(x: W * 0.62, y: H * 0.16); parent.addChild(gl)
-      pen = parent; let mx = W * 0.62, my = H * 0.16; q(mx - 8, my, 16, H * 0.3, "7a4e3c"); q(mx - 13, my, 26, H * 0.05, "7a4e3c", 0.8)   // what is left of the cloud, a long way off
-      dot(mx, my + H * 0.36, H * 0.095, "9a6a52"); dot(mx - H * 0.085, my + H * 0.33, H * 0.075, "8c5e48"); dot(mx + H * 0.085, my + H * 0.33, H * 0.075, "8c5e48"); dot(mx, my + H * 0.3, H * 0.08, "7a4e3c")
+      let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: H * 1.1, height: H * 1.1); gl.color = hex("ff6020"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: W * 0.3, y: H * 0.16); parent.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.5, duration: 1.2), .fadeAlpha(to: 1, duration: 1.2)])))
+    default: let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: H * 1.2, height: H * 1.2); gl.color = hex("d8a070"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.4; gl.position = CGPoint(x: W * 0.62, y: H * 0.16); parent.addChild(gl)
+      pen = parent; let mx = W * 0.62, my = H * 0.16;   // what is left of the cloud, a long way off
+      let far = SKSpriteNode(texture: mushroomTex()); far.anchorPoint = CGPoint(x: 0.5, y: 0); far.size = CGSize(width: H * 0.4, height: H * 0.44); far.position = CGPoint(x: mx, y: my); far.alpha = 0.85; far.color = hex("6a5a54"); far.colorBlendFactor = 0.45; parent.addChild(far)
       for i in 0..<36 { let d = SKShapeNode(circleOfRadius: 1.3); d.fillColor = hex("c8c2b8", 0.7); d.strokeColor = .clear; let x = CGFloat(seeded(i * 7)) * W; d.position = CGPoint(x: x, y: H + 10); parent.addChild(d); let dur = 7 + seeded(i) * 8
         d.run(.sequence([.wait(forDuration: seeded(i + 90) * dur), .repeatForever(.sequence([.move(to: CGPoint(x: x - 30, y: -10), duration: dur), .move(to: CGPoint(x: x, y: H + 10), duration: 0)]))])) }
     }
   }
   func flame(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: String, _ k: Int, to parent: SKNode) {   // one tongue of fire, standing on its base
-    let f = SKShapeNode(ellipseIn: CGRect(x: -w / 2, y: 0, width: w, height: h)); f.fillColor = hex(col, 0.9); f.strokeColor = .clear; f.position = CGPoint(x: x, y: y); parent.addChild(f)
+    let n = SKNode(); n.position = CGPoint(x: x, y: y); parent.addChild(n)
+    let halo = SKSpriteNode(texture: glowTex); halo.size = CGSize(width: h * 2.6, height: h * 2.6); halo.blendMode = .add; halo.alpha = 0.16; halo.position = CGPoint(x: 0, y: h * 0.45); n.addChild(halo)
+    let f = SKSpriteNode(texture: flameTex(k % 3)); f.anchorPoint = CGPoint(x: 0.5, y: 0.06); f.size = CGSize(width: w * 1.7, height: h * 1.2); f.color = hex(col); f.colorBlendFactor = 0.18; n.addChild(f)
     let d = 0.09 + Double(k % 4) * 0.03
-    f.run(.repeatForever(.sequence([.scaleY(to: 0.62, duration: d), .scaleY(to: 1.18, duration: d * 1.4), .scaleY(to: 0.85, duration: d * 0.8), .scaleY(to: 1.05, duration: d * 1.2)])))
-    f.run(.repeatForever(.sequence([.scaleX(to: 0.8, duration: d * 1.7), .scaleX(to: 1.12, duration: d * 2.1)]))) }
+    f.run(.repeatForever(.sequence([.scaleY(to: 0.72, duration: d), .scaleY(to: 1.16, duration: d * 1.4), .scaleY(to: 0.88, duration: d * 0.8), .scaleY(to: 1.05, duration: d * 1.2)])))
+    f.run(.repeatForever(.sequence([.scaleX(to: 0.84, duration: d * 1.7), .scaleX(to: 1.1, duration: d * 2.1)])))
+    f.run(.repeatForever(.animate(with: [flameTex(k % 3), flameTex((k + 1) % 3), flameTex((k + 2) % 3)], timePerFrame: 0.13 + d * 0.4)))   // its shape changes as well as its size
+    halo.run(.repeatForever(.sequence([.fadeAlpha(to: 0.1, duration: d * 2.3), .fadeAlpha(to: 0.18, duration: d * 1.9)])))
+    if h >= 14 && !shotMode { for i in 0..<(h >= 30 ? 4 : 2) {   // sparks going up and out
+        let sp = SKSpriteNode(color: hex("ffd890"), size: CGSize(width: 1.3, height: 1.3)); sp.blendMode = .add; sp.alpha = 0; n.addChild(sp)
+        let dx = CGFloat(seeded(k * 13 + i * 7)) * h - h * 0.5, up = h * (1.5 + CGFloat(seeded(k + i * 3))), t = 0.8 + seeded(k * 5 + i) * 0.9
+        sp.run(.sequence([.wait(forDuration: seeded(k + i * 11) * 1.5), .repeatForever(.sequence([.group([.move(to: CGPoint(x: 0, y: h * 0.5), duration: 0), .fadeAlpha(to: 0.9, duration: 0)]), .group([.moveBy(x: dx, y: up, duration: t), .fadeOut(withDuration: t)]), .wait(forDuration: t * 0.6)]))])) } } }
   func wreck(_ x: CGFloat, _ gy: CGFloat, to road: SKNode) {   // what came down past the flats: a tail section, still burning
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 440, height: 440); gl.blendMode = .add; gl.position = CGPoint(x: x, y: gy + 40); road.addChild(gl)
     gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.21), .fadeAlpha(to: 1, duration: 0.33), .fadeAlpha(to: 0.82, duration: 0.17)])))

@@ -10,7 +10,8 @@ extension GameScene {
     let g = SKSpriteNode(texture: glowTex); g.size = CGSize(width: size, height: size); g.blendMode = .add; g.alpha = a; g.position = CGPoint(x: x, y: y); pen.addChild(g); return g }
   @discardableResult func haze(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat, _ add: Bool = false) -> SKSpriteNode {
     let s = SKSpriteNode(texture: softTex); s.color = hex(c); s.colorBlendFactor = 1; s.size = CGSize(width: w, height: h); s.alpha = a; s.position = CGPoint(x: x, y: y); if add { s.blendMode = .add }; pen.addChild(s); return s }
-  func town(_ base: CGFloat, _ seed: Int, _ c: String, _ tall: CGFloat) {
+  func town(_ base: CGFloat, _ seed: Int, _ c: String, _ tall: CGFloat, far: Bool = true) {
+    if far { town(base, seed + 137, c, tall * 1.28, far: false); pen.children.last?.alpha = 0.34 }   // the same town further off, taller and fainter through the air
     var x: CGFloat = -30; var k = seed
     // painted once as one picture: each block with its roof things (a tank on legs, an aerial, a chimney stack, a stepped top), the dark
     // grid of its windows, and a thin edge of sky light along the top
@@ -93,7 +94,7 @@ extension GameScene {
         b.run(.sequence([.wait(forDuration: 1.4 + Double(s) * 0.08), .fadeAlpha(to: 0.85, duration: 0.2), .group([.move(to: CGPoint(x: tx, y: ty), duration: 4.2), .scale(to: 4.5, duration: 4.2), .fadeAlpha(to: 0.4, duration: 4.2)])])) }
     } else if i == 1 {   // fifteen hours across
       q(-30, -30, W + 60, H + 60, "020204"); stars(110, 7, 0)
-      glow(-W * 0.04, H * 0.62, H * 1.3, 0.9); dot(-W * 0.04, H * 0.62, H * 0.07, "fff3c2")
+      glow(-W * 0.04, H * 0.62, H * 1.3, 0.9); sunAt(-W * 0.04, H * 0.62, H * 0.07, to: pen)
       let ex = W * 0.76, ey = H * 0.56, r = H * 0.2
       haze(ex, ey, r * 3.0, r * 3.0, "4a90ff", 0.3, true)
       let earth = SKSpriteNode(texture: earthTex(r)); earth.size = CGSize(width: r * 2.4, height: r * 2.4); earth.position = CGPoint(x: ex, y: ey); n.addChild(earth)
@@ -133,7 +134,7 @@ extension GameScene {
       town(base, 11, "2a140e", 1); introScene("heat", base); pen = n; q(-30, -30, W + 60, base + 30, "1c0e08")
     } else if i == 1 {   // the reservoir, empty
       gradient("f4c880", "d8904c", to: n); pen = n; let fl = base + H * 0.07
-      dot(W * 0.2, H * 0.8, H * 0.09, "fff6d8"); glow(W * 0.2, H * 0.8, H * 0.9, 0.8)
+      glow(W * 0.2, H * 0.8, H * 0.9, 0.8); sunAt(W * 0.2, H * 0.8, H * 0.09, to: pen)
       poly([(-30, fl + H * 0.14), (W * 0.2, fl + H * 0.24), (W * 0.45, fl + H * 0.16), (W * 0.7, fl + H * 0.26), (W + 30, fl + H * 0.18), (W + 30, fl), (-30, fl)], "a8683c")
       pylon(W * 0.14, fl + H * 0.2, H * 0.2, "5a3420"); pylon(W * 0.36, fl + H * 0.17, H * 0.2, "5a3420"); wire(W * 0.14, fl + H * 0.35, W * 0.36, fl + H * 0.32, "5a3420", 0.8)
       // the dam, and the line where the water used to stand
@@ -150,7 +151,7 @@ extension GameScene {
       heatLines(fl, "fff0c8")
     } else if i == 2 {   // noon, and nobody
       gradient("fff0c8", "f0b468", to: n); pen = n
-      glow(W * 0.5, H * 0.86, H * 1.5, 1); dot(W * 0.5, H * 0.86, H * 0.1, "fffbea")
+      glow(W * 0.5, H * 0.86, H * 1.5, 1); sunAt(W * 0.5, H * 0.86, H * 0.1, to: pen)
       town(base + H * 0.05, 31, "d0a274", 0.9)
       q(-30, -30, W + 60, base + 30, "6a4a34"); q(-30, base - 3, W + 60, 3, "8a6a4a")
       var x: CGFloat = -20; var k = 0; let cols = ["b88a5c", "a87a52", "c49868", "9c7048"]
@@ -166,7 +167,7 @@ extension GameScene {
       heatLines(base, "fff8e0")
     } else {   // after dark, for water
       gradient("140c1c", "6a2c22", to: n); pen = n; stars(40, 5, H * 0.5)
-      dot(W * 0.8, H * 0.78, H * 0.05, "e8dcc0"); haze(W * 0.8, H * 0.78, H * 0.4, H * 0.4, "e8dcc0", 0.25, true)
+      moonAt(W * 0.8, H * 0.78, H * 0.05, to: pen, dim: 0.9)
       town(base, 11, "32181a", 1); q(-30, -30, W + 60, base + 30, "0a0706")
       let tx = W * 0.72   // a tank on legs with one tap, and a lantern hung on it
       q(tx - 34, base, 4, 46, "14100e"); q(tx + 30, base, 4, 46, "14100e"); wire(tx - 32, base + 4, tx + 32, base + 44, "14100e"); wire(tx + 32, base + 4, tx - 32, base + 44, "14100e")
@@ -263,8 +264,8 @@ extension GameScene {
       for k in 0..<9 { let u = CGFloat(k + 1) / 11; dot(ox + 20 + (px - ox - 20) * u, oy + 46 + (py - oy - 46) * u, 1, "8aa0c8", 0.4) }
     } else if i == 1 {   // a little after noon
       gradient("5a8ac0", "dfe6dc", to: n); pen = n
-      dot(W * 0.5, H * 0.86, H * 0.05, "fffbea"); glow(W * 0.5, H * 0.86, H * 0.6, 0.7)
-      for k in 0..<4 { haze(W * (0.15 + 0.24 * CGFloat(k)), H * (0.6 + 0.05 * CGFloat(k % 2)), W * 0.3, H * 0.1, "ffffff", 0.5) }
+      glow(W * 0.5, H * 0.86, H * 0.6, 0.7); sunAt(W * 0.5, H * 0.86, H * 0.05, to: pen)
+      for k in 0..<4 { cloudAt(W * (0.15 + 0.24 * CGFloat(k)), H * (0.6 + 0.05 * CGFloat(k % 2)), W * (0.24 + 0.05 * CGFloat(k % 3)), k, to: pen, a: 0.85) }
       let x0 = W * 1.02, y0 = H * 0.98, x1 = W * 0.16, y1 = base + H * 0.1
       for k in 0..<16 { let u = CGFloat(k) / 15, b = haze(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 120 - 50 * u, 54 - 24 * u, "fff4e0", 0)
         b.run(.sequence([.wait(forDuration: 0.5 + Double(u) * 1.9), .fadeAlpha(to: 0.7, duration: 0.2)])) }
@@ -314,18 +315,13 @@ extension GameScene {
       let mx = W * 0.6, my = base + H * 0.04, R = H * 0.14, cy = my + H * 0.39
       glow(mx, my, H * 1.4, 0.9)
       let cl = SKNode(); n.addChild(cl); pen = cl
-      poly([(mx - R * 0.6, my), (mx - R * 0.22, my + H * 0.16), (mx - R * 0.3, my + H * 0.36), (mx + R * 0.3, my + H * 0.36), (mx + R * 0.22, my + H * 0.16), (mx + R * 0.6, my)], "6a4434")
-      q(mx - R * 0.1, my, R * 0.2, H * 0.36, "b0704a", 0.5)
-      func blob(_ w: CGFloat, _ h: CGFloat, _ y: CGFloat, _ c: UIColor) { let e = SKShapeNode(ellipseOf: CGSize(width: w, height: h)); e.fillColor = c; e.strokeColor = .clear; e.position = CGPoint(x: mx, y: y); cl.addChild(e) }
-      blob(R * 2.3, R * 0.4, cy - R * 0.55, hex("5a3a2e"))
-      for k in 0..<11 { let an = CGFloat(k) * 0.314, px = mx + cos(an) * R * 1.35, py = cy + sin(an) * R * 0.62, rad = R * (0.5 + 0.1 * CGFloat(k % 3)), t = 0.9 + Double(k % 4) * 0.3
-        let d = dot(px, py, rad, k % 2 == 0 ? "8c5e48" : "7a4e3c"); d.run(.repeatForever(.sequence([.scale(to: 1.1, duration: t), .scale(to: 0.94, duration: t)]))) }
-      blob(R * 2.6, R * 1.3, cy + R * 0.1, hex("9a6a52")); blob(R * 1.5, R * 0.6, cy + R * 0.2, hex("d89a6a", 0.8)); blob(W * 0.34, H * 0.1, my, hex("5a4034"))
+      let mc = SKSpriteNode(texture: mushroomTex()); mc.anchorPoint = CGPoint(x: 0.5, y: 0); mc.size = CGSize(width: H * 0.56, height: H * 0.616); mc.position = CGPoint(x: mx, y: my); cl.addChild(mc)
+      mc.run(.repeatForever(.sequence([.scaleX(to: 1.015, y: 1.01, duration: 2.6), .scaleX(to: 1, y: 1, duration: 2.6)])))
+      func blob(_ w: CGFloat, _ h: CGFloat, _ y: CGFloat, _ c: UIColor) { let e = SKSpriteNode(texture: softTex); e.size = CGSize(width: w, height: h); e.color = c; e.colorBlendFactor = 1; e.position = CGPoint(x: mx, y: y); cl.addChild(e) }
+      blob(W * 0.5, H * 0.12, my, hex("5a4034"))
       // the cloud given body: lit hot from beneath, its top in shadow, turbulence boiling round the rim, the stem glowing inside
       func hot(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ a: CGFloat) { let g = SKSpriteNode(texture: softTex); g.size = CGSize(width: w, height: h); g.color = hex(c); g.colorBlendFactor = 1; g.blendMode = .add; g.alpha = a; g.position = CGPoint(x: x, y: y); cl.addChild(g) }
-      hot(mx, cy - R * 0.45, R * 3, R * 0.9, "ff8a40", 0.6); hot(mx, my + H * 0.18, R * 0.8, H * 0.36, "ff9a50", 0.45); hot(mx, cy + R * 0.15, R * 1.4, R * 0.7, "ffc080", 0.35)
-      let capShade = SKSpriteNode(texture: softTex); capShade.size = CGSize(width: R * 2.8, height: R * 1.2); capShade.color = .black; capShade.colorBlendFactor = 1; capShade.alpha = 0.35; capShade.position = CGPoint(x: mx, y: cy + R * 0.6); cl.addChild(capShade)
-      for k in 0..<9 { let an = CGFloat(k) / 8 * .pi, px = mx + cos(an) * R * 1.25, py = cy + sin(an) * R * 0.75 + R * 0.1; let d = dot(px, py, R * 0.22, k % 2 == 0 ? "a8765a" : "94644c", 0.9); d.run(.repeatForever(.sequence([.scale(to: 1.15, duration: 1.3 + Double(k % 3) * 0.4), .scale(to: 0.9, duration: 1.1 + Double(k % 2) * 0.5)]))) }
+      hot(mx, cy - R * 0.5, R * 3, R * 0.8, "ff8a40", 0.3); hot(mx, my + H * 0.18, R * 0.7, H * 0.36, "ff9a50", 0.25)
       cl.run(.moveBy(x: 0, y: 8, duration: 6)); pen = n
       town(base, 11, "08080a", 1); q(-30, -30, W + 60, base + 30, "050506")
     } else if i == 2 {   // grey, and warm to the touch

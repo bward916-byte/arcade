@@ -43,15 +43,13 @@ extension GameScene {
       st.position = CGPoint(x: CGFloat(seeded(seed + i * 7)) * W, y: H * (0.45 + 0.55 * CGFloat(seeded(seed + i * 13)))); parent.addChild(st)
       if i % 5 == 0 { st.run(.repeatForever(.sequence([.wait(forDuration: seeded(i) * 3), .fadeAlpha(to: 0.1, duration: 0.5), .fadeAlpha(to: st.alpha, duration: 0.7)]))) } }
     let mx = W * 0.8, my = H * 0.83, mr = H * 0.045
-    let halo = SKSpriteNode(texture: softTex); halo.size = CGSize(width: mr * 9, height: mr * 9); halo.color = hex("c8d8f0"); halo.colorBlendFactor = 1; halo.blendMode = .add; halo.alpha = 0.35 * dim; halo.position = CGPoint(x: mx, y: my); parent.addChild(halo)
-    let m = SKShapeNode(circleOfRadius: mr); m.fillColor = hex("e8e6dc"); m.strokeColor = .clear; m.alpha = 0.95 * dim; m.position = CGPoint(x: mx, y: my); parent.addChild(m)
-    for (dx, dy, r) in [(-0.3, 0.25, 0.32), (0.25, -0.1, 0.22), (-0.05, -0.4, 0.18), (0.35, 0.35, 0.12)] as [(CGFloat, CGFloat, CGFloat)] { let c = SKShapeNode(circleOfRadius: mr * r); c.fillColor = hex("b8b6ac", 0.7); c.strokeColor = .clear; c.position = CGPoint(x: dx * mr, y: dy * mr); m.addChild(c) }
-    let sh = SKShapeNode(circleOfRadius: mr); sh.fillColor = hex("0a0c14", 0.55); sh.strokeColor = .clear; sh.position = CGPoint(x: mr * 0.55, y: mr * 0.15); m.addChild(sh) }   // the dark limb
+    moonAt(mx, my, mr, to: parent, dim: dim, part: true) }
   func homeSky(_ g: Game) { let h = g.s.hour, night = h >= 19.5 || h < 5.5
     if night && g.s.weather != "storm" && g.s.weather != "snow" && g.s.weather != "fog" { nightSky(world, g.s.day, dim: g.s.camp == "ash" || g.s.weather == "rain" ? 0.4 : 1) }
-    if !night && g.s.camp != "heat" { for i in 0..<3 { let c = SKSpriteNode(texture: softTex); c.size = CGSize(width: W * 0.5, height: H * 0.12); c.alpha = g.s.weather == "clear" ? 0.12 : 0.3; c.color = hex("e8e4dc"); c.colorBlendFactor = 1
-        let y = H * (0.8 + 0.06 * CGFloat(i)); c.position = CGPoint(x: W * CGFloat(seeded(g.s.day + i * 3)), y: y); world.addChild(c); let dur = 140 + Double(i) * 40
-        c.run(.repeatForever(.sequence([.moveTo(x: W * 1.3, duration: dur * Double(1.3 - c.position.x / W)), .moveTo(x: -W * 0.3, duration: 0), .moveTo(x: c.position.x, duration: dur * Double(c.position.x / W + 0.3))]))) } }
+    if !night && g.s.camp != "heat" { let clear = g.s.weather == "clear", grey = g.s.camp == "ash" || !clear   // clouds with tops and undersides, a few on a clear day, a ceiling of them otherwise
+      for i in 0..<(clear ? 3 : 6) { let y = H * (0.8 + 0.035 * CGFloat(i % 4)), x0 = W * CGFloat(seeded(g.s.day + i * 3))
+        let c = cloudAt(x0, y, W * (clear ? 0.3 : 0.46) * (0.8 + 0.4 * CGFloat(seeded(i + 7))), g.s.day + i, to: world, tint: grey ? "8a8a8c" : "ffffff", a: clear ? 0.5 : 0.75); let dur = 140 + Double(i) * 40
+        if !shotMode { c.run(.repeatForever(.sequence([.moveTo(x: W * 1.3, duration: dur * Double(1.3 - x0 / W)), .moveTo(x: -W * 0.3, duration: 0), .moveTo(x: x0, duration: dur * Double(x0 / W + 0.3))]))) } } }
     if night && g.s.weather == "clear" && (g.s.day % 3 == 0 || g.s.camp == "storm") {
       for b in 0..<3 { let a = SKSpriteNode(texture: softTex); a.size = CGSize(width: W * 0.8, height: H * 0.22); a.color = hex(b == 1 ? "e6466e" : "5affaa"); a.colorBlendFactor = 1; a.blendMode = .add; a.alpha = 0.16
         a.position = CGPoint(x: W * (0.3 + 0.2 * CGFloat(b)), y: H * (0.84 + 0.04 * CGFloat(b))); a.zRotation = 0.08 - 0.06 * CGFloat(b); world.addChild(a)

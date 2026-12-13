@@ -445,7 +445,7 @@ final class GameScene: SKScene {
     let w = fr.width, h = fr.height, gy: CGFloat = 26
     for i in 0..<8 { q(0, h * CGFloat(i) / 8, w, h / 8 + 1, ["101624", "0e1420", "0c111c", "0a0e18", "080c14", "070a12", "06080f", "05070c"][i]) }
     for i in 0..<24 { q(CGFloat(seeded(i * 7 + g.s.day)) * w, h * (0.45 + 0.55 * CGFloat(seeded(i * 3))), 1, 1, "e8eef8", 0.6) }
-    dot(w * 0.82, h * 0.84, 7, "e8e6dc", g.s.camp == "ash" ? 0.4 : 0.9)
+    moonAt(w * 0.82, h * 0.84, 7, to: cr, dim: g.s.camp == "ash" ? 0.4 : 1, part: true)
     var bx: CGFloat = 0; var k = 3; while bx < w { let bw = 12 + CGFloat(seeded(k)) * 20, bh = 20 + CGFloat(seeded(k + 9)) * 50; q(bx, gy, bw, bh, "07080b"); bx += bw + 2; k += 1 }
     q(0, 0, w, gy, "0c0c0e"); let cold = g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow"); if cold { q(0, gy - 3, w, 4, "c8d0d8", 0.6) }
     let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; q(hx0, gy, hw0, hh, "141210"); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); q(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, "100e0c")

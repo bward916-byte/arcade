@@ -28,8 +28,7 @@ extension GameScene {
     for i in 0..<46 { let s = q(CGFloat(seeded(i * 7 + g.s.day)) * bw, bh * (0.3 + 0.7 * CGFloat(seeded(i * 3 + 1))), i % 5 == 0 ? 1.6 : 1, i % 5 == 0 ? 1.6 : 1, "e8eef8", 0.35 + 0.5 * CGFloat(seeded(i + 2)))
       if i % 3 == 0 && !shotMode { s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.15, duration: 0.8 + seeded(i) * 1.6), .fadeAlpha(to: 0.9, duration: 0.8 + seeded(i + 4) * 1.6)]))) } }
     let mx = bw * 0.8, my = bh * 0.62, ash = g.s.camp == "ash"
-    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 150, height: 150); gl.blendMode = .add; gl.alpha = ash ? 0.25 : 0.5; gl.color = hex("a8c0ff"); gl.colorBlendFactor = 0.6; gl.position = CGPoint(x: mx, y: my); band.addChild(gl)
-    dot(mx, my, 11, "ecebe2", ash ? 0.5 : 0.95); dot(mx - 3, my + 3, 2.4, "c8c6ba", 0.5); dot(mx + 4, my - 2, 1.8, "c8c6ba", 0.45); dot(mx + 1, my + 5, 1.2, "c8c6ba", 0.4)
+    moonAt(mx, my, 11, to: band, dim: ash ? 0.4 : 1, part: true)
     let cloud = SKNode(); cloud.position = CGPoint(x: bw * 0.45, y: bh * 0.7); cloud.alpha = 0.5; band.addChild(cloud); pen = cloud
     soft(0, 0, 150, 18, hex("2a3350"), 0.9); soft(46, 5, 90, 14, hex("2a3350"), 0.8); pen = band
     if !shotMode { cloud.run(.repeatForever(.sequence([.moveTo(x: bw + 100, duration: 60), .moveTo(x: -120, duration: 0)]))) }
@@ -157,7 +156,7 @@ extension GameScene {
     dusk.run(.sequence([.group([.fadeAlpha(to: 0.5, duration: 0.9), .moveTo(y: H * 0.75, duration: 1.8)]), .fadeAlpha(to: 0.15, duration: 0.8)]))
     let moon = SKNode(); moon.position = CGPoint(x: W * 0.5, y: H * 0.42); moon.alpha = 0; veil.addChild(moon)
     let halo = SKSpriteNode(texture: glowTex); halo.size = CGSize(width: 170, height: 170); halo.blendMode = .add; halo.alpha = 0.55; halo.color = hex("a8c0ff"); halo.colorBlendFactor = 0.6; moon.addChild(halo)
-    let disc = SKShapeNode(circleOfRadius: 15); disc.fillColor = hex("ecebe2"); disc.strokeColor = .clear; moon.addChild(disc)
+    let disc = SKSpriteNode(texture: moonTex(true)); disc.size = CGSize(width: 34, height: 34); moon.addChild(disc)
     moon.run(.group([.fadeIn(withDuration: 1.0), .moveTo(y: H * 0.7, duration: 2.0)])); moon.run(.sequence([.wait(forDuration: 2.0), .fadeOut(withDuration: 0.6)]))
     let t = SKLabelNode(fontNamed: FONTB); t.text = "NIGHT FALLS"; t.fontSize = 30; t.fontColor = hex("dfe6f6"); t.verticalAlignmentMode = .center; t.position = CGPoint(x: W / 2, y: H * 0.42); t.alpha = 0; veil.addChild(t)
     let s = SKLabelNode(fontNamed: FONTR); s.text = "day \(g.s.day) is over"; s.fontSize = 13; s.fontColor = hex("9aa6c0"); s.verticalAlignmentMode = .center; s.position = CGPoint(x: W / 2, y: H * 0.42 - 26); s.alpha = 0; veil.addChild(s)
