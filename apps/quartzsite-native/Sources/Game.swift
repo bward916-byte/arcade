@@ -934,6 +934,10 @@ final class Game {
     private func resolveChoice(_ ch: Choice, _ k: Int) {
         let x = ch.x
         switch ch.kind {
+        case "job":
+            if k == 0 { money += 10; health = max(0, health - 10); float("Done in half the time. +10 for speed, and you'll feel it tomorrow", x, CREAM) }
+            else if Double.random(in: 0..<1) < 0.45 { money += 15; cred += 1; float("Done right. They tipped 15 and want you back", x, GOLD) }
+            else { cred += 1; float(["Good work, good company", "Paid in cash and a cold soda"][day % 2], x, CREAM) }
         case "rough":
             if k < 2 { rockVals.append(rockSell + Int(rnd(-6, 8))); float(k == 0 ? "+1 slab of banded agate" : "+1 chunk of red jasper", x, CREAM) }
             else {
@@ -3450,11 +3454,7 @@ final class Game {
                 discover("The fellow you worked for", 0.3)
                 health = max(0, health - 8)
                 cred += 1
-                // how the job went
-                let r = Double.random(in: 0..<1)
-                if r < 0.15 { money += 10; float("They tipped you 10 for doing it right", x, GOLD) }
-                else if r < 0.25 { float("Harder than it looked. You'll feel that tomorrow", x, CREAM); health = max(0, health - 6) }
-                else { float(["Good work, good company", "Done by lunch", "They want you back next week", "Paid in cash and a cold soda"][day % 4], x, CREAM) }
+                ask("job", "How do you work it?", "The job's laid out in front of you. Rush it and get paid a bonus for speed, or take your time and do it right.", ["Fast", "Careful"], x: x)
             } else {
                 adDays = 3
                 cred += 1
