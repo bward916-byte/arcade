@@ -4036,12 +4036,53 @@ final class Renderer {
                     let cx = x - 46 + Double(j) * 46
                     canopy(cx, 20, [Col(0xf4f1ea), Col(0x3a6ea5), Col(0xd9412e)][j], Col(0xf2c14e))
                     c.R(cx - 16, GY - 9, 32, 9, Col(0x4a3a4a))
+                    // every table its own trade
                     for q in 0..<5 {
                         let gx = cx - 13 + Double(q) * 6.4
-                        if e == EV_GEM { gem(gx, GY - 9, 1.8 + hashN(Double(q + j * 5)) * 1.2, [Col(0x9a5ad0), Col(0xf0f0f4), Col(0xe2742e), Col(0x2fa7a0), Col(0xd04a6a)][q]) }
-                        else if e == EV_SELL { c.R(gx - 1.8, GY - 13, 3.6, 4, [Col(0x8a6a4a), Col(0x5a6a7a), Col(0xb8b8b4), Col(0x7a4a3a), Col(0x3a5a3a)][q]) }
-                        else { c.R(gx - 2, GY - 14, 4, 5, [Col(0xd9412e), Col(0xf2c14e), Col(0x3f8f8a), Col(0x9a5ad0), Col(0xf4f1ea)][q]) }
+                        if e == EV_GEM {
+                            if j == 0 { gem(gx, GY - 9, 1.8 + hashN(Double(q + j * 5)) * 1.2, [Col(0x9a5ad0), Col(0xf0f0f4), Col(0xe2742e), Col(0x2fa7a0), Col(0xd04a6a)][q]) }
+                            else if j == 1 {
+                                // geodes cracked open, crystal-lined halves face up
+                                c.ell(gx, GY - 10.4, 2.6, 1.8, Col(0x8a8478)); c.ell(gx, GY - 10.6, 1.9, 1.2, [Col(0x8a5ab0), Col(0xe8e4f0), Col(0x6a7ab0), Col(0xc8a0d8), Col(0xf4f0e8)][q])
+                                c.circ(gx - 0.6, GY - 10.9, 0.35, Col(0xffffff, 0.8))
+                            } else {
+                                // slabs on little easels and bins of tumbled stones
+                                if q % 2 == 0 { c.seg(gx, GY - 9, gx + 1, GY - 15, 0.3, Col(0x8a6a44)); c.ell(gx + 0.4, GY - 13, 2.4, 2.8, [Col(0xc8643a), Col(0x3a7a6a), Col(0x9a6a9a)][q / 2]); c.ell(gx + 0.4, GY - 13, 1.4, 1.8, Col(0xf4e8d0, 0.5)) }
+                                else { c.R(gx - 2.4, GY - 11, 4.8, 2, Col(0x5a4a3a)); for k in 0..<4 { c.circ(gx - 1.6 + Double(k) * 1.1, GY - 11.2, 0.7, [Col(0xe86a8a), Col(0x7ab0e0), Col(0xf2c14e), Col(0x4ae0a0)][(k + q) % 4]) } }
+                            }
+                        } else if e == EV_SELL {
+                            if j == 0 {
+                                // old tools: a wrench, a hand saw, a hammer
+                                if q % 3 == 0 { c.seg(gx - 2, GY - 9.6, gx + 2, GY - 11.6, 0.6, Col(0x8a8f96)) }
+                                else if q % 3 == 1 { c.poly(Col(0xb8b8b4), [gx - 2.4, GY - 9.4, gx + 2.4, GY - 9.4, gx + 2.4, GY - 11.4]); c.R(gx + 1.6, GY - 12, 1.4, 2.6, Col(0x8a5a2a)) }
+                                else { c.seg(gx, GY - 9.4, gx, GY - 13, 0.6, Col(0x8a5a2a)); c.R(gx - 1.4, GY - 13.6, 2.8, 1, Col(0x5a5e64)) }
+                            } else if j == 1 {
+                                // old bottles in blue, green and amber catching the light
+                                let bc = [Col(0x3a6ab0, 0.8), Col(0x4a9a5a, 0.8), Col(0xc8862a, 0.8), Col(0x9a6ac8, 0.7), Col(0xe8e8f0, 0.6)][q]
+                                c.RR(gx - 1.2, GY - 13.4, 2.4, 4.4, 0.8, bc); c.R(gx - 0.5, GY - 15, 1, 1.8, bc); c.R(gx - 0.8, GY - 12.6, 0.4, 2.4, Col(0xffffff, 0.5))
+                            } else {
+                                // a stack of old books and a hat or two
+                                if q < 3 { for k in 0..<3 { c.R(gx - 2.2, GY - 10.2 - Double(k) * 1.2, 4.4 - Double(k) * 0.4, 1.1, [Col(0x8a3030), Col(0x2e4a7a), Col(0x4a6a3a)][(k + q) % 3]) } }
+                                else { c.ell(gx, GY - 9.6, 3, 0.7, Col(0xd9c07a)); c.dome(gx, GY - 9.8, 1.6, Col(0xd9c07a)) }
+                            }
+                        } else {
+                            if j == 0 {
+                                // quilts hung from the frame
+                                c.R(gx - 2.6, GY - 23, 5.2, 9, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4a9a5a), Col(0xc84aa0)][q])
+                                c.R(gx - 2.6, GY - 19, 5.2, 0.6, Col(0xf4f1ea)); c.R(gx - 0.3, GY - 23, 0.6, 9, Col(0xf4f1ea, 0.7))
+                            } else if j == 1 {
+                                // pottery in earth colors
+                                c.ell(gx, GY - 11.4, 2.2, 2.4, [Col(0xb8643a), Col(0xd8b890), Col(0x6a4a3a), Col(0x3a6a7a), Col(0xc8a060)][q]); c.R(gx - 1, GY - 14.4, 2, 1.2, [Col(0xb8643a), Col(0xd8b890), Col(0x6a4a3a), Col(0x3a6a7a), Col(0xc8a060)][q].shade(0.85))
+                                c.curve(gx - 1.8, GY - 11.6, gx, GY - 10.4, gx + 1.8, GY - 11.6, 0.3, Col(0x1c1410, 0.6))
+                            } else {
+                                // metal yard art: spinners and a cut-steel saguaro
+                                if q % 2 == 0 { let a = NOW * 3 + Double(q); c.R(gx, GY - 16, 0.3, 7, Col(0x5a4a3a)); for k in 0..<4 { let aa = a + Double(k) * PI / 2; c.seg(gx, GY - 16, gx + cos(aa) * 2.4, GY - 16 + sin(aa) * 2.4, 0.6, [Col(0x3a8aa5), Col(0xe2742e)][k % 2]) } }
+                                else { c.R(gx - 0.5, GY - 16, 1, 7, Col(0x8a4a2a)); c.R(gx - 2.6, GY - 13.6, 2, 0.8, Col(0x8a4a2a)); c.R(gx - 2.6, GY - 15.4, 0.8, 2.6, Col(0x8a4a2a)); c.R(gx + 0.5, GY - 12.6, 2, 0.8, Col(0x8a4a2a)); c.R(gx + 1.7, GY - 14.4, 0.8, 2.6, Col(0x8a4a2a)) }
+                            }
+                        }
                     }
+                    // a hand-lettered price card on each table
+                    c.R(cx + 9, GY - 13.4, 5, 3, Col(0xf4f1ea)); c.seg(cx + 9.6, GY - 12.6, cx + 13.4, GY - 12.6, 0.3, Col(0x1c1410, 0.6)); c.seg(cx + 9.6, GY - 11.4, cx + 12.4, GY - 11.4, 0.3, Col(0x1c1410, 0.6))
                     person(cx + 8, GY + 3, (j + 1) % 4, -1, 0, false)
                 }
                 g.text(EVENTS[e].name.uppercased(), x, GY - 46, 4.6, GOLD, bold: true)
