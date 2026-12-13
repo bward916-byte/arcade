@@ -5857,9 +5857,53 @@ final class Renderer {
         }
     }
 
+    /// A second, rarer layer of camp life, so a long row of camps keeps surprising you.
+    private func campExtras2(_ x: Double, _ seed: Double) {
+        let b = GY + 0.5
+        let sh = 1 - dark * 0.5
+        let e = hashN(seed + 2621)
+        let ex = x + (hashN(seed + 2622) < 0.5 ? -24.0 : 26.0)
+        if e < 0.08 {
+            // a cornhole game set up between camps, a bag or two on the board
+            for (k, bx) in [ex - 10, ex + 10].enumerated() {
+                c.poly(Col(0xd8c08a).shade(sh), [bx - 3, b, bx + 3, b, bx + 2.4, b - 3, bx - 2.4, b - 3])
+                c.circ(bx, b - 2, 0.7, Col(0x1c1a1a))
+                c.R(bx - 1 + Double(k), b - 1.2, 1.4, 0.6, k == 0 ? Col(0xc8281e) : Col(0x2e4a7a))
+            }
+        } else if e < 0.15 {
+            // a bird bath, and in daylight a sparrow at the rim
+            c.R(ex - 0.6, b - 4, 1.2, 4, Col(0xb8b0a0).shade(sh)); c.ell(ex, b - 4.2, 3.2, 0.9, Col(0xc8c0b0).shade(sh)); c.ell(ex, b - 4.4, 2.4, 0.5, Col(0x7ab0d0, 0.8).shade(sh))
+            if dark < 0.4 { let hop = sin(NOW * 5 + seed) > 0.7 ? 0.5 : 0; c.ell(ex + 2.4, b - 5.6 - hop, 1, 0.7, Col(0x8a6a4a)); c.circ(ex + 3.2, b - 6.2 - hop, 0.5, Col(0x8a6a4a)); c.seg(ex + 3.6, b - 6.2 - hop, ex + 4.2, b - 6 - hop, 0.25, Col(0x2a2a2a)) }
+        } else if e < 0.22 {
+            // a ham radio vertical antenna with guy lines, a red light on top after dark
+            c.R(ex, b - 26, 0.4, 26, Col(0xc8ccd0).shade(sh))
+            c.seg(ex + 0.2, b - 20, ex - 8, b, 0.2, Col(0xd8d8d4, 0.6)); c.seg(ex + 0.2, b - 20, ex + 8, b, 0.2, Col(0xd8d8d4, 0.6))
+            for q in 0..<3 { c.R(ex - 2, b - 24 + Double(q) * 3, 4.4, 0.3, Col(0xc8ccd0).shade(sh)) }
+            if dark > 0.4 { c.circ(ex + 0.2, b - 26.4, 0.6, Col(0xff3a2a, 0.5 + 0.5 * abs(sin(NOW * 1.5)))) }
+        } else if e < 0.3 {
+            // two camp chairs turned to face the sunset, two neighbors in them at the end of the day
+            for k in 0..<2 {
+                let cx = ex + Double(k) * 7
+                c.seg(cx - 2, b, cx + 1.6, b - 4, 0.5, Col(0x3a3a3e)); c.seg(cx + 2, b, cx - 1.6, b - 4, 0.5, Col(0x3a3a3e))
+                c.R(cx - 2.4, b - 4.6, 4.8, 1, [Col(0x2e6a3a), Col(0x2e4a7a)][k].shade(sh)); c.R(cx - 2.6, b - 8.4, 1, 4, [Col(0x2e6a3a), Col(0x2e4a7a)][k].shade(sh))
+                if g.dayT > 0.5 && g.dayT < 0.75 { seated(cx, b - 4.6, Int(seed) * 5 + k + 11, 1) }
+            }
+        } else if e < 0.36 {
+            // a string of prayer flags from the ladder to a pole
+            c.R(ex + 14, b - 12, 0.4, 12, Col(0x8a8a88).shade(sh))
+            let fc = [Col(0x3a6ea5), Col(0xf4f4f0), Col(0xc8281e), Col(0x4a9a5a), Col(0xf2c14e)]
+            for q in 0..<9 {
+                let t = Double(q) / 9, fx = ex - 6 + t * 20, fy = b - 14 + sin(t * PI) * 3 + 2
+                c.R(fx, fy, 1.6, 2 + sin(NOW * 3 + Double(q)) * 0.3, fc[q % 5].shade(sh))
+            }
+            c.curve(ex - 6, b - 12, ex + 4, b - 6.6, ex + 14, b - 12, 0.2, Col(0xd8d8d4, 0.6))
+        }
+    }
+
     private func campDress(_ x: Double, _ seed: Double) {
         let b = GY + 0.5
         campExtras(x, seed)
+        campExtras2(x, seed)
         if hashN(seed + 1611) < 0.42 {
             // a pair of solar panels on the ground, propped toward the south sun, a cord running back to the rig
             let sxp = x + (hashN(seed + 1612) < 0.5 ? -34.0 : 34.0)
