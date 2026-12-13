@@ -13,7 +13,7 @@ extension GameScene {
     let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [3 + Double(g.s.boards[0]) * 3.5, 3 + Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold   // even an unboarded door and window take a few seconds to force: time to send someone to them
     for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4; r.raiders.append(q) }   // the first seconds are only sounds
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
-    g.s.hour = 2; raidS = r; msg = ""; go(.raid); say("Someone is outside"); Sound.shared.seen()
+    g.s.hour = 2; raidS = r; msg = ""; go(.raid); if g.s.flags["dog"] == 1 { say("The dog heard them first"); Sound.shared.bark() } else { say("Someone is outside") }; Sound.shared.seen()
     raidDread()
     if g.s.flags["raidCard"] == nil { g.s.flags["raidCard"] = 1; titleCard("THEY HAVE FOUND THE HOUSE", "Night \(g.s.day)  ·  \(pr.0)" + (pr.0 == 1 ? " man" : " men") + " outside", hex("e07a5a")) }
   }
