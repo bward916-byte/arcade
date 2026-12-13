@@ -884,6 +884,8 @@ final class Game {
     /// small counters and flags kept by the newer parts of the game, saved with everything else
     var ext: [String: Int] = [:]
     func xv(_ k: String) -> Int { return ext[k] ?? 0 }
+    /// 0 is Sunday
+    var weekday: Int { return (START_WEEKDAY + day - 1) % 7 }
     /// Places start dark on the map until somebody tells you about them. The town and the camps nearby are known from the start.
     func known(_ a: Int) -> Bool {
         return xv("kinit") == 0 || a < 9 || xv("k\(a)") == 1 || a == area.rawValue || a == rigArea.rawValue || inPast
@@ -2503,6 +2505,7 @@ final class Game {
         case .park:
             if on(EV_WESTERN) { return seen.contains(16) ? nil : Offer(label: "Cowboy poetry and live country music", cost: 0, earn: 0, dur: 2) }
             if on(EV_RTR) { return seen.contains(12) ? nil : Offer(label: "Rubber Tramp Rendezvous: free workshops on solar, builds and boondocking", cost: 0, earn: 0, dur: 2) }
+            if weekday == 0 && dayT < 0.3 && !seen.contains(81) { return Offer(label: "Sunday pancake breakfast, by donation", cost: 5, earn: 0, dur: 1.6) }
             if dayT < 0.4 && !seen.contains(19) { return Offer(label: "Play pickleball", cost: 0, earn: 0, dur: 2.2) }
             return health < 96 && !seen.contains(14) ? Offer(label: "Rest in the shade", cost: 0, earn: 0, dur: 1.6) : nil
         case .hall:
@@ -2974,11 +2977,17 @@ final class Game {
                 cred += 2
                 if odd < 3 { odd += 1; float("Swapped gear with another nomad: an old lantern", x, CREAM) } else { float("+2 cred", x, GOLD) }
                 post("the Rubber Tramp Rendezvous", 50)
+            } else if o.label.hasPrefix("Sunday") {
+                seen.insert(81)
+                cred += 2
+                health = min(100, health + 30)
+                float(["Short stack, sausage, and the whole town's news", "Pancakes with a church choir warming up next door", "Seconds, because the Lions Club volunteers insisted"][day % 3], x, GOLD)
             } else if dayT < 0.4 && !seen.contains(19) {
                 seen.insert(19)
                 cred += 2
                 health = min(100, health + 8)
-                float("Won a game of doubles", x, GOLD)
+                let won = Double.random(in: 0..<1) < 0.5
+                float(won ? ["Won a game of doubles", "Took a set off the regulars", "A dink shot nobody saw coming"][day % 3] : ["Lost to two retirees from Minnesota", "Kitchen-line fault. Again", "A long rally, then into the net"][day % 3], x, won ? GOLD : CREAM)
             } else {
                 seen.insert(14)
                 health = min(100, health + 10)
