@@ -2571,7 +2571,8 @@ final class Game {
             if sp.arg == 15 && !seen.contains(69) { return Offer(label: "Cleaning and a checkup", cost: 45, earn: 0, dur: 2.4) }
             if sp.arg == 16 && !seen.contains(70) { return Offer(label: "Pick out a cactus for camp", cost: 12, earn: 0, dur: 1.6) }
             if sp.arg == 17 && !seen.contains(71) { return Offer(label: "Ice, water and a weekly dune permit", cost: 25, earn: 0, dur: 1.4) }
-            if sp.arg == 18 && !seen.contains(72) { return Offer(label: "Line dancing at the QIA", cost: 2, earn: 0, dur: 2.4) }
+            if sp.arg == 18 && (weekday == 2 || weekday == 4) && dayT > 0.66 && hour() < 21 && !seen.contains(85) { return Offer(label: "Bingo night at the community center", cost: 5, earn: 0, dur: 2.6) }
+            if sp.arg == 18 && !seen.contains(72) && dayT < 0.66 { return Offer(label: "Line dancing at the QIA", cost: 2, earn: 0, dur: 2.4) }
             if sp.arg == 19 && !seen.contains(73) {
                 // one class a winter teaches you the saw and the wheels; after that, club members grind their own
                 if xv("cabClass") != year { return Offer(label: "Take a cabbing class", cost: 15, earn: 0, dur: 2.8) }
@@ -2939,7 +2940,14 @@ final class Game {
         case .shop where sp.arg == 17:
             seen.insert(71); float("Permit on the windshield. Go play", x, CREAM)
         case .shop where sp.arg == 18:
-            seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
+            if o.label.hasPrefix("Bingo") {
+                seen.insert(85)
+                cred += 1
+                if Double.random(in: 0..<1) < 0.22 { let w = Int(rnd(20, 60)); money += Double(w); float("BINGO! The pot: +\(w)", x, GOLD); events.append(5) }
+                else { float(["One number away. Twice", "B-12, and the whole room groans", "The lady with six cards won again", "Free coffee and a dauber that leaks"][Int.random(in: 0..<4)], x, CREAM) }
+            } else {
+                seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
+            }
         case .shop where sp.arg == 19:
             seen.insert(73)
             if o.label.hasPrefix("Take") {
