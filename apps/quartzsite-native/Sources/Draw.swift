@@ -11659,6 +11659,20 @@ final class Renderer {
     }
 
     private func critters(_ ar: Area) {
+        // snowbirds on adult tricycles pedaling down the shoulder, a basket of groceries on the back
+        if (ar == .main || ar == .tyson) && dark < 0.5 {
+            for k in 0..<2 {
+                let tc = (NOW * (k == 0 ? 1 : 0.8) + Double(k) * 13).truncatingRemainder(dividingBy: 29)
+                if tc > 12 { continue }
+                let dir: Double = k == 0 ? 1 : -1
+                let tx = dir > 0 ? -20 + tc * (W + 40) / 12 : W + 20 - tc * (W + 40) / 12, tb = GY + 15 + Double(k) * 3
+                let fc = [Col(0xc8281e), Col(0x2e6aa5)][k]
+                c.ellStroke(tx + dir * 4, tb - 2.4, 2.4, 2.4, 0.6, Col(0x1c1a1a)); c.ellStroke(tx - dir * 4, tb - 2.4, 2.4, 2.4, 0.6, Col(0x1c1a1a)); c.ellStroke(tx - dir * 2.4, tb - 2.4, 2.4, 2.4, 0.5, Col(0x1c1a1a, 0.6))
+                c.seg(tx + dir * 4, tb - 2.4, tx + dir * 1.4, tb - 8, 0.7, fc); c.seg(tx + dir * 1.4, tb - 8, tx - dir * 2, tb - 4, 0.7, fc); c.seg(tx - dir * 2, tb - 4, tx - dir * 4, tb - 2.4, 0.7, fc)
+                c.R(tx - dir * 5 - 2.4, tb - 7, 4.8, 3, Col(0x9a9a98)); c.ell(tx - dir * 5, tb - 7.4, 1.4, 1, Col(0x4a9a3a))
+                seated(tx, tb - 6, 700 + k, 1)
+            }
+        }
         if ar == .main || ar == .tyson { ravens(); return }
         let t = g.dayT
         let dusk = (t > 0.55 && t < 0.72) || t < 0.1
