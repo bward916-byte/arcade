@@ -142,6 +142,10 @@ extension GameScene {
       standShadow(x + 24, b, 50, 30); box3(x, b, 48, 28, 6, "4a3a2a"); q(x, b + 26, 48, 2.4, "6a5238"); for bar in 0..<7 { cyl(x + 2 + CGFloat(bar) * 7, b + 28, 1.6, 26, "8a8e94") }; q(x, b + 54, 48, 2, "6a6e72")
       let vx = x + 76, vy = b + 30; let vd = SKShapeNode(circleOfRadius: 22); vd.position = CGPoint(x: vx, y: vy); vd.fillColor = hex("0a0a0c"); vd.strokeColor = hex("5a5e64"); vd.lineWidth = 3; pen.addChild(vd)
       let door = SKShapeNode(ellipseOf: CGSize(width: 12, height: 44)); door.position = CGPoint(x: vx + 26, y: vy); door.fillColor = hex("7a7e84"); door.strokeColor = hex("3a3e44"); door.lineWidth = 1.2; pen.addChild(door); dot(vx + 26, vy, 3, "c8ccd0"); return true
+    case "gym":   // a weight bench with the bar still racked, dumbbells on their stand, a punchbag hanging still
+      standShadow(x + 22, b, 46, 24); q(x + 4, b, 3, 12, "3a3a3e"); q(x + 36, b, 3, 12, "3a3a3e"); rr(x + 2, b + 12, 40, 5, "1a1a1e", 2); q(x + 6, b + 17, 2, 18, "5a5e64"); q(x + 34, b + 17, 2, 18, "5a5e64"); cyl(x - 6, b + 33, 56, 2, "a8acb0", vertical: false); for px in [x - 4, x + 44] { rr(px - 2, b + 26, 4, 16, "2a2a2e", 1.5) }
+      box3(x + 54, b, 26, 14, 4, "3a3a3e"); for d in 0..<3 { let dx = x + 57 + CGFloat(d) * 8; q(dx, b + 15, 6, 2, "5a5e64"); dot(dx, b + 16, 2.2, "2a2a2e"); dot(dx + 6, b + 16, 2.2, "2a2a2e") }
+      q(x + 92, b + 74, 1.2, 14, "5a5e64"); rr(x + 86, b + 28, 13, 46, "6a2a1e", 5); q(x + 86, b + 50, 13, 1.4, "3a1410"); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
