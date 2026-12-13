@@ -314,6 +314,7 @@ final class Game {
     if s.built.contains("collector") && (s.weather == "rain" || s.weather == "snow" || s.weather == "storm") { add("water", 2); line("The collector filled: 2 water", 1) }
     else if s.built.contains("collector") && s.camp == "heat" { add("water", 1); line("A cupful of dew in the collector by morning: 1 water", 1) }   // no rain in the heat, but the night still leaves something on the sheet
     if (s.weather == "snow" || (s.weather == "storm" && s.camp != "ash")) && s.flags["lit"] == s.day && s.camp != "heat" { add("water", 1); line("A pot of snow melted on the stove: 1 water", 1) }   // the hot ash in Ashwinter's storms is not fit to drink
+    if s.flags["hintBreak"] == nil && (s.inv["wood"] ?? 0) < 2 && indoorTemp(2, noFire: true) < 6, WOOD_IN.keys.contains(where: { (WOOD_IN[$0] ?? 0) > 0 && (s.house[$0] ?? []).isEmpty && s.flags["broken_" + $0] == nil }) { s.flags["hintBreak"] = 1; line("Out of wood · the emptied furniture will burn: send someone to break it up", 3) }   // said once, when it matters
     if s.built.contains("snare") && s.day % 2 == 1 && rnd() < 0.6 { add("raw", 1); line("A rat in the snare in the cellar. It is food", 1) }   // there are always rats
     // the town is not still: people move through, die, leave things behind. Every few days a place that was picked clean has something in it again
     if s.day % 3 == 0, let p = places.filter({ s.visited.contains($0.id) && $0.id != "relay" && (s.left[$0.id] ?? []).count < 3 }).randomElement() {
