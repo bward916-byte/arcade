@@ -1040,6 +1040,10 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "karaoke":
+            let total = s.got.reduce(0, +)
+            cred += total >= 5 ? 3 : (total >= 3 ? 1 : 0)
+            float(total >= 5 ? "Standing ovation. Somebody bought you a beer" : (total >= 3 ? "You sang. People clapped" : "You sang. The bartender winced"), s.x, total >= 5 ? GOLD : CREAM)
         case "bingo":
             let dabbed = s.got.filter { $0 > 0 }.count
             if dabbed == 4 && Double.random(in: 0..<1) < 0.6 { let w = Int(rnd(20, 60)); money += Double(w); float("BINGO! The pot: +\(w)", s.x, GOLD); events.append(5) }
@@ -3552,8 +3556,7 @@ final class Game {
         case .yacht:
             seen.insert(10)
             health = min(100, health + 20)
-            cred += 1
-            float("You sang. People clapped", x, GOLD)
+            startSkill("karaoke", "Karaoke night", "Hit the notes: tap in the green on each line of the chorus", tries: 3, width: 0.15, speed: 2.6, x: x, label: "")
         case .lot, .bigtent:
             if let n = nextRig() {
                 rig = n
