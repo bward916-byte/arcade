@@ -1025,6 +1025,10 @@ final class Game {
         let best = s.got.max() ?? 0
         switch s.kind {
         case "fish": fishCatch(best, s.x, s.label.hasPrefix("Night"))
+        case "cornhole":
+            let pts = s.got.reduce(0) { $0 + ($1 == 2 ? 3 : $1) }
+            if pts >= 7 { cred += 2; float("\(pts) points. You and your partner take the board", s.x, GOLD) }
+            else { float("\(pts) points. Beaten by a couple who play every night", s.x, CREAM) }
         case "detect": detectDig(best, s.x)
         case "pickle":
             let returned = s.got.filter { $0 > 0 }.count
@@ -3277,6 +3281,7 @@ final class Game {
                 cred += 3
                 health = min(100, health + 25)
                 float(["Six casseroles, four kinds of chili, one brave pie", "Green chile stew and a Minnesota hotdish, side by side", "Somebody brought fry bread. Gone in minutes"][day % 3], x, GOLD)
+                startSkill("cornhole", "Cornhole after supper", "Four bags: tap in the gold to sink one in the hole, the green to land on the board", tries: 4, width: 0.15, speed: 2.8, x: x, label: "")
                 discover("A couple at the potluck", 0.5)
             } else if o.label.hasPrefix("Buy a firewood") {
                 wood += 1
