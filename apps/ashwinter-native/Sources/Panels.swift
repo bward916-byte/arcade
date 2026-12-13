@@ -36,6 +36,11 @@ extension GameScene {
     case "kids": _ = caller(72, 1.25, 7, "6a4b5c"); _ = caller(100, 1.1, 12, "476a66")
     case "woodtrade": _ = caller(76, 1.9, 10, "4a5248"); let pn = SKNode(); pn.setScale(1.8); pn.position = CGPoint(x: 106, y: 44); scene.addChild(pn); pen = pn; icon("parts", 0, 0); pen = scene
     case "rain": for i in 0..<16 { tilt(54 + CGFloat(seeded(i * 3 + 1)) * 62, 40 + CGFloat(seeded(i * 5 + 2)) * (sh - 80), 1.2, 14, "a8c0d8", -0.18, 0.6) }; q(74, 28, 22, 18, "5a6a76"); q(72, 45, 26, 2.5, "7a8a96"); q(76, 40, 18, 4, "8ab0d8", 0.8)
+    case "ration": q(52, 30, 66, 30, "2e3a28"); q(52, 58, 40, 14, "2e3a28"); q(54, 60, 14, 9, "8aa0a8", 0.4); dot(62, 30, 6, "0c0c0e"); dot(104, 30, 6, "0c0c0e")   // the truck down the row, its tailboard down
+      for k in 0..<3 { let n = caller(60 + CGFloat(k) * 14, 0.7, k + 30, "3a3c38"); n.alpha = 0.8; n.position.y = 34 }
+    case "cleansnow": rr(68, 28, 34, 22, "5a5e62", 4, "2a2c2e"); poly([(66, 48), (104, 48), (98, 60), (74, 60)], "eef2f6"); soft(86, 56, 40, 14, .white, 0.4)   // a pot heaped with clean snow on the step
+    case "beam": tilt(85, sh * 0.55, 80, 9, "5a4630", 0.35); tilt(85, sh * 0.55, 30, 2, "0c0806", 0.35); for k in 0..<4 { dot(60 + CGFloat(k) * 14, 34, 3, "6a6662") }   // the split beam, plaster fallen under it
+    case "windup", "leak": _ = caller(85, 1.9, e.id == "windup" ? 14 : 15, e.id == "windup" ? "5a4a3a" : "4a4e5a")
     default: let pn = SKNode(); pn.setScale(4.5); pn.position = CGPoint(x: 85, y: 70); scene.addChild(pn); pen = pn; itemPic("radio", 0, 0); pen = scene
     }
     q(0, 0, sw, 24, "2a2018"); q(0, 23, sw, 1, "000000", 0.5); poly([(44, 24), (28, 10), (28, sh - 26), (44, sh - 18)], "4a3322"); q(126, 22, 4, sh - 40, "34281f"); q(40, 22, 4, sh - 40, "34281f"); q(40, sh - 20, 90, 4, "34281f")
