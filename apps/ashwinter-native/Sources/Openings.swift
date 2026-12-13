@@ -226,6 +226,8 @@ extension GameScene {
       let gl = glow(wx + 24, wy + 20, 230, 0.9); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.65, duration: 0.5), .fadeAlpha(to: 0.9, duration: 0.6)])))
       q(wx - 3, wy - 3, 54, 46, "070b09"); q(wx, wy, 48, 40, "d8d48a"); q(wx + 23, wy, 2, 40, "070b09")
       dot(wx + 12, wy + 22, 7, "1a201a"); q(wx + 2, wy, 20, 15, "1a201a"); q(wx - 3, wy - 6, 54, 4, "0a100d")
+      poly([(wx, wy + 40), (wx + 7, wy + 40), (wx + 4, wy), (wx, wy)], "8a7a4a", 0.9); poly([(wx + 48, wy + 40), (wx + 40, wy + 40), (wx + 44, wy), (wx + 48, wy)], "8a7a4a", 0.9)   // the curtains drawn back
+      let spill = SKSpriteNode(texture: softTex); spill.size = CGSize(width: 90, height: 40); spill.color = hex("d8d48a"); spill.colorBlendFactor = 1; spill.blendMode = .add; spill.alpha = 0.16; spill.position = CGPoint(x: wx + 24, y: wy - 18); n.addChild(spill)   // its light on the wall under it
       motes(16, 4); haze(wx + 24, wy + 20, 200, 150, "96dc78", 0.2, true)
       var fx: CGFloat = -10; while fx < W + 20 { q(fx, base, 3, 24, "0a0f0c"); fx += 22 }
       q(-30, base + 16, W + 60, 2, "0a0f0c")
