@@ -26,7 +26,15 @@ let NOTES: [String] = [
   "\"Day 31. Sun today. We sat on the roof for an hour and nobody talked about anything.\"",
   "\"To the person who left the bread on our step in week two: thank you. We never found out who you were.\"",
   "\"Gone to the relay. If we are not there, we are on the road. If we are not on the road, light a candle.\"",
-  "\"Please return library books by the 14th.\" Someone has written under it: \"Not likely.\""
+  "\"Please return library books by the 14th.\" Someone has written under it: \"Not likely.\"",
+  "\"Took the medicine from the cabinet. Left the vitamins. Sorry. — the man from number 12\"",
+  "\"Water at the church on Tuesdays and Fridays. Bring your own can. Do not push.\"",
+  "\"I counted forty-one candles in the windows on our street last night. Tonight, thirty-six.\"",
+  "\"Mum: we are at the school. Room 4. The one with the fish tank. Please.\"",
+  "\"The boy upstairs plays the trumpet at six every evening. Same three notes. Nobody has asked him to stop.\"",
+  "\"Rule one: never go out alone. Rule two: never go out at all. We have broken both.\"",
+  "\"If the light at the end of the pier is on, the boat is coming. It has not been on.\"",
+  "\"Written on the back of a gas bill: wool socks, matches, salt, the good knife, Grandad's watch.\""
 ]
 
 let TRADE_VAL: [String: Double] = ["wood": 1, "scrap": 1, "cloth": 1, "water": 1.5, "raw": 1.5, "canned": 2.5, "meal": 3, "parts": 2.5, "fuel": 3, "bandage": 3, "books": 2, "ammo": 2, "meds": 6, "lockpick": 4]
