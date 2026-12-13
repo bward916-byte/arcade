@@ -643,7 +643,7 @@ struct LayersSheet: View {
                 }
                 if !map.offlineLayers.isEmpty {
                     Section { EmptyView() } footer: {
-                        Text("The marks beside each layer are how it looks on the map. These layers work with no signal and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. Montana parcels are from the Montana State Library. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
+                        Text("The marks beside each layer are how it looks on the map. These layers work offline and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. Montana parcels are from the Montana State Library. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
                     }
                 }
                 ForEach(Overlays.groups, id: \.self) { group in
@@ -830,12 +830,12 @@ struct Welcome: View {
             Text("Off-Road Field Guide").font(.largeTitle.weight(.bold))
             row("map.fill", "Whose land is it", "Public land, parcel lines, roads, trails, camps and mines on one map.")
             row("record.circle", "Record your drive", "Miles, time, marked spots, and the way back to where you started.")
-            row("antenna.radiowaves.left.and.right.slash", "Works with no signal", "Download an area before you leave and it stays on the phone.")
+            row("antenna.radiowaves.left.and.right.slash", "Works offline", "Download maps before you leave and they stay on the phone.")
             Text("Next, the phone asks to use your location. It is used to show where you are and to record tracks. It stays on this phone.")
                 .font(.footnote).foregroundStyle(.secondary)
             Spacer()
             Button { done(false) } label: { Label("Show me the map", systemImage: "location.fill") }.buttonStyle(Filled(wide: true))
-            Button { done(true) } label: { Label("Download maps for no signal", systemImage: "arrow.down.circle.fill") }.buttonStyle(Filled(color: Theme.sage, wide: true))
+            Button { done(true) } label: { Label("Download offline maps", systemImage: "arrow.down.circle.fill") }.buttonStyle(Filled(color: Theme.sage, wide: true))
         }
         .padding(24)
         .background(Theme.sand.ignoresSafeArea())

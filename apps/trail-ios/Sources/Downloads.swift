@@ -293,7 +293,7 @@ struct DownloadSection: View {
         } header: {
             Text("Download parcels and layers")
         } footer: {
-            Text(downloads.note.isEmpty ? "Files are kept on this phone and work with no signal. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
+            Text(downloads.note.isEmpty ? "Files are kept on this phone and work offline. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
         }
         if !layers.isEmpty {
             Section("Map layers") {
@@ -302,7 +302,7 @@ struct DownloadSection: View {
                         .buttonStyle(Filled(wide: true)).disabled(downloads.busy != nil)
                 }
                 ForEach(layers) { item in FileRow(downloads: downloads, item: item, title: Offline.look(item.area)?.title ?? item.area, loaded: loaded) }
-                if let grid = downloads.grid { FileRow(downloads: downloads, item: grid, title: "Whose land you are on, with no signal", loaded: loaded) }
+                if let grid = downloads.grid { FileRow(downloads: downloads, item: grid, title: "Whose land you are on, offline", loaded: loaded) }
             }
         }
         if !byState.isEmpty {
