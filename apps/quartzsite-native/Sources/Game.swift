@@ -1115,6 +1115,10 @@ final class Game {
             ("Pendants wrapped", "\(xv("wraps"))"),
             ("Cabochons polished", "\(xv("cabs"))"),
             ("Show sales", "\(xv("sold"))"),
+            ("Painted rocks left at Celia's", "\(xv("rocksLeft"))"),
+            ("Given to the food bank", "\(xv("given"))"),
+            ("Lost dog", xv("dogQ\(year)") == 3 ? "Biscuit's home" : (xv("dogQ\(year)") > 0 ? "still looking" : "-")),
+            ("The old map", xv("mapQ\(year)") == 2 ? "found the stash" : (xv("mapQ\(year)") == 1 ? "X marks the spot" : "-")),
             ("Trash packed out", "\(xv("junk"))"),
             ("Meals packed", "\(xv("pantry"))"),
             ("Season", "\(year)  ·  " + dateText(day))
