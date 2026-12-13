@@ -252,7 +252,7 @@ extension GameScene {
       if sc.climb <= 0 { sc.pfloor += up ? 1 : -1; if scavIsStair(li) { sc.px = up ? sc.ladders[li] + SSPAN : sc.ladders[li] - SSPAN } } }
     else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; while !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased() + (RARE_FINDS.contains(it) || gearDef(it) != nil ? " (rare)" : "")) }
         if !got.isEmpty { Sound.shared.found() }; say(got.isEmpty ? "The pack is full" : "Found: " + got.joined(separator: ", ") + (sp.items.isEmpty ? "" : " · pack full")); sc.goal = -1 } }
-    else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d * (1 + sc.speed)
+    else { if abs(sc.px - sc.tx) <= 2 && sc.pfloor == sc.tfloor { sc.run = false }; let load = CGFloat(sc.pack.count) / CGFloat(max(1, sc.cap)), sp: CGFloat = (sc.sneak ? 62 : (sc.run ? 250 : 150)) * d * (1 + sc.speed) * (1 - 0.18 * load)   // a full pack slows you
       var gx = sc.tx; if sc.pfloor != sc.tfloor { let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1; gx = sc.ladders[li] + (scavIsStair(li) ? (up ? -SSPAN : SSPAN) : 0) }
       if abs(sc.px - gx) > 2 { sc.facing = gx > sc.px ? 1 : -1; sc.px += sc.facing * min(sp, abs(gx - sc.px))
         if let st = sc.sit, !st.open, sc.pfloor == st.floor, sc.px > st.door - 24 { sc.px = st.door - 24; sc.tx = sc.px }
