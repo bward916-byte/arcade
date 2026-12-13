@@ -126,7 +126,7 @@ extension GameScene {
       let mid = SKShapeNode(path: p); mid.strokeColor = hex(bl == "" ? "8a8d82" : "9a4a3c", 0.55); mid.lineWidth = 1; ui.addChild(mid)
       if bl != "" { text(bl, (a.x + b.x) / 2, (a.y + b.y) / 2 + 7, 9, RED, font: FONTR) } }
     let many = g.places.filter { g.known($0.id) }.count > 14
-    let hp = pt("home"); poly([(hp.x - 10, hp.y + 7), (hp.x, hp.y + 15), (hp.x + 10, hp.y + 7)], "e0b860"); q(hp.x - 8, hp.y - 1, 16, 9, "e0b860"); q(hp.x - 2, hp.y - 1, 4, 6, "3a3020"); text("home", hp.x, hp.y - 9, 10, GOLD)
+    let hp = pt("home"); poly([(hp.x - 10, hp.y + 7), (hp.x, hp.y + 15), (hp.x + 10, hp.y + 7)], "e0b860"); q(hp.x - 8, hp.y - 1, 16, 9, "e0b860"); q(hp.x - 2, hp.y - 1, 4, 6, "3a3020"); q(hp.x + 3, hp.y + 2, 3, 3, "ffd890"); let hg = SKSpriteNode(texture: glowTex); hg.size = CGSize(width: 40, height: 40); hg.blendMode = .add; hg.alpha = 0.5; hg.position = CGPoint(x: hp.x + 4.5, y: hp.y + 3.5); ui.addChild(hg);   // a light on at home text("home", hp.x, hp.y - 9, 10, GOLD)
     for p in g.places where g.known(p.id) { let c = pt(p.id), ok = g.reachable(p.id), seen = g.s.visited.contains(p.id), empty = seen && (g.s.left[p.id] ?? []).isEmpty && p.id != "relay"
       let danger = ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]
       var need = false; if let nd = g.activeNeed, nd.at.contains(p.id) { need = true }
