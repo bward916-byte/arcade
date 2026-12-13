@@ -2446,6 +2446,7 @@ final class Game {
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.55 && dayT < 0.72 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
+            if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
             return health < 96 ? Offer(label: "Rest by your fire", cost: 0, earn: 0, dur: 2.2) : nil
         case .bench:
             if rigArea != area { return nil }
@@ -2732,6 +2733,12 @@ final class Game {
                 health = max(0, health - 4)
                 float(q.4, x, GOLD)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Stargaze") {
+                seen.insert(75)
+                health = min(100, health + 8)
+                let sky = ["The Milky Way, edge to edge. No city glow out here", "A satellite train crawls across the stars", "Orion over the Dome Rock Mountains", "Three shooting stars in an hour", "Coyotes start up, far off, then stop", "Jupiter so bright it throws a shadow, almost", "The space station slides over, steady and bright", "Cold air, warm blanket, a billion stars"]
+                float(sky[(day + year) % sky.count], x, CREAM)
+                if day % 4 == 0 { post("the night sky over camp", 30) }
             } else if o.label.hasPrefix("Coffee") {
                 seen.insert(27)
                 health = min(100, health + 5)
