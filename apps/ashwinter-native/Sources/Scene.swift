@@ -458,6 +458,7 @@ final class GameScene: SKScene {
     if any { button(r.maxX - 166, r.minY + 8, 150, 34, "Warmest on", icon: "coat", size: 13) {   // one tap: for every slot, the warmest thing to hand
         var bySlot: [String: Gear] = [:]; for gd in GEAR where (g.s.survivors[self.sel].gear ?? []).contains(gd.id) || g.has(gd.id) { if let cur = bySlot[gd.slot] { if gd.warm > cur.warm || (gd.warm == cur.warm && gd.armor > cur.armor) { bySlot[gd.slot] = gd } } else { bySlot[gd.slot] = gd } }
         let put = bySlot.values.filter { !(g.s.survivors[self.sel].gear ?? []).contains($0.id) }; for gd in put { g.wear(self.sel, gd.id) }; self.say(put.isEmpty ? "Already in the warmest there is" : "Put on: " + put.map { $0.name.lowercased() }.joined(separator: ", ")); self.go(.wardrobe) } }
+    if msgT > 0 && msg != "" { let l = text(msg, r.midX, r.minY + 56, 13, INK, font: FONTR); l.zPosition = 2; let bb = box(r.midX - l.frame.width / 2 - 12, r.minY + 44, l.frame.width + 24, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 }   // its own message line, over the panel
     if !any { text("Nothing to wear yet. Good clothes turn up in the places you search: warm coats in ordinary places, a vest or a helmet where it is dangerous.", r.midX + 50, r.midY, 14, DIM, font: FONTR, width: r.width - 240) }
     button(r.midX - 60, r.minY + 8, 120, 34, "Close") { self.go(.home) }
   }
