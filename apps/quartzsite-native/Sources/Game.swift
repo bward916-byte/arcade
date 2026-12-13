@@ -2674,6 +2674,8 @@ final class Game {
             if sp.arg == 17 && !seen.contains(71) { return Offer(label: "Ice, water and a weekly dune permit", cost: 25, earn: 0, dur: 1.4) }
             if sp.arg == 18 && (weekday == 2 || weekday == 4) && dayT > 0.66 && hour() < 21 && !seen.contains(85) { return Offer(label: "Bingo night at the community center", cost: 5, earn: 0, dur: 2.6) }
             if sp.arg == 18 && !seen.contains(72) && dayT < 0.66 { return Offer(label: "Line dancing at the QIA", cost: 2, earn: 0, dur: 2.4) }
+            // Tuesday evenings the gem club meets: show-and-tell, a talk, and tips on where the agate is
+            if sp.arg == 19 && weekday == 2 && dayT > 0.6 && dayT < 0.75 && !seen.contains(105) { return Offer(label: "Tuesday gem club meeting: show-and-tell", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 19 && !seen.contains(73) {
                 // one class a winter teaches you the saw and the wheels; after that, club members grind their own
                 if xv("cabClass") != year { return Offer(label: "Take a cabbing class", cost: 15, earn: 0, dur: 2.8) }
@@ -3183,6 +3185,10 @@ final class Game {
             } else {
                 seen.insert(72); health = min(100, health + 6); cred += 1; float("Boot-scootin. +1 cred", x, GOLD)
             }
+        case .shop where sp.arg == 19 && o.label.hasPrefix("Tuesday gem club"):
+            seen.insert(105); cred += 2
+            float(["A talk on fluorescent minerals, with a UV lamp", "Somebody brought a thunder egg the size of a cantaloupe", "The club president shows slides of the old Quartzsite shows"][day % 3], x, GOLD)
+            discover("A gem club member", 0.4)
         case .shop where sp.arg == 19:
             seen.insert(73)
             if o.label.hasPrefix("Take") {
