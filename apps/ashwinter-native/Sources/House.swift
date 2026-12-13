@@ -29,7 +29,10 @@ extension GameScene {
       s.run(.sequence([.wait(forDuration: Double(j) * 0.8), .repeatForever(.sequence([up, back]))])) } }
   func plank(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ k: Int) {   // a board nailed across, never quite straight
     let ang: CGFloat = k % 2 == 0 ? 0.09 : -0.07
-    let p = tilt(cx, cy, w, 6, k % 2 == 0 ? "8a6a44" : "7c5e3c", ang)
+    let sh = tilt(cx + 1.5, cy - 2.5, w, 6, "000000", ang, 0.4)   // its shadow on what it is nailed over
+    _ = sh; let p = tilt(cx, cy, w, 6, k % 2 == 0 ? "8a6a44" : "7c5e3c", ang)
+    let grain = SKSpriteNode(texture: surfaceTex("grain", k % 2 == 0 ? "8a6a44" : "7c5e3c", 6, ceil(w), 40 + k % 4, edges: 0, ao: 0)); grain.size = CGSize(width: 6, height: w); grain.zRotation = .pi / 2; p.addChild(grain)   // the grain runs along the board
+    let lit = SKSpriteNode(color: hex("c8a878"), size: CGSize(width: w, height: 0.8)); lit.alpha = 0.6; lit.position = CGPoint(x: 0, y: 2.6); p.addChild(lit)   // the top edge catching the light
     let e = SKSpriteNode(color: hex("4a3620"), size: CGSize(width: w, height: 1)); e.position = CGPoint(x: 0, y: -2.5); p.addChild(e)
     for sx in [-1, 1] { let nl = SKSpriteNode(color: hex("1c140c"), size: CGSize(width: 1.6, height: 1.6)); nl.position = CGPoint(x: CGFloat(sx) * (w / 2 - 3), y: 0.5); p.addChild(nl) } }
 
