@@ -200,7 +200,7 @@ final class Game {
   }
   var insulation: Double { return Double(s.boards.reduce(0, +)) / 9.0 }
   func indoorTemp(_ hour: Double, noFire: Bool = false) -> Double { let ins = SHELTERS[min(SHELTERS.count - 1, homeTier)].ins   // a better shelter holds the heat (or keeps it out)
-    if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation - ins }; return outdoorTemp(hour) + 5 + 4 * insulation + ins + (!noFire && s.fire > 0 ? 16 : 0) }
+    if s.camp == "heat" { return outdoorTemp(hour) - 3 - 4 * insulation - ins - (s.flags["shade"] == 1 && hour > 8 && hour < 19 ? 2.5 : 0) }; return outdoorTemp(hour) + 5 + 4 * insulation + ins + (!noFire && s.fire > 0 ? 16 : 0) }
   func worn(_ v: Survivor) -> [Gear] { return (v.gear ?? []).compactMap { gearDef($0) } }
   func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
   func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
