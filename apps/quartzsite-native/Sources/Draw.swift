@@ -6062,6 +6062,7 @@ final class Renderer {
     }
 
     private func campDress(_ x: Double, _ seed: Double) {
+        if campGone(seed) { return }
         let b = GY + 0.5
         campExtras(x, seed)
         campExtras2(x, seed)
@@ -7639,7 +7640,15 @@ final class Renderer {
     }
 
     /// One camp in the background: more often than not something other than a motorhome.
+    /// Early on the loops are still filling, and from mid-March they empty out as the snowbirds head north.
+    private func campGone(_ n: Double) -> Bool {
+        if g.inPast || g.phase != .play { return false }
+        let early = g.day < 8 ? Double(8 - g.day) / 18 : 0
+        let late = g.day > 88 ? Double(g.day - 88) / 34 : 0
+        return hashN(n * 1.7 + 7790) < early + late
+    }
     private func campRig(_ n: Double, _ kind: RigKind, _ sx: Double, _ panels: Int, _ dir: Double) {
+        if campGone(n) { c.ell(sx, GY + 1, 14, 1.2, Col(0x6a5a40, 0.25)); c.ell(sx + 10, GY + 0.4, 2, 0.8, Col(0x3a3634, 0.4)); return }
         let pick = hashN(n * 3.3 + 7700 + Double(g.area.rawValue))
         if pick < 0.3 { camper(0, sx, GY + 0.5, dir, n, 0.56) }
         else if pick < 0.6 { camper(Int(hashN(n + 7710 + Double(g.area.rawValue) * 3) * 21) % 21, sx, GY + 0.5, dir, n, 0.5) }
