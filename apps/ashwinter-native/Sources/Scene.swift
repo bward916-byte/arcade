@@ -467,7 +467,7 @@ final class GameScene: SKScene {
   func drawPause() { guard let g = game else { return }; let r = panel("PAUSED", "day \(g.s.day) · " + campaign(g.s.camp).name.capitalized), bw: CGFloat = 220, x = r.minX + 30; var y = r.maxY - 60
     // the journal: every note found so far, where it was found
     var found: [(String, String)] = []; for p in PLACES where g.s.flags["note_" + p.id] != nil { var k = 0; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }; if k % 5 < 3 { found.append((p.name, NOTES[k % NOTES.count])) } }
-    let jx = x + bw + 30, jw = r.maxX - jx - 20; text("FOUND", jx, r.maxY - 30, 12, GOLD, align: .left, font: FONTB)
+    let jx = x + bw + 30, jw = r.maxX - jx - 20; text(found.count > 6 ? "FOUND · the last 6 of \(found.count)" : "FOUND", jx, r.maxY - 30, 12, GOLD, align: .left, font: FONTB)
     if found.isEmpty { text("Nothing yet. People leave notes behind in the places you search.", jx, r.maxY - 56, 12, DIM, align: .left, font: FONTR, width: jw).verticalAlignmentMode = .top }
     var jy = r.maxY - 48; for (pn, t) in found.suffix(6).reversed() { let l = text(t, jx, jy, 11, INK, align: .left, font: FONTR, width: jw); l.verticalAlignmentMode = .top; let h = l.frame.height; text("· the " + pn.lowercased(), jx, jy - h - 2, 9.5, DIM, align: .left, font: FONTR).verticalAlignmentMode = .top; jy -= h + 20; if jy < r.minY + 20 { break } }
     button(x, y, bw, 40, "Resume", primary: true) { self.go(.home) }; y -= 48
