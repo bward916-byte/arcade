@@ -441,7 +441,8 @@ final class Game {
     let al = alive
     for (k, id) in s.house.keys.sorted().enumerated() where k < 3 { for g in s.house[id] ?? [] { add(g) }; s.house[id] = nil }
     for r in RECIPES where r.build && !s.built.contains(r.id) && can(r.cost) { pay(r.cost); s.built.append(r.id) }
-    for b in s.boards.indices where s.boards[b] < 3 && (s.inv["wood"] ?? 0) >= 4 { add("wood", -2); s.boards[b] += 1 }
+    let spare = s.camp == "heat" || s.camp == "outbreak" ? 4 : 10   // in the cold, wood goes on the fire before it goes on the windows
+    for b in s.boards.indices where s.boards[b] < 3 && (s.inv["wood"] ?? 0) >= spare { add("wood", -2); s.boards[b] += 1 }
     if (s.inv["wood"] ?? 0) < 2 && indoorTemp(2, noFire: true) < 6, let id = WOOD_IN.keys.sorted().first(where: { (WOOD_IN[$0] ?? 0) > 0 && (s.house[$0] ?? []).isEmpty && s.flags["broken_" + $0] != 1 }) { s.flags["broken_" + id] = 1; add("wood", WOOD_IN[id] ?? 2) }   // the bot breaks up furniture when there is nothing else to burn
     if s.built.contains("stove") && (s.inv["wood"] ?? 0) >= 2 && indoorTemp(2, noFire: true) < 6 && s.fire < 10 { add("wood", -2); s.fire += 6 }
     while s.built.contains("stove") && has("canned") && has("water") && (s.camp != "heat" || (s.inv["water"] ?? 0) > al.count) { add("canned", -1); add("water", -1); add("meal", 2) }
