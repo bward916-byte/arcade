@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct NewsView: View {
+    var root = false
     @EnvironmentObject var store: Store
     @State private var topic = ""
     @State private var showPost = false
@@ -61,6 +62,7 @@ struct NewsView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(root ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $showPost) { PostNewsView() }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }

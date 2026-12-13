@@ -1,63 +1,42 @@
 import SwiftUI
 
-// The first screen: a sunset header, the newest story, and a tile for each part of the app.
+// The first tab: the sunset, shortcuts, the top story, the valley right now, and what is coming up.
 struct HomeView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var account: Account
+    @EnvironmentObject var nav: Nav
     @State private var showAccount = false
-    @State private var showPost = false
-
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 GeometryReader { geo in
                     let pull = max(0, geo.frame(in: .global).minY)
                     SunsetHeader(height: 250 + pull).offset(y: -pull)
                 }
                 .frame(height: 250)
                 .overlay(alignment: .topTrailing) {
-                    // Messages and the account, as two plain white buttons over the sky.
-                    HStack(spacing: 10) {
-                        NavigationLink(value: Route.messages) {
-                            HStack(spacing: 5) {
-                                Image(systemName: "envelope.fill")
-                                if account.unread > 0 { Text("\(account.unread)").font(.subheadline.weight(.bold)) }
-                            }
-                            .foregroundColor(account.unread > 0 ? .white : Look.ink)
-                            .padding(.vertical, 9).padding(.horizontal, 12)
-                            .background(account.unread > 0 ? Color.red : Color.white)
-                            .clipShape(Capsule())
-                            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    Button { showAccount = true } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
+                            Text(account.signedIn ? "Account" : "Sign in").font(.subheadline.weight(.semibold))
                         }
-                        .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
-                        Button { showAccount = true } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
-                                Text(account.signedIn ? "Account" : "Sign in").font(.subheadline.weight(.semibold))
-                            }
-                            .foregroundColor(Look.ink)
-                            .padding(.vertical, 9).padding(.horizontal, 12)
-                            .background(Color.white)
-                            .clipShape(Capsule())
-                            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-                        }
+                        .foregroundColor(Look.ink)
+                        .padding(.vertical, 9).padding(.horizontal, 12)
+                        .background(Color.white)
+                        .clipShape(Capsule())
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                     }
                     .buttonStyle(PressStyle())
                     .padding(.top, 58).padding(.trailing, 14)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    NavigationLink(value: Route.search) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "magnifyingglass").font(.headline)
-                            Text("Search Blythe Local").font(.headline)
-                            Spacer()
-                        }
-                        .foregroundColor(Look.green)
-                        .padding(.vertical, 12).padding(.horizontal, 14)
-                        .background(Color(red: 0.86, green: 0.92, blue: 0.89))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 16) {
+                    // Shortcuts to the parts that are not on the bar at the bottom.
+                    HStack(alignment: .top, spacing: 0) {
+                        NavigationLink(value: Route.events) { Shortcut(title: "Events", symbol: "calendar", colors: [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)]) }
+                        NavigationLink(value: Route.map) { Shortcut(title: "Map", symbol: "map.fill", colors: [Color(red: 0.30, green: 0.69, blue: 0.38), Color(red: 0.10, green: 0.40, blue: 0.22)]) }
+                        NavigationLink(value: Route.messages) { Shortcut(title: "Messages", symbol: "envelope.fill", colors: [Color(red: 0.20, green: 0.55, blue: 0.60), Color(red: 0.08, green: 0.28, blue: 0.33)], badge: account.unread) }
+                        NavigationLink(value: Route.search) { Shortcut(title: "Search", symbol: "magnifyingglass", colors: [Color(red: 0.45, green: 0.47, blue: 0.95), Color(red: 0.26, green: 0.22, blue: 0.70)]) }
                     }
                     .buttonStyle(PressStyle())
                     if store.savedCopy {
@@ -70,35 +49,36 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     if let lead = store.news.first {
-                        NavigationLink(value: Route.story(lead)) { LeadCard(story: lead, count: store.news.count) }
-                            .buttonStyle(PressStyle())
+                        NavigationLink(value: Route.story(lead)) { HeroStory(story: lead) }.buttonStyle(PressStyle())
                     } else if store.failed {
                         ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } }
+                    } else if store.loading {
+                        LoadingCards(count: 2)
                     }
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        NavigationLink(value: Route.news) { Tile(title: "News", line: store.news.isEmpty ? "Local stories" : "\(store.news.count) stories", symbol: "newspaper.fill", color: Look.green).riseIn(0) }
-                        NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count + store.listings(of: "homes").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)).riseIn(1) }
-                        NavigationLink(value: Route.services) { Tile(title: "Services", line: store.places.isEmpty ? "Local businesses" : "\(store.places.count) local businesses and offices", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63)).riseIn(2) }
-                        NavigationLink(value: Route.map) { Tile(title: "Map", line: store.spots.isEmpty ? "Places around the valley" : "\(store.spots.count) places to go", symbol: "map.fill", color: Color(red: 0.18, green: 0.42, blue: 0.23)) }
-                        NavigationLink(value: Route.messages) { Tile(title: "Messages", line: account.unread > 0 ? "\(account.unread) new" : "Private, with neighbors", symbol: "envelope.fill", color: Look.teal) }
-                        NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)).riseIn(3) }
+                    let more = Array(store.news.dropFirst().prefix(6))
+                    if !more.isEmpty {
+                        RowTitle(words: "More news", action: "See all") { nav.go(1) }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(more) { story in
+                                    NavigationLink(value: Route.story(story)) { SmallStory(story: story) }.buttonStyle(PressStyle())
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                        }
+                        .padding(.horizontal, -14)
                     }
-                    .buttonStyle(PressStyle())
-                    Button { showPost = true } label: {
-                        HStack { Image(systemName: "plus.circle.fill"); Text("Post a listing. It is free.") }.frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(MainButton())
-                    if store.valley.temp != nil || store.valley.river != nil { ValleyCard(now: store.valley) }
+                    if store.valley.temp != nil || store.valley.river != nil { ValleyCard(now: store.valley).riseIn() }
                     let soon = Array(store.calendar.prefix(2))
                     if !soon.isEmpty {
-                        SectionTitle(words: "Coming up")
+                        RowTitle(words: "Coming up", action: "Calendar") { nav.homePath.append(Route.events) }
                         ForEach(soon) { item in
                             NavigationLink(value: Route.events) { EventCard(item: item, canReport: false) }.buttonStyle(PressStyle())
                         }
                     }
-                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale", "homes"].contains($0.kind) }.prefix(2))
+                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale", "homes"].contains($0.kind) }.prefix(3))
                     if !fresh.isEmpty {
-                        SectionTitle(words: "Just listed")
+                        RowTitle(words: "Just listed", action: "See all") { nav.go(3) }
                         ForEach(fresh) { item in
                             NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
                         }
@@ -122,26 +102,113 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
-        .sheet(isPresented: $showPost) { PostListingView() }
-        .navigationDestination(for: Route.self) { route in
-            switch route {
-            case .news: NewsView()
-            case .market: MarketView()
-            case .services: ServicesView()
-            case .events: EventsView()
-            case .messages: MessagesView()
-            case .map: PlacesMapView()
-            case .search: SearchView()
-            case .story(let story): StoryView(story: story)
-            case .listing(let listing): ListingView(listing: listing)
-            }
-        }
         .task { await store.load() }
         .task(id: account.key) { await account.loadInbox() }
         .refreshable { await store.load(force: true); await account.loadInbox() }
     }
+}
 
-    private func count(_ n: Int, _ word: String) -> String { n == 0 ? "Nothing listed yet" : n == 1 ? "1 \(word)" : "\(n) \(word)s" }
+// A round shortcut with its name under it.
+struct Shortcut: View {
+    let title: String
+    let symbol: String
+    let colors: [Color]
+    var badge = 0
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(.white)
+                .frame(width: 62, height: 62)
+                .background(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5).padding(1))
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text("\(badge)").font(.caption.weight(.bold)).foregroundColor(.white)
+                            .padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22).background(Color.red).clipShape(Capsule())
+                            .overlay(Capsule().stroke(Color.white, lineWidth: 2)).offset(x: 4, y: -4)
+                    }
+                }
+                .shadow(color: colors.last?.opacity(0.45) ?? .clear, radius: 6, y: 4)
+            Text(title).font(.footnote.weight(.semibold)).foregroundColor(Look.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(badge > 0 ? "\(title), \(badge) new" : title)
+    }
+}
+
+// A heading with a filled button on the right that leads to the whole list.
+struct RowTitle: View {
+    let words: String
+    let action: String
+    let go: () -> Void
+    var body: some View {
+        HStack {
+            Text(words).font(.title3.weight(.bold)).foregroundColor(Look.ink)
+            Spacer()
+            Button(action: go) {
+                HStack(spacing: 4) { Text(action); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }
+            }
+            .buttonStyle(SoftButton())
+        }
+    }
+}
+
+// The newest story, big: its picture when it has one, the sky colours when it does not.
+struct HeroStory: View {
+    let story: Story
+    var body: some View {
+        let topic = Topic.of(story)
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(colors: [topic.color, topic.color.opacity(0.65), Look.teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image(systemName: topic.symbol).font(.system(size: 150, weight: .bold)).foregroundColor(.white.opacity(0.12))
+                .rotationEffect(.degrees(-12)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: 24, y: -10)
+            if let url = URL(string: story.image), !story.image.isEmpty {
+                AsyncImage(url: url) { phase in
+                    if case .success(let image) = phase { image.resizable().scaledToFill() }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    PulseDot()
+                    Text("TOP STORY · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
+                }
+                .padding(.vertical, 4).padding(.horizontal, 8).background(Color.black.opacity(0.35)).clipShape(Capsule())
+                Text(story.title).font(.title2.weight(.heavy)).foregroundColor(.white).lineLimit(3).multilineTextAlignment(.leading)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                Pill(words: "Read the story", symbol: "chevron.right", color: Look.yellow, ink: Look.ink)
+            }
+            .padding(16)
+        }
+        .frame(height: 230)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    }
+}
+
+// A story as a small card in a row you swipe sideways.
+struct SmallStory: View {
+    let story: Story
+    var body: some View {
+        let topic = Topic.of(story)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Chip(symbol: topic.symbol, color: topic.color, size: 26)
+                Text(topic.name.uppercased()).font(.caption2.weight(.bold)).foregroundColor(topic.color)
+            }
+            Text(story.title).font(.subheadline.weight(.bold)).foregroundColor(Look.ink).lineLimit(3).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            Text(Site.ago(story.ts)).font(.caption).foregroundColor(Look.soft)
+        }
+        .padding(12)
+        .frame(width: 190, height: 132, alignment: .topLeading)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(topic.color.opacity(0.35), lineWidth: 1.5))
+        .shadow(color: .black.opacity(0.07), radius: 5, y: 3)
+    }
 }
 
 enum Route: Hashable {

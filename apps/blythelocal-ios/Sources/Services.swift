@@ -2,6 +2,7 @@ import SwiftUI
 
 // People offering work, people asking for it, and the checked directory of local businesses and offices.
 struct ServicesView: View {
+    var root = false
     @EnvironmentObject var store: Store
     @State private var find = ""
     @State private var opened: Set<String> = []
@@ -92,6 +93,7 @@ struct ServicesView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(root ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $showPost) { PostListingView(kind: "services") }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }

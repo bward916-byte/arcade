@@ -2,6 +2,7 @@ import SwiftUI
 
 // For sale, wanted and garage sales.
 struct MarketView: View {
+    var root = false
     @EnvironmentObject var store: Store
     @State private var tab = "sale"
     @State private var find = ""
@@ -45,6 +46,7 @@ struct MarketView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(root ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $showPost) { PostListingView(kind: tab) }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }

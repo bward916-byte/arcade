@@ -23,8 +23,15 @@ struct MainButton: ButtonStyle {
             .foregroundColor(words)
             .padding(.vertical, 12).padding(.horizontal, 18)
             .frame(minHeight: 46)
-            .background(color.opacity(configuration.isPressed ? 0.75 : 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(
+                ZStack {
+                    color
+                    LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.0), Color.black.opacity(0.10)], startPoint: .top, endPoint: .bottom)
+                }
+                .opacity(configuration.isPressed ? 0.8 : 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.35), lineWidth: 1).padding(1))
             .shadow(color: color.opacity(configuration.isPressed ? 0 : 0.35), radius: 0, y: configuration.isPressed ? 0 : 3)
             .offset(y: configuration.isPressed ? 3 : 0)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -54,8 +61,9 @@ struct Card<Content: View>: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line.opacity(0.7), lineWidth: 1))
+            .shadow(color: .black.opacity(0.06), radius: 6, y: 3)
     }
 }
 
@@ -145,12 +153,13 @@ struct Pill: View {
     let words: String
     var symbol: String? = nil
     var color: Color = Look.green
+    var ink: Color = .white
     var body: some View {
         HStack(spacing: 5) {
             Text(words).font(.subheadline.weight(.semibold))
             if let symbol = symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
         }
-        .foregroundColor(.white)
+        .foregroundColor(ink)
         .padding(.vertical, 6).padding(.horizontal, 12)
         .background(color)
         .clipShape(Capsule())
@@ -163,6 +172,7 @@ struct Banner: View {
     let line: String
     let symbol: String
     let color: Color
+    @State private var sheen = false
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(color)
@@ -177,8 +187,18 @@ struct Banner: View {
         .background(alignment: .trailing) {
             Image(systemName: symbol).font(.system(size: 96, weight: .bold)).foregroundColor(.white.opacity(0.13)).rotationEffect(.degrees(-10)).offset(x: 18, y: 10)
         }
-        .background(LinearGradient(colors: [color, color.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(
+            ZStack {
+                LinearGradient(colors: [color, color.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(Color.white.opacity(0.10)).frame(width: 150, height: 150).offset(x: -120, y: -50)
+                Circle().fill(Color.black.opacity(0.08)).frame(width: 110, height: 110).offset(x: 60, y: 60)
+                LinearGradient(colors: [.clear, Color.white.opacity(0.28), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 90).rotationEffect(.degrees(18)).offset(x: sheen ? 320 : -320)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: color.opacity(0.35), radius: 8, y: 5)
+        .onAppear { withAnimation(.easeInOut(duration: 1.1).delay(0.25)) { sheen = true } }
     }
 }
 
