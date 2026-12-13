@@ -11525,6 +11525,14 @@ final class Renderer {
             let warm = max(clampD(1 - abs(ch - 7) / 1.3, 0, 1), clampD(1 - abs(ch - 17.3) / 1.3, 0, 1))
             if warm > 0 { c.ell(cx, cy + r * 0.18, r * 1.7, r * 0.34, Col(0xff8a6a, 0.38 * warm)); c.ell(cx - r * 0.2, cy - r * 0.42, r * 1.1, r * 0.22, Col(0xffd080, 0.35 * warm)) }
             if dark > 0.6 { c.ell(cx + r * 0.3, cy - r * 0.46, r * 0.9, r * 0.14, Col(0xdfe6ff, 0.18 * dark)) }
+            // on grey days some clouds trail virga: rain that dries up before it reaches the desert
+            if wx == 2 && hashN(d + 350) < 0.5 {
+                for q in 0..<9 {
+                    let vx = cx - r * 1.2 + Double(q) * r * 0.3
+                    let vl = r * (0.8 + hashN(d * 3 + Double(q) + 360) * 0.9)
+                    c.seg(vx, cy + r * 0.3, vx - vl * 0.25, cy + r * 0.3 + vl, 0.7, Col(0x7a808c, 0.16 * (1 - dark * 0.7)))
+                }
+            }
         }
         // high, thin cirrus drifting slowly the other way
         if wx < 2 {
