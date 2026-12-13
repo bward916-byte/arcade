@@ -2754,6 +2754,7 @@ final class Game {
             return on(EV_PARADE) && !seen.contains(15) ? Offer(label: "Watch the Hi Jolly Parade", cost: 0, earn: 0, dur: 2) : nil
         case .rvpark:
             if !resident { return Offer(label: "Year-round site", cost: 600, earn: 0, dur: 2.4) }
+            if weekday == 4 && dayT > 0.64 && dayT < 0.76 && !seen.contains(101) { return Offer(label: "Thursday poker in the park clubhouse", cost: 10, earn: 0, dur: 2.4) }
             if dayT > 0.72 { return Offer(label: "Turn in at your site", cost: 0, earn: 0, dur: 1.2) }
             return health < 96 ? Offer(label: "Rest at your site", cost: 0, earn: 0, dur: 2) : nil
         case .house:
@@ -3683,6 +3684,7 @@ final class Game {
             float("Camels, floats and side-by-sides", x, GOLD)
             post("the Hi Jolly Parade", 60)
         case .rvpark:
+            if o.label.hasPrefix("Thursday poker") { seen.insert(101); cred += 1; let r = Double.random(in: 0..<1); if r < 0.35 { let w = Int(rnd(15, 45)); money += Double(w); float("Full house! +\(w)", x, GOLD) } else { float(["Folded early, ate all the pretzels", "Bluffed a retired judge. He knew", "Lost to the same lady as last week"][day % 3], x, CREAM) }; break }
             if o.label.hasPrefix("Turn in") { health = min(100, health + 30); dayT = 0.995; float("A real bed. Out like a light", x, CREAM); break }
             if !resident {
                 resident = true
