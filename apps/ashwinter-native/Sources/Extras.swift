@@ -13,7 +13,7 @@ let TALK: [String: [String]] = [
   "thirsty": ["My mouth tastes of dust.", "Is there a drop of water anywhere in this house?", "I would trade my boots for a glass of water."],
   "fever": ["I am so cold. Why am I so cold?", "Everything is too loud.", "Do not come close. You will catch it."],
   "bearing": ["We know where it is now. We only have to get there.", "The relay. Say it again. The relay.", "I keep looking at the map as if it might move."],
-  "dog": ["The dog sleeps by the stove like it owns the place.", "Who taught that dog to open doors?", "Good dog. Yes. Good dog."],
+  "dog": ["The dog sleeps by the stove like it owns the place.", "Who taught that dog to open doors?", "Good dog. Yes. Good dog.", "It brought in another rat. I said thank you. I meant it.", "It growls at the door before anyone knocks. I sleep better for it."],
   "back": ["I am back. Do not ask me where I went.", "There was nowhere else. There is nowhere else.", "Thank you for leaving the door unlocked."],
   "dose": ["My gums are bleeding. That is the ash, is it not?", "I keep being sick, and it is not the food.", "Is my hair coming out, or am I imagining it?"],
   "cold": ["I cannot feel my hands.", "We need that stove lit.", "You can see your breath in here."],
