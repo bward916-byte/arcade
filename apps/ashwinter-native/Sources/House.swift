@@ -143,7 +143,8 @@ extension GameScene {
     let gy = fy(1), cold = g.s.camp != "heat" && (g.outdoorTemp(g.s.hour) < 0 || g.s.weather == "snow")
     for (i, v) in dead.enumerated() { let x = hx - 30 - CGFloat(i) * 24
       let mound = SKShapeNode(ellipseOf: CGSize(width: 22, height: 7)); mound.fillColor = hex(cold ? "c8d0d8" : "3a3026"); mound.strokeColor = .clear; mound.position = CGPoint(x: x, y: gy + 1); pen.addChild(mound)
-      q(x - 1.5, gy, 3, 24, "6a5038"); q(x - 7, gy + 15, 14, 3, "6a5038"); q(x - 1.5, gy, 1, 24, "8a6a48", 0.5)
+      standShadow(x, gy, 14, 24); soft(x, gy + 3, 22, 6, hex(cold ? "ffffff" : "5a4a3a"), 0.35)   // the cross's shadow behind it, the mound lit on top
+      box3(x - 1.5, gy, 3, 24, 3, "6a5038"); box3(x - 7, gy + 15, 14, 3, 3, "6a5038")
       if cold { q(x - 7.5, gy + 18, 15, 1.6, "eef2f6"); q(x - 2, gy + 24, 4, 1.4, "eef2f6") }
       let l = SKLabelNode(fontNamed: FONTR); l.text = v.name; l.fontSize = 6.5; l.fontColor = hex("e8e0c8", 0.8); l.position = CGPoint(x: x, y: gy + 26.5); pen.addChild(l)
       if i == dead.count - 1 { q(x + 8, gy, 2.5, 4, "e8e0c8"); flame(x + 9.2, gy + 4, 3, 5, "ffc860", i, to: pen) } } }
