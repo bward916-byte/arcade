@@ -82,6 +82,7 @@ final class Sound {
   func rain(_ v: Double) { add(4, 5200, 4200, 1.9, 0.022 * v); add(4, 2400, 2000, 1.9, 0.012 * v) }
   func wind(_ v: Double) { add(4, 220, 380, 1.4, 0.03 * v); add(4, 380, 200, 1.4, 0.025 * v); add(2, 160, 210, 2.6, 0.012 * v) }
   func gust() { add(4, 300, 140, 2.4, 0.03) }
+  func violin() { for (k, f) in [440.0, 494, 523, 494, 440, 392, 440].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.45) { self.add(1, f, f * 1.004, 0.55, 0.045) } } }   // a few slow notes from across the street, not quite in tune
   func drip() { add(0, 1400, 600, 0.06, 0.04) }
   func creak() { add(3, 180, 130, 0.35, 0.05); add(1, 360, 300, 0.25, 0.03) }
   func click() { add(1, 1800, 1500, 0.03, 0.1) }
