@@ -295,7 +295,8 @@ final class Store: ObservableObject {
         loading = false
     }
 
-    func listings(of kind: String) -> [Listing] { listings.filter { $0.kind == kind } }
+    // For sale and wanted are shown together.
+    func listings(of kind: String) -> [Listing] { listings.filter { kind == "sale" ? ["sale", "wanted"].contains($0.kind) : $0.kind == kind } }
     func reviews(of listing: String) -> [Review] { reviews.filter { $0.listing == listing }.sorted { $0.ts > $1.ts } }
 
     // The next 30 days: events plus each day of each garage sale.

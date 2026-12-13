@@ -50,7 +50,7 @@ struct Listing: Identifiable, Hashable {
 
     // Which page of the app it belongs on.
     // Odd jobs were folded into Service wanted, so older ones show there.
-    var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed", "homes"].contains(cat) ? cat : "sale" }
+    var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed"].contains(cat) ? cat : "sale" }
 }
 
 // Something on the calendar.

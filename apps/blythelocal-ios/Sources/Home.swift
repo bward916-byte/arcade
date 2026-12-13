@@ -89,7 +89,7 @@ struct HomeView: View {
                             NavigationLink(value: Route.events) { EventCard(item: item, canReport: false) }.buttonStyle(PressStyle())
                         }
                     }
-                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale", "homes"].contains($0.kind) }.prefix(3))
+                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.prefix(3))
                     if !fresh.isEmpty {
                         RowTitle(words: "Just listed", action: "See all") { nav.go(3) }
                         ForEach(fresh) { item in
