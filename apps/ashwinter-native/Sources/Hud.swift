@@ -77,6 +77,7 @@ extension GameScene {
       taps.append((CGRect(x: x, y: 0, width: w, height: 58), { self.sel = i; self.go(.home) })); x += w + 6 }
     button(x + 2, 9, 50, 40, "EAT", size: 13) { if let g = self.game, g.s.survivors.indices.contains(self.sel) {   // whoever is hungriest eats; the one chosen if it is close
         var who = self.sel; if let h = g.alive.min(by: { g.s.survivors[$0].hunger < g.s.survivors[$1].hunger }), g.s.survivors[h].hunger < g.s.survivors[who].hunger - 0.5 { who = h }
+        if g.s.survivors[who].hunger > 85 { self.say("Nobody is hungry enough to eat yet · it would be wasted"); self.go(.home); return }   // food is not thrown at the full
         let r = g.eat(who); self.say(r.hasPrefix("Ate") ? g.s.survivors[who].name + " " + r.lowercased() : r); self.go(.home) } }
     if g.has("books") { let bx = x + (g.has("bandage") ? 122 : 58); button(bx, 9, 54, 40, "READ", size: 13) { if let g = self.game, g.s.survivors.indices.contains(self.sel) { let v = g.s.survivors[self.sel]   // a book, read cover to cover: lifts the spirits a long way, and then it is gone for kindling
         if v.morale >= 90 { self.say(v.name + " is in good spirits already") } else { g.add("books", -1); g.s.survivors[self.sel].morale = clamp(v.morale + 24, 0, 100); g.add("wood", 1); self.say(v.name + " read it cover to cover · the pages are kindling now"); Sound.shared.found(); self.go(.home) } } } }
