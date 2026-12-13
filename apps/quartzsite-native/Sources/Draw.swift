@@ -10795,6 +10795,7 @@ final class Renderer {
     /// A choice card: a short story and a row of real buttons.
     private func choiceOverlay() {
         guard let ch = g.choice else { return }
+        g.texts.removeAll(keepingCapacity: true)
         let w = min(300.0, W - 30), h = 84.0
         let x0 = (W - w) / 2, y0 = max(6, GY - h - 16)
         c.R(0, 0, W, H, Col(0x0c0a08, 0.35))
@@ -10810,6 +10811,8 @@ final class Renderer {
     /// The timing card: a bar with a green zone and a gold sweet spot, a swinging needle, a big TAP button.
     private func skillOverlay() {
         guard let s = g.skill else { return }
+        // the card owns the screen: no place labels showing through
+        g.texts.removeAll(keepingCapacity: true)
         let w = min(270.0, W - 40), h = 78.0
         let x0 = (W - w) / 2, y0 = max(8, GY - h - 18)
         c.R(0, 0, W, H, Col(0x0c0a08, 0.3))
