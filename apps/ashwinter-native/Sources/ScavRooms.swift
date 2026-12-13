@@ -121,8 +121,8 @@ extension GameScene {
     case "kennel":
       for c in 0..<2 { let cx = x + CGFloat(c) * 40; q(cx, b, 34, 30, "3a3a40"); for bar in 0..<7 { q(cx + 2 + CGFloat(bar) * 5, b, 1.4, 30, "6a6e74") }; q(cx, b + 29, 34, 2, "6a6e74") }; tilt(x + 90, b + 2, 12, 5, "8a8e94", 0.1); return true
     case "military", "bunker", "police", "jail":
-      for l in 0..<3 { let lx = x + CGFloat(l) * 15; q(lx, b, 14, 60, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254"); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
-      for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418") } }; return true
+      standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
+      for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
     default: return false } }
 
   // things nobody came back for. x is the left edge, b the floor
