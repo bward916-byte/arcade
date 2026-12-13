@@ -184,6 +184,9 @@ extension GameScene {
       var pw = x0 + 8; while pw < x0 + lw { q(pw, b + 2, 1, 22, "2a231c", 0.8); pw += 24 }
       wall(split, y, rw, h, "plaster", "3a453d", 22, edges: 2); wall(split, b, rw, 33, "tile", "6a786c", 23, edges: 2, ao: 0.35); q(split, b + 33, rw, 2, "232a25")
       floorBand()
+      let tm = min(g.s.day - 1, 40); if tm > 0 { let tx0 = x0 + ww * 0.02 + 26, ty0 = b + 40   // the days, scratched into the plaster by the door in fives
+        for d in 0..<tm { let grp = d / 5, k = d % 5, gx = tx0 + CGFloat(grp % 4) * 13, gy0 = ty0 + CGFloat(grp / 4) * 10
+          if k < 4 { q(gx + CGFloat(k) * 2.2, gy0, 0.8, 7, "d8ccb0", 0.55) } else { tilt(gx + 3.3, gy0 + 3.5, 0.8, 10, "d8ccb0", -1.0, 0.55) } } }
       q(x0 + lw * 0.12, b, 118, 2, "6a3a34"); q(x0 + lw * 0.12 + 6, b, 106, 1, "9a6a50", 0.7)
       let hk = x0 + ww * 0.092; q(hk - 11, b + 52, 22, 3, "34281f"); q(hk - 8, b + 49, 2, 4, "8a8474"); q(hk + 6, b + 49, 2, 4, "8a8474")
       poly([(hk - 12, b + 51), (hk - 3, b + 51), (hk - 1, b + 24), (hk - 15, b + 24)], "45503f"); poly([(hk + 3, b + 50), (hk + 10, b + 50), (hk + 11, b + 34), (hk + 2, b + 34)], "6a4a3a")
