@@ -2091,6 +2091,11 @@ final class Game {
         arriveT = 4.5
         events.append(4)
         if !inPast { quickCut("arr\(to.rawValue)y\(year)", AREAS[to.rawValue].name, AREAS[to.rawValue].sub) }
+        // the first time you set foot somewhere new
+        if !inPast && xv("v\(to.rawValue)") == 0 {
+            ext["v\(to.rawValue)"] = 1
+            if day > 1 { cred += 1; float("First time out here", px, GOLD) }
+        }
         if to == .main { hint("gwtap", "Gem World is the big tan warehouse up the street. Tap its storefront to browse the flats and specimens.") }
         if to == .skoolie && !on(EV_SKOOL) { hint("skoolnot", "Quiet out here. Skooliepalooza gathers on " + EVENTS[EV_SKOOL].when + ".") }
         if to == .tyson && tysonShow() == nil { hint("tysonnot", "The show grounds are empty today. Next: " + nextOf([EV_GEM, EV_SELL, EV_CRAFT]) + ".") }
