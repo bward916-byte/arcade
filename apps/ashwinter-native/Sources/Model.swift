@@ -29,7 +29,7 @@ let CAMPAIGNS: [Campaign] = [
 ]
 func campaign(_ id: String) -> Campaign { return CAMPAIGNS.first { $0.id == id } ?? CAMPAIGNS[4] }
 
-let ITEM_NAMES: [String: String] = ["patched": "Patched jacket", "wool": "Wool overcoat", "padded": "Padded vest", "stab": "Stab vest", "plate": "Plate carrier", "work": "Work boots", "winter": "Winter boots", "combat": "Combat boots", "hardhat": "Hard hat", "ushanka": "Fur hat", "scope": "Rifle scope", "silencer": "Suppressor", "rucksack": "Framed rucksack", "medbag": "Medic's bag", "wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
+let ITEM_NAMES: [String: String] = ["ragmask": "Cloth mask", "patched": "Patched jacket", "wool": "Wool overcoat", "padded": "Padded vest", "stab": "Stab vest", "plate": "Plate carrier", "work": "Work boots", "winter": "Winter boots", "combat": "Combat boots", "hardhat": "Hard hat", "ushanka": "Fur hat", "scope": "Rifle scope", "silencer": "Suppressor", "rucksack": "Framed rucksack", "medbag": "Medic's bag", "wood": "Wood", "scrap": "Scrap", "parts": "Parts", "cloth": "Cloth", "water": "Water", "canned": "Canned food", "raw": "Raw food", "meal": "Meal", "bandage": "Bandage", "meds": "Medicine", "fuel": "Fuel", "books": "Books", "lockpick": "Lockpick", "shovel": "Shovel", "crowbar": "Crowbar", "cutters": "Bolt cutters", "knife": "Knife", "bat": "Bat", "pistol": "Pistol", "rifle": "Rifle", "ammo": "Ammo", "backpack": "Backpack", "parka": "Parka", "fancycoat": "Good wool coat", "woolhat": "Wool hat", "helmet": "Helmet", "vest": "Bulletproof vest", "boots": "Soft boots", "gasmask": "Gas mask"]
 let EAT: [String: Double] = ["meal": 70, "canned": 45, "raw": 18]
 let WEAPON: [String: Double] = ["knife": 2, "bat": 3, "pistol": 6, "rifle": 8]
 // Guns take ammunition. A gun with none left is only swung, about as good as a bat. Range is in the night-out building's points.
@@ -53,7 +53,8 @@ let GEAR: [Gear] = [
   Gear(id: "hardhat", name: "Hard hat", slot: "head", warm: 0, armor: 0.12, quiet: false, mask: false, note: "one blow in four glances off", tier: 2, col: "d8b23a"),
   Gear(id: "ushanka", name: "Fur hat", slot: "head", warm: 0.25, armor: 0, quiet: false, mask: false, note: "ear flaps down, the storm is someone else's", tier: 3, col: "5a4030"),
   Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "two blows in five never reach you", tier: 3, col: "22262c"),
-  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a")
+  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a"),
+  Gear(id: "ragmask", name: "Cloth mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "a wet cloth: keeps out some of the ash", tier: 1, col: "c8c0b0")
 ]
 let KIT_AT: [String: [String]] = ["scope": ["gunshop", "military"], "silencer": ["gunshop", "bunker"], "rucksack": ["depot", "boathouse", "gym", "station"], "medbag": ["hospital", "firehouse", "vet"]]   // the four kits: a scope, a suppressor, a framed rucksack, a medic's bag
 let GEAR_AT: [String: [String]] = ["patched": ["flats", "laundry", "motel"], "wool": ["church", "bank", "tower"], "parka": ["firehouse", "depot", "lighthouse"], "fancycoat": ["pawn", "cinema", "tavern"],
@@ -97,7 +98,8 @@ let RECIPES: [Recipe] = [
   Recipe(id: "cutters", name: "Bolt cutters", cost: ["scrap": 2, "parts": 2], build: false, hours: 1.5),
   Recipe(id: "knife", name: "Knife", cost: ["scrap": 1], build: false, hours: 1),
   Recipe(id: "bat", name: "Bat", cost: ["wood": 2], build: false, hours: 1),
-  Recipe(id: "backpack", name: "Backpack", cost: ["scrap": 2], build: false, hours: 1)
+  Recipe(id: "backpack", name: "Backpack", cost: ["scrap": 2], build: false, hours: 1),
+  Recipe(id: "ragmask", name: "Cloth mask", cost: ["scrap": 1], build: false, hours: 0.5)
 ]
 var SIGNAL_CAMP = "storm"   // the campaign being played, set when a game starts or loads
 // How clear the relay's bearing has to be before it is on the map: the later campaigns take longer to find it
@@ -203,6 +205,7 @@ final class Game {
   func warmth(_ v: Survivor) -> Double { return min(0.7, worn(v).reduce(0) { $0 + $1.warm }) }
   func armor(_ v: Survivor) -> Double { return min(0.6, worn(v).reduce(0) { $0 + $1.armor }) }
   func masked(_ v: Survivor) -> Bool { return worn(v).contains { $0.mask } }
+  func maskCut(_ v: Survivor) -> Double { let w = worn(v); return w.contains { $0.mask && $0.tier >= 2 } ? 0.4 : (w.contains { $0.mask } ? 0.7 : 1) }   // how much of the ash dose gets through: a gas mask stops most, a wet cloth some
   func quiet(_ v: Survivor) -> Bool { return worn(v).contains { $0.quiet } }
   func wear(_ i: Int, _ id: String) { guard let gd = gearDef(id), has(id) else { return }; var gr = s.survivors[i].gear ?? []; for old in gr where gearDef(old)?.slot == gd.slot { add(old) }; gr.removeAll { gearDef($0)?.slot == gd.slot }; gr.append(id); add(id, -1); s.survivors[i].gear = gr }
   func takeOff(_ i: Int, _ id: String) { var gr = s.survivors[i].gear ?? []; if gr.contains(id) { gr.removeAll { $0 == id }; add(id); s.survivors[i].gear = gr } }
@@ -406,7 +409,7 @@ final class Game {
       if p == 2 && rnd() < 0.5 { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1; line("An aftershock · boards shaken loose", 2) } else { line("An aftershock in the night", 2) }; for i in al { s.survivors[i].morale = clamp(s.survivors[i].morale - 3, 0, 100) } } }
     if s.camp == "ash" { let hot = s.weather == "storm" ? 2.0 : (s.weather == "snow" ? 1.0 : 0.0)
       if hot > 0 && s.flags["radNote"] == nil { s.flags["radNote"] = 1; line("The ash that falls with the snow is hot. A night out in it is a dose.", 3) }
-      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * (masked(s.survivors[i]) ? 0.4 : 1) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100); if s.survivors[i].rad >= 25 && (s.inv["water"] ?? 0) > al.count { add("water", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 5, 0, 100) }   // a spare bottle to wash the ash out of hair and clothes takes some of the dose off
+      for i in al { let out = scav == i; var addR: Double = 0; if hot > 0 { addR = out ? (10 + hot * 7) * maskCut(s.survivors[i]) : (hot * 3 * (1 - insulation)).rounded() }; s.survivors[i].rad = clamp(s.survivors[i].rad + addR - 2, 0, 100); if s.survivors[i].rad >= 25 && (s.inv["water"] ?? 0) > al.count { add("water", -1); s.survivors[i].rad = clamp(s.survivors[i].rad - 5, 0, 100) }   // a spare bottle to wash the ash out of hair and clothes takes some of the dose off
         if out && addR > 0 { line(s.survivors[i].name + " was out in the falling ash · dose \(Int(s.survivors[i].rad))", 2) }
         if s.survivors[i].rad >= 40 { s.survivors[i].health = clamp(s.survivors[i].health - (s.survivors[i].rad >= 70 ? 12 : 6), 0, 100); line(s.survivors[i].name + ": radiation sickness", 2) } } }
   }
