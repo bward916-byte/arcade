@@ -9434,7 +9434,6 @@ final class Renderer {
         c.RR(x0, y0, x1 - x0, y1 - y0, 6, paper)
         c.vfill(x0 + 3, y0 + 3, x1 - x0 - 6, 30, [(0, Col(0xfff8e4, 0.55)), (1, Col(0xfff8e4, 0))])
         g.text("WHERE TO?", x0 + 10, y0 + 10, 8, ink, align: 1, bold: true)
-        if !g.inPast { g.text("Places you know: \(g.knownCount) of \(AREAS.count)", x1 - 26, y0 + 10, 3.6, ink.alpha(0.6), align: 2, bold: true) }
         g.text(dateText(g.day + (g.dayT > 0.66 && g.hour() < 7 ? 1 : 0)) + "  ·  age \(g.age)  ·  season \(g.year)", x0 + 10, y0 + 18.4, 3.6, ink.alpha(0.7), align: 1, bold: true)
         // close
         c.circ(x1 - 11, y0 + 10, 6, ink.alpha(0.12))
@@ -9448,6 +9447,7 @@ final class Renderer {
         c.RR(mx0, my0, mw, mh, 3, Col(0xe2cfa4))
         g.hits.append(Hit(id: 55, x: mx0, y: my0, w: mw, h: mh))
         g.text(big ? "tap a pin to go  ·  tap the map to zoom back out" : "tap a quarter of the map to zoom in", mx0 + mw - 1, my0 - 2.6, 3, ink.alpha(0.55), align: 2)
+        if !g.inPast { g.text("Places you know: \(g.knownCount) of \(AREAS.count)", mx0 + 1, my0 - 2.6, 3, ink.alpha(0.7), align: 1, bold: true) }
         var lonA = -114.42, lonB = -114.09, latA = 33.50, latB = 33.77
         if big {
             // one quarter of the country, with some overlap so nothing sits right on the edge
@@ -9588,6 +9588,14 @@ final class Renderer {
             let cx0 = lx + Double(a / perCol) * (cw + 4)
             let t = g.trip(to)
             let here = to == g.area
+            if !g.known(a) {
+                // not heard of yet: a blank row
+                c.RR(cx0, ry, cw, rowH - 3, 3, ink.alpha(0.12))
+                g.text("? ? ?", cx0 + 3, ry + rowH * 0.32, nameF, ink.alpha(0.35), align: 1, bold: true)
+                g.text("Not heard of yet", cx0 + 3, ry + rowH * 0.68, subF, ink.alpha(0.4), align: 1)
+                g.hits.append(Hit(id: 70 + a, x: cx0, y: ry, w: cw, h: rowH - 3))
+                continue
+            }
             c.RR(cx0, ry, cw, rowH - 3, 3, here ? GOLD.alpha(0.35) : (t.ok ? Col(0xffffff, 0.45) : ink.alpha(0.08)))
             g.text(AREAS[a].name, cx0 + 3, ry + rowH * 0.32, nameF, ink.alpha(t.ok || here ? 1 : 0.5), align: 1, bold: true)
             var sub: String
