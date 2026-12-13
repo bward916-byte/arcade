@@ -110,7 +110,7 @@ struct Survivor: Codable {
   var name: String; var trait: String; var quirk: String; var coat: String
   var health = 100.0; var hunger = 70.0; var fatigue = 85.0; var morale = 70.0
   var alive = true; var sick = false; var rad = 0.0
-  var job = "sleep"; var dest = ""; var gear: [String]? = nil
+  var job = "sleep"; var dest = ""; var gear: [String]? = nil; var gone: Bool? = nil   // gone: walked out, not dead
   var x = 0.5; var floor = 1; var tx = 0.5; var tfloor = 1; var busy = 0.0; var doing = ""; var spot = ""
   var st: Double? = nil; var sdir: Int? = nil   // part way up or down the stairs or the ladder: 0 where they got on, 1 where they get off
 }
@@ -234,7 +234,7 @@ final class Game {
   var food: Int { return (s.inv["canned"] ?? 0) + (s.inv["raw"] ?? 0) + (s.inv["meal"] ?? 0) }
   var alive: [Int] { return s.survivors.indices.filter { s.survivors[$0].alive } }
   func eat(_ i: Int) -> String { for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); s.survivors[i].hunger = min(100, s.survivors[i].hunger + (EAT[k] ?? 20)); if k == "meal" { s.survivors[i].morale = min(100, s.survivors[i].morale + 8) }; return "Ate: " + (ITEM_NAMES[k] ?? k).lowercased() }; return "Nothing to eat" }
-  func status(_ v: Survivor) -> String { if !v.alive { return "dead" }; if v.sick { return "fever" }; if v.rad >= 40 { return "radiation" }; if v.health < 40 { return "badly hurt" }; if v.hunger < 25 { return "starving" }; if v.fatigue < 20 { return "exhausted" }; if v.hunger < 45 { return "hungry" }; if v.health < 70 { return "hurt" }; if v.fatigue < 40 { return "tired" }; if v.morale < 30 { return "low" }; return "fine" }
+  func status(_ v: Survivor) -> String { if !v.alive { return v.gone == true ? "gone" : "dead" }; if v.sick { return "fever" }; if v.rad >= 40 { return "radiation" }; if v.health < 40 { return "badly hurt" }; if v.hunger < 25 { return "starving" }; if v.fatigue < 20 { return "exhausted" }; if v.hunger < 45 { return "hungry" }; if v.health < 70 { return "hurt" }; if v.fatigue < 40 { return "tired" }; if v.morale < 30 { return "low" }; return "fine" }
 
   // ----- the night, resolved: who went out, the cold, what this ending asks, who came to the door
   func line(_ t: String, _ tone: Int = 0) { s.report.append(ReportLine(text: t, tone: tone)) }
@@ -294,7 +294,7 @@ final class Game {
     // someone who has given up: three nights at the bottom and, if there is anyone left to leave, they go
     for i in alive where alive.count > 1 { let k = "low_\(i)"
       if s.survivors[i].morale <= 3 { s.flags[k] = (s.flags[k] ?? 0) + 1 } else { s.flags[k] = nil }
-      if (s.flags[k] ?? 0) >= 3 { s.survivors[i].alive = false; s.survivors[i].health = 0; s.flags[k] = nil; s.flags["left_\(i)"] = 1; line(s.survivors[i].name + " was gone in the morning. They took nothing. Nobody had seen it coming, and everybody had", 2); break }
+      if (s.flags[k] ?? 0) >= 3 { s.survivors[i].alive = false; s.survivors[i].gone = true; s.flags[k] = nil; line(s.survivors[i].name + " was gone in the morning. They took nothing. Nobody had seen it coming, and everybody had", 2); break }
       else if s.survivors[i].morale < 15 && s.day % 2 == 0 { line(s.survivors[i].name + " has stopped talking · a fire, a book, a good night would help", 2) } }
     let st = raidStrength()
     if st > 0 && guards.isEmpty, let ls = alive.first(where: { s.survivors[$0].quirk == "lightsleeper" && $0 != scav }) { guards.append(ls); line(s.survivors[ls].name + " sleeps light and woke at the first sound outside", 1) }   // a light sleeper is up before the boards are tried
