@@ -15,7 +15,13 @@ let RADIO_BITS: [String] = [
   "\u{201C}…they come in trucks now, at night, no lights. Keep yours down…\u{201D}",
   "\u{201C}…day forty. Still here. Still here. Still here…\u{201D}",
   "A man laughing at something, a long way off, until the static takes him.",
-  "\u{201C}…we have seed. We will trade seed for medicine…\u{201D}"
+  "\u{201C}…we have seed. We will trade seed for medicine…\u{201D}",
+  "\u{201C}…the hospital generator runs two hours at dusk. Come then if you must come…\u{201D}",
+  "Somebody whistling the same four notes over and over, as if tuning something that will not tune.",
+  "\u{201C}…a list of names, read slowly. If yours is on it, your family is safe at the depot…\u{201D}",
+  "\u{201C}…do not open the door to anyone who says they are from the council…\u{201D}",
+  "A woman telling a bedtime story, about a fox and a lantern, to someone who does not answer.",
+  "\u{201C}…we hear you. We hear all of you. Keep the set on. Keep listening…\u{201D}"
 ]
 let RADIO_STEPS: [String] = ["A voice, too faint to follow.", "Someone is reading out names. Not yours. Not yet.", "\u{201C}…a relay station, taking people in, north of the river…\u{201D}", "\u{201C}…come at night. Knock three times. Bring nothing that rattles…\u{201D}", "A bearing, read twice, slowly. The relay station is on the map."]
 
