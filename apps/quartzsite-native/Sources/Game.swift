@@ -2520,6 +2520,8 @@ final class Game {
             if weather == 1 && upgrades.contains(UP_AWNING) && rig != .tent && !seen.contains(82) && xv("awnD") != day { return Offer(label: "Roll up your awning before the gusts", cost: 0, earn: 0, dur: 1.4) }
             // the sun drops behind the Dome Rocks: worth stopping for, and worth a picture
             if dayT > 0.6 && dayT < 0.68 && !seen.contains(86) && weather < 3 { return Offer(label: "Watch the sunset with your camera", cost: 0, earn: 0, dur: 1.6) }
+            // a rainy day keeps everyone in: cards around somebody's dinette
+            if weather == 3 && dayT > 0.1 && dayT < 0.6 && !seen.contains(93) { return Offer(label: "Rainy day: cribbage in the neighbor's rig", cost: 0, earn: 0, dur: 2.4) }
             if xv("reqDone") == 0 && dayT > 0.05 && dayT < 0.6 { let q = REQUESTS[xv("req") % REQUESTS.count]; return Offer(label: q.0, cost: q.1, earn: q.2, dur: 2.0) }
             if cred >= 25 && !page { return Offer(label: "Start a Facebook page", cost: 0, earn: 0, dur: 2) }
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
@@ -2847,6 +2849,12 @@ final class Game {
                 float(q.4, x, GOLD)
                 discover("Your neighbor", 0.35)
                 if xv("helped") == 10 { hintT = 0; hint("helped10", "Ten favors for the neighbors. Out here, that's how a camp becomes a community.") }
+            } else if o.label.hasPrefix("Rainy day") {
+                seen.insert(93)
+                cred += 2
+                health = min(100, health + 10)
+                let won = Double.random(in: 0..<1) < 0.45
+                float(won ? "Skunked them. Twice" : "Lost by a peg. Rematch tomorrow", x, won ? GOLD : CREAM)
             } else if o.label.hasPrefix("Call the pump-out") {
                 tanks = 100
                 float("Pumped out and topped off with water. No packing up", x, GREEN)
