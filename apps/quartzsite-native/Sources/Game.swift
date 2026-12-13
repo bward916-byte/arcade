@@ -3371,6 +3371,7 @@ final class Game {
             seen.insert(sp.arg)
             ext["sight\(sp.arg)"] = year
             ext["sights\(year)", default: 0] += 1
+            if [10, 20, 30].contains(xv("sights\(year)")) { hintT = 0; hint("sights\(xv("sights\(year)"))y\(year)", "\(xv("sights\(year)")) sights this winter. Most folks never get past the gem shows.") ; cred += 3 }
             cred += 1
             float("+1 cred", x, GOLD)
             post(["Hi Jolly's tomb", "Reader's Oasis", "Tyson's Well", "the pioneer cemetery", "Celia's Rainbow Gardens", "the Potty Garden at the Gold Eye", "the Tyson Wash petroglyphs", "the Dripping Springs petroglyphs", "the arrastre at Dripping Springs", "the grinding holes at Tyson Wash", "the spring in the cave at Dripping Springs", "Castle Dome City", "the Castle Dome barbershop", "the Hull Mine tour", "the Hauser Geode Beds", "the Quartzsite Museum", "the airmail arrow on Plomosa Road", "the Bouse Fisherman", "the old Midland townsite", "Monument Row in Bouse", "the old Bouse assay office", "the Swansea smelter ruins", "the Swansea cemetery", "the cranes at Cibola", "the Cibola nature trail", "the Beyond Hope sign", "Dick Wick Hall in Salome", "the Poston Memorial Monument", "the London Bridge", "the Havasu channel walk", "the Yuma Territorial Prison", "the prison guard tower", "Parker Dam", "the Andrade crossing", "Senator Wash Reservoir", "Oldsmobile Hill at Glamis"][sp.arg], 20)
