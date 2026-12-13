@@ -2717,7 +2717,7 @@ final class Game {
         case .detect: return "You need a metal detector from Prospectors Panorama"
         case .rockhound: return rocks >= packCap ? "Pack is full" : "Too worn out. Rest first"
         case .landmark: return sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) ? "Open 10 to 5, every day through the winter" : (xv("sight\(sp.arg)") == year ? "Seen it this winter. \(xv("sights\(year)")) sights so far" : "You've been here today")
-        case .river: return "The river's nice today"
+        case .river: return xv("fishd") == day && xv("fishn") >= 3 ? "Fished out for today. Best so far: \(Double(xv("bigfish")) / 10) lb" : (hour() >= 19 || hour() < 6 ? "Too dark to fish. Back at first light" : "The river's nice today")
         case .watch: return sp.arg == 16 && !fieldNotes.contains(16) ? "Big cat tracks in the mud. Come back toward dusk" : "In your field notes. Sit and watch as long as you like"
         case .village: return seen.contains(39) ? "They wave as you pass. Come back tomorrow" : "Bring a stone to trade for a pot"
         case .labyrinth: return "You've walked it today. Getting to the middle is the point"
@@ -3193,7 +3193,13 @@ final class Game {
                     let lb = ((f.1 + pow(Double.random(in: 0..<1), 2.2) * (f.2 - f.1)) * 10).rounded() / 10
                     ext["fishcaught", default: 0] += 1
                     let tenths = Int(lb * 10)
-                    if tenths > xv("bigfish") { ext["bigfish"] = tenths; ext["bigkind"] = k }
+                    if tenths > xv("bigfish") {
+                        if xv("bigfish") > 0 { cred += 1; post("a new personal best: a \(lb) lb " + f.0, 40) }
+                        ext["bigfish"] = tenths; ext["bigkind"] = k
+                    }
+                    // a good day on the river means a fish fry back at camp
+                    if xv("fishn") == 3 && f.3 && !seen.contains(80) { seen.insert(80); cred += 2; hintT = 0; hint("fishfry\(day)", "Three casts, a full stringer. Fish fry at camp tonight, and the neighbors bring the sides.") }
+                    if xv("fishcaught") == 10 { hintT = 0; hint("fish10", "Ten fish out of the Colorado. Your best so far: \(Double(xv("bigfish")) / 10) lb.") }
                     if f.3 { health = min(100, health + 12); float("A \(lb) lb " + f.0 + ". Supper", x, GOLD) }
                     else { float("A \(lb) lb " + f.0 + ". Photo, then back it goes", x, GOLD) }
                 }
