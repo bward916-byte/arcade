@@ -138,6 +138,10 @@ extension GameScene {
       standShadow(x + 20, b, 34, 30); cyl(x + 18, b, 4, 10, "8a8e94"); rr(x + 6, b + 10, 28, 6, "6a1a1a", 2); rr(x + 8, b + 16, 6, 22, "6a1a1a", 2); q(x + 4, b + 18, 30, 2, "8a8e94"); q(x + 30, b + 6, 2, 6, "8a8e94")
       q(x - 2, b + 44, 44, 30, "1a1e22"); q(x - 3, b + 43, 46, 1.5, "8a8e94"); q(x - 3, b + 74, 46, 1.5, "8a8e94"); tilt(x + 20, b + 60, 30, 0.7, "8a9aa8", 0.7, 0.5); tilt(x + 14, b + 56, 18, 0.7, "8a9aa8", -0.4, 0.5)
       cyl(x + 62, b + 30, 6, 30, "e8e4dc"); for st in 0..<4 { tilt(x + 65, b + 34 + CGFloat(st) * 7, 7, 2, st % 2 == 0 ? "c83a2a" : "2a4a8a", 0.5) }; dot(x + 65, b + 61, 3.2, "c8ccd0"); return true
+    case "bank", "exchange", "pawn":   // a counter behind bars, and a round vault door standing open on an empty vault
+      standShadow(x + 24, b, 50, 30); box3(x, b, 48, 28, 6, "4a3a2a"); q(x, b + 26, 48, 2.4, "6a5238"); for bar in 0..<7 { cyl(x + 2 + CGFloat(bar) * 7, b + 28, 1.6, 26, "8a8e94") }; q(x, b + 54, 48, 2, "6a6e72")
+      let vx = x + 76, vy = b + 30; let vd = SKShapeNode(circleOfRadius: 22); vd.position = CGPoint(x: vx, y: vy); vd.fillColor = hex("0a0a0c"); vd.strokeColor = hex("5a5e64"); vd.lineWidth = 3; pen.addChild(vd)
+      let door = SKShapeNode(ellipseOf: CGSize(width: 12, height: 44)); door.position = CGPoint(x: vx + 26, y: vy); door.fillColor = hex("7a7e84"); door.strokeColor = hex("3a3e44"); door.lineWidth = 1.2; pen.addChild(door); dot(vx + 26, vy, 3, "c8ccd0"); return true
     case "military", "bunker", "police", "jail":
       standShadow(x + 22, b, 46, 60); for l in 0..<3 { let lx = x + CGFloat(l) * 15; box3(lx, b, 14, 60, 6, "4a5244"); q(lx + 1, b + 1, 12, 58, "5a6254", 0.5); for v in 0..<3 { q(lx + 3, b + 46 + CGFloat(v) * 3, 8, 1, "2a3224") }; q(lx + 10, b + 30, 1.5, 6, "c8ccce") }
       for r in 0..<2 { for c in 0..<(3 - r) { rr(x + 52 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7, 13, 8, "6a6448", 3, "2a2418"); q(x + 54 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 6, 9, 1, "ffffff", 0.12); q(x + 58 + CGFloat(c) * 12 + CGFloat(r) * 6, b + CGFloat(r) * 7 + 3.5, 1, 1.4, "2a2418") } }; return true
