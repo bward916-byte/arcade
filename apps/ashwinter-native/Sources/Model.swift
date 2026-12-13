@@ -193,7 +193,7 @@ final class Game {
     case "outbreak": let w2: Double = wx == "rain" ? 2 : 0; return 9 - d * 0.2 - w2 + dc
     case "impact":
       let p = impPhase; if p == 1 { return 27 + dc }; if p == 2 { return 15 - (d - 5) * 1.4 + dc }
-      let w3: Double = wx == "storm" ? 6 : (wx == "snow" ? 2 : 0); return max(-12, 4 - (d - 10) * 1.1) - w3 + dc   // the winter after the strike deepens for a fortnight, then holds
+      let w3: Double = wx == "storm" ? 6 : (wx == "snow" ? 2 : 0); return max(-15, 4 - (d - 10) * 1.1) - w3 + dc   // the winter after the strike deepens for a fortnight, then holds
     case "storm": let w2: Double = wx == "rain" ? 2 : 0; return 13 - d * 0.3 - w2 + dc
     default: let w3: Double = wx == "storm" ? 6 : (wx == "snow" ? 2 : 0); return max(-14, 2 - d * 0.6) - w3 + dc   // the bomb's winter deepens for four weeks, then holds
     }
