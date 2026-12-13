@@ -286,7 +286,7 @@ extension GameScene {
       q(x - 8, y + 18, 16, 30, "1c1512"); rr(x - 6, y + 20, 12, 26, "3a3c40", 2, "14161a"); q(x - 5, y + 32, 10, 1, "14161a"); dot(x + 3, y + 30, 1.2, "8a8e94"); for rv in 0..<4 { dot(x - 4 + CGFloat(rv % 2) * 8, y + 23 + CGFloat(rv / 2) * 20, 0.8, "6a6e74") }
       poly([(x - 8, y + 18), (x - 22, y), (x - 10, y), (x + 2, y + 18)], "2a2622"); for c in 0..<5 { dot(x - 20 + CGFloat(c) * 4, y + 1.5 + CGFloat(c % 2) * 2, 2, "0c0c0e") }
     case "win1", "win2", "win3":
-      let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f")
+      let sky = skyColors(); q(x - 8, y + 19, 16, 46, "1c1512"); q(x - 6, y + 21, 12, 42, sky.1); q(x - 6, y + 21, 12, 42, "0a0c10", 0.3); q(x - 6, y + 41, 12, 2, "1c1512"); q(x - 1, y + 21, 2, 42, "1c1512"); q(x - 9, y + 17, 18, 3, "34281f"); q(x - 6, y + 59, 12, 4, "000000", 0.4); q(x - 6, y + 21, 2, 42, "000000", 0.3); box3(x - 9, y + 15, 18, 2.5, 5, "4a3826"); tilt(x - 3, y + 50, 0.8, 14, "c8d0d8", 0.5, 0.4)   // set into the thick side wall: shaded head and reveal, a sill, a gleam on the glass
     case "sofa":
       q(x - 27, y, 3, 4, "2a2018"); q(x + 24, y, 3, 4, "2a2018")
       cloth(rr(x - 30, y + 9, 60, 19, "6a5660", 5), "fabric", "6a5660", 1); cloth(rr(x - 31, y + 3, 62, 11, "5c4a52", 3), "fabric", "5c4a52", 2)
