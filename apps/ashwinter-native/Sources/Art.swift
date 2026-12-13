@@ -73,7 +73,7 @@ extension GameScene {
       host.addChild(live)
       x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
     var pv: CGFloat = -260; while pv < len + 520 { let b = SKSpriteNode(texture: floorBandTex("34322e", 1000, true)); b.anchorPoint = .zero; b.position = CGPoint(x: pv, y: gy); b.size = CGSize(width: 1000, height: 8); pen.addChild(b); pv += 1000 }   // the pavement going back to the shop fronts
-    var lx: CGFloat = 140; while lx < len + 300 { q(lx, gy, 3, H * 0.34, "1b1b20"); q(lx, gy + H * 0.34, 24, 3, "1b1b20"); q(lx + 18, gy + H * 0.34 - 5, 11, 5, "2a2a32"); q(lx - 2, gy, 7, 6, "1b1b20"); lx += 430 }
+    var lx: CGFloat = 140; while lx < len + 300 { cyl(lx - 0.5, gy, 4, H * 0.34, "2a2a30"); cyl(lx, gy + H * 0.34, 24, 3, "2a2a30", vertical: false); box3(lx + 18, gy + H * 0.34 - 5, 11, 5, 3, "2a2a32"); cyl(lx - 2, gy, 7, 6, "2a2a30"); lx += 430 }   // dead street lamps, round posts, their heads dark
     let cold = game.map { $0.s.camp != "heat" && ($0.outdoorTemp(22) < 0 || $0.s.weather == "snow") } ?? true
     var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 && extraOn("libart") { tk += 1; _ = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 0.7 + CGFloat(seeded(tk)) * 0.2, dim: 0.35); tx += 860 + CGFloat(seeded(tk + 2)) * 500 }
     // what is left along the pavement: cones round a hole, a bin on its side, a post box, sandbags, a bus shelter with its glass out
