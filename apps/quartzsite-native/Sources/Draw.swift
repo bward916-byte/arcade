@@ -11776,6 +11776,21 @@ final class Renderer {
                 c.seg(wx - 1.6, GY - 15.4 - bob, wx - 3.4, GY - 17 - bob, 0.8, wb.shade(0.8))
             }
         }
+        // a long V of snow geese headed for the river fields, morning and evening
+        if (t < 0.12 || (t > 0.58 && t < 0.7)) && g.day % 3 == 0 {
+            let gc = (NOW + 17).truncatingRemainder(dividingBy: 40)
+            if gc < 18 {
+                let gx0 = W + 40 - gc * (W + 120) / 18, gy0 = GY * 0.28
+                for k in 0..<11 {
+                    let side: Double = k % 2 == 0 ? 1 : -1
+                    let rank = Double((k + 1) / 2)
+                    let bx = gx0 + rank * 6, by = gy0 + side * rank * 2.6
+                    let fl = sin(NOW * 8 + Double(k)) * 0.8
+                    c.seg(bx - 1.8, by - fl, bx, by, 0.4, Col(0xf4f4f0, 0.85)); c.seg(bx, by, bx + 1.8, by - fl, 0.4, Col(0xf4f4f0, 0.85))
+                    c.circ(bx - 0.6, by, 0.35, Col(0x2a2a2a, 0.7))
+                }
+            }
+        }
         // a red-tailed hawk circling high
         if !night && g.weather < 2 {
             let ha = NOW * 0.35
