@@ -66,8 +66,9 @@ let BIZ: [BizDef] = [
 ]
 
 /// Rig gear any camper can add. It moves over to your next rig when you trade up.
-let UPGRADES: [(String, Int)] = [("Lithium battery bank", 300), ("Awning", 180), ("Roof rack", 220), ("Starlink dish", 500)]
-let UP_LITHIUM = 0, UP_AWNING = 1, UP_RACK = 2, UP_STARLINK = 3
+let UPGRADES: [(String, Int)] = [("Lithium battery bank", 300), ("Awning", 180), ("Roof rack", 220), ("Starlink dish", 500), ("Composting toilet", 900), ("Catalytic heater", 260), ("Bigger fresh water tank", 650)]
+let UP_LITHIUM = 0, UP_AWNING = 1, UP_RACK = 2, UP_STARLINK = 3, UP_COMPOST = 4, UP_CATALYTIC = 5, UP_BIGTANK = 6
+let TOOL_UPS = [UP_LITHIUM, UP_AWNING, UP_RACK, UP_CATALYTIC, UP_BIGTANK, UP_COMPOST]
 
 /// The 2027 winter season, from the Quartzsite Campfire guide. Day 1 is Monday, December 28, 2026.
 struct EventDef {
@@ -2500,7 +2501,7 @@ final class Game {
             return seen.contains(46) ? nil : Offer(label: "Coffee to go from the counter", cost: 6, earn: 0, dur: 1.2)
         case .tools:
             if rig == .tent { return nil }
-            for u in [UP_LITHIUM, UP_AWNING, UP_RACK] where !upgrades.contains(u) { return Offer(label: UPGRADES[u].0, cost: UPGRADES[u].1, earn: 0, dur: 1.8) }
+            for u in TOOL_UPS where !upgrades.contains(u) { return Offer(label: UPGRADES[u].0, cost: UPGRADES[u].1, earn: 0, dur: 1.8) }
             return nil
         case .camel:
             return camels.contains(sp.arg) ? nil : Offer(label: "Photograph the camel sculpture", cost: 0, earn: 0, dur: 1.2)
@@ -2983,7 +2984,7 @@ final class Game {
             health = min(100, health + 10)
             float("Coffee for the road", x, GREEN)
         case .tools:
-            if let u = [UP_LITHIUM, UP_AWNING, UP_RACK].first(where: { !upgrades.contains($0) }) {
+            if let u = TOOL_UPS.first(where: { !upgrades.contains($0) }) {
                 upgrades.insert(u)
                 float(UPGRADES[u].0 + " installed", x, CREAM)
                 let why = [UP_LITHIUM: "Your solar now banks twice the power, so it pays twice as much each morning.",
@@ -3326,8 +3327,10 @@ final class Game {
         ext["req"] = Int.random(in: 0..<REQUESTS.count); ext["reqDone"] = 0
         if afterRain > 0 { afterRain -= 1 }
         if rig != .tent && !resident && !house && !inPast {
-            tanks = max(0, tanks - 22)
-            propane = max(0, propane - (weather >= 2 ? 12 : 8))
+            // a composting toilet leaves only gray water; a bigger tank lasts longer between dumps
+            tanks = max(0, tanks - 22 * (upgrades.contains(UP_COMPOST) ? 0.55 : 1) * (upgrades.contains(UP_BIGTANK) ? 0.65 : 1))
+            // a catalytic heater warms without a blower and burns far less propane than the furnace
+            propane = max(0, propane - (weather >= 2 ? 12 : 8) * (upgrades.contains(UP_CATALYTIC) ? 0.6 : 1))
             if tanks <= 0 {
                 health = max(0, health - 12)
                 hintT = 0
