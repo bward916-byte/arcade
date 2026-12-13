@@ -67,3 +67,5 @@ People are 3D figures drawn every frame (switch: REVIEW, EXTRAS, "People drawn l
 The captured frames (`Art/hero_*.png`, `Sources/Hero.swift`) are still there underneath: with the live switch off, or for a pose the live figure does not know, those are shown instead.
 
 In the house and out scavenging, the first tap on a thing walks there and the second uses it; a tap away from a job stops it. A ring over whoever is working shows how far along they are (`Sources/Ring.swift`).
+
+The night plan and the morning report (`Sources/Nightfall.swift`) share one frame: a picture across the top, people as cards, and a slow way in.
