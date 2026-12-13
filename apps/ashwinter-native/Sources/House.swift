@@ -124,7 +124,8 @@ extension GameScene {
     let x0 = hx, ww = hw, gy = fy(1), deep = CGFloat(min(1, max(0.35, -g.outdoorTemp(g.s.hour) / 12)))
     for (l, r) in [(CGFloat(-220), x0 - 7), (x0 + ww + 7, W + 220)] { var pts: [(CGFloat, CGFloat)] = [(l, gy - 2)]; var x = l; var k = Int(l)
       while x < r { x += 14; k += 1; let nearWall = min(abs(x - (x0 - 7)), abs(x - (x0 + ww + 7))); pts.append((min(x, r), gy + 3 + 5 * deep + CGFloat(seeded(k)) * 3 + max(0, 18 - nearWall) * 0.6 * deep)) }
-      pts.append((r, gy - 2)); poly(pts, "d4dce6", 0.96); q(l, gy + 1, r - l, 1, "ffffff", 0.35)
+      pts.append((r, gy - 2)); poly(pts, g.s.camp == "ash" ? "b8b4ae" : "d4dce6", 0.96);   // in Ashwinter the snow lies grey with ash
+      q(l, gy + 1, r - l, 1, "ffffff", 0.35)
       // snow is not flat white: blue in its hollows and where the wall shades it, bright along the crest, with a glitter here and there
       var crest = pts; crest.removeFirst(); crest.removeLast(); for (i, p) in crest.enumerated() where i > 0 { let a = crest[i - 1]; let dx = p.0 - a.0, dy = p.1 - a.1; tilt((a.0 + p.0) / 2, (a.1 + p.1) / 2 - 0.8, sqrt(dx * dx + dy * dy) + 0.6, 1.6, "ffffff", atan2(dy, dx), 0.55) }
       soft((l + r) / 2, gy + 1, r - l, 10, hex("6a7a9a"), 0.45)
