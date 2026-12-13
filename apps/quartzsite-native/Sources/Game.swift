@@ -2555,6 +2555,8 @@ final class Game {
         if key == "mapq" { place(.ltva, 1180); mapOpen = true; mapQuad = 1 }
         if key == "potluck" { place(.ltva, 1700); day = 6; dayT = 0.6; clockFreeze = true }
         if key == "pancakes" { place(.main, 5150); day = 7; dayT = 0.15; clockFreeze = true }
+        if key == "needle" { place(.skoolie, 300); dayT = 0.4; clockFreeze = true; startSkill("wrap", "Wrap the stone", "Three bends: tap in the green for each tight, even loop", tries: 3, width: 0.15, speed: 0.0001, x: 300, label: ""); skill?.zone = 0.55; skill?.got = [2, 1]; skillT = 2.2 }
+        if key == "choice" { place(.ltva, 1700); dayT = 0.3; clockFreeze = true; ask("coffee", "Coffee with Gloria", "A retired trucker from Ohio. What do you get talking about?", ["Places worth seeing", "Rockhounding", "Just listen"], x: 1700) }
         if key == "mapdark" { place(.ltva, 1180); ext = ["kinit": 1, "k9": 1, "k20": 1, "k12": 1]; mapOpen = true }
         if key == "busy" { place(.ltva, 1900); dayT = 0.4; clockFreeze = true; stripe = 5; flag = 1 }
         if key == "pops" { place(.dome, 600); dayT = 0.4; clockFreeze = true; popFreeze = true }
