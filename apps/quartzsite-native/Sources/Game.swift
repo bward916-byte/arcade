@@ -3626,3 +3626,173 @@ final class Game {
         }
     }
 }
+
+// MARK: automated playtest (debug builds only, launched with -playtest)
+
+#if DEBUG
+extension Game {
+    /// Two full seasons played by a bot through the same loop a player uses, written up as plain text.
+    static func playtestReport() -> String {
+        var out: [String] = ["QUARTZSITE WINTER PLAYTEST", ""]
+        for (n, setup) in [(Life.nomad, 1), (Life.rver, 2)].enumerated() {
+            let g = Game()
+            g.life = setup.0; g.pickRig = setup.1
+            out += g.botSeason(n == 0 ? "Nomad in a minivan" : "Snowbird in a van", seed: UInt64(17 + n * 31))
+            out.append("")
+        }
+        return out.joined(separator: "\n")
+    }
+
+    private func botKey(_ sp: Spot, _ label: String) -> String {
+        var l = label
+        if let p = l.range(of: " (") { l = String(l[..<p.lowerBound]) }
+        let vary: [SpotKind] = [.fire, .booth, .gemworld, .mine, .detect, .rockhound, .vendors, .lot, .rides, .bigtent, .hall, .tools]
+        if vary.contains(sp.kind) { return "\(sp.kind): " + (l.split(separator: " ").first.map(String.init) ?? l) }
+        return l
+    }
+
+    func botSeason(_ tag: String, seed: UInt64) -> [String] {
+        var rng = seed
+        func r() -> Double { rng = rng &* 6364136223846793005 &+ 1442695040888963407; return Double(rng >> 11) / 9007199254740992.0 }
+        begin()
+        cineShots = []
+        let dt = 0.1
+        var done: [String: Int] = [:], net: [String: Int] = [:], firstDay: [String: Int] = [:]
+        var visits: [Int: Int] = [area.rawValue: 1]
+        var rows: [String] = []
+        var acts = 0, fresh = 0, lastDay = day, travels = 0, travelCool = 0.0
+        var walkFails = 0, holdFails = 0, broke = 0, zeroHealth = 0.0, idle = 0.0, idleDay = 0.0
+        var mini: [String: Int] = [:]
+        var goalDay: [String: Int] = [:]
+        var target = -1, targetKey = "", tT = 0.0, holding = false, peak = 0.0, moneyAt = 0.0, tLimit = 0.0
+        var todayKeys: [String: Int] = [:]
+        var newPerDay: [Int] = []
+        let maxTicks = Int(Double(SEASON_END + 2) * DAYLEN / dt)
+        var ticks = 0
+        while ticks < maxTicks && !seasonCard && !ended {
+            ticks += 1
+            if quickT >= 0 { quickT = -1 }
+            if inCine { cineShots = [] }
+            if mineOpen { mini["the old mine", default: 0] += 1; mineOpen = false; mineHeld = [] }
+            if poolOpen { mini["pool table", default: 0] += 1; poolOpen = false }
+            if browseOpen { mini["gem show browsing", default: 0] += 1; browseOpen = false }
+            if townOpen { townOpen = false }
+            tourOpen = false; boardOpen = false; alsOpen = false; customOpen = false; phoneOpen = false; mapOpen = false
+            if driving {
+                if trailMode != 0 { mini["trail ride / hike", default: 0] += 1; trailDone() } else { driveLeft = 0; driving = false; offroad = false }
+            }
+            if inRig { toggleRig() }
+            update(dt)
+            events.removeAll()
+            if health <= 0.5 { zeroHealth += dt }
+            if money < 5 { broke += 1 }
+            travelCool -= dt
+            if day != lastDay {
+                let top = todayKeys.max { $0.value < $1.value }
+                rows.append(String(format: "d%-3d money %6d  health %3d  cred %3d  acts %2d  new %2d  idle %3d%%  %@  top: %@", lastDay, Int(money), Int(health), cred, todayKeys.values.reduce(0, +), fresh, Int(idleDay / DAYLEN * 100), areaName(area), top.map { "\($0.key) x\($0.value)" } ?? "-"))
+                newPerDay.append(fresh)
+                for (gname, ok) in goals() where ok && goalDay[gname] == nil { goalDay[gname] = lastDay }
+                fresh = 0; todayKeys = [:]; idleDay = 0; lastDay = day
+            }
+            if arriveT > 0 { continue }
+            if target >= 0 {
+                tT += dt
+                if target >= spots.count { target = -1; input.hold = false; continue }
+                let sp = spots[target]
+                if !holding {
+                    moveTarget = sp.x
+                    if active == target && abs(px - sp.x) < 8 { moveTarget = nil; input.hold = true; holding = true; peak = 0; moneyAt = money; tT = 0 }
+                    else if tT > tLimit { walkFails += 1; target = -1; moveTarget = nil }
+                } else {
+                    peak = max(peak, ringProg)
+                    if holdLock || tT > tLimit {
+                        input.hold = false; holding = false
+                        if holdLock && peak > 0.5 {
+                            acts += 1
+                            if (done[targetKey] ?? 0) == 0 { fresh += 1; firstDay[targetKey] = day }
+                            done[targetKey, default: 0] += 1
+                            todayKeys[targetKey, default: 0] += 1
+                            net[targetKey, default: 0] += Int((money - moneyAt).rounded())
+                        } else { holdFails += 1 }
+                        target = -1
+                    }
+                }
+                continue
+            }
+            // pick the next thing to do here
+            var best = -1, bestS = -1e9, bestKey = "", bestDur = 1.0
+            for (i, sp) in spots.enumerated() {
+                guard let o = offer(i), Double(o.cost) <= money else { continue }
+                let key = botKey(sp, o.label)
+                let n = done[key] ?? 0
+                var s = n == 0 ? 6.0 : 2.4 / Double(1 + n)
+                if o.earn > 0 { s += 2.5 + Double(o.earn) / 40 }
+                let heals = ["Rest", "Groceries", "Sit by", "outhouse", "shade", "burger", "Burger", "Pizza"].contains { key.contains($0) }
+                if heals && health < 55 { s += 9 }
+                if heals && health > 90 { s -= 2 }
+                if o.cost > 0 && money - Double(o.cost) < 40 { s -= 3 }
+                s -= abs(sp.x - px) / 1400
+                s += r() * 1.5
+                if s > bestS { bestS = s; best = i; bestKey = key; bestDur = o.dur }
+            }
+            if best >= 0 && (bestS > 1.3 || travelCool > 0) {
+                target = best; targetKey = bestKey; tT = 0; holding = false
+                tLimit = abs(spots[best].x - px) / 30 + bestDur * 3 + 25
+                continue
+            }
+            if travelCool <= 0 {
+                var pick: Area? = nil, pw = -1.0
+                for k in 0..<40 {
+                    guard let a = Area(rawValue: k), a != area else { continue }
+                    let t = trip(a)
+                    if !t.ok || Double(t.cost) > money * 0.25 { continue }
+                    let w = (1 + r()) / Double(1 + (visits[k] ?? 0))
+                    if w > pw { pw = w; pick = a }
+                }
+                if let a = pick {
+                    let was = area
+                    go(a)
+                    if area != was { travels += 1; visits[area.rawValue, default: 0] += 1 }
+                }
+                travelCool = 45
+                continue
+            }
+            idle += dt; idleDay += dt
+        }
+        // the write-up
+        var o: [String] = ["==== " + tag + " ===="]
+        let total = done.values.reduce(0, +)
+        let sorted = done.sorted { $0.value > $1.value }
+        let top5 = sorted.prefix(5).reduce(0) { $0 + $1.value }
+        let realHours = Double(day) * DAYLEN / 3600
+        o.append("Days played: \(day)   real play time at normal speed: " + String(format: "%.1f", realHours) + " hours")
+        o.append("Actions done: \(total)   different actions: \(done.count)   share from the top 5: \(total > 0 ? top5 * 100 / total : 0)%")
+        o.append("Places visited: \(visits.count) of 33   trips: \(travels)")
+        o.append("Ended with money \(Int(money)), cred \(cred), health \(Int(health)), rig " + RIGS[rig.rawValue].name)
+        o.append(String(format: "Idle time (nothing worth doing here, waiting): %.0f%% of the season", idle / (Double(day) * DAYLEN) * 100))
+        o.append("Hours at zero health: " + String(format: "%.1f", zeroHealth / DAYLEN * 24) + " game hours   broke ticks: \(broke)")
+        o.append("Walk timeouts: \(walkFails)   holds that failed: \(holdFails)")
+        var dry = 0
+        for (k, v) in newPerDay.enumerated() where k >= 2 { if v == 0 { dry += 1 } }
+        var lastNew = 0
+        for (k, v) in newPerDay.enumerated() where v > 0 { lastNew = k + 1 }
+        o.append("Days with nothing new: \(dry) of \(newPerDay.count)   last day something new happened: \(lastNew)")
+        let firstWeek = firstDay.values.filter { $0 <= 7 }.count
+        o.append("New things found in week 1: \(firstWeek)   after week 1: \(firstDay.count - firstWeek)")
+        o.append("Minigames opened: " + (mini.isEmpty ? "none" : mini.map { "\($0.key) \($0.value)" }.sorted().joined(separator: ", ")))
+        o.append("")
+        o.append("-- goals reached (day)")
+        for (gname, _) in goals() { o.append("  " + (goalDay[gname].map { String(format: "d%-3d ", $0) } ?? "---  ") + gname) }
+        o.append("")
+        o.append("-- most repeated actions (times, net coins)")
+        for (k, v) in sorted.prefix(25) { o.append(String(format: "  %4d  %6d  ", v, net[k] ?? 0) + k) }
+        o.append("")
+        o.append("-- best earners (net coins)")
+        for (k, v) in net.sorted(by: { $0.value > $1.value }).prefix(10) where v > 0 { o.append(String(format: "  %6d  ", v) + k) }
+        o.append("")
+        o.append("-- every day")
+        o += rows
+        return o
+    }
+}
+#endif
