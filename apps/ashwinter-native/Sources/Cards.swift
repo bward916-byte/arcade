@@ -53,7 +53,7 @@ extension GameScene {
 // The days so far: a line or two for every night, newest first, from the morning reports.
 var JOURNAL_BACK: Mode = .pause   // where Back goes: the pause screen, or the ending
 extension GameScene {
-  func drawJournal() { guard let g = game else { go(.home); return }; let r = panel("THE DAYS SO FAR", campaign(g.s.camp).name.capitalized); pen = ui
+  func drawJournal() { guard let g = game else { go(.home); return }; let r = panel("THE DAYS SO FAR", campaign(g.s.camp).name.capitalized + "  ·  day \(g.s.day)"); pen = ui
     let lines = Array((g.s.log ?? []).reversed())
     if lines.isEmpty { text("Nothing written yet. Each morning adds a line.", r.midX, r.midY, 14, DIM, font: FONTR) }
     var y = r.maxY - 16
