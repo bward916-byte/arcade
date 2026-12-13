@@ -72,6 +72,14 @@ struct AboutView: View {
                     Link("Privacy policy", destination: Site.privacyPage).buttonStyle(WideButton(strong: false))
                     Link("Terms of use", destination: Site.termsPage).buttonStyle(WideButton(strong: false))
                 }
+                Section {
+                    Link(destination: URL(string: "https://foothillscampfire.com")!) { Label("Yuma Foothills Campfire", systemImage: "arrow.up.right.square") }.buttonStyle(WideButton(strong: false))
+                    Link(destination: URL(string: "https://havasucampfire.com")!) { Label("Lake Havasu Campfire", systemImage: "arrow.up.right.square") }.buttonStyle(WideButton(strong: false))
+                } header: {
+                    Text("Other towns")
+                } footer: {
+                    Text("Wintering in Yuma or Lake Havasu? Their guides are on the web.")
+                }
                 Section("Help") {
                     Link("Help and contact", destination: Site.supportPage).buttonStyle(WideButton(strong: false))
                     Link("Email info@qcampfire.com", destination: URL(string: "mailto:info@qcampfire.com")!).buttonStyle(WideButton(strong: false))

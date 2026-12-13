@@ -18,11 +18,12 @@ struct Rooted: View {
     var body: some View {
         VStack(spacing: 0) {
             // No town switcher on the Tracker screen or on the Events tab (gatherings, shows and calendar).
-            if current.tab != "track" && current.tab != "shows" {
+            if !Region.oneTown && current.tab != "track" && current.tab != "shows" {
                 RegionPicker().padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
                     .background(Theme.page.ignoresSafeArea(edges: .top))
             }
             RootView().id(region)
+                .onAppear { if Region.oneTown && region != "quartzsite" { region = "quartzsite" } }
         }
         .tint(Theme.primary)
         // A gathering link tapped in Messages, Mail or Safari lands here, above every tab, and opens that gathering.

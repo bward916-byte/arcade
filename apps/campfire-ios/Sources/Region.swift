@@ -25,7 +25,11 @@ struct Region: Identifiable {
     let palms: Bool              // palms in the pictures, not saguaros
     let lake: Bool               // a lake and a sailboat, not an RV
 
+    // The app is Quartzsite Campfire: one town. The other towns stay on their own websites (linked from About),
+    // and their settings stay here so they can be switched back on.
+    static let oneTown = true
     static var current: Region {
+        if oneTown { return all[0] }
         let id = UserDefaults.standard.string(forKey: "region") ?? "quartzsite"
         return all.first { $0.id == id } ?? all[0]
     }
