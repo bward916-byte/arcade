@@ -5673,6 +5673,26 @@ final class Renderer {
             c.seg(x - 4, GY, x - 2, GY - 7, 0.8, Col(0xb8b8b4)); c.seg(x + 4, GY, x + 2, GY - 7, 0.8, Col(0xb8b8b4))
             c.R(x - 4, GY - 7.6, 8, 1.4, Col(0x3a8a6a)); c.R(x - 3.6, GY - 13, 1.2, 6, Col(0x3a8a6a))
             c.RR(x + 7, GY - 5, 7, 5, 1, Col(0xd8412e)); c.R(x + 7, GY - 5, 7, 1.2, Col(0xf4f4f0))
+            // folks fishing off the bank by day: a rod in a holder, a line out to a red-and-white bobber, a bucket
+            if g.hour() >= 6 && g.hour() < 19 {
+                for k in 0..<2 {
+                    let ax = x - 30 - Double(k) * 34
+                    if k == 0 { seated(ax, GY - 3.6, 61, 1) } else { person(ax, GY + 1, 62, -1, 0, false) }
+                    let rx = ax - 2, ry = GY - (k == 0 ? 9 : 12)
+                    let bob = sin(NOW * 2.2 + Double(k) * 2) * 0.5
+                    let tip = (rx - 14, ry - 10)
+                    c.seg(rx, ry, tip.0, tip.1, 0.4, Col(0x2a2a2a))
+                    c.curve(tip.0, tip.1, tip.0 - 8, ry - 2, tip.0 - 14, GY + 7 + bob, 0.15, Col(0xe8e8e8, 0.6))
+                    c.circ(tip.0 - 14, GY + 6.6 + bob, 0.8, Col(0xd9412e)); c.R(tip.0 - 14.8, GY + 6.6 + bob, 1.6, 0.8, Col(0xf4f4f0))
+                    c.RR(ax + 5, GY - 3, 3.4, 3.6, 0.5, Col(0xf4f4f0)); c.curve(ax + 5.2, GY - 3, ax + 6.7, GY - 5, ax + 8.2, GY - 3, 0.3, Col(0x8a8f96))
+                }
+                // your own line, once you have a license
+                if g.xv("fishlic") == g.year && g.xv("fishd") == g.day {
+                    let lx = x - 4, ly = GY - 13
+                    c.curve(lx, ly, lx - 6, GY - 4, lx - 10, GY + 7 + sin(NOW * 2.6) * 0.5, 0.15, Col(0xe8e8e8, 0.6))
+                    c.circ(lx - 10, GY + 6.6 + sin(NOW * 2.6) * 0.5, 0.8, Col(0xf2c14e))
+                }
+            }
             top = 30
         }
         if g.holidays && dark > 0.25 && !g.inPast && (g.area == .main || g.area == .tyson) && ![SpotKind.camel, .parade, .board, .landmark, .gemworld, .lot, .rides, .park, .dogpark].contains(sp.kind) {
