@@ -2436,7 +2436,8 @@ final class Game {
         case .station:
             return inRig && rig != .tent && !seen.contains(11) ? Offer(label: "Dump tanks and fill water", cost: 0, earn: 0, dur: 2) : nil
         case .outhouse:
-            return health < 96 ? Offer(label: "Use the outhouse", cost: 0, earn: 0, dur: 1.0) : nil
+            // a vault toilet is a stop, not a place to spend the day
+            return health < 96 && hourStamp - xv("outT") >= 3 ? Offer(label: "Use the outhouse", cost: 0, earn: 0, dur: 1.0) : nil
         case .board:
             if business > 0 && adDays == 0 { return Offer(label: "Post an ad: " + BIZ[business - 1].name, cost: 10, earn: 0, dur: 1.2) }
             if !seen.contains(23) && health > 15 { let j = JOBS[day % JOBS.count]; return Offer(label: "Odd job: " + j.0, cost: 0, earn: j.1, dur: 2.6) }
@@ -2612,7 +2613,7 @@ final class Game {
             if !(hour() >= 9 && hour() < 16) { return "Closed. Open 9 to 4 daily. Camp tonight and check in in the morning" }
             return permitDays > 300 ? "Your season decal is on the windshield" : "Your permit is good for \(permitDays) more days"
         case .station: return rig == .tent ? "Tents don't need it" : (seen.contains(11) ? "Done for today" : "Drive your rig over to dump and fill")
-        case .outhouse: return "You're good for now"
+        case .outhouse: return hourStamp - xv("outT") < 3 ? "You went not long ago" : "You're good for now"
         case .pizza: return "Back tomorrow for another slice"
         case .post: return "Next mail in \(7 - (day - mailDay)) days"
         case .pool: return "One swim a day. The water was perfect"
@@ -2828,6 +2829,7 @@ final class Game {
             }
         case .outhouse:
             health = min(100, health + 6)
+            ext["outT"] = hourStamp
             // once in a long while somebody has left something behind
             if Double.random(in: 0..<1) < 0.04 && !seen.contains(38) {
                 seen.insert(38)
