@@ -79,6 +79,7 @@ extension GameScene {
     self.cloth(poly([(l - 5, y + h + 4), (l + 7, y + h + 4), (l + 4, y - 3), (l - 5, y - 6)], cloth, 0.95), "drape", cloth, k)
     self.cloth(poly([(l + w + 5, y + h + 4), (l + w - 7, y + h + 4), (l + w - 3, y + 6), (l + w + 5, y + 2)], cloth, 0.95), "drape", cloth, k + 9)
     q(l - 7, y + h + 4, w + 14, 2, "17120f")
+    if let g = game, g.s.camp == "heat", g.s.flags["shade"] == 1, mode != .scav { q(l, y, w, h, "c8ccd0", 0.9); tilt(l + w * 0.3, y + h * 0.5, 1.2, h * 0.9, "ffffff", 0.3, 0.6); q(l, y + h * 0.5, w, 0.8, "8a8e94", 0.6) }   // the silver sheeting over the glass
     if let g = game, g.s.camp == "heat", g.s.hour > 8 && g.s.hour < 18.5, mode != .scav {   // in the heat, a wet sheet hung over the glass to cool the air coming through, dripping
       self.cloth(poly([(l - 3, y + h + 3), (l + w + 3, y + h + 3), (l + w + 1, y - 2), (l + w * 0.6, y + 1), (l + w * 0.3, y - 3), (l - 1, y)], "d8d4c8", 0.9), "drape", "d8d4c8", k + 40)
       let dr = SKSpriteNode(color: hex("a8c8e0"), size: CGSize(width: 1.2, height: 2.4)); dr.position = CGPoint(x: cx, y: y - 3); pen.addChild(dr); dr.run(.repeatForever(.sequence([.move(to: CGPoint(x: cx, y: y - 3), duration: 0), .fadeIn(withDuration: 0.2), .wait(forDuration: 1.4), .moveBy(x: 0, y: -24, duration: 0.3), .fadeOut(withDuration: 0.05)]))) } }
