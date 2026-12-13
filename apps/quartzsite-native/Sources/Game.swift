@@ -2546,6 +2546,7 @@ final class Game {
             if dayT > 0.5 && dayT < 0.82 && !seen.contains(18) { return Offer(label: "Throw a party for the neighbors", cost: 20, earn: 0, dur: 2.2) }
             // New Year's Eve: no fireworks on BLM land, so it's pots and pans at midnight
             if day == 4 && dayT > 0.78 && !seen.contains(97) { return Offer(label: "Ring in the New Year with the whole loop", cost: 0, earn: 0, dur: 2.4) }
+            if dayT > 0.6 && dayT < 0.72 && xv("painted") == 0 && !seen.contains(98) && day > 5 { return Offer(label: "Paint a rock for Celia's Rainbow Gardens", cost: 2, earn: 0, dur: 2.2) }
             if (dayT > 0.72 || dayT < 0.02) && !seen.contains(75) { return Offer(label: "Stargaze from your camp chair", cost: 0, earn: 0, dur: 2.4) }
             // tanks nearly full and no wish to break camp: the mobile pump-out truck makes the rounds
             if rig != .tent && tanks < 35 && dayT > 0.05 && dayT < 0.6 && !resident && !house { return Offer(label: "Call the pump-out truck for your tanks", cost: 45, earn: 0, dur: 2) }
@@ -2695,6 +2696,7 @@ final class Game {
             if sp.arg >= 11 && sp.arg <= 13 && !(hour() >= 10 && hour() < 17) { return nil }
             if sp.arg == 29 && on(EV_WINTER) && !seen.contains(90) { return Offer(label: "Winterfest on McCulloch Boulevard: 200 vendors", cost: 0, earn: 0, dur: 2.2) }
             if sp.arg == 30 && on(EV_OASIS) && !seen.contains(91) { return Offer(label: "Midnight at the Oasis: a thousand classic cars", cost: 10, earn: 0, dur: 2.4) }
+            if sp.arg == 4 && xv("painted") == 1 { return Offer(label: "Leave your painted rock along the garden path", cost: 0, earn: 0, dur: 1.2) }
             // the museum takes volunteers on Wednesdays once you know the place
             if sp.arg == 15 && xv("sight15") == year && weekday == 3 && dayT < 0.55 && !seen.contains(87) { return Offer(label: "Volunteer as a museum docent for the afternoon", cost: 0, earn: 0, dur: 2.6) }
             // a sight counts once a winter; after that it's somewhere you've been
@@ -2918,6 +2920,11 @@ final class Game {
                 health = min(100, health + 8)
                 float("Countdown at the fire, then pots, pans and air horns. Happy New Year", x, GOLD)
                 post("New Year's Eve at camp", 50)
+            } else if o.label.hasPrefix("Paint a rock") {
+                seen.insert(98)
+                ext["painted"] = 1
+                float(["A roadrunner on a smooth river rock", "A sunset in five colors and a heart", "\"Be kind\" in your best letters"][xv("rocksLeft") % 3], x, CREAM)
+                hint("painted", "Take it to Celia's Rainbow Gardens on Main Street. Folks leave painted rocks along the paths.")
             } else if o.label.hasPrefix("Rainy day") {
                 seen.insert(93)
                 cred += 2
@@ -3435,6 +3442,14 @@ final class Game {
             else if Double.random(in: 0..<1) < 0.25 { rockVals.append(Int(rnd(10, 24))); float(["+1 chip of agate", "+1 piece of red jasper", "+1 banded agate nodule", "+1 bit of petrified wood"][Int.random(in: 0..<4)], x, CREAM) }
             else { float("Pretty gravel. Quartz is up in the mountains", x, CREAM); hint("quartz", "Quartz around here is in the mountains, in white seams in the rock. Try the trails at Dome Rock.") }
         case .landmark:
+            if o.label.hasPrefix("Leave your painted") {
+                ext["painted"] = 0
+                ext["rocksLeft", default: 0] += 1
+                cred += 3
+                float("Set it among the others: hundreds of rocks, each one for somebody", x, GOLD)
+                if xv("rocksLeft") == 1 { post("a painted rock at Celia\'s Rainbow Gardens", 50) }
+                break
+            }
             if o.label.hasPrefix("Winterfest") {
                 seen.insert(90); cred += 2; health = min(100, health + 6)
                 float(["Kettle corn, a carved-wood sign, and a street band", "Two hundred booths and the London Bridge at the end"][day % 2], x, GOLD)
