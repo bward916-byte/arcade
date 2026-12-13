@@ -122,3 +122,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Bot at round 380 (twelve games each): Solar Storm 7, Runaway Heat 7, Outbreak 10, Asteroid Impact 8, Ashwinter 5.
 - Rounds 387-390: As last night does not send out the sick or badly hurt, and says who it sent where; Warmest on says what was put on; the wardrobe and the night plan show their own message line.
 - Round 391: built and sent to TestFlight, with pictures and the bot.
+- Rounds 392-398: tracks in the snow from the door after a night out; the map's fold creases; a far-off flash over the roofs on a night walk, the shot after; dust turning in the lamplight; thicker frost when the house is below freezing; the bedside candle burns lower each day; the silver sheeting shows on the windows in Runaway Heat once traded for.
