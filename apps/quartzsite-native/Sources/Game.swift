@@ -2492,6 +2492,8 @@ final class Game {
             if !seen.contains(23) && health > 15 { let j = JOBS[day % JOBS.count]; return Offer(label: "Odd job: " + j.0, cost: 0, earn: j.1, dur: 2.6) }
             return Offer(label: "Read the board", cost: 0, earn: 0, dur: 0.4)
         case .grocery:
+            // short on money: the church hall serves a free community lunch, and nobody asks questions
+            if money < 15 && health < 80 && !seen.contains(79) { return Offer(label: "Free community lunch at the church hall", cost: 0, earn: 0, dur: 1.6) }
             return health < 96 ? Offer(label: "Groceries, and meals to pack", cost: 15, earn: 0, dur: 1.0) : nil
         case .gemworld:
             return rocks < packCap ? Offer(label: "Rough rock to work (\(left(i)) left today)", cost: rockBuy + 14, earn: 0, dur: 1.0) : nil
@@ -2932,6 +2934,13 @@ final class Game {
                 float("Ad posted for 3 days", x, CREAM)
             }
         case .grocery:
+            if o.label.hasPrefix("Free") {
+                seen.insert(79)
+                health = min(100, health + 40)
+                float("Beans, cornbread and a kind word", x, GREEN)
+                hint("community", "Quartzsite takes care of its own. When money runs short, the board on Main Street has odd jobs.")
+                break
+            }
             health = min(100, health + 45)
             ext["pantry"] = min(6, xv("pantry") + 2)
             float("Fed, and \(xv("pantry")) meals packed", x, GREEN)
