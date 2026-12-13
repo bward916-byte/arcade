@@ -110,6 +110,7 @@ let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String
   "kids+": ("The two children are back, with something they dug out of the rubble for you.", "Take it", ["parts": 2, "fuel": 1], "gift"),
   "kids-": ("The children you sent away talked. The gang knows there is food in this house.", "OK", [:], "grudge"),
   "nb+": ("Your neighbour knocks: a gang is coming tonight. She has brought boards.", "Thank her", ["wood": 4], "warn"),
+  "boy+": ("The boy you let go is back, his sister holding his hand. They have brought what they could carry.", "Take it", ["wood": 3, "parts": 1], "gift"),
   "str-": ("The stranger you turned away is back at the end of the street. He is not alone.", "OK", [:], "grudge")
 ]
 
@@ -161,7 +162,7 @@ extension Game {
     case "nurse": if !yes { mood(-3); return "She nodded as if she had expected it, and went" }; add("canned", -2); if let i = alive.first(where: { s.survivors[$0].sick }) { s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 10, 0, 100); mood(6); return "She sat up with " + s.survivors[i].name + " all night · by morning the fever had broken" }; return "She stayed a while and went"
     case "aurora": s.flags["auroraSeen"] = 1; mood(6); return "A little lighter, all of them, for having seen it"
     case "bonesetter": if !yes { return "He went off barefoot down the road" }; add("parts", -2); if let i = alive.min(by: { s.survivors[$0].health < s.survivors[$1].health }) { s.survivors[i].health = clamp(s.survivors[i].health + 40, 0, 100); mood(3); return "He set " + s.survivors[i].name + "'s arm and stitched the rest · it will mend" }; return "He looked them all over and went"
-    case "thief": if yes { add("canned", -1); mood(5); remember("kids+", 3, 5); return "He put it in his coat and was gone without a word" }; mood(-4); return "He let go of it and walked off, not fast"
+    case "thief": if yes { add("canned", -1); mood(5); remember("boy+", 3, 5); return "He put it in his coat and was gone without a word" }; mood(-4); return "He let go of it and walked off, not fast"
     case "jerrycan": if !yes { return "He sloshed off down the row" }; add("scrap", -3); add("fuel", 2); return "Two measures of fuel · a night of fire each"
     case "mapseller": if !yes { return "She buckled the satchel and went on" }; for _ in 0..<2 { for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break } }; s.flags["mapBought"] = 1; s.flags["need_atlas"] = 2; mood(3); return "Every place in the district is on the map now"
     case "violin": s.flags["violin"] = 1; mood(5); return "Somebody hummed it afterwards, all evening"
