@@ -20,6 +20,7 @@ final class Store: ObservableObject {
 
 // The For Sale tab: search, category chips, sort, and a grid of ads.
 struct ForSaleView: View {
+    var onClose: (() -> Void)? = nil      // opened from the Guide: shows a Close button
     @StateObject private var store = Store()
     @State private var search = ""
     @State private var cat = ""
@@ -133,6 +134,9 @@ struct ForSaleView: View {
                     } label: {
                         Label("Post an ad", systemImage: "plus.circle.fill").labelStyle(.titleAndIcon)
                     }
+                }
+                if let onClose {
+                    ToolbarItem(placement: .navigationBarLeading) { Button("Close") { onClose() } }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
