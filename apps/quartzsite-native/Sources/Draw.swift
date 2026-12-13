@@ -4645,6 +4645,9 @@ final class Renderer {
                 for q in 0..<4 { c.R(x - 30 + Double(q) * 1.2, GY - 25, 0.15, 3 + Double(q % 2), Col(0xb8bcc0)); c.R(x - 30.3 + Double(q) * 1.2 + sin(NOW * 3 + Double(q)) * 0.3, GY - 22 + Double(q % 2), 0.7, 1.4, Col(0xd8d8dc)) }
             } else if sp.arg == 4 {
                 // Celia's Rainbow Gardens: desert plantings, a rainbow arch, a little pioneer village
+                // painted rocks along the path, and yours among them once you've left one
+                let pcols = [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4a9a5a), Col(0xc84aa0), Col(0xf28a1e), Col(0xf4f4f0)]
+                for q in 0..<(14 + min(10, g.xv("rocksLeft") * 2)) { let rx = x - 40 + Double(q) * 6.2; c.ell(rx, GY + 4.4 + Double(q % 2) * 0.8, 1.6, 0.9, pcols[(q * 3) % pcols.count].shade(1 - dark * 0.4)); c.circ(rx - 0.4, GY + 4.1 + Double(q % 2) * 0.8, 0.35, Col(0xffffff, 0.6)) }
                 c.curve(x - 26, GY, x, GY - 52, x + 26, GY, 1.2, Col(0xd9412e))
                 c.curve(x - 23, GY, x, GY - 46, x + 23, GY, 1.2, Col(0xf2c14e))
                 c.curve(x - 20, GY, x, GY - 40, x + 20, GY, 1.2, Col(0x4f9a5a))
