@@ -3568,6 +3568,14 @@ final class Game {
             money += Double(total)
             float((total > 0 ? "+\(total)" : "-\(-total)") + " overnight", px, total > 0 ? GREEN : REDC)
         }
+        // Mondays the loop shuffles: somebody pulls out, somebody new pulls in, and they always know a place
+        if weekday == 1 && day > 3 && day < SEASON_END - 10 && !inPast {
+            let from = ["Alberta", "Minnesota", "Oregon", "Michigan", "Saskatchewan", "Idaho", "Wisconsin", "Montana", "Washington", "Iowa", "British Columbia", "the Dakotas"]
+            let rigs = ["a fifth wheel", "a converted school bus", "a little teardrop", "a Class A the size of a house", "a van with a pop top", "a truck camper", "an Airstream"]
+            hintT = 0
+            hint("newbies\(day)", "New neighbors pulled in over the weekend: a couple from " + from[(day / 7 + year) % from.count] + " in " + rigs[(day / 7 * 3) % rigs.count] + ". Stop by for coffee.")
+            discover("The new neighbors", 0.3)
+        }
         if day == SEASON_END - 6 { hintT = 0; hint("seasonsoon\(year)", "The season ends April 15. Snowbirds head north; if you have a year-round RV site or a house, you can stay the summer.") }
         events.append(9)
         if day > SEASON_END {
