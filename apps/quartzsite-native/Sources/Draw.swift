@@ -5773,6 +5773,24 @@ final class Renderer {
                     c.poly(Col(0xfff2c0), [tx - 0.1, b - 10.6, tx + 0.3 + f * 0.5, b - 12.2, tx + 0.7, b - 10.6])
                 }
             }
+        } else if e < 0.4 {
+            // a circle of painted rocks around a little yard, each a different color
+            let cols = [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4a9a5a), Col(0xc84aa0), Col(0xf4f4f0), Col(0xf28a1e)]
+            for k in 0..<9 { let a = Double(k) / 9 * PI * 2; c.ell(ex + cos(a) * 9, b + 1.2 + sin(a) * 1.4, 1, 0.7, cols[(k + Int(seed)) % cols.count].shade(sh)) }
+            c.ell(ex, b + 1.2, 2.4, 0.9, Col(0x8a7a5a).shade(sh))
+        } else if e < 0.5 {
+            // a flagpole off the ladder, the flag lifting in the breeze
+            let fh = 20.0
+            c.R(ex, b - fh, 0.4, fh, Col(0xc8ccd0).shade(sh)); c.circ(ex + 0.2, b - fh, 0.5, GOLD.shade(sh))
+            let fc = [Col(0x2e4a7a), Col(0xc8281e), Col(0x4a6a3a), Col(0xf2c14e)][Int(hashN(seed + 2613) * 4) % 4]
+            var pts: [Double] = []
+            for k in 0...5 { let t = Double(k) / 5; pts += [ex + 0.4 + t * 8, b - fh + 0.6 + sin(NOW * 4 - t * 4 + seed) * t * 0.8] }
+            for k in stride(from: 5, through: 0, by: -1) { let t = Double(k) / 5; pts += [ex + 0.4 + t * 8, b - fh + 5.4 + sin(NOW * 4 - t * 4 + seed) * t * 0.8] }
+            c.poly(fc.shade(sh), pts)
+        } else if e < 0.58 {
+            // a wooden welcome sign staked by the path
+            c.R(ex - 0.2, b - 6, 0.6, 6, Col(0x6a4a2a).shade(sh)); c.RR(ex - 5, b - 8.6, 10.4, 3.6, 0.6, Col(0x9a6a3a).shade(sh))
+            g.text(["WELCOME", "RELAX", "SLOW", "HAPPY HOUR"][Int(hashN(seed + 2614) * 4) % 4], ex + 0.2, b - 7.6, 1.6, CREAM.shade(sh), bold: true)
         }
     }
 
