@@ -77,6 +77,7 @@ extension GameScene {
   func tipTick() { guard let g = game, !shotMode, mode == .home, msgT <= 0, cardQ.isEmpty, !cardBusy, g.s.hour > 8 && g.s.hour < 18 else { return }
     if g.s.flags["tipCook"] == nil && g.s.built.contains("stove") && g.has("canned") && g.has("water") { g.s.flags["tipCook"] = 1; say("A tin and a bottle at the stove make two meals: more filling, and better for the spirits", 6); return }
     if g.s.flags["tipBreak"] == nil && (g.s.inv["wood"] ?? 0) == 0 && g.indoorTemp(2, noFire: true) < 6 && WOOD_IN.keys.contains(where: { (WOOD_IN[$0] ?? 0) > 0 && (g.s.house[$0] ?? []).isEmpty && g.s.flags["broken_" + $0] != 1 }) { g.s.flags["tipBreak"] = 1; say("Out of wood: anything already searched can be broken up for the stove", 6); return }
+    if g.s.flags["tipLow"] == nil, let i = g.alive.first(where: { g.s.survivors[$0].morale <= 15 }) { g.s.flags["tipLow"] = 1; say(g.s.survivors[i].name + " is losing heart · the radio, a hot meal and an evening round the lit stove all help", 7); return }
     if g.s.flags["tipWear"] == nil && (g.s.house["wardrobe"] ?? []).isEmpty && g.indoorTemp(2, noFire: true) < 8 && GEAR.contains(where: { $0.warm > 0 && g.has($0.id) }) { g.s.flags["tipWear"] = 1; say("Clothes in the cupboard warm nobody · tap the wardrobe to put them on", 6); return } }
   func coachTick() { tipTick(); guard let g = game, !shotMode, g.s.day <= 2, msgT <= 0, cardQ.isEmpty, !cardBusy, g.s.survivors.indices.contains(sel) else { return }
     let nm = g.s.survivors[sel].name, searched = g.s.house.count < 7
