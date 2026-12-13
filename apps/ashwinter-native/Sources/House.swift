@@ -23,10 +23,10 @@ extension GameScene {
     let s = SKSpriteNode(texture: softTex); s.color = c; s.colorBlendFactor = 1; s.size = CGSize(width: w, height: h); s.alpha = a; s.position = CGPoint(x: x, y: y); pen.addChild(s) }
   func ghost(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { let n = box(x - w / 2, y, w, h, fill: .clear, stroke: hex("8a8a8a", 0.5), r: 3, to: pen); n.lineWidth = 1 }
   func puffs(_ x: CGFloat, _ y: CGFloat, _ n: Int, _ rise: CGFloat, to parent: SKNode) {
-    for j in 0..<n { let s = SKShapeNode(circleOfRadius: 5 + CGFloat(j) * 1.5); s.fillColor = hex("6a6a6e", 0.3); s.strokeColor = .clear; let p0 = CGPoint(x: x, y: y); s.position = p0; parent.addChild(s)
+    for j in 0..<(n * 2) { let s = SKSpriteNode(texture: softTex); let r0 = 12 + CGFloat(j % 3) * 4; s.size = CGSize(width: r0, height: r0); s.color = hex(["5e5e62", "6e6e72", "56565a"][j % 3]); s.colorBlendFactor = 1; s.alpha = 0.55; let p0 = CGPoint(x: x + CGFloat(j % 2) * 2, y: y); s.position = p0; parent.addChild(s)   // soft-edged smoke, not rings
       let up = SKAction.group([.move(to: CGPoint(x: p0.x - 22, y: p0.y + rise), duration: 3.2), .fadeOut(withDuration: 3.2), .scale(to: 2.2, duration: 3.2)])
-      let back = SKAction.group([.move(to: p0, duration: 0), .fadeIn(withDuration: 0), .scale(to: 1, duration: 0)])
-      s.run(.sequence([.wait(forDuration: Double(j) * 0.8), .repeatForever(.sequence([up, back]))])) } }
+      let back = SKAction.group([.move(to: p0, duration: 0), .fadeAlpha(to: 0.55, duration: 0), .scale(to: 1, duration: 0)])
+      s.run(.sequence([.wait(forDuration: Double(j) * 0.4), .repeatForever(.sequence([up, back]))])) } }
   func plank(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ k: Int) {   // a board nailed across, never quite straight
     let ang: CGFloat = k % 2 == 0 ? 0.09 : -0.07
     let sh = tilt(cx + 1.5, cy - 2.5, w, 6, "000000", ang, 0.4)   // its shadow on what it is nailed over
