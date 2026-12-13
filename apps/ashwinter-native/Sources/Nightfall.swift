@@ -26,6 +26,8 @@ extension GameScene {
   // The night sky over the street: stars that flicker, the moon with its glow, a cloud going over, the roofs below.
   func nightBand(_ g: Game, _ bw: CGFloat, _ bh: CGFloat, _ band: SKNode) {
     skyFill(bw, bh, ["222c4c", "172038", "0f1628", "080c18"])
+    let tintSky: [String: (String, CGFloat, CGFloat)] = ["storm": ("4affa0", 0.62, 0.16), "heat": ("ff7a30", 0.1, 0.22), "impact": ("c84a30", 0.2, 0.16)]   // each end of the world in the night sky: the aurora over Solar Storm, a fire far off in the heat, dust lit red after the impact
+    if let (c, yy, a) = tintSky[g.s.camp] { for k in 0..<2 { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: bw * (0.5 + 0.3 * CGFloat(k)), height: bh * (g.s.camp == "storm" ? 0.3 : 0.6)); gl.color = hex(c); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = a; gl.position = CGPoint(x: bw * (0.3 + 0.4 * CGFloat(k)), y: bh * yy); band.addChild(gl); if !shotMode && g.s.camp == "storm" { gl.run(.repeatForever(.sequence([.fadeAlpha(to: a * 0.4, duration: 3 + Double(k)), .fadeAlpha(to: a, duration: 3 + Double(k))]))) } } }
     for i in 0..<46 { let s = q(CGFloat(seeded(i * 7 + g.s.day)) * bw, bh * (0.3 + 0.7 * CGFloat(seeded(i * 3 + 1))), i % 5 == 0 ? 1.6 : 1, i % 5 == 0 ? 1.6 : 1, "e8eef8", 0.35 + 0.5 * CGFloat(seeded(i + 2)))
       if i % 3 == 0 && !shotMode { s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.15, duration: 0.8 + seeded(i) * 1.6), .fadeAlpha(to: 0.9, duration: 0.8 + seeded(i + 4) * 1.6)]))) } }
     let mx = bw * 0.8, my = bh * 0.62, ash = g.s.camp == "ash"
