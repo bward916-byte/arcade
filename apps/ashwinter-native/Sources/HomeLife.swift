@@ -97,7 +97,12 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "shade", text: "A woman with a roll of silver sheeting off a greenhouse roof. Three pieces of scrap and it covers your windows: the sun stays outside.", yes: "Trade", no: "No"),
   GEvent(id: "nurse", text: "A woman in a stained apron, a nurse once. She heard there is fever in the house. She will sit with them a night for two tins of food.", yes: "Let her in", no: "No"),
   GEvent(id: "aurora", text: "The lights in the sky were so bright before dawn you could have read by them. Everyone went up to the window. Nobody said much.", yes: "OK", no: ""),
-  GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you if you share.", yes: "Go with her", no: "Not tonight")
+  GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you if you share.", yes: "Go with her", no: "Not tonight"),
+  GEvent(id: "bonesetter", text: "A man with a doctor's bag and no shoes. He will see to the worst hurt of you for two parts, which he says he can trade for shoes.", yes: "Let him", no: "No"),
+  GEvent(id: "thief", text: "At first light you catch a boy with his arm in the cupboard and a tin in his fist. He does not run. He just looks at you.", yes: "Let him keep it", no: "Take it back"),
+  GEvent(id: "jerrycan", text: "A man with a jerrycan sloshing at his side. Two measures of fuel for three pieces of scrap. It burns hotter than wood.", yes: "Trade", no: "No"),
+  GEvent(id: "mapseller", text: "A woman with a satchel of hand-drawn maps of the district, every street and what is left on it. One for two tins of food.", yes: "Buy one", no: "No"),
+  GEvent(id: "violin", text: "At dusk someone across the street played a violin, badly, for nearly an hour. Nobody in the house said a word until it stopped.", yes: "OK", no: "")
 ]
 let MEMO: [String: (text: String, yes: String, give: [String: Int], kind: String)] = [
   "med+": ("The father you gave medicine to is back. His girl lived. He leaves what he can spare.", "Take it", ["canned": 2, "bandage": 1, "ammo": 2], "gift"),
@@ -125,6 +130,11 @@ extension Game {
     if s.camp == "impact" && s.day >= 5 && (s.inv["wood"] ?? 0) >= 2 { out.append(MORE_EVENTS[6]) }
     if s.camp == "storm" && food >= 1 && s.signal < SIGNAL_MAX { out.append(MORE_EVENTS[7]) }
     if s.camp == "heat" { out.append(MORE_EVENTS[12]) }
+    if alive.contains(where: { s.survivors[$0].health < 50 }) && (s.inv["parts"] ?? 0) >= 2 { out.append(MORE_EVENTS[13]) }
+    if s.day >= 4 && (s.inv["canned"] ?? 0) >= 2 { out.append(MORE_EVENTS[14]) }
+    if s.camp != "heat" && s.built.contains("stove") && (s.inv["scrap"] ?? 0) >= 3 { out.append(MORE_EVENTS[15]) }
+    if s.flags["need_atlas"] != 2 && s.flags["mapBought"] == nil && food >= 2 && s.day >= 3 { out.append(MORE_EVENTS[16]) }
+    if s.day >= 5 && s.flags["violin"] == nil { out.append(MORE_EVENTS[17]) }
     if s.camp == "storm" && s.weather == "clear" && s.flags["auroraSeen"] == nil { out.append(MORE_EVENTS[11]) }
     if s.camp == "outbreak" && (s.inv["canned"] ?? 0) >= 2 && alive.contains(where: { s.survivors[$0].sick }) { out.append(MORE_EVENTS[10]) }
     if s.camp == "heat" && s.flags["shade"] == nil && (s.inv["scrap"] ?? 0) >= 3 && s.day >= 3 { out.append(MORE_EVENTS[9]) }
@@ -150,6 +160,11 @@ extension Game {
     case "shade": if !yes { return "She rolled it up and went on" }; add("scrap", -3); s.flags["shade"] = 1; mood(4); return "Silver sheeting over the glass · the rooms are cooler by day"
     case "nurse": if !yes { mood(-3); return "She nodded as if she had expected it, and went" }; add("canned", -2); if let i = alive.first(where: { s.survivors[$0].sick }) { s.survivors[i].sick = false; s.survivors[i].health = clamp(s.survivors[i].health + 10, 0, 100); mood(6); return "She sat up with " + s.survivors[i].name + " all night · by morning the fever had broken" }; return "She stayed a while and went"
     case "aurora": s.flags["auroraSeen"] = 1; mood(6); return "A little lighter, all of them, for having seen it"
+    case "bonesetter": if !yes { return "He went off barefoot down the road" }; add("parts", -2); if let i = alive.min(by: { s.survivors[$0].health < s.survivors[$1].health }) { s.survivors[i].health = clamp(s.survivors[i].health + 40, 0, 100); mood(3); return "He set " + s.survivors[i].name + "'s arm and stitched the rest · it will mend" }; return "He looked them all over and went"
+    case "thief": if yes { add("canned", -1); mood(5); remember("kids+", 3, 5); return "He put it in his coat and was gone without a word" }; mood(-4); return "He let go of it and walked off, not fast"
+    case "jerrycan": if !yes { return "He sloshed off down the row" }; add("scrap", -3); add("fuel", 2); return "Two measures of fuel · a night of fire each"
+    case "mapseller": if !yes { return "She buckled the satchel and went on" }; for _ in 0..<2 { for k in ["canned", "raw", "meal"] where has(k) { add(k, -1); break } }; s.flags["mapBought"] = 1; s.flags["need_atlas"] = 2; mood(3); return "Every place in the district is on the map now"
+    case "violin": s.flags["violin"] = 1; mood(5); return "Somebody hummed it afterwards, all evening"
     case "leak": if !yes { return "She went without you" }; add("water", 3); mood(2); return "Three bottles filled in the dark from a split in the pipe"
     default: return nil } }
 }
