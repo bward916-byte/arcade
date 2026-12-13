@@ -373,7 +373,7 @@ final class Game {
     if s.flags["need_net"] == 2 && s.day % 2 == 0 { add("raw", 1); line("Something silver in the net this morning", 1) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
-    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "candles" || s.camp == "storm" || s.camp == "impact") && ($0.id != "salt" || s.camp == "heat") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "candles" || s.camp == "storm" || s.camp == "impact" || s.camp == "ash") && ($0.id != "salt" || s.camp == "heat") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
