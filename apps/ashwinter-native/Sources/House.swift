@@ -63,6 +63,7 @@ extension GameScene {
   func backWindow(_ cx: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ k: Int) { let sky = skyColors(), l = cx - w / 2
     q(l - 3, y - 3, w + 6, h + 6, "241c17"); q(l, y, w, h, sky.1); q(l, y + h / 2, w, h / 2, sky.0, 0.6); q(l, y, w, h, "0a0c10", 0.32)
     windowWeather(l, y, w, h, k)
+    if let g = game, g.s.camp == "storm", g.s.hour >= 19 || g.s.hour < 5 { q(l, y + h * 0.45, w, h * 0.55, k % 2 == 0 ? "3affa0" : "6ae0c8", 0.12) }   // Solar Storm, after dark: the aurora green in the top of the glass
     if let g = game, g.s.hour > 7.5 && g.s.hour < 17, g.s.weather != "storm" && g.s.weather != "fog" {   // daylight slanting in through the glass, dust turning in it
       let beam = SKSpriteNode(texture: softTex); beam.size = CGSize(width: w * 1.3, height: h * 2.6); beam.color = hex(g.s.camp == "heat" ? "ffe0a0" : "e8eef8"); beam.colorBlendFactor = 1; beam.blendMode = .add; beam.alpha = g.s.weather == "clear" ? 0.14 : 0.07; beam.position = CGPoint(x: cx + w * 0.35, y: y - h * 0.9); beam.zRotation = 0.35; pen.addChild(beam)
       for m in 0..<3 { let mo = SKSpriteNode(color: hex("fff8e8"), size: CGSize(width: 1, height: 1)); let p0 = CGPoint(x: cx + CGFloat(m) * 5 - 4, y: y - CGFloat(m) * 6); mo.position = p0; mo.alpha = 0.5; pen.addChild(mo)
