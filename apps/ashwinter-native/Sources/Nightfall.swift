@@ -49,7 +49,7 @@ extension GameScene {
     for i in 0..<10 { q(CGFloat(seeded(i * 7 + g.s.day)) * bw * 0.5, bh * (0.6 + 0.4 * CGFloat(seeded(i * 3 + 1))), 1, 1, "e8eef8", 0.3) }   // the last stars, on the side the sun has not reached
     bandRoofs(bw, 3 + g.s.day, "0a0a0c", lit: false, far: clear ? "4a2e30" : "2a282e")
     if clear { let mist = SKSpriteNode(texture: softTex); mist.size = CGSize(width: bw * 1.2, height: 26); mist.color = hex("ffc890"); mist.colorBlendFactor = 1; mist.blendMode = .add; mist.alpha = 0.16; mist.position = CGPoint(x: sx, y: 10); band.addChild(mist) }   // morning mist lying in the streets, lit by the low sun
-    let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "0a0a0c"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "0a0a0c"); q(hx0 + 9, 30, 6, 11, "0a0a0c"); q(hx0 - 9, 10, 6, 7, g.s.fire > 0 ? "e0a050" : "1a1a1e")
+    let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "0a0a0c"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "0a0a0c"); q(hx0 + 9, 30, 6, 11, "0a0a0c"); q(hx0 - 9, 10, 6, 7, g.s.fire > 0 ? "e0a050" : "1a1a1e"); if g.s.fire > 0 { let wg = SKSpriteNode(texture: glowTex); wg.size = CGSize(width: 30, height: 30); wg.blendMode = .add; wg.alpha = 0.45; wg.position = CGPoint(x: hx0 - 6, y: 13.5); band.addChild(wg) }   // the stove still going inside
     if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
     if g.s.camp != "heat" && (g.outdoorTemp(6) < 0 || g.s.weather == "snow") { q(0, 0, bw, 2.5, "c8d0d8", 0.6) }
     if shotMode { return }
