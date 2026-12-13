@@ -189,7 +189,7 @@ extension GameScene {
       while cx < W * 1.3 {
         rr(cx, ty, cw - 8, th, "243430", 6, "0a100c"); q(cx, ty + th * 0.16, cw - 8, 3, "c8c040", 0.7); q(cx + 2, ty + 2, cw - 12, 4, "0a100c")
         var wx = cx + 16; var j = 0
-        while wx < cx + cw - 50 { q(wx, ty + th * 0.42, 34, th * 0.4, "e0d49a")
+        while wx < cx + cw - 50 { q(wx, ty + th * 0.42, 34, th * 0.4, "e0d49a"); let sp = SKSpriteNode(texture: softTex); sp.size = CGSize(width: 50, height: 16); sp.color = hex("e0d49a"); sp.colorBlendFactor = 1; sp.blendMode = .add; sp.alpha = 0.18; sp.position = CGPoint(x: wx + 17, y: ty - 14); tr.addChild(sp)   // each window's light thrown down on the bank below
           if seeded(k * 9 + j) > 0.3 { let hd = wx + 10 + CGFloat(seeded(k * 9 + j + 1)) * 14; dot(hd, ty + th * 0.6, 5, "101814"); q(hd - 7, ty + th * 0.42, 14, th * 0.12, "101814") }
           wx += 46; j += 1 }
         q(cx + cw - 40, ty + 6, 20, th - 12, "1a2622"); dot(cx + 30, ty - 1, 6, "060a08"); dot(cx + cw - 40, ty - 1, 6, "060a08")
