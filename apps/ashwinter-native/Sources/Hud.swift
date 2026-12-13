@@ -69,7 +69,7 @@ extension GameScene {
     var x = L
     for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 98
       box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7)
-      let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt"].contains(st) { stc = GOLD }
+      let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt", "cold"].contains(st) { stc = GOLD }
       let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.2; ring.position = CGPoint(x: x + 20, y: 29); ui.addChild(ring)
       let face = portrait(i, 30); face.position = CGPoint(x: x + 20, y: 29); ui.addChild(face)
       text(v.name, x + 40, 43, 13, INK, align: .left); text(st, x + 40, 12, 10, stc, align: .left, font: FONTR); if g.s.camp == "ash" && v.rad >= 10 && st != "radiation" { text("dose \(Int(v.rad))", x + w - 8, 12, 9, v.rad >= 30 ? GOLD : DIM, align: .right, font: FONTR) }   // in Ashwinter, the dose they carry
