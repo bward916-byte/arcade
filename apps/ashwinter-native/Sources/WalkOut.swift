@@ -2,7 +2,7 @@ import SpriteKit
 
 // The walk to a night's place: a dark street, dead cars, people warming at drums, sometimes someone in the road,
 // and the place itself at the far end. Further and more dangerous places are a longer walk. Reaching the door starts the night out.
-let WARM_LINES = ["Keep to the middle, friend.", "Truck went by an hour ago. No lights.", "You want warm, stand here a minute.", "Don't go past the canal tonight.", "Seen you before. Still alive, then.", "Dogs are out by the pound.", "Nothing left in the shops this side.", "If you find batteries, I'll trade."]
+let WARM_LINES = ["Keep to the middle, friend.", "Truck went by an hour ago. No lights.", "You want warm, stand here a minute.", "Don't go past the canal tonight.", "Seen you before. Still alive, then.", "Dogs are out by the pound.", "Nothing left in the shops this side.", "If you find batteries, I'll trade.", "Pull up close. The wood is wet but it burns.", "Heard a shot down by the depot. Go round.", "You look like you need this more than me.", "Keep your hands where I can see them. Good. Warm up."]
 extension GameScene {
   func startWalkOut(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { startScav(i); return }
     fx.beamX = -9999; fx.beamHold = 0

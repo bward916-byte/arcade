@@ -21,7 +21,7 @@ final class Scav {
   var soft = false; var sit: Sit?; var peek = false; var card: [String] = []; var toDoor = false
   init(place: Place, who: Int) { self.place = place; self.who = who }
 }
-let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here for my sister's things.\"", "\"Don't go upstairs. Please.\"", "\"Is it like this everywhere?\"", "\"I haven't slept since it happened.\"", "\"There's nothing left in the back. I looked.\""]
+let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here for my sister's things.\"", "\"Don't go upstairs. Please.\"", "\"Is it like this everywhere?\"", "\"I haven't slept since it happened.\"", "\"There's nothing left in the back. I looked.\"", "\"There was a family here. They left the dinner on the table.\"", "\"You smell that? Something burning, two streets over.\"", "\"I knew the man who lived here. He kept bees.\"", "\"If you see a girl with a red coat, tell her her dad is at the church.\"", "\"I'm not stopping. I'm just passing through.\"", "\"Quiet. Something upstairs.\""]
 let FH: CGFloat = 104
 
 extension GameScene {
