@@ -77,6 +77,7 @@ let NEEDS: [Need] = [
   Need(id: "bleach", name: "Bleach", at: ["pharmacy", "hospital", "general", "laundry", "dentist", "vet"], gives: "everything wiped down: a fever spreads half as often"),
   Need(id: "sheeting", name: "Plastic sheeting", at: ["hardware", "construction", "greenhouse", "depot"], gives: "taped over every gap: half as much of the falling ash gets into the house"),
   Need(id: "candles", name: "A box of candles", at: ["church", "market", "general", "museum", "diner"], gives: "a light in every room: spirits hold up better through the dark"),
+  Need(id: "salt", name: "Salt tablets", at: ["pharmacy", "gym", "market", "general", "military"], gives: "one with every bottle: the heat takes less out of everyone"),
   Need(id: "saw", name: "A hand saw", at: ["hardware", "garage", "construction", "scrapyard", "depot", "firehouse"], gives: "boards go up faster, and broken-up furniture gives more wood")
 ]
 struct GEvent { let id: String; let text: String; let yes: String; let no: String }
@@ -227,7 +228,7 @@ final class Game {
   }
 
   func coldOf(_ v: Survivor, _ t: Double) -> Double { return clamp((6 - t) / 10, 0, 1.4) * (v.quirk == "frail" ? 1.6 : 1) * (1 - warmth(v)) }
-  func heatOf(_ v: Survivor, _ t: Double) -> Double { return clamp((t - 31) / 9, 0, 1.4) * (v.quirk == "frail" ? 1.5 : 1) }
+  func heatOf(_ v: Survivor, _ t: Double) -> Double { return clamp((t - 31) / 9, 0, 1.4) * (v.quirk == "frail" ? 1.5 : 1) * (s.flags["need_salt"] == 2 ? 0.7 : 1) }
 
   // ----- the day: needs drift while the clock runs (dh = game hours)
   func tick(_ dh: Double) {
@@ -372,7 +373,7 @@ final class Game {
     if s.flags["need_net"] == 2 && s.day % 2 == 0 { add("raw", 1); line("Something silver in the net this morning", 1) }
     if s.flags["need_seeds"] == 2 && s.day % 3 == 0 { add("raw", 1); line("Something to pick from the crates upstairs", 1) }
     if s.day < 3 || activeNeed != nil || rnd() > 0.4 { return }
-    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "candles" || s.camp == "storm" || s.camp == "impact") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
+    let pool = NEEDS.filter { s.flags["need_" + $0.id] == nil && !needPlaces($0).isEmpty && ($0.id != "bleach" || s.camp == "outbreak") && ($0.id != "sheeting" || s.camp == "ash") && ($0.id != "candles" || s.camp == "storm" || s.camp == "impact") && ($0.id != "salt" || s.camp == "heat") && ($0.id != "valve" || s.built.contains("radio")) && ($0.id != "atlas" || s.day >= 5) && ($0.id != "letter" || s.day >= 4) }
     guard let n = pool.randomElement() else { return }
     s.flags["need_" + n.id] = 1; let wh = needPlaces(n).filter { known($0.id) }.prefix(2).map { $0.name }; line("Needed: " + n.name.lowercased() + (wh.isEmpty ? " · somewhere past the map's edge" : " · try the " + wh.joined(separator: " or the ")), 3)
   }
