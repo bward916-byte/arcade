@@ -57,7 +57,7 @@ extension GameScene {
   }
 
   func drawHelp() { if game == nil { gradient("0b0e16", "3a2a26", to: world) }; let r = panel("HOW TO PLAY"); pen = ui
-    let rows = ["Tap a person, then tap a thing in the house.", "A gold light means not searched yet. Emptied, it can be broken up for firewood.", "Wood boards the door and the windows.", "NIGHT: each person sleeps, guards, or goes out.", "Out at night: tap to walk, tap a box to search, tap HIDE to hide. Get back to the door.", "Most people you meet are frightened. A few are not.", "A raid: send a guard to the door or the window.", "Build the radio. Follow the signal to the Relay Station.", "The cold hurts. A night by the stove takes about four pieces of wood.", "Ash and fever: wear a mask out. The workbench makes a cloth one."]
+    let rows = ["Tap a person, then tap a thing in the house.", "A gold light means not searched yet. Emptied, it can be broken up for firewood.", "Wood boards the door and the windows.", "NIGHT: each person sleeps, guards, or goes out.", "Out at night: tap to walk, tap a box to search, tap a wardrobe or a curtain to hide in it. Get back to the door.", "Most people you meet are frightened. A few are not.", "A raid: send a guard to the door or the window.", "Build the radio. Follow the signal to the Relay Station.", "The cold hurts. A night by the stove takes about four pieces of wood.", "Ash and fever: wear a mask out. The workbench makes a cloth one."]
     let cw = (r.width - 48) / 2, rh = (r.height - 64) / 5
     for (k, line) in rows.enumerated() { let x = r.minX + 24 + CGFloat(k / 5) * cw, y = r.maxY - 24 - CGFloat(k % 5) * rh, ix = x + 14
       box(x, y - rh / 2 + 4, cw - 10, rh - 8, fill: hex("1e2023"), stroke: LINE, r: 6)
