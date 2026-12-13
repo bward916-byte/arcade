@@ -100,7 +100,8 @@ let RECIPES: [Recipe] = [
   Recipe(id: "knife", name: "Knife", cost: ["scrap": 1], build: false, hours: 1),
   Recipe(id: "bat", name: "Bat", cost: ["wood": 2], build: false, hours: 1),
   Recipe(id: "backpack", name: "Backpack", cost: ["scrap": 2], build: false, hours: 1),
-  Recipe(id: "ragmask", name: "Cloth mask", cost: ["scrap": 1], build: false, hours: 0.5)
+  Recipe(id: "ragmask", name: "Cloth mask", cost: ["scrap": 1], build: false, hours: 0.5),
+  Recipe(id: "aerial", name: "Roof aerial", cost: ["scrap": 4, "parts": 2], build: true, hours: 2)
 ]
 var SIGNAL_CAMP = "storm"   // the campaign being played, set when a game starts or loads
 // How clear the relay's bearing has to be before it is on the map: the later campaigns take longer to find it
@@ -333,6 +334,7 @@ final class Game {
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
+    if s.built.contains("radio") && s.built.contains("aerial") && s.signal < SIGNAL_MAX && rnd() < 0.3 { s.signal += 1; line("The aerial pulled something in on its own in the night · signal \(s.signal) of \(SIGNAL_MAX)", 1) }   // a wire on the roof listens while you sleep
     if s.built.contains("radio") && s.signal < SIGNAL_MAX && s.flags["radio\(s.day)"] == nil && s.day > 2 && s.day % 2 == 0 { line("Nobody sat at the radio yesterday · the bearing only comes a little at a time", 0) }   // a nudge, every other morning
     for i in s.survivors.indices where s.survivors[i].gone == true { if let due = s.flags["back_\(i)"], due <= s.day { s.flags["back_\(i)"] = nil; s.survivors[i].alive = true; s.survivors[i].gone = nil; s.survivors[i].morale = 40; s.flags["came_\(i)"] = s.day; s.survivors[i].health = min(s.survivors[i].health, 60); s.survivors[i].hunger = 30; line(s.survivors[i].name + " came back in the night, thin and quiet. They do not say where they were. Nobody asks.", 1) } }   // some who walk out find there is nowhere else
     if s.kills >= 5 && s.flags["feared"] == nil { s.flags["feared"] = 1; line("Word has got round the streets: this house fights back. The gangs will think twice.", 1) }

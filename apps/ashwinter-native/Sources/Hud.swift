@@ -171,6 +171,7 @@ extension GameScene {
     for nm in ["ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy); pen.addChild(s); return } }
     switch id {
     case "stove": q(cx + 2, cy + 5, 3, 5, "232327"); rr(cx - 7, cy - 7, 14, 12, "2c2c30", 2, "101012"); q(cx - 3, cy - 4, 6, 5, "ff8a28")
+    case "aerial": q(cx - 0.8, cy - 9, 1.6, 18, "8a8e94"); q(cx - 8, cy + 5, 16, 1.4, "8a8e94"); q(cx - 5, cy + 1, 10, 1.4, "8a8e94"); q(cx - 3, cy - 3, 6, 1.4, "8a8e94")   // a mast with its cross-bars
     case "ragmask": rr(cx - 7, cy - 4, 14, 8, "c8c0b0", 3, "6a6458"); for k in 0..<3 { q(cx - 5, cy - 2 + CGFloat(k) * 2, 10, 0.6, "8a8478") }; tilt(cx - 9, cy + 2, 5, 1, "8a8478", 0.5); tilt(cx + 9, cy + 2, 5, 1, "8a8478", -0.5)   // a folded cloth with ties
     case "snare": dot(cx, cy, 7, "8a8e94"); dot(cx, cy, 5.6, "1e2023"); q(cx - 9, cy - 8, 18, 2.4, "6a5238"); tilt(cx + 6, cy - 3, 9, 1, "8a8e94", 0.9)   // a wire noose pegged to a board
     case "collector": poly([(cx - 8, cy + 8), (cx + 8, cy + 8), (cx + 2, cy + 1), (cx - 2, cy + 1)], "6a7a86"); rr(cx - 5, cy - 8, 10, 9, "4a5a66", 2)
