@@ -4152,6 +4152,15 @@ final class Renderer {
                 golfCart(tx, GY + 4, 1, 11)
             }
         case .office:
+            // on show days a parking flagger in an orange vest waves cars into the lot
+            if g.phase == .play && g.tysonShow() != nil && dark < 0.5 {
+                let fx = x - 40
+                person(fx, GY + 8, 520, 1, 0, false)
+                c.R(fx - 2.2, GY - 6.6, 4.4, 5, Col(0xf28a1e, 0.9)); c.R(fx - 2.2, GY - 4.6, 4.4, 0.5, Col(0xe8e8a0))
+                let wv = sin(NOW * 3) * 3
+                c.seg(fx + 2, GY - 3, fx + 6 + wv * 0.3, GY - 11, 0.4, Col(0x2a2a2a)); c.poly(Col(0xf2e040), [fx + 6 + wv * 0.3, GY - 11, fx + 10 + wv, GY - 10.4, fx + 6 + wv * 0.3, GY - 8.6])
+                c.RR(fx - 14, GY + 4, 7, 3, 0.6, Col(0xf4f4f0)); g.text("PARK", fx - 10.5, GY + 5.6, 1.6, Col(0xc8281e), bold: true)
+            }
             let tc = Col(0xefe9dc)
             c.RR(x - 22, GY - 22, 44, 18, 4, tc)
             pane(x - 16, GY - 19, 10, 6)
