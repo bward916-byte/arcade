@@ -6023,6 +6023,14 @@ final class Renderer {
                 c.R(fx, fy, 1.6, 2 + sin(NOW * 3 + Double(q)) * 0.3, fc[q % 5].shade(sh))
             }
             c.curve(ex - 6, b - 12, ex + 4, b - 6.6, ex + 14, b - 12, 0.2, Col(0xd8d8d4, 0.6))
+        } else if e < 0.42 {
+            // café lights strung along the awning, warm after dark
+            for q in 0..<10 {
+                let lx = ex - 14 + Double(q) * 3.2, ly = b - 15 + abs(sin(Double(q) * 0.5)) * 1.6
+                c.circ(lx, ly, 0.55, dark > 0.35 ? Col(0xffd890) : Col(0xd8d4cc).shade(sh))
+                if dark > 0.35 { c.circ(lx, ly, 1.6, Col(0xffd890, 0.18 * dark)) }
+            }
+            c.curve(ex - 14, b - 15, ex + 1, b - 13, ex + 15, b - 15, 0.2, Col(0x2a2a2a, 0.6))
         } else if e < 0.46 {
             // the camp dog asleep in the shade, tail thumping now and then
             let fur = [Col(0x8a5a2a), Col(0x2a2420), Col(0xe8dcc8), Col(0xb08a5a), Col(0x6a6a6e)][Int(hashN(seed + 2623) * 5) % 5].shade(sh)
