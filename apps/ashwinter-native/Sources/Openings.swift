@@ -201,9 +201,9 @@ extension GameScene {
       q(-30, -30, W + 60, base + 30, "080c0a"); q(-30, base - 2, W + 60, 2, "1a241e")
       walkCar(W * 0.04, base - 2, 0); walkCar(W * 0.2, base - 2, 2)   // turned back, lights still on
       q(-30, -30, W * 0.36 + 30, base + 76, "04080a", 0.45); glow(W * 0.2 + 100, base + 16, 120, 0.9); glow(W * 0.04 + 100, base + 16, 90, 0.7)
-      let bx = W * 0.42; q(bx, base, 6, 34, "c8c8c0"); var sx = bx + 6; var k = 0   // the barrier
-      while sx < bx + W * 0.2 { q(sx, base + 26, 18, 7, k % 2 == 0 ? "c03a2a" : "e8e4d8"); sx += 18; k += 1 }
-      q(bx + W * 0.2, base, 5, 30, "c8c8c0")
+      let bx = W * 0.42; soft(bx + W * 0.1, base + 1, W * 0.24, 8, .black, 0.6); cyl(bx, base, 6, 34, "c8c8c0"); var sx = bx + 6; var k = 0   // the barrier, round posts, the boom with depth
+      while sx < bx + W * 0.2 { box3(sx, base + 26, 18, 7, 4, k % 2 == 0 ? "c03a2a" : "e8e4d8"); sx += 18; k += 1 }
+      cyl(bx + W * 0.2, base, 5, 30, "c8c8c0")
       let tx = W * 0.72   // the truck, and who came with it
       rr(tx, base + 8, 130, 56, "2a3a2c", 5, "0a100c"); rr(tx - 42, base + 8, 44, 40, "34463a", 5, "0a100c"); q(tx - 36, base + 28, 22, 14, "10181a"); q(tx - 44, base + 6, 178, 6, "0a100c")
       dot(tx - 20, base + 6, 11, "050706"); dot(tx + 50, base + 6, 11, "050706"); dot(tx + 100, base + 6, 11, "050706")
