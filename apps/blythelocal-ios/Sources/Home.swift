@@ -11,33 +11,37 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                SunsetHeader()
+                GeometryReader { geo in
+                    let pull = max(0, geo.frame(in: .global).minY)
+                    SunsetHeader(height: 250 + pull).offset(y: -pull)
+                }
+                .frame(height: 250)
                 VStack(alignment: .leading, spacing: 14) {
                     if let lead = store.news.first {
                         NavigationLink(value: Route.story(lead)) { LeadCard(story: lead, count: store.news.count) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     } else if store.failed {
                         ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } }
                     }
                     LazyVGrid(columns: columns, spacing: 12) {
-                        NavigationLink(value: Route.news) { Tile(title: "News", line: store.news.isEmpty ? "Local stories" : "\(store.news.count) stories", symbol: "newspaper.fill", color: Look.green) }
-                        NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)) }
-                        NavigationLink(value: Route.services) { Tile(title: "Services", line: store.places.isEmpty ? "Local businesses" : "\(store.places.count) local businesses and offices", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63)) }
-                        NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)) }
+                        NavigationLink(value: Route.news) { Tile(title: "News", line: store.news.isEmpty ? "Local stories" : "\(store.news.count) stories", symbol: "newspaper.fill", color: Look.green).riseIn(0) }
+                        NavigationLink(value: Route.market) { Tile(title: "For Sale", line: count(store.listings(of: "sale").count + store.listings(of: "wanted").count + store.listings(of: "yardsale").count, "listing"), symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05)).riseIn(1) }
+                        NavigationLink(value: Route.services) { Tile(title: "Services", line: store.places.isEmpty ? "Local businesses" : "\(store.places.count) local businesses and offices", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63)).riseIn(2) }
+                        NavigationLink(value: Route.events) { Tile(title: "Events", line: store.calendar.first.map { "Next: " + $0.title } ?? "Next 30 days", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36)).riseIn(3) }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     let soon = Array(store.calendar.prefix(2))
                     if !soon.isEmpty {
                         SectionTitle(words: "Coming up")
                         ForEach(soon) { item in
-                            NavigationLink(value: Route.events) { EventCard(item: item) }.buttonStyle(.plain)
+                            NavigationLink(value: Route.events) { EventCard(item: item) }.buttonStyle(PressStyle())
                         }
                     }
                     let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.prefix(2))
                     if !fresh.isEmpty {
                         SectionTitle(words: "Just listed")
                         ForEach(fresh) { item in
-                            NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
+                            NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
                         }
                     }
                     Link(destination: Site.base) {
@@ -221,7 +225,7 @@ struct LeadCard: View {
     var body: some View {
         Card {
             HStack(spacing: 6) {
-                Circle().fill(Color.red).frame(width: 8, height: 8)
+                PulseDot()
                 Text("LATEST NEWS · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
             }
             Text(story.title).font(.title3.weight(.bold)).foregroundColor(Look.ink).lineLimit(3).multilineTextAlignment(.leading)
@@ -250,5 +254,15 @@ struct Tile: View {
         .background(LinearGradient(colors: [Color.white, color.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(0.45), lineWidth: 2))
+    }
+}
+
+// The red dot beside the latest story, with a ring that spreads out and fades.
+struct PulseDot: View {
+    @State private var out = false
+    var body: some View {
+        Circle().fill(Color.red).frame(width: 8, height: 8)
+            .background(Circle().stroke(Color.red.opacity(out ? 0 : 0.7), lineWidth: 2).scaleEffect(out ? 2.6 : 1))
+            .onAppear { withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { out = true } }
     }
 }

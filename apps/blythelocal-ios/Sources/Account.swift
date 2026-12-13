@@ -141,6 +141,7 @@ struct SignInView: View {
             do {
                 let key = try await Site.useCode(sentTo, digits)
                 account.signIn(key: key, email: sentTo)
+                Haptic.done()
             } catch { problem = error.localizedDescription; code = "" }
             busy = false
         }
@@ -222,7 +223,7 @@ struct AlertSwitch: View {
     let changed: (Bool) -> Void
 
     var body: some View {
-        Toggle(isOn: Binding(get: { on }, set: { on = $0; changed($0) })) {
+        Toggle(isOn: Binding(get: { on }, set: { on = $0; Haptic.tap(); changed($0) })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 Text(words).font(.footnote).foregroundColor(Look.soft)

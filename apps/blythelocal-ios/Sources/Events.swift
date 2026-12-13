@@ -10,12 +10,12 @@ struct EventsView: View {
         Page {
             Banner(title: "Events", line: "The next 30 days, garage sales included", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36))
             if items.isEmpty {
-                if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                if store.loading { LoadingCards() }
                 else { ListNote(symbol: "calendar", words: "Nothing on the calendar yet. Add an event on blythelocal.com.") }
             }
             ForEach(days, id: \.self) { day in
                 Text((day == Site.today() ? "Today · " : "") + Site.niceDay(day)).font(.subheadline.weight(.bold)).foregroundColor(Look.green).padding(.top, 6)
-                ForEach(items.filter { $0.day == day }) { item in EventCard(item: item) }
+                ForEach(items.filter { $0.day == day }) { item in EventCard(item: item).riseIn() }
             }
         }
         .navigationTitle("")

@@ -27,12 +27,12 @@ struct MarketView: View {
                 TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
             }
             if rows.isEmpty {
-                if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                if store.loading { LoadingCards() }
                 else if !all.isEmpty { ListNote(symbol: "magnifyingglass", words: "Nothing matches that.") }
                 else { ListNote(symbol: "tag", words: (empty[tab] ?? "") + " Post yours on blythelocal.com. It is free.") }
             }
             ForEach(rows) { item in
-                NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
+                NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
             }
         }
         .navigationTitle("")

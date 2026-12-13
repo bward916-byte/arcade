@@ -13,7 +13,7 @@ struct NewsView: View {
         Page {
             Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Look.green)
             if store.news.isEmpty {
-                if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                if store.loading { LoadingCards() }
                 else if store.failed { ListNote(symbol: "wifi.slash", words: "The news could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
                 else { ListNote(symbol: "newspaper", words: "No news stories yet.") }
             }
@@ -30,8 +30,8 @@ struct NewsView: View {
                 }
                 .padding(.horizontal, -14)
             }
-            ForEach(shown) { story in
-                NavigationLink(value: Route.story(story)) { StoryCard(story: story) }.buttonStyle(.plain)
+            ForEach(Array(shown.enumerated()), id: \.element.id) { n, story in
+                NavigationLink(value: Route.story(story)) { StoryCard(story: story) }.buttonStyle(PressStyle()).riseIn(n)
             }
         }
         .navigationTitle("")

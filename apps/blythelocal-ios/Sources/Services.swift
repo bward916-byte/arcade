@@ -34,7 +34,7 @@ struct ServicesView: View {
             if !posted.isEmpty && words.isEmpty {
                 SectionTitle(words: "Listed by neighbors")
                 ForEach(posted) { item in
-                    NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(.plain)
+                    NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
                 }
             }
             SectionTitle(words: "Local businesses and offices")
@@ -46,7 +46,7 @@ struct ServicesView: View {
                 .submitLabel(.search)
                 .accessibilityLabel("Find a business or office")
             if store.places.isEmpty {
-                if store.loading { ProgressView().frame(maxWidth: .infinity).padding(30) }
+                if store.loading { LoadingCards() }
                 else { ListNote(symbol: "wifi.slash", words: "The directory could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
             } else if shown.isEmpty {
                 ListNote(symbol: "magnifyingglass", words: "Nothing matches that.")
@@ -57,6 +57,7 @@ struct ServicesView: View {
                     let look = Self.groupLook[group] ?? ("building.2.fill", Look.green)
                     let isOpen = !words.isEmpty || opened.contains(group)
                     Button {
+                        Haptic.tap()
                         withAnimation(.easeInOut(duration: 0.2)) {
                             if opened.contains(group) { opened.remove(group) } else { opened.insert(group) }
                         }
@@ -74,10 +75,10 @@ struct ServicesView: View {
                         .background(look.1.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityLabel("\(group), \(rows.count) places")
                     if isOpen {
-                        ForEach(rows) { place in PlaceCard(place: place) }
+                        ForEach(rows) { place in PlaceCard(place: place).transition(.opacity.combined(with: .move(edge: .top))) }
                     }
                 }
             }

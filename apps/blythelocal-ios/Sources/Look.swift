@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // The colours and the few shared pieces every screen uses.
 enum Look {
@@ -24,6 +25,9 @@ struct MainButton: ButtonStyle {
             .frame(minHeight: 46)
             .background(color.opacity(configuration.isPressed ? 0.75 : 1))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: color.opacity(configuration.isPressed ? 0 : 0.35), radius: 0, y: configuration.isPressed ? 0 : 3)
+            .offset(y: configuration.isPressed ? 3 : 0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -36,6 +40,8 @@ struct SoftButton: ButtonStyle {
             .padding(.vertical, 9).padding(.horizontal, 14)
             .background(Color(red: 0.86, green: 0.92, blue: 0.89).opacity(configuration.isPressed ? 0.7 : 1))
             .clipShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -184,7 +190,7 @@ struct ChoiceChip: View {
     let chosen: Bool
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
+        Button { Haptic.tap(); withAnimation(.easeInOut(duration: 0.2)) { action() } } label: {
             HStack(spacing: 5) {
                 if let symbol = symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
                 Text(words).font(.subheadline.weight(.semibold))
@@ -204,5 +210,70 @@ struct SectionTitle: View {
     let words: String
     var body: some View {
         Text(words).font(.title3.weight(.bold)).foregroundColor(Look.green).padding(.top, 4)
+    }
+}
+
+// How a card or tile reacts to a finger: it sinks a little and springs back.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// A small tap you can feel.
+enum Haptic {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+}
+
+// Cards rise into place one after another the first time a list shows.
+struct RiseIn: ViewModifier {
+    let order: Int
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 14)
+            .onAppear {
+                if shown { return }
+                withAnimation(.easeOut(duration: 0.35).delay(Double(min(order, 8)) * 0.05)) { shown = true }
+            }
+    }
+}
+extension View {
+    func riseIn(_ order: Int = 0) -> some View { modifier(RiseIn(order: order)) }
+}
+
+// Grey cards with a moving sheen, shown while a list loads.
+struct LoadingCards: View {
+    var count = 4
+    @State private var slide = false
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(0..<count, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 5).fill(Look.line).frame(width: 90, height: 14)
+                    RoundedRectangle(cornerRadius: 5).fill(Look.line).frame(height: 16)
+                    RoundedRectangle(cornerRadius: 5).fill(Look.line).frame(width: 200, height: 12)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+        .overlay(
+            LinearGradient(colors: [.clear, Color.white.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 140)
+                .offset(x: slide ? 260 : -260)
+                .blendMode(.plusLighter)
+                .allowsHitTesting(false)
+        )
+        .clipped()
+        .onAppear { withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) { slide = true } }
+        .accessibilityLabel("Loading")
     }
 }
