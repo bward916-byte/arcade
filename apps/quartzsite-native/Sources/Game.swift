@@ -1096,6 +1096,22 @@ final class Game {
     var phoneTab = 0                      // 0 your page, 1 goals
 
     /// Things worth doing in a Quartzsite life, checked off as you go.
+    /// The winter so far, for the log on your phone.
+    func winterLog() -> [(String, String)] {
+        let fishBest = xv("bigfish") > 0 ? String(format: "%.1f lb", Double(xv("bigfish")) / 10) : "none yet"
+        return [
+            ("Places you know", "\(knownCount) of \(AREAS.count)"),
+            ("Sights seen this winter", "\(xv("sights\(year)"))"),
+            ("Favors for neighbors", "\(xv("helped"))"),
+            ("Fish caught", "\(xv("fishcaught"))  ·  best \(fishBest)"),
+            ("Pendants wrapped", "\(xv("wraps"))"),
+            ("Cabochons polished", "\(xv("cabs"))"),
+            ("Show sales", "\(xv("sold"))"),
+            ("Trash packed out", "\(xv("junk"))"),
+            ("Meals packed", "\(xv("pantry"))"),
+            ("Season", "\(year)  ·  " + dateText(day))
+        ]
+    }
     func goals() -> [(String, Bool)] {
         return [
             ("Start your page at the Computer Corner", page),
@@ -1245,6 +1261,7 @@ final class Game {
                 if id == 68 { postPhoto() }
                 else if id == 72 { phoneTab = 0; events.append(3) }
                 else if id == 73 { phoneTab = 1; events.append(3) }
+                else if id == 74 { phoneTab = 2; events.append(3) }
                 else { phoneOpen = false; events.append(3) }
                 return
             }

@@ -9874,7 +9874,16 @@ final class Renderer {
             c.RR(x0 + 29, y0 + 32.6, 70 * Double(g.followers) / 1000, 2.6, 1.3, GOLD)
             g.text("\(1000 - g.followers) to go", x0 + 102, y0 + 34, 3, CREAM, align: 1)
         }
-        if g.phoneTab == 1 {
+        if g.phoneTab == 2 {
+            // the winter log: what you've done and found so far
+            g.text("YOUR WINTER SO FAR", x0 + 8, y0 + 46, 4, Col(0x3b5bdb), align: 1, bold: true)
+            for (i, row) in g.winterLog().enumerated() {
+                let gy = y0 + 54 + Double(i) * 9
+                c.RR(x0 + 5, gy - 4, pw - 10, 8, 2.5, i % 2 == 0 ? Col(0xffffff) : Col(0xf2f2f6))
+                g.text(row.0, x0 + 9, gy, 3.5, Col(0x3a3a3e), align: 1)
+                g.text(row.1, x0 + pw - 9, gy, 3.5, Col(0x1c1c1e), align: 2, bold: true)
+            }
+        } else if g.phoneTab == 1 {
             // goals: a checklist for a Quartzsite life
             let gl = g.goals()
             let doneN = gl.filter { $0.1 }.count
@@ -9926,9 +9935,9 @@ final class Renderer {
         }
         }
         // tabs
-        let tabs = ["Page", "Goals"]
+        let tabs = ["Page", "Goals", "Log"]
         for (t, name) in tabs.enumerated() {
-            let tx = x0 + 10 + Double(t) * (pw - 20) / 2, tw = (pw - 20) / 2 - 4
+            let tx = x0 + 10 + Double(t) * (pw - 20) / 3, tw = (pw - 20) / 3 - 4
             c.RR(tx, y0 + ph - 13, tw, 10, 5, g.phoneTab == t ? Col(0x3b5bdb) : Col(0xd8d8dc))
             g.text(name, tx + tw / 2, y0 + ph - 8, 3.8, g.phoneTab == t ? CREAM : Col(0x3a3a3e), bold: true)
             g.hits.append(Hit(id: 72 + t, x: tx, y: y0 + ph - 16, w: tw, h: 15))
