@@ -127,12 +127,12 @@ struct TabBar: View {
             item(0, "Home", "house.fill")
             item(1, "News", "newspaper.fill")
             Button { Haptic.tap(); nav.posting = .menu } label: {
-                Image(systemName: "plus").font(.system(size: 26, weight: .heavy)).foregroundColor(Look.ink)
+                Image(systemName: "plus").font(.system(size: 26, weight: .heavy)).foregroundColor(.white)
                     .frame(width: 60, height: 60)
-                    .background(LinearGradient(colors: [Color(red: 1.0, green: 0.88, blue: 0.30), Color(red: 1.0, green: 0.66, blue: 0.05)], startPoint: .top, endPoint: .bottom))
+                    .background(Look.green)
                     .clipShape(Circle())
                     .overlay(Circle().stroke(Color.white, lineWidth: 3))
-                    .shadow(color: Color(red: 0.9, green: 0.5, blue: 0).opacity(0.5), radius: 8, y: 4)
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
             }
             .buttonStyle(PlusStyle())
             .offset(y: -14)
@@ -168,7 +168,7 @@ struct TabBar: View {
                     .frame(width: 52, height: 32)
                     .background {
                         if on {
-                            Capsule().fill(LinearGradient(colors: [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green], startPoint: .top, endPoint: .bottom))
+                            Capsule().fill(LinearGradient(colors: [Look.green, Look.green], startPoint: .top, endPoint: .bottom))
                                 .matchedGeometryEffect(id: "tab", in: glow)
                                 .shadow(color: Look.green.opacity(0.4), radius: 5, y: 3)
                         }
@@ -223,19 +223,19 @@ struct PostMenu: View {
     private func choice(_ what: Posting, _ title: String, _ line: String, _ symbol: String, _ colors: [Color]) -> some View {
         Button { Haptic.tap(); nav.posting = what } label: {
             HStack(spacing: 14) {
-                Image(systemName: symbol).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
-                    .frame(width: 50, height: 50).background(Color.white.opacity(0.22)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Image(systemName: symbol).font(.system(size: 22, weight: .bold)).foregroundColor(Look.ink)
+                    .frame(width: 50, height: 50).background(Look.grey).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline).foregroundColor(.white)
-                    Text(line).font(.footnote).foregroundColor(.white.opacity(0.9)).multilineTextAlignment(.leading)
+                    Text(title).font(.headline).foregroundColor(Look.ink)
+                    Text(line).font(.footnote).foregroundColor(Look.soft).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.headline).foregroundColor(.white.opacity(0.9))
+                Image(systemName: "chevron.right").font(.headline).foregroundColor(Look.soft)
             }
             .padding(14)
-            .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: (colors.last ?? .black).opacity(0.35), radius: 6, y: 4)
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line, lineWidth: 1))
         }
         .buttonStyle(PressStyle())
     }

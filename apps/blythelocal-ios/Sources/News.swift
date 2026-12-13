@@ -15,7 +15,7 @@ struct NewsView: View {
         let offered = counts.keys.sorted { (counts[$0] ?? 0, $1) > (counts[$1] ?? 0, $0) }
         let shown = topic.isEmpty ? store.news : store.news.filter { Topic.of($0).name == topic }
         Page {
-            Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Look.green)
+            Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Color(red: 0.04, green: 0.42, blue: 0.23))
             if store.news.isEmpty {
                 if store.loading { LoadingCards() }
                 else if store.failed { ListNote(symbol: "wifi.slash", words: "The news could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
@@ -220,7 +220,7 @@ struct PostNewsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Town").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                                     Picker("Town", selection: $town) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
-                                        .pickerStyle(.menu).padding(.horizontal, 6).background(Color(red: 0.86, green: 0.92, blue: 0.89)).clipShape(Capsule())
+                                        .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)

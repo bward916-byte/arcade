@@ -154,7 +154,7 @@ struct PostListingView: View {
             Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
                 .pickerStyle(.menu)
                 .padding(.horizontal, 6)
-                .background(Color(red: 0.86, green: 0.92, blue: 0.89))
+                .background(Look.grey)
                 .clipShape(Capsule())
             if kind == "homes" {
                 Text("Address of the home").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
@@ -252,7 +252,7 @@ struct PostListingView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.title3.weight(.bold)).foregroundColor(Look.ink)
                 Spacer(minLength: 6)
-                if !price.isEmpty && kind != "yardsale" { Text(price).font(.headline).foregroundColor(Color(red: 0.76, green: 0.25, blue: 0.05)) }
+                if !price.isEmpty && kind != "yardsale" { Text(price).font(.headline).foregroundColor(Look.ink) }
             }
             if kind == "yardsale" {
                 Text(saleLine).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)

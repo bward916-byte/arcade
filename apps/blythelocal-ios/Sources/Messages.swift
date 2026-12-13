@@ -8,7 +8,7 @@ struct MessagesView: View {
 
     var body: some View {
         Page {
-            Banner(title: "Messages", line: "Private, between you and a neighbor", symbol: "envelope.fill", color: Look.teal)
+            Banner(title: "Messages", line: "Private, between you and a neighbor", symbol: "envelope.fill", color: Color(red: 0.12, green: 0.30, blue: 0.29))
             if !account.signedIn {
                 ListNote(symbol: "person.crop.circle", words: "Sign in to read and send messages. They stay on Blythe Local; your email is never shown.")
                 Button { showSignIn = true } label: { HStack { Image(systemName: "person.crop.circle"); Text("Sign in") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())

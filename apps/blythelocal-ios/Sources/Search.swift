@@ -14,7 +14,7 @@ struct SearchView: View {
         let places = words.isEmpty ? [] : Array(store.places.filter { match($0.name + " " + $0.group + " " + $0.note + " " + $0.addr) }.prefix(8))
         let spots = words.isEmpty ? [] : Array(store.spots.filter { match($0.name + " " + $0.text) }.prefix(6))
         Page {
-            Banner(title: "Search", line: "News, listings, businesses and places", symbol: "magnifyingglass", color: Look.green)
+            Banner(title: "Search", line: "News, listings, businesses and places", symbol: "magnifyingglass", color: Color(red: 0.04, green: 0.42, blue: 0.23))
             Text("What are you looking for?").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $find)
                 .textFieldStyle(.roundedBorder)

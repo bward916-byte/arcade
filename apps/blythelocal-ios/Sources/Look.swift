@@ -3,21 +3,24 @@ import UIKit
 
 // The colours and the few shared pieces every screen uses.
 enum Look {
-    static let green = Color(red: 0.04, green: 0.42, blue: 0.23)
-    static let teal = Color(red: 0.12, green: 0.30, blue: 0.29)
+    // Black, white and grey, with one teal for the things you tap.
+    // Colour is kept for the banners, the sunset and the review stars.
+    static let green = Color(red: 0.06, green: 0.42, blue: 0.42)
+    static let teal = Color(red: 0.06, green: 0.42, blue: 0.42)
     static let yellow = Color(red: 1.0, green: 0.80, blue: 0.0)
-    static let clay = Color(red: 0.79, green: 0.47, blue: 0.24)
-    static let page = Color(red: 0.94, green: 0.95, blue: 0.93)
-    static let ink = Color(red: 0.10, green: 0.14, blue: 0.13)
-    static let soft = Color(red: 0.36, green: 0.41, blue: 0.39)
-    static let line = Color(red: 0.84, green: 0.87, blue: 0.85)
+    static let clay = Color(red: 0.35, green: 0.35, blue: 0.35)
+    static let page = Color(red: 0.96, green: 0.96, blue: 0.96)
+    static let ink = Color(red: 0.09, green: 0.09, blue: 0.09)
+    static let soft = Color(red: 0.35, green: 0.35, blue: 0.35)
+    static let line = Color(red: 0.88, green: 0.88, blue: 0.88)
+    static let grey = Color(red: 0.92, green: 0.92, blue: 0.92)
     static let barRoom: CGFloat = 120
 }
 
-// The main yellow button.
+// The main button.
 struct MainButton: ButtonStyle {
-    var color: Color = Look.yellow
-    var words: Color = Look.ink
+    var color: Color = Look.green
+    var words: Color = .white
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
@@ -44,9 +47,9 @@ struct SoftButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundColor(Look.green)
+            .foregroundColor(Look.ink)
             .padding(.vertical, 9).padding(.horizontal, 14)
-            .background(Color(red: 0.86, green: 0.92, blue: 0.89).opacity(configuration.isPressed ? 0.7 : 1))
+            .background(Look.grey.opacity(configuration.isPressed ? 0.7 : 1))
             .clipShape(Capsule())
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -76,9 +79,9 @@ struct Chip: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundColor(.white)
+            .foregroundColor(Look.ink)
             .frame(width: size, height: size)
-            .background(color)
+            .background(Look.grey)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
     }
 }
@@ -93,9 +96,9 @@ struct Tag: View {
             if let symbol = symbol { Image(systemName: symbol).font(.system(size: 10, weight: .bold)) }
             Text(words.uppercased()).font(.system(size: 11, weight: .bold))
         }
-        .foregroundColor(.white)
+        .foregroundColor(Look.ink)
         .padding(.vertical, 3).padding(.horizontal, 7)
-        .background(color)
+        .background(Look.grey)
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
     }
 }
@@ -108,7 +111,7 @@ struct ListNote: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 34)).foregroundColor(Look.clay)
-                .frame(width: 76, height: 76).background(Color(red: 1, green: 0.95, blue: 0.77)).clipShape(Circle())
+                .frame(width: 76, height: 76).background(Look.grey).clipShape(Circle())
             Text(words).font(.body).foregroundColor(Look.soft).multilineTextAlignment(.center)
             if let retry = retry { Button("Try again", action: retry).buttonStyle(MainButton()) }
         }
@@ -217,9 +220,9 @@ struct ChoiceChip: View {
                 if let symbol = symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
                 Text(words).font(.subheadline.weight(.semibold))
             }
-            .foregroundColor(chosen ? .white : color)
+            .foregroundColor(chosen ? .white : Look.ink)
             .padding(.vertical, 8).padding(.horizontal, 13)
-            .background(chosen ? color : color.opacity(0.14))
+            .background(chosen ? Look.ink : Look.grey)
             .clipShape(Capsule())
         }
         .buttonStyle(.plain)

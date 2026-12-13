@@ -129,11 +129,11 @@ struct Shortcut: View {
     var badge = 0
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(.white)
+            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(Look.ink)
                 .frame(width: 62, height: 62)
-                .background(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
+                .background(Color.white)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5).padding(1))
+                .overlay(Circle().stroke(Look.line, lineWidth: 1))
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
                         Text("\(badge)").font(.caption.weight(.bold)).foregroundColor(.white)
@@ -141,7 +141,7 @@ struct Shortcut: View {
                             .overlay(Capsule().stroke(Color.white, lineWidth: 2)).offset(x: 4, y: -4)
                     }
                 }
-                .shadow(color: colors.last?.opacity(0.45) ?? .clear, radius: 6, y: 4)
+                .shadow(color: .black.opacity(0.06), radius: 5, y: 3)
             Text(title).font(.footnote.weight(.semibold)).foregroundColor(Look.ink)
         }
         .frame(maxWidth: .infinity)
@@ -399,19 +399,19 @@ struct ValleyCard: View {
     let now: ValleyNow
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("THE VALLEY RIGHT NOW").font(.caption.weight(.bold)).foregroundColor(.white.opacity(0.85))
+            Text("THE VALLEY RIGHT NOW").font(.caption.weight(.bold)).foregroundColor(Look.soft)
             HStack(alignment: .center, spacing: 14) {
                 if let temp = now.temp {
                     HStack(alignment: .top, spacing: 2) {
-                        Text("\(temp)").font(.system(size: 46, weight: .heavy)).foregroundColor(.white)
-                        Text("°F").font(.headline).foregroundColor(.white.opacity(0.9)).padding(.top, 8)
+                        Text("\(temp)").font(.system(size: 46, weight: .heavy)).foregroundColor(Look.ink)
+                        Text("°F").font(.headline).foregroundColor(Look.soft).padding(.top, 8)
                     }
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    if !now.sky.isEmpty { Text(now.sky).font(.headline).foregroundColor(.white) }
-                    if let high = now.high, let low = now.low { Text("Last 24 hours: high \(high)°, low \(low)°").font(.subheadline).foregroundColor(.white.opacity(0.92)) }
-                    if let gust = now.gust, gust > 0 { Text("Strongest wind: \(gust) mph").font(.subheadline).foregroundColor(.white.opacity(0.92)) }
-                    if let rain = now.rain, rain >= 0.01 { Text(String(format: "Rain: %.2f in", rain)).font(.subheadline).foregroundColor(.white.opacity(0.92)) }
+                    if !now.sky.isEmpty { Text(now.sky).font(.headline).foregroundColor(Look.ink) }
+                    if let high = now.high, let low = now.low { Text("Last 24 hours: high \(high)°, low \(low)°").font(.subheadline).foregroundColor(Look.soft) }
+                    if let gust = now.gust, gust > 0 { Text("Strongest wind: \(gust) mph").font(.subheadline).foregroundColor(Look.soft) }
+                    if let rain = now.rain, rain >= 0.01 { Text(String(format: "Rain: %.2f in", rain)).font(.subheadline).foregroundColor(Look.soft) }
                 }
                 Spacer(minLength: 0)
             }
@@ -420,16 +420,17 @@ struct ValleyCard: View {
                     Image(systemName: "water.waves").font(.subheadline.weight(.bold))
                     Text("Colorado River: \(river.formatted()) cubic feet a second").font(.subheadline.weight(.semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(Look.ink)
                 .padding(.vertical, 6).padding(.horizontal, 10)
-                .background(Color.white.opacity(0.18)).clipShape(Capsule())
+                .background(Look.grey).clipShape(Capsule())
             }
-            Text("Weather: National Weather Service, Blythe airport. River: USGS gauge below Palo Verde Dam.").font(.caption2).foregroundColor(.white.opacity(0.8))
+            Text("Weather: National Weather Service, Blythe airport. River: USGS gauge below Palo Verde Dam.").font(.caption2).foregroundColor(Look.soft)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [Color(red: 0.05, green: 0.36, blue: 0.55), Color(red: 0.07, green: 0.46, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

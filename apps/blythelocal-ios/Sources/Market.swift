@@ -94,7 +94,7 @@ struct ListingCard: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(item.title).font(.headline).foregroundColor(Look.ink).multilineTextAlignment(.leading)
                         Spacer(minLength: 6)
-                        if !item.price.isEmpty { Text(item.price).font(.headline).foregroundColor(Color(red: 0.76, green: 0.25, blue: 0.05)) }
+                        if !item.price.isEmpty { Text(item.price).font(.headline).foregroundColor(Look.ink) }
                     }
                     if item.kind == "yardsale", !ListingLook.days(item).isEmpty {
                         Text(ListingLook.days(item) + (item.hours.isEmpty ? "" : " · " + item.hours)).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
@@ -162,7 +162,7 @@ struct ListingView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.title).font(.title2.weight(.bold)).foregroundColor(Look.ink)
                 Spacer(minLength: 8)
-                if !item.price.isEmpty { Text(item.price).font(.title3.weight(.bold)).foregroundColor(Color(red: 0.76, green: 0.25, blue: 0.05)) }
+                if !item.price.isEmpty { Text(item.price).font(.title3.weight(.bold)).foregroundColor(Look.ink) }
             }
             ForEach(item.photos, id: \.self) { id in WebPhoto(url: Site.photo(id), height: 240) }
             if item.kind == "yardsale", !ListingLook.days(item).isEmpty {
@@ -405,7 +405,7 @@ struct EditListingView: View {
                         } else {
                             label("Town")
                             Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
-                                .pickerStyle(.menu).padding(.horizontal, 6).background(Color(red: 0.86, green: 0.92, blue: 0.89)).clipShape(Capsule())
+                                .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                             label(item.kind == "yardsale" || item.kind == "homes" ? "Address" : "Address or cross streets (optional)")
                             TextField("", text: $addr).textFieldStyle(.roundedBorder).accessibilityLabel("Address")
                                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
