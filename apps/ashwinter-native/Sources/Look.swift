@@ -31,6 +31,7 @@ extension GameScene {
     let t = SKTexture(image: img); TEXCACHE["beam"] = t; return t }
   func torchBeam(_ parent: SKNode) -> SKNode { let n = SKNode(); n.name = "beam"; parent.addChild(n)
     let cone = SKSpriteNode(texture: beamTex()); cone.anchorPoint = CGPoint(x: 0, y: 0.5); cone.size = CGSize(width: 240, height: 96); cone.position = CGPoint(x: 0, y: -3); cone.blendMode = .add; cone.alpha = 0.9; n.addChild(cone)   // soft at its edges and fading with distance
+    let pool = SKSpriteNode(texture: softTex); pool.size = CGSize(width: 130, height: 110); pool.color = hex("fff0d0"); pool.colorBlendFactor = 1; pool.blendMode = .add; pool.alpha = 0.16; pool.position = CGPoint(x: 150, y: -3); n.addChild(pool)   // where it lands on the wall: a soft pool of light
     for i in 0..<14 { let m = SKShapeNode(circleOfRadius: 0.9); m.fillColor = hex("fff0d8", 0.7); m.strokeColor = .clear; m.blendMode = .add; let x0 = CGFloat(20 + i * 15), y0 = CGFloat.random(in: -20...20) * x0 / 230
       m.position = CGPoint(x: x0, y: y0); n.addChild(m); let d = Double.random(in: 2.5...5)
       m.run(.repeatForever(.sequence([.group([.moveBy(x: CGFloat.random(in: -10...10), y: CGFloat.random(in: -8...8), duration: d), .fadeAlpha(to: 0.2, duration: d)]), .group([.move(to: CGPoint(x: x0, y: y0), duration: 0), .fadeAlpha(to: 0.8, duration: 0.8)])]))) }
