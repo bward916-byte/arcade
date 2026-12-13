@@ -2913,7 +2913,7 @@ final class Game {
             } else if o.label.hasPrefix("Stargaze") {
                 seen.insert(75)
                 health = min(100, health + 8)
-                let sky = ["The Milky Way, edge to edge. No city glow out here", "A satellite train crawls across the stars", "Orion over the Dome Rock Mountains", "Three shooting stars in an hour", "Coyotes start up, far off, then stop", "Jupiter so bright it throws a shadow, almost", "The space station slides over, steady and bright", "Cold air, warm blanket, a billion stars"]
+                let sky = ["The Milky Way, edge to edge. No city glow out here", "A satellite train crawls across the stars", "Orion over the Dome Rock Mountains", "Three shooting stars in an hour", "Coyotes start up, far off, then stop", "Jupiter so bright it throws a shadow, almost", "The space station slides over, steady and bright", "Cold air, warm blanket, a billion stars", "The Andromeda galaxy, a faint smudge, if you look away from it", "A great horned owl calls from the saguaro next door", "The Pleiades, sharp as salt", "A plane blinking high over the Kofas, headed for Phoenix"]
                 // the Quadrantid meteor shower peaks the first week of January
                 if day >= 6 && day <= 8 {
                     cred += 1
@@ -2993,7 +2993,7 @@ final class Game {
                 seen.insert(76)
                 cred += 2
                 health = min(100, health + 6)
-                let talk = ["A guitar comes out. Somebody knows every Willie song", "Stories about the year the wash flooded the whole camp", "Marshmallows, and an argument about the best way to toast them", "A retired trucker's tales from the old Route 66", "Someone's harmonica, someone's dog howling along", "Talk turns to where everyone's headed in April", "An old rockhound passes around a slab of turquoise", "Quiet. Just the fire popping and the stars"]
+                let talk = ["A guitar comes out. Somebody knows every Willie song", "Stories about the year the wash flooded the whole camp", "Marshmallows, and an argument about the best way to toast them", "A retired trucker's tales from the old Route 66", "Someone's harmonica, someone's dog howling along", "Talk turns to where everyone's headed in April", "An old rockhound passes around a slab of turquoise", "Quiet. Just the fire popping and the stars", "A ghost story about the Red Ghost camel", "Somebody's sourdough, baked in a Dutch oven", "A retired teacher reads cowboy poetry", "Arguing about the best road into Yuma", "Two old-timers remember when the shows were all tents", "Somebody plays the spoons. Badly. Everyone cheers"]
                 float(talk[(day * 3 + Int(sp.x)) % talk.count], x, CREAM)
                 discover("Somebody at the fire", 0.4)
             } else {
