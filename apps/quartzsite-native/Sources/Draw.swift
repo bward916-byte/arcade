@@ -5089,6 +5089,19 @@ final class Renderer {
                 for q in 0..<4 { canopy(x + 40 + Double(q) * 26, 10, [Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4f9a5a)][q], Col(0xf4f1ea)) }
                 c.R(x - 86, GY - 12, 0.5, 12, Col(0x6a6a6a)); c.poly(Col(0x3fb06a), [x - 85.5, GY - 12, x - 81, GY - 11 + sin(NOW * 6), x - 85.5, GY - 9])
                 for q in 0..<5 { let p = (NOW * 0.15 + Double(q) / 5).truncatingRemainder(dividingBy: 1); c.circ(x - 70 + Double(q) * 14, GY - 20 - p * 30, 6 + p * 10, Col(0xe0c8a0, 0.12 * (1 - p))) }
+                // Presidents' Day weekend: sand rails and buggies everywhere, flags on whips, a crowd on the dune
+                if g.phase == .play && g.day >= 48 && g.day <= 50 {
+                    for k in 0..<5 {
+                        let bx = x - 90 + Double(k) * 40 + sin(NOW * 0.7 + Double(k)) * 6, bb = GY - 2 - Double(k % 2) * 6
+                        c.RR(bx - 8, bb - 5, 16, 4, 1.2, [Col(0x1c1a1a), Col(0xd9412e), Col(0x3a6ea5), Col(0xf2c14e), Col(0x4a9a5a)][k])
+                        c.seg(bx - 5, bb - 5, bx - 2, bb - 10, 0.7, Col(0x2a2a2a)); c.seg(bx + 4, bb - 5, bx + 1, bb - 10, 0.7, Col(0x2a2a2a)); c.R(bx - 3, bb - 10.5, 5, 0.8, Col(0x2a2a2a))
+                        wheelAt(bx - 5, bb, 2.8); wheelAt(bx + 5, bb, 2.8)
+                        c.seg(bx - 7, bb - 5, bx - 8, bb - 22, 0.3, Col(0x2a2a2a))
+                        let wc = dark > 0.4 ? Col([0x6aff6a, 0xff6ad8, 0x6ad8ff, 0xffd86a, 0xff6a6a][k], 0.9) : Col(0xf28a1e)
+                        c.poly(wc, [bx - 8, bb - 22, bx - 3 + sin(NOW * 5 + Double(k)) * 0.6, bb - 20.6, bx - 8, bb - 19])
+                    }
+                    crowd(x + 60, x + 130, 8, 3501)
+                }
             } else if sp.arg == 11 {
                 // Castle Dome City: a street of weathered board buildings with false fronts, a boardwalk in front
                 let sd = 1 - dark * 0.4
