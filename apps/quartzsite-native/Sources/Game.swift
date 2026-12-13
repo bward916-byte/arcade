@@ -2374,6 +2374,8 @@ final class Game {
         if key == "pool" { place(.tyson, 3090); dayT = 0.5; clockFreeze = true }
         if key == "custom" { place(.ltva, 1180); dayT = 0.5; clockFreeze = true; stripe = 3; flag = 2; customOpen = true }
         if key == "mapq" { place(.ltva, 1180); mapOpen = true; mapQuad = 1 }
+        if key == "potluck" { place(.ltva, 1700); day = 6; dayT = 0.6; clockFreeze = true }
+        if key == "pancakes" { place(.main, 5150); day = 7; dayT = 0.15; clockFreeze = true }
         if key == "mapdark" { place(.ltva, 1180); ext = ["kinit": 1, "k9": 1, "k20": 1, "k12": 1]; mapOpen = true }
         if key == "busy" { place(.ltva, 1900); dayT = 0.4; clockFreeze = true; stripe = 5; flag = 1 }
         if key == "pops" { place(.dome, 600); dayT = 0.4; clockFreeze = true; popFreeze = true }
