@@ -146,6 +146,23 @@ func districtTex(_ w: CGFloat, _ h: CGFloat) -> SKTexture { let key = "district|
     linGrad(c, CGPoint(x: 0, y: 0), CGPoint(x: 0, y: h * 0.25), UIColor.black.cgColor, 0.35); linGrad(c, CGPoint(x: 0, y: h), CGPoint(x: 0, y: h * 0.75), UIColor.black.cgColor, 0.35) }
   let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
 
+// A sky as one smooth wash, colours given from the horizon up.
+func skyTex(_ cols: [String]) -> SKTexture { return paint("sky|" + cols.joined(), 8, 128) { c in
+  if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols.map { hex($0).cgColor } as CFArray, locations: nil) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 128), options: []) } } }
+
+// A row of roofs against the sky, in white so it can be given any colour: pitched roofs with chimneys, flat ones with a tank on legs,
+// an aerial or the head of a stair.
+func roofsTex(_ w: CGFloat, _ seed: Int) -> SKTexture { return paint("roofs|\(Int(w))|\(seed)", w, 64) { c in
+  var d = Dice(seed * 7 + 5); var x: CGFloat = -4; c.setFillColor(UIColor.white.cgColor)
+  while x < w { let bw = d.r(12, 32), bh = d.r(9, 30), kind = d.f()
+    c.fill(CGRect(x: x, y: 0, width: bw, height: bh))
+    if kind < 0.3 { c.move(to: CGPoint(x: x - 1.5, y: bh)); c.addLine(to: CGPoint(x: x + bw / 2, y: bh + bw * 0.3)); c.addLine(to: CGPoint(x: x + bw + 1.5, y: bh)); c.closePath(); c.fillPath()
+      c.fill(CGRect(x: x + bw * 0.7, y: bh + 1, width: 3, height: bw * 0.3)) }
+    else if kind < 0.44 { c.fill(CGRect(x: x + bw * 0.3, y: bh, width: 1, height: 5)); c.fill(CGRect(x: x + bw * 0.3 + 6, y: bh, width: 1, height: 5)); c.fill(CGRect(x: x + bw * 0.3 - 1.5, y: bh + 5, width: 10, height: 6)) }
+    else if kind < 0.6 { c.fill(CGRect(x: x + bw * 0.6, y: bh, width: 0.9, height: 11)); c.fill(CGRect(x: x + bw * 0.6 - 3, y: bh + 8, width: 7, height: 0.8)); c.fill(CGRect(x: x + bw * 0.6 - 2, y: bh + 5, width: 5, height: 0.8)) }
+    else if kind < 0.74 { c.fill(CGRect(x: x + bw * 0.15, y: bh, width: bw * 0.4, height: 5)) }
+    x += bw + d.r(0, 2) } } }
+
 extension GameScene {
   // The moon in a sky, with the light it throws round itself.
   @discardableResult func moonAt(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, to parent: SKNode, dim: CGFloat = 1, part: Bool = false) -> SKNode {
@@ -158,4 +175,9 @@ extension GameScene {
   // A cloud drifting; w is its length.
   @discardableResult func cloudAt(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ v: Int, to parent: SKNode, tint: String = "ffffff", a: CGFloat = 1) -> SKSpriteNode {
     let s = SKSpriteNode(texture: cloudTex(v % 4)); s.size = CGSize(width: w, height: w * 100 / 260); s.position = CGPoint(x: x, y: y); s.color = hex(tint); s.colorBlendFactor = tint == "ffffff" ? 0 : 0.75; s.alpha = a; parent.addChild(s); return s }
+  // Fill w by h with a sky, colours from the horizon up.
+  @discardableResult func skyFill(_ w: CGFloat, _ h: CGFloat, _ cols: [String]) -> SKSpriteNode { let s = SKSpriteNode(texture: skyTex(cols)); s.anchorPoint = .zero; s.size = CGSize(width: w, height: h); pen.addChild(s); return s }
+  // What the three bars on a person mean.
+  func barLegend(_ x: CGFloat, _ y: CGFloat) { var lx = x
+    for (name, col) in [("health", "c96a5a"), ("food", "d0a850"), ("rest", "6a94c8")] { box(lx, y - 1.5, 10, 3, fill: hex(col), r: 1.5); text(name, lx + 14, y, 9.5, DIM, align: .left, font: FONTR); lx += 58 } }
 }

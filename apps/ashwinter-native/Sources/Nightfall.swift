@@ -17,22 +17,21 @@ extension GameScene {
     return (CGRect(x: x, y: y, width: w, height: h - bandH - 3), band) }
 
   // Roofs against the sky, with a light in a window here and there.
-  func bandRoofs(_ bw: CGFloat, _ seed: Int, _ col: String, lit: Bool) { var bx: CGFloat = 0; var k = seed
-    while bx < bw { let w0 = 10 + CGFloat(seeded(k)) * 22, h0 = 8 + CGFloat(seeded(k + 9)) * 24; q(bx, 0, w0, h0, col); if seeded(k + 3) < 0.22 { q(bx + w0 * 0.5, h0, 1.2, 7, col) }
-      if lit && seeded(k + 5) < 0.3 { q(bx + 3 + CGFloat(seeded(k + 6)) * (w0 - 8), 3 + CGFloat(seeded(k + 7)) * max(1, h0 - 8), 2.2, 2.6, "d8a050", 0.85) }
-      bx += w0 + 1; k += 1 } }
+  func bandRoofs(_ bw: CGFloat, _ seed: Int, _ col: String, lit: Bool, far: String = "") {
+    if far != "" { let f = SKSpriteNode(texture: roofsTex(bw, seed + 40)); f.anchorPoint = .zero; f.size = CGSize(width: bw, height: 64 * 1.3); f.color = hex(far); f.colorBlendFactor = 1; pen.addChild(f) }   // the streets behind, paler through the air
+    let s = SKSpriteNode(texture: roofsTex(bw, seed)); s.anchorPoint = .zero; s.size = CGSize(width: bw, height: 64); s.color = hex(col); s.colorBlendFactor = 1; pen.addChild(s)
+    if lit { for i in 0..<Int(bw / 22) where seeded(seed + i * 5) < 0.5 { q(CGFloat(seeded(seed + i * 9)) * bw, 2 + CGFloat(seeded(seed + i * 4)) * 5, 2.2, 2.6, "d8a050", 0.85) } } }
 
   // The night sky over the street: stars that flicker, the moon with its glow, a cloud going over, the roofs below.
   func nightBand(_ g: Game, _ bw: CGFloat, _ bh: CGFloat, _ band: SKNode) {
-    let cols = ["1b2440", "172038", "131a30", "0f1628", "0b1120", "080c18"]; for i in 0..<6 { q(0, bh * CGFloat(i) / 6, bw, bh / 6 + 1, cols[i]) }
+    skyFill(bw, bh, ["222c4c", "172038", "0f1628", "080c18"])
     for i in 0..<46 { let s = q(CGFloat(seeded(i * 7 + g.s.day)) * bw, bh * (0.3 + 0.7 * CGFloat(seeded(i * 3 + 1))), i % 5 == 0 ? 1.6 : 1, i % 5 == 0 ? 1.6 : 1, "e8eef8", 0.35 + 0.5 * CGFloat(seeded(i + 2)))
       if i % 3 == 0 && !shotMode { s.run(.repeatForever(.sequence([.fadeAlpha(to: 0.15, duration: 0.8 + seeded(i) * 1.6), .fadeAlpha(to: 0.9, duration: 0.8 + seeded(i + 4) * 1.6)]))) } }
     let mx = bw * 0.8, my = bh * 0.62, ash = g.s.camp == "ash"
     moonAt(mx, my, 11, to: band, dim: ash ? 0.4 : 1, part: true)
-    let cloud = SKNode(); cloud.position = CGPoint(x: bw * 0.45, y: bh * 0.7); cloud.alpha = 0.5; band.addChild(cloud); pen = cloud
-    soft(0, 0, 150, 18, hex("2a3350"), 0.9); soft(46, 5, 90, 14, hex("2a3350"), 0.8); pen = band
+    let cloud = cloudAt(bw * 0.45, bh * 0.72, 150, g.s.day, to: band, tint: "36406a", a: 0.7)
     if !shotMode { cloud.run(.repeatForever(.sequence([.moveTo(x: bw + 100, duration: 60), .moveTo(x: -120, duration: 0)]))) }
-    bandRoofs(bw, 3 + g.s.day, "05060a", lit: true)
+    bandRoofs(bw, 3 + g.s.day, "05060a", lit: true, far: "121830")
     let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "05060a"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "05060a"); q(hx0 + 9, 30, 6, 11, "05060a")   // your own house among them
     let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }.count; if guards > 0 { q(hx0 - 9, 10, 6, 7, "e0a050") }; if guards > 1 { q(hx0 + 4, 10, 6, 7, "e0a050") }
     if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
@@ -41,11 +40,13 @@ extension GameScene {
   // First light over the same roofs: the sky going from night to the colour of the day, the sun up with its rays, crows going over.
   func dawnBand(_ g: Game, _ bw: CGFloat, _ bh: CGFloat, _ band: SKNode) {
     let clear = g.s.weather == "clear" || g.s.camp == "heat", warm = g.s.camp == "heat" ? "c86a30" : (g.s.weather == "clear" ? "a45a34" : "5a4a48")
-    let cols = [warm, warm, "6a4a50", "3e3a50", "262c44", "1a2236"]; for i in 0..<6 { q(0, bh * CGFloat(i) / 6, bw, bh / 6 + 1, cols[i], i < 2 ? 0.92 : 1) }
+    skyFill(bw, bh, [warm, warm, "6a4a50", "3e3a50", "262c44", "1a2236"])
     let sx = bw * 0.7; if clear { for k in 0..<9 { tilt(sx, 2, 3, bh * 2.2, "ffd8a0", CGFloat(k - 4) * 0.3, 0.1) } }
-    soft(sx, 4, 300, 120, hex("ffb060"), clear ? 0.95 : 0.45); dot(sx, 3, 15, "ffe6b0", clear ? 1 : 0.5)
+    soft(sx, 4, 300, 120, hex("ffb060"), clear ? 0.95 : 0.45); sunAt(sx, 3, 14, to: band, tint: "ffe6b0").alpha = clear ? 1 : 0.5
+    for k in 0..<3 { let c = cloudAt(bw * (0.16 + 0.3 * CGFloat(k)), bh * (0.62 + 0.12 * CGFloat(k % 2)), 120 + 30 * CGFloat(k), k + g.s.day, to: band, tint: clear ? "e09a78" : "5a5660", a: 0.7)   // cloud lit from under by the sun coming up
+      if !shotMode { c.run(.repeatForever(.sequence([.moveBy(x: 30, y: 0, duration: 40), .moveBy(x: -30, y: 0, duration: 40)]))) } }
     for i in 0..<10 { q(CGFloat(seeded(i * 7 + g.s.day)) * bw * 0.5, bh * (0.6 + 0.4 * CGFloat(seeded(i * 3 + 1))), 1, 1, "e8eef8", 0.3) }   // the last stars, on the side the sun has not reached
-    bandRoofs(bw, 3 + g.s.day, "0a0a0c", lit: false)
+    bandRoofs(bw, 3 + g.s.day, "0a0a0c", lit: false, far: clear ? "4a2e30" : "2a282e")
     let hx0 = bw * 0.36; q(hx0 - 20, 0, 40, 26, "0a0a0c"); poly([(hx0 - 24, 26), (hx0, 37), (hx0 + 24, 26)], "0a0a0c"); q(hx0 + 9, 30, 6, 11, "0a0a0c"); q(hx0 - 9, 10, 6, 7, g.s.fire > 0 ? "e0a050" : "1a1a1e")
     if g.s.fire > 0 || g.s.built.contains("stove") { puffs(hx0 + 12, 41, 3, 26, to: band) }
     if g.s.camp != "heat" && (g.outdoorTemp(6) < 0 || g.s.weather == "snow") { q(0, 0, bw, 2.5, "c8d0d8", 0.6) }
@@ -94,6 +95,7 @@ extension GameScene {
     if warn != "" { let fw = min(rx - lx - 4, CGFloat(warn.count) * 6.1 + 50), mid = (lx + rx) / 2   // a warning, in a band of its own colour
       box(mid - fw / 2, r.minY + 11, fw, 30, fill: hex("3a1410", 0.75), stroke: hex("e0705a", 0.55), r: 15)
       let wl = text(warn, mid + 9, r.minY + 26, 12.5, hex("f0a090"), font: FONT); pen = ui; mark(2, mid + 9 - wl.frame.width / 2 - 12, r.minY + 26) }
+    if warn == "" { barLegend(lx + 24, r.minY + 26) }
     if !late { button(r.minX + 14, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
     button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
 
@@ -138,7 +140,7 @@ extension GameScene {
       if !shotMode { row.alpha = 0; row.position.x = -14; row.run(.sequence([.wait(forDuration: wait0 + Double(k) * 0.16), .group([.fadeIn(withDuration: 0.35), .moveTo(x: 0, duration: 0.35)])])) } }
     pen = ui
     // who is in the house this morning, and how each of them is
-    if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); var ry = top - 18
+    if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); barLegend(rx + 2, r.minY + 60); var ry = top - 18
       let cardH = min(46, (ry - r.minY - foot) / CGFloat(n))
       for (j, i) in g.alive.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(32, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
         box(rx, ry, rollW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 7, to: card)

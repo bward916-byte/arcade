@@ -132,7 +132,7 @@ final class GameScene: SKScene {
           if let st = sc.sit { sc.pfloor = st.floor; sc.tfloor = st.floor; sc.px = st.door - 120; sc.tx = sc.px; if what == "room" { st.open = true; sc.glass.append((st.door - 220, st.floor)) } else { sc.peek = true; st.peekT = 6 } }
           go(.scav) } }; return }
     if what == "raid" { g.s.day = 8; g.s.boards = [2, 1, 0]; let gs = Array(g.alive.prefix(2)); g.pendingRaid = (3, gs); shotMode = false; startRaid(); shotMode = true; if let r = raidS { r.raiders[0].delay = 0; r.raiders[0].x = -0.02; r.raiders[0].state = 1; r.raiders[1].delay = 0; r.raiders[1].x = 1.08; layoutRaid(0) }; return }
-    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": if g.s.report.count < 3 { g.s.report = [ReportLine(text: "A note at the Country House: \"Shift report. Generator 2 down. Generator 3 down. Everyone gone home. I am going home too. Lights out at 0400.\"", tone: 0), ReportLine(text: "Noor brought back rifle, 2 water, canned food", tone: 1), ReportLine(text: "Noor was starving and ate", tone: 3), ReportLine(text: "No fire · 1° indoors", tone: 2), ReportLine(text: "They came for the house in the night and were driven off", tone: 1)] }; go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
+    switch what { case "plan": go(.plan); case "map": go(.map); case "dawn": if g.s.report.count < 3 { g.s.report = [ReportLine(text: "A note at the Country House: \"Shift report. Generator 2 down. Generator 3 down. Everyone gone home. I am going home too. Lights out at 0400.\"", tone: 0), ReportLine(text: "Willow brought back rifle, 2 water, canned food", tone: 1), ReportLine(text: "Willow was starving and ate", tone: 3), ReportLine(text: "No fire · 1° indoors", tone: 2), ReportLine(text: "They came for the house in the night and were driven off", tone: 1)] }; go(.dawn); case "craft": go(.craft); case "end": g.s.ended = "win"; go(.end); case "event": event = EVENTS[0]; go(.event); case "help": helpBack = .home; go(.help); default: go(.home) }
   }
   func relayout() { if mode != .title || !shotMode { go(mode) } }
 
@@ -443,13 +443,14 @@ final class GameScene: SKScene {
   // smoke from the chimney if the stove is lit, whoever is going out walking off with a pack, snow on the ground when it is cold.
   func planPicture(_ g: Game, _ fr: CGRect) { let cr = SKCropNode(), m = SKSpriteNode(color: .white, size: fr.size); m.anchorPoint = .zero; cr.maskNode = m; cr.position = fr.origin; ui.addChild(cr); let keep = pen; pen = cr
     let w = fr.width, h = fr.height, gy: CGFloat = 26
-    for i in 0..<8 { q(0, h * CGFloat(i) / 8, w, h / 8 + 1, ["101624", "0e1420", "0c111c", "0a0e18", "080c14", "070a12", "06080f", "05070c"][i]) }
+    skyFill(w, h, ["18223a", "0e1420", "080c14", "05070c"])
     for i in 0..<24 { q(CGFloat(seeded(i * 7 + g.s.day)) * w, h * (0.45 + 0.55 * CGFloat(seeded(i * 3))), 1, 1, "e8eef8", 0.6) }
     moonAt(w * 0.82, h * 0.84, 7, to: cr, dim: g.s.camp == "ash" ? 0.4 : 1, part: true)
-    var bx: CGFloat = 0; var k = 3; while bx < w { let bw = 12 + CGFloat(seeded(k)) * 20, bh = 20 + CGFloat(seeded(k + 9)) * 50; q(bx, gy, bw, bh, "07080b"); bx += bw + 2; k += 1 }
+    let rf = SKNode(); rf.position = CGPoint(x: 0, y: gy); rf.setScale(1.5); cr.addChild(rf); pen = rf; bandRoofs(w / 1.5, 11, "07080b", lit: true, far: "0d1220"); pen = cr
     q(0, 0, w, gy, "0c0c0e"); let cold = g.s.camp != "heat" && (g.outdoorTemp(23) < 0 || g.s.weather == "snow"); if cold { q(0, gy - 3, w, 4, "c8d0d8", 0.6) }
-    let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; q(hx0, gy, hw0, hh, "141210"); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); q(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, "100e0c")
+    let hx0 = w * 0.3, hw0: CGFloat = 78, hh: CGFloat = 86; wall(hx0, gy, hw0, hh, "brick", "2a201a", 7); poly([(hx0 - 8, gy + hh), (hx0 + hw0 / 2, gy + hh + 26), (hx0 + hw0 + 8, gy + hh)], "100e0c"); q(hx0 + hw0 * 0.68, gy + hh + 6, 10, 24, "100e0c")
     if g.s.fire > 0 || (g.s.built.contains("stove") && (g.s.inv["wood"] ?? 0) >= 2) { puffs(hx0 + hw0 * 0.68 + 5, gy + hh + 30, 3, 40, to: cr) }
+    if cold { tilt(hx0 - 8 + 23.5, gy + hh + 14, 54, 2.6, "c8d0d8", 0.505, 0.75); tilt(hx0 + hw0 + 8 - 23.5, gy + hh + 14, 54, 2.6, "c8d0d8", -0.505, 0.75) }   // snow lying on the roof
     let guards = g.alive.filter { g.s.survivors[$0].job == "guard" }, wins: [(CGFloat, CGFloat)] = [(hx0 + 12, gy + 50), (hx0 + 48, gy + 50), (hx0 + 12, gy + 16), (hx0 + 48, gy + 16)]
     for (j, wn) in wins.enumerated() { let lit = j < guards.count; q(wn.0, wn.1, 18, 22, lit ? "c89048" : "06070a"); q(wn.0 + 8.5, wn.1, 1, 22, "141210"); q(wn.0, wn.1 + 10.5, 18, 1, "141210")
       if lit { dot(wn.0 + 9, wn.1 + 13, 3, "1a1410"); q(wn.0 + 4, wn.1, 10, 9, "1a1410"); let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 60, height: 60); gl.blendMode = .add; gl.alpha = 0.6; gl.position = CGPoint(x: wn.0 + 9, y: wn.1 + 11); cr.addChild(gl) }

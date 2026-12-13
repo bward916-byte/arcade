@@ -16,7 +16,7 @@ let CAMPAIGNS: [Campaign] = [
     epi: ["The rain came in the ninth week, at night, without thunder.", "People stood out in it with every pan and bucket they owned."]),
   Campaign(id: "outbreak", name: "OUTBREAK", sub: "It was in the house before anyone knew", l1: "The sickness is among your own.", l2: "The army has sealed the roads.",
     shots: ["It was a cough on a train. Then a ward. Then a city.", "They closed the roads on the ninth day.", "By then it was already in the house.", "Nobody is coming in. Nobody is let out."],
-    brief: "Teo has the fever. It passes between people under one roof, and medicine is the only thing that stops it. The army shuts some roads every other day.",
+    brief: "Eli has the fever. It passes between people under one roof, and medicine is the only thing that stops it. The army shuts some roads every other day.",
     epi: ["The cordon came down in the spring. No one gave the order.", "There was a list at the relay. They read every name on it aloud."]),
   Campaign(id: "impact", name: "ASTEROID IMPACT", sub: "Fire, then the shaking, then the dark", l1: "The rules change as the sky does.", l2: "Use the warm days.",
     shots: ["They saw it nine days out. There was nothing to send.", "It came down past the horizon, a little after noon.", "First the light. Then the wind, with the fire in it.", "The ground has not started yet. It will."],
@@ -104,7 +104,7 @@ let DAY_LINES: [String: [String]] = [
   "outbreak": ["A loudspeaker van went down the main road reading the curfew. Nobody went out to listen.", "Three houses on the row have a red cross painted on the door now.", "The church bell rang at six. Then not again.", "Someone hung washing out across the street. Bright colours. A kind of message.", "The army line moved back a street in the night. You can see the wire from the window.", "Birdsong. A lot of it. Fewer people, more birds."],
   "impact": ["The sky to the east is still orange where it hit.", "Another tremor at dawn. A crack has opened across the kitchen ceiling.", "Ash and then rain, and the rain comes down grey.", "The day is dimmer than yesterday. Everyone says so and nobody says why.", "A tide of paper blew down the street in the night: someone's whole office.", "The noon sun is a white coin you can look straight at."]
 ]
-let PEOPLE: [(String, String, String, String)] = [("Dale", "handy", "lightsleeper", "5b6a52"), ("Noor", "runner", "bigeater", "6a4b5c"), ("Teo", "medic", "frail", "4d5d78"), ("Ines", "quiet", "cook", "7a5a3a"), ("Marek", "strong", "loud", "5a5448"), ("Asha", "quiet", "lightsleeper", "476a66")]
+let PEOPLE: [(String, String, String, String)] = [("Hank", "handy", "lightsleeper", "5b6a52"), ("Willow", "runner", "bigeater", "6a4b5c"), ("Eli", "medic", "frail", "4d5d78"), ("June", "quiet", "cook", "7a5a3a"), ("Bruno", "strong", "loud", "5a5448"), ("Mira", "quiet", "lightsleeper", "476a66")]
 
 struct Survivor: Codable {
   var name: String; var trait: String; var quirk: String; var coat: String
