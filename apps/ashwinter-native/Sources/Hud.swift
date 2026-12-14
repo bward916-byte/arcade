@@ -132,8 +132,8 @@ extension GameScene {
     func ekey(_ a: String, _ b: String) -> String { return a < b ? a + "|" + b : b + "|" + a }
     func corner(_ lo: String, _ hi: String, _ m: Int) -> CGPoint { let p0 = pt(lo), p1 = pt(hi); return m == 0 ? CGPoint(x: p1.x, y: p0.y) : CGPoint(x: p0.x, y: p1.y) }
     func clash(_ a: CGPoint, _ b: CGPoint) -> CGFloat { var t: CGFloat = 0; let hz = abs(a.y - b.y) < 0.5
-      for (c, d) in segs { if hz && abs(c.y - d.y) < 0.5 { let gap = abs(a.y - c.y); if gap > 1.5 && gap < 18 { t += max(0, min(max(a.x, b.x), max(c.x, d.x)) - max(min(a.x, b.x), min(c.x, d.x))) } }
-        else if !hz && abs(c.x - d.x) < 0.5 { let gap = abs(a.x - c.x); if gap > 1.5 && gap < 18 { t += max(0, min(max(a.y, b.y), max(c.y, d.y)) - max(min(a.y, b.y), min(c.y, d.y))) } } }; return t }
+      for (c, d) in segs { if hz && abs(c.y - d.y) < 0.5 { let gap = abs(a.y - c.y); if gap > 0.5 && gap < 18 { t += max(0, min(max(a.x, b.x), max(c.x, d.x)) - max(min(a.x, b.x), min(c.x, d.x))) } }
+        else if !hz && abs(c.x - d.x) < 0.5 { let gap = abs(a.x - c.x); if gap > 0.5 && gap < 18 { t += max(0, min(max(a.y, b.y), max(c.y, d.y)) - max(min(a.y, b.y), min(c.y, d.y))) } } }; return t }
     for rd in g.roads where g.known(rd.a) && g.known(rd.b) { let k = ekey(rd.a, rd.b); if mode[k] != nil { continue }; let lo = rd.a < rd.b ? rd.a : rd.b, hi = rd.a < rd.b ? rd.b : rd.a, p0 = pt(lo), p1 = pt(hi)
       let first = Int(figSeed(lo + hi) % 2); var best = -1, bestC: CGFloat = 99999; for m in [first, 1 - first] { let e = corner(lo, hi, m), c = clash(p0, e) + clash(e, p1); if c < bestC - 0.5 { best = m; bestC = c } }
       if bestC > 3 { mode[k] = 2 } else { mode[k] = best; let e = corner(lo, hi, best); segs.append((p0, e)); segs.append((e, p1)) } }
