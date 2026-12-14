@@ -56,6 +56,10 @@ struct AlertsView: View {
                                             .overlay {
                                                 AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
                                                     if let image = phase.image { image.resizable().scaledToFill() }
+                                                    else if phase.error != nil {
+                                                        // the camera did not send a picture: say so, where an empty box said nothing
+                                                        VStack(spacing: 4) { Image(systemName: "video.slash"); Text("No picture right now").font(.caption2) }.foregroundColor(.secondary)
+                                                    }
                                                 }
                                             }
                                             .clipped().cornerRadius(8)
