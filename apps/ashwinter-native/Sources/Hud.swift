@@ -146,7 +146,7 @@ extension GameScene {
       if !ok { dl = cutOff[p.id] ?? "no way there yet"; dc = hex("c87a6a") }   // cut off: say why
       if g.s.signal >= SIGNAL_MAX && g.roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) && p.id != "relay" { dl = "the road to the relay"; dc = GOLD }   // with the bearing, where the way out begins
       let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, !ok ? DIM : (many ? dc : INK));  nl.zPosition = 0.5; var pw = nl.frame.width, pbot = c.y - 8 - nl.frame.height / 2 - 2
-      if !many || (!ok && cutOff[p.id] != nil) { let sl = text(dl, c.x, c.y - 19, many ? 7.5 : 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
+      if !many { let sl = text(dl, c.x, c.y - 19, 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
       let pill = box(c.x - pw / 2 - 4, pbot, pw + 8, c.y - 8 + nl.frame.height / 2 + 2 - pbot, fill: hex("15161a", 0.86), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3
       if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
     button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
