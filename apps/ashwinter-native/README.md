@@ -137,3 +137,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Bot at round 497 (twelve games each): Solar Storm 11, Runaway Heat 9, Outbreak 8, Asteroid Impact 9, Ashwinter 4.
 - Rounds 509-515: five more places with a smell of their own; on a storm night the night band and the plan's street flash white; once the gangs fear the house someone says so now and then; snow or ash still falling over the dawn band; the full picture run shows the laundry, the bank and the diner; the days so far says which day it is.
 - Round 520: the full picture run, the bot and the automatic test, and an upload to TestFlight.
+- After round 520: heads a little longer, jaws and cheeks varying from person to person; hair made of locks that sway and trail when walking; the map without lines between places, cut-off places saying what is in the way.
