@@ -85,7 +85,7 @@ struct LayersScreen: View {
                 if ParcelStore.covered {
                     Section {
                         row("Property lines and addresses",
-                            "Parcel outlines in La Paz County. Zoom in close to see them, then tap inside one for its street address, parcel number and the county's own map.",
+                            "Parcel outlines in La Paz County. They appear by themselves when you zoom in close; tap inside one for its street address, parcel number and the county's own map.",
                             isOn: $parcelsOn) {
                             RoundedRectangle(cornerRadius: 3).stroke(Color.primary, lineWidth: 2)
                                 .overlay(Rectangle().fill(Color.primary).frame(width: 2)).padding(2)

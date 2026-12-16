@@ -680,7 +680,7 @@ struct PlacesView: View {
     @AppStorage("layWild") private var wildOn = false
     @AppStorage("layFire") private var fireOn = false
     @StateObject private var liveStore = LiveStore()
-    @AppStorage("layParcels") private var parcelsOn = false
+    @AppStorage("layParcels") private var parcelsOn = true      // they draw only when zoomed in close
     @StateObject private var parcelStore = ParcelStore()
     @State private var parcel: Parcel?
     // The build's own screenshots: property lines in town, and a close look at land far from it.
@@ -837,8 +837,8 @@ struct PlacesView: View {
                             .font(.caption).foregroundColor(.secondary).padding(.horizontal, 12).padding(.bottom, 6)
                             .frame(maxWidth: .infinity, alignment: .leading).background(Theme.page)
                     }
-                    if parcelsOn && ParcelStore.covered && (parcelStore.tooFar || parcelStore.failed) {
-                        Text(parcelStore.tooFar ? "Zoom in closer to see property lines." : "The property lines did not load. Check your signal.")
+                    if parcelsOn && ParcelStore.covered && parcelStore.failed && !parcelStore.tooFar {
+                        Text("The property lines did not load. Check your signal.")
                             .font(.caption.weight(.semibold)).padding(6).frame(maxWidth: .infinity).background(Theme.page)
                     }
                     if trails.failed {

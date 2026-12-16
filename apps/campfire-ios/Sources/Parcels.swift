@@ -37,7 +37,7 @@ struct Parcel: Equatable {
 @MainActor
 final class ParcelStore: ObservableObject {
     static var covered: Bool { Region.current.id == "quartzsite" }      // the only county that has said yes
-    static let closeEnough = 0.06                                       // degrees across the map
+    static let closeEnough = 0.025                                      // degrees across the map
 
     @Published private(set) var shown: [MKMultiPolygon] = []
     @Published private(set) var key = ""
