@@ -19,6 +19,7 @@ struct MainView: View {
     @State private var tab = 0
     @State private var tripPath: [UUID] = []
     @State private var fullScreen = false
+    @State private var terrain: TerrainPlace?
     @State private var pinName = ""
     @State private var marking = false
     @State private var shownMarks: [Waypoint] = []     // the marks of the saved track drawn on the map
@@ -100,6 +101,9 @@ struct MainView: View {
             }
         }
         .sheet(item: $mail) { MailSheet(job: $0).ignoresSafeArea() }
+        .fullScreenCover(isPresented: Binding(get: { terrain != nil }, set: { if !$0 { terrain = nil } })) {
+            if let terrain { Terrain3DScreen(place: terrain) { self.terrain = nil } }
+        }
         .fullScreenCover(isPresented: Binding(get: { !welcomed }, set: { _ in })) {
             Welcome { offline in
                 welcomed = true
@@ -136,7 +140,12 @@ struct MainView: View {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 withAnimation { map.picked = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME", elevation: "876 ft") }
             }
-            if UserDefaults.standard.string(forKey: "overlays") == "mytrack" {
+            // The 3D view, photographed by the build machine: over a made-up track, and over mountains.
+            if UserDefaults.standard.string(forKey: "overlays") == "mountains3d" {
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                terrain = map.terrainPlace(track: [])
+            }
+            if let shot = UserDefaults.standard.string(forKey: "overlays"), shot == "mytrack" || shot == "track3d" {
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
                 let pts = (0..<60).map { i -> CLLocationCoordinate2D in
                     let f = Double(i) / 59
@@ -144,6 +153,11 @@ struct MainView: View {
                 }
                 shownMarks = [Waypoint(name: "Gate", lat: pts[20].latitude, lon: pts[20].longitude), Waypoint(name: "Camp", lat: pts[45].latitude, lon: pts[45].longitude)]
                 map.showSaved(pts)
+                if shot == "track3d" {
+                    map.showWaypoints(shownMarks)
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    terrain = map.terrainPlace(track: [])
+                }
             }
         }
         .task {
@@ -229,6 +243,7 @@ struct MainView: View {
                             ("location.fill", { map.followMe() }),
                             ("plus", { map.zoom(by: 1) }),
                             ("minus", { map.zoom(by: -1) }),
+                            ("view.3d", { terrain = map.terrainPlace(track: tracker.points.map { $0.coordinate }) }),
                             ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
                         ])
                         .padding(.trailing, 12)

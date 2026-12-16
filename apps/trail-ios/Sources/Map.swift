@@ -454,6 +454,8 @@ final class MapModel: ObservableObject {
     @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
     @Published var pendingPin: CLLocationCoordinate2D?
     private var pins: [MLNPointAnnotation] = []
+    var pinSpots: [CLLocationCoordinate2D] { pins.map { $0.coordinate } }
+    var savedLine: [CLLocationCoordinate2D] = []
 
     func apply() {
         guard let style = view?.style else { return }
@@ -667,6 +669,12 @@ final class MapModel: ObservableObject {
     @Published var target: CLLocationCoordinate2D?
     var here: CLLocation? { view?.userLocation?.location }
 
+    // Where the map is looking, with what is drawn on it, for the 3D view.
+    func terrainPlace(track live: [CLLocationCoordinate2D]) -> TerrainPlace? {
+        guard let view else { return nil }
+        return TerrainPlace(center: view.centerCoordinate, zoom: view.zoomLevel, track: live.count > 1 ? live : savedLine, pins: pinSpots, here: here?.coordinate)
+    }
+
     func zoom(by step: Double) {
         guard let view else { return }
         view.setZoomLevel(view.zoomLevel + step, animated: true)
@@ -822,6 +830,7 @@ final class MapModel: ObservableObject {
     func drawLive(_ coords: [CLLocationCoordinate2D]) { line(coords, into: "live") }
 
     func showSaved(_ coords: [CLLocationCoordinate2D]) {
+        savedLine = coords
         line(coords, into: "saved")
         guard coords.count > 1 else { return }
         view?.setVisibleCoordinates(coords, count: UInt(coords.count), edgePadding: UIEdgeInsets(top: 90, left: 50, bottom: 210, right: 70), animated: true)
