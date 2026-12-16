@@ -22,7 +22,7 @@ var landLayers: [LandLayer] { [
     LandLayer(id: "town", name: Region.current.townLayer, color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true, about: "The town boundary. Inside it, town rules on camping and parking apply."),
     LandLayer(id: "refuge", name: Region.current.refugeLayer, color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false, about: "National wildlife refuge, with its own rules on camping, vehicles and collecting."),
     LandLayer(id: "mil", name: "Military land, no entry", color: UIColor(red: 185 / 255, green: 28 / 255, blue: 28 / 255, alpha: 1), fill: 0.14, dashed: true, about: "Military ranges. Closed to the public; do not cross the boundary."),
-    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true, about: "Where Arizona ends. Land rules and this map's coverage change across the river.")].filter { $0.id != "mil" || Region.current.id == "yuma" } }
+    LandLayer(id: "state", name: "Arizona / California line", color: UIColor(red: 17 / 255, green: 24 / 255, blue: 39 / 255, alpha: 1), fill: 0, dashed: true, about: "Where Arizona ends. Land rules and this map's coverage change across the river.")].filter { $0.id != "mil" || Region.current.id != "havasu" } }
 
 // The answer to "Am I on BLM land?"
 struct LandAnswer: Equatable {
@@ -188,6 +188,7 @@ final class LandStore: ObservableObject {
         if a["blm"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land. Camping is generally allowed for up to 14 days unless the area is posted closed." + near) }
         if a["trust"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is Arizona State Trust land. Camping or riding here needs a state recreation permit: $15 a year for one person, $20 for a family, up to 14 days of camping a year." + near) }
         if a["crit"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is the Colorado River Indian Tribes reservation; tribal rules and permits apply." + near) }
+        if a["mil"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is \(named("mil", "a military range")). Do not camp here." + near) }
         if a["refuge"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is a national wildlife refuge, with its own rules." + near) }
         if a["town"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. \(Region.current.townAnswer)" + near) }
         if y < Region.current.box.south || y > Region.current.box.north || x < Region.current.box.west || x > Region.current.box.east { return LandAnswer(onBLM: nil, words: "You are outside the area this map covers, so it cannot say whose land you are on.") }

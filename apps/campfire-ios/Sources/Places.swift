@@ -1145,10 +1145,20 @@ enum LandOwner {
     private static let names = ["BLM": "BLM land (Bureau of Land Management).", "PVT": "Private land.", "ST": "State trust land.", "BIA": "Tribal land (Bureau of Indian Affairs).",
                                 "FWS": "National wildlife refuge (US Fish and Wildlife Service).", "DOD": "Military land (Department of Defense).", "USFS": "National forest (US Forest Service).",
                                 "NPS": "National Park Service land.", "BOR": "Bureau of Reclamation land.", "LG": "Local government land.", "DOE": "Department of Energy land.",
-                                "OTHFE": "Other federal land.", "UND": "Owner not recorded."]
+                                "OTHFE": "Other federal land.", "UND": "Owner not recorded.",
+                                "ARMY": "Military land (US Army).", "USAF": "Military land (US Air Force).", "NAVY": "Military land (US Navy and Marine Corps).", "USMC": "Military land (US Marine Corps).",
+                                "USACE": "Army Corps of Engineers land.", "USCG": "Coast Guard land.", "FAA": "Federal Aviation Administration land.", "BOP": "Federal prison land.", "USDA": "Department of Agriculture land.", "USBR": "Bureau of Reclamation land."]
+    private static let military: Set<String> = ["DOD", "ARMY", "USAF", "NAVY", "USMC"]
+    // The record gives each branch its own code and no name, so the two big ranges here are named from where they are.
+    private static func range(_ code: String, _ at: CLLocationCoordinate2D) -> String? {
+        let y = at.latitude, x = at.longitude
+        if code == "ARMY", y > 32.7, y < 33.6, x > -114.7, x < -113.6 { return "Yuma Proving Ground (US Army)." }
+        if code == "USAF", y < 32.95, x > -114.6, x < -112.3 { return "Barry M. Goldwater Range (military)." }
+        return nil
+    }
     private static let notes = ["BLM": "Camping is generally allowed for up to 14 days unless the area is posted closed.", "PVT": "No camping without the owner's permission.",
                                 "ST": "Not BLM land. In Arizona you need a State Land Department recreation permit to camp or ride here: $15 a year for one person, $20 for a family. Up to 14 days of camping a year.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
-                                "DOD": "Closed to the public unless posted otherwise."]
+                                "DOD": "Stay out unless you have a permit from the range or it is posted open. No camping."]
 
     static func at(_ spot: CLLocationCoordinate2D) async -> LandAnswer? {
         var parts = URLComponents(string: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query")
@@ -1164,7 +1174,7 @@ enum LandOwner {
               let first = (json["features"] as? [[String: Any]])?.first,
               let attrs = first["attributes"] as? [String: Any] else { return nil }
         let code = attrs["ADMIN_AGENCY_CODE"] as? String ?? "UND"
-        let name = names[code] ?? ((attrs["ADMIN_UNIT_NAME"] as? String).map { $0 + "." } ?? "Other public land.")
-        return LandAnswer(onBLM: code == "BLM", words: [name, notes[code] ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
+        let name = range(code, spot) ?? names[code] ?? ((attrs["ADMIN_UNIT_NAME"] as? String).map { $0 + "." } ?? "Other government land.")
+        return LandAnswer(onBLM: code == "BLM", words: [name, notes[military.contains(code) ? "DOD" : code] ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
     }
 }
