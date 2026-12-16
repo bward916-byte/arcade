@@ -5,7 +5,7 @@ import UIKit
 // closed: the same face with the eyes shut, for a blink and for the dead.
 func figRGBA(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat) -> CGColor { return UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: a).cgColor }
 
-func figFaceImage(_ L: FigLook, closed: Bool) -> UIImage {
+func figFaceImage(_ L: FigLook, closed: Bool, wink: Bool = false) -> UIImage {   // wink: the one eye shut, the other open
   let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
   return UIGraphicsImageRenderer(size: CGSize(width: 512, height: 256), format: fmt).image { ctx in let g = ctx.cgContext, cx: CGFloat = 128
     var sd: UInt32 = 0; for u in ("#" + L.skin + "#" + L.hairColor + L.hair + "#" + L.top).unicodeScalars { sd = sd &* 31 &+ u.value }
@@ -48,7 +48,7 @@ func figFaceImage(_ L: FigLook, closed: Bool) -> UIImage {
     for sx in [CGFloat(-1), 1] { let x = cx + sx * ex
       g.saveGState(); g.translateBy(x: x, y: ey); g.rotate(by: -sx * CGFloat(L.eyeTilt)); g.translateBy(x: -x, y: -ey)
       func almond() { g.beginPath(); g.move(to: CGPoint(x: x - ew, y: ey + 0.9)); g.addQuadCurve(to: CGPoint(x: x + ew, y: ey + 0.9), control: CGPoint(x: x - sx * 1.5, y: ey - eh * 1.75)); g.addQuadCurve(to: CGPoint(x: x - ew, y: ey + 0.9), control: CGPoint(x: x, y: ey + eh * 1.3)); g.closePath() }
-      if closed { g.setStrokeColor(figRGBA(30, 16, 10, 0.8)); g.setLineWidth(1.8); curve(x - ew, ey + 0.6, x, ey + eh * 1.1, x + ew, ey + 0.6); g.setLineWidth(0.7)
+      if closed || (wink && sx > 0) { g.setStrokeColor(figRGBA(30, 16, 10, 0.8)); g.setLineWidth(1.8); curve(x - ew, ey + 0.6, x, ey + eh * 1.1, x + ew, ey + 0.6); g.setLineWidth(0.7)
         for k in 0..<9 { let t = CGFloat(k) / 8, lx = x - ew + ew * 2 * t, ly = ey + 0.6 + sin(t * .pi) * eh * 0.55; line(lx, ly, lx + (t - 0.5) * 2, ly + 2) } }
       else { almond(); g.setFillColor(hex("e9e3dc").cgColor); g.fillPath()
         g.saveGState(); almond(); g.clip()

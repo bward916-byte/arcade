@@ -59,7 +59,7 @@ final class GameScene: SKScene {
   var shotMode = false; var demoI = -1; var demoT = 0.0; var reviewTab = 0
   var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
-  var supplyPick = ""; var stealthKit = 0
+  var supplyPick = ""; var stealthKit = 0; var liveFace: LiveFace?
   var stealthLast = "military"; var stealthResult = ""   // the last stealth run: where, and how it went
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?
@@ -203,7 +203,7 @@ final class GameScene: SKScene {
     FIG_SHADE = m == .scav ? 0.8 : 1   // how much light reaches the people; the house sets its own by the hour
     if m != .title { confirmNew = false }; if m == .pick || m == .areas { msg = ""; msgT = 0 }
     let from = mode
-    mode = m; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
+    mode = m; liveFace = nil; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
     if [Mode.title, .areas, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {
     case .title: world.removeAllChildren(); figs.removeAllChildren(); drawTitle()
@@ -582,7 +582,7 @@ final class GameScene: SKScene {
     let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
     let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
-  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .home { workDust(dt); coachTick(); idleWander(dt) }
+  override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .person { liveFace?.step(dt) }; if mode == .home { workDust(dt); coachTick(); idleWander(dt) }
     camStep(dt)
     if demoI >= 0 { demoT -= dt; if demoT <= 0 { demoNext(); return } }
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }

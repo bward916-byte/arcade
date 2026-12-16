@@ -43,7 +43,8 @@ extension GameScene {
     // who: the figure, large, with what they are wearing
     let fx = r.minX + 10, fy = r.maxY - 104, fs: CGFloat = 96   // their face, framed like a photograph pinned up
     box(fx - 3, fy - 3, fs + 6, fs + 6, fill: hex("d8d0b8"), stroke: hex("6a6250"), r: 3); box(fx, fy, fs, fs, fill: hex("14161a"), r: 2)
-    let face = portrait(i, fs - 4); face.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(face)
+    if extraOn("live"), extraOn("hero"), let lf = LiveFace(figLookNamed(heroLookFor(v.name, v.gear ?? []), v.gear ?? []), fs - 4) { lf.node.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(lf.node); liveFace = lf }   // alive: it breathes, looks about, blinks and winks
+    else { let face = portrait(i, fs - 4); face.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(face) }
     let ring = st == "fine" ? GREEN : (["fever", "radiation", "badly hurt", "starving", "freezing", "exhausted"].contains(st) ? RED : GOLD); box(fx - 3, fy - 3, fs + 6, 5, fill: ring.withAlphaComponent(0.85), r: 2)   // a strip under it in the colour of how they are
     dot(fx + fs / 2, fy + fs + 2, 2.6, "8a2a26"); dot(fx + fs / 2 - 0.6, fy + fs + 2.6, 0.9, "e8b0a0")   // the pin
     let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(1.35); pv.position = CGPoint(x: r.minX + 128, y: r.minY + 46); q(r.minX + 104, r.minY + 42, 48, 4, "000000", 0.35); ui.addChild(pv)
