@@ -19,7 +19,7 @@ def get(url):
 def walk(base, oid, where, fields, page, extra=None):
     last = -1
     while True:
-        q = {"where": f"({where}) AND {oid} > {last}", "outFields": ",".join([oid] + fields), "orderByFields": oid,
+        q = {"where": f"({where}) AND {oid} > {last}", "outFields": "*" if "*" in fields else ",".join([oid] + fields), "orderByFields": oid,
              "resultRecordCount": page, "outSR": 4326, "f": "geojson"}
         q.update(extra or {})
         got = get(base + "/query?" + urllib.parse.urlencode(q)).get("features", [])
