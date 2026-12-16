@@ -523,6 +523,7 @@ struct StandingLine: View {
         case "USFS": return Color(red: 0.15, green: 0.55, blue: 0.25)
         case "ST": return Color(red: 0.20, green: 0.45, blue: 0.85)
         case "PVT", "UND": return Theme.record
+        case "DOD": return Color(red: 0.84, green: 0.20, blue: 0.42)
         default: return Color(red: 0.45, green: 0.35, blue: 0.60)
         }
     }

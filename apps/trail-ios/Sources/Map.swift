@@ -330,6 +330,18 @@ final class MapModel: ObservableObject {
         "LG": "Local government land", "PVT": "Private or unlisted land", "UND": "Private or unlisted land",
         "ARMY": "Military land", "NAVY": "Military land", "USAF": "Military land", "USMC": "Military land", "DOD": "Military land",
         "USACE": "Army Corps of Engineers land"]
+    static let military: Set<String> = ["DOD", "ARMY", "USAF", "NAVY", "USMC"]
+
+    // The BLM record gives each military branch its own code and no unit name, so the two big ranges in western
+    // Arizona are named from where they are. Arizona's state land is trust land, which needs a state permit.
+    static func landName(_ code: String, state: String?, at c: CLLocationCoordinate2D) -> String {
+        let y = c.latitude, x = c.longitude
+        if code == "ARMY", y > 32.7, y < 33.6, x > -114.7, x < -113.6 { return "Yuma Proving Ground (military, keep out)" }
+        if code == "USAF", y < 32.95, x > -114.6, x < -112.3 { return "Barry M. Goldwater Range (military, keep out)" }
+        if military.contains(code) { return "Military land (keep out unless posted open)" }
+        if code == "ST", state == "AZ" { return "Arizona State Trust land (permit needed)" }
+        return landNames[code] ?? "Other government land"
+    }
 
     func whereAmI(_ place: CLLocation) {
         // Asked again only after moving a little, or after a few minutes.
@@ -342,10 +354,10 @@ final class MapModel: ObservableObject {
         let offline = LandGrid.code(lat: c.latitude, lon: c.longitude)
         if let offline {
             let code = offline.isEmpty ? "UND" : offline
-            standing = MapModel.landNames[code] ?? "Other federal land"
-            standingKind = code
+            standing = MapModel.landName(code, state: nil, at: c)
+            standingKind = MapModel.military.contains(code) ? "DOD" : code
         }
-        let url = URL(string: "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE&returnGeometry=false&f=json")!
+        let url = URL(string: "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/1/query?geometry=\(c.longitude),\(c.latitude)&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ADMIN_AGENCY_CODE,ADMIN_DEPT_CODE,ADMIN_ST&returnGeometry=false&f=json")!
         Task { @MainActor [weak self] in
             var request = URLRequest(url: url)
             request.timeoutInterval = 20
@@ -359,9 +371,12 @@ final class MapModel: ObservableObject {
                 }
                 return
             }
-            let code = (found.first?["attributes"] as? [String: Any])?["ADMIN_AGENCY_CODE"] as? String ?? "UND"
-            self?.standing = MapModel.landNames[code] ?? "Other federal land"
-            self?.standingKind = code
+            let attrs = found.first?["attributes"] as? [String: Any] ?? [:]
+            var code = attrs["ADMIN_AGENCY_CODE"] as? String ?? "UND"
+            // A Defense Department record under a branch code this list does not know is still military land.
+            if attrs["ADMIN_DEPT_CODE"] as? String == "DOD", MapModel.landNames[code] == nil { code = "DOD" }
+            self?.standing = MapModel.landName(code, state: attrs["ADMIN_ST"] as? String, at: c)
+            self?.standingKind = MapModel.military.contains(code) ? "DOD" : code
         }
     }
 

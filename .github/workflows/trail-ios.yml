@@ -115,6 +115,8 @@ jobs:
           } > "$RUNNER_TEMP/crash.txt" 2>&1
           shot recording 33.664,-114.230 13 "recording"
           shot track3d 33.664,-114.230 13 "track3d"
+          shot ypg 33.40,-114.35 12 ""
+          shot goldwater 32.45,-114.1 12 ""
           shot mountains3d 34.86,-111.80 12 "mountains3d"
           shot card 33.664,-114.230 14 "card"
           shot trips 33.664,-114.230 13 "trips"
