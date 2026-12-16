@@ -16,7 +16,8 @@ struct PinGroup: Identifiable {
 
 let pinGroups: [PinGroup] = [
     PinGroup(id: "camp", name: "Camping", kinds: ["ltva", "free"], symbol: "tent.fill", color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), about: "Long-term areas, free 14-day areas and campgrounds."),
-    PinGroup(id: "svc", name: "Services", kinds: ["svc"], symbol: "wrench.fill", color: UIColor(red: 37 / 255, green: 99 / 255, blue: 168 / 255, alpha: 1), about: "Dump stations, water, propane, fuel, repairs, laundry, groceries."),
+    PinGroup(id: "water", name: "Dump and water", kinds: ["water"], symbol: "drop.fill", color: UIColor(red: 14 / 255, green: 116 / 255, blue: 144 / 255, alpha: 1), about: "Dump stations, water fills and trash."),
+    PinGroup(id: "svc", name: "Services", kinds: ["svc"], symbol: "wrench.fill", color: UIColor(red: 37 / 255, green: 99 / 255, blue: 168 / 255, alpha: 1), about: "RV parks, motels, propane, fuel, repairs, laundry and more."),
     PinGroup(id: "food", name: "Food", kinds: ["food"], symbol: "fork.knife", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), about: "Places to eat."),
     PinGroup(id: "med", name: "Medical", kinds: ["med"], symbol: "cross.fill", color: UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1), about: "Clinics, hospitals, urgent care, pharmacies."),
     PinGroup(id: "see", name: "Sights and trips", kinds: ["see"], symbol: "binoculars.fill", color: UIColor(red: 109 / 255, green: 74 / 255, blue: 168 / 255, alpha: 1), about: "Sights, ghost towns, rockhounding spots and day trips.")]
@@ -27,12 +28,15 @@ func pinSymbol(_ pin: Pin) -> String {
         "mail": "envelope.fill", "cart": "cart.fill", "fork": "fork.knife", "wrench": "wrench.fill", "cross": "cross.fill", "bus": "bus.fill",
         "heart": "heart.fill", "flame": "flame.fill", "spot": "binoculars.fill"]
     if let icon = pin.icon, let symbol = names[icon] { return symbol }
-    return pin.kind == "see" ? "diamond.fill" : pinGroup(pin.kind).symbol
+    return pin.kind == "see" ? "diamond.fill" : pinGroup(pin).symbol
 }
 
 func pinGroup(_ kind: String) -> PinGroup {
-    pinGroups.first { $0.kinds.contains(kind) } ?? pinGroups[4]
+    pinGroups.first { $0.kinds.contains(kind) } ?? pinGroups[pinGroups.count - 1]
 }
+
+// The site files dump stations under services; on the map they have a switch of their own.
+func pinGroup(_ pin: Pin) -> PinGroup { pinGroup(pin.list == "Dump and water" ? "water" : pin.kind) }
 
 // One route layer: its button name, its colour, and the lines once they have loaded.
 struct RouteLayer: Identifiable {
@@ -525,7 +529,7 @@ struct CampMap: UIViewRepresentable {
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: "place") as? MKMarkerAnnotationView
                 ?? MKMarkerAnnotationView(annotation: mark, reuseIdentifier: "place")
             view.annotation = mark
-            let group = pinGroup(mark.pin.kind)
+            let group = pinGroup(mark.pin)
             view.markerTintColor = group.color
             view.glyphImage = UIImage(systemName: pinSymbol(mark.pin))
             view.displayPriority = mark.pin.area.isEmpty ? .defaultHigh : .required
@@ -616,7 +620,7 @@ struct PlacesView: View {
     @EnvironmentObject private var guide: GuideStore
     @StateObject private var trails = TrailStore()
     @State private var picked: Pin?
-    @State private var on: Set<String> = LayerMemory.load("layPlaces", ["camp", "svc", "food", "med", "see"])   // place kinds showing
+    @State private var on: Set<String> = LayerMemory.load("layPlaces", ["camp", "water"])   // place kinds showing
     @State private var routes: Set<String> = LayerMemory.load("layRoutes", [])     // route layers showing
     @AppStorage("layMines") private var minesOn = false
     @AppStorage("layDistricts") private var districtsOn = false
@@ -628,7 +632,7 @@ struct PlacesView: View {
     @State private var focusCount = 0
     @State private var locateCount = 0
     @StateObject private var landStore = LandStore()
-    @State private var landOn: Set<String> = LayerMemory.load("layLand", ["blm", "free", "ltva", "trust"])   // land layers showing; BLM land from the start
+    @State private var landOn: Set<String> = LayerMemory.load("layLand", ["blm", "free", "ltva", "trust", "crit"])   // land layers showing; BLM land from the start
     @State private var layering = false
     @State private var landAnswer: LandAnswer?
     @State private var finding = false
@@ -653,7 +657,7 @@ struct PlacesView: View {
     private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) + (nationalOn ? 1 : 0) + (wildOn ? 1 : 0) + (fireOn ? 1 : 0) }
 
     private var pins: [Pin] {
-        (guide.data?.pins ?? []).filter { on.contains(pinGroup($0.kind).id) }
+        (guide.data?.pins ?? []).filter { on.contains(pinGroup($0).id) }
     }
 
     private var lines: [MKMultiPolyline] {
@@ -798,7 +802,7 @@ struct PlacesView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pin.name).font(.headline)
-                                Text(pin.list ?? pinGroup(pin.kind).name).font(.subheadline).foregroundColor(.secondary)
+                                Text(pin.list ?? pinGroup(pin).name).font(.subheadline).foregroundColor(.secondary)
                             }
                             Spacer()
                             Button {
@@ -850,7 +854,7 @@ struct PlacesView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: pinSymbol(pin)).foregroundColor(.white).font(.caption)
-                            .frame(width: 26, height: 26).background(Color(pinGroup(pin.kind).color)).clipShape(Circle())
+                            .frame(width: 26, height: 26).background(Color(pinGroup(pin).color)).clipShape(Circle())
                         Text(pin.name).foregroundColor(.primary)
                     }
                 }

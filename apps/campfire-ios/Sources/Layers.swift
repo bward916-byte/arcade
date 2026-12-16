@@ -53,7 +53,7 @@ struct LayersScreen: View {
                 Section {
                     HStack(spacing: 8) {
                         preset("Camping", "tent.fill", "Where you can stay") {
-                            landOn = ["blm", "free", "ltva", "trust"]; placesOn = ["camp", "svc"]; setRoutes([]); minesOn = false
+                            landOn = ["blm", "free", "ltva", "trust", "crit"]; placesOn = ["camp", "water"]; setRoutes([]); minesOn = false
                         }
                         preset("Off-road", "car.side.fill", "Land and routes") {
                             landOn = ["blm", "trust", "mil", "refuge", "crit"]; placesOn = ["see"]; setRoutes(["blm", "off"]); minesOn = false
@@ -162,11 +162,18 @@ let mineColor = UIColor(red: 120 / 255, green: 82 / 255, blue: 45 / 255, alpha: 
 // The layer choices are kept between visits.
 enum LayerMemory {
     static func load(_ key: String, _ fallback: Set<String>) -> Set<String> {
-        guard let saved = UserDefaults.standard.stringArray(forKey: key) else { return fallback }
-        // State trust land arrived after some people had saved their layers: switch it on for them once, then leave it to them.
-        if key == "layLand", !UserDefaults.standard.bool(forKey: "layTrustAdded") {
-            UserDefaults.standard.set(true, forKey: "layTrustAdded")
-            return Set(saved).union(["trust"])
+        // Version 2.6 added layers after some people had saved theirs: switch the new ones on once, then leave it to them.
+        let updated = key + "Updated26"
+        guard let saved = UserDefaults.standard.stringArray(forKey: key) else {
+            UserDefaults.standard.set(true, forKey: updated)   // a new install starts with the current set, so there is nothing to bring up to date
+            return fallback
+        }
+        if key == "layLand" || key == "layPlaces", !UserDefaults.standard.bool(forKey: updated) {
+            UserDefaults.standard.set(true, forKey: updated)
+            let more: Set<String> = key == "layLand" ? ["trust", "crit"] : saved.contains("svc") ? ["water"] : []
+            let all = Set(saved).union(more)
+            save(key, all)
+            return all
         }
         return Set(saved)
     }
