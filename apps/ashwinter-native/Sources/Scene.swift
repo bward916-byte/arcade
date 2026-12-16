@@ -59,6 +59,7 @@ final class GameScene: SKScene {
   var shotMode = false; var demoI = -1; var demoT = 0.0; var reviewTab = 0
   var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
+  var supplyPick = ""; var stealthKit = 0
   var stealthLast = "military"; var stealthResult = ""   // the last stealth run: where, and how it went
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?

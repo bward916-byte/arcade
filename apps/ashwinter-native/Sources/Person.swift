@@ -9,6 +9,16 @@ let SUPPLY_GROUPS: [(String, [String])] = [
   ("WEAPONS", ["knife", "bat", "pistol", "rifle", "ammo", "scope", "silencer"]),
   ("TOOLS", ["lockpick", "crowbar", "shovel", "cutters", "backpack", "rucksack", "medbag"])]
 
+// What each thing does, as the game counts it. Shown when it is tapped in the supplies or the backpack.
+let ITEM_INFO: [String: String] = ["meal": "a hot meal · +70 food and lifts the spirits", "canned": "+45 food · with the stove, a tin and a water make two hot meals in the night",
+  "raw": "+18 food · eaten raw it can make someone sick", "water": "everyone drinks each night", "bandage": "+25 health · +40 with a medic or the first-aid manual · +15 more with a medic's bag",
+  "meds": "breaks a fever · in Ashwinter it also eases a heavy dose", "books": "+24 spirits for one reader · then the pages are kindling",
+  "wood": "the stove burns two at a time · about four a night keeps the house warm", "fuel": "feeds the stove when the wood runs out", "scrap": "for the workbench", "parts": "for the workbench", "cloth": "for the workbench: masks, bandages, a warmer coat",
+  "knife": "a blade · quiet, but it hits lighter than a bat", "bat": "hits harder than a knife", "pistol": "loud · needs rounds", "rifle": "loud, long and hard-hitting · needs rounds", "ammo": "rounds for the pistol or the rifle",
+  "scope": "the rifle hits more often", "silencer": "a shot is heard in the next room, not the whole building", "lockpick": "opens a locked room quietly, slowly", "crowbar": "breaks a locked room open, loudly",
+  "shovel": "digs through rubble far faster", "cutters": "cuts the chain on a gate", "backpack": "+3 in the pack", "rucksack": "+3 in the pack", "medbag": "a bandage does more"]
+func itemInfo(_ id: String) -> String { if let t = ITEM_INFO[id] { return t }; if let gd = gearDef(id) { return gd.slot + " · " + gd.note }; return "" }
+
 func needCol(_ v: Double) -> String { return v < 25 ? "c8443a" : (v < 50 ? "e0b860" : "6aa86a") }
 
 extension GameScene {
@@ -77,7 +87,8 @@ extension GameScene {
   // ----- everything in the house, by kind
   func drawSupplies() { guard let g = game else { go(.home); return }; let r = panel("SUPPLIES", g.townName); pen = ui
     var groups: [(String, [(String, String, Int)])] = []
-    for (nm, ids) in SUPPLY_GROUPS { groups.append((nm, ids.map { ($0, ITEM_NAMES[$0] ?? $0, g.s.inv[$0] ?? 0) }.filter { $0.2 > 0 })) }
+    let always: Set<String> = ["meal", "canned", "water", "bandage", "meds", "wood"]   // the things a house cannot do without show even when there are none, in red
+    for (nm, ids) in SUPPLY_GROUPS { groups.append((nm, ids.map { ($0, ITEM_NAMES[$0] ?? $0, g.s.inv[$0] ?? 0) }.filter { $0.2 > 0 || always.contains($0.0) })) }
     let clothes = GEAR.filter { g.has($0.id) }.map { ($0.id, $0.name, g.s.inv[$0.id] ?? 0) }
     groups.append(("CLOTHES IN THE CUPBOARD", clothes))
     let listed = Set(SUPPLY_GROUPS.flatMap { $0.1 } + GEAR.map { $0.id })
@@ -89,11 +100,19 @@ extension GameScene {
     groups.append(("BUILT", built))
     let cols = 4, cw = (r.width - 20) / CGFloat(cols), rh: CGFloat = 21; var colH = [CGFloat](repeating: 0, count: cols)
     for (nm, items) in groups { let c = colH.indices.min(by: { colH[$0] < colH[$1] }) ?? 0, x = r.minX + 10 + CGFloat(c) * cw; var y = r.maxY - 14 - colH[c]
-      text(nm, x + 4, y, 10.5, GOLD, align: .left, font: FONTB); q(x + 4, y - 9, cw - 16, 1, "c8b898", 0.18); y -= 22
+      text(nm, x + 4, y, 10.5, GOLD, align: .left, font: FONTB); q(x + 4, y - 9, cw - 16, 1, "c8b898", 0.18); y -= 22; let y0 = y
       if items.isEmpty { text(nm == "BUILT" ? "nothing yet" : (nm.hasPrefix("FOUND") ? "nothing yet" : "none"), x + 8, y, 10.5, DIM, align: .left, font: FONTR); y -= rh }
-      for it in items { itemPic(it.0, x + 14, y); text(it.1, x + 32, y, 11.5, INK, align: .left, font: FONTR, width: cw - 70); if !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT") { text("\(it.2)", x + cw - 14, y, 12.5, INK, align: .right, font: FONTB) }; y -= rh }
+      for it in items { let none = it.2 == 0 && !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT"), on = supplyPick == it.0
+        if on { box(x + 2, y - rh / 2 + 1, cw - 10, rh - 2, fill: hex("3a3320", 0.8), stroke: GOLD, r: 5) }
+        itemPic(it.0, x + 14, y); if none { box(x + 2, y - 10, 24, 20, fill: hex("15171a", 0.6), r: 4) }
+        text(it.1, x + 32, y, 11.5, none ? RED : INK, align: .left, font: FONTR, width: cw - 70); if !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT") { text("\(it.2)", x + cw - 14, y, 12.5, none ? RED : INK, align: .right, font: FONTB) }
+        let id = it.0; if itemInfo(id) != "" { taps.append((CGRect(x: x, y: y - rh / 2, width: cw - 6, height: rh), { self.supplyPick = self.supplyPick == id ? "" : id; Sound.shared.tap(); self.go(.supplies) })) }; y -= rh }
+      if !items.isEmpty { let sh = SKSpriteNode(texture: softTex); sh.size = CGSize(width: cw - 4, height: 14); sh.color = .black; sh.colorBlendFactor = 1; sh.alpha = 0.35; sh.position = CGPoint(x: x + cw / 2 - 4, y: y + rh / 2 - 6); ui.addChild(sh)
+        let plank = box(x + 2, y + rh / 2 - 4, cw - 10, 4, fill: hex("5a4630"), stroke: hex("2a2018"), r: 1.5); plank.lineWidth = 0.6; _ = y0 }   // a shelf under each kind
       colH[c] = r.maxY - 14 - y + 8 }
     // what the stores come to, as the house counts them
-    text("food \(g.food)  ·  water \(g.s.inv["water"] ?? 0)  ·  wood \(g.s.inv["wood"] ?? 0)  ·  \(g.alive.count) to feed", r.minX + 16, r.minY + 25, 11, DIM, align: .left, font: FONTR)
+    let al = g.alive.count, drink = g.s.camp == "heat" ? Int((Double(al) * 0.5 + (g.s.day > 8 ? 0.5 : 0)).rounded(.up)) : (al + 1) / 2, wd = g.s.inv["wood"] ?? 0, nights = wd / 4 + (g.s.inv["fuel"] ?? 0) / 2
+    if supplyPick != "" { let t = (ITEM_NAMES[supplyPick] ?? supplyPick.capitalized) + " · " + itemInfo(supplyPick); let l = text(t, r.minX + 16, r.minY + 25, 12, GOLD, align: .left, font: FONTR, width: r.width - 140); l.zPosition = 1 }
+    else { text("\(al) to feed  ·  the house drinks \(drink) water a night" + (g.s.camp == "heat" ? "" : (nights <= 0 ? "  ·  not enough wood for a night" : (nights == 1 ? "  ·  wood for about one night" : "  ·  wood for about \(nights) nights"))) + "  ·  tap a thing to see what it does", r.minX + 16, r.minY + 25, 11, DIM, align: .left, font: FONTR) }
     button(r.maxX - 98, r.minY + 8, 90, 34, "Back") { self.go(.home) } }
 }
