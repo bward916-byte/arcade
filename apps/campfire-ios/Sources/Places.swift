@@ -628,7 +628,7 @@ struct PlacesView: View {
     @State private var focusCount = 0
     @State private var locateCount = 0
     @StateObject private var landStore = LandStore()
-    @State private var landOn: Set<String> = LayerMemory.load("layLand", ["blm", "free", "ltva"])   // land layers showing; BLM land from the start
+    @State private var landOn: Set<String> = LayerMemory.load("layLand", ["blm", "free", "ltva", "trust"])   // land layers showing; BLM land from the start
     @State private var layering = false
     @State private var landAnswer: LandAnswer?
     @State private var finding = false
@@ -1035,12 +1035,12 @@ let speedNames = ["Under 10 mph", "10 to 20 mph", "20 to 35 mph", "Over 35 mph"]
 
 // Who owns a spot on the map, from the BLM's national land-status map. Needs a signal; with none, the app falls back on its own boundaries.
 enum LandOwner {
-    private static let names = ["BLM": "BLM land (Bureau of Land Management).", "PVT": "Private land.", "ST": "State land.", "BIA": "Tribal land (Bureau of Indian Affairs).",
+    private static let names = ["BLM": "BLM land (Bureau of Land Management).", "PVT": "Private land.", "ST": "State trust land.", "BIA": "Tribal land (Bureau of Indian Affairs).",
                                 "FWS": "National wildlife refuge (US Fish and Wildlife Service).", "DOD": "Military land (Department of Defense).", "USFS": "National forest (US Forest Service).",
                                 "NPS": "National Park Service land.", "BOR": "Bureau of Reclamation land.", "LG": "Local government land.", "DOE": "Department of Energy land.",
                                 "OTHFE": "Other federal land.", "UND": "Owner not recorded."]
     private static let notes = ["BLM": "Camping is generally allowed for up to 14 days unless the area is posted closed.", "PVT": "No camping without the owner's permission.",
-                                "ST": "State trust land needs a state permit to camp or cross.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
+                                "ST": "Not BLM land. You need an Arizona State Land Department recreation permit to camp or ride here: $15 a year for one person, $20 for a family. Up to 14 days of camping a year.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
                                 "DOD": "Closed to the public unless posted otherwise."]
 
     static func at(_ spot: CLLocationCoordinate2D) async -> LandAnswer? {

@@ -53,13 +53,13 @@ struct LayersScreen: View {
                 Section {
                     HStack(spacing: 8) {
                         preset("Camping", "tent.fill", "Where you can stay") {
-                            landOn = ["blm", "free", "ltva"]; placesOn = ["camp", "svc"]; setRoutes([]); minesOn = false
+                            landOn = ["blm", "free", "ltva", "trust"]; placesOn = ["camp", "svc"]; setRoutes([]); minesOn = false
                         }
                         preset("Off-road", "car.side.fill", "Land and routes") {
-                            landOn = ["blm", "mil", "refuge", "crit"]; placesOn = ["see"]; setRoutes(["blm", "off"]); minesOn = false
+                            landOn = ["blm", "trust", "mil", "refuge", "crit"]; placesOn = ["see"]; setRoutes(["blm", "off"]); minesOn = false
                         }
                         preset("Exploring", "binoculars.fill", "Sights, trails, mines") {
-                            landOn = ["blm"]; placesOn = ["see"]; setRoutes(["hike", "off"]); minesOn = true
+                            landOn = ["blm", "trust"]; placesOn = ["see"]; setRoutes(["hike", "off"]); minesOn = true
                         }
                     }
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
@@ -163,6 +163,11 @@ let mineColor = UIColor(red: 120 / 255, green: 82 / 255, blue: 45 / 255, alpha: 
 enum LayerMemory {
     static func load(_ key: String, _ fallback: Set<String>) -> Set<String> {
         guard let saved = UserDefaults.standard.stringArray(forKey: key) else { return fallback }
+        // State trust land arrived after some people had saved their layers: switch it on for them once, then leave it to them.
+        if key == "layLand", !UserDefaults.standard.bool(forKey: "layTrustAdded") {
+            UserDefaults.standard.set(true, forKey: "layTrustAdded")
+            return Set(saved).union(["trust"])
+        }
         return Set(saved)
     }
     static func save(_ key: String, _ value: Set<String>) { UserDefaults.standard.set(Array(value), forKey: key) }

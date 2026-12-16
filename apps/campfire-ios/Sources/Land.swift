@@ -18,6 +18,7 @@ var landLayers: [LandLayer] { [
     LandLayer(id: "free", name: "Free 14-day camping areas", color: UIColor(red: 194 / 255, green: 87 / 255, blue: 26 / 255, alpha: 1), fill: 0.18, dashed: false, about: "BLM's named free camping areas. Stay up to 14 days in any 28, then move on."),
     LandLayer(id: "ltva", name: Region.current.ltvaLayer, color: UIColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1), fill: 0.2, dashed: false, about: "Long Term Visitor Areas. A paid permit lets you stay the season and covers water, dump and trash where offered."),
     LandLayer(id: "crit", name: "CRIT reservation", color: UIColor(red: 156 / 255, green: 54 / 255, blue: 181 / 255, alpha: 1), fill: 0.14, dashed: true, about: "Colorado River Indian Tribes land. Tribal rules and permits apply; it is not BLM land."),
+    LandLayer(id: "trust", name: "State trust land (permit)", color: UIColor(red: 224 / 255, green: 49 / 255, blue: 49 / 255, alpha: 1), fill: 0.22, dashed: false, about: "Arizona State Trust land, not BLM. You need a recreation permit from the State Land Department to camp or ride here: $15 a year for one person, $20 for a family. Camping is limited to 14 days a year."),
     LandLayer(id: "town", name: Region.current.townLayer, color: UIColor(red: 55 / 255, green: 65 / 255, blue: 81 / 255, alpha: 1), fill: 0.05, dashed: true, about: "The town boundary. Inside it, town rules on camping and parking apply."),
     LandLayer(id: "refuge", name: Region.current.refugeLayer, color: UIColor(red: 47 / 255, green: 158 / 255, blue: 68 / 255, alpha: 1), fill: 0.16, dashed: false, about: "National wildlife refuge, with its own rules on camping, vehicles and collecting."),
     LandLayer(id: "mil", name: "Military land, no entry", color: UIColor(red: 185 / 255, green: 28 / 255, blue: 28 / 255, alpha: 1), fill: 0.14, dashed: true, about: "Military ranges. Closed to the public; do not cross the boundary."),
@@ -142,7 +143,7 @@ final class LandStore: ObservableObject {
     // is in none of them.
     func describe(_ at: CLLocationCoordinate2D) -> String? {
         let a = areas(at.latitude, at.longitude)
-        for id in ["ltva", "free", "crit", "refuge", "mil", "town", "blm"] {
+        for id in ["ltva", "free", "trust", "crit", "refuge", "mil", "town", "blm"] {
             guard let name = a[id], let layer = landLayers.first(where: { $0.id == id }) else { continue }
             let title = name.isEmpty || id == "blm" ? layer.name : name
             return title + ". " + layer.about
@@ -159,10 +160,11 @@ final class LandStore: ObservableObject {
         if a["ltva"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are in the \(named("ltva", "permit")) " + Region.current.ltvaAnswer + near) }
         if a["free"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land, in the \(named("free", "free")) 14-day camping area. Camping is free for up to 14 days in any 28." + near) }
         if a["blm"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land. Camping is generally allowed for up to 14 days unless the area is posted closed." + near) }
+        if a["trust"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is Arizona State Trust land. Camping or riding here needs a state recreation permit: $15 a year for one person, $20 for a family, up to 14 days of camping a year." + near) }
         if a["crit"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is the Colorado River Indian Tribes reservation; tribal rules and permits apply." + near) }
         if a["refuge"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is a national wildlife refuge, with its own rules." + near) }
         if a["town"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. \(Region.current.townAnswer)" + near) }
         if y < Region.current.box.south || y > Region.current.box.north || x < Region.current.box.west || x > Region.current.box.east { return LandAnswer(onBLM: nil, words: "You are outside the area this map covers, so it cannot say whose land you are on.") }
-        return LandAnswer(onBLM: false, words: "No. You are not on BLM land, as far as this map knows. It is likely private or state land. The map covers the Arizona side only." + near)
+        return LandAnswer(onBLM: false, words: "No. You are not on BLM land, as far as this map knows. It is likely private land. The map covers the Arizona side only." + near)
     }
 }

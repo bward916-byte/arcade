@@ -490,7 +490,7 @@ struct TrackerView: View {
 
     private enum AddressPurpose { case send, setup }
 
-    private let landOn = ["blm", "free", "ltva"]
+    private let landOn = ["blm", "free", "ltva", "trust"]
     private var land: [MKOverlay] { landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] } }
     private var landKey: String { landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",") }
     private var lines: [MKMultiPolyline] { routeLayers.flatMap { trails.overlays[$0.id] ?? [] } }
