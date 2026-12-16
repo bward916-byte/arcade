@@ -33,7 +33,7 @@ extension GameScene {
     // who: the figure, large, with what they are wearing
     let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(2.4); pv.position = CGPoint(x: r.minX + 70, y: r.minY + 62); q(r.minX + 26, r.minY + 56, 88, 6, "000000", 0.35); ui.addChild(pv)
     var ty = r.maxY - 16
-    let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); let b = self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); b.zPosition = -0.1; ty -= 24 }
+    let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); l.zPosition = 1; ty -= 24 }
     badge(v.trait.uppercased(), GOLD, "3a3320"); text(TRAIT_DESC[v.trait] ?? "", r.minX + 10, ty + 4, 10, DIM, align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 30
     text(QUIRK_DESC[v.quirk] ?? v.quirk, r.minX + 10, ty + 4, 10, hex("a89b7c"), align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 20
     if g.seasoned(i) { badge("SEASONED", hex("e0c070"), "2a2414") }
