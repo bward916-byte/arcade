@@ -38,10 +38,21 @@ enum Overlays {
         Overlay(id: "names", title: "Place names", group: "Places", tiles: draw(usgs + "geonames")),
         Overlay(id: "plss", title: "Township and section grid", group: "Reference", tiles: draw(blmGrid + "Cadastral/BLM_Natl_PLSS_CadNSDI", "1,2")),
         Overlay(id: "contours", title: "Contour lines", group: "Terrain", tiles: draw(usgs + "contours")),
+        steep,
         Overlay(id: "hillshade", title: "Hillshade", group: "Terrain", tiles: base + "USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}", opacity: 0.5),
         Overlay(id: "water", title: "Washes, streams and springs", group: "Terrain", tiles: base + "USGSHydroCached/MapServer/tile/{z}/{y}/{x}"),
         Overlay(id: "oldtopo", title: "Historical topo maps", group: "Terrain", tiles: "https://utility.arcgis.com/usrsvcs/servers/88d12190e2494ce89374311800af4c4a/rest/services/USGS_Historical_Topographic_Maps/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image"),
     ]
+
+    // Ground steeper than 15 degrees, coloured yellow, orange (25) and red (35 and up); flatter ground stays clear.
+    // USGS 3D Elevation Program works the slope out on its server from its elevation data.
+    private static let steepRule: String = {
+        let rule = #"{"rasterFunction":"Colormap","rasterFunctionArguments":{"Colormap":[[1,255,214,0],[2,255,120,0],[3,220,20,30]],"Raster":{"rasterFunction":"Remap","rasterFunctionArguments":{"InputRanges":[0,15,15,25,25,35,35,90],"OutputValues":[0,1,2,3],"NoDataRanges":[0,15],"Raster":{"rasterFunction":"Slope","rasterFunctionArguments":{"ZFactor":1,"SlopeType":1}}}}}}"#
+        return rule.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+    }()
+    static let steep = Overlay(id: "steep", title: "Steep ground (yellow 15°, orange 25°, red 35°+)", group: "Terrain",
+        tiles: "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&renderingRule=" + steepRule + "&f=image",
+        opacity: 0.6)
 
     static var groups: [String] {
         var seen: [String] = []

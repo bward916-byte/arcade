@@ -43,6 +43,10 @@ struct RecordBar: View {
                             Label(tracker.elevationText, systemImage: "mountain.2.fill").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
                     }
+                    HStack {
+                        DaylightLine(place: tracker.points.last?.coordinate)
+                        Spacer(minLength: 0)
+                    }
                 }
             } else {
                 HStack(spacing: 12) {

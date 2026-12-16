@@ -203,6 +203,7 @@ struct MainView: View {
                     AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
                     GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
+                    SupplyLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
@@ -236,6 +237,7 @@ struct MainView: View {
                     AlertLine(map: map).padding(.horizontal, 12)
                     StandingLine(map: map).padding(.horizontal, 12)
                     GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
+                    SupplyLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)

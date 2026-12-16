@@ -49,6 +49,8 @@ final class ParcelDownloads: ObservableObject {
     }()
     @Published var offered: [OfferedFile] = []
     @Published var grid: OfferedFile?       // the "who manages the land" look-up file, when the store has one
+    @Published var supplies: OfferedFile?   // nearest fuel and water, searched on the phone
+    @Published var lastView: [Double]?      // west, south, east, north of the map when it last stopped moving
     @Published var busy: String?            // the file being downloaded
     @Published var progress = 0.0           // how much of it has arrived, 0 to 1
     @Published var queue = ""               // "2 of 5" when several are going one after another
@@ -89,12 +91,14 @@ final class ParcelDownloads: ObservableObject {
     // Called each time the map stops moving. Only when zoomed in to about a county, so a glance at the whole
     // state does not start a dozen downloads; at most two files per stop.
     func follow(west: Double, south: Double, east: Double, north: Double, zoom: Double, then done: @escaping () -> Void) async {
+        lastView = [west, south, east, north]
         guard automatic, busy == nil else { return }
         if !checkedOnce {
             checkedOnce = true
             await check()
-            // Fetched once, wherever the map is: it lets "You are on" work with no signal.
+            // Fetched once, wherever the map is: they let "You are on" and nearest fuel and water work offline.
             if let grid, !have(grid) { await download(grid, then: {}) }
+            if let supplies, !have(supplies) { await download(supplies, then: {}) }
         }
         guard zoom >= 9 else { return }
         let wanted = offered.filter { item in
@@ -108,6 +112,21 @@ final class ParcelDownloads: ObservableObject {
             await download(item, then: done)
             if !note.isEmpty { refused.insert(item.file); return }
         }
+    }
+
+    // Everything that helps offline where the map is now: every map layer (they cover the whole country), the parcel
+    // files for the counties on screen, and the two look-up files.
+    var areaPack: [OfferedFile] {
+        var pack = offered.filter { Areas.state($0.area) == nil }
+        if let v = lastView {
+            pack += offered.filter { item in
+                guard Areas.state(item.area) != nil, let b = item.bounds, b.count == 4 else { return false }
+                return b[0] <= v[2] && b[2] >= v[0] && b[1] <= v[3] && b[3] >= v[1]
+            }
+        }
+        if let grid { pack.append(grid) }
+        if let supplies { pack.append(supplies) }
+        return pack.filter { !have($0) }
     }
 
     func have(_ item: OfferedFile) -> Bool {
@@ -128,6 +147,7 @@ final class ParcelDownloads: ObservableObject {
             }
             let listed = try JSONDecoder().decode([OfferedFile].self, from: data)
             grid = listed.first { $0.file == LandGrid.fileName }
+            supplies = listed.first { $0.file == Supplies.fileName }
             offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && Release.allows($0.area) }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
@@ -179,6 +199,7 @@ final class ParcelDownloads: ObservableObject {
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: temp, to: target)
             if item.file == LandGrid.fileName { LandGrid.reload() }
+            if item.file == Supplies.fileName { Supplies.reload() }
             done()
         } catch {
             note = "Download failed: " + error.localizedDescription
@@ -277,6 +298,16 @@ struct DownloadSection: View {
 
     var body: some View {
         Section {
+            let pack = downloads.areaPack
+            if !pack.isEmpty {
+                let mb = Double(pack.reduce(0) { $0 + $1.bytes }) / 1_048_576
+                Button { Task { await downloads.downloadAll(pack, then: loaded) } } label: {
+                    Label(String(format: "Download everything for this area (%.0f MB)", mb), systemImage: "square.and.arrow.down.on.square.fill")
+                }
+                .buttonStyle(Filled(wide: true)).disabled(downloads.busy != nil)
+            } else if downloads.lastView != nil && !downloads.offered.isEmpty {
+                Label("Everything for this area is on the phone", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.sage)
+            }
             Toggle(isOn: $downloads.automatic) { IconLabel(title: "Download parcels where I look", symbol: "location.viewfinder", color: .blue) }
             Button { Task { await downloads.check() } } label: { IconLabel(title: "Check for new files", symbol: "arrow.clockwise", color: .teal) }
                 .foregroundStyle(.primary)
@@ -295,7 +326,7 @@ struct DownloadSection: View {
         } header: {
             Text("Download parcels and layers")
         } footer: {
-            Text(downloads.note.isEmpty ? "Files are kept on this phone and work offline. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
+            Text(downloads.note.isEmpty ? "Files are kept on this phone and work offline. \"Everything for this area\" gets every map layer (they cover the whole country) and the parcels for the counties on screen. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
         }
         if !layers.isEmpty {
             Section("Map layers") {
@@ -313,8 +344,10 @@ struct DownloadSection: View {
                     DisclosureGroup {
                         if files.contains(where: { !downloads.have($0) }) {
                             let mb = Double(files.filter { !downloads.have($0) }.reduce(0) { $0 + $1.bytes }) / 1_048_576
-                            Button(String(format: "Download all of %@ (%.0f MB)", state, mb)) { Task { await downloads.downloadAll(files, then: loaded) } }
-                                .disabled(downloads.busy != nil)
+                            Button { Task { await downloads.downloadAll(files, then: loaded) } } label: {
+                                Label(String(format: "Download all of %@ (%.0f MB)", state, mb), systemImage: "arrow.down.circle.fill")
+                            }
+                            .buttonStyle(Filled(color: Theme.sage, wide: true)).disabled(downloads.busy != nil)
                         }
                         ForEach(files) { item in FileRow(downloads: downloads, item: item, title: Areas.county(item.area), loaded: loaded) }
                     } label: {
