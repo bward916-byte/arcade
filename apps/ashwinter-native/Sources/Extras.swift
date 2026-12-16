@@ -85,14 +85,8 @@ extension GameScene {
         d.run(.sequence([.group([.moveBy(x: 0, y: -12, duration: 0.8), .fadeOut(withDuration: 0.8)]), .removeFromParent()])) } } }
 
   // Every half minute or so someone says something, picked from how they are.
-  func homeTalk(_ g: Game, _ dt: Double) {
-    if fx.talkT >= 0 { fx.talkT += dt
-      guard let b = figs.childNode(withName: "talk") else { fx.talkT = -1; return }
-      if let n = figs.childNode(withName: "f\(fx.talkWho)") { b.position = CGPoint(x: n.position.x, y: n.position.y + 92) }
-      if fx.talkT > 4.2 || !g.s.survivors.indices.contains(fx.talkWho) || !g.s.survivors[fx.talkWho].alive { b.removeFromParent(); fx.talkT = -1 }
-      return }
-    fx.talkIn -= dt; guard fx.talkIn <= 0 else { return }; fx.talkIn = 16 + Double.random(in: 0...14)
-    let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
+  // What someone in the house would say now, by how they are and what has happened.
+  func talkLine(_ i: Int) -> String { guard let g = game, g.s.survivors.indices.contains(i) else { return "" }; let v = g.s.survivors[i]
     let cold = g.s.camp != "heat" && g.s.fire <= 0 && g.outdoorTemp(g.s.hour) < 2
     let k = v.sick ? "fever" : v.rad >= 40 ? "dose" : (v.health < 50 ? "hurt" : ((g.s.inv["water"] ?? 0) == 0 && rnd() < 0.5 ? "thirsty" : (v.hunger < 35 ? "hungry" : (v.fatigue < 30 ? "tired" : (v.morale < 35 ? "sad" : (g.s.camp == "heat" && rnd() < 0.4 ? "hot" : (cold && rnd() < 0.6 ? "cold" : (g.s.weather == "storm" && rnd() < 0.4 ? "storm" : (g.s.flags["stairsOut"] == 1 && rnd() < 0.3 ? "stairs" : "fine")))))))))
     var kk = k; if let c = g.s.flags["came_\(i)"], c >= g.s.day - 2, rnd() < 0.6 { kk = "back" } else if k == "fine" && g.s.signal >= SIGNAL_MAX && rnd() < 0.5 { kk = "bearing" } else if k == "fine" && g.s.flags["dog"] == 1 && rnd() < 0.3 { kk = "dog" }
@@ -101,6 +95,17 @@ extension GameScene {
     if kk == "fine", let nd = g.s.flags["needDay"], nd >= g.s.day - 1, rnd() < 0.5 { kk = "found" }   // what was found for the house is still the talk of it
     if kk == "fine" && rnd() < 0.35 && TALK["fine_" + g.s.camp] != nil { kk = "fine_" + g.s.camp }   // and what this end of the world is like
     var line = TALK[kk]?.randomElement() ?? ""; if line.contains("cat") && g.s.day < 2 { line = TALK["fine"]![0] }
+    return line }
+
+  func homeTalk(_ g: Game, _ dt: Double) {
+    if fx.talkT >= 0 { fx.talkT += dt
+      guard let b = figs.childNode(withName: "talk") else { fx.talkT = -1; return }
+      if let n = figs.childNode(withName: "f\(fx.talkWho)") { b.position = CGPoint(x: n.position.x, y: n.position.y + 92) }
+      if fx.talkT > 4.2 || !g.s.survivors.indices.contains(fx.talkWho) || !g.s.survivors[fx.talkWho].alive { b.removeFromParent(); fx.talkT = -1 }
+      return }
+    fx.talkIn -= dt; guard fx.talkIn <= 0 else { return }; fx.talkIn = 16 + Double.random(in: 0...14)
+    let live = g.alive.filter { g.s.survivors[$0].busy <= 0 }; guard let i = live.randomElement() else { return }; let v = g.s.survivors[i]
+    let line = talkLine(i)
     let b = SKNode(); b.name = "talk"; b.zPosition = 60; figs.addChild(b)
     let l = SKLabelNode(fontNamed: FONTR); l.text = line; l.fontSize = 11; l.fontColor = hex("e8e2d0"); l.verticalAlignmentMode = .center
     let w = l.frame.width + 18, bg = SKShapeNode(rectOf: CGSize(width: w, height: 22), cornerRadius: 8); bg.fillColor = hex("18191c", 0.92); bg.strokeColor = .clear

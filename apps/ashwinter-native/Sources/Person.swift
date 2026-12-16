@@ -43,10 +43,17 @@ extension GameScene {
     // who: the figure, large, with what they are wearing
     let fx = r.minX + 10, fy = r.maxY - 104, fs: CGFloat = 96   // their face, framed like a photograph pinned up
     box(fx - 3, fy - 3, fs + 6, fs + 6, fill: hex("d8d0b8"), stroke: hex("6a6250"), r: 3); box(fx, fy, fs, fs, fill: hex("14161a"), r: 2)
-    if extraOn("live"), extraOn("hero"), let lf = LiveFace(figLookNamed(heroLookFor(v.name, v.gear ?? []), v.gear ?? []), fs - 4) { lf.node.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(lf.node); liveFace = lf }   // alive: it breathes, looks about, blinks and winks
+    if extraOn("live"), extraOn("hero"), let lf = LiveFace(figLookNamed(heroLookFor(v.name, v.gear ?? []), v.gear ?? []), fs - 4, morale: v.morale, tired: v.fatigue < 30) { lf.node.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(lf.node); liveFace = lf }   // alive: it breathes, looks about, blinks and winks
     else { let face = portrait(i, fs - 4); face.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(face) }
     let ring = st == "fine" ? GREEN : (["fever", "radiation", "badly hurt", "starving", "freezing", "exhausted"].contains(st) ? RED : GOLD); box(fx - 3, fy - 3, fs + 6, 5, fill: ring.withAlphaComponent(0.85), r: 2)   // a strip under it in the colour of how they are
     dot(fx + fs / 2, fy + fs + 2, 2.6, "8a2a26"); dot(fx + fs / 2 - 0.6, fy + fs + 2.6, 0.9, "e8b0a0")   // the pin
+    taps.append((CGRect(x: fx, y: fy, width: fs, height: fs), { self.personSays = self.talkLine(i); self.personSaysT = self.clock; Sound.shared.tap(); self.go(.person) }))   // tap the face and they say what is on their mind
+    if personSays != "", clock - personSaysT < 5 { let l = text("\u{201C}" + personSays + "\u{201D}", fx + fs + 14, fy + fs - 6, 11, hex("2a2620"), align: .left, font: FONTR, width: 220); l.verticalAlignmentMode = .top; l.zPosition = 6
+      let bh = l.frame.height + 14, bw = min(234, l.frame.width + 16), bb = box(fx + fs + 7, fy + fs - bh + 1, bw, bh, fill: hex("e8e0c8"), stroke: hex("6a6250"), r: 8); bb.zPosition = 5
+      let tail = SKShapeNode(path: { let p = CGMutablePath(); p.move(to: CGPoint(x: fx + fs + 8, y: fy + fs - 20)); p.addLine(to: CGPoint(x: fx + fs - 2, y: fy + fs - 30)); p.addLine(to: CGPoint(x: fx + fs + 8, y: fy + fs - 30)); p.closeSubpath(); return p }()); tail.fillColor = hex("e8e0c8"); tail.strokeColor = .clear; tail.zPosition = 5; ui.addChild(tail)
+      for n in [l as SKNode, bb, tail] { n.run(.sequence([.wait(forDuration: 4.4), .fadeOut(withDuration: 0.5)])) } }   // the speech bubble, then it fades
+    if let (gid, from) = personFly { personFly = nil; let fly = SKNode(); fly.position = from; fly.zPosition = 7; ui.addChild(fly); let old = pen; pen = fly; itemPic(gid, 0, 0); pen = old   // what was given goes to them
+      fly.run(.sequence([.group([.move(to: CGPoint(x: fx + fs / 2, y: fy + fs / 2 - 20), duration: 0.35), .sequence([.scale(to: 1.5, duration: 0.17), .scale(to: 0.6, duration: 0.18)])]), .fadeOut(withDuration: 0.12), .removeFromParent()])); Sound.shared.buzz(false) }
     let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(1.35); pv.position = CGPoint(x: r.minX + 128, y: r.minY + 46); q(r.minX + 104, r.minY + 42, 48, 4, "000000", 0.35); ui.addChild(pv)
     var ty = fy - 16
     let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); l.zPosition = 1; ty -= 24 }
@@ -83,7 +90,7 @@ extension GameScene {
     else if v.hunger < 50, let f = ["meal", "canned", "raw"].first(where: { g.has($0) }) { best = f } else if v.morale < 40 && g.has("books") { best = "books" }
     for (k, a) in acts.enumerated() { let n = g.s.inv[a.0] ?? 0, ax = rx + CGFloat(k) * (aw + 6), ay = r.maxY - 214
       if a.0 == best { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: aw * 1.7, height: 80); gl.color = GOLD; gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.22; gl.position = CGPoint(x: ax + aw / 2, y: ay + 26); ui.addChild(gl) }
-      if n > 0 { button(ax, ay, aw, 52, "", primary: a.0 == best) { a.2(); self.go(.person) } } else { box(ax, ay, aw, 52, fill: hex("15171a"), stroke: hex("2a2c30"), r: 8) }
+      if n > 0 { button(ax, ay, aw, 52, "", primary: a.0 == best) { let had = g.s.inv[a.0] ?? 0; a.2(); if (g.s.inv[a.0] ?? 0) < had { self.personFly = (a.0, CGPoint(x: ax + aw / 2, y: ay + 32)) }; self.go(.person) } } else { box(ax, ay, aw, 52, fill: hex("15171a"), stroke: hex("2a2c30"), r: 8) }
       itemPic(a.0, ax + aw / 2, ay + 32); if n <= 0 { box(ax + 2, ay + 2, aw - 4, 48, fill: hex("15171a", 0.6), r: 7) }
       text(a.1, ax + aw / 2, ay + 10, 9.5, n > 0 ? INK : DIM, font: FONTR)
       let bdg = SKShapeNode(circleOfRadius: 8); bdg.fillColor = n > 0 ? hex("3a3320") : hex("1a1c20"); bdg.strokeColor = n > 0 ? GOLD : LINE; bdg.position = CGPoint(x: ax + aw - 8, y: ay + 44); ui.addChild(bdg); text("\(n)", ax + aw - 8, ay + 44, 9, n > 0 ? GOLD : DIM, font: FONTB) }

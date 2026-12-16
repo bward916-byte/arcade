@@ -102,8 +102,8 @@ func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let
 
 // A face for a card: the live figure turned a little toward us, the picture taken close on the head.
 // The face in the person panel, alive: a head drawn live that breathes, turns a little, blinks and now and then winks.
-final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var t: Double = 0; var winkIn = Double.random(in: 4..<8), winkT = 0.0
-  init?(_ look: FigLook, _ px: CGFloat) { guard RigData.shared.ok else { return nil }
+final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var t: Double = 0; var winkIn = Double.random(in: 4..<8), winkT = 0.0; var glad = true, low = false, tired = false
+  init?(_ look: FigLook, _ px: CGFloat, morale: Double = 70, tired tir: Bool = false) { glad = morale >= 50; low = morale < 30; tired = tir guard RigData.shared.ok else { return nil }
     let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
     r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
     b.cam.camera?.orthographicScale = 0.215; let c = FV(hp.x + 0.03, hp.y + 0.115, 12); b.cam.simdPosition = c; b.scene.background.contents = hex("3e4046")
@@ -111,10 +111,11 @@ final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var 
     let d = SK3DNode(viewportSize: CGSize(width: px, height: px)); d.scnScene = b.scene; d.pointOfView = b.cam; d.autoenablesDefaultLighting = false
     body = b; node = d; cam0 = c }
   func step(_ dt: Double) { t += dt; let r = body.rig; var m = FigMotion(); m.facing = 0; r.pose(Float(dt), m)
-    r.yaw = 0.52 + Float(sin(t * 0.45)) * 0.13 + Float(sin(t * 1.3)) * 0.02; r.dirty = true; body.apply(); body.tick(Float(dt))   // a slow look about, and the breath in it
-    body.cam.simdPosition = cam0 + FV(0, Float(sin(t * 1.7)) * 0.003, 0)
+    let reach: Float = low ? 0.05 : 0.13; r.yaw = 0.52 + Float(sin(t * (low ? 0.25 : 0.45))) * reach + Float(sin(t * 1.3)) * 0.02; r.dirty = true; body.apply(); body.tick(Float(dt))   // a slow look about, and the breath in it; low in spirits, hardly looking up
+    if tired { body.blinkT -= Float(dt) * 0.8 }   // tired eyes close more often
+    body.cam.simdPosition = cam0 + FV(0, Float(sin(t * 1.7)) * 0.003 + (low ? 0.012 : 0), 0)
     if winkT > 0 { winkT -= dt; if winkT <= 0, let g = body.skull?.geometry, body.faceM.count >= 2 { g.materials = [body.faceM[body.shut ? 1 : 0]] } }
-    else { winkIn -= dt; if winkIn <= 0, !body.shut, let g = body.skull?.geometry, body.faceM.count >= 3 { g.materials = [body.faceM[2]]; winkT = 0.38; winkIn = Double.random(in: 7..<14) } } }
+    else if glad { winkIn -= dt; if winkIn <= 0, !body.shut, let g = body.skull?.geometry, body.faceM.count >= 3 { g.materials = [body.faceM[2]]; winkT = 0.38; winkIn = Double.random(in: 7..<14) } } }
 }
 
 func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }
