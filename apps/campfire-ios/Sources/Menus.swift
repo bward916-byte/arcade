@@ -46,7 +46,7 @@ struct MenuBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(menu.priced ? "Menu and prices" : "What they serve", systemImage: "fork.knife").font(.subheadline.weight(.bold)).foregroundColor(Theme.primary)
+            Label(menu.priced ? "Menu and prices" : "What they serve", systemImage: "fork.knife").labelStyle(CenteredLabel()).font(.subheadline.weight(.bold)).foregroundColor(Theme.primary)
             ForEach(menu.groups, id: \.self) { group in
                 VStack(alignment: .leading, spacing: 5) {
                     Text(group.name).font(.subheadline.weight(.semibold)).foregroundColor(Theme.accent)
@@ -92,7 +92,7 @@ struct GuideRow: View {
                 Text(card.title).font(.subheadline.weight(.semibold))
                 if let menu = card.menu {
                     Label(menu.priced ? "Menu, " + menu.range : "What they serve", systemImage: "fork.knife")
-                        .font(.caption.weight(.semibold)).foregroundColor(Theme.accent)
+                        .labelStyle(CenteredLabel()).font(.caption.weight(.semibold)).foregroundColor(Theme.accent)
                 }
             }
         }

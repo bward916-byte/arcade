@@ -306,7 +306,7 @@ struct LateView: View {
 
     private func steps(_ title: String, _ symbol: String, _ list: [GuideLate.Step]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: symbol).font(.title3.weight(.bold))
+            Label(title, systemImage: symbol).labelStyle(CenteredLabel()).font(.title3.weight(.bold))
             ForEach(Array(list.enumerated()), id: \.offset) { i, step in
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(i + 1)").font(.subheadline.weight(.bold)).foregroundColor(.white).frame(width: 26, height: 26).background(Theme.primary).clipShape(Circle())
