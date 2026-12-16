@@ -38,10 +38,11 @@ extension GameScene {
   func drawStealthPick(_ L: CGFloat, _ R: CGFloat) {
     var top = H - 50
     // the kit to carry in: three to choose from, each shown by what is in it
-    let kw: CGFloat = 150; var kx = R - CGFloat(STEALTH_KITS.count) * (kw + 6) + 6
-    for (k, kit) in STEALTH_KITS.enumerated() { button(kx, H - 40, kw, 30, "", on: stealthKit == k) { self.stealthKit = k; Sound.shared.tap(); self.go(.areas) }
-      text(kit.name, kx + 8, H - 25, 11, stealthKit == k ? hex("dff0d8") : INK, align: .left, font: FONTB); for (j, it) in kit.show.enumerated() { let hold = SKNode(); hold.setScale(0.7); hold.position = CGPoint(x: kx + 78 + CGFloat(j) * 22, y: H - 25); ui.addChild(hold); let old = pen; pen = hold; itemPic(it, 0, 0); pen = old }
+    let kw: CGFloat = 150; var kx = L + 54; text("KIT", L + 4, top - 15, 12, GOLD, align: .left, font: FONTB)   // a row of its own, under the tabs
+    for (k, kit) in STEALTH_KITS.enumerated() { button(kx, top - 30, kw, 30, "", on: stealthKit == k) { self.stealthKit = k; Sound.shared.tap(); self.go(.areas) }
+      text(kit.name, kx + 8, top - 15, 11, stealthKit == k ? hex("dff0d8") : INK, align: .left, font: FONTB); for (j, it) in kit.show.enumerated() { let hold = SKNode(); hold.setScale(0.7); hold.position = CGPoint(x: kx + 78 + CGFloat(j) * 22, y: top - 15); ui.addChild(hold); let old = pen; pen = hold; itemPic(it, 0, 0); pen = old }
       kx += kw + 6 }
+    top -= 38
     let rec = UserDefaults.standard.dictionary(forKey: "ashwinter_stealth") as? [String: [Int]] ?? [:]
     if stealthResult != "" { let l = text(stealthResult, L + 6, top - 14, 13, INK, align: .left, font: FONTR); let shown = Array(stealthGot.prefix(8)), iw = CGFloat(shown.count) * 20
       for (k, it) in shown.enumerated() { let hold = SKNode(); hold.setScale(0.7); hold.position = CGPoint(x: L + l.frame.width + 20 + CGFloat(k) * 20, y: top - 14); hold.zPosition = 1; ui.addChild(hold); let old = pen; pen = hold; itemPic(it, 0, 0); pen = old }   // what was carried out, one picture each
