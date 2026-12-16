@@ -437,11 +437,12 @@ void main() {
   vec4 c = SKDefaultShading();
   vec2 uv = v_tex_coord;
   float up = texture2D(u_texture, uv + vec2(0.0, 0.025)).a;
-  float lf = texture2D(u_texture, uv + vec2(-0.025, 0.0)).a;
-  float rim = clamp((1.0 - up) * 0.9 + (1.0 - lf) * 0.4, 0.0, 1.0);
-  float g = mix(0.84, 1.05, smoothstep(0.0, 0.9, uv.y));
-  float ao = mix(0.72, 1.0, smoothstep(0.0, 0.09, uv.y));
-  vec3 col = c.rgb * g * ao + vec3(1.0, 0.9, 0.75) * rim * 0.14 * c.a;
+  float lf = texture2D(u_texture, uv + vec2(-0.03, 0.0)).a;
+  float dn = texture2D(u_texture, uv + vec2(0.015, -0.015)).a;
+  float rim = clamp((1.0 - up) * 0.9 + (1.0 - lf) * 0.5, 0.0, 1.0);
+  float g = mix(0.74, 1.08, smoothstep(0.0, 0.9, uv.y)) * mix(1.05, 0.86, uv.x);
+  float ao = mix(0.56, 1.0, smoothstep(0.0, 0.08, uv.y));
+  vec3 col = c.rgb * g * ao * (1.0 - (1.0 - dn) * 0.35) + vec3(1.0, 0.9, 0.75) * rim * 0.22 * c.a;
   gl_FragColor = vec4(col, c.a);
 }
 """)
