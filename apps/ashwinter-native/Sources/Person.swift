@@ -1,0 +1,98 @@
+import SpriteKit
+import UIKit
+
+// The person panel (tap a face twice), the supplies panel (tap the stock counts), and what can be done for one person,
+// shared by the panel and the quick buttons along the bottom.
+let SUPPLY_GROUPS: [(String, [String])] = [
+  ("FOOD AND WATER", ["meal", "canned", "raw", "water"]), ("MEDICAL", ["bandage", "meds"]),
+  ("MATERIALS", ["wood", "scrap", "parts", "cloth", "fuel"]), ("COMFORT", ["books"]),
+  ("WEAPONS", ["knife", "bat", "pistol", "rifle", "ammo", "scope", "silencer"]),
+  ("TOOLS", ["lockpick", "crowbar", "shovel", "cutters", "backpack", "rucksack", "medbag"])]
+
+func needCol(_ v: Double) -> String { return v < 25 ? "c8443a" : (v < 50 ? "e0b860" : "6aa86a") }
+
+extension GameScene {
+  // ----- what can be done for someone
+  func personEat(_ i: Int, _ k: String) { guard let g = game, g.has(k) else { return }; let v = g.s.survivors[i]
+    if v.hunger >= 95 { say(v.name + " is not hungry · it would be wasted"); return }
+    let r = g.eat(i, [k]); say(r.hasPrefix("Ate") ? v.name + " " + r.lowercased() : r); Sound.shared.tap() }
+  func personTreat(_ i: Int) { guard let g = game, g.has("bandage") else { return }; let v = g.s.survivors[i]
+    if v.health > 90 { say(v.sick ? "A bandage will not break a fever · it needs medicine, warmth and rest" : "No need"); return }
+    g.add("bandage", -1); let medic = g.alive.contains(where: { g.s.survivors[$0].trait == "medic" }) || g.s.flags["need_manual"] == 2
+    g.s.survivors[i].health = clamp(v.health + (medic ? 40 : 25) + (g.has("medbag") ? 15 : 0), 0, 100); say(medic ? "Bandaged, and properly" : "Bandaged"); Sound.shared.found() }
+  func personMeds(_ i: Int) { guard let g = game, g.has("meds") else { return }; let v = g.s.survivors[i]
+    if !v.sick && v.rad < 40 { say(g.s.camp == "ash" ? "Medicine is kept for a fever, or a heavy dose" : "Medicine is kept for a fever"); return }
+    g.add("meds", -1); if v.sick { g.s.survivors[i].sick = false; say(v.name + " took the medicine · the fever will break") } else { g.s.survivors[i].rad = clamp(v.rad - 25, 0, 100); say(v.name + " took the iodine from the medicine box · the dose eases") }; Sound.shared.found() }
+  func personRead(_ i: Int) { guard let g = game, g.has("books") else { return }; let v = g.s.survivors[i]
+    if v.morale >= 90 { say(v.name + " is in good spirits already"); return }
+    g.add("books", -1); g.s.survivors[i].morale = clamp(v.morale + 24, 0, 100); g.add("wood", 1); say(v.name + " read it cover to cover · the pages are kindling now"); Sound.shared.found() }
+
+  // ----- one person, everything about them
+  func drawPerson() { guard let g = game, g.s.survivors.indices.contains(sel) else { go(.home); return }; let i = sel, v = g.s.survivors[i]
+    let st = g.status(v), r = panel(v.name.uppercased(), st); pen = ui
+    // who: the figure, large, with what they are wearing
+    let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(2.4); pv.position = CGPoint(x: r.minX + 70, y: r.minY + 62); q(r.minX + 26, r.minY + 56, 88, 6, "000000", 0.35); ui.addChild(pv)
+    var ty = r.maxY - 16
+    let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); let b = self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); b.zPosition = -0.1; ty -= 24 }
+    badge(v.trait.uppercased(), GOLD, "3a3320"); text(TRAIT_DESC[v.trait] ?? "", r.minX + 10, ty + 4, 10, DIM, align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 30
+    text(QUIRK_DESC[v.quirk] ?? v.quirk, r.minX + 10, ty + 4, 10, hex("a89b7c"), align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 20
+    if g.seasoned(i) { badge("SEASONED", hex("e0c070"), "2a2414") }
+    // how they are
+    let bx = r.minX + 158, bw = min(250, r.width * 0.34); var by = r.maxY - 20
+    for (ic, val, lab) in [("hungry", v.hunger, "Food"), ("tired", v.fatigue, "Rest"), ("hurt", v.health, "Health"), ("sad", v.morale, "Spirits")] as [(String, Double, String)] {
+      itemPic(ic, bx + 10, by); text(lab, bx + 28, by, 12.5, INK, align: .left); q(bx + 86, by - 6, bw - 86, 12, "0a0b0d"); q(bx + 86, by - 6, (bw - 86) * CGFloat(val / 100), 12, needCol(val))
+      text("\(Int(val))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }
+    if g.s.camp == "ash" { itemPic("alert", bx + 10, by); text("Dose", bx + 28, by, 12.5, INK, align: .left); q(bx + 86, by - 6, bw - 86, 12, "0a0b0d"); q(bx + 86, by - 6, (bw - 86) * CGFloat(min(100, v.rad) / 100), 12, v.rad >= 40 ? "c8443a" : (v.rad >= 20 ? "e0b860" : "8ab06a")); text("\(Int(v.rad))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }   // radiation, in Ashwinter
+    var notes: [String] = []
+    if v.sick { notes.append("has a fever · medicine breaks it, a bed helps") }
+    if g.s.camp != "heat" { let cd = g.coldOf(v, g.indoorTemp(g.s.hour)); if cd > 0.7 { notes.append("freezing indoors") } else if cd > 0.3 { notes.append("cold indoors") } }
+    notes.append("warmth \(Int(g.warmth(v) * 100))%  ·  armour \(Int(g.armor(v) * 100))%" + (g.masked(v) ? "  ·  masked" : ""))
+    let outs = g.s.flags["outs_\(i)"] ?? 0; notes.append(outs == 0 ? "has not been out yet" : (outs == 1 ? "one night out so far" : "\(outs) nights out so far"))
+    let job = v.job == "scav" ? (g.place(v.dest).map { "tonight: out to the " + $0.name } ?? "tonight: going out") : (v.job == "guard" ? "tonight: on guard" : "tonight: sleeping")
+    notes.append(job)
+    for n in notes { text(n, bx, by, 11, n.hasPrefix("has a fever") || n.hasPrefix("freezing") ? RED : DIM, align: .left, font: FONTR); by -= 17 }
+    // what they wear, and the wardrobe
+    let rx = bx + bw + 40, rw = r.maxX - rx - 10; text("WEARING", rx, r.maxY - 16, 11, GOLD, align: .left, font: FONTB)
+    let worn = g.worn(v); if worn.isEmpty { text("nothing but their own clothes", rx, r.maxY - 38, 11, DIM, align: .left, font: FONTR) }
+    for (k, gd) in worn.prefix(6).enumerated() { let wx = rx + CGFloat(k % 3) * (rw / 3), wy = r.maxY - 42 - CGFloat(k / 3) * 34; itemPic(gd.id, wx + 12, wy); text(gd.name, wx + 28, wy, 9.5, INK, align: .left, font: FONTR, width: rw / 3 - 30) }
+    button(rx, r.maxY - 128, 140, 32, "Wardrobe", icon: "coat", size: 12) { self.go(.wardrobe) }
+    // what can be given to them, each with how many there are
+    text("GIVE", rx, r.maxY - 150, 11, GOLD, align: .left, font: FONTB)
+    let acts: [(String, String, () -> Void)] = [("meal", "Hot meal", { self.personEat(i, "meal") }), ("canned", "Tin", { self.personEat(i, "canned") }), ("raw", "Raw food", { self.personEat(i, "raw") }),
+      ("bandage", "Bandage", { self.personTreat(i) }), ("meds", "Medicine", { self.personMeds(i) }), ("books", "Read", { self.personRead(i) })]
+    let aw = min(58, (rw + 6) / 6 - 6)
+    for (k, a) in acts.enumerated() { let n = g.s.inv[a.0] ?? 0, ax = rx + CGFloat(k) * (aw + 6), ay = r.maxY - 214
+      if n > 0 { button(ax, ay, aw, 52, "") { a.2(); self.go(.person) } } else { box(ax, ay, aw, 52, fill: hex("15171a"), stroke: hex("2a2c30"), r: 8) }
+      itemPic(a.0, ax + aw / 2, ay + 32); if n <= 0 { box(ax + 2, ay + 2, aw - 4, 48, fill: hex("15171a", 0.6), r: 7) }
+      text(a.1, ax + aw / 2, ay + 10, 9.5, n > 0 ? INK : DIM, font: FONTR)
+      let bdg = SKShapeNode(circleOfRadius: 8); bdg.fillColor = n > 0 ? hex("3a3320") : hex("1a1c20"); bdg.strokeColor = n > 0 ? GOLD : LINE; bdg.position = CGPoint(x: ax + aw - 8, y: ay + 44); ui.addChild(bdg); text("\(n)", ax + aw - 8, ay + 44, 9, n > 0 ? GOLD : DIM, font: FONTB) }
+    // the others, and the way back
+    let others = g.alive; if others.count > 1, let at = others.firstIndex(of: i) {
+      button(r.maxX - 190, r.minY + 8, 50, 34, "", icon: "prev") { self.sel = others[(at + others.count - 1) % others.count]; self.go(.person) }
+      button(r.maxX - 134, r.minY + 8, 50, 34, "", icon: "next") { self.sel = others[(at + 1) % others.count]; self.go(.person) } }
+    button(r.maxX - 78, r.minY + 8, 70, 34, "Back") { self.go(.home) }
+    if msgT > 0 && msg != "" { let l = text(msg, r.midX + 40, r.minY + 25, 12, INK, font: FONTR); l.zPosition = 2; let bb = box(r.midX + 40 - l.frame.width / 2 - 10, r.minY + 13, l.frame.width + 20, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 } }
+
+  // ----- everything in the house, by kind
+  func drawSupplies() { guard let g = game else { go(.home); return }; let r = panel("SUPPLIES", g.townName); pen = ui
+    var groups: [(String, [(String, String, Int)])] = []
+    for (nm, ids) in SUPPLY_GROUPS { groups.append((nm, ids.map { ($0, ITEM_NAMES[$0] ?? $0, g.s.inv[$0] ?? 0) }.filter { $0.2 > 0 })) }
+    let clothes = GEAR.filter { g.has($0.id) }.map { ($0.id, $0.name, g.s.inv[$0.id] ?? 0) }
+    groups.append(("CLOTHES IN THE CUPBOARD", clothes))
+    let listed = Set(SUPPLY_GROUPS.flatMap { $0.1 } + GEAR.map { $0.id })
+    let other = g.s.inv.keys.sorted().filter { !listed.contains($0) && (g.s.inv[$0] ?? 0) > 0 }.map { ($0, ITEM_NAMES[$0] ?? $0.capitalized, g.s.inv[$0] ?? 0) }
+    if !other.isEmpty { groups.append(("OTHER", other)) }
+    let found = NEEDS.filter { g.s.flags["need_" + $0.id] == 2 }.map { ($0.id, $0.name, 1) } + (g.s.flags["dog"] == 1 ? [("dog", "A dog", 1)] : [])
+    groups.append(("FOUND FOR THE HOUSE", found))
+    let built = g.s.built.map { b in (b, RECIPES.first(where: { $0.id == b })?.name ?? b.capitalized, 1) }
+    groups.append(("BUILT", built))
+    let cols = 4, cw = (r.width - 20) / CGFloat(cols), rh: CGFloat = 21; var colH = [CGFloat](repeating: 0, count: cols)
+    for (nm, items) in groups { let c = colH.indices.min(by: { colH[$0] < colH[$1] }) ?? 0, x = r.minX + 10 + CGFloat(c) * cw; var y = r.maxY - 14 - colH[c]
+      text(nm, x + 4, y, 10.5, GOLD, align: .left, font: FONTB); q(x + 4, y - 9, cw - 16, 1, "c8b898", 0.18); y -= 22
+      if items.isEmpty { text(nm == "BUILT" ? "nothing yet" : (nm.hasPrefix("FOUND") ? "nothing yet" : "none"), x + 8, y, 10.5, DIM, align: .left, font: FONTR); y -= rh }
+      for it in items { itemPic(it.0, x + 14, y); text(it.1, x + 32, y, 11.5, INK, align: .left, font: FONTR, width: cw - 70); if !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT") { text("\(it.2)", x + cw - 14, y, 12.5, INK, align: .right, font: FONTB) }; y -= rh }
+      colH[c] = r.maxY - 14 - y + 8 }
+    // what the stores come to, as the house counts them
+    text("food \(g.food)  ·  water \(g.s.inv["water"] ?? 0)  ·  wood \(g.s.inv["wood"] ?? 0)  ·  \(g.alive.count) to feed", r.minX + 16, r.minY + 25, 11, DIM, align: .left, font: FONTR)
+    button(r.maxX - 98, r.minY + 8, 90, 34, "Back") { self.go(.home) } }
+}

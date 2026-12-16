@@ -6,7 +6,7 @@ let INK = hex("efe8dc"), DIM = hex("9a958a"), GOLD = hex("e0b860"), RED = hex("e
 let FONT = "AvenirNextCondensed-DemiBold", FONTB = "AvenirNextCondensed-Bold", FONTR = "AvenirNextCondensed-Regular"
 let CAMP_SKY: [String: (String, String)] = ["storm": ("070b1c", "1c3a4a"), "heat": ("f0b060", "b8502c"), "outbreak": ("16201a", "24332a"), "impact": ("1a1420", "6a2c20"), "ash": ("2a1c1c", "6a3a26")]
 
-enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help, journal }
+enum Mode { case title, areas, pick, intro, home, craft, plan, map, dawn, end, scav, raid, event, walk, wardrobe, pause, help, journal, person, supplies }
 struct Spot { let id: String; let floor: Int; let x: CGFloat; let name: String; let kind: String; let w: CGFloat; let h: CGFloat; let col: String }
 let WOOD_IN: [String: Int] = ["shelves": 3, "boxes": 2, "cupboard": 3, "attic": 2, "fridge": 0]   // what an emptied piece of furniture gives when it is broken up for the stove
 let SPOT_HOME: [Spot] = [
@@ -217,6 +217,8 @@ final class GameScene: SKScene {
     case .pause: drawWorld(); drawPause()
     case .help: if game != nil { drawWorld() }; drawHelp()
     case .journal: drawWorld(); drawJournal()
+    case .person: drawWorld(); drawPerson()
+    case .supplies: drawWorld(); drawSupplies()
     }
     ui.removeAction(forKey: "in"); ui.alpha = 1   // the night's plan and the morning's report come in, they do not snap on
     if !shotMode && (m == .plan || m == .dawn) && from != m && !(m == .plan && from == .map) { ui.alpha = 0; ui.run(.fadeIn(withDuration: m == .dawn ? 0.8 : 0.55), withKey: "in") }

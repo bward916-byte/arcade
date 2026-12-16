@@ -38,5 +38,11 @@ extension GameScene {
     case "box": let b = box(cx - 5.5, cy - 5.5, 11, 11, fill: .clear, stroke: hex(c), r: 2); b.lineWidth = 1.4
     case "moon": dot(cx, cy, 7, c); dot(cx + 3.6, cy + 2.4, 6, "2f4a34")
     case "restart": let a = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: cx, y: cy), radius: 6, startAngle: 0.4, endAngle: 5.6, clockwise: false); return p }()); a.strokeColor = hex(c); a.lineWidth = 1.8; ui.addChild(a); poly([(cx + 8.5, cy + 1.5), (cx + 2.5, cy + 2.5), (cx + 6.5, cy + 7)], c)
+    case "pack": rr(cx - 6, cy - 7, 12, 12, c, 3); q(cx - 3.5, cy + 5, 7, 2.2, c); q(cx - 4, cy - 2.5, 8, 1.4, "14161a", 0.8); q(cx - 1, cy - 4, 2, 3, "14161a", 0.8)   // a backpack
+    case "sort": for k in 0..<3 { q(cx - 6, cy + 3.5 - CGFloat(k) * 4.2, 12 - CGFloat(k) * 3.5, 2.2, c) }   // stacked, longest first
+    case "list": for k in 0..<3 { dot(cx - 5, cy + 4 - CGFloat(k) * 4.2, 1.2, c); q(cx - 2.5, cy + 3.1 - CGFloat(k) * 4.2, 9, 1.8, c) }
+    case "person": dot(cx, cy + 3.5, 3.2, c); poly([(cx - 6, cy - 6.5), (cx + 6, cy - 6.5), (cx + 4, cy - 0.5), (cx - 4, cy - 0.5)], c)
+    case "prev": poly([(cx + 3.5, cy - 6), (cx + 3.5, cy + 6), (cx - 4.5, cy)], c)
+    case "next": poly([(cx - 3.5, cy - 6), (cx - 3.5, cy + 6), (cx + 4.5, cy)], c)
     default: actIcon(kind, cx, cy, c) } }
 }
