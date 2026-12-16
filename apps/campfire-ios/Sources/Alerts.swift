@@ -7,22 +7,35 @@ struct TrafficCam: Identifiable, Hashable {
     var id: URL { url }
 }
 
-// The live picture, bigger. It refreshes itself every two minutes.
-struct CamView: View {
-    let cam: TrafficCam
+// Every camera near town at full width. The pictures refresh every two minutes.
+struct CamsView: View {
+    let cams: [TrafficCam]
     @State private var tick = Date()
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
             ScrollView {
-                AsyncImage(url: Site.fresh(cam.url, tick)) { phase in
-                    if let image = phase.image { image.resizable().scaledToFit() } else { ProgressView().frame(maxWidth: .infinity, minHeight: 220) }
+                LazyVStack(alignment: .leading, spacing: 18) {
+                    ForEach(cams) { cam in
+                        VStack(alignment: .leading, spacing: 6) {
+                            AsyncImage(url: Site.fresh(cam.url, tick)) { phase in
+                                if let image = phase.image { image.resizable().scaledToFit().cornerRadius(10) }
+                                else if phase.error != nil {
+                                    Label("No picture right now", systemImage: "video.slash").foregroundColor(.secondary)
+                                        .frame(maxWidth: .infinity, minHeight: 120).background(Theme.soft).cornerRadius(10)
+                                } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                            }
+                            Text(cam.label).font(.headline)
+                        }
+                    }
+                    Text("Live pictures from ADOT AZ511.").font(.footnote).foregroundColor(.secondary)
                 }
-                Text("Live picture from ADOT AZ511.").font(.footnote).foregroundColor(.secondary).padding(.top, 6)
+                .padding()
             }
-            .navigationTitle(cam.label)
+            .background(Theme.page)
+            .navigationTitle("Traffic cameras")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2) }.accessibilityLabel("Close") } }
             .task { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 120_000_000_000); tick = Date() } }
         }
     }
@@ -35,7 +48,7 @@ struct AlertsView: View {
     @State private var failed = false
     @State private var cams: [TrafficCam] = []
     @State private var camTick = Date()
-    @State private var viewing: TrafficCam?
+    @State private var showCams = false
 
     var body: some View {
         NavigationStack {
@@ -45,32 +58,28 @@ struct AlertsView: View {
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+                // Small cameras on the right of one slim row. A tap opens them full size, so the alerts stay at the top.
                 if !cams.isEmpty {
-                    Section("Traffic cameras") {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 12) {
-                            ForEach(cams) { cam in
-                                Button { viewing = cam } label: {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        // The box sets the size and the picture fills it, so every camera is the same shape and stays in its column.
-                                        Theme.soft.aspectRatio(16 / 10, contentMode: .fit)
-                                            .overlay {
-                                                AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
-                                                    if let image = phase.image { image.resizable().scaledToFill() }
-                                                    else if phase.error != nil {
-                                                        // the camera did not send a picture: say so, where an empty box said nothing
-                                                        VStack(spacing: 4) { Image(systemName: "video.slash"); Text("No picture right now").font(.caption2) }.foregroundColor(.secondary)
-                                                    }
-                                                }
-                                            }
-                                            .clipped().cornerRadius(8)
-                                        Text(cam.label).font(.caption).foregroundColor(.primary).lineLimit(2).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    Button { showCams = true } label: {
+                        HStack(spacing: 6) {
+                            Label("Traffic cameras", systemImage: "video.fill").font(.subheadline.weight(.semibold)).foregroundColor(Theme.accent)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                            Spacer(minLength: 4)
+                            ForEach(cams.prefix(3)) { cam in
+                                Theme.soft.frame(width: 52, height: 38)
+                                    .overlay {
+                                        AsyncImage(url: Site.fresh(cam.url, camTick)) { phase in
+                                            if let image = phase.image { image.resizable().scaledToFill() }
+                                        }
                                     }
-                                }
-                                .buttonStyle(.plain)
+                                    .clipped().cornerRadius(7)
                             }
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.secondary)
                         }
-                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Traffic cameras, see them full size")
                 }
                 if failed {
                     Text("The alerts did not load. Check your signal and pull down to try again.").foregroundColor(.secondary)
@@ -116,7 +125,7 @@ struct AlertsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await load() }
             .task { await load() }
-            .sheet(item: $viewing) { CamView(cam: $0) }
+            .sheet(isPresented: $showCams) { CamsView(cams: cams) }
         }
     }
 
