@@ -18,11 +18,11 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
-      - name: Fuel, water and fossil layers
+      - name: Forest Service roads and trails with season dates
         run: |
           mkdir "$RUNNER_TEMP/out"
-          python3 -u probe/data.py osm "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/osm-log.txt" 2>&1 || true
-          tail -5 "$RUNNER_TEMP/out/osm-log.txt"
+          python3 -u probe/data.py routes "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/routes-log.txt" 2>&1 || true
+          tail -5 "$RUNNER_TEMP/out/routes-log.txt"
           ls -la "$RUNNER_TEMP/out"
       - name: Publish
         env:

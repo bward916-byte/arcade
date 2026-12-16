@@ -33,10 +33,11 @@ if what == "routes":
     for name, layer in (("fs_roads", 1), ("fs_trails", 2)):
         n = 0
         with gzip.open(f"{out}/{name}.jsonl.gz", "wt", encoding="utf-8") as f:
-            for g in walk(FS + str(layer), "objectid", "1=1", ["id", "name", "mvum_symbol_name", "seasonal"], 2000, {"geometryPrecision": 5}):
+            for g in walk(FS + str(layer), "objectid", "1=1", ["*"], 2000, {"geometryPrecision": 5}):
                 if not g.get("geometry"): continue
                 p = g["properties"]
-                g["properties"] = {k: p[k] for k in ("id", "name", "mvum_symbol_name", "seasonal") if p.get(k)}
+                # Seasonal routes carry the dates each kind of vehicle may use them, as "04/15-12/15".
+                g["properties"] = {k: p[k] for k in p if p.get(k) and (k in ("id", "name", "mvum_symbol_name", "seasonal") or k.endswith("_datesopen"))}
                 f.write(json.dumps(g, separators=(",", ":")) + "\n")
                 n += 1
                 if n % 20000 == 0: print(name, n, flush=True)
