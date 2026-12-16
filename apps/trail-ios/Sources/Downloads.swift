@@ -195,6 +195,8 @@ enum Release {
     // States whose parcel data has written permission.
     // Maryland and Virginia allow boundaries only; their files were checked and carry no owner names.
     static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va"]
+    // Single counties whose own office has given permission, where the rest of the state has not.
+    static let clearedCounties: Set<String> = ["az_cochise", "az_navajo"]
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
     static let noNames: Set<String> = ["md", "va"]
 
@@ -208,7 +210,7 @@ enum Release {
 
     static func allows(_ area: String) -> Bool {
         guard isStore, Areas.state(area) != nil else { return true }
-        return cleared.contains(String(area.prefix(2)))
+        return cleared.contains(String(area.prefix(2))) || clearedCounties.contains(area)
     }
 
     static func owner(_ name: String, in area: String) -> String {
