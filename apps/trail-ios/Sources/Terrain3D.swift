@@ -113,8 +113,8 @@ enum TerrainBuilder {
         let template = topo ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
                             : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
         async let picture = picture(template, z: z, x0: x0, y0: y0)
-        async let ground = heights(z: min(z, 14), x0: wx0, y0: wy0, x1: wx0 + side, y1: wy0 + side)
-        let (image, h) = await (picture, ground)
+        async let land = heights(z: min(z, 14), x0: wx0, y0: wy0, x1: wx0 + side, y1: wy0 + side)
+        let (image, h) = await (picture, land)
         guard let image, !h.tiles.isEmpty else { return nil }
 
         // Metres for one unit of tile space at this latitude.
