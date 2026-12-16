@@ -24,7 +24,14 @@ struct PlaceMenu: Codable, Hashable {
         return PlaceMenu.money(low) + " to " + PlaceMenu.money(high)
     }
     // Every dish, so a search for "calamari" finds the place.
-    var words: String { "menu " + groups.map { $0.name + " " + $0.items.map { $0.name }.joined(separator: " ") }.joined(separator: " ") }
+    var words: String {
+        var all: [String] = ["menu"]
+        for group in groups {
+            all.append(group.name)
+            all += group.items.map { $0.name }
+        }
+        return all.joined(separator: " ")
+    }
 
     static func money(_ v: Double) -> String { v == v.rounded() ? String(format: "$%.0f", v) : String(format: "$%.2f", v) }
 }
@@ -32,6 +39,10 @@ struct PlaceMenu: Codable, Hashable {
 // The menu inside an opened place: dishes by kind, prices lined up on the right.
 struct MenuBox: View {
     let menu: PlaceMenu
+    private var source: String {
+        let advice = menu.priced ? "Prices change, so check before you order." : "Dishes change, so ask when you get there."
+        return "From \(menu.from), read \(menu.day). \(advice)"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -53,7 +64,7 @@ struct MenuBox: View {
                     }
                 }
             }
-            Text("From " + menu.from + ", read " + menu.day + ". " + (menu.priced ? "Prices change, so check before you order." : "Dishes change, so ask when you get there."))
+            Text(source)
                 .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
