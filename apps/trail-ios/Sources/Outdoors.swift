@@ -31,7 +31,7 @@ enum Sun {
         guard let today = times(on: now, at: place) else { return nil }
         let clock = DateFormatter()
         clock.timeStyle = .short
-        if now < today.rise { return "Sunrise " + clock.string(from: today.rise) }
+        if now < today.rise { return "Dark  ·  sunrise " + clock.string(from: today.rise) }
         if now < today.set {
             let left = Int(today.set.timeIntervalSince(now) / 60)
             let amount = left >= 60 ? "\(left / 60) h \(left % 60) m" : "\(left) m"
