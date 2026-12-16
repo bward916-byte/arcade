@@ -11,6 +11,7 @@ struct PlacesMapView: View {
     static func look(_ kind: String) -> (String, Color) {
         switch kind {
         case "see": return ("binoculars.fill", Color(red: 0.71, green: 0.33, blue: 0.04))
+        case "trip": return ("car.fill", Color(red: 0.06, green: 0.42, blue: 0.42))
         case "hike": return ("figure.hiking", Color(red: 0.18, green: 0.42, blue: 0.23))
         case "river": return ("water.waves", Color(red: 0.01, green: 0.41, blue: 0.63))
         case "rock": return ("mountain.2.fill", Color(red: 0.49, green: 0.23, blue: 0.93))
