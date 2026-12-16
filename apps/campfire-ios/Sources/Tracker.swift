@@ -555,7 +555,7 @@ struct TrackerView: View {
                     }
                 }
                 .sheet(isPresented: $listing) { routeList }
-                .sheet(isPresented: $signingIn) {
+                .sheet(isPresented: $signingIn, onDismiss: { account.dropped = false }) {
                     NavigationStack {
                         Form { TrackAccountSection(account: account, shelf: shelf) }
                             .navigationTitle(account.signedIn ? "Your account" : "Save your tracks")
@@ -848,13 +848,13 @@ struct TrackerView: View {
     // Shown for 10 seconds, then it tucks itself into the account button at the top right.
     private static var bannerDone = false
     @ViewBuilder private var signInBanner: some View {
-        if Site.fullTracking && !account.signedIn && !bannerGone {
+        if Site.fullTracking && !account.signedIn && (!bannerGone || account.dropped) {
             Button { signingIn = true } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "person.crop.circle.badge.plus").font(.title2)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Sign in to save your tracks").font(.subheadline.weight(.bold))
-                        Text(shelf.routes.isEmpty ? "Free. Keeps them safe and shows them on the website." : "Right now they are on this phone only. Free, takes a minute.")
+                        Text(account.dropped ? "You were signed out" : "Sign in to save your tracks").font(.subheadline.weight(.bold))
+                        Text(account.dropped ? "Sign in again to keep saving your tracks." : shelf.routes.isEmpty ? "Free. Keeps them safe and shows them on the website." : "Right now they are on this phone only. Free, takes a minute.")
                             .font(.caption).lineLimit(2)
                     }
                     Spacer(minLength: 0)

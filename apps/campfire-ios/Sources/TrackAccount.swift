@@ -9,6 +9,10 @@ final class TrackAccount: ObservableObject {
     @Published var key = UserDefaults.standard.string(forKey: "trackAcctKey") ?? ""
     @Published var busy = false
     @Published var note = ""
+    // The site no longer knows this phone's sign-in, so the person is told, instead of being quietly signed out.
+    @Published var dropped = UserDefaults.standard.bool(forKey: "trackAcctDropped") {
+        didSet { UserDefaults.standard.set(dropped, forKey: "trackAcctDropped") }
+    }
 
     var signedIn: Bool { !key.isEmpty }
     private var gone: [String] {
@@ -32,10 +36,12 @@ final class TrackAccount: ObservableObject {
         var request = URLRequest(url: Site.accountBase.appendingPathComponent(path))
         request.httpMethod = method
         request.timeoutInterval = 60
-        if !key.isEmpty { request.setValue(key, forHTTPHeaderField: "X-Track-Key") }
+        let sent = key
+        if !sent.isEmpty { request.setValue(sent, forHTTPHeaderField: "X-Track-Key") }
         if let body { request.httpBody = body; request.setValue(type, forHTTPHeaderField: "Content-Type") }
         guard let (data, response) = try? await URLSession.shared.data(for: request), let http = response as? HTTPURLResponse else { return nil }
-        if http.statusCode == 401, !key.isEmpty { store(email: email, key: "") }      // the key was removed: sign in again
+        // The key was removed: sign in again. A late answer about an older key must not undo a newer sign-in.
+        if http.statusCode == 401, !sent.isEmpty, sent == key { store(email: email, key: ""); dropped = true }
         return (data, http.statusCode)
     }
 
@@ -70,6 +76,7 @@ final class TrackAccount: ObservableObject {
         if let wrong = problem(result) { return wrong }
         guard let data = result?.0, let said = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let key = said["key"] as? String else { return "That did not work. Please try again." }
         store(email: address.lowercased(), key: key)
+        dropped = false
         return nil
     }
 
@@ -84,6 +91,7 @@ final class TrackAccount: ObservableObject {
     func signOut() async {
         _ = await call("POST", "api/tracks/signout")
         store(email: email, key: "")
+        dropped = false
         note = ""
     }
 
@@ -217,10 +225,12 @@ struct TrackAccountSection: View {
                 .disabled(code.count < 6 || account.busy)
                 Button("Use a different email") { waiting = false; wrong = "" }.buttonStyle(WideButton(strong: false))
             } else {
+                if account.dropped { Text("This phone was signed out of the site. Sign in again to keep saving your tracks. Nothing on this phone was lost.").font(.subheadline.weight(.semibold)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your email").font(.caption).foregroundColor(.secondary)
                     TextField("", text: $address)
                         .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Your email")
+                        .onAppear { if address.isEmpty { address = account.email } }
                 }
                 Button("Email me a sign-in code") {
                     Task {

@@ -248,6 +248,7 @@ struct CampMap: UIViewRepresentable {
     var parcels: [MKMultiPolygon] = []                       // property lines near the middle of the map, when zoomed in
     var parcelKey = ""
     var onMove: (MKCoordinateRegion) -> Void = { _ in }      // the map came to rest somewhere new
+    var focusSpan = 0.02                                     // how close to come in when the map is sent to a place
     var start: MKCoordinateRegion?                           // open here instead of the town (the build's own screenshots)
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -415,7 +416,7 @@ struct CampMap: UIViewRepresentable {
         if focusCount != c.focusCount, let pin = focus {
             c.focusCount = focusCount
             map.setRegion(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: pin.lat, longitude: pin.lon),
-                                             span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)), animated: true)
+                                             span: MKCoordinateSpan(latitudeDelta: focusSpan, longitudeDelta: focusSpan)), animated: true)
         }
         if locateCount != c.locateCount {
             c.locateCount = locateCount
@@ -683,8 +684,11 @@ struct PlacesView: View {
     @AppStorage("layParcels") private var parcelsOn = true      // they draw only when zoomed in close
     @StateObject private var parcelStore = ParcelStore()
     @State private var parcel: Parcel?
+    @StateObject private var book = AddressBook()
+    @State private var searching = false
+    @State private var focusSpan = 0.02
     // The build's own screenshots: property lines in town, and a close look at land far from it.
-    private static let demo = ["-demo-mapparcels", "-demo-mapfar"].first { ProcessInfo.processInfo.arguments.contains($0) }
+    private static let demo = ["-demo-mapparcels", "-demo-mapfar", "-demo-mapfind"].first { ProcessInfo.processInfo.arguments.contains($0) }
     private static let demoSpot: CLLocationCoordinate2D? = demo.map { $0 == "-demo-mapfar" ? CLLocationCoordinate2D(latitude: 35.25, longitude: -114.25) : CLLocationCoordinate2D(latitude: 33.66799, longitude: -114.21582) }
 
     private var parcelsShown: [MKMultiPolygon] { parcelStore.shown + (parcel.map { [$0.overlay("parcelpick")] } ?? []) }
@@ -764,9 +768,11 @@ struct PlacesView: View {
                     },
                     parcels: parcelsShown, parcelKey: parcelStore.key + "/" + (parcel?.id ?? ""),
                     onMove: { parcelStore.moved($0) },
+                    focusSpan: focusSpan,
                     start: PlacesView.demoSpot.map { MKCoordinateRegion(center: $0, span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)) })
             .task {
                 if PlacesView.demo == "-demo-mapparcels" { parcelsOn = true }
+                if PlacesView.demo == "-demo-mapfind" { searching = true }
                 parcelStore.turn(parcelsOn && ParcelStore.covered)
                 await landStore.load()
                 if PlacesView.demo == "-demo-mapparcels", let spot = PlacesView.demoSpot {
@@ -853,6 +859,7 @@ struct PlacesView: View {
             .overlay(alignment: .bottomTrailing) {
                 if picked == nil && parcel == nil {
                     VStack(spacing: 10) {
+                        roundButton("magnifyingglass", "Find an address or place") { searching = true }
                         // Layers: a round button like the two under it, with the number of layers showing as a badge.
                         roundButton("square.3.layers.3d", "Map layers, \(layerCount) on") { hintSeen = true; layering = true }
                             .overlay(alignment: .topTrailing) {
@@ -905,6 +912,7 @@ struct PlacesView: View {
                 }
             }
             .sheet(isPresented: $listing) { placeList }
+            .sheet(isPresented: $searching) { FindSheet(book: book, pins: guide.data?.pins ?? [], go: { travel($0) }, text: PlacesView.demo == "-demo-mapfind" ? "575 w main" : "") }
             .fullScreenCover(isPresented: $layering) {
                 LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn, districtsOn: $districtsOn,
                              landHave: Set(landStore.overlays.keys), routeNote: { routeName($0) }, toggleRoute: { toggleRoute($0) },
@@ -922,6 +930,7 @@ struct PlacesView: View {
             List(pins.sorted { $0.name < $1.name }, id: \.name) { pin in
                 Button {
                     listing = false
+                    focusSpan = 0.02
                     focus = pin
                     focusCount += 1
                     picked = pin
@@ -936,6 +945,26 @@ struct PlacesView: View {
             .navigationTitle("\(pins.count) places shown")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { listing = false } } }
+        }
+    }
+
+    // Goes to a found address or place. An address opens its parcel once the property lines there have arrived.
+    private func travel(_ hit: FoundPlace) {
+        landAnswer = nil
+        parcel = nil
+        picked = hit.pin
+        focusSpan = hit.pin == nil ? 0.006 : 0.02
+        focus = hit.pin ?? Pin(name: hit.title, lat: hit.spot.latitude, lon: hit.spot.longitude, kind: "svc", area: "")
+        focusCount += 1
+        guard hit.pin == nil else { return }
+        Task {
+            for _ in 0..<15 {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if focus?.name != hit.title || picked != nil { return }      // they have moved on
+                if let lot = parcelStore.at(hit.spot) { parcel = lot; return }
+            }
+            heldSpot = true
+            landAnswer = LandAnswer(onBLM: nil, words: hit.title + ", " + hit.detail + ".")
         }
     }
 
