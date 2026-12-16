@@ -615,6 +615,8 @@ struct CampMap: UIViewRepresentable {
                 r.strokeColor = layer.color
                 r.lineWidth = layer.id == "blm" ? 1 : 2
                 if layer.dashed { r.lineDashPattern = [6, 5] }
+                if shape.subtitle == "edge" { r.fillColor = nil }        // a boundary line; its color is a shape of its own
+                if shape.subtitle == "fill" { r.strokeColor = nil; r.lineWidth = 0 }
                 return r
             }
             if let line = overlay as? MKPolyline, let title = line.title, title.hasPrefix("speed") {
@@ -694,7 +696,7 @@ struct PlacesView: View {
     private var parcelsShown: [MKMultiPolygon] { parcelStore.shown + (parcel.map { [$0.overlay("parcelpick")] } ?? []) }
 
     private var liveShown: [MKOverlay] {
-        (nationalOn ? [liveStore.land] : []) + (wildOn ? liveStore.wild : []) + (fireOn ? liveStore.fires : [])
+        (nationalOn ? [liveStore.national(landKey, landStore.cuts.filter { landOn.contains($0.id) })] : []) + (wildOn ? liveStore.wild : []) + (fireOn ? liveStore.fires : [])
     }
     private var liveKey: String { "\(nationalOn)/\(wildOn ? liveStore.wild.count : -1)/\(fireOn ? liveStore.fires.count : -1)" }
 

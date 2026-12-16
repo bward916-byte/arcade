@@ -222,35 +222,91 @@ struct GuidePageMap: View {
     let items: [PlaceItem]
     let tint: Color
     let pick: (PlaceItem) -> Void
-    @State private var region = MKCoordinateRegion(center: Region.current.centre, span: MKCoordinateSpan(latitudeDelta: 0.06, longitudeDelta: 0.06))
+    @State private var region: MKCoordinateRegion
 
-    private func fit() {
+    init(items: [PlaceItem], tint: Color, pick: @escaping (PlaceItem) -> Void) {
+        self.items = items
+        self.tint = tint
+        self.pick = pick
+        _region = State(initialValue: GuidePageMap.fit(items))
+    }
+
+    private static func fit(_ items: [PlaceItem]) -> MKCoordinateRegion {
         let town = CLLocation(latitude: 33.6655, longitude: -114.22)
         let spots = items.compactMap { $0.at }
         let near = spots.filter { town.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) < 9_700 }
         let use = near.isEmpty ? spots : near
         let lats = use.map { $0.latitude }, lons = use.map { $0.longitude }
-        guard let south = lats.min(), let north = lats.max(), let west = lons.min(), let east = lons.max() else { return }
+        let wide = MKCoordinateSpan(latitudeDelta: 0.06, longitudeDelta: 0.06)
+        guard let south = lats.min(), let north = lats.max(), let west = lons.min(), let east = lons.max() else {
+            return MKCoordinateRegion(center: Region.current.centre, span: wide)
+        }
         let centre = CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2)
         let span = MKCoordinateSpan(latitudeDelta: max(0.012, (north - south) * 1.35), longitudeDelta: max(0.012, (east - west) * 1.25))
-        region = MKCoordinateRegion(center: centre, span: span)
+        return MKCoordinateRegion(center: centre, span: span)
+    }
+
+    // Numbers that would sit on top of each other are nudged apart, a little less at every step closer in.
+    private func nudges(_ size: CGSize) -> [String: CGSize] {
+        let across = Double(size.width) / max(region.span.longitudeDelta, 0.0001)
+        let down = Double(size.height) / max(region.span.latitudeDelta, 0.0001)
+        let home = items.map { item -> CGPoint in
+            let at = item.at ?? Region.current.centre
+            return CGPoint(x: at.longitude * across, y: -at.latitude * down)
+        }
+        var spots = home
+        for _ in 0..<40 {
+            var moved = false
+            for i in spots.indices {
+                for j in 0..<i {
+                    var dx = spots[i].x - spots[j].x, dy = spots[i].y - spots[j].y
+                    if dx == 0 && dy == 0 { dx = 0.1; dy = 0.1 }
+                    let apart = (dx * dx + dy * dy).squareRoot()
+                    if apart >= 30 { continue }
+                    moved = true
+                    let push = (30 - apart) / 2 / apart
+                    spots[i].x += dx * push
+                    spots[i].y += dy * push
+                    spots[j].x -= dx * push
+                    spots[j].y -= dy * push
+                }
+            }
+            if !moved { break }
+        }
+        var out: [String: CGSize] = [:]
+        for (i, item) in items.enumerated() { out[item.id] = CGSize(width: spots[i].x - home[i].x, height: spots[i].y - home[i].y) }
+        return out
     }
 
     var body: some View {
-        Map(coordinateRegion: $region, annotationItems: items) { item in
-            MapAnnotation(coordinate: item.at ?? Region.current.centre) {
-                Button { pick(item) } label: {
-                    Text(String(item.number ?? 0)).font(.footnote.weight(.bold)).monospacedDigit().foregroundColor(.white)
-                        .frame(width: 30, height: 30).background(tint).clipShape(Circle())
-                        .overlay(Circle().stroke(Color.white, lineWidth: 2))
+        GeometryReader { box in
+            let nudge = nudges(box.size)
+            Map(coordinateRegion: $region, annotationItems: items) { item in
+                MapAnnotation(coordinate: item.at ?? Region.current.centre) {
+                    Button { pick(item) } label: {
+                        Text(String(item.number ?? 0)).font(.footnote.weight(.bold)).monospacedDigit().foregroundColor(.white)
+                            .frame(width: 28, height: 28).background(tint).clipShape(Circle())
+                            .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(item.card.title)
+                    .offset(nudge[item.id] ?? .zero)
                 }
-                .buttonStyle(.plain).accessibilityLabel(item.card.title)
             }
         }
         .frame(height: 280)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .onAppear { fit() }
-        .onChange(of: items.map { $0.id }) { _ in fit() }
+        .onChange(of: items.map { $0.id }) { _ in region = GuidePageMap.fit(items) }
+    }
+}
+
+// Less empty space between the parts of a page, where the phone's iOS can do it.
+struct CloserSections: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.listSectionSpacing(14).contentMargins(.top, 6, for: .scrollContent)
+        } else {
+            content
+        }
     }
 }
 
@@ -296,6 +352,7 @@ struct GuidePageView: View {
                 if let page { content(page, proxy) }
             }
             .listStyle(.insetGrouped)
+            .modifier(CloserSections())
             .scrollContentBackground(.hidden)
             .background(Theme.page)
         }

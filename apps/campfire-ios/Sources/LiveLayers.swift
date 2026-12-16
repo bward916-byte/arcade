@@ -3,28 +3,68 @@ import MapKit
 
 // Layers drawn from the agencies' own live maps, so they carry on past this town. Each needs a signal.
 
-// BLM's national map of who manages the land, as see-through tiles over the map.
+// BLM's national map of who manages the land, as see-through tiles over the map. Ground our own layers already color is
+// left out of it. BLM's pictures stop at zoom 14: closer in, the right corner of the zoom-14 picture is enlarged, so the
+// colors stay on all the way down to a campsite.
 final class NationalLand: MKTileOverlay {
-    init() {
+    private let cuts: [LandCut]
+    init(cuts: [LandCut] = []) {
+        self.cuts = cuts
         super.init(urlTemplate: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}")
         canReplaceMapContent = false
         maximumZ = 21
     }
 
-    // BLM's pictures stop at zoom 14. Closer in, the right corner of the zoom-14 picture is enlarged, so the colors
-    // stay on all the way down to a campsite.
+    private static func across(_ lon: Double, _ n: Double) -> Double { (lon + 180) / 360 * n }
+    private static func down(_ lat: Double, _ n: Double) -> Double {
+        let s = sin(lat * .pi / 180)
+        return (0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * n
+    }
+    private static func latitude(_ y: Double, _ n: Double) -> Double { atan(sinh(.pi * (1 - 2 * y / n))) * 180 / .pi }
+
+    // The shapes that touch this square, as paths in its own points.
+    private func paths(_ path: MKTileOverlayPath, _ side: Double) -> [CGPath] {
+        let n = Double(1 << path.z), x = Double(path.x), y = Double(path.y)
+        let west = x / n * 360 - 180, east = (x + 1) / n * 360 - 180
+        let north = NationalLand.latitude(y, n), south = NationalLand.latitude(y + 1, n)
+        return cuts.filter { $0.east >= west && $0.west <= east && $0.north >= south && $0.south <= north }.map { cut in
+            let out = CGMutablePath()
+            for ring in cut.rings {
+                let points = ring.map { p -> CGPoint in
+                    let px = (NationalLand.across(p.longitude, n) - x) * side
+                    let py = (NationalLand.down(p.latitude, n) - y) * side
+                    return CGPoint(x: px, y: py)
+                }
+                out.addLines(between: points)
+                out.closeSubpath()
+            }
+            return out
+        }
+    }
+
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        guard path.z > 14 else { super.loadTile(at: path, result: result); return }
-        let up = path.z - 14, parts = 1 << up
-        let parent = MKTileOverlayPath(x: path.x >> up, y: path.y >> up, z: 14, contentScaleFactor: path.contentScaleFactor)
+        let up = max(0, path.z - 14), parts = 1 << up, side: CGFloat = 256
+        let holes = paths(path, Double(side))
+        if up == 0 && holes.isEmpty { super.loadTile(at: path, result: result); return }
+        let parent = MKTileOverlayPath(x: path.x >> up, y: path.y >> up, z: path.z - up, contentScaleFactor: path.contentScaleFactor)
         super.loadTile(at: parent) { data, error in
             guard let data, let whole = UIImage(data: data) else { result(nil, error ?? URLError(.cannotDecodeContentData)); return }
             let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
+            format.scale = 2
             format.opaque = false
-            let side: CGFloat = 256
-            let piece = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).pngData { _ in
-                whole.draw(in: CGRect(x: -CGFloat(path.x % parts) * side, y: -CGFloat(path.y % parts) * side, width: side * CGFloat(parts), height: side * CGFloat(parts)))
+            let piece = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).pngData { drawing in
+                let corner = CGPoint(x: -CGFloat(path.x % parts) * side, y: -CGFloat(path.y % parts) * side)
+                whole.draw(in: CGRect(origin: corner, size: CGSize(width: side * CGFloat(parts), height: side * CGFloat(parts))))
+                let pen = drawing.cgContext
+                pen.setBlendMode(.clear)
+                pen.setLineWidth(3)
+                pen.setLineJoin(.round)
+                for hole in holes {
+                    pen.addPath(hole)
+                    pen.fillPath(using: .evenOdd)
+                    pen.addPath(hole)
+                    pen.strokePath()
+                }
             }
             result(piece, nil)
         }
@@ -41,7 +81,17 @@ final class LiveStore: ObservableObject {
     @Published var fires: [MKPolygon] = []     // each titled "fire"
     @Published var wildNote = ""
     @Published var fireNote = ""
-    let land = NationalLand()
+    private var land = NationalLand()
+    private var landKey = ""
+
+    // The national map with the ground of the switched-on layers left out. A new one is made when those change.
+    func national(_ key: String, _ cuts: @autoclosure () -> [LandCut]) -> NationalLand {
+        if key != landKey {
+            landKey = key
+            land = NationalLand(cuts: cuts())
+        }
+        return land
+    }
     private var wildLoaded = false, fireLoaded = false
 
     // About 400 miles around the town.

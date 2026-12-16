@@ -177,6 +177,10 @@ struct GuideView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.page)
+            .overlay(alignment: .top) {
+                // The tiles scroll under this strip, not behind the clock.
+                Color.clear.frame(height: 0).frame(maxWidth: .infinity).background(Theme.page.ignoresSafeArea(edges: .top))
+            }
             .navigationTitle("Guide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)

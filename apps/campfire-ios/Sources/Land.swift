@@ -30,6 +30,21 @@ struct LandAnswer: Equatable {
     let words: String
 }
 
+// One of our own land shapes, with the box it fits in. Where its layer is on, BLM's national picture is rubbed out under
+// it, so no ground is colored twice.
+struct LandCut {
+    let id: String
+    let rings: [[CLLocationCoordinate2D]]
+    let south: Double, north: Double, west: Double, east: Double
+    init(_ id: String, _ rings: [[CLLocationCoordinate2D]]) {
+        self.id = id
+        self.rings = rings
+        let lats = (rings.first ?? []).map { $0.latitude }, lons = (rings.first ?? []).map { $0.longitude }
+        south = lats.min() ?? 90; north = lats.max() ?? -90; west = lons.min() ?? 180; east = lons.max() ?? -180
+    }
+    static let kinds: Set<String> = ["blm", "crit", "trust", "refuge", "mil"]
+}
+
 @MainActor
 final class LandStore: ObservableObject {
     @Published var overlays: [String: [MKOverlay]] = [:]   // by layer id, each overlay titled with that id
@@ -40,6 +55,7 @@ final class LandStore: ObservableObject {
     }
 
     typealias Shape = (id: String, name: String, rings: [[CLLocationCoordinate2D]])
+    private(set) var cuts: [LandCut] = []
     private var current: Data?
 
     // The copy inside the app first, so the map has BLM land at once; then a fresher one from the site if there is signal.
@@ -56,7 +72,7 @@ final class LandStore: ObservableObject {
         }
         if statewide == nil, overlays["trust"] != nil, let file = Bundle.main.url(forResource: "trust-az", withExtension: "json") {
             statewide = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: file)).flatMap { LandStore.parseTrust($0) } }.value
-            put((overlays, shapes))
+            put((overlays, shapes, cuts))
         }
         if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("bounds.json")),
            (response as? HTTPURLResponse)?.statusCode == 200, fresh != current,
@@ -69,11 +85,12 @@ final class LandStore: ObservableObject {
 
     // State Trust land for all of Arizona ships inside the app and takes the place of the few squares around the town.
     private var statewide: ([MKOverlay], [Shape])?
-    private func put(_ built: ([String: [MKOverlay]], [Shape])) {
-        guard let all = statewide else { overlays = built.0; shapes = built.1; return }
+    private func put(_ built: ([String: [MKOverlay]], [Shape], [LandCut])) {
+        guard let all = statewide else { shapes = built.1; cuts = built.2; overlays = built.0; return }
         var next = built.0
         next["trust"] = all.0
         shapes = built.1.filter { $0.id != "trust" } + all.1
+        cuts = built.2.filter { $0.id != "trust" } + all.1.map { LandCut("trust", $0.rings) }
         overlays = next
     }
 
@@ -85,10 +102,11 @@ final class LandStore: ObservableObject {
         return (drawn, all.map { ("trust", "", $0) })
     }
 
-    nonisolated static func parse(_ data: Data) -> ([String: [MKOverlay]], [Shape])? {
+    nonisolated static func parse(_ data: Data) -> ([String: [MKOverlay]], [Shape], [LandCut])? {
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let layers = json["layers"] as? [[String: Any]] else { return nil }
         var made: [String: [MKOverlay]] = [:]
         var found: [(id: String, name: String, rings: [[CLLocationCoordinate2D]])] = []
+        var cut: [LandCut] = []
         for layer in layers {
             guard let id = layer["id"] as? String else { continue }
             var list: [MKOverlay] = []
@@ -100,20 +118,27 @@ final class LandStore: ObservableObject {
                     line.title = id
                     list.append(line)
                 }
-                for poly in area["p"] as? [[String]] ?? [] {
-                    let rings = poly.map { LandStore.decode($0) }.filter { $0.count > 2 }
-                    guard let outer = rings.first else { continue }
-                    let holes = rings.dropFirst().map { MKPolygon(coordinates: $0, count: $0.count) }
-                    let shape = MKPolygon(coordinates: outer, count: outer.count, interiorPolygons: holes.isEmpty ? nil : Array(holes))
-                    shape.title = id
-                    list.append(shape)
-                    found.append((id, name, rings))
+                // Inside a reservation boundary some squares are state, BLM or refuge land. "f" is the boundary without them:
+                // it carries the color, and the boundary itself is only a line.
+                let inner = area["f"] as? [[String]] ?? []
+                for (part, polys) in [("edge", area["p"] as? [[String]] ?? []), ("fill", inner)] {
+                    for poly in polys {
+                        let rings = poly.map { LandStore.decode($0) }.filter { $0.count > 2 }
+                        guard let outer = rings.first else { continue }
+                        let holes = rings.dropFirst().map { MKPolygon(coordinates: $0, count: $0.count) }
+                        let shape = MKPolygon(coordinates: outer, count: outer.count, interiorPolygons: holes.isEmpty ? nil : Array(holes))
+                        shape.title = id
+                        shape.subtitle = inner.isEmpty ? nil : part
+                        list.append(shape)
+                        if part == "edge" { found.append((id, name, rings)) }
+                        if LandCut.kinds.contains(id), inner.isEmpty || part == "fill" { cut.append(LandCut(id, rings)) }
+                    }
                 }
             }
             made[id] = list
         }
         guard made["blm"]?.isEmpty == false else { return nil }
-        return (made, found)
+        return (made, found, cut)
     }
 
     nonisolated static func decode(_ text: String) -> [CLLocationCoordinate2D] {
@@ -166,10 +191,13 @@ final class LandStore: ObservableObject {
         for id in ["ltva", "free", "trust", "crit", "refuge", "mil", "town", "blm"] {
             guard let name = a[id], let layer = landLayers.first(where: { $0.id == id }) else { continue }
             let title = name.isEmpty || id == "blm" ? layer.name : name
-            return title + ". " + layer.about
+            let inside = id != "crit" && a["crit"] != nil ? " " + LandStore.tribal : ""
+            return title + ". " + layer.about + inside
         }
         return nil
     }
+
+    private static let tribal = "It is also inside a reservation boundary, so ask the tribe before you camp or ride here."
 
     // Outside the boundaries saved in the app: the national land record has to be asked instead.
     func beyond(_ at: CLLocationCoordinate2D) -> Bool {
@@ -186,7 +214,7 @@ final class LandStore: ObservableObject {
         if a["ltva"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are in the \(named("ltva", "permit")) " + Region.current.ltvaAnswer + near) }
         if a["free"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land, in the \(named("free", "free")) 14-day camping area. Camping is free for up to 14 days in any 28." + near) }
         if a["blm"] != nil { return LandAnswer(onBLM: true, words: "Yes. You are on BLM land. Camping is generally allowed for up to 14 days unless the area is posted closed." + near) }
-        if a["trust"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is Arizona State Trust land. Camping or riding here needs a state recreation permit: $15 a year for one person, $20 for a family, up to 14 days of camping a year." + near) }
+        if a["trust"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is Arizona State Trust land. Camping or riding here needs a state recreation permit: $15 a year for one person, $20 for a family, up to 14 days of camping a year." + (a["crit"] == nil ? "" : " " + LandStore.tribal) + near) }
         if a["crit"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is the Colorado River Indian Tribes reservation; tribal rules and permits apply." + near) }
         if a["mil"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is \(named("mil", "a military range")). Do not camp here." + near) }
         if a["refuge"] != nil { return LandAnswer(onBLM: false, words: "No. You are not on BLM land. This is a national wildlife refuge, with its own rules." + near) }
