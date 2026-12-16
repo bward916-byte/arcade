@@ -44,13 +44,14 @@ extension GameScene {
       text("\(Int(val))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }
     if g.s.camp == "ash" { itemPic("alert", bx + 10, by); text("Dose", bx + 28, by, 12.5, INK, align: .left); q(bx + 86, by - 6, bw - 86, 12, "0a0b0d"); q(bx + 86, by - 6, (bw - 86) * CGFloat(min(100, v.rad) / 100), 12, v.rad >= 40 ? "c8443a" : (v.rad >= 20 ? "e0b860" : "8ab06a")); text("\(Int(v.rad))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }   // radiation, in Ashwinter
     var notes: [String] = []
+    if v.morale <= 8 { notes.append("close to giving up") }
     if v.sick { notes.append("has a fever · medicine breaks it, a bed helps") }
     if g.s.camp != "heat" { let cd = g.coldOf(v, g.indoorTemp(g.s.hour)); if cd > 0.7 { notes.append("freezing indoors") } else if cd > 0.3 { notes.append("cold indoors") } }
     notes.append("warmth \(Int(g.warmth(v) * 100))%  ·  armour \(Int(g.armor(v) * 100))%" + (g.masked(v) ? "  ·  masked" : ""))
     let outs = g.s.flags["outs_\(i)"] ?? 0; notes.append(outs == 0 ? "has not been out yet" : (outs == 1 ? "one night out so far" : "\(outs) nights out so far"))
     let job = v.job == "scav" ? (g.place(v.dest).map { "tonight: out to the " + $0.name } ?? "tonight: going out") : (v.job == "guard" ? "tonight: on guard" : "tonight: sleeping")
     notes.append(job)
-    for n in notes { text(n, bx, by, 11, n.hasPrefix("has a fever") || n.hasPrefix("freezing") ? RED : DIM, align: .left, font: FONTR); by -= 17 }
+    for n in notes { text(n, bx, by, 11, n.hasPrefix("has a fever") || n.hasPrefix("freezing") || n.hasPrefix("close to") ? RED : DIM, align: .left, font: FONTR); by -= 17 }
     // what they wear, and the wardrobe
     let rx = bx + bw + 40, rw = r.maxX - rx - 10; text("WEARING", rx, r.maxY - 16, 11, GOLD, align: .left, font: FONTB)
     let worn = g.worn(v); if worn.isEmpty { text("nothing but their own clothes", rx, r.maxY - 38, 11, DIM, align: .left, font: FONTR) }
