@@ -103,7 +103,7 @@ func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let
 // A face for a card: the live figure turned a little toward us, the picture taken close on the head.
 // The face in the person panel, alive: a head drawn live that breathes, turns a little, blinks and now and then winks.
 final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var t: Double = 0; var winkIn = Double.random(in: 4..<8), winkT = 0.0; var glad = true, low = false, tired = false
-  init?(_ look: FigLook, _ px: CGFloat, morale: Double = 70, tired tir: Bool = false) { glad = morale >= 50; low = morale < 30; tired = tir guard RigData.shared.ok else { return nil }
+  init?(_ look: FigLook, _ px: CGFloat, morale: Double = 70, tired tir: Bool = false) { glad = morale >= 50; low = morale < 30; tired = tir; guard RigData.shared.ok else { return nil }
     let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
     r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
     b.cam.camera?.orthographicScale = 0.215; let c = FV(hp.x + 0.03, hp.y + 0.115, 12); b.cam.simdPosition = c; b.scene.background.contents = hex("3e4046")
