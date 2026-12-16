@@ -9,7 +9,12 @@ struct Parcel: Equatable {
     let shapes: [[[CLLocationCoordinate2D]]]      // each shape: the outer edge, then any holes
     static func == (a: Parcel, b: Parcel) -> Bool { a.id == b.id }
 
-    static let countyMap = URL(string: "https://experience.arcgis.com/experience/581c93d5bfba4514a3449a79d63b1ad7")!
+    // The county's own map viewer, opened on this parcel.
+    var countyMap: URL {
+        let home = "https://experience.arcgis.com/experience/581c93d5bfba4514a3449a79d63b1ad7/"
+        let number = id.filter { $0.isLetter || $0.isNumber }
+        return URL(string: home + "#data_s=where:d76d6862528741c6ad7d63cd4bc56807-19e47a37516-layer-208-19e46f4df39-layer-3:ParcelNumber%3D%27" + number + "%27&zoom_to_selection=true") ?? URL(string: home)!
+    }
     var title: String { addresses.first ?? "No street address on record" }
     var more: String? {
         guard addresses.count > 1 else { return nil }
@@ -146,13 +151,12 @@ struct ParcelCard: View {
             }
             if let more = parcel.more { Text(more).font(.subheadline) }
             Button {
-                UIPasteboard.general.string = parcel.id
-                openURL(Parcel.countyMap)
+                openURL(parcel.countyMap)
             } label: {
                 Label("County details", systemImage: "building.columns.fill").labelStyle(CenteredLabel()).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            Text("Copies the parcel number and opens the county map. Agree to its notice, then paste the number in its search box. Lines are from the county assessor and are not a survey or a legal boundary.")
+            Text("Opens the county map on this parcel, after you agree to its notice. Lines are from the county assessor and are not a survey or a legal boundary.")
                 .font(.caption).foregroundColor(.secondary)
         }
         .padding()
