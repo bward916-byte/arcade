@@ -9,12 +9,12 @@ let FIG_UNIT: CGFloat = 80 / 1.75 * HERO_K   // points to a metre of figure: the
 var FIG_MODE = 0                              // 0: drawn straight into the scene; 1: drawn to a picture first, then shown
 let FIG_ALL = NSHashTable<FigNode>.weakObjects()
 // the poses the live figure can do; anything else falls back to the captured frames
-let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel", "searchhigh", "dighand"]
+let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel", "searchhigh", "dighand", "opendoor", "openlow", "rail", "lid", "cushion", "shelflow"]
 
 final class FigNode: SKNode {
   let body = FigBody()
   var d3: SK3DNode? = nil, spr: SKSpriteNode? = nil, ren: SCNRenderer? = nil
-  var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, faceTo: Int? = nil, carry = "", armed = ""   // armed: the weapon they go about with; carry: wood or planks in their arms; faceTo: turned toward us (0) or away (2) whatever way they walk
+  var pose = "idle", ph: Double = -1, lastPh: Double = -1, lastX: CGFloat? = nil, v: Float = 0, lastPose = "", snapT = 0.0, seenAlive = false, baseY: CGFloat = 0, seat: CGFloat? = nil, faceTo: Int? = nil, carry = "", armed = ""   // armed: the weapon they go about with; carry: wood or planks in their arms; faceTo: turned toward us (0) or away (2) whatever way they walk
   var stair: (run: CGFloat, rise: CGFloat, foot: Double, u: Double, up: Bool)? = nil   // set every frame they are on a flight: its run (minus: it climbs to the left) and rise in points, how far up from the foot, how far through the trip
 
   init(_ look: FigLook, mode: Int) { super.init()
@@ -62,6 +62,12 @@ final class FigNode: SKNode {
     case "warm": work = "warm"
     case "cold": work = "cold"
     case "kneel": work = "kneel"
+    case "opendoor": work = "openDoor"
+    case "openlow": work = "openLow"
+    case "rail": work = "rail"
+    case "lid": work = "lid"
+    case "cushion": work = "cushion"
+    case "shelflow": work = "shelfLow"
     case "climb": m.climbing = true; m.facing = 2; m.climbPhase = Float((ph < 0 ? clockNow() * 0.9 : ph) * 2 * Double.pi)
     case "bat": work = "guard"; tool = "bat"
     case "knife": work = "guard"; tool = "knife"
@@ -86,7 +92,7 @@ final class FigNode: SKNode {
       if (pose == "swing" || pose == "stab" || pose == "punch") && (lastPose != pose || ph < lastPh - 0.2) { rig.action = nil; rig.play(pose == "swing" ? "slash" : (pose == "stab" ? "thrust" : "punch"), speed: 1.3) } }
     rig.setWork(lying ? "" : work, still); lastPose = pose; lastPh = ph
     rig.pose(Float(dt), m); body.apply(); body.tick(Float(dt))
-    let y = baseY + (pose == "sit" ? 23 : 0) + lift; d3?.position.y = y; spr?.position.y = y
+    let y = baseY + (seat ?? (pose == "sit" ? 23 : 0)) + lift; d3?.position.y = y; spr?.position.y = y
     if ren != nil { snapT += dt; if snapT >= 1.0 / 30 { snapT = 0; snap() } } }
 }
 func clockNow() -> Double { return CACurrentMediaTime() }
@@ -95,7 +101,7 @@ func clockNow() -> Double { return CACurrentMediaTime() }
 // and would lose its place in its stride, so the figures are kept: asked for again by the same name, the one already made comes back.
 var FIG_POOL: [String: [FigNode]] = [:]
 func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let k = key + "|\(FIG_MODE)\(FIG_SKIN ? 1 : 0)\(FIG_WORN ? 1 : 0)"
-  for f in FIG_POOL[k] ?? [] where f.parent == nil || f.scene == nil { f.removeFromParent(); f.stair = nil; f.faceTo = nil; f.carry = ""; f.armed = ""; return f }
+  for f in FIG_POOL[k] ?? [] where f.parent == nil || f.scene == nil { f.removeFromParent(); f.stair = nil; f.faceTo = nil; f.seat = nil; f.carry = ""; f.armed = ""; return f }
   var n = 0; for (_, v) in FIG_POOL { n += v.count }
   if n > 28 { for (kk, v) in FIG_POOL { FIG_POOL[kk] = v.filter { $0.parent != nil && $0.scene != nil } } }   // more than a house and a place's worth: let go of whoever is not standing anywhere
   let f = FigNode(look(), mode: FIG_MODE); FIG_POOL[k, default: []].append(f); return f }

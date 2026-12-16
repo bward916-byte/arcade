@@ -107,6 +107,13 @@ final class GameScene: SKScene {
     if what == "built" { for b in ["aerial", "collector", "snare"] where !g.s.built.contains(b) { g.s.built.append(b) }; for n in ["batteries", "valve", "letter", "atlas", "manual", "saw", "filter", "flue", "candles", "insul", "net"] { g.s.flags["need_" + n] = 2 } }   // the built-up house shows the roof aerial and the rest, and everything found for it
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
       g.s.fire = 8; g.s.boards = [2, 1, 1]; g.add("wood", 6); g.add("water", 3); g.s.house["cupboard"] = []; g.s.house["fridge"] = []; g.s.house["attic"] = []; g.s.hour = what == "night" ? 22 : 13; go(.home); return }
+    if what == "searching" { g.s.hour = 13; g.s.flags["stairsOut"] = nil   // people at work through the house, each at its own thing; the last one low and sat on the cellar floor
+      while g.s.survivors.count < min(6, PEOPLE.count) { let p = PEOPLE[g.s.survivors.count]; g.s.survivors.append(Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3)) }
+      for (k, id) in ["fridge", "boxes", "attic", "cupboard", "wardrobe"].enumerated() where k < g.s.survivors.count - 1 { guard let sp = SPOTS.first(where: { $0.id == id }) else { continue }
+        if (g.s.house[id] ?? []).isEmpty { g.s.house[id] = ["canned", "water"] }; let x = standX(sp); g.s.survivors[k].floor = sp.floor; g.s.survivors[k].tfloor = sp.floor; g.s.survivors[k].x = x; g.s.survivors[k].tx = x
+        g.s.survivors[k].spot = "!" + id; g.s.survivors[k].doing = "Searching"; g.s.survivors[k].busy = 3; workTotal[k] = 4 }
+      let l = g.s.survivors.count - 1; g.s.survivors[l].floor = 0; g.s.survivors[l].tfloor = 0; g.s.survivors[l].x = 0.5; g.s.survivors[l].tx = 0.5; g.s.survivors[l].morale = 10
+      sel = l; go(.home); return }
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
@@ -314,7 +321,8 @@ final class GameScene: SKScene {
       if sp.kind == "search" && !(g.s.house[sp.id] ?? []).isEmpty { let d = SKNode(); d.position = CGPoint(x: x, y: y + sp.h + 22); world.addChild(d); let hl = SKSpriteNode(texture: glowTex); hl.size = CGSize(width: 26, height: 26); hl.color = GOLD; hl.colorBlendFactor = 0.8; hl.blendMode = .add; hl.alpha = 0.45; d.addChild(hl); let pp = SKSpriteNode(texture: pipTex()); pp.size = CGSize(width: 10, height: 10); d.addChild(pp); d.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)]))) }
       let up: CGFloat = sp.kind.hasPrefix("board") && sp.id != "door" ? 30 : 8
       let lb = text(sp.name, x, y + sp.h + up, 9, hex("c4beb0", built ? 0.5 : 0.32), font: FONTR, to: world); lb.name = "lbl_" + sp.id; lb.isHidden = built   // quiet labels: the room reads as a room
-      taps.append((CGRect(x: x - max(26, sp.w / 2 + 8), y: fy(sp.floor), width: max(52, sp.w + 16), height: fh - 6), { self.useSpot(sp) })) }
+      let tw = sp.kind == "search" ? max(44, drawnW(sp) + 12) : max(52, sp.w + 16)   // a thing in the house answers to a tap on its own picture
+      taps.append((CGRect(x: x - tw / 2, y: fy(sp.floor), width: tw, height: fh - 6), { self.useSpot(sp) })) }
     houseFront(g)
     if g.s.built.contains("collector") { box(hx + hw + 8, fy(1), 16, 22, fill: hex("4a5a66"), stroke: hex("1a1a1a"), to: world) }
     pen = light; lighting(g); pen = world
@@ -352,7 +360,8 @@ final class GameScene: SKScene {
           else { let pl = SKSpriteNode(color: hex("8a6a44"), size: CGSize(width: 30, height: 4)); pl.zRotation = 0.5; c.addChild(pl); let pl2 = SKSpriteNode(color: hex("7a5a38"), size: CGSize(width: 28, height: 4)); pl2.zRotation = 0.45; pl2.position = CGPoint(x: 1, y: 4); c.addChild(pl2) } } }
       if let sp = stairPos(v) { n.position = sp.0; stairPose(n, sp.1, sp.2, (v.sdir ?? 1) > 0, run: hw * CGFloat(sp.1.top - sp.1.bot), rise: fh) }
       else { let rg = n.childNode(withName: "rig") ?? n; rg.zRotation = moving ? -(fx.run[i] == true ? 0.12 : 0.045) * ease * (rg.xScale < 0 ? -1 : 1) : 0; let upw = v.tfloor > v.floor, lk = g.link(v.floor, up: upw), goingTo = v.floor != v.tfloor ? (upw ? lk.bot : lk.top) : v.tx
-        stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0)) }
+        stride(n, sw, 0); turn(n, goingTo > v.x + 0.004 ? 1 : (goingTo < v.x - 0.004 ? -1 : 0))
+        if !moving && v.busy > 0, let ws = SPOTS.first(where: { "!" + $0.id == v.spot }), abs(Double(ws.x) - v.x) > 0.004 { turn(n, Double(ws.x) > v.x ? 1 : -1) } }   // at work: turned to the thing, whichever way they came
       if carry != "" && v.st == nil { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.2; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.3 }   // arms full
       if moving && v.st == nil && v.health < 50 { let ph = fx.phase[i] ?? 0, rg = n.childNode(withName: "rig") ?? n   // a limp: the bad leg swings short, the body drops onto the good one
         limb(n, "legL")?.zRotation = (limb(n, "legL")?.zRotation ?? 0) * 0.45; limb(n, "shinL")?.zRotation = -0.1
@@ -365,21 +374,22 @@ final class GameScene: SKScene {
       if v.busy > 0 { if workTotal[i] == nil || (workTotal[i] ?? 0) < v.busy { workTotal[i] = v.busy }; var p = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)   // the ring over their head fills as the job gets done
         if v.doing == "Digging" { let left = Double(g.rubbleLeft(String(v.spot.dropFirst()))); p = 1 - (left - p) / Double(RUBBLE_STAGES) }                          // for a heap: how much of the whole heap is gone
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
+      figOf(n)?.seat = v.busy > 0 && v.doing == "Resting" && v.spot == "!sofa" && !moving ? 23 : 0   // up on the sofa seat; anyone sat anywhere else sits on the floor
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if v.busy <= 0 && !moving && v.st == nil && heroOf(n) != nil && v.spot == "" {   // standing about: hands out to a lit stove if near it; arms wrapped round in a cold house; otherwise just stood
         let stv = SPOTS.first(where: { $0.id == "stove" }), lit = g.s.built.contains("stove") && g.s.fire > 0, nearStove = stv.map { lit && g.indoorTemp(g.s.hour) < 16 && $0.floor == v.floor && abs(Double($0.x) - v.x) < 0.09 } ?? false
         if v.sick && !nearStove { heroSet(n, "cold") } else if nearStove { heroSet(n, "warm"); if let sx = stv?.x { turn(n, Double(sx) > v.x ? 1 : -1) } } else if g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 4 { heroSet(n, "cold") } else if g.indoorTemp(g.s.hour) > 33 || v.morale < 15 { heroSet(n, "sit"); (n.childNode(withName: "rig") ?? n).position.y = -11 } }   // too hot to stand: sat down against the wall, out of it
-      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? (["Breaking": "Breaking it up", "Listening": "At the radio"][v.doing] ?? v.doing) : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }
+      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? (v.doing == "Searching" ? (OPEN_ACT[String(v.spot.dropFirst())]?.doing ?? v.doing) : (["Breaking": "Breaking it up", "Listening": "At the radio"][v.doing] ?? v.doing)) : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if g.s.survivors[sel].busy > 0 { if g.s.survivors[sel].spot != "!" + sp.id { stopWork(sel) }; return }   // busy: a tap anywhere else only stops them; it does not send them to whatever was under the finger
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
     if sp.kind == "stove" && !g.s.built.contains("stove") { say("No stove yet · build one at the workbench"); return }
     if g.rubbleBefore(sp, from: g.s.survivors[sel]) != nil { say("Rubble in the way · dig it out first" + (g.has("shovel") ? "" : " (a shovel makes it quick)")); return }
-    let v = g.s.survivors[sel], tx = Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))), there = v.floor == sp.floor && abs(v.x - tx) < 0.006 && v.st == nil
+    let v = g.s.survivors[sel], tx = sp.kind == "search" ? standX(sp) : Double(min(0.96, max(0.04, sp.x + (sp.x < 0.5 ? 0.035 : -0.035)))), there = v.floor == sp.floor && abs(v.x - tx) < 0.006 && v.st == nil
     g.s.survivors[sel].tx = tx; g.s.survivors[sel].tfloor = sp.floor
     if armed[sel] == sp.id || there { armed[sel] = nil; g.s.survivors[sel].spot = sp.id }   // the second tap, or already standing at it: use it
     else { armed[sel] = sp.id; armedAt = lastTap; armedT = clock; g.s.survivors[sel].spot = ""   // the first tap only walks them over
-      let verb: String = sp.kind == "dig" ? "clear it" : (sp.kind == "search" ? ((g.s.house[sp.id] ?? []).isEmpty && sp.id == "sofa" ? "rest" : (sp.id == "wardrobe" && (g.s.house[sp.id] ?? []).isEmpty ? "open it" : "search it")) : (sp.kind == "bench" ? "work at it" : (sp.kind == "bed" ? "rest" : (sp.kind == "radio" ? "listen" : (sp.kind == "stairfix" ? "mend them" : (sp.kind == "stove" ? "use it" : "board it up"))))))
+      let verb: String = sp.kind == "dig" ? "clear it" : (sp.kind == "search" ? ((g.s.house[sp.id] ?? []).isEmpty && sp.id == "sofa" ? "rest" : (sp.id == "wardrobe" && (g.s.house[sp.id] ?? []).isEmpty ? "open it" : ((g.s.house[sp.id] ?? []).isEmpty ? (g.s.flags["broken_" + sp.id] == 1 || (WOOD_IN[sp.id] ?? 2) == 0 ? "look" : "break it up for wood") : (OPEN_ACT[sp.id]?.verb ?? "search it")))) : (sp.kind == "bench" ? "work at it" : (sp.kind == "bed" ? "rest" : (sp.kind == "radio" ? "listen" : (sp.kind == "stairfix" ? "mend them" : (sp.kind == "stove" ? "use it" : "board it up"))))))
       say(sp.name + " · tap again to " + verb, 2.4) }
     showRoute(sel) }
   // Leaving a job part done. What it had taken is given back; a thing being made at the bench is not left half made.
@@ -390,7 +400,7 @@ final class GameScene: SKScene {
   func arrive(_ i: Int) { guard let g = game else { return }; let id = g.s.survivors[i].spot; g.s.survivors[i].spot = ""; guard let sp = SPOTS.first(where: { $0.id == id }) else { return }; let nm = g.s.survivors[i].name
     func work(_ h: Double, _ d: String) { let v0 = g.s.survivors[i]; g.s.survivors[i].busy = h * (v0.trait == "handy" ? 0.8 : 1) * (v0.fatigue < 25 ? 1.3 : 1) * (v0.hunger < 20 ? 1.2 : 1); g.s.survivors[i].doing = d; g.s.survivors[i].spot = "!" + id; workTotal[i] = g.s.survivors[i].busy }
     switch sp.kind {
-    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else if g.s.flags["broken_" + id] == 1 || (WOOD_IN[id] ?? 2) == 0 { say("Nothing left there") } else { work(1.5, "Breaking"); say(nm + " starts breaking it up for firewood") } } else { work(1, "Searching") }   // empty, it is still wood
+    case "search": if (g.s.house[id] ?? []).isEmpty { if id == "wardrobe" { sel = i; go(.wardrobe) } else if id == "sofa" { work(1.5, "Resting") } else if g.s.flags["broken_" + id] == 1 || (WOOD_IN[id] ?? 2) == 0 { say("Nothing left there") } else { work(1.5, "Breaking"); say(nm + " starts breaking it up for firewood") } } else { work(OPEN_ACT[id]?.hours ?? 1, "Searching") }   // empty, it is still wood
     case "dig": if g.rubbleLeft(id) == 0 { say("Cleared") } else { work(g.digHours(), "Digging"); say(g.has("shovel") ? nm + " sets to it with the shovel" : nm + " starts on it by hand · slow going without a shovel") }
     case "bench": sel = i; go(.craft)
     case "stove": if !g.s.built.contains("stove") { say("No stove yet · build one at the workbench") } else if g.has("canned") && g.has("water") || g.has("raw") && (g.s.fire > 0 || (g.s.inv["wood"] ?? 0) >= 1) { work(1, "Cooking") } else if (g.s.inv["wood"] ?? 0) >= 2 { g.add("wood", -2); g.s.fire = min(18, g.s.fire + 6 + (g.s.flags["need_flue"] == 2 ? 2 : 0)); say("Fire fed · 2 wood"); drawWorldKeepTaps() } else { say("Nothing to cook, nothing to burn") }
@@ -613,7 +623,7 @@ final class GameScene: SKScene {
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
       else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }
-    placeFigures(clock); homeExtras(dt)
+    placeFigures(clock); openTick(); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
     let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
     if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; titleCard("BEFORE DARK", "nobody goes out at night unarmed · the workbench makes a bat or a knife", hex("e0c890")) }
