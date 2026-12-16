@@ -1,5 +1,6 @@
 # Asks each map service what it holds, so the layer list is built from what the servers say.
 import json, sys, urllib.request, urllib.parse, concurrent.futures as cf
+HEADERS = {"User-Agent": "TrailLog-layer-build/1.0"}
 
 def get(url, timeout=45):
     req = urllib.request.Request(url, headers={"User-Agent": "TrailLog-layer-build/1.0"})
@@ -8,6 +9,17 @@ def get(url, timeout=45):
 
 def probe(name, url):
     out = [f"## {name}  {url}"]
+    if "f=image" in url:
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+                out.append(f"  image http {r.status} {r.headers.get('Content-Type')} {len(data)} bytes")
+                if data[:4] == b"\x89PNG" or data[:2] == b"\xff\xd8": open(f"{sys.argv[2]}/{name}.png", "wb").write(data)
+                else: out.append("  body: " + data[:300].decode("utf-8", "replace"))
+        except Exception as e:
+            out.append(f"  FAILED {type(e).__name__}: {str(e)[:200]}")
+        return "\n".join(out)
     try:
         u = url if "?" in url else url + "?f=json"
         status, text = get(u)
