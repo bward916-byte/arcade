@@ -59,6 +59,7 @@ final class GameScene: SKScene {
   var shotMode = false; var demoI = -1; var demoT = 0.0; var reviewTab = 0
   var confirmNew = false   // NEW GAME tapped once over a saved game
   var placing = ""   // the id of the thing being moved, while waiting for a tap on the floor
+  var stealthLast = "military"; var stealthResult = ""   // the last stealth run: where, and how it went
   var preview = ""   // "areas": walking a place unhurt and untimed; "stealth": the military post on its own. Nothing is kept.
   var scav: Scav?
   var raidS: Raid?
@@ -250,7 +251,7 @@ final class GameScene: SKScene {
     button(W - max(safeR, 12) - 4 - 350, 30, 110, 30, "DEMO", size: 12) { self.demoStart() }
     button(W - max(safeR, 12) - 4 - 470, 30, 110, 30, "REVIEW", size: 12) { self.reviewTab = 1; self.go(.areas) }
 
-    button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.startMission() }
+    button(W - max(safeR, 12) - 4 - 110, 30, 110, 30, "STEALTH", size: 12) { self.stealthResult = ""; self.reviewTab = 3; self.go(.areas) }
     text("build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"), W - max(safeR, 12) - 6, 14, 10, DIM, align: .right, font: FONTR)
     taps.append((CGRect(x: W - max(safeR, 12) - 90, y: 0, width: 110, height: 34), { self.fpsOn.toggle(); self.fpsLabel.isHidden = !self.fpsOn
       if self.fpsLabel.parent == nil { self.fpsLabel.fontSize = 10; self.fpsLabel.fontColor = hex("b8b2a4"); self.fpsLabel.zPosition = 60; self.fpsLabel.position = CGPoint(x: self.W / 2, y: self.H - 56); self.addChild(self.fpsLabel) } }))

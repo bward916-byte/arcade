@@ -16,6 +16,9 @@ extension GameScene {
       for q in sc.npcs where !q.scene { q.hostile = true }
       for f in 0..<sc.floors where !sc.npcs.contains(where: { $0.floor == f && $0.hostile }) { let q = ScavNPC(); q.hostile = true; q.floor = f; q.x = 300 + (sc.width - 400) * r(); q.x0 = max(120, q.x - 160); q.x1 = min(sc.width - 40, q.x + 160); q.dir = r() < 0.5 ? -1 : 1; sc.npcs.append(q) }
       for q in sc.npcs where q.hostile && !q.scene { q.armed = true; q.wpn = "rifle"; q.hp = 4 } }
+    if preview == "stealth" && id != "military" && id != "kennel" {   // stealth anywhere: someone keeps watch on every floor
+      for f in 0..<sc.floors where !sc.npcs.contains(where: { $0.floor == f && $0.hostile && !$0.scene }) { let q = ScavNPC(); q.hostile = true; q.floor = f; q.x = 320 + (sc.width - 420) * r(); q.x0 = max(140, q.x - 150); q.x1 = min(sc.width - 40, q.x + 150); q.dir = r() < 0.5 ? -1 : 1
+        if sc.place.danger >= 4 { q.armed = true; q.wpn = "pistol"; q.hp = 3 } else { q.wpn = r() < 0.5 ? "bat" : "knife" }; sc.npcs.append(q) } }
     // A locked storeroom at the riskier places, with more in it: a crowbar breaks it open loudly, a lockpick quietly and slowly.
     if sc.place.danger >= 3, let k = sc.spots.indices.filter({ !sc.spots[$0].hide && !sc.spots[$0].body }).max(by: { sc.spots[$0].x + CGFloat(sc.spots[$0].floor) * 500 < sc.spots[$1].x + CGFloat(sc.spots[$1].floor) * 500 }) {
       let sp = sc.spots[k]; sp.locked = true; if let g = game, g.s.flags["lockbonus_" + id] == nil { g.s.flags["lockbonus_" + id] = 1; for it in sc.place.loot.shuffled().prefix(2) { sp.items.append(it) } } }   // the extra is there the first time only

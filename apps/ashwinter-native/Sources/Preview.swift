@@ -22,11 +22,14 @@ extension GameScene {
 
   // STEALTH from the title: the military post on its own, as in the web game's stealth demo. A knife, a pistol with four rounds, a crowbar
   // for the armoury; the guards are real and so is the damage.
-  func startMission() { let g = Game.fresh("ash"); g.noSave = true; g.s.day = 16; g.s.inv = ["knife": 1, "pistol": 1, "ammo": 4, "crowbar": 1]
-    g.s.survivors[0].health = 100; g.s.survivors[0].dest = "military"; g.s.survivors[0].job = "scav"; game = g; sel = 0; preview = "stealth"; startScav(0); say("The military post · get in, take what you can, get out", 4) }
+  func startMission() { startStealth("military") }
+  // Stealth at any place at all: the same kit, the place's own guards (and one more on any floor that has none), real damage, nothing kept.
+  func startStealth(_ id: String) { guard let p = PLACES.first(where: { $0.id == id }) else { return }; let g = Game.fresh("ash"); g.noSave = true; g.s.day = 16; g.s.inv = ["knife": 1, "pistol": 1, "ammo": 4, "crowbar": 1]
+    g.s.survivors[0].health = 100; g.s.survivors[0].dest = id; g.s.survivors[0].job = "scav"; game = g; sel = 0; preview = "stealth"; stealthLast = id; startScav(0)
+    say((id == "military" ? "The military post" : "The " + p.name) + " · get in, take what you can, get out", 4) }
 
   func endPreview(_ sc: Scav, _ collapsed: Bool) { let was = preview, got = sc.pack.count, nm = sc.place.name
     scav = nil; game = nil; preview = ""; msgT = 0
-    if was == "stealth" { say(collapsed ? "Beaten down inside the post · try it slower, from hiding place to hiding place" : "Out of the post with \(got) things · \(sc.kills) down", 5) }
-    _ = nm; go(was == "areas" ? .areas : .title) }
+    if was == "stealth" { stealthResult = collapsed ? "Beaten down inside the " + nm + " · try it slower, from hiding place to hiding place" : "Out of the " + nm + " with \(got) things · \(sc.kills) down" + (sc.downs > 0 ? " · \(sc.downs) taken down quietly" : ""); reviewTab = 3 }
+    go(was == "title" ? .title : .areas) }
 }
