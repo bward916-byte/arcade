@@ -36,14 +36,21 @@ extension GameScene {
 
   // STEALTH: every place in every town, to get into and out of with a knife, a pistol with four rounds and a crowbar. Red is guarded hardest.
   func drawStealthPick(_ L: CGFloat, _ R: CGFloat) {
-    text("pick a place · a knife, a pistol, four rounds, a crowbar · nothing is kept", R, H - 25, 11, DIM, align: .right, font: FONTR)
     var top = H - 50
+    // the kit to carry in: three to choose from, each shown by what is in it
+    let kw: CGFloat = 150; var kx = R - CGFloat(STEALTH_KITS.count) * (kw + 6) + 6
+    for (k, kit) in STEALTH_KITS.enumerated() { button(kx, H - 40, kw, 30, "", on: stealthKit == k) { self.stealthKit = k; Sound.shared.tap(); self.go(.areas) }
+      text(kit.name, kx + 8, H - 25, 11, stealthKit == k ? hex("dff0d8") : INK, align: .left, font: FONTB); for (j, it) in kit.show.enumerated() { let hold = SKNode(); hold.setScale(0.7); hold.position = CGPoint(x: kx + 78 + CGFloat(j) * 22, y: H - 25); ui.addChild(hold); let old = pen; pen = hold; itemPic(it, 0, 0); pen = old }
+      kx += kw + 6 }
+    let rec = UserDefaults.standard.dictionary(forKey: "ashwinter_stealth") as? [String: [Int]] ?? [:]
     if stealthResult != "" { let l = text(stealthResult, L + 6, top - 14, 13, INK, align: .left, font: FONTR); let b = box(L, top - 28, l.frame.width + 12, 28, fill: hex("1a1610", 0.9), stroke: hex("8a6a2a"), r: 6); b.zPosition = -0.1
       let lastName = PLACES.first(where: { $0.id == stealthLast })?.name ?? "it"; button(L + l.frame.width + 22, top - 30, 170, 32, "Again · " + lastName, primary: true, icon: "restart", size: 11.5) { self.startStealth(self.stealthLast) }; top -= 40 }
     let list = PLACES.filter { $0.id != "relay" }.sorted { $0.id == "military" ? true : ($1.id == "military" ? false : ($0.danger != $1.danger ? $0.danger > $1.danger : $0.name < $1.name)) }
-    let cols = 5, gap: CGFloat = 6, bw = (R - L - gap * CGFloat(cols - 1)) / CGFloat(cols), rows = (list.count + cols - 1) / cols, bh = min(30, (top - 8) / CGFloat(rows) - 3)
+    let cols = 5, gap: CGFloat = 6, bw = (R - L - gap * CGFloat(cols - 1)) / CGFloat(cols), rows = (list.count + cols - 1) / cols, bh = min(30, (top - 24) / CGFloat(rows) - 3)
     for (i, p) in list.enumerated() { let x = L + CGFloat(i % cols) * (bw + gap), y = top - CGFloat(i / cols + 1) * (bh + 3)
       button(x, y, bw, bh, "", primary: p.id == "military") { self.startStealth(p.id) }
       q(x + 6, y + bh / 2 - 3, 6, 6, p.danger >= 4 ? "c8443a" : (p.danger == 3 ? "e0b860" : "6aa86a"))
-      text(p.name, x + 16, y + bh / 2, 10, INK, align: .left, font: FONTR, width: bw - 20) } }
+      text(p.name, x + 16, y + bh / 2, 10, INK, align: .left, font: FONTR, width: bw - 58)
+      if let r = rec[p.id] { text("\(r[0])", x + bw - 10, y + bh / 2, 10.5, GOLD, align: .right, font: FONTB); if r[1] == 1 { let hold = SKNode(); hold.setScale(0.55); hold.position = CGPoint(x: x + bw - 32, y: y + bh / 2); ui.addChild(hold); let old = pen; pen = hold; itemPic("eyeOff", 0, 0); pen = old } } }   // the best haul here, and an eye shut if it was done unseen
+    text("red guarded hardest · gold number: the most carried out · closed eye: done unseen · nothing is kept", L, 10, 10, DIM, align: .left, font: FONTR) }
 }
