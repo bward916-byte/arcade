@@ -38,6 +38,6 @@ extension GameScene {
     scav = nil; game = nil; preview = ""; msgT = 0
     if was == "stealth" { if !collapsed { var rec = UserDefaults.standard.dictionary(forKey: "ashwinter_stealth") as? [String: [Int]] ?? [:]; let old = rec[sc.place.id] ?? [0, 0, 0]   // the best night at each place: most carried out, and whether ever unseen
         rec[sc.place.id] = [max(old[0], got), old[1] == 1 || (!sc.seen && got > 0) ? 1 : 0, old.count > 2 ? old[2] + 1 : 1]; UserDefaults.standard.set(rec, forKey: "ashwinter_stealth") }
-      stealthResult = (!collapsed && !sc.seen && got > 0 ? "Never seen · " : "") + collapsed ? "Beaten down inside the " + nm + " · try it slower, from hiding place to hiding place" : "Out of the " + nm + " with \(got) things · \(sc.kills) down" + (sc.downs > 0 ? " · \(sc.downs) taken down quietly" : ""); reviewTab = 3 }
+      stealthGot = collapsed ? [] : sc.pack; stealthResult = (!collapsed && !sc.seen && got > 0 ? "Never seen · " : "") + collapsed ? "Beaten down inside the " + nm + " · try it slower, from hiding place to hiding place" : "Out of the " + nm + " with \(got) things · \(sc.kills) down" + (sc.downs > 0 ? " · \(sc.downs) taken down quietly" : ""); reviewTab = 3 }
     go(was == "title" ? .title : .areas) }
 }
