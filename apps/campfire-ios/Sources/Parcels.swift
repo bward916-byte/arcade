@@ -132,11 +132,63 @@ final class ParcelStore: ObservableObject {
     }
 }
 
+// Acres, zoning and land type for one parcel, asked of the county's own public map service when the parcel is tapped.
+// Owners are never asked for. The wording matches the website.
+enum ParcelFacts {
+    struct Row: Identifiable, Equatable { let id: String; let value: String }
+
+    private static func ask(_ layer: String, _ field: String, _ id: String, _ want: String) async -> [[String: Any]]? {
+        var parts = URLComponents(string: "https://services6.arcgis.com/gIny5CoMAYD3k5X9/arcgis/rest/services/" + layer + "/query")
+        parts?.queryItems = [URLQueryItem(name: "f", value: "json"), URLQueryItem(name: "where", value: field + "='" + id.filter { $0.isLetter || $0.isNumber } + "'"),
+                             URLQueryItem(name: "outFields", value: want), URLQueryItem(name: "returnGeometry", value: "false")]
+        guard let url = parts?.url else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let found = json["features"] as? [[String: Any]] else { return nil }
+        return found.compactMap { $0["attributes"] as? [String: Any] }
+    }
+
+    private static func landType(_ text: String) -> String? {
+        if text.contains("RESIDEN") { return "Residential" }
+        if text.contains("VACANT") { return "Vacant, farm or nonprofit" }
+        if text.contains("COMMERCIAL") || text.contains("MANUFACT") { return "Commercial or industrial" }
+        if text.contains("RAILROAD") { return "Railroad" }
+        if ["GAS", "WATER", "PIPE", "TELECOM"].contains(where: { text.contains($0) }) { return "Utility" }
+        return nil
+    }
+
+    // Nil when the county did not answer.
+    static func rows(_ id: String) async -> [Row]? {
+        async let details = ask("Parcels_Joined_AssessorDetails/FeatureServer/0", "ParcelNumber", id, "acres,Legal_Class_Description")
+        async let town = ask("LaPazData_gdb/FeatureServer/5", "name", id, "zoningcode,zonedefinations")
+        async let county = ask("ParcelJoinZoning/FeatureServer/4", "ParcelNumber", id, "ZONE")
+        let d = await details, t = await town, c = await county
+        if d == nil && t == nil && c == nil { return nil }
+        func clean(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespaces) }
+        var made: [Row] = []
+        if let acres = d?.first?["acres"] as? Double, acres > 0 { made.append(Row(id: "Acres", value: String(format: acres < 10 ? "%.2f" : "%.1f", acres))) }
+        let code = clean(t?.first?["zoningcode"]), name = clean(t?.first?["zonedefinations"]), far = clean(c?.first?["ZONE"])
+        if !code.isEmpty {
+            made.append(Row(id: "Zoning", value: name.isEmpty || name == code ? code : name + " (" + code + ")"))
+        } else if far.range(of: "^[A-Za-z0-9][A-Za-z0-9 /&|-]*$", options: .regularExpression) != nil {
+            made.append(Row(id: "Zoning", value: far))
+        }
+        var types: [String] = []
+        for row in d ?? [] { if let kind = landType(clean(row["Legal_Class_Description"])), !types.contains(kind) { types.append(kind) } }
+        if !types.isEmpty { made.append(Row(id: "Land type", value: types.joined(separator: "; "))) }
+        return made
+    }
+}
+
 // What a tapped parcel shows at the bottom of the map.
 struct ParcelCard: View {
     let parcel: Parcel
     let close: () -> Void
     @Environment(\.openURL) private var openURL
+    @State private var facts: [ParcelFacts.Row] = []
+    @State private var factsNote = "Getting acres and zoning…"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -150,18 +202,33 @@ struct ParcelCard: View {
                     .accessibilityLabel("Close")
             }
             if let more = parcel.more { Text(more).font(.subheadline) }
+            if !factsNote.isEmpty { Text(factsNote).font(.subheadline).foregroundColor(.secondary) }
+            ForEach(facts) { row in
+                HStack(alignment: .top, spacing: 10) {
+                    Text(row.id).font(.subheadline.weight(.semibold)).frame(width: 84, alignment: .leading)
+                    Text(row.value).font(.subheadline)
+                }
+            }
             Button {
                 openURL(parcel.countyMap)
             } label: {
                 Label("County details", systemImage: "building.columns.fill").labelStyle(CenteredLabel()).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            Text("Opens the county map on this parcel, after you agree to its notice. Lines are from the county assessor and are not a survey or a legal boundary.")
+            Text("Opens the county's map on this lot, after you agree to its notice. Not a survey or a legal boundary.")
                 .font(.caption).foregroundColor(.secondary)
         }
         .padding()
         .background(.regularMaterial)
         .cornerRadius(16)
         .padding()
+        .task(id: parcel.id) {
+            facts = []
+            factsNote = "Getting acres and zoning…"
+            let found = await ParcelFacts.rows(parcel.id)
+            if Task.isCancelled { return }
+            facts = found ?? []
+            factsNote = found == nil ? "The county did not answer. Check your signal." : ""
+        }
     }
 }
