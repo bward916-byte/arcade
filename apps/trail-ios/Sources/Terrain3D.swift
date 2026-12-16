@@ -107,7 +107,13 @@ enum TerrainBuilder {
     static func build(_ place: TerrainPlace, topo: Bool, tall: Float) async -> Built? {
         let z = max(9, min(16, Int(place.zoom.rounded())))
         let n = Double(1 << z)
-        let c = world(place.center)
+        // Centred on the track when there is one, otherwise on the middle of the map.
+        var middleSpot = place.center
+        if place.track.count > 1 {
+            let lats = place.track.map { $0.latitude }, lons = place.track.map { $0.longitude }
+            middleSpot = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lons.min()! + lons.max()!) / 2)
+        }
+        let c = world(middleSpot)
         let x0 = Int(floor(c.x * n)) - span / 2, y0 = Int(floor(c.y * n)) - span / 2
         let wx0 = Double(x0) / n, wy0 = Double(y0) / n, side = Double(span) / n
         let template = topo ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
@@ -159,9 +165,10 @@ enum TerrainBuilder {
 
         let scene = SCNScene()
         scene.background.contents = UIColor(red: 0.62, green: 0.78, blue: 0.93, alpha: 1)
-        scene.fogColor = UIColor(red: 0.78, green: 0.86, blue: 0.94, alpha: 1)
-        scene.fogStartDistance = CGFloat(size) * 0.7
-        scene.fogEndDistance = CGFloat(size) * 2.2
+        // Haze that fades the far edge of the ground into the sky, so there is no hard line at the horizon.
+        scene.fogColor = UIColor(red: 0.62, green: 0.78, blue: 0.93, alpha: 1)
+        scene.fogStartDistance = CGFloat(size) * 0.45
+        scene.fogEndDistance = CGFloat(size) * 1.2
         scene.rootNode.addChildNode(SCNNode(geometry: ground))
 
         let sun = SCNNode()
