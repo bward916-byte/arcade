@@ -22,7 +22,7 @@ extension GameScene {
   func lootTake(_ sc: Scav, _ j: Int, from: CGPoint) { guard sc.loot >= 0, sc.spots.indices.contains(sc.loot) else { return }; let sp = sc.spots[sc.loot]; guard sp.items.indices.contains(j) else { return }
     LOOT_INFO = sp.items[j]
     if sc.pack.count >= sc.cap { LOOT_SEL = LOOT_SEL == j ? -1 : j; say(LOOT_SEL < 0 ? "" : "The pack is full · tap something in it to swap for this", 4); Sound.shared.tap(); return }
-    let it = sp.items.remove(at: j); sc.pack.append(it); LOOT_SEL = -1; LOOT_FLY = (from, it); Sound.shared.found() }
+    let it = sp.items.remove(at: j); sc.pack.append(it); LOOT_SEL = -1; LOOT_FLY = (from, it); Sound.shared.found(); Sound.shared.buzz(false) }
   func lootPut(_ sc: Scav, _ k: Int) { guard sc.pack.indices.contains(k) else { return }
     if LOOT_SEL >= 0, sc.loot >= 0, sc.spots.indices.contains(sc.loot), sc.spots[sc.loot].items.indices.contains(LOOT_SEL) {   // the swap
       let sp = sc.spots[sc.loot], inn = sp.items[LOOT_SEL], out = sc.pack[k]; sp.items[LOOT_SEL] = out; sc.pack[k] = inn; LOOT_SEL = -1; LOOT_INFO = inn

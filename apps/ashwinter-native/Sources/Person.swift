@@ -134,7 +134,8 @@ extension GameScene {
       colH[c] = r.maxY - 14 - y + 8 }
     // what the stores come to, as the house counts them
     let al = g.alive.count, drink = g.s.camp == "heat" ? Int((Double(al) * 0.5 + (g.s.day > 8 ? 0.5 : 0)).rounded(.up)) : (al + 1) / 2, wd = g.s.inv["wood"] ?? 0, nights = wd / 4 + (g.s.inv["fuel"] ?? 0) / 2
-    if supplyPick != "" { let t = (ITEM_NAMES[supplyPick] ?? supplyPick.capitalized) + " · " + itemInfo(supplyPick); let l = text(t, r.minX + 16, r.minY + 25, 12, GOLD, align: .left, font: FONTR, width: r.width - 140); l.zPosition = 1 }
+    if supplyPick != "" { let wh = g.places.filter { g.known($0.id) && $0.id != "relay" && (g.s.left[$0.id] == nil ? $0.loot.contains(supplyPick) : (g.s.left[$0.id] ?? []).contains(supplyPick)) }.prefix(3).map { $0.name }   // and where more of it turns up, among the places on the map
+      let t = (ITEM_NAMES[supplyPick] ?? supplyPick.capitalized) + " · " + itemInfo(supplyPick) + (wh.isEmpty ? "" : "  ·  turns up at " + wh.joined(separator: ", ")); let l = text(t, r.minX + 16, r.minY + 25, 11.5, GOLD, align: .left, font: FONTR, width: r.width - 140); l.zPosition = 1 }
     else { text("\(al) to feed  ·  the house drinks \(drink) water a night" + (g.s.camp == "heat" ? "" : (nights <= 0 ? "  ·  not enough wood for a night" : (nights == 1 ? "  ·  wood for about one night" : "  ·  wood for about \(nights) nights"))) + "  ·  tap a thing to see what it does", r.minX + 16, r.minY + 25, 11, DIM, align: .left, font: FONTR) }
     button(r.maxX - 98, r.minY + 8, 90, 34, "Back") { self.go(.home) } }
 }
