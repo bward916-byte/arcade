@@ -8,7 +8,26 @@ final class NationalLand: MKTileOverlay {
     init() {
         super.init(urlTemplate: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}")
         canReplaceMapContent = false
-        maximumZ = 18
+        maximumZ = 21
+    }
+
+    // BLM's pictures stop at zoom 14. Closer in, the right corner of the zoom-14 picture is enlarged, so the colors
+    // stay on all the way down to a campsite.
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
+        guard path.z > 14 else { super.loadTile(at: path, result: result); return }
+        let up = path.z - 14, parts = 1 << up
+        let parent = MKTileOverlayPath(x: path.x >> up, y: path.y >> up, z: 14, contentScaleFactor: path.contentScaleFactor)
+        super.loadTile(at: parent) { data, error in
+            guard let data, let whole = UIImage(data: data) else { result(nil, error ?? URLError(.cannotDecodeContentData)); return }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = false
+            let side: CGFloat = 256
+            let piece = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).pngData { _ in
+                whole.draw(in: CGRect(x: -CGFloat(path.x % parts) * side, y: -CGFloat(path.y % parts) * side, width: side * CGFloat(parts), height: side * CGFloat(parts)))
+            }
+            result(piece, nil)
+        }
     }
 }
 

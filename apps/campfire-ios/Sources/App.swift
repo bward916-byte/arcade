@@ -99,6 +99,7 @@ struct RootView: View {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
         if args.contains("-demo-calendar") { return "shows" }
+        if args.contains("-demo-mapparcels") || args.contains("-demo-mapfar") { return "map" }
         for t in ["guide", "shows", "alerts", "map"] where args.contains("-demo-" + t) { return t }
         if args.contains("-demo-tracker") { return "track" }
         return "guide"

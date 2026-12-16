@@ -245,6 +245,10 @@ struct CampMap: UIViewRepresentable {
     var liveKey = ""
     var onGround: (CLLocationCoordinate2D) -> Void = { _ in } // bare ground was tapped: say what that land is
     var onArea: (String, String) -> Void = { _, _ in }       // a wilderness area or wildfire was tapped: its kind and name
+    var parcels: [MKMultiPolygon] = []                       // property lines near the middle of the map, when zoomed in
+    var parcelKey = ""
+    var onMove: (MKCoordinateRegion) -> Void = { _ in }      // the map came to rest somewhere new
+    var start: MKCoordinateRegion?                           // open here instead of the town (the build's own screenshots)
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -253,6 +257,7 @@ struct CampMap: UIViewRepresentable {
         map.delegate = context.coordinator
         map.region = MKCoordinateRegion(center: Region.current.centre,
                                         span: MKCoordinateSpan(latitudeDelta: Region.current.span, longitudeDelta: Region.current.span))
+        if let start { map.region = start }
         map.showsScale = !gauge
         map.showsCompass = true
         if gauge {
@@ -313,6 +318,15 @@ struct CampMap: UIViewRepresentable {
             c.tiles = nil
             c.otherLines = []
             c.othersKey = ""
+            c.parcelShapes = []
+            c.parcelKey = "-"
+        }
+        let parcelLook = parcelKey + (satellite ? "/s" : "/m")      // white lines on satellite, dark on the road map
+        if parcelLook != c.parcelKey {
+            c.parcelKey = parcelLook
+            map.removeOverlays(c.parcelShapes)
+            c.parcelShapes = parcels
+            map.addOverlays(parcels, level: .aboveRoads)
         }
         if topo, c.tiles == nil {
             let tiles = OfflineTiles(urlTemplate: nil)
@@ -433,6 +447,8 @@ struct CampMap: UIViewRepresentable {
         var tiles: MKTileOverlay?
         var otherLines: [MKPolyline] = []
         var speedLines: [MKPolyline] = []
+        var parcelShapes: [MKMultiPolygon] = []
+        var parcelKey = "-"
         var othersKey = "0/0"
         let touch = TouchWatcher()
         var trackKey = "-"
@@ -454,6 +470,11 @@ struct CampMap: UIViewRepresentable {
                 }
             }
             parent.onGround(point.coordinate)
+        }
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            let region = mapView.region, report = parent.onMove
+            DispatchQueue.main.async { report(region) }
         }
 
         @objc func held(_ press: UILongPressGestureRecognizer) {
@@ -562,6 +583,23 @@ struct CampMap: UIViewRepresentable {
                 if shape.title == "wild" { r.lineDashPattern = [6, 4] }
                 return r
             }
+            if let many = overlay as? MKMultiPolygon {
+                let r = MKMultiPolygonRenderer(multiPolygon: many)
+                if many.title == "parcel" {
+                    let dark = parent.satellite || mapView.traitCollection.userInterfaceStyle == .dark
+                    r.strokeColor = dark ? .white : UIColor(white: 0.1, alpha: 1)
+                    r.lineWidth = 1.2
+                } else if many.title == "parcelpick" {
+                    r.strokeColor = UIColor(red: 25 / 255, green: 113 / 255, blue: 194 / 255, alpha: 1)
+                    r.fillColor = r.strokeColor?.withAlphaComponent(0.2)
+                    r.lineWidth = 3.5
+                } else if let layer = landLayers.first(where: { $0.id == many.title }) {
+                    r.fillColor = layer.color.withAlphaComponent(layer.fill)
+                    r.strokeColor = layer.color
+                    r.lineWidth = 1.5
+                }
+                return r
+            }
             if let shape = overlay as? MKPolygon, shape.title == "district" {
                 let r = MKPolygonRenderer(polygon: shape)
                 r.fillColor = mineColor.withAlphaComponent(0.08)
@@ -642,6 +680,14 @@ struct PlacesView: View {
     @AppStorage("layWild") private var wildOn = false
     @AppStorage("layFire") private var fireOn = false
     @StateObject private var liveStore = LiveStore()
+    @AppStorage("layParcels") private var parcelsOn = false
+    @StateObject private var parcelStore = ParcelStore()
+    @State private var parcel: Parcel?
+    // The build's own screenshots: property lines in town, and a close look at land far from it.
+    private static let demo = ["-demo-mapparcels", "-demo-mapfar"].first { ProcessInfo.processInfo.arguments.contains($0) }
+    private static let demoSpot: CLLocationCoordinate2D? = demo.map { $0 == "-demo-mapfar" ? CLLocationCoordinate2D(latitude: 35.25, longitude: -114.25) : CLLocationCoordinate2D(latitude: 33.66799, longitude: -114.21582) }
+
+    private var parcelsShown: [MKMultiPolygon] { parcelStore.shown + (parcel.map { [$0.overlay("parcelpick")] } ?? []) }
 
     private var liveShown: [MKOverlay] {
         (nationalOn ? [liveStore.land] : []) + (wildOn ? liveStore.wild : []) + (fireOn ? liveStore.fires : [])
@@ -652,9 +698,9 @@ struct PlacesView: View {
         landLayers.filter { landOn.contains($0.id) }.flatMap { landStore.overlays[$0.id] ?? [] }
     }
     private var landKey: String {
-        landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { $0.id }.joined(separator: ",")
+        landLayers.filter { landOn.contains($0.id) && landStore.overlays[$0.id] != nil }.map { "\($0.id)\(landStore.overlays[$0.id]?.count ?? 0)" }.joined(separator: ",")
     }
-    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) + (nationalOn ? 1 : 0) + (wildOn ? 1 : 0) + (fireOn ? 1 : 0) }
+    private var layerCount: Int { landOn.count + on.count + routes.count + (minesOn ? 1 : 0) + (districtsOn ? 1 : 0) + (nationalOn ? 1 : 0) + (wildOn ? 1 : 0) + (fireOn ? 1 : 0) + (parcelsOn && ParcelStore.covered ? 1 : 0) }
 
     private var pins: [Pin] {
         (guide.data?.pins ?? []).filter { on.contains(pinGroup($0).id) }
@@ -667,10 +713,20 @@ struct PlacesView: View {
     var body: some View {
         NavigationStack {
             CampMap(pins: pins, overlays: lines, land: landShown, landKey: landKey, satellite: satellite, focus: focus, focusCount: focusCount, locateCount: locateCount,
-                    onPick: { pin in picked = pin },
+                    onPick: { pin in parcel = nil; picked = pin },
                     onLocate: { here, accuracy in
                         finding = false
-                        if let here { landAnswer = landStore.answer(here, accuracy: accuracy) }
+                        if let here, landStore.beyond(here) {
+                            // Far from town: ask the national record whose land it is.
+                            landAnswer = LandAnswer(onBLM: nil, words: "Checking whose land this is…")
+                            Task {
+                                guard let found = await LandOwner.at(here) else {
+                                    landAnswer = LandAnswer(onBLM: nil, words: "You are outside the area saved in this app, and the owner lookup did not answer. Check your signal.")
+                                    return
+                                }
+                                landAnswer = LandAnswer(onBLM: found.onBLM, words: (found.onBLM == true ? "Yes. " : "No. You are not on BLM land. ") + found.words)
+                            }
+                        } else if let here { landAnswer = landStore.answer(here, accuracy: accuracy) }
                         else { landAnswer = LandAnswer(onBLM: nil, words: "Your phone did not share its location. Allow location for Campfire in Settings, then tap again.") }
                     },
                     onHold: { spot in
@@ -690,6 +746,8 @@ struct PlacesView: View {
                         // owner from the national land map.
                         finding = false
                         heldSpot = true
+                        parcel = parcelStore.at(spot)
+                        if parcel != nil { picked = nil }
                         if let known = landStore.describe(spot) { landAnswer = LandAnswer(onBLM: nil, words: known); return }
                         landAnswer = LandAnswer(onBLM: nil, words: "Checking whose land this is…")
                         Task {
@@ -703,14 +761,24 @@ struct PlacesView: View {
                         landAnswer = LandAnswer(onBLM: nil, words: kind == "fire"
                             ? (name.isEmpty ? "A wildfire" : name + " fire") + ", burning now. The outline can lag the fire. Follow evacuation orders and road closures, not this map."
                             : (name.isEmpty ? "A BLM wilderness area" : name) + ". BLM wilderness: no vehicles, bikes or drones inside. Walking in and backpack camping are allowed.")
-                    })
+                    },
+                    parcels: parcelsShown, parcelKey: parcelStore.key + "/" + (parcel?.id ?? ""),
+                    onMove: { parcelStore.moved($0) },
+                    start: PlacesView.demoSpot.map { MKCoordinateRegion(center: $0, span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)) })
             .task {
+                if PlacesView.demo == "-demo-mapparcels" { parcelsOn = true }
+                parcelStore.turn(parcelsOn && ParcelStore.covered)
                 await landStore.load()
+                if PlacesView.demo == "-demo-mapparcels", let spot = PlacesView.demoSpot {
+                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    parcel = parcelStore.at(spot)
+                }
                 if !routes.isEmpty { await trails.load() }      // layers left on last time
                 if minesOn || districtsOn { await mineStore.load() }
                 if wildOn { await liveStore.loadWild() }
                 if fireOn { await liveStore.loadFires() }
             }
+            .onChange(of: parcelsOn) { on in parcelStore.turn(on && ParcelStore.covered); if !on { parcel = nil } }
             .onChange(of: wildOn) { on in if on { Task { await liveStore.loadWild() } } }
             .onChange(of: fireOn) { on in if on { Task { await liveStore.loadFires() } } }
             .onChange(of: minesOn) { on in if on { Task { await mineStore.load() } } }
@@ -769,6 +837,10 @@ struct PlacesView: View {
                             .font(.caption).foregroundColor(.secondary).padding(.horizontal, 12).padding(.bottom, 6)
                             .frame(maxWidth: .infinity, alignment: .leading).background(Theme.page)
                     }
+                    if parcelsOn && ParcelStore.covered && (parcelStore.tooFar || parcelStore.failed) {
+                        Text(parcelStore.tooFar ? "Zoom in closer to see property lines." : "The property lines did not load. Check your signal.")
+                            .font(.caption.weight(.semibold)).padding(6).frame(maxWidth: .infinity).background(Theme.page)
+                    }
                     if trails.failed {
                         Text("The routes did not load. Check your signal.").font(.caption).padding(6).frame(maxWidth: .infinity).background(Theme.page)
                     } else if !routes.isEmpty {
@@ -779,7 +851,7 @@ struct PlacesView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if picked == nil {
+                if picked == nil && parcel == nil {
                     VStack(spacing: 10) {
                         // Layers: a round button like the two under it, with the number of layers showing as a badge.
                         roundButton("square.3.layers.3d", "Map layers, \(layerCount) on") { hintSeen = true; layering = true }
@@ -797,7 +869,9 @@ struct PlacesView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if let pin = picked {
+                if let lot = parcel {
+                    ParcelCard(parcel: lot) { parcel = nil }
+                } else if let pin = picked {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -835,7 +909,7 @@ struct PlacesView: View {
                 LayersScreen(landOn: $landOn, placesOn: $on, routesOn: $routes, minesOn: $minesOn, districtsOn: $districtsOn,
                              landHave: Set(landStore.overlays.keys), routeNote: { routeName($0) }, toggleRoute: { toggleRoute($0) },
                              mineCount: mineStore.mines.count,
-                             nationalOn: $nationalOn, wildOn: $wildOn, fireOn: $fireOn, live: liveStore)
+                             nationalOn: $nationalOn, wildOn: $wildOn, fireOn: $fireOn, live: liveStore, parcelsOn: $parcelsOn)
             }
             .navigationTitle("Places")
             .toolbar(.hidden, for: .navigationBar)
@@ -1044,7 +1118,7 @@ enum LandOwner {
                                 "NPS": "National Park Service land.", "BOR": "Bureau of Reclamation land.", "LG": "Local government land.", "DOE": "Department of Energy land.",
                                 "OTHFE": "Other federal land.", "UND": "Owner not recorded."]
     private static let notes = ["BLM": "Camping is generally allowed for up to 14 days unless the area is posted closed.", "PVT": "No camping without the owner's permission.",
-                                "ST": "Not BLM land. You need an Arizona State Land Department recreation permit to camp or ride here: $15 a year for one person, $20 for a family. Up to 14 days of camping a year.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
+                                "ST": "Not BLM land. In Arizona you need a State Land Department recreation permit to camp or ride here: $15 a year for one person, $20 for a family. Up to 14 days of camping a year.", "BIA": "Tribal rules and permits apply.", "FWS": "The refuge has its own camping rules.",
                                 "DOD": "Closed to the public unless posted otherwise."]
 
     static func at(_ spot: CLLocationCoordinate2D) async -> LandAnswer? {

@@ -15,6 +15,7 @@ struct LayersScreen: View {
     @Binding var wildOn: Bool
     @Binding var fireOn: Bool
     @ObservedObject var live: LiveStore
+    @Binding var parcelsOn: Bool
     @Environment(\.dismiss) private var dismiss
 
     private func row<Swatch: View>(_ name: String, _ about: String, isOn: Binding<Bool>, @ViewBuilder swatch: () -> Swatch) -> some View {
@@ -80,6 +81,20 @@ struct LayersScreen: View {
                     Text("Who manages the land")
                 } footer: {
                     Text("Shaded areas. Press and hold any spot on the map to ask whose land it is.")
+                }
+                if ParcelStore.covered {
+                    Section {
+                        row("Property lines and addresses",
+                            "Parcel outlines in La Paz County. Zoom in close to see them, then tap inside one for its street address, parcel number and the county's own map.",
+                            isOn: $parcelsOn) {
+                            RoundedRectangle(cornerRadius: 3).stroke(Color.primary, lineWidth: 2)
+                                .overlay(Rectangle().fill(Color.primary).frame(width: 2)).padding(2)
+                        }
+                    } header: {
+                        Text("Property")
+                    } footer: {
+                        Text("From the county assessor. Not a survey or a legal boundary.")
+                    }
                 }
                 Section {
                     row("Public land everywhere",

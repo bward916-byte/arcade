@@ -50,19 +50,39 @@ final class LandStore: ObservableObject {
             let packed = Bundle.main.url(forResource: Region.current.file("bounds"), withExtension: "json")
             let saved = await Task.detached { (try? Data(contentsOf: file)) ?? packed.flatMap { try? Data(contentsOf: $0) } }.value
             if let saved, let built = await Task.detached(priority: .userInitiated, operation: { LandStore.parse(saved) }).value {
-                overlays = built.0
-                shapes = built.1
+                put(built)
                 current = saved
             }
+        }
+        if statewide == nil, overlays["trust"] != nil, let file = Bundle.main.url(forResource: "trust-az", withExtension: "json") {
+            statewide = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: file)).flatMap { LandStore.parseTrust($0) } }.value
+            put((overlays, shapes))
         }
         if let (fresh, response) = try? await URLSession.shared.data(from: Site.base.appendingPathComponent("bounds.json")),
            (response as? HTTPURLResponse)?.statusCode == 200, fresh != current,
            let built = await Task.detached(priority: .utility, operation: { LandStore.parse(fresh) }).value {
-            overlays = built.0
-            shapes = built.1
+            put(built)
             current = fresh
             try? fresh.write(to: cacheFile)
         }
+    }
+
+    // State Trust land for all of Arizona ships inside the app and takes the place of the few squares around the town.
+    private var statewide: ([MKOverlay], [Shape])?
+    private func put(_ built: ([String: [MKOverlay]], [Shape])) {
+        guard let all = statewide else { overlays = built.0; shapes = built.1; return }
+        var next = built.0
+        next["trust"] = all.0
+        shapes = built.1.filter { $0.id != "trust" } + all.1
+        overlays = next
+    }
+
+    nonisolated static func parseTrust(_ data: Data) -> ([MKOverlay], [Shape])? {
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let list = json["p"] as? [[String]], !list.isEmpty else { return nil }
+        let all = list.map { $0.map { LandStore.decode($0) }.filter { $0.count > 2 } }.filter { !$0.isEmpty }
+        // 150 squares to a shape: thousands of separate shapes would slow the map down.
+        let drawn = stride(from: 0, to: all.count, by: 150).map { Parcel.overlay(Array(all[$0..<min($0 + 150, all.count)]), "trust") as MKOverlay }
+        return (drawn, all.map { ("trust", "", $0) })
     }
 
     nonisolated static func parse(_ data: Data) -> ([String: [MKOverlay]], [Shape])? {
@@ -119,7 +139,7 @@ final class LandStore: ObservableObject {
         return points
     }
 
-    private static func inside(_ y: Double, _ x: Double, _ ring: [CLLocationCoordinate2D]) -> Bool {
+    nonisolated static func inside(_ y: Double, _ x: Double, _ ring: [CLLocationCoordinate2D]) -> Bool {
         var hit = false
         var j = ring.count - 1
         for i in 0..<ring.count {
@@ -149,6 +169,12 @@ final class LandStore: ObservableObject {
             return title + ". " + layer.about
         }
         return nil
+    }
+
+    // Outside the boundaries saved in the app: the national land record has to be asked instead.
+    func beyond(_ at: CLLocationCoordinate2D) -> Bool {
+        let y = at.latitude, x = at.longitude, box = Region.current.box
+        return !shapes.isEmpty && (y < box.south || y > box.north || x < box.west || x > box.east) && areas(y, x).isEmpty
     }
 
     // The same wording as the website.

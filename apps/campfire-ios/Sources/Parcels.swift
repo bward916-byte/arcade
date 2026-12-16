@@ -1,0 +1,163 @@
+import SwiftUI
+import MapKit
+
+// Property lines in La Paz County: each parcel's outline, its number and its street address. No owner names.
+// They come from the site in small squares, fetched only when the map is zoomed in close, and are kept on the phone for a month.
+struct Parcel: Equatable {
+    let id: String
+    let addresses: [String]
+    let shapes: [[[CLLocationCoordinate2D]]]      // each shape: the outer edge, then any holes
+    static func == (a: Parcel, b: Parcel) -> Bool { a.id == b.id }
+
+    static let countyMap = URL(string: "https://experience.arcgis.com/experience/581c93d5bfba4514a3449a79d63b1ad7")!
+    var title: String { addresses.first ?? "No street address on record" }
+    var more: String? {
+        guard addresses.count > 1 else { return nil }
+        return addresses.count > 6 ? "\(addresses.count) addresses on this parcel, including " + addresses[1..<5].joined(separator: "; ") + "."
+            : "Also: " + addresses.dropFirst().joined(separator: "; ")
+    }
+    func has(_ p: CLLocationCoordinate2D) -> Bool {
+        shapes.contains { rings in
+            guard let outer = rings.first, LandStore.inside(p.latitude, p.longitude, outer) else { return false }
+            return !rings.dropFirst().contains { LandStore.inside(p.latitude, p.longitude, $0) }
+        }
+    }
+    func overlay(_ title: String) -> MKMultiPolygon { Parcel.overlay(shapes, title) }
+    static func overlay(_ shapes: [[[CLLocationCoordinate2D]]], _ title: String) -> MKMultiPolygon {
+        let made = MKMultiPolygon(shapes.compactMap { rings -> MKPolygon? in
+            guard let outer = rings.first else { return nil }
+            let holes = rings.dropFirst().map { MKPolygon(coordinates: $0, count: $0.count) }
+            return MKPolygon(coordinates: outer, count: outer.count, interiorPolygons: holes.isEmpty ? nil : Array(holes))
+        })
+        made.title = title
+        return made
+    }
+}
+
+@MainActor
+final class ParcelStore: ObservableObject {
+    static var covered: Bool { Region.current.id == "quartzsite" }      // the only county that has said yes
+    static let closeEnough = 0.06                                       // degrees across the map
+
+    @Published private(set) var shown: [MKMultiPolygon] = []
+    @Published private(set) var key = ""
+    @Published private(set) var tooFar = false
+    @Published private(set) var failed = false
+    private var step = 0.05
+    private var have: Set<String> = []
+    private var cells: [String: (parcels: [Parcel], overlay: MKMultiPolygon)] = [:]
+    private var loading: Set<String> = []
+    private var on = false
+    private var region: MKCoordinateRegion?
+
+    func turn(_ on: Bool) { self.on = on; refresh() }
+    func moved(_ region: MKCoordinateRegion) { self.region = region; if on { refresh() } }
+
+    private func show(_ want: [String]) {
+        let ready = want.filter { cells[$0] != nil }
+        let now = ready.joined(separator: ",")
+        if now != key { shown = ready.compactMap { cells[$0]?.overlay }; key = now }
+    }
+
+    private func refresh() {
+        guard on, let r = region else { show([]); if tooFar { tooFar = false }; return }
+        let far = r.span.longitudeDelta > ParcelStore.closeEnough
+        if tooFar != far { tooFar = far }
+        if far { show([]); return }
+        if have.isEmpty { loadIndex(); return }
+        let s = r.center.latitude - r.span.latitudeDelta / 2, n = r.center.latitude + r.span.latitudeDelta / 2
+        let w = r.center.longitude - r.span.longitudeDelta / 2, e = r.center.longitude + r.span.longitudeDelta / 2
+        var want: [String] = []
+        for i in Int((s / step).rounded(.down))...Int((n / step).rounded(.down)) {
+            for j in Int((w / step).rounded(.down))...Int((e / step).rounded(.down)) where have.contains("\(i)_\(j)") { want.append("\(i)_\(j)") }
+        }
+        show(want)
+        for name in want where cells[name] == nil && !loading.contains(name) {
+            loading.insert(name)
+            Task {
+                let parcels = await Task.detached(priority: .userInitiated) { await ParcelStore.file(name).flatMap { ParcelStore.parse($0) } }.value
+                loading.remove(name)
+                if let parcels {
+                    cells[name] = (parcels, Parcel.overlay(parcels.flatMap { $0.shapes }, "parcel"))
+                    if failed { failed = false }
+                    refresh()
+                } else { failed = true }
+            }
+        }
+    }
+
+    private func loadIndex() {
+        guard !loading.contains("index") else { return }
+        loading.insert("index")
+        Task {
+            let data = await ParcelStore.file("index")
+            loading.remove("index")
+            guard let data, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let list = json["cells"] as? [String], !list.isEmpty else { failed = true; return }
+            step = json["step"] as? Double ?? step
+            have = Set(list)
+            failed = false
+            refresh()
+        }
+    }
+
+    func at(_ p: CLLocationCoordinate2D) -> Parcel? {
+        guard on, !tooFar else { return nil }
+        return cells["\(Int((p.latitude / step).rounded(.down)))_\(Int((p.longitude / step).rounded(.down)))"]?.parcels.first { $0.has(p) }
+    }
+
+    // The phone's own copy while it is under a month old, then the site, then an older copy if there is no signal.
+    nonisolated static func file(_ name: String) async -> Data? {
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("parcels")
+        let copy = folder.appendingPathComponent(name + ".json")
+        let saved = try? Data(contentsOf: copy)
+        if let saved, let made = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date, Date().timeIntervalSince(made) < 30 * 86400 { return saved }
+        guard let site = URL(string: "https://qcampfire.com/parcels/" + name + ".json"),
+              let (data, response) = try? await URLSession.shared.data(from: site), (response as? HTTPURLResponse)?.statusCode == 200 else { return saved }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: copy)
+        return data
+    }
+
+    nonisolated static func parse(_ data: Data) -> [Parcel]? {
+        guard let list = (try? JSONSerialization.jsonObject(with: data)) as? [[Any]] else { return nil }
+        return list.compactMap { row in
+            guard row.count > 1, let id = row[0] as? String, let shapes = row[1] as? [[String]] else { return nil }
+            return Parcel(id: id, addresses: row.count > 2 ? (row[2] as? [String] ?? []) : [], shapes: shapes.map { $0.map { LandStore.decode($0) } })
+        }
+    }
+}
+
+// What a tapped parcel shows at the bottom of the map.
+struct ParcelCard: View {
+    let parcel: Parcel
+    let close: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(parcel.title).font(.headline)
+                    Text("La Paz County parcel " + parcel.id).font(.subheadline).foregroundColor(.secondary).textSelection(.enabled)
+                }
+                Spacer()
+                Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.secondary) }
+                    .accessibilityLabel("Close")
+            }
+            if let more = parcel.more { Text(more).font(.subheadline) }
+            Button {
+                UIPasteboard.general.string = parcel.id
+                openURL(Parcel.countyMap)
+            } label: {
+                Label("County details", systemImage: "building.columns.fill").labelStyle(CenteredLabel()).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            Text("Copies the parcel number and opens the county map. Agree to its notice, then paste the number in its search box. Lines are from the county assessor and are not a survey or a legal boundary.")
+                .font(.caption).foregroundColor(.secondary)
+        }
+        .padding()
+        .background(.regularMaterial)
+        .cornerRadius(16)
+        .padding()
+    }
+}
