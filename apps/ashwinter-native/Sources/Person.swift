@@ -41,18 +41,23 @@ extension GameScene {
   func drawPerson() { guard let g = game, g.s.survivors.indices.contains(sel) else { go(.home); return }; let i = sel, v = g.s.survivors[i]
     let st = g.status(v), r = panel(v.name.uppercased(), st); pen = ui
     // who: the figure, large, with what they are wearing
-    let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(2.4); pv.position = CGPoint(x: r.minX + 70, y: r.minY + 62); q(r.minX + 26, r.minY + 56, 88, 6, "000000", 0.35); ui.addChild(pv)
-    var ty = r.maxY - 16
+    let fx = r.minX + 10, fy = r.maxY - 104, fs: CGFloat = 96   // their face, framed like a photograph pinned up
+    box(fx - 3, fy - 3, fs + 6, fs + 6, fill: hex("d8d0b8"), stroke: hex("6a6250"), r: 3); box(fx, fy, fs, fs, fill: hex("14161a"), r: 2)
+    let face = portrait(i, fs - 4); face.position = CGPoint(x: fx + fs / 2, y: fy + fs / 2); ui.addChild(face)
+    let ring = st == "fine" ? GREEN : (["fever", "radiation", "badly hurt", "starving", "freezing", "exhausted"].contains(st) ? RED : GOLD); box(fx - 3, fy - 3, fs + 6, 5, fill: ring.withAlphaComponent(0.85), r: 2)   // a strip under it in the colour of how they are
+    dot(fx + fs / 2, fy + fs + 2, 2.6, "8a2a26"); dot(fx + fs / 2 - 0.6, fy + fs + 2.6, 0.9, "e8b0a0")   // the pin
+    let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(1.35); pv.position = CGPoint(x: r.minX + 128, y: r.minY + 46); q(r.minX + 104, r.minY + 42, 48, 4, "000000", 0.35); ui.addChild(pv)
+    var ty = fy - 16
     let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); l.zPosition = 1; ty -= 24 }
-    badge(v.trait.uppercased(), GOLD, "3a3320"); text(TRAIT_DESC[v.trait] ?? "", r.minX + 10, ty + 4, 10, DIM, align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 30
-    text(QUIRK_DESC[v.quirk] ?? v.quirk, r.minX + 10, ty + 4, 10, hex("a89b7c"), align: .left, font: FONTR, width: 136).verticalAlignmentMode = .top; ty -= 20
+    badge(v.trait.uppercased(), GOLD, "3a3320"); text(TRAIT_DESC[v.trait] ?? "", r.minX + 10, ty + 4, 10, DIM, align: .left, font: FONTR, width: 90).verticalAlignmentMode = .top; ty -= 40
+    text(QUIRK_DESC[v.quirk] ?? v.quirk, r.minX + 10, ty + 4, 10, hex("a89b7c"), align: .left, font: FONTR, width: 90).verticalAlignmentMode = .top; ty -= 30
     if g.seasoned(i) { badge("SEASONED", hex("e0c070"), "2a2414") }
     // how they are
     let bx = r.minX + 158, bw = min(250, r.width * 0.34); var by = r.maxY - 20
     for (ic, val, lab) in [("hungry", v.hunger, "Food"), ("tired", v.fatigue, "Rest"), ("hurt", v.health, "Health"), ("sad", v.morale, "Spirits")] as [(String, Double, String)] {
-      itemPic(ic, bx + 10, by); text(lab, bx + 28, by, 12.5, INK, align: .left); q(bx + 86, by - 6, bw - 86, 12, "0a0b0d"); q(bx + 86, by - 6, (bw - 86) * CGFloat(val / 100), 12, needCol(val))
+      itemPic(ic, bx + 10, by); text(lab, bx + 28, by, 12.5, INK, align: .left); personBar(bx + 86, by - 6, bw - 86, val, needCol(val))
       text("\(Int(val))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }
-    if g.s.camp == "ash" { itemPic("alert", bx + 10, by); text("Dose", bx + 28, by, 12.5, INK, align: .left); q(bx + 86, by - 6, bw - 86, 12, "0a0b0d"); q(bx + 86, by - 6, (bw - 86) * CGFloat(min(100, v.rad) / 100), 12, v.rad >= 40 ? "c8443a" : (v.rad >= 20 ? "e0b860" : "8ab06a")); text("\(Int(v.rad))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }   // radiation, in Ashwinter
+    if g.s.camp == "ash" { itemPic("alert", bx + 10, by); text("Dose", bx + 28, by, 12.5, INK, align: .left); personBar(bx + 86, by - 6, bw - 86, min(100, v.rad), v.rad >= 40 ? "c8443a" : (v.rad >= 20 ? "e0b860" : "8ab06a")); text("\(Int(v.rad))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }   // radiation, in Ashwinter
     var notes: [String] = []
     if v.morale <= 8 { notes.append("close to giving up") }
     if v.sick { notes.append("has a fever · medicine breaks it, a bed helps") }
@@ -72,8 +77,12 @@ extension GameScene {
     let acts: [(String, String, () -> Void)] = [("meal", "Hot meal", { self.personEat(i, "meal") }), ("canned", "Tin", { self.personEat(i, "canned") }), ("raw", "Raw food", { self.personEat(i, "raw") }),
       ("bandage", "Bandage", { self.personTreat(i) }), ("meds", "Medicine", { self.personMeds(i) }), ("books", "Read", { self.personRead(i) })]
     let aw = min(58, (rw + 6) / 6 - 6)
+    var best = ""   // the one thing that would do them most good now, ringed in gold
+    if v.sick && g.has("meds") { best = "meds" } else if v.rad >= 40 && g.has("meds") { best = "meds" } else if v.health < 60 && g.has("bandage") { best = "bandage" }
+    else if v.hunger < 50, let f = ["meal", "canned", "raw"].first(where: { g.has($0) }) { best = f } else if v.morale < 40 && g.has("books") { best = "books" }
     for (k, a) in acts.enumerated() { let n = g.s.inv[a.0] ?? 0, ax = rx + CGFloat(k) * (aw + 6), ay = r.maxY - 214
-      if n > 0 { button(ax, ay, aw, 52, "") { a.2(); self.go(.person) } } else { box(ax, ay, aw, 52, fill: hex("15171a"), stroke: hex("2a2c30"), r: 8) }
+      if a.0 == best { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: aw * 1.7, height: 80); gl.color = GOLD; gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.22; gl.position = CGPoint(x: ax + aw / 2, y: ay + 26); ui.addChild(gl) }
+      if n > 0 { button(ax, ay, aw, 52, "", primary: a.0 == best) { a.2(); self.go(.person) } } else { box(ax, ay, aw, 52, fill: hex("15171a"), stroke: hex("2a2c30"), r: 8) }
       itemPic(a.0, ax + aw / 2, ay + 32); if n <= 0 { box(ax + 2, ay + 2, aw - 4, 48, fill: hex("15171a", 0.6), r: 7) }
       text(a.1, ax + aw / 2, ay + 10, 9.5, n > 0 ? INK : DIM, font: FONTR)
       let bdg = SKShapeNode(circleOfRadius: 8); bdg.fillColor = n > 0 ? hex("3a3320") : hex("1a1c20"); bdg.strokeColor = n > 0 ? GOLD : LINE; bdg.position = CGPoint(x: ax + aw - 8, y: ay + 44); ui.addChild(bdg); text("\(n)", ax + aw - 8, ay + 44, 9, n > 0 ? GOLD : DIM, font: FONTB) }
@@ -83,6 +92,11 @@ extension GameScene {
       button(r.maxX - 134, r.minY + 8, 50, 34, "", icon: "next") { self.sel = others[(at + 1) % others.count]; self.go(.person) } }
     button(r.maxX - 78, r.minY + 8, 70, 34, "Back") { self.go(.home) }
     if msgT > 0 && msg != "" { let l = text(msg, r.midX + 40, r.minY + 25, 12, INK, font: FONTR); l.zPosition = 2; let bb = box(r.midX + 40 - l.frame.width / 2 - 10, r.minY + 13, l.frame.width + 20, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 } }
+
+  // A bar in ten steps, lit from above, with the step it has fallen into a little brighter.
+  func personBar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ val: Double, _ col: String) {
+    box(x - 1, y - 1, w + 2, 14, fill: hex("0a0b0d"), stroke: hex("2a2c30"), r: 3); let seg = (w - 9 * 2) / 10, lit = Int((val / 10).rounded(.up))
+    for k in 0..<10 { let sx = x + CGFloat(k) * (seg + 2); if k < lit { q(sx, y + 1, seg, 10, col, k == lit - 1 ? 1 : 0.82); q(sx, y + 7, seg, 3, "ffffff", 0.22) } else { q(sx, y + 1, seg, 10, "1a1c20") } } }
 
   // ----- everything in the house, by kind
   func drawSupplies() { guard let g = game else { go(.home); return }; let r = panel("SUPPLIES", g.townName); pen = ui
