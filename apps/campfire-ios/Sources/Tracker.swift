@@ -474,6 +474,7 @@ struct TrackerView: View {
     @State private var linking = false
     @State private var deleting = false
     @State private var detailing = false
+    @State private var replaying: SavedRoute?
     @State private var showAll = false
     @State private var signingIn = false
     @AppStorage("trackSignInAsked") private var askedSignIn = false
@@ -580,6 +581,7 @@ struct TrackerView: View {
                     MarkSheet(startWithCamera: markWithCamera) { name, photo in recorder.mark(name, photo: photo) }
                 }
                 .sheet(item: $viewing) { mark in MarkView(mark: mark) }
+                .fullScreenCover(item: $replaying) { ReplayView(route: $0) }
                 .confirmationDialog(Site.fullTracking && account.signedIn ? "Delete this track from this phone and from your account? This cannot be undone." : "Delete this track from this phone? This cannot be undone.",
                                     isPresented: $deleting, titleVisibility: .visible) {
                     Button("Delete this track", role: .destructive) {
@@ -681,7 +683,7 @@ struct TrackerView: View {
 
     // For the App Store pictures only: shows the longest known off-road track as if it had just been recorded.
     private func demoRoute() {
-        guard ProcessInfo.processInfo.arguments.contains("-demo-tracker"),
+        guard ProcessInfo.processInfo.arguments.contains("-demo-tracker") || ProcessInfo.processInfo.arguments.contains("-demo-replay"),
               let line = (trails.overlays["off"] ?? []).flatMap({ $0.polylines }).max(by: { $0.pointCount < $1.pointCount }),
               line.pointCount > 1 else { return }
         var coords = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: line.pointCount)
@@ -692,6 +694,21 @@ struct TrackerView: View {
                 .distance(from: CLLocation(latitude: coords[i].latitude, longitude: coords[i].longitude))
         }
         let now = Date().timeIntervalSince1970
+        if ProcessInfo.processInfo.arguments.contains("-demo-replay") {
+            // Made-up times and heights, so the picture of the replay has something to show.
+            var t = now, pts: [[Double]] = []
+            for (i, c) in coords.enumerated() {
+                if i > 0 {
+                    let d = CLLocation(latitude: coords[i - 1].latitude, longitude: coords[i - 1].longitude).distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+                    t += max(0.5, d / (7 + 4 * sin(Double(i) / 9)))
+                }
+                pts.append([c.latitude, c.longitude, 320 + 60 * sin(Double(i) / 25) + Double(i) * 0.2, t])
+            }
+            let route = SavedRoute(date: Date(), meters: meters, seconds: t - now, pts: pts, marks: [TrackMark(lat: coords[coords.count / 3].latitude, lon: coords[coords.count / 3].longitude, name: "Good lunch spot", t: now)])
+            open(route)
+            replaying = route
+            return
+        }
         open(SavedRoute(date: Date(), meters: meters, seconds: meters / 6, pts: coords.map { [$0.latitude, $0.longitude, 0, now] }))
     }
 
@@ -983,6 +1000,7 @@ struct TrackerView: View {
             .buttonStyle(.plain)
             tiles([(String(format: "%.2f", route.miles), "miles"), (route.clock, "time"),
                    (route.seconds > 0 ? String(format: "%.1f", route.miles / (route.seconds / 3600)) : "0", "avg mph")])
+            if route.pts.count > 1 { big("Replay track", "play.fill", Theme.accent) { replaying = route } }
             HStack(spacing: 8) {
                 big("New track", "record.circle", Theme.primary) { toggleRecording(fresh: true) }
                 Button { toggleRecording() } label: {

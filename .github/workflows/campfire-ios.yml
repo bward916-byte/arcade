@@ -78,7 +78,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in guide camping photos areamap shows calendar alerts map mapparcels mapfind tracker yuma havasu havasutracker; do
+          for shot in guide menu late camping photos areamap shows calendar alerts map mapparcels mapfind tracker replay; do
             xcrun simctl terminate "$UDID" com.brianward.quartzsitecampfire 2>/dev/null || true
             if [ "$shot" = list ]; then
               xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire
@@ -90,7 +90,7 @@ jobs:
                 *) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire "-demo-$shot" ;;
               esac
             fi
-            if [ "$shot" = tracker ] || [ "$shot" = mapparcels ] || [ "$shot" = havasutracker ]; then sleep 40; else sleep 12; fi
+            if [ "$shot" = tracker ] || [ "$shot" = mapparcels ] || [ "$shot" = replay ]; then sleep 40; else sleep 12; fi
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
           done
 

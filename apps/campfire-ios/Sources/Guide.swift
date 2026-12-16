@@ -10,6 +10,7 @@ struct GuideData: Codable {
     var syn: [[String]]?      // words that mean the same, for the search
     var stop: [String]?       // small words the search skips
     var weather: GuideWeather?
+    var late: GuideLate?      // help for arriving after dark
 }
 
 struct GuideList: Codable, Identifiable {
@@ -31,6 +32,7 @@ struct GuideCard: Codable, Hashable {
     let text: String
     var map: String?
     var photo: GuidePhoto?
+    var menu: PlaceMenu?      // what a place to eat serves
 }
 
 // The photo (with its credit) and the Google Maps link under a guide card, when the site sends them.
@@ -129,7 +131,9 @@ struct GuideView: View {
     @State private var about = false
     @State private var section = ProcessInfo.processInfo.arguments.contains("-demo-areamap") ? "areamap" : ProcessInfo.processInfo.arguments.contains("-demo-photos") ? "photos" : ProcessInfo.processInfo.arguments.contains("-demo-camping") ? "camping" : "start"
     private let icons = ["start": "flag", "areamap": "map", "camping": "tent", "wash": "water.waves", "services": "wrench.and.screwdriver", "rocks": "diamond", "mines": "hammer", "photos": "photo.on.rectangle", "trips": "car", "nature": "leaf", "nomad": "bus", "town": "building.2", "canada": "globe.americas"]
-    @State private var search = ""
+    @State private var search = ProcessInfo.processInfo.arguments.contains("-demo-menu") ? "calamari" : ""
+    @State private var arriving = false
+    @State private var jump = 0          // counts up to bring the chosen section into view
 
     private var sections: [Category] { Region.current.sections }
 
@@ -141,7 +145,7 @@ struct GuideView: View {
         let finder = GuideSearch(q, syn: data.syn ?? [], stop: data.stop ?? [])
         return data.lists.compactMap { list in
             let hits = list.cards.filter { card in
-                let words = card.title + " " + card.text + " " + list.label
+                let words = card.title + " " + card.text + " " + list.label + " " + (card.menu?.words ?? "")
                 return finder.isEmpty ? words.lowercased().contains(q) : finder.matches(words)
             }
             if hits.isEmpty { return nil }
@@ -229,9 +233,13 @@ struct GuideView: View {
                     Section { GPSCard(pins: guide.data?.pins ?? []) } header: { Text("In an emergency") }
                 }
                 if search.isEmpty && (section == "start" || section == "camping") {
-                    Section { LandAskButton() }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                    Section {
+                        LandAskButton()
+                        if guide.data?.late != nil { LateButton { arriving = true }.padding(.top, 10) }
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
                 if search.isEmpty && section == "start" {
                     Section {
@@ -312,12 +320,7 @@ struct GuideView: View {
                 ForEach(Array(lists.enumerated()), id: \.element.id) { i, list in
                     Section {
                         ForEach(list.cards, id: \.self) { card in
-                            DisclosureGroup {
-                                Text(CampWords.linked(card.text)).font(.subheadline).textSelection(.enabled)
-                                CardExtras(map: card.map, photo: card.photo)
-                            } label: {
-                                Text(card.title).font(.subheadline.weight(.semibold))
-                            }
+                            GuideRow(card: card)
                         }
                     } header: {
                         VStack(alignment: .leading, spacing: 4) {
@@ -342,6 +345,7 @@ struct GuideView: View {
                     Text("No account needed. Each suggestion is checked before the guide changes.")
                 }
             }
+            .onChange(of: jump) { _ in withAnimation { proxy.scrollTo("content", anchor: .top) } }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -351,6 +355,19 @@ struct GuideView: View {
             .sheet(isPresented: $about) { AboutView() }
             .sheet(isPresented: $accounting) { AccountSheet() }
             .sheet(isPresented: $suggesting) { SuggestSheet() }
+            .sheet(isPresented: $arriving) {
+                if let late = guide.data?.late {
+                    // "RV parks" and "Motels" open as a search; nothing to find means the Services page, where the GPS card is.
+                    LateView(late: late, weather: guide.data?.weather) { name in
+                        search = name
+                        if name.isEmpty {
+                            section = "services"
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { jump += 1 }
+                        }
+                    }
+                }
+            }
+            .task(id: guide.data?.late != nil) { if guide.data?.late != nil, ProcessInfo.processInfo.arguments.contains("-demo-late") { arriving = true } }
             .refreshable { await guide.load() }
         }
     }

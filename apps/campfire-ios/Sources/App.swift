@@ -97,11 +97,11 @@ struct RootView: View {
     @State private var tab: String = {
         if let last = RootView.lastTab { return last }
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") { return "guide" }
+        if args.contains("-demo-areamap") || args.contains("-demo-photos") || args.contains("-demo-camping") || args.contains("-demo-menu") || args.contains("-demo-late") { return "guide" }
         if args.contains("-demo-calendar") { return "shows" }
         if args.contains("-demo-mapparcels") || args.contains("-demo-mapfar") || args.contains("-demo-mapfind") { return "map" }
         for t in ["guide", "shows", "alerts", "map"] where args.contains("-demo-" + t) { return t }
-        if args.contains("-demo-tracker") { return "track" }
+        if args.contains("-demo-tracker") || args.contains("-demo-replay") { return "track" }
         return "guide"
     }()
 
