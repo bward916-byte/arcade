@@ -63,7 +63,7 @@ extension GameScene {
   // How each person is, shown on them: breath in a cold house, shivering with no fire, z's when resting,
   // a bandage round the head when badly hurt, sweat on the sick.
   func homeBodies(_ g: Game, _ dt: Double) {
-    let cold = g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 6, freezing = cold && g.indoorTemp(g.s.hour) < 1
+    let cold = g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 6
     fx.breathT -= dt; let puff = fx.breathT <= 0; if puff { fx.breathT = 1.4 }
     for i in g.alive { guard let n = figs.childNode(withName: "f\(i)") else { continue }; let v = g.s.survivors[i]
       let still = abs(v.x - v.tx) <= 0.004 && v.floor == v.tfloor && v.busy <= 0
@@ -74,7 +74,6 @@ extension GameScene {
         if cold || v.morale < 40 { limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.8; limb(n, "armL")?.zRotation = 0.8; limb(n, "foreL")?.zRotation = 1.9 }
         if v.morale < 30 { rig.zRotation = 0.08 } }   // shoulders down
       let face: CGFloat = (n.childNode(withName: "rig")?.xScale ?? 1) < 0 ? -1 : 1
-      if freezing && v.busy <= 0 { n.position.x += CGFloat(sin(clock * 47 + Double(i))) * 0.7 }
       if cold && puff && !(v.busy > 0 && v.doing == "Resting") { let b = SKSpriteNode(texture: softTex); b.size = CGSize(width: 6, height: 5); b.color = hex("e8eef4"); b.colorBlendFactor = 1; b.alpha = 0.5; b.position = CGPoint(x: n.position.x + face * 7, y: n.position.y + 58); b.zPosition = 50; figs.addChild(b)
         b.run(.sequence([.group([.moveBy(x: face * 10, y: 7, duration: 1.1), .scale(to: 2.8, duration: 1.1), .fadeOut(withDuration: 1.1)]), .removeFromParent()])) }
       if v.busy > 0 && v.doing == "Resting" && puff { let z = SKLabelNode(fontNamed: FONTB); z.text = "z"; z.fontSize = 10; z.fontColor = hex("c8d0dc", 0.8); z.position = CGPoint(x: n.position.x + 8, y: n.position.y + 62); z.zPosition = 50; figs.addChild(z)

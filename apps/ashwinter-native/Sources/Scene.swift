@@ -81,14 +81,14 @@ final class GameScene: SKScene {
   var walkOut = -1, walkLen: CGFloat = WALK_LEN, walkFoe: CGFloat = -1, walkFoeDone = false   // a night out starts with the walk there; walkOut is who is going
 
   // ----- layout of the house on the screen
-  var hx: CGFloat { return max(safeL, 16) + W * 0.07 }
-  var hw: CGFloat { return W - hx - max(safeR, 16) - W * 0.07 }
+  var hx: CGFloat { return max(safeL, 16) + W * 0.03 }
+  var hw: CGFloat { return W - hx - max(safeR, 16) - W * 0.03 }
   var fh: CGFloat { return (H - 50 - 64) / 3 }
   func fy(_ f: Int) -> CGFloat { return 64 + CGFloat(f) * fh }
 
   override func didMove(to view: SKView) {
     backgroundColor = hex("0b0c0f"); addChild(world); addChild(figs); addChild(light); addChild(ui); ui.zPosition = 48   // buttons above the near posts and flakes that slide past the lens
-    let zs = UserDefaults.standard.double(forKey: "ashwinter_zoom"); if zs >= 1 { zoomHome = CGFloat(min(2.4, zs)) }
+    let zs = UserDefaults.standard.double(forKey: "ashwinter_zoom"); if zs >= 1 { zoomHome = CGFloat(min(2.4, max(Double(ZOOM_MIN), zs))) }
     if (view.gestureRecognizers ?? []).isEmpty { view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(onPinch(_:)))) }; Sound.shared.on = !UserDefaults.standard.bool(forKey: "ashwinter_sound_off")
     let a = ProcessInfo.processInfo.arguments
     if a.contains("-bot-report") { let t = Game.botReport(a.contains("-bot-many") ? 12 : 6); if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? t.write(to: d.appendingPathComponent("bot.txt"), atomically: true, encoding: .utf8) } }
@@ -97,7 +97,7 @@ final class GameScene: SKScene {
     go(.title)
   }
   func shot(_ what: String, _ camp: String) {
-    zoomHome = what == "home_zoom" ? 1.6 : 1   // test shots show the whole house unless they ask for the close view
+    zoomHome = what == "home_zoom" ? 1.6 : (what == "home" ? ZOOM_MIN : 1)   // test shots show the whole house unless they ask for the close view, or the house as it first opens
     if what == "pick" { go(.pick); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
@@ -113,7 +113,7 @@ final class GameScene: SKScene {
         if (g.s.house[id] ?? []).isEmpty { g.s.house[id] = ["canned", "water"] }; let x = standX(sp); g.s.survivors[k].floor = sp.floor; g.s.survivors[k].tfloor = sp.floor; g.s.survivors[k].x = x; g.s.survivors[k].tx = x
         g.s.survivors[k].spot = "!" + id; g.s.survivors[k].doing = "Searching"; g.s.survivors[k].busy = 3; workTotal[k] = 4 }
       let l = g.s.survivors.count - 1; g.s.survivors[l].floor = 0; g.s.survivors[l].tfloor = 0; g.s.survivors[l].x = 0.5; g.s.survivors[l].tx = 0.5; g.s.survivors[l].morale = 10
-      sel = l; go(.home); return }
+      sel = l; go(.home); for _ in 0..<8 { placeFigures(0) }; openTick(); return }   // test shots do not run the day: turn them to their things and open them here
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
@@ -583,14 +583,14 @@ final class GameScene: SKScene {
       if taps[k].0.contains(at) { if mode == .home && k < SPOTS.count { camOff = .zero }; Sound.shared.tap(); taps[k].1(); return } }
     if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) }; if mode == .home { homeTapWalk(p) } }
   @objc func onPinch(_ g: UIPinchGestureRecognizer) { if g.state == .began { pinch0 = mode == .scav ? zoomScav : zoomHome; touchStart = nil }
-    if mode == .home { zoomHome = min(2.4, max(1, pinch0 * g.scale)); if g.state == .ended { UserDefaults.standard.set(Double(zoomHome), forKey: "ashwinter_zoom"); go(.home) } }
+    if mode == .home { zoomHome = min(2.4, max(ZOOM_MIN, pinch0 * g.scale)); if g.state == .ended { UserDefaults.standard.set(Double(zoomHome), forKey: "ashwinter_zoom"); go(.home) } }
     else if mode == .scav { zoomScav = min(1.8, max(0.7, pinch0 * g.scale)) } }
   // Moves the house under the camera. Only the day at home is seen close; panels over the house leave it where it was.
   func camStep(_ dt: Double) { if mode != .home { return }
     if sel != camSel { camSel = sel; camOff = .zero }
     var f = CGPoint(x: W / 2, y: H / 2); if let n = figs.childNode(withName: "f\(sel)") { f = CGPoint(x: n.position.x + camOff.x, y: n.position.y + 30 + camOff.y) }
     let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
-    let z = camZ, px = min(0, max(W - W * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))
+    let z = camZ, L0 = hx - 28, R0 = hx + hw + 28, px = (R0 - L0) * z <= W ? W / 2 - (L0 + R0) / 2 * z : min(-L0 * z, max(W - R0 * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))   // kept on the house across, not the street either side
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .person { liveFace?.step(dt) }; if mode == .home { workDust(dt); coachTick(); idleWander(dt) }
     camStep(dt)

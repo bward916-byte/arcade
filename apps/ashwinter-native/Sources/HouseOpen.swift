@@ -12,14 +12,15 @@ let OPEN_ACT: [String: OpenAct] = [
   "attic": OpenAct(doing: "Opening the trunk", verb: "open it", hours: 0.8),
   "sofa": OpenAct(doing: "Under the cushions", verb: "look under the cushions", hours: 0.6)]
 let HOUSE_PIC: [String: String] = ["shelves": "prop_garshelf", "boxes": "prop_crates", "bench": "prop_bench", "sofa": "prop_sofa", "cupboard": "prop_cabinet", "fridge": "prop_fridge", "wardrobe": "hide_closet", "attic": "hide_crate", "bed": "prop_bedframe", "radio": "st_radio"]
+let ZOOM_MIN: CGFloat = 1.2   // the house as it first opens: a little closer than the whole of it, so the rooms are larger; the camera follows whoever is chosen
 var OPEN_NODES: [String: SKNode] = [:]   // what is standing open now, by the thing's id
 
 extension GameScene {
   // How wide the thing is drawn, in points
   func drawnW(_ sp: Spot) -> CGFloat { if let nm = HOUSE_PIC[sp.id], let p = PROPS[nm], propTex(nm) != nil { return p.w * fh / 150 }; return sp.w }
   // The one place to stand to go through it: just off its side nearer the middle of the room
-  func standX(_ sp: Spot) -> Double { let side: CGFloat = sp.x < 0.5 ? 1 : -1
-    return Double(min(0.96, max(0.04, sp.x + side * (drawnW(sp) / 2 + 7) / max(1, hw)))) }
+  func standX(_ sp: Spot) -> Double { let side: CGFloat = sp.x < 0.5 ? 1 : -1, gap: CGFloat = ["boxes": -4, "attic": -3, "sofa": -2, "cupboard": 2, "wardrobe": 2, "shelves": 2][sp.id] ?? 6   // over the edge of a low thing, close up to a tall one
+    return Double(min(0.96, max(0.04, sp.x + side * (drawnW(sp) / 2 + gap) / max(1, hw)))) }
   // How far through it they are, 0 to 1
   func workDone(_ i: Int) -> Double { guard let g = game else { return 0 }; let v = g.s.survivors[i]; return 1 - v.busy / max(0.001, workTotal[i] ?? v.busy) }
   // The pose for going through it, by the thing and how far through they are

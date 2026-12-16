@@ -430,6 +430,21 @@ let HIDE_SETS: [String: [String]] = [
   "freighter": ["crate", "behind", "shadow"]
 ]
 var PROPTEX: [String: SKTexture] = [:]
+// Light on every piece in a room: a little darker toward the floor and darkest where it meets it, and a warm edge of light
+// along its top and its left side, so a flat picture reads as a solid thing standing in the room.
+let PROP_SHADE = SKShader(source: """
+void main() {
+  vec4 c = SKDefaultShading();
+  vec2 uv = v_tex_coord;
+  float up = texture2D(u_texture, uv + vec2(0.0, 0.025)).a;
+  float lf = texture2D(u_texture, uv + vec2(-0.025, 0.0)).a;
+  float rim = clamp((1.0 - up) * 0.9 + (1.0 - lf) * 0.4, 0.0, 1.0);
+  float g = mix(0.84, 1.05, smoothstep(0.0, 0.9, uv.y));
+  float ao = mix(0.72, 1.0, smoothstep(0.0, 0.09, uv.y));
+  vec3 col = c.rgb * g * ao + vec3(1.0, 0.9, 0.75) * rim * 0.14 * c.a;
+  gl_FragColor = vec4(col, c.a);
+}
+""")
 func propTex(_ n: String) -> SKTexture? { if let t = PROPTEX[n] { return t }; guard let img = UIImage(named: n) else { return nil }; let t = SKTexture(image: img); PROPTEX[n] = t; return t }
 
 extension GameScene {
@@ -439,7 +454,7 @@ extension GameScene {
     let indoor = ["prop_", "st_", "hide_", "dress_"].contains { name.hasPrefix($0) } && info.kind != 3 && name != "hide_shadow" && name != "hide_curtain"
     if indoor { let top = info.h * k * (1 - (1 - info.ay / info.h)), wid = info.w * k; standShadow(x + (info.w / 2 - info.ax) * k * (flip ? -1 : 1), y, wid * 0.92, top, to: parent ?? pen) }   // the shadow it leaves on the wall and the floor
     let s = SKSpriteNode(texture: t); s.size = CGSize(width: info.w * k, height: info.h * k); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h)
-    s.position = CGPoint(x: x, y: y); if flip { s.xScale = -1 }; if dim > 0 { s.color = .black; s.colorBlendFactor = dim }; (parent ?? pen).addChild(s); return s }
+    s.position = CGPoint(x: x, y: y); if flip { s.xScale = -1 }; if indoor && extraOn("propLight") { s.shader = PROP_SHADE }; if dim > 0 { s.color = .black; s.colorBlendFactor = dim }; (parent ?? pen).addChild(s); return s }
   func propTop(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.ay ?? 0) * k }
   func propW(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.w ?? 0) * k }
 }
