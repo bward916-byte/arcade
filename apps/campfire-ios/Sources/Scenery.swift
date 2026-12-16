@@ -4,6 +4,7 @@ import SwiftUI
 struct DesertBanner: View {
     let title: String
     let subtitle: String
+    var height: CGFloat = 150
     var scene = "campfire"   // each tab has its own picture: campfire, market, bigtop or storm
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -19,11 +20,11 @@ struct DesertBanner: View {
                 }
             }
         }
-        .frame(height: 150)
+        .frame(height: height)
         .overlay(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 24, weight: .heavy, design: .rounded)).foregroundColor(.white)
-                Text(subtitle).font(.footnote.weight(.semibold)).foregroundColor(.white.opacity(0.9))
+                if !subtitle.isEmpty { Text(subtitle).font(.footnote.weight(.semibold)).foregroundColor(.white.opacity(0.9)) }
             }
             .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
             .padding(14)

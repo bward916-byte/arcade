@@ -11,7 +11,7 @@ struct CalendarItem: Identifiable, Hashable {
     let fromAlerts: Bool
 }
 
-struct ShowDates { let st: String; let en: String; let w: String }
+struct ShowDates { let st: String; let en: String; let w: String; var ok = false }
 struct ShowFeed { var dates: [String: ShowDates] = [:]; var extra: [CalendarItem] = [] }
 
 extension Site {
@@ -23,7 +23,7 @@ extension Site {
         var dates: [String: ShowDates] = [:]
         for row in json["items"] as? [[String: Any]] ?? [] {
             guard let n = row["n"] as? String, let st = row["st"] as? String, st.count == 10 else { continue }
-            dates[n] = ShowDates(st: st, en: (row["en"] as? String).flatMap { $0.count == 10 && $0 >= st ? $0 : nil } ?? st, w: row["w"] as? String ?? "")
+            dates[n] = ShowDates(st: st, en: (row["en"] as? String).flatMap { $0.count == 10 && $0 >= st ? $0 : nil } ?? st, w: row["w"] as? String ?? "", ok: row["ok"] as? Bool ?? false)
         }
         var extra: [CalendarItem] = []
         for row in json["extra"] as? [[String: Any]] ?? [] {

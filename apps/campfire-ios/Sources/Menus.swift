@@ -39,6 +39,7 @@ struct PlaceMenu: Codable, Hashable {
 // The menu inside an opened place: dishes by kind, prices lined up on the right.
 struct MenuBox: View {
     let menu: PlaceMenu
+    var titled = true
     private var source: String {
         let advice = menu.priced ? "Prices change, so check before you order." : "Dishes change, so ask when you get there."
         return "From \(menu.from), read \(menu.day). \(advice)"
@@ -46,7 +47,7 @@ struct MenuBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(menu.priced ? "Menu and prices" : "What they serve", systemImage: "fork.knife").labelStyle(CenteredLabel()).font(.subheadline.weight(.bold)).foregroundColor(Theme.primary)
+            if titled { Label(menu.priced ? "Menu and prices" : "What they serve", systemImage: "fork.knife").labelStyle(CenteredLabel()).font(.subheadline.weight(.bold)).foregroundColor(Theme.primary) }
             ForEach(menu.groups, id: \.self) { group in
                 VStack(alignment: .leading, spacing: 5) {
                     Text(group.name).font(.subheadline.weight(.semibold)).foregroundColor(Theme.accent)

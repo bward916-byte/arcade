@@ -36,6 +36,8 @@ jobs:
             set -- $pair
             if curl -fsS --max-time 30 "https://$1/api/guide" -o /tmp/guide.json && grep -q '"lists"' /tmp/guide.json; then cp /tmp/guide.json "Resources/$2.json"; fi
           done
+          # The moving scenes at the top of the guide's pages, from the same place.
+          if curl -fsS --max-time 30 "https://qcampfire.com/page-art.js" -o /tmp/art.js && grep -q 'window.pageArt' /tmp/art.js; then cp /tmp/art.js Resources/page-art.txt; fi
           ls -l Resources
 
       - name: Make the Xcode project
@@ -78,7 +80,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in guide menu late camping photos areamap shows calendar alerts map mapparcels mapfind tracker replay; do
+          for shot in guide guidelow eat eatmap emergency menu late camping photos areamap shows calendar alerts map mapparcels mapfind tracker replay; do
             xcrun simctl terminate "$UDID" com.brianward.quartzsitecampfire 2>/dev/null || true
             if [ "$shot" = list ]; then
               xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire
