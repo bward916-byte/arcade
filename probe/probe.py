@@ -48,6 +48,15 @@ def probe(name, url):
                 out.append("  count: " + t2[:80].strip())
             except Exception as e: out.append(f"  count failed: {e}")
         if "pixelType" in d: out.append(f"  IMAGE {d.get('name')} pixel={d.get('pixelType')} bands={d.get('bandCount')} caps={d.get('capabilities')}")
+        if "licenseInfo" in d:
+            import re
+            plain = lambda t: re.sub(r"<[^>]+>", " ", t or "")[:900]
+            out.append(f"  ITEM url={d.get('url')} type={d.get('type')} access={plain(d.get('accessInformation'))}")
+            out.append("  license: " + plain(d.get("licenseInfo")))
+            try:
+                s3, t3 = get(d["url"] + "?f=json")
+                for l in json.loads(t3).get("layers", [])[:30]: out.append(f"  layer {l.get('id')}: {l.get('name')}")
+            except Exception as e: out.append(f"  layers failed: {e}")
         if len(out) == 1: out.append("  raw: " + text[:2500])
         lic = (d.get("copyrightText") or "")[:140]
         if lic: out.append("  credit: " + lic.replace("\n", " "))
