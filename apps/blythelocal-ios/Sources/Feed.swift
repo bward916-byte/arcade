@@ -355,9 +355,9 @@ struct TalkBar: View {
     private func thank() {
         Haptic.tap()
         thanked = true
-        let story = story
+        let item = self.story
         Task {
-            if let id = try? await story.thread(), let n = try? await Site.thanks(id) { up = n } else { up += 1 }
+            if let id = try? await item.thread(), let n = try? await Site.thanks(id) { up = n } else { up += 1 }
         }
     }
 }
@@ -421,11 +421,11 @@ struct ReplySheet: View {
     private func send() {
         sending = true
         problem = ""
-        let words = text, who = name.trimmingCharacters(in: .whitespaces), story = story
+        let words = text, who = name.trimmingCharacters(in: .whitespaces), item = self.story
         UserDefaults.standard.set(who, forKey: "bl_name")
         Task {
             do {
-                let id = try await story.thread()
+                let id = try await item.thread()
                 try await Site.reply(id, text: words, name: who)
                 Haptic.tap()
                 done = true
