@@ -37,7 +37,7 @@ final class Dash: ObservableObject {
             ("river", "River", "water.waves", [Color(red: 0.55, green: 0.80, blue: 0.95), Color(red: 0.12, green: 0.43, blue: 0.70)]),
             ("air", "Air", "wind", [Color(red: 0.78, green: 0.86, blue: 0.92), Color(red: 0.33, green: 0.47, blue: 0.58)]),
             ("sky", "Tonight", "moon.stars.fill", [Color(red: 0.25, green: 0.20, blue: 0.50), Color(red: 0.08, green: 0.10, blue: 0.25)]),
-            ("border", "Border", "flag.fill", [Color(red: 0.92, green: 0.80, blue: 0.62), Color(red: 0.60, green: 0.38, blue: 0.18)]),
+            ("border", "Los Algodones", "flag.fill", [Color(red: 0.92, green: 0.80, blue: 0.62), Color(red: 0.60, green: 0.38, blue: 0.18)]),
             ("bird", "Wildlife", "bird.fill", [Color(red: 0.70, green: 0.86, blue: 0.58), Color(red: 0.25, green: 0.48, blue: 0.20)]),
             ("fire", "Fires", "flame.fill", [Color(red: 1.0, green: 0.72, blue: 0.50), Color(red: 0.80, green: 0.26, blue: 0.10)]),
             ("quake", "Quakes", "waveform.path.ecg", [Color(red: 0.80, green: 0.74, blue: 0.92), Color(red: 0.40, green: 0.28, blue: 0.62)]),
