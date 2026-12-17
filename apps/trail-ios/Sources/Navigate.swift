@@ -301,7 +301,7 @@ struct CheckInSheet: View {
             }
             .navigationTitle("Safety check-in")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.buttonStyle(Filled(color: Theme.sage)) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .sheet(isPresented: $composing) { TextComposer(body: message) { dismiss() }.ignoresSafeArea() }
         }
     }

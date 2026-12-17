@@ -53,7 +53,7 @@ struct FindPlaceSheet: View {
             }
             .navigationTitle("Find a place")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.buttonStyle(Filled(color: Theme.sage)) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .onAppear { typing = true }
         }
     }
