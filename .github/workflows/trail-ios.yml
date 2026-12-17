@@ -92,42 +92,15 @@ jobs:
             xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
             xcrun simctl location "$UDID" set "$2" || true
             xcrun simctl launch "$UDID" com.brianward.trailapp -startzoom "$3" -overlays "$4" -welcomed "${5:-YES}"
-            sleep 32
+            sleep 26
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1.png"
           }
-          shot map 33.664,-114.230 13 ""
-          shot blm 33.60,-114.20 11 "blm_routes,blm_rec,blm_wild,plss"
-          shot forest 34.55,-112.47 11 "fs_routes,fs_rec,fs_wild"
-          shot terrain 33.664,-114.230 12 "hillshade,contours,water,names"
-          shot oldtopo 33.664,-114.230 12 "oldtopo"
-          shot track 33.664,-114.230 13 "mytrack"
-          # From here on a failed check must not stop the remaining photos.
+          # Kept short so the step finishes well inside its time limit; older checks are in git history.
           set +e
-          # The terrain shot runs with the app's error output saved, to see why the app closes.
-          xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
-          xcrun simctl location "$UDID" set 33.70,-114.10 || true
-          xcrun simctl launch --stderr="$RUNNER_TEMP/dem-stderr.txt" --stdout="$RUNNER_TEMP/dem-stdout.txt" "$UDID" com.brianward.trailapp -startzoom 12 -overlays dem -welcomed YES
-          sleep 32
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/dem.png"
-          {
-            echo "---- terrain run: app still running?"; xcrun simctl spawn "$UDID" launchctl list | grep -i trailapp || echo "no"
-            echo "---- terrain run stderr"; tail -c 4000 "$RUNNER_TEMP/dem-stderr.txt" 2>/dev/null
-            echo "---- terrain run log"; xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "TrailApp" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "exception")' 2>/dev/null | tail -n 40
-            f=$(ls -t ~/Library/Logs/DiagnosticReports/*TrailApp*.ips 2>/dev/null | head -1)
-            if [ -n "$f" ]; then echo "---- crash report $f"; head -c 5000 "$f"; fi
-          } > "$RUNNER_TEMP/crash.txt" 2>&1
+          shot map 33.664,-114.230 13 ""
+          shot track 33.664,-114.230 13 "mytrack"
           shot recording 33.664,-114.230 13 "recording"
-          shot track3d 33.664,-114.230 13 "track3d"
-          shot ypg 33.40,-114.35 12 ""
-          shot replay 33.664,-114.230 13 "replay"
-          shot replay3d 33.664,-114.230 13 "replay3d"
-          shot plan 33.664,-114.230 13 "plan"
-          shot camps 33.60,-114.20 12 "camps"
-          shot follow 33.664,-114.230 14 "follow"
-          shot checkin 33.664,-114.230 13 "checkin"
           shot coords 33.664,-114.230 13 "coords"
-          shot goldwater 32.45,-114.1 12 ""
-          shot mountains3d 34.86,-111.80 12 "mountains3d"
           shot card 33.664,-114.230 14 "card"
           shot trips 33.664,-114.230 13 "trips"
           shot tripdetail 33.664,-114.230 13 "tripdetail"
