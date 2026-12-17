@@ -213,6 +213,8 @@ final class FigRig {
   // worn out; arms that swing less when tired; a heavy body rolling from foot to foot; no two people walk the same.
   func carriage(_ m: FigMotion) { if ko != nil || m.climbing { return }
     let sl = fclamp(slouch + droop, 0, 1.4), mv = wW + wR
+    let drop = 0.1 + sl * 0.12; F("LeftShoulder", -drop); F("RightShoulder", drop); U("LeftShoulder", -sl * 0.16); U("RightShoulder", sl * 0.16)   // shoulders let down, rounded forward in a slouch
+    F("LeftArm", (drop - 0.1) * 0.85); F("RightArm", -(drop - 0.1) * 0.85)   // and the hands still hang clear of the hips
     if sl > 0.01 { R("Spine", sl * 0.05); R("Spine1", sl * 0.09); R("Spine2", sl * 0.13); R("Neck", sl * 0.13); R("Head", -sl * 0.05 + droop * 0.16)
       R("LeftArm", -sl * 0.07); R("RightArm", -sl * 0.07); R("LeftForeArm", -sl * 0.08); R("RightForeArm", -sl * 0.08) }
     let loose = fclamp(1 - swing + droop * 0.35, 0, 0.8) * mv; if loose > 0.01 { calm(["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"], loose) }
