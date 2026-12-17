@@ -143,3 +143,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Build 327: posture, sloped shoulders, heavier builds, no names over heads, note waits for backpack.
 
 - Art/mh_male.bin: body from MakeHuman (base mesh, macro targets, default rig weights; CC0, github.com/makehumancommunity/makehuman), set into this rig by a script; test only (figs_mh shot).
+- Build 330: realistic (MakeHuman) bodies for everyone, by sex and build; switch in extras.
