@@ -1,0 +1,6 @@
+## fcc_item  https://www.arcgis.com/sharing/rest/content/items/84cb5f340ab94f428d537cfbdca20746?f=json
+  ITEM url=https://services8.arcgis.com/peDZJliSvYims39Q/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection_(Latest)/FeatureServer type=Feature Service access=Esri
+  license:    &nbsp;This work is licensed under the Esri Master License Agreement    View Summary   |   View Terms of Use   
+  layer 0: Resolution_6
+  layer 1: Resolution_7
+  layer 2: Resolution_8
