@@ -161,3 +161,120 @@ if what == "fossils":
             if n % 5000 == 0: print(n, flush=True)
             if time.time() > stop: print("STOPPED EARLY at", n, flush=True); break
     print("records", n, flush=True)
+
+# msroads: tracks Microsoft's AI found in aerial imagery (ODbL), kept only where they are on public land open to driving
+# (BLM, national forest, state trust, Reclamation) and where no OpenStreetMap road already runs. Southwest states.
+if what == "msroads":
+    import numpy as np, duckdb, struct, subprocess, os
+    STATES = {"arizona": (-114.82, 31.33, -109.04, 37.00), "nevada": (-120.01, 35.0, -114.04, 42.0), "utah": (-114.05, 37.0, -109.04, 42.0),
+              "new-mexico": (-109.05, 31.33, -103.0, 37.0), "california": (-124.45, 32.53, -114.13, 42.0)}
+    W, S, E, N = -124.5, 31.3, -103.0, 42.0
+    CELL = 0.00025                     # about 25 m
+    KEEP = {"BLM", "USFS", "ST", "USBR"}
+
+    # The land grid: who manages each ~110 m cell.
+    g = open(sys.argv[3], "rb").read()
+    hl = struct.unpack_from("<I", g, 0)[0]; head = json.loads(g[4:4 + hl]); table = 4 + hl
+    body = table + (head["rows"] + 1) * 4
+    starts = np.frombuffer(g, dtype="<u4", count=head["rows"] + 1, offset=table)
+    row_cache = {}
+    def row_runs(r):
+        if r not in row_cache:
+            a, b = body + int(starts[r]), body + int(starts[r + 1])
+            raw = np.frombuffer(g[a:b], dtype=np.uint8).reshape(-1, 3)
+            lens = raw[:, 0].astype(np.int64) | (raw[:, 1].astype(np.int64) << 8)
+            row_cache[r] = (np.cumsum(lens), raw[:, 2])
+        return row_cache[r]
+    keep_codes = {i for i, c in enumerate(head["codes"]) if c in KEEP}
+    def public(lon, lat):
+        r = int((head["lat0"] - lat) // head["dy"]); c = int((lon - head["lon0"]) // head["dx"])
+        if r < 0 or r >= head["rows"] or c < 0 or c >= head["cols"]: return False
+        ends, codes = row_runs(r)
+        i = int(np.searchsorted(ends, c, side="right"))
+        return i < len(codes) and int(codes[i]) in keep_codes
+
+    def cells(xs, ys):
+        return ((np.floor((ys - S) / CELL).astype(np.int64)) * 200000 + np.floor((xs - W) / CELL).astype(np.int64))
+
+    def sample(coords_list, step=0.0001):
+        """Points every ~10 m along many lines."""
+        p0, p1 = [], []
+        for co in coords_list:
+            if len(co) < 2: continue
+            a = np.asarray(co, dtype=np.float64)[:, :2]
+            p0.append(a[:-1]); p1.append(a[1:])
+        if not p0: return np.zeros(0), np.zeros(0)
+        a, b = np.concatenate(p0), np.concatenate(p1)
+        d = b - a; seg = np.hypot(d[:, 0], d[:, 1]); n = np.maximum(1, np.ceil(seg / step)).astype(np.int64)
+        idx = np.repeat(np.arange(len(seg)), n)
+        t = (np.arange(int(n.sum())) - np.repeat(np.cumsum(n) - n, n)) / np.repeat(n, n)
+        return a[idx, 0] + d[idx, 0] * t, a[idx, 1] + d[idx, 1] * t
+
+    # OpenStreetMap roads and tracks, as a sorted list of occupied cells (with neighbours, so ~25-50 m slack).
+    occupied = []
+    for st in STATES:
+        pbf = f"{out}/{st}.osm.pbf"
+        subprocess.run(["curl", "-sSL", "-o", pbf, f"https://download.geofabrik.de/north-america/us/{st}-latest.osm.pbf"], check=True)
+        subprocess.run(["osmium", "tags-filter", "-o", f"{out}/{st}-hw.pbf", "--overwrite", pbf, "w/highway"], check=True)
+        subprocess.run(["osmium", "export", "-f", "geojsonseq", "-o", f"{out}/{st}-hw.geojsonseq", "--overwrite", "--geometry-types=linestring", f"{out}/{st}-hw.pbf"], check=True)
+        os.remove(pbf); os.remove(f"{out}/{st}-hw.pbf")
+        batch, count = [], 0
+        def flush():
+            xs, ys = sample(batch)
+            if len(xs):
+                c = cells(xs, ys)
+                occupied.append(np.unique(c))
+        with open(f"{out}/{st}-hw.geojsonseq") as f:
+            for line in f:
+                line = line.strip().lstrip("\x1e")
+                if not line: continue
+                geom = json.loads(line)["geometry"]
+                if geom["type"] != "LineString": continue
+                batch.append(geom["coordinates"]); count += 1
+                if len(batch) >= 200000: flush(); batch = []
+        flush()
+        os.remove(f"{out}/{st}-hw.geojsonseq")
+        print(st, "OSM ways", count, flush=True)
+    occ = np.unique(np.concatenate(occupied)); del occupied
+    print("OSM cells", len(occ), flush=True)
+    def on_osm(c):
+        hit = np.zeros(len(c), dtype=bool)
+        for off in [dy * 200000 + dx for dy in (-1, 0, 1) for dx in (-1, 0, 1)]:
+            q = c + off; i = np.minimum(np.searchsorted(occ, q), len(occ) - 1)
+            hit |= occ[i] == q
+        return hit
+
+    # Microsoft's detections in the box.
+    con = duckdb.connect()
+    con.execute("INSTALL spatial; LOAD spatial;")
+    q = f"""SELECT width_meters, ST_AsText(geometry) FROM read_parquet('{out}/USA.parquet')
+            WHERE bbox.xmin >= {W} AND bbox.xmax <= {E} AND bbox.ymin >= {S} AND bbox.ymax <= {N}"""
+    cur = con.execute(q)
+    kept = 0; seen = 0; part = 0; in_part = 0
+    outf = gzip.open(f"{out}/imagery_tracks_{part}.geojsonseq.gz", "wt")
+    while True:
+        rows = cur.fetchmany(100000)
+        if not rows: break
+        for width, wkt in rows:
+            seen += 1
+            if not wkt.startswith("LINESTRING"): continue
+            co = [tuple(map(float, p.split())) for p in wkt[wkt.index("(") + 1:-1].split(",")]
+            if len(co) < 2: continue
+            a = np.asarray(co)
+            length = np.hypot(np.diff(a[:, 0]) * 0.83, np.diff(a[:, 1])).sum() * 111000
+            if length < 120: continue
+            mid = a[len(a) // 2]
+            if not public(mid[0], mid[1]): continue
+            xs, ys = sample([co])
+            covered = on_osm(cells(xs, ys)).mean()
+            if covered > 0.4: continue
+            outf.write(json.dumps({"type": "Feature", "properties": {"name": "Track seen in imagery", "info": f"Not a designated route. About {width:.0f} m wide." if width else "Not a designated route."},
+                                   "geometry": {"type": "LineString", "coordinates": [[round(x, 5), round(y, 5)] for x, y in co]}}, separators=(",", ":")) + "\n")
+            kept += 1; in_part += 1
+            if in_part >= 300000:
+                outf.close(); part += 1; in_part = 0
+                outf = gzip.open(f"{out}/imagery_tracks_{part}.geojsonseq.gz", "wt")
+        print("seen", seen, "kept", kept, flush=True)
+    outf.close()
+    os.remove(f"{out}/USA.parquet")
+    print("done: seen", seen, "kept", kept, flush=True)
