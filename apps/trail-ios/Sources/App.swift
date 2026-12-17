@@ -458,7 +458,7 @@ struct ParcelCard: View {
         return LandGrid.code(lat: spot.latitude, lon: spot.longitude) == "ST"
     }
     @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
-    @AppStorage("coordFormat") private var coordFormat = "latlon"
+    @State private var details: ParcelDetails?     // the parcel's own street address, size and county link; needs a signal
 
     private func findAddress() async {
         address = ""
@@ -489,27 +489,32 @@ struct ParcelCard: View {
                 if info.layer.isEmpty {
                     Text(info.owner.isEmpty ? "Private parcel" : info.owner.capitalized).font(.headline).lineLimit(2)
                     if !info.id.isEmpty {
-                        Text("Parcel " + info.id + (info.acres.isEmpty ? "" : "  ·  " + info.acres)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                        HStack(spacing: 8) {
-                            if let url = lookup {
-                                Link(destination: url) {
-                                    Label("Look up", systemImage: "magnifyingglass").font(.caption.weight(.semibold))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 10).padding(.vertical, 6)
-                                        .background(Theme.parcel, in: Capsule())
-                                }
+                        let acres = details?.facts.first { $0.id == "Acres" }.map { $0.value + " acres" } ?? info.acres
+                        Text("Parcel " + info.id + (acres.isEmpty ? "" : "  ·  " + acres)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        if let first = details?.addresses.first {
+                            Label(first, systemImage: "house.fill").font(.subheadline.weight(.semibold)).lineLimit(2)
+                            if let all = details?.addresses, all.count > 1 {
+                                Text(all.count > 6 ? "\(all.count) addresses on this parcel, including " + all[1..<5].joined(separator: "; ") : "Also: " + all.dropFirst().joined(separator: "; "))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                             }
-                            Button {
-                                UIPasteboard.general.string = info.id
-                                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                            } label: {
-                                Label("Copy number", systemImage: "doc.on.doc").font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10).padding(.vertical, 6)
-                                    .background(Theme.night, in: Capsule())
-                            }
-                            .foregroundStyle(.white)
                         }
-                        .padding(.top, 2)
+                        ForEach(details?.facts.filter { $0.id != "Acres" } ?? []) { fact in
+                            HStack(alignment: .top, spacing: 8) {
+                                Text(fact.id).font(.caption.weight(.semibold)).frame(width: 66, alignment: .leading)
+                                Text(fact.value).font(.caption)
+                            }
+                        }
+                        // Opens the county's own record for this parcel where it has one; otherwise a search for it.
+                        if let url = details?.link ?? lookup {
+                            Link(destination: url) {
+                                Label(details?.link != nil ? "County record" : "Look up this parcel", systemImage: details?.link != nil ? "building.columns.fill" : "magnifyingglass")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Theme.parcel, in: Capsule())
+                            }
+                            .padding(.top, 2)
+                        }
                     }
                 } else {
                     Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)
@@ -520,39 +525,17 @@ struct ParcelCard: View {
                     Label("State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(Theme.rust).lineLimit(2)
                 }
-                if !address.isEmpty, info.layer.isEmpty || info.layer == "This spot" {
+                if !address.isEmpty, details?.addresses.isEmpty ?? true, info.layer.isEmpty || info.layer == "This spot" {
                     Label("Near " + address, systemImage: "signpost.right.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 if !info.elevation.isEmpty {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 if let spot = info.spot {
-                    // The spot's coordinates, to read out over a radio or paste into a message.
-                    let place = Coords.text(spot, as: coordFormat)
-                    // The spot's position in one chip: tap it to switch between Lat/Long, Deg Min Sec, UTM and MGRS; hold it to copy.
-                    Button { Coords.next(); coordFormat = Coords.format } label: {
-                        HStack(spacing: 6) {
-                            Text(Coords.names[coordFormat] ?? "Lat/Long").font(.caption2.weight(.heavy)).opacity(0.75)
-                            Text(place).font(.caption.monospaced().weight(.semibold))
-                        }
-                        .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(Theme.night, in: Capsule())
-                    }
-                    .foregroundStyle(.white)
-                    .contextMenu { Button { UIPasteboard.general.string = place } label: { Label("Copy", systemImage: "doc.on.doc") } }
-                    .accessibilityLabel("Position " + place + ". Tap to change the format.")
-                    HStack(spacing: 8) {
-                        Button { go(spot) } label: {
-                            Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Theme.sage, in: Capsule())
-                        }
-                        // Sends the spot as text with a map link that opens on any phone.
-                        ShareLink(item: "Meet me here: " + place + "\nhttps://maps.apple.com/?ll=" + String(format: "%.5f,%.5f", spot.latitude, spot.longitude) + "&q=Shared%20spot") {
-                            Label("Share spot", systemImage: "square.and.arrow.up").font(.caption.weight(.semibold))
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Theme.rust, in: Capsule())
-                        }
+                    Button { go(spot) } label: {
+                        Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Theme.sage, in: Capsule())
                     }
                     .foregroundStyle(.white)
                     .padding(.top, 2)
@@ -570,7 +553,13 @@ struct ParcelCard: View {
         .padding(14)
         .glass()
         .transition(.move(edge: .bottom).combined(with: .opacity))
-        .task(id: "\(info.spot?.latitude ?? 0),\(info.spot?.longitude ?? 0)") { await findAddress() }
+        .task(id: "\(info.spot?.latitude ?? 0),\(info.spot?.longitude ?? 0)") {
+            details = nil
+            if info.layer.isEmpty, !info.id.isEmpty, let spot = info.spot {
+                details = await ParcelLookup.details(area: info.area, id: info.id, at: spot)
+            }
+            await findAddress()
+        }
     }
 }
 

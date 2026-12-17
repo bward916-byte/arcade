@@ -22,7 +22,7 @@ jobs:
       - name: Which parcel services have street addresses
         run: |
           mkdir "$RUNNER_TEMP/out"
-          python3 -u probe/fields.py probe/parcel_sources.json > "$RUNNER_TEMP/out/fields.txt" 2>&1 || true
+          python3 -u probe/fields.py > "$RUNNER_TEMP/out/fields.txt" 2>&1 || true
           cat "$RUNNER_TEMP/out/fields.txt"
       - name: Publish
         env:
