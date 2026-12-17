@@ -331,8 +331,9 @@ struct TalkBar: View {
     var body: some View {
         let word = story.neighbor.isEmpty ? "Comment" : "Reply"
         HStack(spacing: 6) {
-            Button { thank() } label: { Self.pill(thanked ? "heart.fill" : "heart", up > 0 ? "Helpful · \(up)" : "Helpful") }
+            Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: 72) }
                 .buttonStyle(PressStyle()).disabled(thanked)
+                .accessibilityLabel(up > 0 ? "Helpful, \(up)" : "Helpful")
             Button { Haptic.tap(); replying = true } label: { Self.pill("bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
                 .buttonStyle(PressStyle())
             ShareLink(item: story.shareURL) { Self.pill("square.and.arrow.up", "Share") }
@@ -344,7 +345,7 @@ struct TalkBar: View {
     static func pill(_ symbol: String, _ words: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: symbol).font(.caption.weight(.bold))
-            Text(words).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+            if !words.isEmpty { Text(words).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8) }
         }
         .foregroundColor(Look.ink)
         .frame(maxWidth: .infinity, minHeight: 38)
