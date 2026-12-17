@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: apps/campfire-ios
@@ -109,6 +109,29 @@ jobs:
         if: always()
         run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
+      # The outcome goes back at once, so a slow picture step later can not hide whether the upload arrived.
+      - name: Publish the upload result
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          TESTFLIGHT: ${{ steps.testflight.outcome }}
+        run: |
+          OUT="$RUNNER_TEMP/early"; mkdir -p "$OUT"; cd "$OUT"
+          {
+            echo "run $GITHUB_RUN_NUMBER  commit $GITHUB_SHA"
+            echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
+            cat "$RUNNER_TEMP/steps.log" || true
+            echo "---- upload"
+            tail -n 25 "$RUNNER_TEMP/upload.log" || true
+          } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > upload.txt
+          git init -q; git checkout -q -b up
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add -A; git commit -qm "Campfire iOS upload $GITHUB_RUN_NUMBER"
+          for n in 1 2 3; do if perl -e 'alarm shift; exec @ARGV' 60 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/campfire-ios-upload; then break; fi; sleep 5; done
+
       - name: Screenshots in the simulator
         if: steps.archive.outcome == 'success'
         continue-on-error: true
@@ -150,6 +173,8 @@ jobs:
       # The app file is kept for a week so it can be loaded onto a test phone.
       - name: Keep the app file
         if: always()
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/upload-artifact@v4
         with:
           name: campfire-ipa
@@ -191,11 +216,12 @@ jobs:
           TO="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add -A
           git commit -qm "Campfire iOS build $GITHUB_RUN_NUMBER"
-          for n in 1 2 3; do if git push -q -f "$TO" HEAD:refs/heads/campfire-ios-buildlog; then break; fi; sleep 10; done
+          push() { perl -e 'alarm shift; exec @ARGV' 120 git push -q "$@"; }
+          for n in 1 2 3; do if push -f "$TO" HEAD:refs/heads/campfire-ios-buildlog; then break; fi; sleep 10; done
           mkdir -p store
           cp "$RUNNER_TEMP/simulator.txt" store/ 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/*.png; do
             [ -f "$f" ] || continue
             cp "$f" store/; git add -A; git commit -qm "Full size: $(basename "$f")"
-            git push -q "$TO" HEAD:refs/heads/campfire-ios-buildlog || true
+            push "$TO" HEAD:refs/heads/campfire-ios-buildlog || true
           done
