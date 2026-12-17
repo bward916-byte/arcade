@@ -97,7 +97,13 @@ jobs:
             send
           fi
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          limit 420 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1
+          # A normal upload takes about a minute and a half, but now and then it hangs. Then it is cut off and sent once more.
+          up() { limit 240 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1; }
+          if ! up; then
+            echo "second upload" >> "$LOG"
+            # If the first one did arrive after all, Apple says this build number is already there, and that is fine.
+            up || grep -qi "bundle version.*already been used\|previously uploaded\|already been uploaded" "$RUNNER_TEMP/upload.log"
+          fi
 
       - name: Remove the key
         if: always()
