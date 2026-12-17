@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct RecordBar: View {
     @ObservedObject var tracker: Tracker
     let mark: () -> Void
+    var lock: () -> Void = {}
     let finished: (Track?) -> Void
     @State private var confirming = false
 
@@ -21,6 +22,9 @@ struct RecordBar: View {
                                 .foregroundStyle(tracker.paused ? Color.orange : Theme.record)
                         }
                         Spacer()
+                        Button(action: lock) { Image(systemName: "lock.fill").font(.subheadline.weight(.bold)).frame(width: 34, height: 30) }
+                            .buttonStyle(Filled(color: Theme.night))
+                            .accessibilityLabel("Lock the screen")
                         Text(tracker.clock).font(.system(size: 28, weight: .bold, design: .rounded)).monospacedDigit()
                     }
                     HStack(spacing: 6) {
@@ -388,6 +392,7 @@ struct TrackDetail: View {
     @State private var mail: MailJob?
     @State private var viewing: Waypoint?
     @State private var touched: Int?        // the point under the finger on the elevation chart
+    @State private var replaying = false
 
     var body: some View {
         if let track = store.tracks.first(where: { $0.id == id }) {
@@ -420,7 +425,23 @@ struct TrackDetail: View {
                     }
                 }
                 .listRowSeparator(.hidden)
+                if !track.speedBands.isEmpty {
+                    Section("Colours on the map and in the replay") {
+                        HStack(spacing: 10) {
+                            ForEach(0..<speedNames.count, id: \.self) { i in
+                                HStack(spacing: 4) {
+                                    Circle().fill(Color(speedColors[i])).frame(width: 9, height: 9)
+                                    Text(speedNames[i]).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                                }
+                            }
+                        }
+                    }
+                }
                 Section {
+                    if track.points.count > 1 {
+                        Button { replaying = true } label: { Label("Replay this trip", systemImage: "play.circle.fill") }
+                            .buttonStyle(Filled(color: Theme.rust, wide: true))
+                    }
                     Button { show(track) } label: { Label("Show on the map", systemImage: "map") }
                     Button { carryOn(track) } label: { Label("Continue recording this track", systemImage: "record.circle") }
                     if let file = store.gpxFile(for: track) {
@@ -466,6 +487,7 @@ struct TrackDetail: View {
                 Button("Delete", role: .destructive) { store.delete(track); dismiss() }
             }
             .sheet(item: $mail) { MailSheet(job: $0).ignoresSafeArea() }
+            .fullScreenCover(isPresented: $replaying) { ReplayView(track: track) }
             .sheet(item: $viewing) { m in
                 NavigationStack {
                     VStack(spacing: 12) {

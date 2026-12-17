@@ -828,9 +828,33 @@ final class MapModel: ObservableObject {
         view?.setCenter(place, zoomLevel: 14, animated: true)
     }
 
-    private func line(_ coords: [CLLocationCoordinate2D], into id: String) {
+    private func line(_ coords: [CLLocationCoordinate2D], into id: String, bands: [Int] = []) {
         guard let style = view?.style, let source = style.source(withIdentifier: id) as? MLNShapeSource else { return }
-        source.shape = coords.count > 1 ? MLNPolylineFeature(coordinates: coords, count: UInt(coords.count)) : nil
+        if id == "saved", coords.count > 1 {
+            // A saved track is drawn in pieces, one per stretch of the same speed band; with no times it is one plain piece.
+            var pieces: [MLNPolylineFeature] = []
+            if bands.count == coords.count {
+                var from = 0, now = bands[1]
+                for i in 1..<coords.count {
+                    let next = i < coords.count - 1 ? bands[i + 1] : -2
+                    if next != now {
+                        let piece = Array(coords[from...i])
+                        let f = MLNPolylineFeature(coordinates: piece, count: UInt(piece.count))
+                        f.attributes = ["band": now]
+                        pieces.append(f)
+                        from = i
+                        now = next
+                    }
+                }
+            } else {
+                let f = MLNPolylineFeature(coordinates: coords, count: UInt(coords.count))
+                f.attributes = ["band": -1]
+                pieces = [f]
+            }
+            source.shape = MLNShapeCollectionFeature(shapes: pieces)
+        } else {
+            source.shape = coords.count > 1 ? MLNPolylineFeature(coordinates: coords, count: UInt(coords.count)) : nil
+        }
         // A green dot where the track starts; a saved track also gets a red one where it ends.
         let point = { (c: CLLocationCoordinate2D?) -> MLNPointFeature? in
             guard let c, coords.count > 1 else { return nil }
@@ -844,9 +868,9 @@ final class MapModel: ObservableObject {
 
     func drawLive(_ coords: [CLLocationCoordinate2D]) { line(coords, into: "live") }
 
-    func showSaved(_ coords: [CLLocationCoordinate2D]) {
+    func showSaved(_ coords: [CLLocationCoordinate2D], bands: [Int] = []) {
         savedLine = coords
-        line(coords, into: "saved")
+        line(coords, into: "saved", bands: bands)
         guard coords.count > 1 else { return }
         view?.setVisibleCoordinates(coords, count: UInt(coords.count), edgePadding: UIEdgeInsets(top: 90, left: 50, bottom: 210, right: 70), animated: true)
     }
@@ -998,7 +1022,20 @@ struct MapBox: UIViewRepresentable {
             dots.lineCap = NSExpression(forConstantValue: "round")
             dots.lineJoin = NSExpression(forConstantValue: "round")
             dots.lineDashPattern = NSExpression(forConstantValue: [0.2, 1.8])
+            if id == "saved" { dots.predicate = NSPredicate(format: "band == -1") }
             style.addLayer(dots)
+            // A saved track with times is coloured by speed, one layer per band.
+            if id == "saved" {
+                for (band, color) in speedColors.enumerated() {
+                    let piece = MLNLineStyleLayer(identifier: id + "-speed\(band)", source: source)
+                    piece.predicate = NSPredicate(format: "band == %d", band)
+                    piece.lineColor = NSExpression(forConstantValue: color)
+                    piece.lineWidth = NSExpression(forConstantValue: width + 1)
+                    piece.lineCap = NSExpression(forConstantValue: "round")
+                    piece.lineJoin = NSExpression(forConstantValue: "round")
+                    style.addLayer(piece)
+                }
+            }
             for (end, color) in [("start", UIColor(red: 0.13, green: 0.65, blue: 0.25, alpha: 1)), ("end", UIColor(red: 0.85, green: 0.15, blue: 0.12, alpha: 1))] {
                 let spot = MLNShapeSource(identifier: id + "-" + end, shape: nil, options: nil)
                 style.addSource(spot)

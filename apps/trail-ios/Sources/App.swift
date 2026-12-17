@@ -20,6 +20,9 @@ struct MainView: View {
     @State private var tripPath: [UUID] = []
     @State private var fullScreen = false
     @State private var terrain: TerrainPlace?
+    @State private var finding = false
+    @State private var locked = false
+    @State private var replaySample: Track?
     @State private var pinName = ""
     @State private var marking = false
     @State private var shownMarks: [Waypoint] = []     // the marks of the saved track drawn on the map
@@ -46,7 +49,7 @@ struct MainView: View {
             }) { track in
                 tab = 0
                 shownMarks = track.marks ?? []
-                map.showSaved(track.points.map { $0.coordinate })
+                map.showSaved(track.points.map { $0.coordinate }, bands: track.speedBands)
             } goTo: { pin in
                 tab = 0
                 map.go(to: pin.coordinate)
@@ -58,6 +61,7 @@ struct MainView: View {
         // The screen stays awake while a track records, and the map follows the phone from the start.
         .onChange(of: tracker.recording) { on in
             UIApplication.shared.isIdleTimerDisabled = on
+            if !on { locked = false }
             if on { map.followMe() } else { map.clearLand() }
         }
         .onChange(of: tracker.points.count) { _ in
@@ -140,6 +144,20 @@ struct MainView: View {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 withAnimation { map.picked = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME", elevation: "876 ft") }
             }
+            // The trip replay, photographed by the build machine on a made-up drive with a climb and two marked spots.
+            if let shot = UserDefaults.standard.string(forKey: "overlays"), shot.hasPrefix("replay") {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                let start = Date().addingTimeInterval(-3600)
+                let pts = (0..<240).map { i -> TrackPoint in
+                    let f = Double(i) / 239
+                    return TrackPoint(lat: 33.652 + f * 0.05 + sin(f * 9) * 0.004, lon: -114.245 + f * 0.07 + cos(f * 7) * 0.004,
+                                      ele: 260 + sin(f * 3.1) * 140, t: start.addingTimeInterval(f * 3000 + sin(f * 13) * 120))
+                }
+                var sample = Track(name: "Dome Rock loop", started: start, miles: 6.8, points: pts)
+                sample.marks = [Waypoint(name: "Gate", lat: pts[60].lat, lon: pts[60].lon), Waypoint(name: "Lunch spot", lat: pts[170].lat, lon: pts[170].lon)]
+                if shot == "replay3d" { UserDefaults.standard.set(true, forKey: "replayChase") }
+                replaySample = sample
+            }
             // The 3D view, photographed by the build machine: over a made-up track, and over mountains.
             if UserDefaults.standard.string(forKey: "overlays") == "mountains3d" {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -168,6 +186,13 @@ struct MainView: View {
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $map.showAlerts) { AlertSheet(map: map).presentationDetents([.medium, .large]) }
+        .fullScreenCover(item: $replaySample) { ReplayView(track: $0) }
+        .sheet(isPresented: $finding) {
+            FindPlaceSheet(near: map.terrainPlace(track: [])?.center) { spot, _ in
+                map.go(to: spot)
+                map.target = spot
+            }
+        }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents(layersTall ? [.large] : [.medium, .large]) }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
             TextField("", text: $pinName)
@@ -185,6 +210,11 @@ struct MainView: View {
     }
 
     private var mapScreen: some View {
+        mapLayers
+            .overlay { if locked && tracker.recording { LockCover { locked = false } } }
+    }
+
+    private var mapLayers: some View {
         ZStack {
             MapBox(model: map, store: store).ignoresSafeArea()
             // A soft fade under the clock and battery so they stay readable over any map.
@@ -208,6 +238,9 @@ struct MainView: View {
                                 .background(.ultraThinMaterial, in: Capsule())
                         }
                         Spacer()
+                        if tracker.recording {
+                            RoundButton(symbol: "lock.fill") { locked = true }.opacity(0.85)
+                        }
                         RoundButton(symbol: "arrow.down.right.and.arrow.up.left") { withAnimation(.spring(response: 0.35)) { fullScreen = false } }
                             .opacity(0.85)
                     }
@@ -240,6 +273,7 @@ struct MainView: View {
                         Spacer()
                         ControlStack(items: [
                             ("square.3.layers.3d", { showLayers = true }),
+                            ("magnifyingglass", { finding = true }),
                             ("location.fill", { map.followMe() }),
                             ("plus", { map.zoom(by: 1) }),
                             ("minus", { map.zoom(by: -1) }),
@@ -257,11 +291,11 @@ struct MainView: View {
                     if let parcel = map.picked {
                         ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
                     }
-                    RecordBar(tracker: tracker, mark: { marking = true }) { finished in
+                    RecordBar(tracker: tracker, mark: { marking = true }, lock: { locked = true }) { finished in
                         guard let finished else { return }
                         store.add(track: finished)
                         shownMarks = finished.marks ?? []
-                        map.showSaved(finished.points.map { $0.coordinate })
+                        map.showSaved(finished.points.map { $0.coordinate }, bands: finished.speedBands)
                         // The backup: Mail opens already addressed with the track attached, so it is one tap to send.
                         if backupAtStop, !savedEmail.isEmpty, MFMailComposeViewController.canSendMail(), let file = store.gpxFile(for: finished) {
                             mail = MailJob(to: savedEmail, subject: "Track backup, " + finished.name, file: file)
