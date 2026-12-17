@@ -1,0 +1,19 @@
+run 167  commit b71f04d88946788139b3b4b2e0926e1ab14f4bb4
+compile: success   testflight: failure
+Xcode 27.1 Build version 27A9275 
+    iPhone 18 Pro Max (F009E434-8C1E-4D9B-B5D1-8995E032D0AB) (Shutdown) 
+---- new warnings
+2026-12-17 21:21:50.634 appintentsmetadataprocessor[4531:16723] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- signing steps
+codesign --force: exit 0 after 0s
+xcodebuild -exportArchive: exit 0 after 71s
+xcrun altool: exit 142 after 424s
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+/Users/runner/work/_temp/3da6cd0e-29ef-4acb-ade0-72c51ef5de94.sh: line 11:  6896 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV or exit 127' "$n" "$@"
+xcrun altool: exit 142 after 424s
