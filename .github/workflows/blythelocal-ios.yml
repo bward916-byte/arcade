@@ -28,6 +28,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Apps uploaded from April 2027 on must be built with the iOS 27 SDK, which comes with Xcode 27.
+      - name: Use Xcode 27
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "::error::Xcode 27 is not on this build machine"; exit 1; fi
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
       - name: Make the Xcode project
         run: |
           brew install xcodegen
