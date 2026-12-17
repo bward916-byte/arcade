@@ -342,7 +342,7 @@ final class GameScene: SKScene {
     let ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9)); ring.name = "ring"; ring.strokeColor = GOLD; ring.fillColor = .clear; ring.lineWidth = 1.5; ring.position = CGPoint(x: 0, y: 1); n.addChild(ring); let rgl = SKSpriteNode(texture: softTex); rgl.size = CGSize(width: 44, height: 12); rgl.color = GOLD; rgl.colorBlendFactor = 1; rgl.blendMode = .add; rgl.alpha = 0.3; ring.addChild(rgl)   // a soft glow of light on the floor inside the ring
     let gr = v.gear ?? []; var coat = hex(v.coat); if let c = gr.compactMap({ gearDef($0) }).first(where: { $0.slot == "coat" }) { coat = hex(c.col) }   // the coat they wear is the coat you see
     buildBody(n, coat, hex(SKINS[i % 6]), hex(HAIRS[i % 6]), i, gear: gearLook(gr), hero: heroLookFor(v.name, gr), heroGear: gr)
-    let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = v.name; n.addChild(nm)
+    let nm = SKLabelNode(fontNamed: FONT); nm.name = "name"; nm.fontSize = 10; nm.fontColor = INK; nm.position = CGPoint(x: 0, y: 66); nm.text = ""; n.addChild(nm)
     let bar = SKShapeNode(rect: CGRect(x: -14, y: 78, width: 28, height: 3)); bar.name = "bar"; bar.fillColor = GOLD; bar.strokeColor = .clear; bar.isHidden = true; n.addChild(bar)
     return n }
   func placeFigures(_ t: Double) { guard let g = game else { return }
@@ -374,12 +374,13 @@ final class GameScene: SKScene {
       if v.busy > 0 { if workTotal[i] == nil || (workTotal[i] ?? 0) < v.busy { workTotal[i] = v.busy }; var p = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)   // the ring over their head fills as the job gets done
         if v.doing == "Digging" { let left = Double(g.rubbleLeft(String(v.spot.dropFirst()))); p = 1 - (left - p) / Double(RUBBLE_STAGES) }                          // for a heap: how much of the whole heap is gone
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
+      figOf(n)?.droop = Float(max(0, (45 - v.fatigue) / 45) * 0.7 + (v.morale < 30 ? 0.35 : 0) + (v.health < 35 ? 0.25 : 0))   // worn out, low or hurt, and it shows in how they stand
       figOf(n)?.seat = v.busy > 0 && v.doing == "Resting" && v.spot == "!sofa" && !moving ? 23 : 0   // up on the sofa seat; anyone sat anywhere else sits on the floor
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if v.busy <= 0 && !moving && v.st == nil && heroOf(n) != nil && v.spot == "" {   // standing about: hands out to a lit stove if near it; arms wrapped round in a cold house; otherwise just stood
         let stv = SPOTS.first(where: { $0.id == "stove" }), lit = g.s.built.contains("stove") && g.s.fire > 0, nearStove = stv.map { lit && g.indoorTemp(g.s.hour) < 16 && $0.floor == v.floor && abs(Double($0.x) - v.x) < 0.09 } ?? false
         if v.sick && !nearStove { heroSet(n, "cold") } else if nearStove { heroSet(n, "warm"); if let sx = stv?.x { turn(n, Double(sx) > v.x ? 1 : -1) } } else if g.s.camp != "heat" && g.indoorTemp(g.s.hour) < 4 { heroSet(n, "cold") } else if g.indoorTemp(g.s.hour) > 33 || v.morale < 15 { heroSet(n, "sit"); (n.childNode(withName: "rig") ?? n).position.y = -11 } }   // too hot to stand: sat down against the wall, out of it
-      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? (v.doing == "Searching" ? (OPEN_ACT[String(v.spot.dropFirst())]?.doing ?? v.doing) : (["Breaking": "Breaking it up", "Listening": "At the radio"][v.doing] ?? v.doing)) : v.name; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }
+      if let l = n.childNode(withName: "name") as? SKLabelNode { l.text = v.busy > 0 ? (v.doing == "Searching" ? (OPEN_ACT[String(v.spot.dropFirst())]?.doing ?? v.doing) : (["Breaking": "Breaking it up", "Listening": "At the radio"][v.doing] ?? v.doing)) : ""; l.alpha = i == sel || v.busy > 0 ? 1 : 0.5; l.position.y = 66 + ((fx.nudge[i] ?? 0) > 1 ? 11 : 0) } } }   // no names over heads: only what someone is doing
   func useSpot(_ sp: Spot) { guard mode == .home, let g = game, g.s.survivors.indices.contains(sel), g.s.survivors[sel].alive else { return }
     if g.s.survivors[sel].busy > 0 { if g.s.survivors[sel].spot != "!" + sp.id { stopWork(sel) }; return }   // busy: a tap anywhere else only stops them; it does not send them to whatever was under the finger
     if sp.floor == 2 && g.s.flags["stairsOut"] == 1 && g.s.survivors[sel].floor < 2 { say("The stairs are out · mend them first (3 wood, 1 scrap)"); return }
@@ -615,7 +616,8 @@ final class GameScene: SKScene {
       let goal = v.floor != v.tfloor ? (v.tfloor > v.floor ? g.link(v.floor, up: true).bot : g.link(v.floor, up: false).top) : v.tx, left = abs(goal - v.x)
       let want = (v.floor != v.tfloor || left > 0.004) && v.st == nil ? min(1, 0.35 + left / 0.035) : 0   // ease in from standing, ease off into the last steps
       let e0 = fx.ease[i] ?? 0, e = e0 + (want - e0) * min(1, dt * 6); fx.ease[i] = e
-      let sp = 0.16 * dt * (fast ? 4 : 1) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * (v.fatigue < 25 ? 0.8 : 1) * (v.hunger < 20 ? 0.85 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
+      let hv = Double((figs.childNode(withName: "f\(i)").flatMap { figOf($0) }?.body.rig.heavy) ?? 0)   // a heavy body gets there slower
+      let sp = 0.16 * dt * (fast ? 4 : 1) * (1 - hv * 0.22) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * (v.fatigue < 25 ? 0.8 : 1) * (v.hunger < 20 ? 0.85 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
       let ph0 = fx.phase[i] ?? 0; fx.phase[i] = ph0 + dt * 11 * (fast ? 2 : 1) * max(0.4, e) * (fx.run[i] == true ? 1.45 : 1)
       if i == sel && e > 0.2 && Int(ph0 / Double.pi) != Int((fx.phase[i] ?? 0) / Double.pi) { Sound.shared.step() }   // footfalls on the boards, for the one you are following
       if let t = v.st, i == sel, !(g.link(v.floor, up: (v.sdir ?? 1) > 0).ladder), Int(t * Double(TREADS)) != Int(min(1, t + dt * 0.7) * Double(TREADS)), rnd() < 0.3 { Sound.shared.creak() }   // and a tread that gives

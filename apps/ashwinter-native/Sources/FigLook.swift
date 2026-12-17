@@ -70,7 +70,9 @@ func figLook(_ a: FigWho) -> FigLook {
     if L.hat == "none" && r.r() < 0.22 { L.hat = r.pick(["beanie", "cap"]); L.hatColor = r.pick(["3a3f4a", "5a3a2e", "40503c", "2a2a2c", "6a5a3a", "4a2f3a"]) } }
   else if r.r() < 0.2 { L.hair = "mohawk" }
   if L.age > 0.62 && r.r() < 0.7 { L.hairColor = r.pick(["8a8680", "b8b4ac", "6a6661"]) }
-  L.build = fclamp(L.build + (r.f() - 0.5) * 0.5, 0.12, 0.95); L.height = L.height * (0.95 + r.f() * 0.09); return L }
+  L.build = fclamp(L.build + (r.f() - 0.5) * 0.5, 0.12, 0.95); L.height = L.height * (0.95 + r.f() * 0.09)
+  if r.r() < 0.2 { L.build = 1.0 + r.f() * 0.3 }   // one in five carries real weight
+  return L }
 
 // What is worn changes the look: the coat is the coat you see, boots their own colour, a hat or a helmet over cropped hair.
 func figDress(_ L0: FigLook, _ gear: [String]) -> FigLook { var L = L0

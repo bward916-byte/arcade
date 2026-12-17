@@ -79,6 +79,9 @@ final class FigRig {
   var lastQ: [FQ], snapQ: [FQ], prevQ: [FQ], blendW: Float = 0, smoothT: Float = 0
   var reach: [String: (Float, Float, Float)] = [:], limp: [String: FigSeg] = [:], limpFor: FigKO? = nil
   var detail: ((FigRig, Float) -> Void)? = nil
+  // how each one carries themselves: slouch is their own (age, a tired face, habit), droop is today's (worn out, losing heart);
+  // heavy walks slower and rolls side to side; pace is their own step rate; swing how freely the arms go
+  var slouch: Float = 0, droop: Float = 0, heavy: Float = 0, pace: Float = 1, swing: Float = 1
   var turnLeft: Float = 0   // how far they still have to turn
   var stairW: Float = 0, ikW: Float = 0, pelv: Float = 0, lean: Float = 0, footG: [Float] = [0, 0], footA: [Float] = [0, 0], stairRun = false, gaitS = FigGait()
 
@@ -156,7 +159,7 @@ final class FigRig {
     if special || m.crouch { wi = 1 } else { wi = fclamp(1 - s / 1.1, 0, 1); wr = fstep(1.7 * 1.4, 5.2 * 0.88, s) * (1 - wi); ww = 1 - wi - wr
       let bk: Float = dir != 0 && m.vx * dir < -0.2 ? -1 : 1; sW = bk * fclamp(s / 1.7, 0.7, 2.2); sR = bk * fclamp(s / 5.2, 0.75, 1.9) }
     let k = min(1, dt * (action != nil ? 18 : 10)); wI += (wi - wI) * k; wW += (ww - wW) * k; wR += (wr - wR) * k
-    tW += dt * sW; tR += dt * sR
+    tW += dt * sW * pace; tR += dt * sR * pace
     // stairs: one tread per step walking, two running; the recorded stride is locked to the same rhythm
     let stairOn = m.stair != nil && m.ground != nil && !m.crouch && !special && dir != 0 && s > 0.6
     stairW += ((stairOn ? 1 : 0) - stairW) * min(1, dt * 10); var gait: FigGait? = nil
@@ -164,6 +167,7 @@ final class FigRig {
       if let c = D.clips["walk"] { let u = (D.strike["walk"] ?? 0) + g.f[0]; tW = (u - floor(u)) * c.dur }; if let c = D.clips["run"] { let u = (D.strike["run"] ?? 0) + g.f[0]; tR = (u - floor(u)) * c.dur } }
     mix()
     rootY = 0; spinX = 0; crouchDrop = 0; reach.removeAll()
+    carriage(m)
     if abs(turnLeft) > 0.04 && ko == nil { let t = fclamp(turnLeft, -1.3, 1.3); U("Neck", t * 0.42); U("Spine2", t * 0.16); U("Spine1", t * 0.12) }   // turning round: the head goes first and the shoulders follow
 
     // something in the hand
@@ -263,6 +267,16 @@ final class FigRig {
 
 // ---------- tasks: a looping pose laid over the stance: fn(figure, seconds, weight)
 let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
+  // Posture over the recorded walk: a rounded back and the head carried forward for those who slouch, lower still when
+  // worn out; arms that swing less when tired; a heavy body rolling from foot to foot; no two people walk the same.
+  func carriage(_ m: FigMotion) { if ko != nil || m.climbing { return }
+    let sl = fclamp(slouch + droop, 0, 1.4), mv = wW + wR
+    if sl > 0.01 { R("Spine", sl * 0.05); R("Spine1", sl * 0.09); R("Spine2", sl * 0.13); R("Neck", sl * 0.13); R("Head", -sl * 0.05 + droop * 0.16)
+      R("LeftArm", -sl * 0.07); R("RightArm", -sl * 0.07); R("LeftForeArm", -sl * 0.08); R("RightForeArm", -sl * 0.08) }
+    let loose = fclamp(1 - swing + droop * 0.35, 0, 0.8) * mv; if loose > 0.01 { calm(["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"], loose) }
+    if mv > 0.05, let c = D.clips["walk"] { let ph = tW / max(0.01, c.dur) * 6.2832
+      U("Spine2", sin(ph) * 0.05 * mv); U("Neck", -sin(ph) * 0.035 * mv)   // the shoulders turn against the hips and the head stays on the way ahead
+      if heavy > 0.01 { F("Spine", sin(ph) * heavy * 0.07 * wW); F("Neck", -sin(ph) * heavy * 0.04 * wW) } } }
   func strike(_ t: Float) -> Float { let q = (sin(t * 7) + 1) / 2; return q * q }
   var W: [String: (FigRig, Float, Float) -> Void] = [:]
   W["search"] = { h, t, k in let s = sin(t * 6) * k; h.R("Spine1", k * 0.22); h.R("LeftArm", -k * 1.15 - s * 0.25); h.R("RightArm", -k * 1.15 + s * 0.25); h.R("LeftForeArm", -k * 0.75 + s * 0.4); h.R("RightForeArm", -k * 0.75 - s * 0.4); h.R("Neck", k * 0.12) }

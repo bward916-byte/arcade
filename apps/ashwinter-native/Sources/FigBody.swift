@@ -171,7 +171,7 @@ final class FigBody {
       topM = tx(L.top, 1, wTop, L.skin); botM = tx(L.bottom, 2, min(1, L.wear * 1.1), L.skin); shoeM = tx(L.shoes, 3, L.wear * 0.6, "14110f"); hatM = tx(L.hatColor, 4, L.wear * 0.5, "14110f")
       topL = tx(L.top, 5, wTop, L.skin); botL = tx(L.bottom, 6, min(1, L.wear * 1.1), L.skin); shoeL = shoeM
       skinM = figMat(hex(L.skin), shine: 12, spec: 0.08); let wr = L.wear, sk = L.skin; paint(skinM, now) { figSkinImage(sk, sd, wr) }; skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
-    let b = fclamp(L.build, 0, 1), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
+    let b = fclamp(L.build, 0, 1.3), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
     if !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
       add("Spine", figEll(topM, 14.6 * fat * flerp(1, 1.12, b), 17, 10 * fat * flerp(1, 1.2, b), 0, 5, 0.5))
@@ -250,6 +250,9 @@ final class FigBody {
         if sx > 0 { let br = figCyl(fm, 0.28, 0.28, 2.4, 6); br.simdOrientation = fqZ(.pi / 2); br.simdPosition = FV(0, cy + 0.1, cz + rz - 0.1); H.addChildNode(br) } } }
     dress(L, H, fat, bw, topM, rx, ry, rz, cy, cz)
     rig.height = L.height
+    let ps = figSeed(L.skin + L.hairColor + L.top + L.hair + L.bottom), pr = Float(ps % 1000) / 1000, pq = Float((ps / 1000) % 1000) / 1000   // their own way of carrying themselves
+    rig.slouch = fclamp(0.1 + L.tired * 0.35 + L.age * 0.3 + (pr - 0.45) * 0.7 + max(0, L.build - 0.8) * 0.4, 0, 1)
+    rig.heavy = fclamp((L.build - 0.75) / 0.5, 0, 1); rig.pace = 0.93 + pq * 0.14 - rig.heavy * 0.2 - L.age * 0.06; rig.swing = fclamp(1.05 - L.tired * 0.3 - rig.heavy * 0.2 - pr * 0.2, 0.45, 1)
     if L.grubby { mark("dirt", head: false); mark("dirt", head: true) } }
 
   // What is worn over the body: a long coat's skirt, a fur collar, a hood, a vest with its plates and pouches, boots, a hat or helmet, a pack.
@@ -315,8 +318,8 @@ final class FigBody {
     if tuck { tube([R(at(hips, 6.4), 15.3 * fat, 10.3 * belly, 10.1 * fat, Hw), R(at(hips, 7.8), 15.5 * fat, 10.6 * belly, 10.3 * fat, ["Hips": 0.7, "Spine": 0.3]), R(at(hips, 9.4), 15.1 * fat, 10.4 * belly, 9.9 * fat, ["Hips": 0.55, "Spine": 0.45])], beltM, true, true) }
     var shirt: [Ring] = tuck ? [R(at(hips, 8), 14.3 * fat, 9.6 * belly, 9.2 * fat, ["Hips": 0.6, "Spine": 0.4])] : [R(at(hips, 1.5), 16.5 * fat, 10.6 * belly, 11.2 * fat, Hw), R(at(hips, 8), 15.3 * fat, 10.5 * belly, 10.1 * fat, ["Hips": 0.6, "Spine": 0.4])]
     shirt.append(R(at(sp, 4), 14.3 * fat, 9.9 * belly, 9.2 * fat, ["Spine": 1])); shirt.append(R(s1, 14.9 * fat, 10.3 * flerp(1, belly, 0.5) * fat, 9.5 * fat, ["Spine": 0.5, "Spine1": 0.5])); shirt.append(R(at(s1, 6), 15.8 * bw, 10.9 * fat, 9.9 * fat, ["Spine1": 1]))
-    shirt.append(R(s2, 16.6 * bw, 11.3 * fat, 10.1 * fat, ["Spine1": 0.5, "Spine2": 0.5])); shirt.append(R(at(s2, 7), max(16.6 * bw, sw + 2.2), 10.9 * fat, 10.2 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 10.2), max(15.5, sw + 0.6), 9.2, 9.2, ["Spine2": 1]))
-    shirt.append(R(at(s2, 12.6), sw - 4.5, 7.8, 8.2, ["Spine2": 1])); shirt.append(R(at(s2, 14.2), sw * 0.5, 6.6, 7.0, ["Spine2": 1])); shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))   // the shoulders slope from the neck down over the tops of the arms
+    shirt.append(R(s2, 16.6 * bw, 11.3 * fat, 10.1 * fat, ["Spine1": 0.5, "Spine2": 0.5])); shirt.append(R(at(s2, 6), max(16.2 * bw, sw + 1.2), 10.9 * fat, 10.2 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 8.6), max(14.6 * bw, sw - 0.6), 9.8 * fat, 9.6 * fat, ["Spine2": 1])); shirt.append(R(at(s2, 10.6), sw - 2.6, 8.6, 8.7, ["Spine2": 1]))
+    shirt.append(R(at(s2, 12.4), sw * 0.72, 7.4, 7.7, ["Spine2": 1])); shirt.append(R(at(s2, 14.2), sw * 0.5, 6.6, 7.0, ["Spine2": 1])); shirt.append(R(at(nk, 1.2), 6.7 * limb, 6.1 * limb, 6.5 * limb, ["Spine2": 0.5, "Neck": 0.5]))   // the shoulders slope from the neck down over the tops of the arms
     tube(shirt, topM, true, false)
     tube([R(at(s2, 11), 7 * limb, 6.4 * limb, 6.6 * limb, ["Spine2": 1]), R(nk, 5.7 * limb, 5.5 * limb, 5.7 * limb, ["Spine2": 0.5, "Neck": 0.5]), R(hd, 5.2 * limb, 5.3 * limb, 5.4 * limb, ["Neck": 0.5, "Head": 0.5]), R(at(hd, 5), 5 * limb, 5.2 * limb, 5.2 * limb, ["Head": 1])], skinM, false, false)
     return true }
