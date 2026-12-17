@@ -1,0 +1,16 @@
+run 169  commit 7a680eced0102f5030367a9940a5e784ede1b78b
+compile: success   testflight: success
+codesign --force: exit 0 after 1s
+xcodebuild -exportArchive: exit 0 after 64s
+xcrun altool: exit 0 after 67s
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-17 23:59:42.901  INFO: [ContentDelivery.Uploader.7874C4D300] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 6fb635a0-f4a2-420b-a2f9-2610b3b0b838
+Transferred 5097885 bytes in 3.574 seconds (1.4MB/s, 11.412Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/Campfire.ipa'.
+xcrun altool: exit 0 after 67s
