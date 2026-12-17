@@ -16,6 +16,7 @@ def target(name, w):
         p=ln.split(); V[int(p[0])]+=w*np.array([float(p[1]),float(p[2]),float(p[3])])
 SPEC=json.loads(sys.argv[1]) if len(sys.argv)>1 else {"g":"male","w":{"averageweight":1},"m":"averagemuscle","a":"young"}
 for wn,ww in SPEC['w'].items(): target('macrodetails/universal-%s-%s-%s-%s.target'%(SPEC['g'],SPEC['a'],SPEC['m'],wn),ww)
+for tn,tw in SPEC.get('extra',{}).items(): target(tn,tw)
 for r in ['african','asian','caucasian']: target('macrodetails/%s-%s-%s.target'%(r,SPEC['g'],SPEC['a']),1/3)
 # --- skeleton joints
 S=json.load(open(MH+'rigs/default.mhskel')); B=S['bones']
@@ -62,7 +63,14 @@ MP=[ghd(b) for b in ['spine05','spine04','spine03','spine02','spine01','neck01',
 ml=np.cumsum([0]+[np.linalg.norm(MP[i+1]-MP[i]) for i in range(len(MP)-1)]); mt=ml/ml[-1]
 def along(f):
     k=max(0,min(len(MP)-2,np.searchsorted(mt,f)-1)); a=(f-mt[k])/max(1e-9,mt[k+1]-mt[k]); return MP[k]+(MP[k+1]-MP[k])*a
-CP=[along(f) for f in fr_]
+MPH=MP+[gtl('head')]   # each joint of this rig's spine goes to the point of the made body's spine at the same height: no squashing, and the neck stays a neck
+def at_h(h):
+    ys=[p@upF for p in MPH]
+    for k in range(len(MPH)-1):
+        if ys[k]<=h<=ys[k+1]: t=(h-ys[k])/max(1e-9,ys[k+1]-ys[k]); return MPH[k]+(MPH[k+1]-MPH[k])*t
+    return MPH[0] if h<ys[0] else MPH[-1]
+foot_off=(hd('foot.L')*sg)@np.array([0,1,0])
+CP=[at_h(Q[n]@upF - Q['LeftFoot']@upF + (Rg@(hd('foot.L')*sg))@upF) for n in CH]
 SEG={CH[k]:(CP[k],CP[k+1],CH[k],CH[k+1]) for k in range(5)}
 SEG['Head']=(ghd('head'),gtl('head'),'Head','HeadTop_End')
 for s,o in [('L','Left'),('R','Right')]:
@@ -74,16 +82,32 @@ def rotbetween(a,b):
     a=a/np.linalg.norm(a); b=b/np.linalg.norm(b); v=np.cross(a,b); c=a.dot(b)
     if np.linalg.norm(v)<1e-8: return np.eye(3)
     vx=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+vx+vx@vx*(1/(1+c))
-for s_,o in [('L','Left'),('R','Right')]:
-    for top,chain in [('upperarm01.'+s_,['Arm','ForeArm','Hand']),('upperleg01.'+s_,['UpLeg','Leg','Foot','ToeBase','Toe_End'])]:
-        d=(ghd(top)-Q[o+chain[0]]).dot(lf)*lf
-        for c in chain: Q[o+c]=Q[o+c]+d
 XF={}
+def mkxf(ob):
+    p0,p1,q0n,q1n=SEG[ob]; q0=Q[q0n]
+    if q1n is None: q1=q0+(Q[q0n]-Q[ob.replace('Hand','ForeArm')])*0.75
+    else: q1=Q[q1n]
+    rm=rotbetween(p1-p0,q1-q0) if ob!='Head' else rotbetween(gtl('head')-ghd('head'),q1-q0); u=(p1-p0)/np.linalg.norm(p1-p0); s=np.linalg.norm(q1-q0)/np.linalg.norm(p1-p0)
+    if ob in ('Head','LeftFoot','RightFoot','LeftToeBase','RightToeBase'): s=1.0
+    XF[ob]=(p0,q0,rm,u,s)
+def xfp(p,o):
+    p0,q0,rm,u,s=XF[o]; dd=p-p0; al=dd.dot(u)*u; dd=al*s+(dd-al); return q0+rm@dd
+for ob in CH: mkxf(ob)
+# neck and head stay upright as made, carried on from the chest: this rig's neck leans forward and is short
+p0,q0,rm,u,s_=XF['Neck']; XF['Neck']=(p0,q0,np.eye(3),u,1.0)
+XF['Head']=(CP[5],xfp(CP[5],'Neck'),np.eye(3),XF['Head'][3],1.0)
+# arms and legs start where the made body's own shoulders and hips end up, not at this rig's: a woman keeps her narrower shoulders, and nobody shrugs
+for s_,o in [('L','Left'),('R','Right')]:
+    for top,par_,chain in [('upperarm01.'+s_,'Spine2',['Arm','ForeArm','Hand']),('upperleg01.'+s_,'Hips',['UpLeg','Leg','Foot','ToeBase','Toe_End'])]:
+        d=xfp(ghd(top),par_)-Q[o+chain[0]]
+        for c in chain: Q[o+c]=Q[o+c]+d
+    Q[o+'Shoulder']=xfp(ghd('clavicle.'+s_),'Spine2')
 for ob,(p0,p1,q0n,q1n) in SEG.items():
+    if ob in CH: continue
     q0=Q[q0n]; 
     if q1n is None: q1=q0+(Q[q0n]-Q[ob.replace('Hand','ForeArm')])*0.75
     else: q1=Q[q1n]
-    rm=rotbetween(p1-p0,q1-q0); u=(p1-p0)/np.linalg.norm(p1-p0); s=np.linalg.norm(q1-q0)/np.linalg.norm(p1-p0)
+    rm=rotbetween(p1-p0,q1-q0) if ob!='Head' else rotbetween(gtl('head')-ghd('head'),q1-q0); u=(p1-p0)/np.linalg.norm(p1-p0); s=np.linalg.norm(q1-q0)/np.linalg.norm(p1-p0)
     if ob in ('Head','LeftFoot','RightFoot','LeftToeBase','RightToeBase'): s=1.0
     XF[ob]=(p0,q0,rm,u,s)
 # vertex weights in our bones
@@ -123,7 +147,8 @@ for vi in used:
         p0,q0,rm,u,s=XF[o]; dd=p-p0; al=dd.dot(u)*u; dd=al*s+(dd-al)
         acc_p+=w/tot*(q0+rm@dd)
     out[vi]=acc_p
-np.save('/home/claude/mh/work/pos.npy',out)
+import os
+np.save(os.environ.get('POS_OUT','/home/claude/mh/work/pos.npy'),out)
 json.dump({'faces':F,'acc':[acc[i] for i in range(nV)]},open('/home/claude/mh/work/mesh.json','w'))
 np.save('/home/claude/mh/work/vt.npy',VT)
 np.save('/home/claude/mh/work/frame.npy',np.stack([lf,upF,fwF]))

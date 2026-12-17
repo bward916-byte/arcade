@@ -57,4 +57,16 @@ with open(OUTF,'wb') as fo:
     fo.write(struct.pack('<5f',rx,ry,rz,cy,cz))
     fo.write(P.astype('<f4').tobytes()); fo.write(N.astype('<f4').tobytes()); fo.write(bi.astype('<u2').tobytes()); fo.write(bwt.astype('<f4').tobytes())
     for m in mats: fo.write(np.array(m,'<u4').tobytes())
-print('verts',len(P),'tris',[len(m)//3 for m in mats])
+# breast size, for women: two shape changes each person gets some of
+import subprocess, os
+morphs=[]
+if SPEC['g']=='female':
+    for cup in ['maxcup','mincup']:
+        sp=dict(SPEC); ex=dict(SPEC.get('extra',{})); ex['breast/female-young-averagemuscle-averageweight-%s-averagefirmness.target'%cup]=1.0; sp['extra']=ex
+        env=dict(os.environ); env['POS_OUT']='/tmp/morph.npy'; subprocess.run(['python3','build.py',json.dumps(sp)],env=env,check=True,capture_output=True)
+        o2=np.load('/tmp/morph.npy'); d=np.array([o2[v]-out[v] for v in used]); ids=np.where(np.linalg.norm(d,axis=1)>1e-3)[0]
+        morphs.append((ids,d[ids]))
+with open(OUTF,'ab') as fo:
+    fo.write(struct.pack('<I',len(morphs)))
+    for ids,d in morphs: fo.write(struct.pack('<I',len(ids))); fo.write(ids.astype('<u4').tobytes()); fo.write(d.astype('<f4').tobytes())
+print('verts',len(P),'tris',[len(m)//3 for m in mats],'morphs',[len(m[0]) for m in morphs])
