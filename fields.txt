@@ -1,0 +1,8 @@
+lapaz adwr: [{"attributes": {"OBJECTID": 7216, "ID": "LPZ30627020C", "COUNTY": "LA PAZ", "APN": "30627020C", "BOOK": "306", "MAP": "27", "PARCEL": "020", "SUFFIX": "C", "SITE_ADDRESS": "308 S SCOTT LANE", "SITE_CITY": "QUARTZSITE", "SITE_ZIP": "85346", "OWNER_NAME": "EDI ASSOCIATES LLC", "URL": "<a href=\"http://publicrecords.lapazassessor.com/assessor/web/\" target=\"_blank\">Assessor Parcel Search Link</a>", "SHAPE.AREA": 6999.74366751, "SHAPE.LEN": 336.00380092224003, "ACRES_US": 1.7272}}]
+campfire index: {'county': 'La Paz', 'step': 0.05, 'cells': 201}
+cell 673_-2285 rows 1440
+sample rows: [['30613140A', None], ['30613140B', None], ['30612015A', ['70 East Tyson Street, Quartzsite']], ['30612015B', ['150 East Tyson Street, Quartzsite']], ['30613004', ['720 West Desert Vista Street, Quartzsite']]]
+ny {}
+co {}
+mt {"PARCELID": "06079812452100000", "GISAcres": 0.27893665, "AddressLine1": "412 W OLIVE ST ", "AddressLine2": "", "CityStateZip": "BOZEMAN, MT 59715", "ContinuousCropAcres": 0.0, "FallowAcres": 0.0, "FarmsiteAcres": 0.0, "ForestAcres": 0.0, "GrazingAcres": 0.0, "WildHayAcres": 0.0, "IrrigatedAcres": 0.0, "NonQualAcres": 0.0, "TotalAcres": 0.276, "OwnerAddress1": "1635 SUNSET AVE SW", "OwnerAddress2": null, "OwnerAddress3": null, "OwnerCity": "SEATTLE", "PropertyCardLink": "https://svc.mt.gov/msl/
+az_cochise {}
