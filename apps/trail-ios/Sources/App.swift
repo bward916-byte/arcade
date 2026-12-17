@@ -529,19 +529,18 @@ struct ParcelCard: View {
                 if let spot = info.spot {
                     // The spot's coordinates, to read out over a radio or paste into a message.
                     let place = Coords.text(spot, as: coordFormat)
-                    HStack(spacing: 6) {
-                        Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize().layoutPriority(1)
-                            .contextMenu { Button { UIPasteboard.general.string = place } label: { Label("Copy", systemImage: "doc.on.doc") } }
-                        // Tap to switch between Lat/Long, degrees-minutes-seconds, UTM and MGRS.
-                        Button { Coords.next(); coordFormat = Coords.format } label: {
-                            Text(Coords.names[coordFormat] ?? "Lat/Long").font(.caption2.weight(.bold))
-                                .padding(.horizontal, 7).padding(.vertical, 3)
-                                .background(Theme.night, in: Capsule())
+                    // The spot's position in one chip: tap it to switch between Lat/Long, Deg Min Sec, UTM and MGRS; hold it to copy.
+                    Button { Coords.next(); coordFormat = Coords.format } label: {
+                        HStack(spacing: 6) {
+                            Text(Coords.names[coordFormat] ?? "Lat/Long").font(.caption2.weight(.heavy)).opacity(0.75)
+                            Text(place).font(.caption.monospaced().weight(.semibold))
                         }
-                        .foregroundStyle(.white)
-                        .accessibilityLabel("Change coordinate format")
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(Theme.night, in: Capsule())
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.white)
+                    .contextMenu { Button { UIPasteboard.general.string = place } label: { Label("Copy", systemImage: "doc.on.doc") } }
+                    .accessibilityLabel("Position " + place + ". Tap to change the format.")
                     HStack(spacing: 8) {
                         Button { go(spot) } label: {
                             Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
@@ -774,7 +773,7 @@ struct LayersSheet: View {
                 }
                 if !map.offlineLayers.isEmpty {
                     Section { EmptyView() } footer: {
-                        Text("The marks beside each layer are how it looks on the map. These layers work offline and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. Montana parcels are from the Montana State Library. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
+                        Text("The marks beside each layer are how it looks on the map. These layers work offline and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. Tracks seen in aerial imagery are Microsoft road detections (ODbL), shown only on public land where no mapped road runs; they are not designated routes, so check the land manager's travel rules before driving one. Montana parcels are from the Montana State Library. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
                     }
                 }
                 ForEach(Overlays.groups, id: \.self) { group in

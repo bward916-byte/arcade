@@ -198,6 +198,7 @@ enum Offline {
         ("blm_access", OfflineLook(title: "Public access easements across private land", shape: "line", color: rgb(0.60, 0.10, 0.70))),
         ("fs_roads", OfflineLook(title: "Forest Service roads open to vehicles", shape: "line", color: rgb(0.45, 0.38, 0.05))),
         ("fs_trails", OfflineLook(title: "Forest Service motor trails", shape: "line", color: rgb(0.10, 0.42, 0.45))),
+        ("imagery_tracks", OfflineLook(title: "Tracks seen in aerial imagery (not designated routes)", shape: "line", color: rgb(0.55, 0.20, 0.60), dashed: true)),
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
@@ -228,7 +229,7 @@ struct QuickGroup: Identifiable {
 enum Quick {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
     static let groups: [QuickGroup] = [
-        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_access"], live: ["blm_routes"]),
+        QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_access", "imagery_tracks"], live: ["blm_routes"]),
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments", "blm_acec"], live: ["blm_wild", "fs_wild", "tribal"]),
