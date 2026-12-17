@@ -141,8 +141,8 @@ extension GameScene {
   // bottom with the trunk as stacked shapes drawn to a picture first; then a few seen large.
   // the made (MakeHuman) body beside the usual one: standing front on, and walking side on
   func figShotMH() { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
-    for k in 0..<6 { let n = SKNode(); n.setScale(3.1); n.position = CGPoint(x: W * (0.1 + 0.16 * CGFloat(k)), y: H * 0.12); world.addChild(n); FIG_MH = k % 2 == 1 ? "" : "-"
-      if heroBuild(n, k < 2 ? "dale" : "noor", seed: "") { heroSet(n, k < 4 ? "idle" : "walk"); if k < 4 { figOf(n)?.faceTo = 0 } }
+    for k in 0..<8 { let n = SKNode(); n.setScale(2.6); n.position = CGPoint(x: W * (0.08 + 0.12 * CGFloat(k)), y: H * 0.12); world.addChild(n); FIG_MH = k % 2 == 1 ? "" : "-"
+      if heroBuild(n, ["dale", "dale", "noor", "noor", "ines", "ines", "noor", "noor"][k], seed: "") { heroSet(n, k < 6 ? "idle" : "walk"); if k < 6 { figOf(n)?.faceTo = 0 } }
       let l = SKLabelNode(fontNamed: FONT); l.text = k % 2 == 1 ? "made body" : "current"; l.fontSize = 13; l.fontColor = INK; l.position = CGPoint(x: n.position.x, y: H * 0.9); world.addChild(l) }
     FIG_MH = "" }
   func figShot(_ big: Bool) { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
