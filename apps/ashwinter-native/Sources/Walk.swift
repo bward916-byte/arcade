@@ -52,7 +52,7 @@ extension GameScene {
     for k in 0..<6 { let fw = 20 + CGFloat(k % 3) * 6, fh2 = 38 + CGFloat((k * 7) % 4) * 12; flame(x - 56 + CGFloat(k) * 22, gy + 22 - CGFloat(k) * 2, fw, fh2, cols[k], k, to: road) }
     for k in 0..<4 { let fw = 9 + CGFloat(k % 2) * 4, fh2 = 20 + CGFloat(k % 3) * 6; flame(x - 44 + CGFloat(k) * 26, gy + 24, fw, fh2, "ffe9a0", k + 2, to: road) }
   }
-  func startWalk() { walkOut = -1; walkLen = WALK_LEN; walkX = 60; walkTX = 60; walkCap = 0; go(.walk) }
+  func startWalk() { walkOut = -1; walkLen = WALK_LEN; walkX = max(60, safeL + 52); walkTX = walkX; walkCap = 0; go(.walk) }
   func drawWalk() { world.removeAllChildren(); figs.removeAllChildren(); guard let g = game else { return }; let gy = H * 0.3
     if walkOut >= 0 { drawWalkOut(g, gy); return }
     gradient("070b1c", "14263a", to: world); sky("storm", to: world); skyline(gy, seed: 31, to: world)

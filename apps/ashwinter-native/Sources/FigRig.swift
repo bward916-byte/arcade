@@ -209,6 +209,16 @@ final class FigRig {
       dirty = true }
     prevQ = lastQ; lastQ = q }
 
+  // Posture over the recorded walk: a rounded back and the head carried forward for those who slouch, lower still when
+  // worn out; arms that swing less when tired; a heavy body rolling from foot to foot; no two people walk the same.
+  func carriage(_ m: FigMotion) { if ko != nil || m.climbing { return }
+    let sl = fclamp(slouch + droop, 0, 1.4), mv = wW + wR
+    if sl > 0.01 { R("Spine", sl * 0.05); R("Spine1", sl * 0.09); R("Spine2", sl * 0.13); R("Neck", sl * 0.13); R("Head", -sl * 0.05 + droop * 0.16)
+      R("LeftArm", -sl * 0.07); R("RightArm", -sl * 0.07); R("LeftForeArm", -sl * 0.08); R("RightForeArm", -sl * 0.08) }
+    let loose = fclamp(1 - swing + droop * 0.35, 0, 0.8) * mv; if loose > 0.01 { calm(["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"], loose) }
+    if mv > 0.05, let c = D.clips["walk"] { let ph = tW / max(0.01, c.dur) * 6.2832
+      U("Spine2", sin(ph) * 0.05 * mv); U("Neck", -sin(ph) * 0.035 * mv)   // the shoulders turn against the hips and the head stays on the way ahead
+      if heavy > 0.01 { F("Spine", sin(ph) * heavy * 0.07 * wW); F("Neck", -sin(ph) * heavy * 0.04 * wW) } } }
   // Feet on the ground as it really is under each of them: on a slope or a tread the hips ride lower, the feet tip to the slope.
   func feet(_ dt: Float, _ ground: ((Float) -> Float)?, _ dir: Float, _ gait: FigGait?) { let w = ikW, S = ["Left", "Right"], sw: Float = gait != nil ? stairW : 0; var G: [Float] = [0, 0], A: [Float] = [0, 0]
     if let gr = ground { for i in 0..<2 { let fx = at(S[i] + "Foot").x; var g = gr(fx); let g2 = gr(fx + dir * 0.16 * fclamp(speed / 1.5, 0, 1)); if g2 - g > 0.2 { g = g2 }   // toe about to meet a riser: lift early
@@ -267,16 +277,6 @@ final class FigRig {
 
 // ---------- tasks: a looping pose laid over the stance: fn(figure, seconds, weight)
 let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
-  // Posture over the recorded walk: a rounded back and the head carried forward for those who slouch, lower still when
-  // worn out; arms that swing less when tired; a heavy body rolling from foot to foot; no two people walk the same.
-  func carriage(_ m: FigMotion) { if ko != nil || m.climbing { return }
-    let sl = fclamp(slouch + droop, 0, 1.4), mv = wW + wR
-    if sl > 0.01 { R("Spine", sl * 0.05); R("Spine1", sl * 0.09); R("Spine2", sl * 0.13); R("Neck", sl * 0.13); R("Head", -sl * 0.05 + droop * 0.16)
-      R("LeftArm", -sl * 0.07); R("RightArm", -sl * 0.07); R("LeftForeArm", -sl * 0.08); R("RightForeArm", -sl * 0.08) }
-    let loose = fclamp(1 - swing + droop * 0.35, 0, 0.8) * mv; if loose > 0.01 { calm(["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"], loose) }
-    if mv > 0.05, let c = D.clips["walk"] { let ph = tW / max(0.01, c.dur) * 6.2832
-      U("Spine2", sin(ph) * 0.05 * mv); U("Neck", -sin(ph) * 0.035 * mv)   // the shoulders turn against the hips and the head stays on the way ahead
-      if heavy > 0.01 { F("Spine", sin(ph) * heavy * 0.07 * wW); F("Neck", -sin(ph) * heavy * 0.04 * wW) } } }
   func strike(_ t: Float) -> Float { let q = (sin(t * 7) + 1) / 2; return q * q }
   var W: [String: (FigRig, Float, Float) -> Void] = [:]
   W["search"] = { h, t, k in let s = sin(t * 6) * k; h.R("Spine1", k * 0.22); h.R("LeftArm", -k * 1.15 - s * 0.25); h.R("RightArm", -k * 1.15 + s * 0.25); h.R("LeftForeArm", -k * 0.75 + s * 0.4); h.R("RightForeArm", -k * 0.75 - s * 0.4); h.R("Neck", k * 0.12) }

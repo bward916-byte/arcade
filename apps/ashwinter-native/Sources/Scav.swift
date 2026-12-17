@@ -3,6 +3,7 @@ import UIKit
 
 // A night out, played: one building in cross-section, searched by hand.
 struct Played { var got: [String]; var health: Double; var kills: Int; var lines: [ReportLine]; var infected = false }
+var NOTE_WAIT: (String, String)? = nil   // a note found while searching, waiting until the backpack is shut
 final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var locked = false; var node: SKNode? }
 final class ScavNPC { var gave = false; var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
   var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false; var dog = false; var armed = false; var aimT: CGFloat = 0; var climbUp = true }   // mind: 0 calm, 1 stunned, 2 come apart
@@ -248,6 +249,7 @@ extension GameScene {
     else { sc.rest.append(it); Sound.shared.tap(); say("Left the " + nm + " here") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
+    if let nw = NOTE_WAIT, sc.loot == -1, !sc.peek, sc.card.count < 2 { NOTE_WAIT = nil; showNote(nw.0, nw.1) }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     powerTick(dt, sc); if preview == "areas" { sc.health = 100; sc.time = max(sc.time, 120) }
     if sc.peek || sc.card.count >= 2 || sc.loot != -1 {   // looking through a door, or reading what came of it: the night waits
@@ -314,7 +316,7 @@ extension GameScene {
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected)
     titleCard(collapsed ? "CARRIED HOME" : "HOME", nm + (collapsed ? " crawled back from the " + sc.place.name + " with nothing" : " is back from the " + sc.place.name + "  ·  " + (got.isEmpty ? "empty-handed" : (got.count == 1 ? "one thing in the pack" : "\(got.count) things in the pack"))), collapsed ? hex("c9685c") : hex("e0c890"))
-    scav = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
+    scav = nil; NOTE_WAIT = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
   // How far up (or down) the flight or the ladder someone is, part way between floors.
   func scavNpcRise(_ sc: Scav, _ q: ScavNPC) -> CGFloat { guard q.climb > 0, !q.dog else { return 0 }
     let up = q.climbUp, li = up ? q.floor : q.floor - 1; guard li >= 0, li < sc.ladders.count else { return 0 }

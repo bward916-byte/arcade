@@ -6,7 +6,7 @@ let WARM_LINES = ["Keep to the middle, friend.", "Truck went by an hour ago. No 
 extension GameScene {
   func startWalkOut(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { startScav(i); return }
     fx.beamX = -9999; fx.beamHold = 0
-    walkOut = i; walkLen = min(1900, 1000 + CGFloat(p.danger) * 170); walkX = 60; walkTX = 60; walkCap = 0; walkFoeDone = false
+    walkOut = i; walkLen = min(1900, 1000 + CGFloat(p.danger) * 170); walkX = max(60, safeL + 52); walkTX = walkX; walkCap = 0; walkFoeDone = false
     var k = g.s.day * 17; for u in p.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }
     walkFoe = p.danger >= 3 && seeded(k) < 0.25 + Double(p.danger) * 0.1 ? walkLen * (0.45 + 0.2 * CGFloat(seeded(k + 1))) : -1
     go(.walk) }

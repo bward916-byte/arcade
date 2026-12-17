@@ -75,11 +75,12 @@ extension GameScene {
   func scavNote(_ sc: Scav) { guard let g = game, g.s.flags["note_" + sc.place.id] == nil else { return }; g.s.flags["note_" + sc.place.id] = 1
     var k = 0; for u in sc.place.id.unicodeScalars { k = (k * 31 + Int(u.value)) % 9973 }; if k % 5 >= 3 { return }   // about three places in five
     let t = NOTES[k % NOTES.count]; for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale + 3, 0, 100) }
-    sc.lines.append(ReportLine(text: "A note at the " + sc.place.name + ": " + t, tone: 0))
+    sc.lines.append(ReportLine(text: "A note at the " + sc.place.name + ": " + t, tone: 0)); NOTE_WAIT = (t, sc.place.name) }   // shown once the backpack is closed, not over it
+  func showNote(_ t: String, _ place: String) {
     let n = SKNode(); n.zPosition = 950; n.position = CGPoint(x: W / 2, y: H * 0.55); addChild(n)
     let paper = SKShapeNode(rectOf: CGSize(width: min(420, W * 0.6), height: 120), cornerRadius: 3); paper.fillColor = hex("e8dfc8"); paper.strokeColor = hex("8a7a5a"); paper.lineWidth = 1; paper.zRotation = -0.02; n.addChild(paper)
     let l = SKLabelNode(fontNamed: FONTR); l.text = t; l.fontSize = 13; l.fontColor = hex("2a2418"); l.numberOfLines = 0; l.preferredMaxLayoutWidth = min(380, W * 0.55); l.verticalAlignmentMode = .center; l.position = CGPoint(x: 0, y: 6); n.addChild(l)
-    let w = SKLabelNode(fontNamed: FONTR); w.text = "found at the " + sc.place.name.lowercased(); w.fontSize = 10; w.fontColor = hex("6a5a40"); w.position = CGPoint(x: 0, y: -50); n.addChild(w)
+    let w = SKLabelNode(fontNamed: FONTR); w.text = "found at the " + place.lowercased(); w.fontSize = 10; w.fontColor = hex("6a5a40"); w.position = CGPoint(x: 0, y: -50); n.addChild(w)
     n.alpha = 0; n.run(.sequence([.fadeIn(withDuration: 0.3), .wait(forDuration: 6.5), .fadeOut(withDuration: 0.6), .removeFromParent()])); Sound.shared.tap() }
 }
 
