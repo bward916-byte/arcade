@@ -178,12 +178,18 @@ jobs:
           for f in "$RUNNER_TEMP"/shots/*.png; do
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
           done
-          # Full-size copies for the App Store listing.
-          mkdir -p store
-          cp "$RUNNER_TEMP"/shots/*.png store/ 2>/dev/null || true
-          cp "$RUNNER_TEMP/simulator.txt" store/ 2>/dev/null || true
+          # The log and the small pictures go first. The full-size ones for the App Store listing follow on their own, because they are large.
           git init -q
           git checkout -q -b campfire-ios-buildlog
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"; git config http.postBuffer 157286400
+          TO="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add -A
-          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Campfire iOS build $GITHUB_RUN_NUMBER"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/campfire-ios-buildlog
+          git commit -qm "Campfire iOS build $GITHUB_RUN_NUMBER"
+          for n in 1 2 3; do if git push -q -f "$TO" HEAD:refs/heads/campfire-ios-buildlog; then break; fi; sleep 10; done
+          mkdir -p store
+          cp "$RUNNER_TEMP/simulator.txt" store/ 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            [ -f "$f" ] || continue
+            cp "$f" store/; git add -A; git commit -qm "Full size: $(basename "$f")"
+            git push -q "$TO" HEAD:refs/heads/campfire-ios-buildlog || true
+          done
