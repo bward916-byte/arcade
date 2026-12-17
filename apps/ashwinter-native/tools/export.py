@@ -13,10 +13,13 @@ CLS={'Spine':1,'Spine1':1,'Spine2':1,'LeftShoulder':1,'RightShoulder':1,'LeftArm
      'Hips':2,'LeftUpLeg':2,'RightUpLeg':2,'LeftLeg':2,'RightLeg':2,'LeftFoot':3,'RightFoot':3,'LeftToeBase':3,'RightToeBase':3}
 def dom(d): return max(d.items(), key=lambda t:t[1])[0] if d else 'Hips'
 mats=[[] for _ in range(6)]
+COLLAR=1.2
 for f in F:
     ids=[remap[v] for v,_ in f]; votes={}
     for v,_ in f: c=CLS.get(dom(acc[v]),0); votes[c]=votes.get(c,0)+1
     c=max(votes.items(), key=lambda t:t[1])[0]
+    fc=np.mean([out[v] for v,_ in f],axis=0); dn=dom(acc[f[0][0]])
+    if dn in ('Neck','Spine2','LeftShoulder','RightShoulder','Head') and c in (0,1): c=1 if (fc-Q['Neck'])@upF < COLLAR else 0   # the collar follows one line round the neck, not the mesh
     tris=[(ids[0],ids[1],ids[2])]+([(ids[0],ids[2],ids[3])] if len(ids)==4 else [])
     for t in tris: mats[c].extend(t)
 # eye spheres
@@ -49,8 +52,11 @@ for i,d in enumerate(BW):
 # hair fit: the cranium in the head bone's own space
 Hb=bind[idx['Head']]; Rh=Hb[:3,:3]
 cr=np.array([Rh.T@(P[i]-Hb[:3,3]) for i in range(len(used)) if BW[i].get('Head',0)>0.9])
-top=cr[cr[:,1]>2.0]; xs=top[np.abs(top[:,2]-top[:,2].mean())<4]
-rx=np.percentile(np.abs(xs[:,0]),97); cy=(top[:,1].max()+2.0)/2; ry=(top[:,1].max()-cy); cz=(top[:,2].max()+top[:,2].min())/2; rz=(top[:,2].max()-top[:,2].min())/2
+top=cr[cr[:,1]>cr[:,1].max()-11]   # the crown and sides of the skull, above the ears
+c0=(top.max(0)+top.min(0))/2; hr=(top.max(0)-top.min(0))/2; hr[1]=top[:,1].max()-(cr[:,1].max()-11)*0+0.0
+cy=top[:,1].max()-hr[0]*1.15; ry=top[:,1].max()-cy; rx=hr[0]; rz=hr[2]; cz=c0[2]
+k=np.max(((top[:,0])/rx)**2+((top[:,1]-cy)/ry)**2+((top[:,2]-cz)/rz)**2)**0.5*1.05   # every point of the scalp inside, with a little room for hair
+rx*=k; ry*=k; rz*=k
 print('hair fit rx ry rz cy cz', [round(float(v),2) for v in (rx,ry,rz,cy,cz)])
 with open(OUTF,'wb') as fo:
     fo.write(b'MHB1'); fo.write(struct.pack('<II',len(P),len(mats))); fo.write(struct.pack('<'+'I'*len(mats),*[len(m) for m in mats]))
