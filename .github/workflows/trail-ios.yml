@@ -59,6 +59,29 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
 
+      - name: Sign and upload to TestFlight
+        id: testflight
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
+          done
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
+
       - name: Screenshots in the simulator
         if: steps.archive.outcome == 'success'
         continue-on-error: true
@@ -67,6 +90,9 @@ jobs:
           TRAIL_DATA_KEY: ${{ secrets.TRAIL_DATA_KEY }}
         run: |
           set -o pipefail
+          # The app is built and uploaded with the newest Xcode; the simulator photos use Xcode 27.1, whose
+          # simulator runs here (with 27.2 this step hung until the job timed out).
+          if [ -d /Applications/Xcode_27.1.app ]; then sudo xcode-select -s /Applications/Xcode_27.1.app; fi
           mkdir -p "$RUNNER_TEMP/shots"
           xcodebuild build \
             -project TrailApp.xcodeproj -scheme TrailApp -configuration Debug \
@@ -114,29 +140,6 @@ jobs:
           # Real La Paz parcels close up, to see owner names fitted inside them.
           curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/az_la_paz.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/az_la_paz.pmtiles" || true
           shot owners 33.6655,-114.2235 16.5 ""
-
-      - name: Sign and upload to TestFlight
-        id: testflight
-        if: steps.archive.outcome == 'success'
-        continue-on-error: true
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -o pipefail
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
-          done
-          mkdir -p ~/.appstoreconnect/private_keys
-          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
-          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
 
       # The signed app also goes to BrowserStack, so it can be tried on real phones there.
       - name: Send the app to BrowserStack
