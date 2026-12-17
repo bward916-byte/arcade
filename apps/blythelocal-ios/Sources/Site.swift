@@ -20,6 +20,23 @@ struct Story: Identifiable, Hashable {
     var kind = ""              // a neighbor's post: news, pets, jobs or help
     var pet = ""
     var up = 0             // how many people found it helpful
+    var talk = ""          // a news article's comment thread on the question board, once it has one
+
+    // The address that opens this on the website.
+    var shareURL: URL { URL(string: Site.base.absoluteString + "/#p-" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
+    // The question-board thread that Helpful and replies go to. A news article gets one the first time someone uses it.
+    func thread() async throws -> String {
+        if !neighbor.isEmpty { return String(id.dropFirst()) }
+        if !talk.isEmpty { return talk }
+        return try await Site.articleThread(id)
+    }
+}
+
+// What people said about a news article.
+struct Talk {
+    let qid: String
+    let up: Int
+    let replies: [String]
 }
 
 // A for-sale, wanted, garage sale or service listing.
@@ -370,25 +387,37 @@ enum Site {
         return out.sorted { $0.ts > $1.ts }
     }
 
-    // What neighbors posted under News, once it has been checked.
-    static func neighborPosts() async throws -> [Story] {
+    // What neighbors posted under News, once it has been checked, and the comment threads on news articles.
+    static func neighborPosts() async throws -> (posts: [Story], talk: [String: Talk]) {
         var out: [Story] = []
+        var talk: [String: Talk] = [:]
         for row in try await rows("/api/questions") {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "kind") != "history" else { continue }
-            let whole = text(d, "text").trimmingCharacters(in: .whitespacesAndNewlines)
-            if whole.isEmpty { continue }
-            let firstLine = whole.split(separator: "\n").first.map(String.init) ?? whole
-            let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
-            let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
             let replies = ((d["answers"] as? [[String: Any]]) ?? []).compactMap { a -> String? in
                 let words = text(a, "text")
                 if words.isEmpty { return nil }
                 return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
             }
+            if text(d, "kind") == "article" {
+                if !text(d, "post").isEmpty { talk[text(d, "post")] = Talk(qid: id, up: Int(number(d, "up")), replies: replies) }
+                continue
+            }
+            let whole = text(d, "text").trimmingCharacters(in: .whitespacesAndNewlines)
+            if whole.isEmpty { continue }
+            let firstLine = whole.split(separator: "\n").first.map(String.init) ?? whole
+            let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
+            let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
                              neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up"))))
         }
-        return out
+        return (out, talk)
+    }
+
+    // The comment thread for a news article, made the first time someone uses it.
+    static func articleThread(_ articleId: String) async throws -> String {
+        let j = try await post("/api/articles/\(articleId)/talk", [:])
+        guard let qid = j["qid"] as? String else { throw SiteError(message: "That did not work. Please try again.") }
+        return qid
     }
 
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.

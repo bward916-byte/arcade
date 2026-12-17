@@ -119,8 +119,9 @@ struct StoryView: View {
                 Text("Posted by " + story.neighbor + (story.town.isEmpty ? "" : " in " + story.town)).font(.subheadline.weight(.semibold)).foregroundColor(Look.clay)
             }
             if !story.body.isEmpty { Text(story.body).font(.body).foregroundColor(Look.ink).textSelection(.enabled) }
+            TalkBar(story: story)
             if !story.replies.isEmpty {
-                SectionTitle(words: "Replies")
+                SectionTitle(words: story.neighbor.isEmpty ? "Comments" : "Replies")
                 ForEach(story.replies, id: \.self) { line in
                     Card { Text(line).font(.subheadline).foregroundColor(Look.ink) }
                 }

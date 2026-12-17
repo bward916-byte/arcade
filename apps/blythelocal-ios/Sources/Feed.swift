@@ -226,14 +226,6 @@ struct TodayCard: View {
 // A neighbor's post, the way people see posts from friends: who, where and when, the post, replies, and Helpful, Reply and Share.
 struct NeighborCard: View {
     let story: Story
-    @State private var up: Int
-    @State private var thanked = false
-    @State private var replying = false
-
-    init(story: Story) {
-        self.story = story
-        _up = State(initialValue: story.up)
-    }
 
     var body: some View {
         let topic = Topic.of(story)
@@ -255,9 +247,63 @@ struct NeighborCard: View {
             Text(story.body.isEmpty ? story.title : story.body).font(.body).foregroundColor(Look.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
-            if !story.replies.isEmpty {
+            RecentReplies(story: story)
+            Rectangle().fill(Look.line).frame(height: 1)
+            TalkBar(story: story)
+        }
+    }
+}
+
+// A news article in the feed: tap it to read, and Helpful, Comment and Share under it.
+struct ArticleCard: View {
+    let story: Story
+
+    var body: some View {
+        let topic = Topic.of(story)
+        Card {
+            NavigationLink(value: Route.story(story)) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Tag(words: topic.name, symbol: topic.symbol, color: topic.color)
+                        Text(Site.ago(story.ts)).font(.footnote).foregroundColor(Look.soft)
+                    }
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(story.title).font(.headline).foregroundColor(Look.ink).multilineTextAlignment(.leading)
+                            if !story.body.isEmpty {
+                                Text(story.body.replacingOccurrences(of: "\n", with: " ")).font(.subheadline).foregroundColor(Look.soft).lineLimit(2).multilineTextAlignment(.leading)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        if let url = URL(string: story.image), !story.image.isEmpty {
+                            AsyncImage(url: url) { phase in
+                                if case .success(let image) = phase {
+                                    image.resizable().scaledToFill().frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                }
+                            }
+                        }
+                    }
+                    Pill(words: "Read more", symbol: "chevron.right")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            RecentReplies(story: story)
+            Rectangle().fill(Look.line).frame(height: 1)
+            TalkBar(story: story)
+        }
+    }
+}
+
+// The newest two replies or comments, with a button to read them all.
+struct RecentReplies: View {
+    let story: Story
+    var body: some View {
+        if !story.replies.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
                 if story.replies.count > 2 {
-                    NavigationLink(value: Route.story(story)) { Text("See all \(story.replies.count) replies") }.buttonStyle(SoftButton())
+                    NavigationLink(value: Route.story(story)) { Text("See all \(story.replies.count) " + (story.neighbor.isEmpty ? "comments" : "replies")) }.buttonStyle(SoftButton())
                 }
                 ForEach(Array(story.replies.suffix(2).enumerated()), id: \.offset) { _, words in
                     Text(words).font(.subheadline).foregroundColor(Look.ink)
@@ -266,20 +312,36 @@ struct NeighborCard: View {
                         .overlay(alignment: .leading) { Rectangle().fill(Look.line).frame(width: 3) }
                 }
             }
-            Rectangle().fill(Look.line).frame(height: 1)
-            HStack(spacing: 6) {
-                Button { thank() } label: { pill(thanked ? "heart.fill" : "heart", up > 0 ? "Helpful · \(up)" : "Helpful") }
-                    .buttonStyle(PressStyle()).disabled(thanked)
-                Button { Haptic.tap(); replying = true } label: { pill("bubble.left", story.replies.isEmpty ? "Reply" : "Reply · \(story.replies.count)") }
-                    .buttonStyle(PressStyle())
-                ShareLink(item: URL(string: Site.base.absoluteString + "/#p-" + String(story.id.dropFirst())) ?? Site.base) { pill("square.and.arrow.up", "Share") }
-                    .buttonStyle(PressStyle())
-            }
+        }
+    }
+}
+
+// Helpful, Reply (Comment on news) and Share.
+struct TalkBar: View {
+    let story: Story
+    @State private var up: Int
+    @State private var thanked = false
+    @State private var replying = false
+
+    init(story: Story) {
+        self.story = story
+        _up = State(initialValue: story.up)
+    }
+
+    var body: some View {
+        let word = story.neighbor.isEmpty ? "Comment" : "Reply"
+        HStack(spacing: 6) {
+            Button { thank() } label: { Self.pill(thanked ? "heart.fill" : "heart", up > 0 ? "Helpful · \(up)" : "Helpful") }
+                .buttonStyle(PressStyle()).disabled(thanked)
+            Button { Haptic.tap(); replying = true } label: { Self.pill("bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
+                .buttonStyle(PressStyle())
+            ShareLink(item: story.shareURL) { Self.pill("square.and.arrow.up", "Share") }
+                .buttonStyle(PressStyle())
         }
         .sheet(isPresented: $replying) { ReplySheet(story: story) }
     }
 
-    private func pill(_ symbol: String, _ words: String) -> some View {
+    static func pill(_ symbol: String, _ words: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: symbol).font(.caption.weight(.bold))
             Text(words).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -293,9 +355,9 @@ struct NeighborCard: View {
     private func thank() {
         Haptic.tap()
         thanked = true
-        let id = String(story.id.dropFirst())
+        let story = story
         Task {
-            if let n = try? await Site.thanks(id) { up = n } else { up += 1 }
+            if let id = try? await story.thread(), let n = try? await Site.thanks(id) { up = n } else { up += 1 }
         }
     }
 }
@@ -310,9 +372,10 @@ struct ReplySheet: View {
     @State private var done = false
 
     var body: some View {
+        let article = story.neighbor.isEmpty
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(done ? "Reply sent" : "Reply to " + story.neighbor).font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                Text(done ? (article ? "Comment sent" : "Reply sent") : (article ? "Comment on this story" : "Reply to " + story.neighbor)).font(.title3.weight(.heavy)).foregroundColor(Look.ink)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
@@ -320,11 +383,11 @@ struct ReplySheet: View {
                 .accessibilityLabel("Close")
             }
             if done {
-                Text("Thanks. Your reply shows to others once it has been checked.").font(.body).foregroundColor(Look.ink)
+                Text("Thanks. Your " + (article ? "comment" : "reply") + " shows to others once it has been checked.").font(.body).foregroundColor(Look.ink)
                 Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             } else {
-                Text(story.body.isEmpty ? story.title : story.body).font(.subheadline).foregroundColor(Look.soft).lineLimit(3)
-                Text("Your reply").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
+                Text(story.body.isEmpty || article ? story.title : story.body).font(.subheadline).foregroundColor(Look.soft).lineLimit(3)
+                Text(article ? "Your comment" : "Your reply").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
                 TextEditor(text: $text)
                     .frame(minHeight: 110).padding(6)
                     .background(Color.white)
@@ -340,7 +403,7 @@ struct ReplySheet: View {
                 Button { send() } label: {
                     HStack(spacing: 8) {
                         if sending { ProgressView().tint(.white) }
-                        Text("Send reply")
+                        Text(article ? "Post comment" : "Send reply")
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -358,10 +421,11 @@ struct ReplySheet: View {
     private func send() {
         sending = true
         problem = ""
-        let words = text, who = name.trimmingCharacters(in: .whitespaces), id = String(story.id.dropFirst())
+        let words = text, who = name.trimmingCharacters(in: .whitespaces), story = story
         UserDefaults.standard.set(who, forKey: "bl_name")
         Task {
             do {
+                let id = try await story.thread()
                 try await Site.reply(id, text: words, name: who)
                 Haptic.tap()
                 done = true

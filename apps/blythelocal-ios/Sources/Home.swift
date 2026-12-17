@@ -129,7 +129,7 @@ struct HomeView: View {
         switch item {
         case .story(let s):
             if s.neighbor.isEmpty {
-                NavigationLink(value: Route.story(s)) { StoryCard(story: s) }.buttonStyle(PressStyle())
+                ArticleCard(story: s)
             } else {
                 NeighborCard(story: s)
             }

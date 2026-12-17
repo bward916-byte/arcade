@@ -288,7 +288,17 @@ final class Store: ObservableObject {
         Site.usedSavedCopy = false
         var anyWorked = false
         if var rows = try? await Site.news() {
-            if let posts = try? await Site.neighborPosts() { rows += posts; rows.sort { $0.ts > $1.ts } }
+            if let got = try? await Site.neighborPosts() {
+                // Each news article carries what people said about it.
+                rows = rows.map { story in
+                    guard let t = got.talk[story.id] else { return story }
+                    var s = story
+                    s.talk = t.qid; s.up = t.up; s.replies = t.replies
+                    return s
+                }
+                rows += got.posts
+                rows.sort { $0.ts > $1.ts }
+            }
             news = rows; anyWorked = true
         }
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
