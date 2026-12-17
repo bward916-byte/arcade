@@ -10,13 +10,24 @@ for ln in open(MH+'3dobjs/base.obj'):
     elif ln.startswith('f ') and grp=='body':
         F.append([tuple(int(t)-1 if t else -1 for t in (p.split('/')+[''])[:2]) for p in ln.split()[1:]])
 V=np.array(V); VT=np.array(VT)
-def target(name, w):
+_S0=json.load(open(MH+'rigs/default.mhskel')); _J0={k:V[v].mean(axis=0) for k,v in _S0['joints'].items()}
+_yN=_J0[_S0['bones']['neck01']['head']][1]; _yH=_J0[_S0['bones']['head']['head']][1]
+BODYMASK=np.clip((_yH-V[:,1])/max(1e-6,_yH-_yN),0,1)   # 1 below the neck, 0 for the head
+_W0=json.load(open(MH+'rigs/default_weights.mhw'))['weights']; _bw=np.zeros(len(V))
+for _b in ['breast.L','breast.R']:
+    for _vi,_w in _W0.get(_b,[]): _bw[_vi]=max(_bw[_vi],_w)
+CHESTMASK=BODYMASK*np.clip(1-_bw*1.6,0,1)   # and the man's own flat chest
+def target(name, w, mask=None):
     for ln in open(MH+'targets/'+name):
         if ln[0]=='#' or not ln.strip(): continue
-        p=ln.split(); V[int(p[0])]+=w*np.array([float(p[1]),float(p[2]),float(p[3])])
+        p=ln.split(); i=int(p[0]); V[i]+=w*(1 if mask is None else mask[i])*np.array([float(p[1]),float(p[2]),float(p[3])])
 SPEC=json.loads(sys.argv[1]) if len(sys.argv)>1 else {"g":"male","w":{"averageweight":1},"m":"averagemuscle","a":"young"}
 for wn,ww in SPEC['w'].items(): target('macrodetails/universal-%s-%s-%s-%s.target'%(SPEC['g'],SPEC['a'],SPEC['m'],wn),ww)
-for tn,tw in SPEC.get('extra',{}).items(): target(tn,tw)
+if SPEC.get('body')=='female':   # a man built on the woman's body, his own head, the chest flat and a little broader across the chest and shoulders
+    for wn,ww in SPEC['w'].items(): target('macrodetails/universal-female-%s-%s-%s.target'%(SPEC['a'],SPEC['m'],wn),ww,CHESTMASK)
+    for wn,ww in SPEC['w'].items():
+        if wn!='averageweight': target('macrodetails/universal-male-%s-%s-%s.target'%(SPEC['a'],SPEC['m'],wn),ww,BODYMASK-CHESTMASK)   # his chest carries the weight too
+for tn,tw in SPEC.get('extra',{}).items(): target(tn,tw,BODYMASK if SPEC.get('body') else None)
 for r in ['african','asian','caucasian']: target('macrodetails/%s-%s-%s.target'%(r,SPEC['g'],SPEC['a']),1/3)
 # --- skeleton joints
 S=json.load(open(MH+'rigs/default.mhskel')); B=S['bones']

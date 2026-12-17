@@ -145,3 +145,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Art/mh_male.bin: body from MakeHuman (base mesh, macro targets, default rig weights; CC0, github.com/makehumancommunity/makehuman), set into this rig by a script; test only (figs_mh shot).
 - Build 330: realistic (MakeHuman) bodies for everyone, by sex and build; switch in extras.
 - Build 333: made bodies with real necks, own shoulders, heavier with belly, varied bust.
+- Build 334: men built on the women's body, own head, flat chest a little broader in chest and shoulders.
