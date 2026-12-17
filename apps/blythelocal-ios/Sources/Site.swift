@@ -19,6 +19,7 @@ struct Story: Identifiable, Hashable {
     var replies: [String] = []
     var kind = ""              // a neighbor's post: news, pets, jobs or help
     var pet = ""
+    var up = 0             // how many people found it helpful
 }
 
 // A for-sale, wanted, garage sale or service listing.
@@ -385,7 +386,7 @@ enum Site {
                 return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
             }
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
-                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet")))
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up"))))
         }
         return out
     }
@@ -395,6 +396,17 @@ enum Site {
         var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": [String](), "mkey": key]
         if kind == "pets" { body["pet"] = pet; body["where"] = place }
         _ = try await post("/api/questions", body)
+    }
+
+    // Mark a neighbor's post helpful. Returns how many have.
+    static func thanks(_ id: String) async throws -> Int {
+        let j = try await post("/api/questions/\(id)/thanks", ["aid": ""])
+        return (j["up"] as? NSNumber)?.intValue ?? 0
+    }
+
+    // Reply to a neighbor's post. It shows once it has been checked.
+    static func reply(_ id: String, text: String, name: String) async throws {
+        _ = try await post("/api/questions/\(id)/answer", ["text": text, "name": name])
     }
 
     // The name other people see on what you send.

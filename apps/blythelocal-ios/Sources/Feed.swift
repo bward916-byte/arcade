@@ -1,0 +1,466 @@
+import SwiftUI
+import UIKit
+
+// The town feed on Home: a short summary of the day, then news, neighbors' posts, listings and Weather Service heads-ups.
+
+// The National Weather Service wind forecast for Blythe, grouped into night, morning, afternoon and evening.
+struct WindNow {
+    struct Part { let day: String; let part: String; var wind: Double; var gust: Double }
+    let parts: [Part]
+    let next: Part?
+    let today: String
+
+    static func strong(_ p: Part) -> Bool { p.gust >= 30 || p.wind >= 20 }
+    static func breezy(_ p: Part) -> Bool { p.gust >= 20 || p.wind >= 13 }
+    func name(_ p: Part) -> String { p.day == today ? (p.part == "night" ? "tonight" : "this " + p.part) : p.day + " " + p.part }
+    var headline: String {
+        guard let n = next else { return "No strong wind in the next five days" }
+        return (Self.strong(n) ? "Windy " : "Breezy ") + name(n)
+    }
+    var gustText: String {
+        guard let n = next else { return "" }
+        return "gusts to \(Int(max(n.gust, n.wind).rounded())) mph"
+    }
+    var lines: [String] {
+        var out = [next == nil ? "No strong wind in the forecast for the next five days." : headline + ", with " + gustText + "."]
+        var days: [String] = []
+        for p in parts where !days.contains(p.day) { days.append(p.day) }
+        for d in days {
+            let row = ["night", "morning", "afternoon", "evening"].compactMap { part -> String? in
+                guard let p = parts.first(where: { $0.day == d && $0.part == part }) else { return nil }
+                return part + " \(Int(max(p.gust, p.wind).rounded()))"
+            }
+            out.append((d == today ? "Today" : d) + ": " + row.joined(separator: ", ") + " mph")
+        }
+        out.append("Each number is the strongest gust expected in that part of the day.")
+        return out
+    }
+
+    @MainActor private static var task: Task<WindNow?, Never>?
+    @MainActor static func load() async -> WindNow? {
+        if let t = task { return await t.value }
+        let t = Task { await fetch() }
+        task = t
+        let value = await t.value
+        if value == nil { task = nil }
+        return value
+    }
+
+    nonisolated static func hoursIn(_ d: String) -> Int {
+        var total = 0, num = "", inTime = false
+        for ch in d {
+            if ch.isNumber { num.append(ch); continue }
+            if ch == "T" { inTime = true }
+            if ch == "D", let n = Int(num) { total += 24 * n }
+            if ch == "H", inTime, let n = Int(num) { total += n }
+            num = ""
+        }
+        return total
+    }
+
+    nonisolated static func fetch() async -> WindNow? {
+        guard let pt = await Dash.json("https://api.weather.gov/points/33.6103,-114.5964") as? [String: Any],
+              let grid = (pt["properties"] as? [String: Any])?["forecastGridData"] as? String,
+              let g = await Dash.json(grid) as? [String: Any], let props = g["properties"] as? [String: Any] else { return nil }
+        var speed: [Double: Double] = [:], gusts: [Double: Double] = [:]
+        let iso = ISO8601DateFormatter()
+        let now = Date().timeIntervalSince1970
+        for (key, isGust) in [("windSpeed", false), ("windGust", true)] {
+            let values = ((props[key] as? [String: Any])?["values"] as? [[String: Any]]) ?? []
+            for v in values {
+                guard let vt = v["validTime"] as? String else { continue }
+                let bits = vt.split(separator: "/")
+                guard bits.count == 2, let start = iso.date(from: String(bits[0])) else { continue }
+                let n = max(1, hoursIn(String(bits[1])))
+                let mph = (Dash.num(v["value"]) ?? 0) * 0.621371
+                for i in 0..<n {
+                    let t = start.timeIntervalSince1970 + Double(i) * 3600
+                    if t < now - 3600 || t > now + 5 * 86400 { continue }
+                    if isGust { gusts[t] = mph } else { speed[t] = mph }
+                }
+            }
+        }
+        let tz = TimeZone(identifier: "America/Los_Angeles") ?? .current
+        let dayF = DateFormatter()
+        dayF.locale = Locale(identifier: "en_US_POSIX"); dayF.timeZone = tz; dayF.dateFormat = "EEE"
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        var parts: [Part] = []
+        for t in Set(speed.keys).union(gusts.keys).sorted() {
+            let d = Date(timeIntervalSince1970: t), hr = cal.component(.hour, from: d), day = dayF.string(from: d)
+            let part = hr < 6 ? "night" : hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening"
+            let w = speed[t] ?? 0, gu = gusts[t] ?? 0
+            if let i = parts.firstIndex(where: { $0.day == day && $0.part == part }) {
+                parts[i].wind = max(parts[i].wind, w); parts[i].gust = max(parts[i].gust, gu)
+            } else {
+                parts.append(Part(day: day, part: part, wind: w, gust: gu))
+            }
+        }
+        if parts.isEmpty { return nil }
+        let next = parts.first(where: { strong($0) }) ?? parts.first(where: { breezy($0) })
+        return WindNow(parts: parts, next: next, today: dayF.string(from: Date()))
+    }
+}
+
+// Active Weather Service alerts for Blythe.
+struct NwsAlert: Identifiable {
+    let id: String
+    let event: String
+    let headline: String
+    let sent: Double
+
+    static func load() async -> [NwsAlert] {
+        guard let j = await Dash.json("https://api.weather.gov/alerts/active?point=33.61,-114.6") as? [String: Any],
+              let features = j["features"] as? [[String: Any]] else { return [] }
+        let iso = ISO8601DateFormatter()
+        return features.compactMap { f in
+            guard let p = f["properties"] as? [String: Any] else { return nil }
+            let sent = (p["sent"] as? String).flatMap { iso.date(from: $0) } ?? Date()
+            return NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
+                            headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000)
+        }
+    }
+}
+
+enum FeedItem: Identifiable {
+    case story(Story)
+    case listing(Listing)
+    case heads(String, String, String, Double)   // id, title, words, when
+
+    var id: String {
+        switch self {
+        case .story(let s): return "s" + s.id
+        case .listing(let l): return "l" + l.id
+        case .heads(let id, _, _, _): return "h" + id
+        }
+    }
+    var ts: Double {
+        switch self {
+        case .story(let s): return s.ts
+        case .listing(let l): return l.ts
+        case .heads(_, _, _, let t): return t
+        }
+    }
+    var isHeadsUp: Bool { if case .heads = self { return true } else { return false } }
+    var topic: String {
+        switch self {
+        case .story(let s):
+            if s.neighbor.isEmpty { return ["Traffic", "Safety", "Weather"].contains(Topic.of(s).name) ? "roads" : "news" }
+            return ["pets", "jobs", "help"].contains(s.kind) ? s.kind : "neighbors"
+        case .listing: return "sale"
+        case .heads: return "roads"
+        }
+    }
+    static let topics: [(String, String)] = [("all", "Everything"), ("news", "Local news"), ("neighbors", "Neighbors"), ("pets", "Lost pets"),
+                                             ("jobs", "Jobs"), ("help", "Help a neighbor"), ("sale", "For sale"), ("roads", "Roads and safety")]
+}
+
+// The summary at the top of Home.
+struct TodayCard: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var nav: Nav
+    let alerts: [NwsAlert]
+    let wind: WindNow?
+    let newCount: Int?
+    let firstLook: Bool
+    private static let red = Color(red: 0.73, green: 0.11, blue: 0.11)
+
+    var body: some View {
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Today in Blythe").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                Spacer()
+                Text(Self.date).font(.footnote).foregroundColor(Look.soft)
+            }
+            if let a = alerts.first {
+                line("exclamationmark.triangle.fill", Color(red: 0.86, green: 0.15, blue: 0.15), Text(a.event).bold() + Text(alerts.count > 1 ? " and \(alerts.count - 1) more" : ""), alert: true)
+            }
+            if let t = store.valley.temp {
+                line("sun.max.fill", Color(red: 0.96, green: 0.62, blue: 0.04), Text("\(t)°").bold() + Text((store.valley.sky.isEmpty ? "" : " and " + store.valley.sky.lowercased()) + " right now"))
+            }
+            if let w = wind {
+                if w.next != nil { line("wind", Color(red: 0.18, green: 0.44, blue: 0.54), Text(w.headline).bold() + Text(", " + w.gustText)) }
+                else { line("wind", Color(red: 0.18, green: 0.44, blue: 0.54), Text("No strong wind in the next five days")) }
+            }
+            if let n = newCount {
+                line("newspaper.fill", Look.green, (n > 0 ? Text("\(n) new post" + (n == 1 ? "" : "s")).bold() : Text("Nothing new")) + Text(firstLook ? " today" : " since you last looked"))
+            }
+            if let e = store.calendar.first {
+                Button { nav.go(2) } label: {
+                    line("calendar", Color(red: 0.75, green: 0.09, blue: 0.36), Text("Next event: ") + Text(e.title).bold() + Text(", " + Site.niceDay(e.day)))
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 8) {
+                Button { Haptic.tap(); nav.posting = .menu } label: {
+                    HStack(spacing: 5) { Image(systemName: "plus"); Text("Share with Blythe").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton())
+                Button { Haptic.tap(); nav.more = true } label: {
+                    HStack(spacing: 5) { Image(systemName: "square.grid.2x2.fill"); Text("All live info").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton(color: Look.grey, words: Look.ink))
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func line(_ symbol: String, _ color: Color, _ words: Text, alert: Bool = false) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                .frame(width: 26, height: 26).background(color).clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            words.font(.subheadline).foregroundColor(alert ? Self.red : Look.ink).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+    }
+
+    static var date: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "America/Los_Angeles")
+        f.dateFormat = "EEE, MMM d"
+        return f.string(from: Date())
+    }
+}
+
+// A neighbor's post, the way people see posts from friends: who, where and when, the post, replies, and Helpful, Reply and Share.
+struct NeighborCard: View {
+    let story: Story
+    @State private var up: Int
+    @State private var thanked = false
+    @State private var replying = false
+
+    init(story: Story) {
+        self.story = story
+        _up = State(initialValue: story.up)
+    }
+
+    var body: some View {
+        let topic = Topic.of(story)
+        let special = ["pets", "jobs", "help"].contains(story.kind)
+        Card {
+            HStack(spacing: 10) {
+                Image(systemName: special ? topic.symbol : "person.fill")
+                    .font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                    .frame(width: 40, height: 40)
+                    .background(special ? topic.color : Color(red: 0.49, green: 0.23, blue: 0.93))
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(story.neighbor).font(.subheadline.weight(.heavy)).foregroundColor(Look.ink)
+                    Text([story.town, Site.ago(story.ts)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(Look.soft)
+                }
+                Spacer(minLength: 0)
+                if special { Tag(words: topic.name) }
+            }
+            Text(story.body.isEmpty ? story.title : story.body).font(.body).foregroundColor(Look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
+            if !story.replies.isEmpty {
+                if story.replies.count > 2 {
+                    NavigationLink(value: Route.story(story)) { Text("See all \(story.replies.count) replies") }.buttonStyle(SoftButton())
+                }
+                ForEach(Array(story.replies.suffix(2).enumerated()), id: \.offset) { _, words in
+                    Text(words).font(.subheadline).foregroundColor(Look.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 11)
+                        .overlay(alignment: .leading) { Rectangle().fill(Look.line).frame(width: 3) }
+                }
+            }
+            Rectangle().fill(Look.line).frame(height: 1)
+            HStack(spacing: 6) {
+                Button { thank() } label: { pill(thanked ? "heart.fill" : "heart", up > 0 ? "Helpful · \(up)" : "Helpful") }
+                    .buttonStyle(PressStyle()).disabled(thanked)
+                Button { Haptic.tap(); replying = true } label: { pill("bubble.left", story.replies.isEmpty ? "Reply" : "Reply · \(story.replies.count)") }
+                    .buttonStyle(PressStyle())
+                ShareLink(item: URL(string: Site.base.absoluteString + "/#p-" + String(story.id.dropFirst())) ?? Site.base) { pill("square.and.arrow.up", "Share") }
+                    .buttonStyle(PressStyle())
+            }
+        }
+        .sheet(isPresented: $replying) { ReplySheet(story: story) }
+    }
+
+    private func pill(_ symbol: String, _ words: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).font(.caption.weight(.bold))
+            Text(words).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundColor(Look.ink)
+        .frame(maxWidth: .infinity, minHeight: 38)
+        .background(Look.grey)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func thank() {
+        Haptic.tap()
+        thanked = true
+        let id = String(story.id.dropFirst())
+        Task {
+            if let n = try? await Site.thanks(id) { up = n } else { up += 1 }
+        }
+    }
+}
+
+struct ReplySheet: View {
+    let story: Story
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var name = UserDefaults.standard.string(forKey: "bl_name") ?? ""
+    @State private var sending = false
+    @State private var problem = ""
+    @State private var done = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(done ? "Reply sent" : "Reply to " + story.neighbor).font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
+                }
+                .accessibilityLabel("Close")
+            }
+            if done {
+                Text("Thanks. Your reply shows to others once it has been checked.").font(.body).foregroundColor(Look.ink)
+                Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+            } else {
+                Text(story.body.isEmpty ? story.title : story.body).font(.subheadline).foregroundColor(Look.soft).lineLimit(3)
+                Text("Your reply").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
+                TextEditor(text: $text)
+                    .frame(minHeight: 110).padding(6)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+                Text("First name (optional)").font(.subheadline.weight(.bold)).foregroundColor(Look.ink)
+                TextField("", text: $name)
+                    .padding(10)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+                Button { send() } label: {
+                    HStack(spacing: 8) {
+                        if sending { ProgressView().tint(.white) }
+                        Text("Send reply")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton())
+                .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.large])
+    }
+
+    private func send() {
+        sending = true
+        problem = ""
+        let words = text, who = name.trimmingCharacters(in: .whitespaces), id = String(story.id.dropFirst())
+        UserDefaults.standard.set(who, forKey: "bl_name")
+        Task {
+            do {
+                try await Site.reply(id, text: words, name: who)
+                Haptic.tap()
+                done = true
+            } catch {
+                problem = error.localizedDescription
+            }
+            sending = false
+        }
+    }
+}
+
+// A Weather Service heads-up: only shown when there is an alert for Blythe or strong wind coming.
+struct HeadsUpCard: View {
+    let title: String
+    let words: String
+    private static let red = Color(red: 0.86, green: 0.15, blue: 0.15)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                .frame(width: 40, height: 40).background(Self.red).clipShape(Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Weather Service · heads up for Blythe").font(.caption.weight(.bold)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
+                Text(title).font(.headline).foregroundColor(Look.ink)
+                if !words.isEmpty { Text(words).font(.subheadline).foregroundColor(Look.soft).fixedSize(horizontal: false, vertical: true) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .padding(.leading, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(red: 1.0, green: 0.957, blue: 0.925))
+        .overlay(alignment: .leading) { Rectangle().fill(Self.red).frame(width: 5) }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+// More: the valley's live tiles and every other part of the app.
+struct MoreSheet: View {
+    @EnvironmentObject var nav: Nav
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Right now in the valley").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
+                    }
+                    .accessibilityLabel("Close")
+                }
+                DashGrid(title: "", onRoute: { open($0) })
+                Text("Everything else").font(.title3.weight(.heavy)).foregroundColor(Look.ink).padding(.top, 4)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    place("News", "newspaper.fill", Color(red: 0.04, green: 0.42, blue: 0.23)) { dismiss(); nav.go(1) }
+                    place("Services", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
+                    place("Map", "map.fill", Color(red: 0.18, green: 0.42, blue: 0.23)) { open(.map) }
+                    place("Roads", "car.fill", Color(red: 0.15, green: 0.39, blue: 0.92)) { open(.roads) }
+                    place("Lost pets", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03)) { open(.pets) }
+                    place("Jobs", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63)) { open(.jobs) }
+                    place("Safety", "shield.fill", Color(red: 0.73, green: 0.11, blue: 0.11)) { open(.safety) }
+                    place("Search", "magnifyingglass", Color(red: 0.36, green: 0.31, blue: 0.80)) { open(.search) }
+                    Link(destination: URL(string: Site.base.absoluteString + "/#history") ?? Site.base) {
+                        tile("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+            .padding(16)
+            .padding(.bottom, 24)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.large])
+    }
+
+    private func open(_ r: Route) {
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            nav.tab = 0
+            nav.homePath.append(r)
+        }
+    }
+
+    private func place(_ title: String, _ symbol: String, _ color: Color, _ action: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); action() } label: { tile(title, symbol, color) }.buttonStyle(PressStyle())
+    }
+
+    private func tile(_ title: String, _ symbol: String, _ color: Color) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol).font(.system(size: 21, weight: .bold)).foregroundColor(.white)
+                .frame(width: 46, height: 46).background(color).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Text(title).font(.footnote.weight(.bold)).foregroundColor(Look.ink).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 11)
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+}

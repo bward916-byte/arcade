@@ -1,20 +1,27 @@
 import SwiftUI
 
-// The first tab: the sunset, shortcuts, the top story, the valley right now, and what is coming up.
+// The first tab: the sunset, a short summary of the day, then the town feed.
 struct HomeView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var account: Account
     @EnvironmentObject var nav: Nav
     @State private var showAccount = false
+    @State private var topic = "all"
+    @State private var alerts: [NwsAlert] = []
+    @State private var wind: WindNow?
+    @State private var newCount: Int?
+    @State private var lastLook = UserDefaults.standard.double(forKey: "bl_lastlook")
 
     var body: some View {
+        let items = feed()
+        let shown = topic == "all" ? items : items.filter { $0.topic == topic }
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 GeometryReader { geo in
                     let pull = max(0, geo.frame(in: .global).minY)
-                    SunsetHeader(height: 250 + pull).offset(y: -pull)
+                    SunsetHeader(height: 170 + pull).offset(y: -pull)
                 }
-                .frame(height: 250)
+                .frame(height: 170)
                 .overlay(alignment: .topTrailing) {
                   HStack(spacing: 10) {
                     NavigationLink(value: Route.messages) {
@@ -42,21 +49,9 @@ struct HomeView: View {
                     }
                   }
                     .buttonStyle(PressStyle())
-                    .padding(.top, 58).padding(.trailing, 14)
+                    .padding(.top, 54).padding(.trailing, 14)
                 }
-                VStack(alignment: .leading, spacing: 16) {
-                    // Shortcuts to the parts that are not on the bar at the bottom.
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 14) {
-                        NavigationLink(value: Route.events) { Shortcut(title: "Events", symbol: "calendar", colors: [Color(red: 0.75, green: 0.09, blue: 0.36)]) }
-                        NavigationLink(value: Route.map) { Shortcut(title: "Map", symbol: "map.fill", colors: [Color(red: 0.18, green: 0.42, blue: 0.23)]) }
-                        NavigationLink(value: Route.roads) { Shortcut(title: "Roads", symbol: "car.fill", colors: [Color(red: 0.15, green: 0.39, blue: 0.92)]) }
-                        NavigationLink(value: Route.search) { Shortcut(title: "Search", symbol: "magnifyingglass", colors: [Color(red: 0.36, green: 0.31, blue: 0.80)]) }
-                        NavigationLink(value: Route.pets) { Shortcut(title: "Lost pets", symbol: "pawprint.fill", colors: [Color(red: 0.63, green: 0.38, blue: 0.03)]) }
-                        NavigationLink(value: Route.jobs) { Shortcut(title: "Jobs", symbol: "briefcase.fill", colors: [Color(red: 0.01, green: 0.41, blue: 0.63)]) }
-                        NavigationLink(value: Route.safety) { Shortcut(title: "Safety", symbol: "shield.fill", colors: [Color(red: 0.73, green: 0.11, blue: 0.11)]) }
-                        Link(destination: URL(string: Site.base.absoluteString + "/#history") ?? Site.base) { Shortcut(title: "History", symbol: "clock.fill", colors: [Color(red: 0.43, green: 0.16, blue: 0.85)]) }
-                    }
-                    .buttonStyle(PressStyle())
+                VStack(alignment: .leading, spacing: 12) {
                     if store.savedCopy {
                         HStack(spacing: 8) {
                             Image(systemName: "wifi.slash")
@@ -66,51 +61,24 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
-                    if let lead = store.news.first {
-                        NavigationLink(value: Route.story(lead)) { HeroStory(story: lead) }.buttonStyle(PressStyle())
-                    } else if store.failed {
-                        ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } }
-                    } else if store.loading {
-                        LoadingCards(count: 2)
-                    }
-                    let more = Array(store.news.dropFirst().prefix(6))
-                    if !more.isEmpty {
-                        RowTitle(words: "More news", action: "See all") { nav.go(1) }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 12) {
-                                ForEach(more) { story in
-                                    NavigationLink(value: Route.story(story)) { SmallStory(story: story) }.buttonStyle(PressStyle())
-                                }
+                    TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(FeedItem.topics, id: \.0) { t in
+                                ChoiceChip(words: t.1, chosen: topic == t.0) { topic = t.0 }
                             }
-                            .padding(.horizontal, 14)
                         }
-                        .padding(.horizontal, -14)
+                        .padding(.horizontal, 14)
                     }
-                    DashGrid()
-                    let soon = Array(store.calendar.prefix(2))
-                    if !soon.isEmpty {
-                        RowTitle(words: "Coming up", action: "Calendar") { nav.homePath.append(Route.events) }
-                        ForEach(soon) { item in
-                            NavigationLink(value: Route.events) { EventCard(item: item, canReport: false) }.buttonStyle(PressStyle())
-                        }
+                    .padding(.horizontal, -14)
+                    if shown.isEmpty {
+                        if store.loading { LoadingCards(count: 2) }
+                        else if store.failed { ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } } }
+                        else { ListNote(symbol: "newspaper", words: "Nothing here yet.") }
                     }
-                    let fresh = Array(store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.prefix(3))
-                    if !fresh.isEmpty {
-                        RowTitle(words: "Just listed", action: "See all") { nav.go(3) }
-                        ForEach(fresh) { item in
-                            NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
-                        }
+                    ForEach(Array(shown.prefix(60).enumerated()), id: \.element.id) { n, item in
+                        row(item).riseIn(min(n, 6))
                     }
-                    Link(destination: Site.base) {
-                        HStack {
-                            Image(systemName: "clock.arrow.circlepath")
-                            Text("History and more on blythelocal.com")
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(MainButton(color: Look.green, words: .white))
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, Look.barRoom)
@@ -120,9 +88,56 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
-        .task { await store.load() }
+        .task { await store.load(); countNew() }
+        .task {
+            async let a = NwsAlert.load()
+            async let w = WindNow.load()
+            alerts = await a
+            wind = await w
+        }
         .task(id: account.key) { await account.loadInbox() }
-        .refreshable { await store.load(force: true); await account.loadInbox() }
+        .refreshable {
+            await store.load(force: true)
+            alerts = await NwsAlert.load()
+            await account.loadInbox()
+        }
+    }
+
+    // News, neighbors' posts and listings, newest first, with any Weather Service heads-up on top.
+    private func feed() -> [FeedItem] {
+        var out: [FeedItem] = store.news.map { FeedItem.story($0) }
+        out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
+        out += alerts.map { FeedItem.heads($0.id, $0.event, $0.headline, $0.sent) }
+        let windAlert = alerts.contains { $0.event.range(of: "wind|dust", options: [.regularExpression, .caseInsensitive]) != nil }
+        if let w = wind, let n = w.next, WindNow.strong(n), !windAlert {
+            let words = String(w.gustText.prefix(1)).uppercased() + String(w.gustText.dropFirst()) + ", from the Weather Service forecast for Blythe."
+            out.append(FeedItem.heads("wind", w.headline, words, Date().timeIntervalSince1970 * 1000 - 60000))
+        }
+        return out.sorted { $0.ts > $1.ts }
+    }
+
+    // How many posts are new since Home was last opened on this phone.
+    private func countNew() {
+        guard newCount == nil, !store.news.isEmpty else { return }
+        let now = Date().timeIntervalSince1970 * 1000
+        let since = lastLook > 0 ? lastLook : now - 86400000
+        newCount = feed().filter { !$0.isHeadsUp && $0.ts > since && $0.ts <= now + 60000 }.count
+        UserDefaults.standard.set(now, forKey: "bl_lastlook")
+    }
+
+    @ViewBuilder private func row(_ item: FeedItem) -> some View {
+        switch item {
+        case .story(let s):
+            if s.neighbor.isEmpty {
+                NavigationLink(value: Route.story(s)) { StoryCard(story: s) }.buttonStyle(PressStyle())
+            } else {
+                NeighborCard(story: s)
+            }
+        case .listing(let l):
+            NavigationLink(value: Route.listing(l)) { ListingCard(item: l) }.buttonStyle(PressStyle())
+        case .heads(_, let title, let words, _):
+            HeadsUpCard(title: title, words: words)
+        }
     }
 }
 

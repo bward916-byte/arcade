@@ -33,7 +33,8 @@ enum Posting: String, Identifiable {
 // Which tab is showing, what is pushed on the Home tab, and whether the post sheet is up.
 @MainActor
 final class Nav: ObservableObject {
-    @Published var tab = 0            // 0 Home, 1 News, 3 For Sale, 4 Services
+    @Published var tab = 0            // 0 Feed, 1 News, 2 Events, 3 For Sale, 4 Services
+    @Published var more = false       // the More sheet: live tiles and every other section
     @Published var homePath = NavigationPath()
     @Published var posting: Posting?
     @Published var resets: [Int: Int] = [:]
@@ -75,6 +76,8 @@ struct RootView: View {
                 .shown(nav.tab == 0)
             NavigationStack { NewsView(root: true).routes() }
                 .id(nav.resets[1, default: 0]).shown(nav.tab == 1)
+            NavigationStack { EventsView().routes() }
+                .id(nav.resets[2, default: 0]).shown(nav.tab == 2)
             NavigationStack { MarketView(root: true).routes() }
                 .id(nav.resets[3, default: 0]).shown(nav.tab == 3)
             NavigationStack { ServicesView(root: true).routes() }
@@ -82,6 +85,7 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .sheet(isPresented: $nav.more) { MoreSheet() }
         .sheet(item: $nav.posting) { what in
             switch what {
             case .menu: PostMenu()
@@ -134,10 +138,17 @@ struct TabBar: View {
         // A dock that floats above the page, with the plus button beside it.
         HStack(spacing: 10) {
             HStack(spacing: 0) {
-                item(0, "Home", "house.fill")
-                item(1, "News", "newspaper.fill")
+                item(0, "Feed", "newspaper.fill")
                 item(3, "For Sale", "tag.fill")
-                item(4, "Services", "wrench.and.screwdriver.fill")
+                item(2, "Events", "calendar")
+                Button { Haptic.tap(); nav.more = true } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .bold)).foregroundColor(nav.more ? Look.green : Look.soft)
+                        Text("More").font(.system(size: 10.5, weight: .semibold)).foregroundColor(nav.more ? Look.green : Look.soft)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(PressStyle())
             }
             .padding(.horizontal, 4).padding(.vertical, 6)
             .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Look.card.opacity(0.75))).overlay(Capsule().stroke(Look.line, lineWidth: 1)))

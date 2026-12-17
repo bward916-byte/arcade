@@ -28,11 +28,12 @@ final class Dash: ObservableObject {
     }
     @Published var tiles: [String: Tile] = [:]
     private var loadedAt = Date.distantPast
-    nonisolated static let order = ["wx", "gas", "river", "air", "sky", "border", "bird", "fire", "quake", "drive"]
+    nonisolated static let order = ["wx", "wind", "gas", "river", "air", "sky", "border", "bird", "fire", "quake", "drive"]
 
     init() {
         let base: [(String, String, String, [Color])] = [
             ("wx", "Weather", "sun.max.fill", [Color(red: 1.0, green: 0.86, blue: 0.45), Color(red: 0.98, green: 0.65, blue: 0.20)]),
+            ("wind", "Wind", "wind", [Color(red: 0.80, green: 0.90, blue: 0.95), Color(red: 0.18, green: 0.44, blue: 0.54)]),
             ("gas", "Gas", "fuelpump.fill", [Color(red: 0.55, green: 0.85, blue: 0.62), Color(red: 0.13, green: 0.55, blue: 0.30)]),
             ("river", "River", "water.waves", [Color(red: 0.55, green: 0.80, blue: 0.95), Color(red: 0.12, green: 0.43, blue: 0.70)]),
             ("air", "Air", "wind", [Color(red: 0.78, green: 0.86, blue: 0.92), Color(red: 0.33, green: 0.47, blue: 0.58)]),
@@ -71,7 +72,8 @@ final class Dash: ObservableObject {
         async let e: Void = wildlife()
         async let f: Void = fires()
         async let g: Void = quakes()
-        _ = await (a, b, c, d, e, f, g)
+        async let h: Void = wind()
+        _ = await (a, b, c, d, e, f, g, h)
     }
 
     // Plain JSON from any address. Nil when it cannot be reached.
@@ -111,6 +113,17 @@ final class Dash: ObservableObject {
             if let g = w.gust, g > 0 { lines.append("Strongest wind: \(g) mph.") }
             set("wx", "\(t)°", w.sky.isEmpty ? "Blythe airport" : w.sky, detail("wx", lines, "National Weather Service", "https://forecast.weather.gov/MapClick.php?lat=33.61&lon=-114.6"))
         }
+    }
+
+    // When it gets windy over the next five days, from the Weather Service forecast.
+    private func wind() async {
+        guard let w = await WindNow.load() else { gone("wind"); return }
+        guard let n = w.next else {
+            set("wind", "Calm", "No strong wind for 5 days", detail("wind", w.lines, "National Weather Service forecast", "https://forecast.weather.gov/MapClick.php?lat=33.61&lon=-114.6"))
+            return
+        }
+        let strong = WindNow.strong(n)
+        set("wind", strong ? "Windy" : "Breezy", w.name(n) + ", " + w.gustText, alert: strong, detail("wind", w.lines, "National Weather Service forecast", "https://forecast.weather.gov/MapClick.php?lat=33.61&lon=-114.6"))
     }
 
     private func gas() async {
@@ -299,16 +312,23 @@ struct DashGrid: View {
     @EnvironmentObject var nav: Nav
     @StateObject private var dash = Dash()
     @State private var open: DashDetail?
+    var title = "The valley today"
+    var onRoute: ((Route) -> Void)? = nil
+
+    init(title: String = "The valley today", onRoute: ((Route) -> Void)? = nil) {
+        self.title = title
+        self.onRoute = onRoute
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("The valley today").font(.title3.weight(.bold)).foregroundColor(Look.ink)
+            if !title.isEmpty { Text(title).font(.title3.weight(.bold)).foregroundColor(Look.ink) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(Array(Dash.order.enumerated()), id: \.element) { n, id in
                     if let t = dash.tiles[id] {
                         Button {
                             Haptic.tap()
-                            if id == "drive" { nav.homePath.append(Route.roads) } else if let d = t.detail { open = d }
+                            if id == "drive" { if let go = onRoute { go(.roads) } else { nav.homePath.append(Route.roads) } } else if let d = t.detail { open = d }
                         } label: { DashTile(tile: t) }
                         .buttonStyle(PressStyle())
                         .riseIn(n)
@@ -332,7 +352,7 @@ struct DashTile: View {
                 Text(tile.title.uppercased()).font(.caption2.weight(.heavy))
             }
             .foregroundColor(dark ? .white : tile.colors[1])
-            Text(tile.big).font(.system(size: tile.id == "bird" ? 17 : 24, weight: .heavy)).foregroundColor(dark ? .white : (tile.alert && tile.id == "fire" ? Color(red: 0.76, green: 0.25, blue: 0.05) : Look.ink))
+            Text(tile.big).font(.system(size: tile.id == "bird" ? 17 : 24, weight: .heavy)).foregroundColor(dark ? .white : (tile.alert && (tile.id == "fire" || tile.id == "wind") ? Color(red: 0.76, green: 0.25, blue: 0.05) : Look.ink))
                 .lineLimit(tile.id == "bird" ? 2 : 1).minimumScaleFactor(0.6)
             Text(tile.small).font(.caption).foregroundColor(dark ? .white.opacity(0.85) : (tile.alert && tile.id == "air" ? .red : Look.soft)).lineLimit(2)
         }
