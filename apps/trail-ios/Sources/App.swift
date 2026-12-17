@@ -530,7 +530,8 @@ struct ParcelCard: View {
                     // The spot's coordinates, to read out over a radio or paste into a message.
                     let place = Coords.text(spot, as: coordFormat)
                     HStack(spacing: 6) {
-                        Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
+                        Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
+                            .contextMenu { Button { UIPasteboard.general.string = place } label: { Label("Copy", systemImage: "doc.on.doc") } }
                         // Tap to switch between Lat/Long, degrees-minutes-seconds, UTM and MGRS.
                         Button { Coords.next(); coordFormat = Coords.format } label: {
                             Text(Coords.names[coordFormat] ?? "Lat/Long").font(.caption2.weight(.bold))
