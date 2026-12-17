@@ -40,6 +40,9 @@ jobs:
 
       - name: Make the Xcode project
         run: |
+          # Use the newest Xcode on the machine.
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -v -i beta | sort -V | tail -1)"
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
