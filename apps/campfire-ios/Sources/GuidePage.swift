@@ -113,6 +113,10 @@ struct PlaceCard: View {
                         Text(tag).font(.caption.weight(.bold)).foregroundColor(GuideLook.hex("#7a3d00"))
                             .padding(.horizontal, 8).padding(.vertical, 3).background(GuideLook.gold.opacity(0.35)).clipShape(Capsule())
                     }
+                    if let when = guide.data?.confirmed?[item.card.title] {
+                        Label("Confirmed by the owner, " + Date(timeIntervalSince1970: when / 1000).formatted(.dateTime.month(.wide).year()), systemImage: "checkmark.seal.fill")
+                            .font(.caption.weight(.bold)).foregroundColor(Theme.primary)
+                    }
                     if !parts.rest.isEmpty {
                         Text(CampWords.linked(parts.rest)).font(.subheadline).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     }

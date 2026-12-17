@@ -58,6 +58,51 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
 
+      - name: Sign and upload to TestFlight
+        id: testflight
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 14
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
+          done
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          # The archive is unsigned, so it carries no entitlements. This stamps them on, and the export keeps them when it signs for real.
+          # Nothing here may wait forever: each command gets a time limit, and the log says how long it took.
+          LOG="$RUNNER_TEMP/steps.log"; : > "$LOG"
+          limit() { local n="$1"; shift; local t=$SECONDS rc=0; perl -e 'alarm shift; exec @ARGV or exit 127' "$n" "$@" || rc=$?; echo "$(basename "$1") ${2:-}: exit $rc after $((SECONDS-t))s" | tee -a "$LOG" >&2; return $rc; }
+          limit 60 codesign --force --sign - --entitlements Campfire.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/Campfire.app"
+          send() {
+            rm -rf "$RUNNER_TEMP/export"
+            limit 240 xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportPath "$RUNNER_TEMP/export" \
+              -exportOptionsPlist ExportOptions.plist \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$RUNNER_TEMP/export.log" 2>&1
+          }
+          if ! send; then
+            { echo "keychains: $(security list-keychains | tr -d '\n')"; echo "identities: $(security find-identity -v -p codesigning | tail -1)"; tail -n 8 "$RUNNER_TEMP/export.log"; } >> "$LOG" 2>&1 || true
+            # Second try with an unlocked keychain of our own, in case the first one was waiting for a password window.
+            PASS=$(uuidgen); KC="$RUNNER_TEMP/sign.keychain-db"
+            security create-keychain -p "$PASS" "$KC"; security set-keychain-settings "$KC"; security unlock-keychain -p "$PASS" "$KC"
+            security list-keychains -d user -s "$KC"; security default-keychain -s "$KC"
+            echo "second try, with its own keychain" >> "$LOG"
+            send
+          fi
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          limit 420 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
       - name: Screenshots in the simulator
         if: steps.archive.outcome == 'success'
         continue-on-error: true
@@ -96,35 +141,6 @@ jobs:
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
           done
 
-      - name: Sign and upload to TestFlight
-        id: testflight
-        if: steps.archive.outcome == 'success'
-        continue-on-error: true
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -o pipefail
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
-          done
-          mkdir -p ~/.appstoreconnect/private_keys
-          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
-          # The archive is unsigned, so it carries no entitlements. This stamps them on, and the export keeps them when it signs for real.
-          codesign --force --sign - --entitlements Campfire.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/Campfire.app"
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
-          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
-
-      - name: Remove the key
-        if: always()
-        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-
       # The app file is kept for a week so it can be loaded onto a test phone.
       - name: Keep the app file
         if: always()
@@ -152,6 +168,8 @@ jobs:
             grep -E "warning:" "$RUNNER_TEMP/build.log" | sed -E "s#.*/Sources/#Sources/#" | sort -u | head -n 60 || true
             echo "---- compile errors"
             grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 120 || true
+            echo "---- signing steps"
+            cat "$RUNNER_TEMP/steps.log" || true
             echo "---- export"
             grep -iE "error|\*\* EXPORT" "$RUNNER_TEMP/export.log" | head -n 30 || true
             echo "---- upload"

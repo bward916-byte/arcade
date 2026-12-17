@@ -14,6 +14,7 @@ struct GuideData: Codable {
     var pages: [GuideGroup]?  // the front page: groups of tiles
     var spots: [String: [Double]]?   // where a listed place is
     var tags: [String: String]?      // a warning on a place, such as "Call first"
+    var confirmed: [String: Double]? // places whose owner has checked the listing, and when (milliseconds)
     var lookup: [String]?     // real places with no address or phone, found by a map search
 }
 
