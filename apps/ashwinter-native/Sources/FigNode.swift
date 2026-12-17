@@ -111,7 +111,7 @@ func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let
 // The face in the person panel, alive: a head drawn live that breathes, turns a little, blinks and now and then winks.
 final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var t: Double = 0; var winkIn = Double.random(in: 4..<8), winkT = 0.0; var glad = true, low = false, tired = false
   init?(_ look: FigLook, _ px: CGFloat, morale: Double = 70, tired tir: Bool = false) { glad = morale >= 50; low = morale < 30; tired = tir; guard RigData.shared.ok else { return nil }
-    let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+    let b = FigBody(); b.setLook(look, now: true, made: false); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
     r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
     b.cam.camera?.orthographicScale = 0.215; let c = FV(hp.x + 0.03, hp.y + 0.115, 12); b.cam.simdPosition = c; b.scene.background.contents = hex("3e4046")
     let w = SCNMaterial(); w.lightingModel = .blinn; w.diffuse.contents = hex(look.skin); w.diffuse.contents = figFaceImage(look, closed: false, wink: true); w.diffuse.mipFilter = .linear; w.specular.contents = UIColor(white: 0.08, alpha: 1); w.shininess = 10; w.isDoubleSided = true; b.faceM.append(w)
@@ -126,7 +126,7 @@ final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var 
 }
 
 func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }
-  let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+  let b = FigBody(); b.setLook(look, now: true, made: false); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
   r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
   b.cam.camera?.orthographicScale = 0.215; b.cam.simdPosition = FV(hp.x + 0.03, hp.y + 0.115, 12); b.scene.background.contents = hex("3e4046")
   let ren = SCNRenderer(device: nil, options: nil); ren.scene = b.scene; ren.pointOfView = b.cam; ren.autoenablesDefaultLighting = false
@@ -141,8 +141,8 @@ extension GameScene {
   // bottom with the trunk as stacked shapes drawn to a picture first; then a few seen large.
   // the made (MakeHuman) body beside the usual one: standing front on, and walking side on
   func figShotMH() { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
-    for k in 0..<6 { let n = SKNode(); n.setScale(3.1); n.position = CGPoint(x: W * (0.1 + 0.16 * CGFloat(k)), y: H * 0.12); world.addChild(n); FIG_MH = k % 2 == 1 ? "mh_male" : ""
-      if heroBuild(n, k < 4 ? "dale" : "noor", seed: "") { heroSet(n, k < 2 ? "idle" : (k < 4 ? "walk" : "idle")); if k < 2 || k >= 4 { figOf(n)?.faceTo = k >= 4 ? 1 : 0 } }
+    for k in 0..<6 { let n = SKNode(); n.setScale(3.1); n.position = CGPoint(x: W * (0.1 + 0.16 * CGFloat(k)), y: H * 0.12); world.addChild(n); FIG_MH = k % 2 == 1 ? "" : "-"
+      if heroBuild(n, k < 2 ? "dale" : "noor", seed: "") { heroSet(n, k < 4 ? "idle" : "walk"); if k < 4 { figOf(n)?.faceTo = 0 } }
       let l = SKLabelNode(fontNamed: FONT); l.text = k % 2 == 1 ? "made body" : "current"; l.fontSize = 13; l.fontColor = INK; l.position = CGPoint(x: n.position.x, y: H * 0.9); world.addChild(l) }
     FIG_MH = "" }
   func figShot(_ big: Bool) { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)

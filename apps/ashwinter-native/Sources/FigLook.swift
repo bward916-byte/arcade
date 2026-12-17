@@ -3,6 +3,7 @@ import Foundation
 // Who a live figure is: skin, hair, face, build, clothes. Named survivors have their own; everyone else is dealt a look from their
 // name, the same way the web game deals it, so no two strangers are alike and the same stranger always looks the same.
 struct FigLook {
+  var female = false   // picks the made body's build
   var skin = "c98e63", hair = "short", hairColor = "2c1c12", beard = "none", eyeColor = "5a4632", lipColor = "9a5148", hat = "none", hatColor = "b0302c"
   var top = "2f6f9f", sleeves = "long", bottom = "2c3140", legs = "long", shoes = "3a2a20", glasses = ""
   var eyeSize: Float = 1, eyeSpacing: Float = 1, brow: Float = 1, browTilt: Float = 0, mouth: Float = 0.2, build: Float = 0.5, height: Float = 1, headSize: Float = 1.12
@@ -53,6 +54,7 @@ func figLook(_ a: FigWho) -> FigLook {
     case "Marcus": L.noseSize = 1.35; L.noseWidth = 1.5; L.jaw = 1; L.chin = 0.9; L.cheek = 0.75; L.browRidge = 1; L.faceWidth = 1.07; L.lips = 1.4
     default: figFace(&L, d) } }
   L.grubby = a.raider || a.drifter
+  L.female = a.name == "Noor" || a.name == "Ines"
   if named && !a.raider { return L }
   // strangers, traders and raiders: no two alike
   var q: UInt32 = 11; for u in (hash + "v").unicodeScalars { q = q &* 33 &+ u.value }; let r = FigDice(q), z = a.raider
@@ -61,7 +63,7 @@ func figLook(_ a: FigWho) -> FigLook {
     if a.skin.isEmpty { L.skin = r.pick(["c9a07a", "a3744f", "e0b89a", "f0cdb0", "7a5236", "d9b08a", "8f6240"]) }
     if a.hair.isEmpty { L.hairColor = r.pick(["2c1c12", "1a1410", "6b4a2a", "c9a060", "111111", "7a3a1e", "8a8680", "4a3a2a"]) }
     if a.hairStyle.isEmpty { L.hair = r.pick(["short", "short", "long", "ponytail", "afro", "buzz", "bun", "bald", "long"]) } }
-  let fem = !a.beard && !z && (L.hair == "long" || L.hair == "ponytail" || L.hair == "bun")
+  let fem = !a.beard && !z && (L.hair == "long" || L.hair == "ponytail" || L.hair == "bun"); L.female = fem
   if r.r() < (z ? 0.14 : 0.26) { L.glasses = r.pick(["round", "round", "square", "square", "big", "wire", "wire", z ? "dark" : "round"]); L.glassesCracked = r.r() < (z ? 0.6 : 0.3) }
   if !fem { if L.beard == "full" { L.beard = r.pick(["full", "full", "goatee", "mustache", "stubble"]) } else if L.beard == "none" && r.r() < 0.45 { L.beard = r.pick(["stubble", "stubble", "mustache", "goatee"]) } }
   if r.r() < 0.18 { L.scar = 1 + Int(r.r() * 90) }

@@ -14,8 +14,8 @@ def target(name, w):
     for ln in open(MH+'targets/'+name):
         if ln[0]=='#' or not ln.strip(): continue
         p=ln.split(); V[int(p[0])]+=w*np.array([float(p[1]),float(p[2]),float(p[3])])
-SPEC=json.loads(sys.argv[1]) if len(sys.argv)>1 else {"g":"male","w":"averageweight","m":"averagemuscle","a":"young"}
-target('macrodetails/universal-%s-%s-%s-%s.target'%(SPEC['g'],SPEC['a'],SPEC['m'],SPEC['w']),1.0)
+SPEC=json.loads(sys.argv[1]) if len(sys.argv)>1 else {"g":"male","w":{"averageweight":1},"m":"averagemuscle","a":"young"}
+for wn,ww in SPEC['w'].items(): target('macrodetails/universal-%s-%s-%s-%s.target'%(SPEC['g'],SPEC['a'],SPEC['m'],wn),ww)
 for r in ['african','asian','caucasian']: target('macrodetails/%s-%s-%s.target'%(r,SPEC['g'],SPEC['a']),1/3)
 # --- skeleton joints
 S=json.load(open(MH+'rigs/default.mhskel')); B=S['bones']
@@ -74,6 +74,10 @@ def rotbetween(a,b):
     a=a/np.linalg.norm(a); b=b/np.linalg.norm(b); v=np.cross(a,b); c=a.dot(b)
     if np.linalg.norm(v)<1e-8: return np.eye(3)
     vx=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+vx+vx@vx*(1/(1+c))
+for s_,o in [('L','Left'),('R','Right')]:
+    for top,chain in [('upperarm01.'+s_,['Arm','ForeArm','Hand']),('upperleg01.'+s_,['UpLeg','Leg','Foot','ToeBase','Toe_End'])]:
+        d=(ghd(top)-Q[o+chain[0]]).dot(lf)*lf
+        for c in chain: Q[o+c]=Q[o+c]+d
 XF={}
 for ob,(p0,p1,q0n,q1n) in SEG.items():
     q0=Q[q0n]; 
