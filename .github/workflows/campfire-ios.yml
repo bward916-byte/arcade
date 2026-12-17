@@ -137,7 +137,7 @@ jobs:
                 *) xcrun simctl launch "$UDID" com.brianward.quartzsitecampfire "-demo-$shot" ;;
               esac
             fi
-            if [ "$shot" = tracker ] || [ "$shot" = mapparcels ] || [ "$shot" = replay ]; then sleep 40; else sleep 12; fi
+            if [ "$shot" = mapparcels ]; then sleep 80; elif [ "$shot" = tracker ] || [ "$shot" = replay ]; then sleep 40; else sleep 12; fi
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
           done
 

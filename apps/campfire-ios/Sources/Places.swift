@@ -324,10 +324,14 @@ struct CampMap: UIViewRepresentable {
         }
         let parcelLook = parcelKey + (satellite ? "/s" : "/m")      // white lines on satellite, dark on the road map
         if parcelLook != c.parcelKey {
+            // Only what changed is taken off or drawn: the tapped lot comes last, on top, and the lines already there stay put.
+            // Switching to or from satellite changes their color, so then they are all drawn again.
+            let recolor = parcelLook.suffix(2) != c.parcelKey.suffix(2)
+            let before = recolor ? [] : c.parcelShapes
             c.parcelKey = parcelLook
-            map.removeOverlays(c.parcelShapes)
+            map.removeOverlays(c.parcelShapes.filter { old in recolor || !parcels.contains { $0 === old } })
             c.parcelShapes = parcels
-            map.addOverlays(parcels, level: .aboveRoads)
+            map.addOverlays(parcels.filter { new in !before.contains { $0 === new } }, level: .aboveRoads)
         }
         if topo, c.tiles == nil {
             let tiles = OfflineTiles(urlTemplate: nil)
