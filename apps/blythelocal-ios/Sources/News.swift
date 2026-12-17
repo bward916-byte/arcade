@@ -4,8 +4,8 @@ import UIKit
 struct NewsView: View {
     var root = false
     @EnvironmentObject var store: Store
+    @EnvironmentObject var nav: Nav
     @State private var topic = ""
-    @State private var showPost = false
     @State private var cams = false
 
     var body: some View {
@@ -21,15 +21,19 @@ struct NewsView: View {
                 else if store.failed { ListNote(symbol: "wifi.slash", words: "The news could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
                 else { ListNote(symbol: "newspaper", words: "No news stories yet.") }
             }
-            Button { showPost = true } label: {
-                HStack { Image(systemName: "square.and.pencil"); Text("Post news, a question or a request for help") }.frame(maxWidth: .infinity)
+            Button { nav.posting = .menu } label: {
+                HStack { Image(systemName: "square.and.pencil"); Text("Post news, a lost pet, a job, or ask for help") }.frame(maxWidth: .infinity)
             }
             .buttonStyle(MainButton())
             if offered.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ChoiceChip(words: "All \(store.news.count)", chosen: topic.isEmpty && !cams) { topic = ""; cams = false }
-                        ChoiceChip(words: "Road cameras", symbol: "video.fill", color: Look.teal, chosen: cams) { cams = true; topic = "" }
+                        NavigationLink(value: Route.roads) {
+                            HStack(spacing: 5) { Image(systemName: "car.fill").font(.caption.weight(.bold)); Text("Roads").font(.subheadline.weight(.semibold)) }
+                                .foregroundColor(.white).padding(.vertical, 8).padding(.horizontal, 13)
+                                .background(Color(red: 0.15, green: 0.39, blue: 0.92)).clipShape(Capsule())
+                        }
                         ForEach(offered, id: \.self) { name in
                             let look = Topic.named(name)
                             ChoiceChip(words: "\(name) \(counts[name] ?? 0)", symbol: look.symbol, color: look.color, chosen: topic == name && !cams) { topic = name; cams = false }
@@ -63,7 +67,6 @@ struct NewsView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(root ? .hidden : .visible, for: .navigationBar)
-        .sheet(isPresented: $showPost) { PostNewsView() }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
     }
@@ -140,12 +143,19 @@ struct StoryView: View {
 // Still pictures from the Caltrans cameras on Interstate 10. A camera that is down is left out.
 struct RoadCameras: View {
     private let cameras: [[String]] = [
+        ["I-10 east of Highway 95, Blythe", "i10561eastofsr95"],
         ["I-10 in Blythe, by the message sign", "i10378nexttocmsinblythe"],
         ["I-10 east of Highway 78", "i10559eastofsr78"],
+        ["I-10 a mile west of Highway 78", "3901mileworte78"],
+        ["I-10 east of Wiley's Well Road", "i10556eastofwileyswellroad"],
+        ["I-10 west of Wiley's Well Road", "i10553westofwileywell"],
         ["I-10 at Esso Ditch, west of Blythe", "i10550essoditch"],
         ["I-10 east of Corn Springs Road", "i10547eastofcornspringsroad"],
         ["I-10 east of Route 177, Desert Center", "i10544eastofroute177"],
-        ["I-10 west of Eagle Mountain Road", "i10541westofeaglemountainrd"]
+        ["I-10 west of Eagle Mountain Road", "i10541westofeaglemountainrd"],
+        ["I-10 east of Hayfield Road", "i10538eastofhayfieldroad"],
+        ["I-10 at Chiriaco Summit", "i10535chiriacosumit"],
+        ["I-10 west of Cottonwood Springs Road", "i10533westofcottonwoodspringsroad"]
     ]
     @State private var pictures: [String: UIImage] = [:]
     @State private var loaded = false
@@ -190,9 +200,13 @@ struct RoadCameras: View {
 
 // A neighbor's own post: news, a question or a request for help.
 struct PostNewsView: View {
+    var kind = "news"
+    var pet = "lost"
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
     @State private var words = ""
+    @State private var lostOrFound = ""
+    @State private var place = ""
     @State private var town = "Blythe"
     @AppStorage("firstName") private var name = ""
     @State private var problem = ""
@@ -209,12 +223,22 @@ struct PostNewsView: View {
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
-                            Text("Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            if kind == "pets" {
+                                HStack(spacing: 8) {
+                                    ChoiceChip(words: "I lost a pet", symbol: "pawprint.fill", chosen: (lostOrFound.isEmpty ? pet : lostOrFound) == "lost") { lostOrFound = "lost" }
+                                    ChoiceChip(words: "I found a pet", symbol: "pawprint", chosen: (lostOrFound.isEmpty ? pet : lostOrFound) == "found") { lostOrFound = "found" }
+                                }
+                                Text("Where it was last seen").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                Text("A street address or cross streets.").font(.footnote).foregroundColor(Look.soft)
+                                TextField("", text: $place).textFieldStyle(.roundedBorder).accessibilityLabel("Where it was last seen")
+                            }
+                            Text(kind == "pets" ? "About the pet" : kind == "jobs" ? "About the job" : kind == "help" ? "What you need or can offer" : "Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            Text(kind == "pets" ? "Kind of animal, color, size, name, collar or tag, when it was last seen, and how to reach you." : kind == "jobs" ? "What the job is, hours, pay if you want to say, and how to apply." : kind == "help" ? "A ride to an appointment, a hand with yard work, checking on someone, or time you can give." : "What happened, where and when? Or what do you need or want to know?").font(.footnote).foregroundColor(Look.soft)
                             TextEditor(text: $words)
                                 .frame(minHeight: 120).padding(6)
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("Your post")
-                            Text("What happened, where and when? Or what do you need or want to know? \(words.count) of 600 letters.").font(.footnote).foregroundColor(words.count > 600 ? .red : Look.soft)
+                            Text("\(words.count) of 600 letters.").font(.footnote).foregroundColor(words.count > 600 ? .red : Look.soft)
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -235,7 +259,7 @@ struct PostNewsView: View {
                 .padding(16)
             }
             .background(Look.page.ignoresSafeArea())
-            .navigationTitle("Post something")
+            .navigationTitle(kind == "pets" ? "Lost or found pet" : kind == "jobs" ? "Post a job opening" : kind == "help" ? "Help a neighbor" : "Post something")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
@@ -250,7 +274,7 @@ struct PostNewsView: View {
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
-            do { try await Site.postNews(text: text, town: town, name: first, key: account.key); Haptic.done(); done = true }
+            do { try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: kind, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines)); Haptic.done(); done = true }
             catch { problem = error.localizedDescription }
             busy = false
         }

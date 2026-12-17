@@ -3,17 +3,17 @@ import UIKit
 
 // The colours and the few shared pieces every screen uses.
 enum Look {
-    // Black, white and grey, with one teal for the things you tap.
-    // Colour is kept for the banners, the sunset and the review stars.
-    static let green = Color(red: 0.06, green: 0.42, blue: 0.42)
-    static let teal = Color(red: 0.06, green: 0.42, blue: 0.42)
+    // Warm paper and terracotta, the same as the website. Colour is kept for the banners, the tiles and the sunset.
+    static let green = Color(red: 0.71, green: 0.33, blue: 0.16)
+    static let teal = Color(red: 0.71, green: 0.33, blue: 0.16)
     static let yellow = Color(red: 1.0, green: 0.80, blue: 0.0)
-    static let clay = Color(red: 0.35, green: 0.35, blue: 0.35)
-    static let page = Color(red: 0.96, green: 0.96, blue: 0.96)
-    static let ink = Color(red: 0.09, green: 0.09, blue: 0.09)
-    static let soft = Color(red: 0.35, green: 0.35, blue: 0.35)
-    static let line = Color(red: 0.88, green: 0.88, blue: 0.88)
-    static let grey = Color(red: 0.92, green: 0.92, blue: 0.92)
+    static let clay = Color(red: 0.44, green: 0.39, blue: 0.33)
+    static let page = Color(red: 0.98, green: 0.96, blue: 0.925)
+    static let card = Color(red: 1.0, green: 0.992, blue: 0.973)
+    static let ink = Color(red: 0.17, green: 0.14, blue: 0.11)
+    static let soft = Color(red: 0.44, green: 0.39, blue: 0.33)
+    static let line = Color(red: 0.91, green: 0.86, blue: 0.80)
+    static let grey = Color(red: 0.95, green: 0.91, blue: 0.85)
     static let barRoom: CGFloat = 120
 }
 
@@ -34,8 +34,8 @@ struct MainButton: ButtonStyle {
                 }
                 .opacity(configuration.isPressed ? 0.8 : 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.35), lineWidth: 1).padding(1))
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1).padding(1))
             .shadow(color: color.opacity(configuration.isPressed ? 0 : 0.35), radius: 0, y: configuration.isPressed ? 0 : 3)
             .offset(y: configuration.isPressed ? 3 : 0)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -64,9 +64,9 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) { content }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
+            .background(Look.card)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line.opacity(0.7), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line.opacity(0.9), lineWidth: 1))
             .shadow(color: .black.opacity(0.06), radius: 6, y: 3)
     }
 }
@@ -222,7 +222,7 @@ struct ChoiceChip: View {
             }
             .foregroundColor(chosen ? .white : Look.ink)
             .padding(.vertical, 8).padding(.horizontal, 13)
-            .background(chosen ? Look.ink : Look.grey)
+            .background(chosen ? Look.green : Look.grey)
             .clipShape(Capsule())
         }
         .buttonStyle(.plain)

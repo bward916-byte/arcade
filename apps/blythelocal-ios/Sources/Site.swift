@@ -17,6 +17,8 @@ struct Story: Identifiable, Hashable {
     var neighbor = ""          // who posted it, when a neighbor did
     var town = ""
     var replies: [String] = []
+    var kind = ""              // a neighbor's post: news, pets, jobs or help
+    var pet = ""
 }
 
 // A for-sale, wanted, garage sale or service listing.
@@ -383,14 +385,16 @@ enum Site {
                 return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
             }
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
-                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies))
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet")))
         }
         return out
     }
 
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
-    static func postNews(text: String, town: String, name: String, key: String) async throws {
-        _ = try await post("/api/questions", ["text": text, "town": town, "name": name, "kind": "news", "photos": [String](), "mkey": key])
+    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "") async throws {
+        var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": [String](), "mkey": key]
+        if kind == "pets" { body["pet"] = pet; body["where"] = place }
+        _ = try await post("/api/questions", body)
     }
 
     // The name other people see on what you send.
@@ -495,11 +499,23 @@ struct Topic {
     ]
 
     static func named(_ name: String) -> Topic {
+        switch name {
+        case "Lost pets", "Found pets": return Topic(name: name, symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03))
+        case "Jobs": return Topic(name: name, symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
+        case "Help a neighbor": return Topic(name: name, symbol: "hand.raised.fill", color: Color(red: 0.06, green: 0.46, blue: 0.43))
+        default: break
+        }
         if let t = all.first(where: { $0.0 == name }) { return Topic(name: t.0, symbol: t.1, color: t.2) }
         return Topic(name: "Local news", symbol: "newspaper.fill", color: Look.green)
     }
 
     static func of(_ story: Story) -> Topic {
+        switch story.kind {
+        case "pets": return Topic(name: story.pet == "found" ? "Found pets" : "Lost pets", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03))
+        case "jobs": return Topic(name: "Jobs", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
+        case "help": return Topic(name: "Help a neighbor", symbol: "hand.raised.fill", color: Color(red: 0.06, green: 0.46, blue: 0.43))
+        default: break
+        }
         for words in [story.title, story.body] {
             for t in all where words.range(of: t.3, options: [.regularExpression, .caseInsensitive]) != nil {
                 return Topic(name: t.0, symbol: t.1, color: t.2)

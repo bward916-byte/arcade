@@ -46,10 +46,15 @@ struct HomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 16) {
                     // Shortcuts to the parts that are not on the bar at the bottom.
-                    HStack(alignment: .top, spacing: 0) {
-                        NavigationLink(value: Route.events) { Shortcut(title: "Events", symbol: "calendar", colors: [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)]) }
-                        NavigationLink(value: Route.map) { Shortcut(title: "Map", symbol: "map.fill", colors: [Color(red: 0.30, green: 0.69, blue: 0.38), Color(red: 0.10, green: 0.40, blue: 0.22)]) }
-                        NavigationLink(value: Route.search) { Shortcut(title: "Search", symbol: "magnifyingglass", colors: [Color(red: 0.45, green: 0.47, blue: 0.95), Color(red: 0.26, green: 0.22, blue: 0.70)]) }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 14) {
+                        NavigationLink(value: Route.events) { Shortcut(title: "Events", symbol: "calendar", colors: [Color(red: 0.75, green: 0.09, blue: 0.36)]) }
+                        NavigationLink(value: Route.map) { Shortcut(title: "Map", symbol: "map.fill", colors: [Color(red: 0.18, green: 0.42, blue: 0.23)]) }
+                        NavigationLink(value: Route.roads) { Shortcut(title: "Roads", symbol: "car.fill", colors: [Color(red: 0.15, green: 0.39, blue: 0.92)]) }
+                        NavigationLink(value: Route.search) { Shortcut(title: "Search", symbol: "magnifyingglass", colors: [Color(red: 0.36, green: 0.31, blue: 0.80)]) }
+                        NavigationLink(value: Route.pets) { Shortcut(title: "Lost pets", symbol: "pawprint.fill", colors: [Color(red: 0.63, green: 0.38, blue: 0.03)]) }
+                        NavigationLink(value: Route.jobs) { Shortcut(title: "Jobs", symbol: "briefcase.fill", colors: [Color(red: 0.01, green: 0.41, blue: 0.63)]) }
+                        NavigationLink(value: Route.safety) { Shortcut(title: "Safety", symbol: "shield.fill", colors: [Color(red: 0.73, green: 0.11, blue: 0.11)]) }
+                        Link(destination: URL(string: Site.base.absoluteString + "/#history") ?? Site.base) { Shortcut(title: "History", symbol: "clock.fill", colors: [Color(red: 0.43, green: 0.16, blue: 0.85)]) }
                     }
                     .buttonStyle(PressStyle())
                     if store.savedCopy {
@@ -81,7 +86,7 @@ struct HomeView: View {
                         }
                         .padding(.horizontal, -14)
                     }
-                    if store.valley.temp != nil || store.valley.river != nil { ValleyCard(now: store.valley).riseIn() }
+                    DashGrid()
                     let soon = Array(store.calendar.prefix(2))
                     if !soon.isEmpty {
                         RowTitle(words: "Coming up", action: "Calendar") { nav.homePath.append(Route.events) }
@@ -105,7 +110,7 @@ struct HomeView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(MainButton(color: Look.teal, words: .white))
+                    .buttonStyle(MainButton(color: Look.green, words: .white))
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, Look.barRoom)
@@ -129,11 +134,10 @@ struct Shortcut: View {
     var badge = 0
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(Look.ink)
-                .frame(width: 62, height: 62)
-                .background(Color.white)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(Look.line, lineWidth: 1))
+            Image(systemName: symbol).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
+                .frame(width: 58, height: 58)
+                .background(LinearGradient(colors: [(colors.first ?? Look.green).opacity(0.85), colors.first ?? Look.green], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
                         Text("\(badge)").font(.caption.weight(.bold)).foregroundColor(.white)
@@ -225,7 +229,7 @@ struct SmallStory: View {
 }
 
 enum Route: Hashable {
-    case news, market, services, events, messages, map, search
+    case news, market, services, events, messages, map, search, roads, pets, jobs, safety
     case story(Story)
     case listing(Listing)
 }

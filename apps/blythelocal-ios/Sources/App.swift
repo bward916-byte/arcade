@@ -26,7 +26,7 @@ struct BlytheLocalApp: App {
 
 // What can be posted from the plus button.
 enum Posting: String, Identifiable {
-    case menu, listing, news, event
+    case menu, listing, news, event, petLost, petFound, job, help
     var id: String { rawValue }
 }
 
@@ -88,6 +88,10 @@ struct RootView: View {
             case .listing: PostListingView()
             case .news: PostNewsView()
             case .event: AddEventView()
+            case .petLost: PostNewsView(kind: "pets", pet: "lost")
+            case .petFound: PostNewsView(kind: "pets", pet: "found")
+            case .job: PostNewsView(kind: "jobs")
+            case .help: PostNewsView(kind: "help")
             }
         }
     }
@@ -110,6 +114,10 @@ extension View {
             case .messages: MessagesView()
             case .map: PlacesMapView()
             case .search: SearchView()
+            case .roads: RoadsView()
+            case .pets: PetsView()
+            case .jobs: JobsView()
+            case .safety: SafetyView()
             case .story(let story): StoryView(story: story)
             case .listing(let listing): ListingView(listing: listing)
             }
@@ -123,34 +131,29 @@ struct TabBar: View {
     @Namespace private var glow
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            item(0, "Home", "house.fill")
-            item(1, "News", "newspaper.fill")
+        // A dock that floats above the page, with the plus button beside it.
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                item(0, "Home", "house.fill")
+                item(1, "News", "newspaper.fill")
+                item(3, "For Sale", "tag.fill")
+                item(4, "Services", "wrench.and.screwdriver.fill")
+            }
+            .padding(.horizontal, 4).padding(.vertical, 6)
+            .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Look.card.opacity(0.75))).overlay(Capsule().stroke(Look.line, lineWidth: 1)))
+            .shadow(color: Color(red: 0.17, green: 0.14, blue: 0.11).opacity(0.22), radius: 14, y: 8)
             Button { Haptic.tap(); nav.posting = .menu } label: {
                 Image(systemName: "plus").font(.system(size: 26, weight: .heavy)).foregroundColor(.white)
-                    .frame(width: 60, height: 60)
+                    .frame(width: 62, height: 62)
                     .background(Look.green)
                     .clipShape(Circle())
-                    .overlay(Circle().stroke(Color.white, lineWidth: 3))
-                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                    .shadow(color: Look.green.opacity(0.45), radius: 10, y: 6)
             }
             .buttonStyle(PlusStyle())
-            .offset(y: -14)
-            .frame(maxWidth: .infinity)
             .accessibilityLabel("Post something")
-            item(3, "For Sale", "tag.fill")
-            item(4, "Services", "wrench.and.screwdriver.fill")
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, Self.bottomInset > 0 ? 0 : 12)
-        .background(
-            Rectangle().fill(.ultraThinMaterial)
-                .overlay(Color.white.opacity(0.55))
-                .overlay(alignment: .top) { Rectangle().fill(Look.line).frame(height: 1) }
-                .ignoresSafeArea(edges: .bottom)
-                .shadow(color: .black.opacity(0.08), radius: 8, y: -3)
-        )
+        .padding(.horizontal, 12)
+        .padding(.bottom, Self.bottomInset > 0 ? 2 : 12)
     }
 
     // Phones with a home button report no space under the bar; phones without one already leave some.
@@ -164,20 +167,14 @@ struct TabBar: View {
         return Button { nav.go(tab) } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 19, weight: .bold))
-                    .foregroundColor(on ? .white : Look.soft)
-                    .frame(width: 52, height: 32)
-                    .background {
-                        if on {
-                            Capsule().fill(LinearGradient(colors: [Look.green, Look.green], startPoint: .top, endPoint: .bottom))
-                                .matchedGeometryEffect(id: "tab", in: glow)
-                                .shadow(color: Look.green.opacity(0.4), radius: 5, y: 3)
-                        }
-                    }
-                    .scaleEffect(on ? 1.06 : 1)
-                Text(title).font(.system(size: 11, weight: on ? .bold : .semibold)).foregroundColor(on ? Look.green : Look.soft)
+                    .foregroundColor(on ? Look.green : Look.soft)
+                    .scaleEffect(on ? 1.08 : 1)
+                Text(title).font(.system(size: 10.5, weight: on ? .bold : .semibold)).foregroundColor(on ? Look.green : Look.soft)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 2)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background {
+                if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }
+            }
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -212,12 +209,15 @@ struct PostMenu: View {
             choice(.listing, "A listing", "Something for sale or wanted, a garage sale or a service", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
             choice(.news, "News or a question", "What happened, or what you need to know", "newspaper.fill", [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green])
             choice(.event, "An event", "A game, fundraiser, meeting or class", "calendar", [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)])
+            choice(.petLost, "Lost or found pet", "With a photo and where it was seen", "pawprint.fill", [])
+            choice(.help, "Help a neighbor", "Ask for a hand or offer one", "hand.raised.fill", [])
+            choice(.job, "A job opening", "Free for anyone hiring in the valley", "briefcase.fill", [])
             Text("Posting is free.").font(.footnote).foregroundColor(Look.soft)
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Look.page.ignoresSafeArea())
-        .presentationDetents([.height(440)])
+        .presentationDetents([.large])
     }
 
     private func choice(_ what: Posting, _ title: String, _ line: String, _ symbol: String, _ colors: [Color]) -> some View {
@@ -232,8 +232,8 @@ struct PostMenu: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.headline).foregroundColor(Look.soft)
             }
-            .padding(14)
-            .background(Color.white)
+            .padding(12)
+            .background(Look.card)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line, lineWidth: 1))
         }
