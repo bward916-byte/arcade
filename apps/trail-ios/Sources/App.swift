@@ -21,6 +21,10 @@ struct MainView: View {
     @State private var fullScreen = false
     @State private var terrain: TerrainPlace?
     @State private var finding = false
+    @State private var tools = false
+    @State private var checkingIn = false
+    @ObservedObject private var follower = Follower.shared
+    @ObservedObject private var planner = Planner.shared
     @State private var locked = false
     @State private var replaySample: Track?
     @State private var pinName = ""
@@ -53,6 +57,12 @@ struct MainView: View {
             } goTo: { pin in
                 tab = 0
                 map.go(to: pin.coordinate)
+            } follow: { track, back in
+                tab = 0
+                shownMarks = track.marks ?? []
+                map.showSaved(track.points.map { $0.coordinate }, bands: track.speedBands)
+                let line = track.points.map { $0.coordinate }
+                follower.start(back ? line.reversed() : line, name: back ? "the way back" : track.name)
             }
             .tabItem { Label("Trips", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
             .tag(1)
@@ -144,6 +154,34 @@ struct MainView: View {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 withAnimation { map.picked = ParcelInfo(id: "303-26-012A", owner: "SAMPLE OWNER NAME", elevation: "876 ft") }
             }
+            // The new tools, photographed by the build machine.
+            if let shot = UserDefaults.standard.string(forKey: "overlays"), ["plan", "camps", "follow", "checkin", "coords"].contains(shot) {
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+                let c = CLLocationCoordinate2D(latitude: 33.664, longitude: -114.230)
+                switch shot {
+                case "plan":
+                    planner.begin()
+                    for (dy, dx) in [(0.0, 0.0), (0.006, 0.004), (0.010, 0.012), (0.016, 0.014), (0.022, 0.024)] {
+                        planner.add(CLLocationCoordinate2D(latitude: c.latitude - 0.01 + dy, longitude: c.longitude - 0.012 + dx))
+                    }
+                case "camps":
+                    await map.findCamps()
+                case "follow":
+                    let line = (0..<50).map { i -> CLLocationCoordinate2D in
+                        let f = Double(i) / 49
+                        return CLLocationCoordinate2D(latitude: c.latitude + 0.0005 + f * 0.02, longitude: c.longitude + 0.0004 + f * 0.025)
+                    }
+                    map.showSaved(line)
+                    follower.start(line, name: "Dome Rock loop")
+                case "checkin":
+                    checkingIn = true
+                default:
+                    UserDefaults.standard.set("mgrs", forKey: "coordFormat")
+                    var info = ParcelInfo(id: "", owner: "", layer: "This spot")
+                    info.spot = c
+                    map.picked = info
+                }
+            }
             // The trip replay, photographed by the build machine on a made-up drive with a climb and two marked spots.
             if let shot = UserDefaults.standard.string(forKey: "overlays"), shot.hasPrefix("replay") {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
@@ -187,6 +225,17 @@ struct MainView: View {
         .onChange(of: phase) { now in if now == .active { map.loadParcels() } }
         .sheet(isPresented: $map.showAlerts) { AlertSheet(map: map).presentationDetents([.medium, .large]) }
         .fullScreenCover(item: $replaySample) { ReplayView(track: $0) }
+        .sheet(isPresented: $tools) {
+            ToolsSheet(find: { finding = true }, plan: {
+                planner.begin()
+            }, camps: {
+                Task { await map.findCamps() }
+            }, checkIn: { checkingIn = true })
+            .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $checkingIn) { CheckInSheet(here: map.here?.coordinate) }
+        .onChange(of: planner.on) { on in map.planTap = on ? { planner.add($0) } : nil; if !on { map.drawPlan([]) } }
+        .onReceive(planner.$points) { map.drawPlan($0) }
         .sheet(isPresented: $finding) {
             FindPlaceSheet(near: map.terrainPlace(track: [])?.center) { spot, _ in
                 map.go(to: spot)
@@ -251,6 +300,8 @@ struct MainView: View {
                     StandingLine(map: map).padding(.horizontal, 12)
                     GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
                     SupplyLine(map: map).padding(.horizontal, 12)
+                    FollowLine(follower: follower, map: map, heading: tracker.heading).padding(.horizontal, 12)
+                    CampLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
@@ -273,7 +324,7 @@ struct MainView: View {
                         Spacer()
                         ControlStack(items: [
                             ("square.3.layers.3d", { showLayers = true }),
-                            ("magnifyingglass", { finding = true }),
+                            ("wrench.and.screwdriver.fill", { tools = true }),
                             ("location.fill", { map.followMe() }),
                             ("plus", { map.zoom(by: 1) }),
                             ("minus", { map.zoom(by: -1) }),
@@ -287,11 +338,25 @@ struct MainView: View {
                     StandingLine(map: map).padding(.horizontal, 12)
                     GoLine(map: map, heading: tracker.heading).padding(.horizontal, 12)
                     SupplyLine(map: map).padding(.horizontal, 12)
+                    FollowLine(follower: follower, map: map, heading: tracker.heading).padding(.horizontal, 12)
+                    CampLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
                         ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
                     }
-                    RecordBar(tracker: tracker, mark: { marking = true }, lock: { locked = true }) { finished in
+                    if planner.on {
+                        PlanBar(planner: planner) { route, follow in
+                            store.add(track: route)
+                            if follow {
+                                map.showSaved(route.points.map { $0.coordinate })
+                                follower.start(route.points.map { $0.coordinate }, name: route.name)
+                            }
+                        }
+                        .padding(.horizontal, 12).padding(.bottom, 8)
+                    } else {
+                    RecordBar(tracker: tracker, mark: { marking = true }, lock: { locked = true }, followBack: {
+                        follower.start(tracker.points.map { $0.coordinate }.reversed(), name: "the way back")
+                    }) { finished in
                         guard let finished else { return }
                         store.add(track: finished)
                         shownMarks = finished.marks ?? []
@@ -303,6 +368,7 @@ struct MainView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
+                    }
                 }
                 .padding(.top, 8)
                 .transition(.opacity)
@@ -392,6 +458,7 @@ struct ParcelCard: View {
         return LandGrid.code(lat: spot.latitude, lon: spot.longitude) == "ST"
     }
     @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
+    @AppStorage("coordFormat") private var coordFormat = "latlon"
 
     private func findAddress() async {
         address = ""
@@ -461,8 +528,18 @@ struct ParcelCard: View {
                 }
                 if let spot = info.spot {
                     // The spot's coordinates, to read out over a radio or paste into a message.
-                    let place = String(format: "%.5f, %.5f", spot.latitude, spot.longitude)
-                    Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    let place = Coords.text(spot, as: coordFormat)
+                    HStack(spacing: 6) {
+                        Text(place).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled).lineLimit(1).minimumScaleFactor(0.7)
+                        // Tap to switch between Lat/Long, degrees-minutes-seconds, UTM and MGRS.
+                        Button { Coords.next(); coordFormat = Coords.format } label: {
+                            Text(Coords.names[coordFormat] ?? "Lat/Long").font(.caption2.weight(.bold))
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(Theme.night, in: Capsule())
+                        }
+                        .foregroundStyle(.white)
+                        .accessibilityLabel("Change coordinate format")
+                    }
                     HStack(spacing: 8) {
                         Button { go(spot) } label: {
                             Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))

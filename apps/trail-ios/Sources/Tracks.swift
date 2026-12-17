@@ -360,6 +360,13 @@ final class Store: ObservableObject {
         save()
     }
     func add(waypoint: Waypoint) { waypoints.append(waypoint); save() }
+    // Extra marked spots on a saved track, in time order.
+    func add(marks: [Waypoint], to track: Track) {
+        guard let i = tracks.firstIndex(where: { $0.id == track.id }), !marks.isEmpty else { return }
+        tracks[i].marks = ((tracks[i].marks ?? []) + marks).sorted { ($0.t ?? .distantPast) < ($1.t ?? .distantPast) }
+        tracks[i].edited = Date().timeIntervalSince1970
+        save()
+    }
     func removeTracks(at offsets: IndexSet) { for i in offsets.sorted(by: >) { Account.removed(tracks[i].id); tracks.remove(at: i) }; save() }
     func removeWaypoints(at offsets: IndexSet) { for i in offsets.sorted(by: >) { waypoints.remove(at: i) }; save() }
 

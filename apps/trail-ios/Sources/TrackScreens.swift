@@ -8,6 +8,7 @@ struct RecordBar: View {
     @ObservedObject var tracker: Tracker
     let mark: () -> Void
     var lock: () -> Void = {}
+    var followBack: () -> Void = {}
     let finished: (Track?) -> Void
     @State private var confirming = false
 
@@ -41,7 +42,11 @@ struct RecordBar: View {
                         BarButton(title: "Mark", symbol: "mappin.and.ellipse", action: mark)
                     }
                     HStack(spacing: 10) {
-                        if let back = tracker.backToStart { BackToStart(miles: back.miles, bearing: back.bearing, heading: tracker.heading) }
+                        if let back = tracker.backToStart {
+                            BackToStart(miles: back.miles, bearing: back.bearing, heading: tracker.heading)
+                            Button { followBack() } label: { Label("Lead me back", systemImage: "arrow.uturn.backward") }
+                                .buttonStyle(Filled(color: Theme.sage))
+                        }
                         Spacer(minLength: 0)
                         if !tracker.elevationText.isEmpty {
                             Label(tracker.elevationText, systemImage: "mountain.2.fill").font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -232,6 +237,7 @@ struct TripsScreen: View {
     let carryOn: (Track) -> Void
     let show: (Track) -> Void
     let goTo: (Waypoint) -> Void
+    var follow: (Track, Bool) -> Void = { _, _ in }
     @AppStorage("backupEmail") private var savedEmail = ""
     @AppStorage("backupAtStop") private var backupAtStop = false
     @State private var asking = false
@@ -340,7 +346,7 @@ struct TripsScreen: View {
             .navigationTitle("Trips")
             .task { await account.sync(store) }
             .navigationDestination(for: UUID.self) { id in
-                TrackDetail(store: store, id: id, carryOn: carryOn, show: show)
+                TrackDetail(store: store, id: id, carryOn: carryOn, show: show, follow: follow)
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml]) { result in
                 guard case .success(let url) = result else { return }
@@ -384,6 +390,7 @@ struct TrackDetail: View {
     let id: UUID
     let carryOn: (Track) -> Void
     let show: (Track) -> Void
+    var follow: (Track, Bool) -> Void = { _, _ in }
     @Environment(\.dismiss) private var dismiss
     @AppStorage("backupEmail") private var savedEmail = ""
     @State private var renaming = false
@@ -393,6 +400,8 @@ struct TrackDetail: View {
     @State private var viewing: Waypoint?
     @State private var touched: Int?        // the point under the finger on the elevation chart
     @State private var replaying = false
+    @State private var photoNote = ""
+    @State private var gettingPhotos = false
 
     var body: some View {
         if let track = store.tracks.first(where: { $0.id == id }) {
@@ -443,6 +452,28 @@ struct TrackDetail: View {
                             .buttonStyle(Filled(color: Theme.rust, wide: true))
                     }
                     Button { show(track) } label: { Label("Show on the map", systemImage: "map") }
+                    if track.points.count > 1 {
+                        Button { follow(track, false) } label: { Label("Follow this route", systemImage: "location.north.line.fill") }
+                        Button { follow(track, true) } label: { Label("Follow it back to the start", systemImage: "arrow.uturn.backward") }
+                    }
+                    if let a = track.points.first?.t, let b = track.points.last?.t, b > a {
+                        Button {
+                            gettingPhotos = true
+                            photoNote = ""
+                            Task {
+                                let found = await TripPhotos.find(for: track)
+                                gettingPhotos = false
+                                if let found {
+                                    store.add(marks: found, to: track)
+                                    photoNote = found.isEmpty ? "No new photos from the time of this trip." : "Added \(found.count) photo\(found.count == 1 ? "" : "s") to this trip."
+                                } else {
+                                    photoNote = "Field Guide can't see your photos. Allow it in Settings, Privacy, Photos."
+                                }
+                            }
+                        } label: { Label(gettingPhotos ? "Looking for photos…" : "Add photos from this trip", systemImage: "photo.on.rectangle.angled") }
+                            .disabled(gettingPhotos)
+                        if !photoNote.isEmpty { Text(photoNote).font(.footnote).foregroundStyle(.secondary) }
+                    }
                     Button { carryOn(track) } label: { Label("Continue recording this track", systemImage: "record.circle") }
                     if let file = store.gpxFile(for: track) {
                         ShareLink(item: file) { Label("Share as GPX", systemImage: "square.and.arrow.up") }

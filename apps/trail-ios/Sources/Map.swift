@@ -468,6 +468,9 @@ final class MapModel: ObservableObject {
     }
     @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
     @Published var pendingPin: CLLocationCoordinate2D?
+    @Published var campNote = ""
+    private var campPins: [CampPin] = []
+    var planTap: ((CLLocationCoordinate2D) -> Void)?       // set while a route is being planned
     private var pins: [MLNPointAnnotation] = []
     var pinSpots: [CLLocationCoordinate2D] { pins.map { $0.coordinate } }
     var savedLine: [CLLocationCoordinate2D] = []
@@ -867,6 +870,23 @@ final class MapModel: ObservableObject {
     }
 
     func drawLive(_ coords: [CLLocationCoordinate2D]) { line(coords, into: "live") }
+    func drawPlan(_ coords: [CLLocationCoordinate2D]) { line(coords, into: "plan") }
+
+    @MainActor
+    func findCamps() async {
+        campNote = "Looking for campsites…"
+        let result = await CampFinder.find(on: self)
+        if let view { view.removeAnnotations(campPins) }
+        campPins = result.pins
+        view?.addAnnotations(campPins)
+        campNote = result.note
+    }
+
+    func clearCamps() {
+        view?.removeAnnotations(campPins)
+        campPins = []
+        campNote = ""
+    }
 
     func showSaved(_ coords: [CLLocationCoordinate2D], bands: [Int] = []) {
         savedLine = coords
@@ -955,6 +975,18 @@ struct MapBox: UIViewRepresentable {
 
         // Owner names are plain text on the map, not pins: they cannot be tapped and have no bubble.
         func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+            if annotation is CampPin {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: "camp") ?? MLNAnnotationView(reuseIdentifier: "camp")
+                view.frame = CGRect(x: 0, y: 0, width: 32, height: 32)
+                view.subviews.forEach { $0.removeFromSuperview() }
+                let dot = UIImageView(image: UIImage(systemName: "tent.circle.fill")?.withTintColor(UIColor(red: 0.18, green: 0.55, blue: 0.30, alpha: 1), renderingMode: .alwaysOriginal))
+                dot.frame = view.bounds
+                dot.backgroundColor = .white
+                dot.layer.cornerRadius = 16
+                dot.clipsToBounds = true
+                view.addSubview(dot)
+                return view
+            }
             guard let mark = annotation as? OwnerLabel else { return nil }
             let view = MLNAnnotationView(reuseIdentifier: nil)
             let label = UILabel()
@@ -984,6 +1016,11 @@ struct MapBox: UIViewRepresentable {
             model.loadParcels()
             addTrack(to: style, id: "saved", width: 4)
             addTrack(to: style, id: "live", width: 5)
+            addTrack(to: style, id: "plan", width: 4)
+            if let plan = style.layer(withIdentifier: "plan-line") as? MLNLineStyleLayer {
+                plan.lineColor = NSExpression(forConstantValue: UIColor(red: 0.80, green: 0.36, blue: 0.13, alpha: 1))
+                plan.lineDashPattern = NSExpression(forConstantValue: [2, 1])
+            }
             // The tapped parcel's highlight, drawn over everything but the labels.
             let picked = MLNShapeSource(identifier: "picked", shape: nil, options: nil)
             style.addSource(picked)
@@ -1064,6 +1101,11 @@ struct MapBox: UIViewRepresentable {
         @objc func tapped(_ tap: UITapGestureRecognizer) {
             guard tap.state == .ended, let view = tap.view as? MLNMapView else { return }
             let point = tap.location(in: view)
+            if let plan = model.planTap {
+                UISelectionFeedbackGenerator().selectionChanged()
+                plan(view.convert(point, toCoordinateFrom: view))
+                return
+            }
             // A finger is wider than a line or a dot, so those are looked for in a small box around the tap.
             let box = CGRect(x: point.x - 14, y: point.y - 14, width: 28, height: 28)
             let shown = Offline.looks.filter { model.offlineLayers.contains($0.0) && !model.offlineHidden.contains($0.0) }
