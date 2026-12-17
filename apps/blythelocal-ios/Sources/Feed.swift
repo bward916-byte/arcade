@@ -193,7 +193,7 @@ struct TodayCard: View {
             }
             HStack(spacing: 8) {
                 Button { Haptic.tap(); nav.posting = .menu } label: {
-                    HStack(spacing: 5) { Image(systemName: "plus"); Text("Share with Blythe").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
+                    HStack(spacing: 5) { Image(systemName: "plus"); Text("Post").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(MainButton())
                 Button { Haptic.tap(); nav.more = true } label: {
