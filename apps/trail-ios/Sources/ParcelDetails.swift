@@ -26,7 +26,7 @@ enum ParcelLookup {
         "ny": Source(url: "https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/FeatureServer/1", street: ["PARCEL_ADDR"], city: ["CITYTOWN_NAME"]),
         "ct": Source(url: "https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/ArcGIS/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0", street: ["Location_1", "Location"], city: ["Property_City"]),
         "ut": Source(url: "https://services1.arcgis.com/99lidPhWCzftIe9K/ArcGIS/rest/services/Parcels_Utah/FeatureServer/0", street: ["PARCEL_ADD"], city: ["PARCEL_CITY"]),
-        "mt": Source(url: "https://gis.dnrc.mt.gov/arcgis/rest/services/DNRALL/Cadastral/FeatureServer/0", street: ["AddressLine1"], city: ["AddressLine2"]),
+        "mt": Source(url: "https://gis.dnrc.mt.gov/arcgis/rest/services/DNRALL/Cadastral/FeatureServer/0", street: ["AddressLine1"], city: ["CityStateZip"]),
         "oh": Source(url: "https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4", street: [], city: []),
         "md": Source(url: "https://mdgeodata.md.gov/imap/rest/services/PlanningCadastre/MD_ParcelBoundaries/MapServer/0", street: ["ADDRESS"], city: ["CITY"]),
         "mn": Source(url: "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_mngeo/plan_parcels_open/FeatureServer/0", street: ["anumber", "st_pre_dir", "st_name", "st_pos_typ", "st_pos_dir"], city: ["ctu_name"]),
@@ -65,7 +65,6 @@ enum ParcelLookup {
     }
 
     static func details(area: String, id: String, at spot: CLLocationCoordinate2D) async -> ParcelDetails? {
-        if area == "az_la_paz" { return await laPaz(id: id, at: spot) }
         guard let src = source(for: area) else { return nil }
         var parts = URLComponents(string: src.url + "/query")
         parts?.queryItems = [URLQueryItem(name: "f", value: "json"), URLQueryItem(name: "geometry", value: "\(spot.longitude),\(spot.latitude)"),
@@ -79,12 +78,20 @@ enum ParcelLookup {
         if !street.isEmpty, street.rangeOfCharacter(from: .letters) != nil {
             made.addresses = [nice(street) + (city.isEmpty || city.uppercased().contains("COUNTY") ? "" : ", " + nice(city))]
         }
-        // Size from the county's own record, when it has one.
-        for (k, v) in a where k.lowercased().contains("acre") {
-            if let n = (v as? NSNumber)?.doubleValue, n > 0 {
+        // Size from the county's own record, when it has one; the total first, never a crop or use breakdown.
+        let sizeKeys = ["TotalAcres", "ACRES_US", "ACRES", "Acres", "acres", "GISAcres", "GIS_ACRES", "ASSR_ACRES", "CALC_ACRES", "DEEDACRES", "CALCACREAGE"]
+        for k in sizeKeys {
+            if let n = (a[k] as? NSNumber)?.doubleValue, n > 0 {
                 made.facts.append(.init(id: "Acres", value: String(format: n < 10 ? "%.2f" : "%.1f", n)))
                 break
             }
+        }
+        if area == "az_la_paz" {
+            let extra = await laPaz(id: id, at: spot)
+            if !extra.addresses.isEmpty { made.addresses = extra.addresses }
+            if !extra.facts.isEmpty { made.facts = extra.facts }
+            made.link = extra.link
+            return made
         }
         // A link to the county's own record, which some states carry on every parcel (Montana, Ohio).
         for k in ["PropertyCardLink", "AUD_LINK", "URL", "LINK", "WEBLINK"] {
@@ -98,7 +105,9 @@ enum ParcelLookup {
     private static var laPazStep: Double?
     private static func laPaz(id: String, at spot: CLLocationCoordinate2D) async -> ParcelDetails {
         var made = ParcelDetails()
-        let number = id.filter { $0.isLetter || $0.isNumber }
+        // The state's copy prefixes the county's parcel number with "LPZ"; the county's own records do not.
+        var number = id.filter { $0.isLetter || $0.isNumber }
+        if number.uppercased().hasPrefix("LPZ") { number = String(number.dropFirst(3)) }
         let home = "https://experience.arcgis.com/experience/581c93d5bfba4514a3449a79d63b1ad7/"
         made.link = URL(string: home + "#data_s=where:d76d6862528741c6ad7d63cd4bc56807-19e47a37516-layer-208-19e46f4df39-layer-3:ParcelNumber%3D%27" + number + "%27&zoom_to_selection=true")
         if laPazStep == nil, let index = await get(URL(string: "https://qcampfire.com/parcels/index.json")) as? [String: Any] {

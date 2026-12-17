@@ -176,9 +176,10 @@ struct MainView: View {
                 case "checkin":
                     checkingIn = true
                 default:
-                    UserDefaults.standard.set("mgrs", forKey: "coordFormat")
-                    var info = ParcelInfo(id: "", owner: "", layer: "This spot")
-                    info.spot = c
+                    // A real Quartzsite lot, to show its street address, zoning and county link.
+                    var info = ParcelInfo(id: "LPZ30627020C", owner: "", area: "az_la_paz")
+                    info.spot = CLLocationCoordinate2D(latitude: 33.6640, longitude: -114.2262)
+                    info.acres = "About 1.7 acres"
                     map.picked = info
                 }
             }
