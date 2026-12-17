@@ -7,6 +7,7 @@ on:
     paths:
       - 'probe/data.py'
       - 'probe/landgrid.py'
+      - 'probe/fields.py'
       - '.github/workflows/data.yml'
 
 permissions:
@@ -18,18 +19,11 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - name: Tracks seen in imagery on public land
+      - name: Which parcel services have street addresses
         run: |
           mkdir "$RUNNER_TEMP/out"
-          sudo apt-get install -y -qq osmium-tool > /dev/null
-          pip install -q duckdb numpy
-          git fetch -q origin trail-inputs && git show origin/trail-inputs:landgrid.bin > "$RUNNER_TEMP/landgrid.bin"
-          aws s3 cp --no-sign-request --region us-west-2 --only-show-errors s3://us-west-2.opendata.source.coop/nlebovits/microsoft-ml-road-detections/road-detections/by_country/country=USA/USA.parquet "$RUNNER_TEMP/out/USA.parquet"
-          python3 -u probe/data.py msroads "$RUNNER_TEMP/out" "$RUNNER_TEMP/landgrid.bin" > "$RUNNER_TEMP/msroads-log.txt" 2>&1 || true
-          cp "$RUNNER_TEMP/msroads-log.txt" "$RUNNER_TEMP/out/"
-          rm -f "$RUNNER_TEMP/out/USA.parquet" "$RUNNER_TEMP/out"/*.pbf "$RUNNER_TEMP/out"/*.geojsonseq
-          tail -8 "$RUNNER_TEMP/out/msroads-log.txt"
-          ls -la "$RUNNER_TEMP/out"
+          python3 -u probe/fields.py probe/parcel_sources.json > "$RUNNER_TEMP/out/fields.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/out/fields.txt"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
