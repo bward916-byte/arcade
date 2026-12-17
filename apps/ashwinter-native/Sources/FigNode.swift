@@ -101,7 +101,7 @@ func clockNow() -> Double { return CACurrentMediaTime() }
 // The game redraws a room by throwing its people away and standing them up again. A live figure is too much work to rebuild each time,
 // and would lose its place in its stride, so the figures are kept: asked for again by the same name, the one already made comes back.
 var FIG_POOL: [String: [FigNode]] = [:]
-func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let k = key + "|\(FIG_MODE)\(FIG_SKIN ? 1 : 0)\(FIG_WORN ? 1 : 0)"
+func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let k = key + "|\(FIG_MODE)\(FIG_SKIN ? 1 : 0)\(FIG_WORN ? 1 : 0)" + FIG_MH
   for f in FIG_POOL[k] ?? [] where f.parent == nil || f.scene == nil { f.removeFromParent(); f.stair = nil; f.faceTo = nil; f.seat = nil; f.droop = 0; f.carry = ""; f.armed = ""; return f }
   var n = 0; for (_, v) in FIG_POOL { n += v.count }
   if n > 28 { for (kk, v) in FIG_POOL { FIG_POOL[kk] = v.filter { $0.parent != nil && $0.scene != nil } } }   // more than a house and a place's worth: let go of whoever is not standing anywhere
@@ -139,6 +139,12 @@ extension GameScene {
 
   // Test pictures of the live figures on their own: two rows, the top with the trunk as one skin drawn straight into the scene, the
   // bottom with the trunk as stacked shapes drawn to a picture first; then a few seen large.
+  // the made (MakeHuman) body beside the usual one: standing front on, and walking side on
+  func figShotMH() { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
+    for k in 0..<6 { let n = SKNode(); n.setScale(3.1); n.position = CGPoint(x: W * (0.1 + 0.16 * CGFloat(k)), y: H * 0.12); world.addChild(n); FIG_MH = k % 2 == 1 ? "mh_male" : ""
+      if heroBuild(n, k < 4 ? "dale" : "noor", seed: "") { heroSet(n, k < 2 ? "idle" : (k < 4 ? "walk" : "idle")); if k < 2 || k >= 4 { figOf(n)?.faceTo = k >= 4 ? 1 : 0 } }
+      let l = SKLabelNode(fontNamed: FONT); l.text = k % 2 == 1 ? "made body" : "current"; l.fontSize = 13; l.fontColor = INK; l.position = CGPoint(x: n.position.x, y: H * 0.9); world.addChild(l) }
+    FIG_MH = "" }
   func figShot(_ big: Bool) { go(.title); world.removeAllChildren(); ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); box(0, 0, W, H, fill: hex("3a3632"), to: world)
     if big { let who = ["dale", "dale", "ines", "marcus", "noor", "s4", "r1"], poses = ["idle", "idle", "idle", "rifle", "walk", "idle", "idle"], gear: [[String]] = [[], [], [], ["parka", "plate", "winter", "helmet"], [], [], []]
       for k in 0..<7 { let n = SKNode(); n.setScale(3.3); n.position = CGPoint(x: W * (0.1 + 0.135 * CGFloat(k)), y: H * 0.14); world.addChild(n)

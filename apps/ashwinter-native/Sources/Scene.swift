@@ -103,6 +103,7 @@ final class GameScene: SKScene {
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
     let g = Game.fresh(camp); game = g
     if what == "figs" || what == "figs_big" { figShot(what == "figs_big"); return }
+    if what == "figs_mh" { figShotMH(); return }
     if ["rain", "snow", "storm", "fog"].contains(what) { g.s.weather = what; g.s.hour = 13; go(.home); return }
     if what == "built" { for b in ["aerial", "collector", "snare"] where !g.s.built.contains(b) { g.s.built.append(b) }; for n in ["batteries", "valve", "letter", "atlas", "manual", "saw", "filter", "flue", "candles", "insul", "net"] { g.s.flags["need_" + n] = 2 } }   // the built-up house shows the roof aerial and the rest, and everything found for it
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }

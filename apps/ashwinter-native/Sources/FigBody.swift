@@ -172,7 +172,8 @@ final class FigBody {
       topL = tx(L.top, 5, wTop, L.skin); botL = tx(L.bottom, 6, min(1, L.wear * 1.1), L.skin); shoeL = shoeM
       skinM = figMat(hex(L.skin), shine: 12, spec: 0.08); let wr = L.wear, sk = L.skin; paint(skinM, now) { figSkinImage(sk, sd, wr) }; skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
     let b = fclamp(L.build, 0, 1.3), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
-    if !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
+    let mh = FIG_MH.isEmpty ? nil : mhBody(FIG_MH, [figMat(hex(L.skin), shine: 12, spec: 0.08), figMat(hex(L.top), shine: 5, spec: 0.05), figMat(hex(L.bottom), shine: 5, spec: 0.05), figMat(hex(L.shoes), shine: 8, spec: 0.06), figMat(hex("eeeae2"), shine: 40, spec: 0.3), figMat(hex(L.eyeColor), shine: 60, spec: 0.5)])
+    if mh == nil && !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
       add("Spine", figEll(topM, 14.6 * fat * flerp(1, 1.12, b), 17, 10 * fat * flerp(1, 1.2, b), 0, 5, 0.5))
       add("Spine1", figEll(topM, 15.6 * fat, 17, 10.4 * fat, 0, 6, 0)); add("Spine2", figEll(topM, 17 * bw, 13, 10.8 * fat, 0, 5, 0)); add("Neck", figEll(skinM, 4.9 * limb, 7, 4.9 * limb, 0, 1, 0)) }
@@ -190,7 +191,7 @@ final class FigBody {
       let n = SCNNode(geometry: figWith(figLathe(pts, 14), m)); n.simdOrientation = fqBetween(FV(0, 1, 0), simd_normalize(d)); return n }
     let AT: [Float] = [0, 0.3, 0.7, 1], AV: [Float] = [5.3, 5.5, 4.5, 4.1], FT: [Float] = [0, 0.22, 0.7, 1], FVV: [Float] = [4.1, 4.5, 3.3, 2.9], TT: [Float] = [0, 0.25, 0.7, 1], TV: [Float] = [9.5, 9.6, 7.3, 6.2], ST: [Float] = [0, 0.25, 0.62, 1], SV: [Float] = [5.9, 6.3, 4.6, 3.8]
     let slv = L.sleeves, shorts = L.legs == "shorts"
-    for S in ["Left", "Right"] { let bare = slv == "none", tM = S == "Left" ? topL : topM, bM = S == "Left" ? botL : botM, sM = S == "Left" ? shoeL : shoeM, sh: Float = 5.3 * limb + (bare ? 0 : 0.8)
+    for S in ["Left", "Right"] where mh == nil { let bare = slv == "none", tM = S == "Left" ? topL : topM, bM = S == "Left" ? botL : botM, sM = S == "Left" ? shoeL : shoeM, sh: Float = 5.3 * limb + (bare ? 0 : 0.8)
       add(S + "Arm", figEll(bare ? skinM : tM, sh * 0.96, sh * 0.5, sh * 0.96))
       if slv == "long" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 1, 0.7, cap: 0.5)) } else { add(S + "Arm", part(skinM, S + "ForeArm", AT, AV, 0, 1, cap: 0.5)); if slv == "short" { add(S + "Arm", part(tM, S + "ForeArm", AT, AV, 0, 0.56, 0.9, cap: 0.5)) } }
       add(S + "ForeArm", part(skinM, S + "Hand", FT, FVV, 0, 1)); if slv == "long" { add(S + "ForeArm", part(tM, S + "Hand", FT, [4.9, 5.1, 4.4, 4.0], 0, 0.93, 0)) }
@@ -201,10 +202,12 @@ final class FigBody {
       add(S + "Foot", capsule(sM, S + "ToeBase", 5.2, 4.6)); add(S + "ToeBase", figEll(sM, 4.8, 6.4, 3.6, 0, 3.2, 0)) }
     // head: skull with a painted face, ears, hair, beard, hat, glasses
     let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H); headG = H; trunk = [16.4 * bw, 13, 11.3 * fat, 0, 5, 0]
-    let rx: Float = 8.3 * L.faceWidth * flerp(0.97, 1.07, L.jaw), ry: Float = 12.9 * L.faceLength * flerp(1.05, 0.9, L.jaw), rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
+    var rx: Float = 8.3 * L.faceWidth * flerp(0.97, 1.07, L.jaw), ry: Float = 12.9 * L.faceLength * flerp(1.05, 0.9, L.jaw), rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
+    if let m = mh, m.hair.count == 5 { let k = 1 / L.headSize; rx = m.hair[0] * k; ry = m.hair[1] * k; rz = m.hair[2] * k; cy = m.hair[3] * k; cz = m.hair[4] * k }   // hair sits on the made body's own skull
+    if mh == nil {
     for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = hex(L.skin); paint(m, now) { figFaceImage(L, closed: shutEyes) }; m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
     let sk = SCNNode(geometry: figWith(figSphere(96, 64, shape: figHeadShape(L, plain: false)), faceM[0])); sk.simdScale = FV(rx, ry, rz); sk.simdPosition = FV(0, cy, cz); H.addChildNode(sk); skull = sk
-    let er = L.earSize; H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, -rx + 0.15, cy - 2.2, cz - 0.8)); H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, rx - 0.15, cy - 2.2, cz - 0.8))
+    let er = L.earSize; H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, -rx + 0.15, cy - 2.2, cz - 0.8)); H.addChildNode(figEll(skinM, 1 * er, 2.5 * er, 1.7 * er, rx - 0.15, cy - 2.2, cz - 0.8)) }
     func dome(_ m: SCNMaterial, _ s: Float, _ th: Float, _ tilt: Float, _ yo: Float = 0) -> SCNNode { let ca = cos(-tilt), sa = sin(-tilt)   // tipped back first, then stretched: the cap follows the skull whatever its shape
       let n = SCNNode(geometry: figWith(figSphere(24, 14, thL: th, shape: { p in FV(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca) }), m)); n.simdScale = FV(rx * s, ry * s, rz * s); n.simdPosition = FV(0, cy + yo, cz); return n }
     let hs = L.hair
