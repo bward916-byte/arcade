@@ -65,17 +65,17 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           # short scenes that play themselves: the app saves every frame, and they are gathered here
           mkdir -p "$RUNNER_TEMP/film"
-          for nm in town street dusk raid train; do
+          for nm in raid; do
             xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dustfall3 "-film-$nm" || true
             DATA=$(xcrun simctl get_app_container "$UDID" com.brianward.dustfall3 data)
-            for i in $(seq 1 150); do [ -f "$DATA/Documents/film/$nm.done" ] && break; sleep 2; done
+            for i in $(seq 1 420); do [ -f "$DATA/Documents/film/$nm.done" ] && break; sleep 2; done
             ls "$DATA/Documents/film" | grep -c "^$nm" || true
             mv "$DATA"/Documents/film/${nm}_*.jpg "$RUNNER_TEMP/film/" 2>/dev/null || true
           done
           xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
           brew install ffmpeg >/dev/null 2>&1 || true
-          for nm in town street dusk raid train; do
+          for nm in raid; do
             ffmpeg -v error -y -framerate 30 -i "$RUNNER_TEMP/film/${nm}_%04d.jpg" -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p "$RUNNER_TEMP/shots/film-$nm.mp4" || true
             ls -l "$RUNNER_TEMP/shots/film-$nm.mp4" || true
           done
