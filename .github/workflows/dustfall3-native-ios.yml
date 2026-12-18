@@ -63,13 +63,6 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          # what the app says as it starts, and any crash report it leaves
-          (xcrun simctl launch --console-pty "$UDID" com.brianward.dustfall3 -demo-lv1 > "$RUNNER_TEMP/console.log" 2>&1 &)
-          sleep 14
-          echo "--- console"; tail -n 40 "$RUNNER_TEMP/console.log" || true
-          echo "--- crash reports"; ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5 || true
-          R=$(ls -t ~/Library/Logs/DiagnosticReports/DustfallIII* 2>/dev/null | head -1 || true)
-          if [ -n "$R" ]; then grep -E '"(type|signal|subtype|symbol|imageIndex|termination|indicator|details)"|exception|asi' "$R" | head -60 || true; fi
           for shot in title unlock lv1; do
             xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dustfall3 "-demo-$shot"
