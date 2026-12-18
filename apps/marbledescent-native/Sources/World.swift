@@ -611,7 +611,7 @@ final class World {
             // the floor and walls you ride on
             let gm = SCNMaterial()
             gm.lightingModel = .constant
-            gm.diffuse.contents = Tex.glass()
+            gm.diffuse.contents = Tex.glass(0.58)
             gm.multiply.contents = tint
             gm.diffuse.wrapS = .repeat; gm.diffuse.wrapT = .repeat; gm.diffuse.mipFilter = .linear
             gm.blendMode = .alpha

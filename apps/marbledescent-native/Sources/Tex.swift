@@ -500,12 +500,13 @@ extension Tex {
     }
 
     /// Tinted glass with slanting glints.
-    static func glass() -> UIImage {
-        if let c = cache["glass"] { return c }
+    static func glass(_ fill: CGFloat = 0.3) -> UIImage {
+        let ck = "glass\(fill)"
+        if let c = cache[ck] { return c }
         var rg = Rng(21)
         let W: CGFloat = 256
         let im = img(256, 256) { g in
-            g.setFillColor(UIColor(red: 0.8, green: 0.94, blue: 1, alpha: 0.3).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: W))
+            g.setFillColor(UIColor(red: 0.8, green: 0.94, blue: 1, alpha: fill).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: W))
             g.setLineCap(.round)
             for _ in 0..<26 {
                 let x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * W
@@ -519,7 +520,7 @@ extension Tex {
                 }
             }
         }
-        cache["glass"] = im
+        cache[ck] = im
         return im
     }
 }
