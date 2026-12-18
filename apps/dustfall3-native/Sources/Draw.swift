@@ -1061,8 +1061,8 @@ final class Renderer {
         c.restore()
         // the awning and its sign
         c.R(0, 0, W, 20, Col(0x8a2f26))
-        var ax = 0.0, ai = 0
-        while ax < W { c.R(ax, 0, 12, 20, Col(ai % 2 == 0 ? 0xb5412e : 0xf0e8d8)); c.poly(Col(ai % 2 == 0 ? 0xb5412e : 0xf0e8d8), [ax, 20, ax + 12, 20, ax + 6, 27]); ax += 12; ai += 1 }
+        var ax = 0.0, aw = 0
+        while ax < W { c.R(ax, 0, 12, 20, Col(aw % 2 == 0 ? 0xb5412e : 0xf0e8d8)); c.poly(Col(aw % 2 == 0 ? 0xb5412e : 0xf0e8d8), [ax, 20, ax + 12, 20, ax + 6, 27]); ax += 12; aw += 1 }
         c.R(0, 19.4, W, 1, Col(0x000000, 0.25))
         c.RR(W / 2 - 78, 3, 156, 15, 3, Col(0x2a1c14)); c.RR(W / 2 - 76, 4.4, 152, 12.2, 2, Col(0xead7a4))
         c.text("SHOOTING GALLERY", W / 2, 14, 9, Col(0x8a2f26), face: "Rye-Regular", fit: 144)
