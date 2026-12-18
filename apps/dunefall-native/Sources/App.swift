@@ -116,7 +116,7 @@ final class GameViewController: UIViewController {
     private var curScale = 0
     private let jumpBox = UIView()
     // the full game: offered on the title screen and at the first town's dock
-    private let shop = Shop()
+    private let shop = Store()
     private let unlockBtn = UIButton(type: .system)
     private let restoreBtn = UIButton(type: .system)
     private let payBox = UIView()
