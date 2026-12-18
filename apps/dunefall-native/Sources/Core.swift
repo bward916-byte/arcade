@@ -134,7 +134,7 @@ func usePalette(_ i: Int) {
 final class Cine {
     let k: String
     let text: String
-    let dur: Double
+    var dur: Double
     var fx: Double
     /// A second place to show beside the first: the screen splits in two.
     var fx2: Double?
