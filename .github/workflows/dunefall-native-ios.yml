@@ -81,11 +81,12 @@ jobs:
             xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$1" "$2"
             sleep 2
-            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/clip-$1.mov" &
+            # a background job ignores Ctrl-C unless the signal is put back, and the recorder only saves on Ctrl-C
+            perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/clip-$1.mov" &
             REC=$!
             sleep 10
             kill -INT $REC || true
-            wait $REC || true
+            for n in 1 2 3 4 5 6 7 8; do kill -0 $REC 2>/dev/null || break; sleep 1; done
           done
           xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
           xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-econ"
