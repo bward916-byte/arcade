@@ -130,6 +130,7 @@ final class GameViewController: UIViewController {
     private var payAtDock = false
     /// For recording the store video: the rider ambles right by himself.
     private var filmRide = false
+    private var filmStep = false
     private let jumpName = UILabel()
     private var jumpBtns: [UIButton] = []
     private let sceneKeys = ["intro", "bazaar", "temple", "obelisk", "sphinx", "tomb", "deep", "btemple", "raid"]
@@ -718,6 +719,7 @@ final class GameViewController: UIViewController {
                 if game.scene?.k == "intro4" { game.scene?.dur = 6.6; game.scene?.t = 0 }
             }
             if args.contains("-ride") { filmRide = true }
+            if args.contains("-film") || args.contains("-ride") { filmStep = true }
             if args.contains("-demo-desert") { game.demo("desert") }
             if args.contains("-demo-scene") { game.demo("scene") }
             if args.contains("-demo-cliff") { game.demo("cliff") }
@@ -999,14 +1001,16 @@ final class GameViewController: UIViewController {
 
     @objc private func tick(_ l: CADisplayLink) {
         let now = l.timestamp
-        let raw = last == 0 ? 1.0 / 60 : now - last
+        var raw = last == 0 ? 1.0 / 60 : now - last
         last = now
+        // filming: every frame is one thirtieth of a second of game time, so the clip plays smooth once sped up
+        if filmStep { raw = 1.0 / 30 }
         if paused { return }
         readInput()
         if userPaused { return }
         // if the phone cannot keep up for a few seconds, step the sharpness down, then the small detail, and say so
         if game.state != .play || game.scene != nil { playT = 0 } else { playT += raw }
-        if autoLow && game.state == .play && game.scene == nil && playT > 6 {
+        if autoLow && !filmStep && game.state == .play && game.scene == nil && playT > 6 {
             let canSharp = sharp > 0 && !UserDefaults.standard.bool(forKey: "dunefall.sharpUser")
             let canLow = !game.low && UserDefaults.standard.object(forKey: "dunefall.low") == nil
             if canSharp || canLow {
