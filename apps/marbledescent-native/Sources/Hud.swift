@@ -91,7 +91,7 @@ final class Hud: SKScene {
         let a = label("MARBLE", 54 * U); a.position = CGPoint(x: W / 2, y: ly + 32 * U)
         let b = label("DESCENT", 54 * U, "AvenirNext-Heavy", rgb(150, 214, 255)); b.position = CGPoint(x: W / 2, y: ly - 22 * U)
         titleL.addChild(shadowed(a, 5)); titleL.addChild(shadowed(b, 5))
-        let sub = label("One mountain. Summit to sea.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.95, alpha: 1))
+        let sub = label("Summit to sea, then the city at night.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.95, alpha: 1))
         sub.position = CGPoint(x: W / 2, y: ly - 62 * U); titleL.addChild(shadowed(sub, 2))
         // the runs, top of the mountain first
         let rh = 34 * U
