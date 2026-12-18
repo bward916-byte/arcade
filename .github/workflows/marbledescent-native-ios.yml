@@ -72,13 +72,14 @@ jobs:
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
           shoot -shot 0 805; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
-          shoot -shot 0 505; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/fork.png"
+          shoot -shot 0 665; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/cave.png"
           shoot -shot 1 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pines.png"
-          shoot -shot 2 250; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/timber.png"
+          shoot -shot 1 290 -spin; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/spin.png"
           shoot -shot 3 365; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/canyon.png"
           shoot -shot 4 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
           shoot -shot 5 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/coast.png"
-          shoot -shot 5 1900; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/sea.png"
+          shoot -shot 6 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/neon.png"
+          shoot -shot 6 150; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/neontube.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report
           sleep 40

@@ -45,6 +45,7 @@ final class GameViewController: UIViewController {
     private var limits: [Int: Float] = [:]
     private var scrapeCool: Float = 0
     private var seenZones: Set<Int> = []
+    private var spinTest = false
     private var freezeT: Float = -1   // test shots: let the bot ride a moment, then hold the picture
     private var frozen = false
     // frame-rate watch: lowers effects when rendering runs slow
@@ -119,6 +120,7 @@ final class GameViewController: UIViewController {
             botDrive = true
             watchFrames = false
             freezeT = 1.2
+            spinTest = args.contains("-spin")
         } else {
             showTitle()
         }
@@ -213,6 +215,7 @@ final class GameViewController: UIViewController {
             var brake = false
             if botDrive {
                 let inp = g.botInput(); steer = inp.0; brake = inp.1
+                if spinTest && g.inTube { steer = 1 }
             } else if steerTouch != nil {
                 let dx = Float(steerC.x - steerO.x) / 62
                 steer = clampf(dx, -1, 1)
@@ -253,7 +256,7 @@ final class GameViewController: UIViewController {
         lines.append(g.falls == 0 ? "Clean run \u{2014} no wipeouts" : "Wipeouts \(g.falls)")
         if ri == RUNS.count - 1 {
             screen = .win
-            hud.showPanel("SUMMIT TO SEA!", lines, rgb(255, 216, 74))
+            hud.showPanel("ALL RUNS CLEAR!", lines, rgb(255, 216, 74))
         } else {
             screen = .clear
             hud.showPanel("RUN CLEAR!", lines, rgb(140, 255, 170), tap: "Tap for " + RUNS[ri + 1].name)
@@ -276,6 +279,13 @@ final class GameViewController: UIViewController {
             switch e {
             case "beep": sound.sfx("beep"); buzz(0)
             case "go": sound.sfx("go"); buzz(1); hud.toast("GO!", rgb(140, 255, 170), big: true)
+            case "cave":
+                if !seenZones.contains(3) { seenZones.insert(3); hud.toast("CRYSTAL CAVE", rgb(150, 226, 255)) }
+            case "daylight": w.daylight()
+            case "streak":
+                sound.note(g.streak); buzz(0)
+                if [3, 5, 8, 12, 16, 20, 25, 30].contains(g.streak) { hud.toast("STREAK \u{00D7}\(g.streak)", rgb(255, 216, 74)) }
+            case "streakLost": hud.toast("STREAK LOST", rgb(255, 130, 110))
             case "tube":
                 buzz(0)
                 if !seenZones.contains(1) { seenZones.insert(1); sound.sfx("check"); hud.toast("GLASS TUBE \u{2014} FULL SPEED", rgb(150, 226, 255)) }

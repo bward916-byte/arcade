@@ -33,6 +33,14 @@ final class Game {
     var inPatch = false
     var zone = 0                // 0 chute, 1 glass tube, 2 open panels
     private var wipeFall = false
+    var inTube = false          // riding round the inside of a glass tube
+    var theta: Float = 0        // angle round the tube: 0 the floor, pi the roof
+    private var omega: Float = 0
+    private var vs: Float = 0
+    var streak = 0              // panels in a row taken down the centre line
+    var noStreak = false
+    private var panelIx = -1
+    private var cave = false
     private var fallV: Float = 0
     var fastLane = false
     var scrape: Float = 0       // > 0 while grinding along a wall
@@ -123,6 +131,9 @@ final class Game {
         if mode != .play { steer = 0; brake = mode == .over }
         braking = brake; steerNow = steer
 
+        if !inTube && T.samp(s).gl > 0.9 { enterTube() }
+        if inTube { stepTube(h, steer, brake); progress(); return }
+
         n = normal(p.x, p.z)
         let sp = simd_length(v)
         let vh = sp > 1e-4 ? v / sp : V3(0, 0, 0)
@@ -138,6 +149,29 @@ final class Game {
         if z != zone {
             zone = z
             if z == 1 { events.append("tube") } else if z == 2 { events.append("skyway") }
+        }
+        if (c.cv > 0.5) != cave {
+            cave = c.cv > 0.5
+            events.append(cave ? "cave" : "daylight")
+        }
+        // a panel taken down its centre line adds to the streak and gives a push; the glowing edge ends it
+        if zone == 2 && mode == .play {
+            let Hp = T.halfw(c)
+            if abs(u) > Hp - 0.45 && streak > 0 {
+                if streak >= 3 { events.append("streakLost") }
+                streak = 0
+            }
+            let ix = Int(s / 6)
+            if ix != panelIx {
+                panelIx = ix
+                if abs(u) < Hp * 0.45 && !noStreak {
+                    streak += 1
+                    v += c.fwd * (0.5 + 0.12 * Float(min(streak, 8)))
+                    events.append("streak")
+                }
+            }
+        } else if streak != 0 {
+            streak = 0
         }
         var patch = false
         for pt in T.patches where s >= pt.s0 && s <= pt.s1 && u >= pt.u0 && u <= pt.u1 { patch = true }
@@ -214,15 +248,99 @@ final class Game {
         let l = simd_length(v)
         if l > 1e-4 { v *= nsp / l }
         speed = nsp
+        progress()
+    }
+
+    private func progress() {
         if mode == .play {
             if gate < T.gates.count && s >= T.gates[gate] { splits.append(el); gate += 1; events.append("gate") }
             if s >= T.finishS { mode = .clear; events.append("goal") }
         }
     }
 
+    private func enterTube() {
+        let c = T.samp(s)
+        let R = T.halfw(c)
+        theta = asin(clampf(u / R, -0.95, 0.95))
+        vs = max(2, simd_dot(v, c.fwd))
+        omega = simd_dot(v, c.right) / (R * max(0.3, cos(theta)))
+        inTube = true
+        inPatch = false; fastLane = false
+        if zone != 1 { zone = 1; events.append("tube") }
+    }
+
+    /// Inside a glass tube the blob can ride all the way round: steering carries him up the wall and over the roof.
+    private func stepTube(_ h: Float, _ steer: Float, _ brake: Bool) {
+        var c = T.samp(s)
+        let R = T.halfw(c)
+        var a = GRAV * c.g - (DRAG0 + DRAG1 * vs * vs) * 0.55
+        if brake && vs > 1 { a -= BRAKE }
+        if vs < 4 && !brake && mode == .play { a += 3 }
+        vs = max(0, vs + a * h)
+        if mode == .over && vs < 0.6 { vs = 0 }
+        let leaving = T.samp(s + 26).gl < 0.9
+        if leaving {
+            // settle back to the floor before the tube ends
+            theta = atan2(sin(theta), cos(theta))
+            omega += (-50 * theta - 10 * omega) * h
+        } else {
+            let auth = min(1, vs / 7)
+            let push: Float = steer * STEER * 1.3 * auth
+            let fling: Float = -c.k * vs * vs * 0.6 * cos(theta)
+            let fall: Float = -GRAV * 0.55 * sin(theta)
+            omega += (push + fling + fall) / R * h
+            omega *= max(0, 1 - 1.2 * h)
+        }
+        theta += omega * h
+        s += vs * h
+        hint = Int(s)
+        c = T.samp(s)
+        let R2 = T.halfw(c)
+        if c.gl <= 0.9 || s >= Float(T.L) - 8 {
+            inTube = false
+            let th = clampf(atan2(sin(theta), cos(theta)), -1.2, 1.2)
+            let q = c.p + c.right * (R2 * sin(th))
+            let g = T.ground(q.x, q.z, hint)
+            p = V3(q.x, g.y, q.z); s = g.s; u = g.u
+            hint = Int(g.s)
+            v = c.fwd * vs + c.right * (omega * R2 * cos(th))
+            n = normal(p.x, p.z)
+            speed = simd_length(v)
+            theta = 0; omega = 0
+            return
+        }
+        let sn = sin(theta), ct = cos(theta)
+        p = c.p + c.right * (R2 * sn) + V3(0, R2 - R2 * ct, 0)
+        n = simd_normalize(V3(0, ct, 0) - c.right * sn)
+        let around = c.right * ct + V3(0, sn, 0)
+        v = c.fwd * vs + V3(0, -c.g * vs, 0) + around * (omega * R2)
+        speed = simd_length(v)
+        u = R2 * sn
+    }
+
+    private func mustBrake(_ sp: Float) -> Bool {
+        var d: Float = 4
+        let far = max(12, sp * 1.3)
+        while d < far {
+            let q = T.samp(s + d)
+            let k = abs(q.k)
+            if k > 0.004 && q.gl < 0.5 {
+                let outer = (q.k > 0 ? q.wl : q.wr) > 0.4 || q.fk > 0.3
+                let safe = sqrt((STEER * 0.55 + GRAV * 0.55) / k) * (q.pn > 0.5 ? 0.85 : 1)
+                if outer && sp > safe { return true }
+            }
+            d += 4
+        }
+        return false
+    }
+
     /// What a careful rider would do here: steering between -1 and 1, and whether to brake.
     func botInput() -> (Float, Bool) {
         let sp = speed
+        if inTube {
+            let th = atan2(sin(theta), cos(theta))
+            return (clampf(-th * 1.5 - omega * 0.6, -1, 1), mustBrake(sp))
+        }
         let c = T.samp(s)
         let H = T.halfw(c)
         let la = T.samp(s + clampf(sp * 0.6, 6, 26))
@@ -271,6 +389,7 @@ final class Game {
 func botRun(_ def: RunDef) -> (time: Float, falls: Int, top: Float) {
     let g = Game(Track(def))
     g.left = 9999
+    g.noStreak = true
     g.go()
     var top: Float = 0
     var t: Float = 0

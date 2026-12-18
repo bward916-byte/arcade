@@ -105,7 +105,18 @@ let LOOKS: [String: Look] = [
                   groundA: c4(118, 176, 88), groundB: c4(160, 194, 98), steep: c4(226, 200, 150), rock: c4(210, 198, 176), snowCap: false,
                   patch: c4(240, 220, 176), trees: [("palm", 3), ("leafy", 1)], treeCount: 300, rockCount: 110, tufts: c4(120, 178, 80), tuftCount: 900,
                   stream: true, sea: true, lava: false, lanterns: true, shafts: false, motes: "pollen",
-                  spray: UIColor(white: 1, alpha: 0.85), ambience: 3, music: 0)
+                  spray: UIColor(white: 1, alpha: 0.85), ambience: 3, music: 0),
+    // night over the city: glass and light
+    "neon": Look(sky: SkyArt(top: c4(6, 10, 30), mid: c4(12, 26, 60), horizon: c4(24, 70, 96), below: c4(10, 16, 30),
+                             cloudLit: c4(60, 90, 130), cloudShade: c4(22, 34, 62), ranges: [c4(20, 40, 70), c4(14, 26, 50), c4(8, 14, 30)],
+                             rangeHeight: 110, mesas: true, volcano: false, snowCaps: false, sea: nil, seed: 79, stars: true),
+                 sunEl: 34, sunAz: 40, sunCol: c4(200, 224, 255), hi: C4(0.8, 0.9, 1.05, 1), mid: C4(0.56, 0.66, 0.86, 1), shade: C4(0.3, 0.36, 0.56, 1),
+                 ink: c4(4, 8, 20), fogEnd: 320,
+                 chuteBed: c4(50, 84, 140), chuteLip: c4(110, 210, 240), fastLane: c4(70, 230, 255),
+                 groundA: c4(40, 50, 78), groundB: c4(30, 40, 64), steep: c4(24, 30, 50), rock: c4(70, 84, 120), snowCap: false,
+                 patch: c4(120, 140, 180), trees: [], treeCount: 0, rockCount: 30, tufts: nil, tuftCount: 0,
+                 stream: false, sea: false, lava: false, lanterns: true, shafts: false, motes: "dust",
+                 spray: rgb(190, 230, 255, 0.85), ambience: 4, music: 1)
 ]
 
 @inline(__always) func V(_ p: V3) -> SCNVector3 { return SCNVector3(p.x, p.y, p.z) }
@@ -301,6 +312,10 @@ final class World {
     private var flocks: [(SCNNode, Float, Float, Float)] = []   // node, angle, radius, height
     private var panelLit: [(Float, Float, SCNNode)] = []        // from, to, the glow that flashes when rolled over
     private var lastPanel = -1
+    private var caveK: Float = 0
+    private var burst: Float = 0
+    private var bloomBase: CGFloat = 0.9
+    private var tubeSC = SIMD2<Float>(0, 1)   // smoothed sine and cosine of the angle round a tube, for the camera
 
     init(_ track: Track) {
         T = track
@@ -485,11 +500,13 @@ final class World {
                 let e = (u - cs.fs * 0.9 * cs.fk) / (0.8 + 1.5 * cs.fk)
                 col = mix4(col, lk.steep, cs.fk * exp(-e * e) * 0.9)
             }
-            return self.toon(col, nn)
+            let lit = self.toon(col, nn)
+            return mix4(lit, C4(lit.x * 0.14, lit.y * 0.18, lit.z * 0.28, 1), cs.cv)
         }, keep: { r, _ in
             return info[r].special < 0.5 || info[min(info.count - 1, r + 1)].special < 0.5
         })
         buildSpecial(rows, info, us)
+        buildCaves(info)
 
         // ink lines along both rims
         let rim = Mesh()
@@ -593,6 +610,88 @@ final class World {
             sheet(grid, rowsPer: 200, mat: pm, uv: { _, _, p in
                 return CGPoint(x: CGFloat(p.x * 0.3), y: CGFloat(p.z * 0.3))
             }, col: { [unowned self] _, _, _, nn in return self.toon(ptint, nn) })
+        }
+    }
+
+    // MARK: caves
+
+    private var crystalCol: C4 {
+        if look.lava { return c4(255, 150, 70) }
+        switch T.def.theme {
+        case "canyon": return c4(255, 200, 110)
+        case "timber": return c4(130, 255, 180)
+        default: return c4(110, 226, 255)
+        }
+    }
+
+    /// A rock tunnel over the chute, dark inside, lit only by clusters of glowing crystals.
+    private func buildCaves(_ info: [Samp]) {
+        var any = false
+        for c in info where c.cv >= 0.5 { any = true }
+        if !any { return }
+        let n = info.count
+        let NA = 10
+        var inner: [[V3]] = [], outer: [[V3]] = []
+        for (r, c) in info.enumerated() {
+            let H = T.halfw(c)
+            var ri: [V3] = [], ro: [V3] = []
+            for j in 0...NA {
+                let ph = Float.pi * Float(j) / Float(NA)
+                let x: Float = -(H + 0.35) * cos(ph)
+                let wob: Float = (fbm(Float(r) * 0.31, Float(j) * 0.9, T.def.seed + 60) - 0.5) * 1.6
+                let rim: Float = T.prof(c, x < 0 ? -H : H) - 0.5
+                let y: Float = rim + (5.4 + wob - rim) * pow(sin(ph), 0.7)
+                let p = c.p + c.right * x + V3(0, y, 0)
+                ri.append(p)
+                let out = simd_normalize(V3(0, sin(ph), 0) - c.right * cos(ph))
+                var q = p + out * 0.8
+                if j == 0 || j == NA { q.y -= 2.5 }
+                ro.append(q)
+            }
+            inner.append(ri); outer.append(ro)
+        }
+        let inCave: (Int, Int) -> Bool = { r, _ in info[r].cv >= 0.5 && info[min(n - 1, r + 1)].cv >= 0.5 }
+        let im = solidMat(); im.isDoubleSided = true
+        let seed = T.def.seed
+        sheet(inner, rowsPer: 40, mat: im, uv: { _, _, _ in .zero }, col: { r, c, _, _ in
+            let k: Float = 0.7 + 0.6 * vnoise(Float(r) * 0.5, Float(c) * 0.7, seed + 61)
+            return C4(0.05 * k, 0.075 * k, 0.12 * k, 1)
+        }, keep: inCave)
+        let om = solidMat(Tex.dabs(seed)); om.isDoubleSided = true
+        let rock = look.rock, cap = look.snowCap
+        sheet(outer, rowsPer: 40, mat: om, uv: { r, c, _ in
+            return CGPoint(x: CGFloat(Float(c) * 0.3), y: CGFloat(Float(r) * 0.3))
+        }, col: { [unowned self] _, c, _, _ in
+            let ph = Float.pi * Float(c) / Float(NA)
+            let nn = simd_normalize(V3(-cos(ph) * 0.6, sin(ph), 0.1))
+            let base: C4 = cap && sin(ph) > 0.6 ? C4(0.97, 0.98, 1, 1) : rock
+            return self.toon(base, nn)
+        }, keep: inCave)
+        // crystals growing in from the walls, each with a glow and a pool of light on the floor
+        var rg = Rng(seed * 13 + 7)
+        let cc = crystalCol
+        var r = 2
+        while r < n {
+            let c = info[r]
+            if c.cv >= 0.85 {
+                let s = Float(r) * 2
+                let j = 1 + Int(rg.f() * Float(NA - 1) * 0.999)
+                let base = inner[r][j]
+                let heart = c.p + V3(0, 2.4, 0)
+                let inward = simd_normalize(heart - base)
+                let m = extraMesh("crystal", s)
+                for _ in 0..<(3 + Int(rg.f() * 3)) {
+                    let jit = V3(rg.f() - 0.5, rg.f() - 0.5, rg.f() - 0.5)
+                    let dir = simd_normalize(inward + jit * 0.9)
+                    let len: Float = 0.5 + rg.f() * 0.9
+                    m.tube(base - dir * 0.2, base + dir * len, 0.11 + rg.f() * 0.07, 0.01, sides: 5, col: C4(1, 1, 1, 1))
+                }
+                halos.append((base + inward * 0.5, 4.2, cc))
+                let H = T.halfw(c)
+                let u: Float = clampf(-(H + 0.35) * cos(Float.pi * Float(j) / Float(NA)), -(H - 1), H - 1)
+                extraMesh("cpool", s).decal(c.p + c.right * u + V3(0, T.prof(c, u) + 0.12, 0), V3(0, 1, 0), 3.2, 3.2)
+            }
+            r += 3
         }
     }
 
@@ -1167,6 +1266,53 @@ final class World {
                 put(m, sp.s, outline: 0.06)
                 made += 1
             }
+        case "neon":
+            // a city below: dark towers with lit windows
+            var made = 0, tries = 0
+            let wall = c4(26, 34, 60)
+            while made < 150 && tries < 1200 {
+                tries += 1
+                guard let sp = spot(&rg, near: 9, far: 150, clear: 8) else { continue }
+                let yaw = rg.f() * 3.14
+                let ax = V3(cos(yaw), 0, sin(yaw)), az = V3(-sin(yaw), 0, cos(yaw))
+                let hw: Float = 1.6 + rg.f() * 2.2, hd: Float = 1.6 + rg.f() * 2.2
+                let h: Float = 6 + pow(rg.f(), 2) * 26
+                let b = sp.p - V3(0, 1, 0)
+                let m = Mesh()
+                let warm = rg.f() < 0.5
+                let win = extraMesh(warm ? "glow" : "glowc", sp.s)
+                let faces: [(V3, V3, Float, Float)] = [(az, ax, hd, hw), (-az, -ax, hd, hw), (ax, -az, hw, hd), (-ax, az, hw, hd)]
+                for (nrm, side, dist, half) in faces {
+                    let mid = b + nrm * dist
+                    let i0 = m.add(mid - side * half, nrm, .zero, wall)
+                    m.add(mid + side * half, nrm, .zero, wall)
+                    m.add(mid - side * half + V3(0, h, 0), nrm, .zero, wall)
+                    m.add(mid + side * half + V3(0, h, 0), nrm, .zero, wall)
+                    m.idx += [i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2, i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3]
+                    let cols = max(1, Int(half * 2 / 1.2)), rowsN = max(1, Int((h - 2) / 1.7))
+                    for ci in 0..<cols {
+                        for ri in 0..<rowsN {
+                            if rg.f() >= 0.4 { continue }
+                            let cu: Float = (Float(ci) + 0.5) / Float(cols) * 2 * half - half
+                            let wy: Float = 2 + Float(ri) * 1.7
+                            let wc = mid + side * cu + V3(0, wy, 0) + nrm * 0.04
+                            let j0 = win.add(wc - side * 0.32, nrm, .zero)
+                            win.add(wc + side * 0.32, nrm, .zero)
+                            win.add(wc - side * 0.32 + V3(0, 0.75, 0), nrm, .zero)
+                            win.add(wc + side * 0.32 + V3(0, 0.75, 0), nrm, .zero)
+                            win.idx += [j0, j0 + 1, j0 + 2, j0 + 1, j0 + 3, j0 + 2, j0, j0 + 2, j0 + 1, j0 + 1, j0 + 2, j0 + 3]
+                        }
+                    }
+                }
+                let top = V3(0, h, 0)
+                let t0 = m.add(b + top - ax * hw - az * hd, V3(0, 1, 0), .zero, wall)
+                m.add(b + top + ax * hw - az * hd, V3(0, 1, 0), .zero, wall)
+                m.add(b + top - ax * hw + az * hd, V3(0, 1, 0), .zero, wall)
+                m.add(b + top + ax * hw + az * hd, V3(0, 1, 0), .zero, wall)
+                m.idx += [t0, t0 + 1, t0 + 2, t0 + 1, t0 + 3, t0 + 2, t0, t0 + 2, t0 + 1, t0 + 1, t0 + 2, t0 + 3]
+                put(m, sp.s, outline: 0)
+                made += 1
+            }
         case "coast":
             // a lighthouse near the bottom, its beam sweeping round
             let s = T.finishS - 70
@@ -1282,7 +1428,7 @@ final class World {
             var side: Float = 1
             while s < T.finishS - 10 {
                 let c = T.samp(s)
-                if c.fk < 0.05 && c.special < 0.05 {
+                if c.fk < 0.05 && c.special < 0.05 && c.cv < 0.05 {
                     let H = T.halfw(c)
                     let p = c.p + c.right * (side * (H + 1.1))
                     let y = T.ground(p.x, p.z, Int(s)).y
@@ -1333,6 +1479,9 @@ final class World {
         glowMats.append((arrowM, 1.5))
         let glowcM = glowMat(ui(mix4(look.fastLane, C4(1, 1, 1, 1), 0.35)), 2.6)
         glowMats.append((glowcM, 2.6))
+        let crystalM = glowMat(ui(crystalCol), 3.0)
+        glowMats.append((crystalM, 3.0))
+        let cpoolM = addMat(Tex.dot(), ui(crystalCol * 0.4))
         let panelM = solidMat()
         panelM.transparency = 0.86
         panelM.isDoubleSided = true
@@ -1347,6 +1496,8 @@ final class World {
             case "pool": mat = poolM; order = 4
             case "shaft": mat = shaftM; order = 6
             case "glowc": mat = glowcM
+            case "crystal": mat = crystalM
+            case "cpool": mat = cpoolM; order = 4
             case "panel": mat = panelM
             case "lava": mat = lavaM; order = 3
             case "arrow": mat = arrowM; order = 4
@@ -1356,8 +1507,11 @@ final class World {
         }
         extra.removeAll()
         // soft halos round every lamp
-        let hm = addMat(Tex.dot(), ui(C4(1, 0.62, 0.3, 1)))
-        for (p, sz, _) in halos {
+        var haloMats: [String: SCNMaterial] = [:]
+        for (p, sz, hc) in halos {
+            let key = "\(Int(hc.x * 20))-\(Int(hc.y * 20))-\(Int(hc.z * 20))"
+            var hm = haloMats[key]
+            if hm == nil { hm = addMat(Tex.dot(), ui(C4(hc.x, hc.y * 0.88, hc.z * 0.85, 1))); haloMats[key] = hm }
             let pl = SCNPlane(width: CGFloat(sz), height: CGFloat(sz))
             pl.firstMaterial = hm
             let n = SCNNode(geometry: pl)
@@ -1424,7 +1578,7 @@ final class World {
         camera.zNear = 0.25
         camera.zFar = 4000
         camera.wantsHDR = true
-        camera.bloomIntensity = 0.9
+        camera.bloomIntensity = bloomBase
         camera.bloomThreshold = 0.92
         camera.bloomBlurRadius = 14
         camera.vignettingIntensity = 0.45
@@ -1621,6 +1775,9 @@ final class World {
         n.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.5), SCNAction.removeFromParentNode()]))
     }
 
+    /// Coming out of a cave: a moment of dazzle.
+    func daylight() { burst = 1 }
+
     /// Jolts the camera; k from 0 to 1.
     func shake(_ k: Float) { shakeK = min(1, max(shakeK, k)) }
 
@@ -1682,7 +1839,7 @@ final class World {
     func setQuality(_ q: Int) {
         guard let c = cam.camera else { return }
         if q >= 1 { c.bloomBlurRadius = 8 }
-        if q >= 2 { c.bloomIntensity = 0.5; moteN.particleSystems?.forEach { $0.birthRate *= 0.5 } }
+        if q >= 2 { bloomBase = 0.5; c.bloomIntensity = 0.5; moteN.particleSystems?.forEach { $0.birthRate *= 0.5 } }
     }
 
     // MARK: each frame
@@ -1698,7 +1855,19 @@ final class World {
         for (m, base) in glowMats { m.emission.intensity = base * pulse }
         // the blob sits on the surface and leans with it
         blob.root.simdPosition = g.p
-        blob.root.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: g.n)
+        if g.inTube {
+            blob.root.simdOrientation = simd_quatf(angle: -g.theta, axis: T.samp(g.s).fwd)
+        } else {
+            blob.root.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: g.n)
+        }
+        // caves: the daylight fades, the fog goes dark, and coming out is dazzling
+        caveK += (T.samp(g.s).cv - caveK) * min(1, dt * 4)
+        burst = max(0, burst - dt * 1.1)
+        scene.fogColor = ui(mix4(look.sky.horizon, C4(0.02, 0.04, 0.08, 1), caveK))
+        scene.fogEndDistance = CGFloat(lerpf(Float(look.fogEnd), 110, caveK))
+        sunDisc.opacity = CGFloat(1 - caveK)
+        cam.camera?.bloomIntensity = bloomBase + CGFloat(burst) * 1.6
+        cam.camera?.exposureOffset = CGFloat(burst) * 1.1
         let wiping = g.mode == .wipe
         if wiping { blob.tumble(dt) }
         let grow: Float = g.spawnT > 0 ? max(0.05, 1 - g.spawnT / 0.45) : 1
@@ -1731,7 +1900,7 @@ final class World {
             for (i, pl) in panelLit.enumerated() where g.s >= pl.0 && g.s < pl.1 && i != lastPanel {
                 lastPanel = i
                 pl.2.removeAllActions()
-                pl.2.opacity = 0.85
+                pl.2.opacity = g.streak >= 3 ? 1.0 : 0.6
                 pl.2.isHidden = false
                 pl.2.runAction(SCNAction.sequence([SCNAction.fadeOut(duration: 0.8), SCNAction.hide()]))
             }
@@ -1755,11 +1924,29 @@ final class World {
         let up: Float = title ? 7.5 : 2.3
         let c = T.samp(max(0, g.s - back))
         let H = T.halfw(c)
-        let ub = clampf(g.u * 0.6, -(H - 1.3), H - 1.3)
-        let want = c.p + c.right * ub + V3(0, T.prof(c, ub) + up, 0)
         let la = T.samp(g.s + 14)
-        let ahead = la.p + la.right * clampf(g.u * 0.5, -3, 3) + V3(0, 1.0, 0)
-        let aim = (g.p + V3(0, 0.9, 0)) * 0.4 + ahead * 0.6
+        var want: V3, aim: V3
+        var tubeUp: V3? = nil
+        let target: SIMD2<Float> = g.inTube ? SIMD2<Float>(sin(g.theta), cos(g.theta)) : SIMD2<Float>(0, 1)
+        tubeSC += (target - tubeSC) * min(1, dt * 7)
+        if g.inTube {
+            // the camera rides round the tube with the blob, so he stays at the bottom of the screen
+            let l = simd_length(tubeSC)
+            let sc = l > 0.05 ? tubeSC / l : SIMD2<Float>(0, 1)
+            let out = c.right * sc.x - V3(0, sc.y, 0)
+            want = c.p + V3(0, H, 0) + out * (H - (title ? 3.2 : 2.2))
+            let Hl = T.halfw(la)
+            let outL = la.right * sc.x - V3(0, sc.y, 0)
+            let ahead = la.p + V3(0, Hl, 0) + outL * (Hl - 1.0)
+            aim = (g.p + g.n * 0.9) * 0.4 + ahead * 0.6
+            let hr = T.samp(g.s).right
+            tubeUp = V3(0, sc.y, 0) - hr * sc.x
+        } else {
+            let ub = clampf(g.u * 0.6, -(H - 1.3), H - 1.3)
+            want = c.p + c.right * ub + V3(0, T.prof(c, ub) + up, 0)
+            let ahead = la.p + la.right * clampf(g.u * 0.5, -3, 3) + V3(0, 1.0, 0)
+            aim = (g.p + V3(0, 0.9, 0)) * 0.4 + ahead * 0.6
+        }
         if !camInit { camPos = want; camAim = aim; camInit = true }
         camPos += (want - camPos) * min(1, dt * 7)
         camAim += (aim - camAim) * min(1, dt * 9)
@@ -1768,7 +1955,7 @@ final class World {
         shakeK = max(0, shakeK - dt * 2.5)
         let jolt = V3(sin(tSec * 61) , sin(tSec * 47 + 1), sin(tSec * 53 + 2)) * (shakeK * shakeK * 0.35)
         cam.simdPosition = camPos + jolt
-        let upv = simd_normalize(V3(0, 1, 0) + here.right * camRoll)
+        let upv = tubeUp ?? simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
         cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5)
     }

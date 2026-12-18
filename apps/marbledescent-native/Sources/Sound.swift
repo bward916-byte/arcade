@@ -178,6 +178,11 @@ final class Sound {
         if st % 4 == 2 { voices.append(Voice(wave: 4, f: 1, f2: 0, dur: 0.05, vol: 0.025, t: 0, music: true)) }
     }
 
+    /// A rising note for each panel of a streak.
+    func note(_ step: Int) {
+        tone(523.25 * pow(2.0, Double(min(step, 14)) / 12.0), 0.12, 0, 0.11)
+    }
+
     func sfx(_ n: String) {
         switch n {
         case "bump": tone(160, 0.08, 2, 0.08)
