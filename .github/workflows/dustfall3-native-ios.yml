@@ -63,7 +63,19 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for shot in menu; do
+          # short scenes that play themselves, filmed for the store preview
+          for clip in town:8 street:7 dusk:8 raid:15 train:11; do
+            nm=${clip%%:*}; secs=${clip##*:}
+            xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/shots/film-$nm.mov" &
+            REC=$!
+            sleep 1
+            xcrun simctl launch "$UDID" com.brianward.dustfall3 "-film-$nm" || true
+            sleep "$secs"
+            kill -INT $REC || true; wait $REC || true
+            ls -l "$RUNNER_TEMP/shots/film-$nm.mov" || true
+          done
+          for shot in ; do
             xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dustfall3 "-demo-$shot"
             sleep 9
@@ -140,6 +152,7 @@ jobs:
             echo "---- upload"
             tail -n 25 "$RUNNER_TEMP/upload.log" || true
           } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
+          cp "$RUNNER_TEMP"/shots/*.mov "$OUT"/ 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/*.png; do
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
             case "$(basename "$f")" in store-*) cp "$f" "$OUT/$(basename "$f")" ;; esac

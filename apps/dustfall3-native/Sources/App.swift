@@ -113,6 +113,8 @@ final class GameViewController: UIViewController {
     private let unlockMenuBtn = UIButton(type: .system) // and again in the pause menu
     private let hapDone = UINotificationFeedbackGenerator()
     private var cleanShots = false   // store pictures only: no hint or advice lines
+    private var film: String?        // store preview only: the game plays a short scene by itself
+    private var filmT = 0.0
     private let mapBtn = UIButton(type: .system)
     private let crewBtn = UIButton(type: .system)
     private let townsBtn = UIButton(type: .system)
@@ -603,6 +605,19 @@ final class GameViewController: UIViewController {
             }
             for nm in ["depart", "depart2"] where args.contains("-demo-" + nm) { demoMode = true; game.demo(nm) }
             if args.contains("-clean") { cleanShots = true }
+            for nm in ["town", "street", "dusk", "raid", "train"] where args.contains("-film-" + nm) {
+                demoMode = true; cleanShots = true; film = nm
+                switch nm {
+                case "town": game.demo("town"); game.px = 1150; game.cam = game.px - game.W / 2
+                case "street": game.demo("lv3"); game.px -= 60
+                case "dusk": game.demo("lv1"); game.demoT = 0.86; game.raidPic = 4.6
+                case "raid":
+                    game.demo("night")
+                    for i in 0..<6 { game.bandits.append(Bandit(x: 2170 + Double(i) * 26, rider: i % 2 == 0, side: 1, hp: 3)) }
+                    game.scoutDay = game.day; game.scoutSide = 1; game.scoutX = 2100; game.scoutWait = 1.2
+                default: game.demo("depart"); game.demoTrip = nil; game.unlocked = true
+                }
+            }
             if args.contains("-demo-menu") { demoMode = true; game.demo("day"); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.openMenu() } }
             if args.contains("-demo-maplock") { demoMode = true; game.demo("day"); showMap(choose: false) }
             if args.contains("-demo-unlock") { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.unlockTapped() } }
@@ -1483,6 +1498,16 @@ final class GameViewController: UIViewController {
         let raw = last == 0 ? 1.0 / 60 : now - last
         last = now
         if paused { return }
+        if let f = film {
+            // the scene's own hands on the controls
+            filmT += min(0.05, max(0, raw))
+            switch f {
+            case "town", "street": tStick = 0.55
+            case "dusk": tStick = filmT < 3 ? 0.4 : 0
+            case "raid": tStick = 0; tFire = filmT > 5.2
+            default: break
+            }
+        }
         game.input.stick = tStick
         game.input.toss = tToss || tossLatch
         game.input.fire = tFire || fireLatch
