@@ -406,7 +406,6 @@ final class GameViewController: UIViewController {
         style(unlockMenuBtn, "Unlock towns", primary: true)
         unlockMenuBtn.titleLabel?.font = rye(14)
         unlockMenuBtn.addTarget(self, action: #selector(unlockTapped), for: .touchUpInside)
-        pauseBox.addSubview(unlockMenuBtn)
         style(townsBtn, "Towns", primary: false)
         townsBtn.addTarget(self, action: #selector(openTowns), for: .touchUpInside)
         townsBtn.isHidden = !TESTBUILD      // a testing tool: free to use, and gone from the App Store build
@@ -419,7 +418,7 @@ final class GameViewController: UIViewController {
             pl.isUserInteractionEnabled = false
         }
         pauseBox.addSubview(pausePlaque); overBox.addSubview(overPlaque)
-        pauseBox.addSubview(pauseTitle); pauseBox.addSubview(resumeBtn); pauseBox.addSubview(soundBtn); pauseBox.addSubview(restartBtn); pauseBox.addSubview(mapBtn); pauseBox.addSubview(crewBtn); pauseBox.addSubview(townsBtn)
+        pauseBox.addSubview(pauseTitle); pauseBox.addSubview(resumeBtn); pauseBox.addSubview(soundBtn); pauseBox.addSubview(restartBtn); pauseBox.addSubview(mapBtn); pauseBox.addSubview(crewBtn); pauseBox.addSubview(townsBtn); pauseBox.addSubview(unlockMenuBtn)
         pauseRule.text = "\u{2500}\u{2500}\u{2500}\u{2500}  \u{2605}  \u{2500}\u{2500}\u{2500}\u{2500}"
         pauseRule.font = serif(12); pauseRule.textColor = gold; pauseRule.textAlignment = .center
         pauseStats.font = serif(13, bold: false); pauseStats.textColor = cream; pauseStats.textAlignment = .center
