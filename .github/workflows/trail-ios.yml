@@ -42,7 +42,8 @@ jobs:
         run: |
           # Use the newest Xcode on the machine.
           ls -d /Applications/Xcode*.app
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -v -i beta | sort -V | tail -1)"
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -v -i -E 'beta|release_candidate|_rc' | sort -V | tail -1)"
+          xcodebuild -version | tr '\n' ' ' > "$RUNNER_TEMP/xcode.txt"
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
@@ -172,7 +173,7 @@ jobs:
           {
             echo "run $GITHUB_RUN_NUMBER  commit $GITHUB_SHA"
             echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
-            echo "xcode: $(xcodebuild -version | tr '\n' ' ')"
+            echo "built with: $(cat "$RUNNER_TEMP/xcode.txt" 2>/dev/null)"
             echo "parcel store key check: $(cat "$RUNNER_TEMP/storecheck.txt" 2>/dev/null)"
             echo "---- compile errors"
             grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 120 || true
