@@ -147,3 +147,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Build 333: made bodies with real necks, own shoulders, heavier with belly, varied bust.
 - Build 334: men built on the women's body, own head, flat chest a little broader in chest and shoulders.
 - Build 337: hair covers the made body's whole skull.
+- Build 338: house days run at half speed.

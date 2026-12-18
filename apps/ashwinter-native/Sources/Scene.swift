@@ -610,7 +610,7 @@ final class GameScene: SKScene {
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     if note != "" { return }
     if nightFalling { placeFigures(clock); return }   // the day has stopped; the dark is coming down
-    let dh = dt * 14 / 110 * (fast ? 6 : 1); g.tick(dh)
+    let dh = dt * 14 / 220 * (fast ? 6 : 1); g.tick(dh)   // a day in the house takes about four minutes; the fast-forward button still runs it six times as quick
     let half = Int(g.s.hour * 2); if half != lightHalf { let first = lightHalf < 0; lightHalf = half; let hh = g.s.hour; if !first && ((hh > 16 && hh < 20) || (hh > 5 && hh < 8.5)) { drawWorldKeepTaps(); return } }   // at dusk and dawn the house is redrawn each half hour so its light follows the sky
     for i in g.s.survivors.indices where g.s.survivors[i].alive { var v = g.s.survivors[i]
       if v.busy > 0 { v.busy -= dh; g.s.survivors[i] = v; if v.busy <= 0 { finish(i); if mode != .home { return } }; continue }
