@@ -142,6 +142,14 @@ final class Canvas {
         cg.restoreGState()
     }
     /// Limits drawing to a rectangle until the matching restore().
+    /// Everything drawn after this leaves a round hole at (x, y).
+    func clipOut(_ x: Double, _ y: Double, _ r: Double) {
+        let p = CGMutablePath()
+        p.addRect(CGRect(x: -10000, y: -10000, width: 20000, height: 20000))
+        p.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+        cg.addPath(p)
+        cg.clip(using: .evenOdd)
+    }
     func clip(_ x: Double, _ y: Double, _ w: Double, _ h: Double) { cg.clip(to: CGRect(x: x, y: y, width: w, height: h)) }
     /// One line of lettering centred on (cx, cy). Returns its width in game pixels.
     @discardableResult

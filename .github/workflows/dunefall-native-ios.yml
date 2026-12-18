@@ -75,6 +75,18 @@ jobs:
             # full-size pictures for the App Store page
             cp "$RUNNER_TEMP/shots/$shot.png" "$RUNNER_TEMP/shots/store-$shot.png" || true
           done
+          # short clips for the store video
+          for clip in "logo2 -film" "play -ride" "sp1 -ride" "sp3 -ride" "both -film" "night -ride" "burn -ride" "sp4 -ride"; do
+            set -- $clip
+            xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$1" "$2"
+            sleep 2
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/clip-$1.mov" &
+            REC=$!
+            sleep 10
+            kill -INT $REC || true
+            wait $REC || true
+          done
           xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
           xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-econ"
           sleep 45
@@ -134,6 +146,7 @@ jobs:
             esac
           done
           cp "$RUNNER_TEMP/shots/econ.txt" "$OUT/econ.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP"/shots/clip-*.mov "$OUT/" 2>/dev/null || true
           # Unsigned .ipa straight from the archive, for BrowserStack (it re-signs apps itself).
           if [ -d "$RUNNER_TEMP/App.xcarchive/Products/Applications" ]; then
             mkdir -p "$RUNNER_TEMP/ipa/Payload"

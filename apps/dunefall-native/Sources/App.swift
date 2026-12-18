@@ -128,6 +128,8 @@ final class GameViewController: UIViewController {
     private let payRestore = UIButton(type: .system)
     private let payLater = UIButton(type: .system)
     private var payAtDock = false
+    /// For recording the store video: the rider ambles right by himself.
+    private var filmRide = false
     private let jumpName = UILabel()
     private var jumpBtns: [UIButton] = []
     private let sceneKeys = ["intro", "bazaar", "temple", "obelisk", "sphinx", "tomb", "deep", "btemple", "raid"]
@@ -710,6 +712,12 @@ final class GameViewController: UIViewController {
             if args.contains("-demo-creek") { game.demo("creek") }
             for k in ["logo", "logo2", "burn", "both", "yard", "yard1", "sp1", "sp2", "sp3", "sp4"] where args.contains("-demo-" + k) { game.demo(k) }
             if args.contains("-demo-pay") { openPay(atDock: false) }
+            if args.contains("-film") {
+                // let a held scene play through for the store video
+                game.sceneHold = nil
+                if game.scene?.k == "intro4" { game.scene?.dur = 6.6; game.scene?.t = 0 }
+            }
+            if args.contains("-ride") { filmRide = true }
             if args.contains("-demo-desert") { game.demo("desert") }
             if args.contains("-demo-scene") { game.demo("scene") }
             if args.contains("-demo-cliff") { game.demo("cliff") }
@@ -984,7 +992,7 @@ final class GameViewController: UIViewController {
             }
             padMenuWas = menu
         }
-        game.input.stick = stick
+        game.input.stick = filmRide ? 0.5 : stick
         game.input.toss = toss
         game.input.fire = fire
     }

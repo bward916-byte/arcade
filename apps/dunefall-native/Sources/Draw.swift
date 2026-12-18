@@ -949,9 +949,15 @@ final class Renderer {
         if t > 0.64 || t < 0.04 {
             let u = t < 0.04 ? 1 : (t - 0.64) / 0.36
             let sx = W * (0.1 + 0.8 * u), sy = GY - 10 - sin(PI * u) * (GY - 30)
-            c.glow(sx, sy, 34, rgba(210, 220, 255, 0.28), rgba(210, 220, 255, 0))
-            c.circ(sx, sy, 6, Col(0xf4f0dc))
-            c.circ(sx + 3.2, sy - 1.6, 5.2, Col.mix(top, bot, clampD(sy / GY, 0, 1)))
+            // the moon only shows once the sky has darkened; in daylight it was a grey disc
+            let ma = clampD((g.dark - 0.3) * 3, 0, 1)
+            if ma > 0.02 {
+                c.glow(sx, sy, 34, rgba(210, 220, 255, 0.28 * ma), rgba(210, 220, 255, 0))
+                c.save()
+                c.clipOut(sx + 3.2, sy - 1.6, 5.2)
+                c.circ(sx, sy, 6, rgba(244, 240, 220, ma))
+                c.restore()
+            }
         }
         c.linear(0, GY - 46, W, 46, 0, GY - 46, 0, GY, [(0, rgba(255, 236, 196, 0)), (1, rgba(255, 236, 196, 0.34 * (1 - g.dark)))])
         for i in 0..<5 {
@@ -1248,13 +1254,17 @@ final class Renderer {
         var q = 0.0
         var k = 0
         while q < w {
-            let u = (q + 1) / w
-            let hh = h * prof(u) + (hashN(seed + q * 1.7) - 0.5) * min(2.4, h * 0.2)
+            // the broken top runs as one sloping line from column to column, not in steps
+            func high(_ qq: Double) -> Double { return h * prof((qq + 1) / w) + (hashN(seed + qq * 1.7) - 0.5) * min(2.4, h * 0.2) }
+            let h0 = high(q), h1 = q + 2 < w ? high(q + 2) : high(q)
+            let hh = min(h0, h1)
             let col = hashN(seed + floor(q / 6)) < 0.5 ? wall : Col.mix(wall, shade, 0.45)
-            c.R(x + q, GY - hh, 2.05, hh, col)
+            let xa = x + q, xb = x + q + 2.05
+            c.poly(col, [xa, GY, xa, GY - h0, xb, GY - h1, xb, GY])
             // scorched toward the broken top
-            c.R(x + q, GY - hh, 2.05, hh * 0.45, rgba(30, 16, 6, 0.3)); c.R(x + q, GY - hh, 2.05, hh * 0.2, rgba(20, 10, 4, 0.28))
-            c.R(x + q, GY - hh, 2.05, 0.7, top)
+            c.poly(rgba(30, 16, 6, 0.3), [xa, GY - h0 * 0.55, xa, GY - h0, xb, GY - h1, xb, GY - h1 * 0.55])
+            c.poly(rgba(20, 10, 4, 0.28), [xa, GY - h0 * 0.8, xa, GY - h0, xb, GY - h1, xb, GY - h1 * 0.8])
+            c.seg(xa, GY - h0, xb, GY - h1, 0.7, top)
             var cy = 3.4
             while cy < hh - 1 { if (k + Int(cy / 3.4)) % 3 != 0 { c.R(x + q, GY - cy, 2.05, 0.35, shade) }; cy += 3.4 }
             q += 2; k += 1
