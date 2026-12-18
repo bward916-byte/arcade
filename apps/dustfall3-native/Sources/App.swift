@@ -97,6 +97,7 @@ final class GameViewController: UIViewController {
     private let newBtn = UIButton(type: .system)
     private let cheatBtn = UIButton(type: .system)
     private let restoreBtn = UIButton(type: .system)
+    private let unlockBtn = UIButton(type: .system)     // the full game, offered on the title screen
     private let mapBtn = UIButton(type: .system)
     private let crewBtn = UIButton(type: .system)
     private let townsBtn = UIButton(type: .system)
@@ -346,6 +347,11 @@ final class GameViewController: UIViewController {
         restoreBtn.titleLabel?.font = serif(12)
         restoreBtn.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
         titleBox.addSubview(restoreBtn)
+        style(unlockBtn, "Unlock all towns", primary: true)
+        unlockBtn.titleLabel?.font = rye(14)
+        unlockBtn.titleLabel?.adjustsFontSizeToFitWidth = true
+        unlockBtn.addTarget(self, action: #selector(unlockTapped), for: .touchUpInside)
+        titleBox.addSubview(unlockBtn)
         startBtn.titleLabel?.adjustsFontSizeToFitWidth = true
         refreshTitle()
         view.addSubview(titleBox)
@@ -529,6 +535,7 @@ final class GameViewController: UIViewController {
         newBtn.frame = CGRect(x: bw / 2 - 150, y: by + 86, width: 300, height: 38)
         cheatBtn.frame = CGRect(x: bw / 2 - 90, y: by + 130, width: 180, height: 28)
         restoreBtn.frame = CGRect(x: bw - max(view.safeAreaInsets.right, 16) - 176, y: bh - 44, width: 170, height: 30)
+        unlockBtn.frame = CGRect(x: max(view.safeAreaInsets.left, 16) + 6, y: bh - 48, width: 236, height: 36)
         // the closeup fills the top of the frame, as in the web game; the words sit on a panel under it
         let ph = bh * 0.7
         let csc = max(bw / 200, ph / 78)
@@ -576,6 +583,7 @@ final class GameViewController: UIViewController {
                 if let bt = all.first(where: { who ? $0.who == kind : $0.art == kind }) { demoMode = true; game.demo("day"); game.cut = [bt] }
             }
             for nm in ["depart", "depart2"] where args.contains("-demo-" + nm) { demoMode = true; game.demo(nm) }
+            if args.contains("-demo-unlock") { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.unlockTapped() } }
             if args.contains("-demo-raidpic") { demoMode = true; game.demo("lv1"); game.demoT = 0.86; game.holdPic = true; game.raidPic = 2.5 }
             if args.contains("-demo-scout") { demoMode = true; game.demo("night"); game.demoT = 0.8; for bn in game.bandits { bn.hp = 60 }; game.px = 1300; game.cam = 1300 - game.W / 2; game.holdScout = true; game.scoutDay = game.day; game.scoutSide = 1; game.scoutX = 2070; game.scoutT = 0 }
             if args.contains("-demo-pay") { demoMode = true; game.demo("day"); showPay() }
@@ -614,6 +622,8 @@ final class GameViewController: UIViewController {
     private func refreshTitle() {
         restoreBtn.setTitle(game.unlocked ? "Full game unlocked" : "Restore purchase", for: .normal)
         restoreBtn.isUserInteractionEnabled = !game.unlocked
+        unlockBtn.isHidden = game.unlocked
+        unlockBtn.setTitle("Unlock all towns  \u{00B7}  " + (shop.product?.displayPrice ?? "$1.99"), for: .normal)
         if let s = loadSave() {
             let stage = stageOf(max(0, s.town))
             let key = s.place.flatMap { stage.contains($0) ? $0 : nil } ?? stage[0]
@@ -634,6 +644,7 @@ final class GameViewController: UIViewController {
     }
 
     /// The cheat on the title screen: 200 coins straight into the saved game.
+    @objc private func unlockTapped() { if !game.unlocked { showPay() } }
     @objc private func restoreTapped() {
         if game.unlocked { return }
         restoreBtn.setTitle("Looking\u{2026}", for: .normal)
@@ -812,7 +823,7 @@ final class GameViewController: UIViewController {
         for v in card.subviews where v is UIButton { v.removeFromSuperview() }
         let body = UILabel(frame: CGRect(x: 24, y: 44, width: 412, height: 78))
         body.numberOfLines = 0; body.textAlignment = .center; body.font = serif(15, bold: false); body.textColor = cream
-        body.text = "Dustfall is yours. Four bigger towns wait down the track: a river ferry, a sawmill in the pines, a copper smelter in the canyon, and Silas Crane at the end of the rails."
+        body.text = (game.state == .title ? "The first town, Dustfall, is free to play." : "Dustfall is yours.") + " Four bigger towns wait down the track: a river ferry, a sawmill in the pines, a copper smelter in the canyon, and Silas Crane at the end of the rails."
         card.addSubview(body)
         let buy = UIButton(type: .system)
         let price = shop.product?.displayPrice ?? "$1.99"
@@ -848,6 +859,7 @@ final class GameViewController: UIViewController {
     private func payFinish() {
         game.unlocked = true
         sheetBox.isHidden = true; payOpen = false
+        refreshTitle()
         if userPaused { closeMenu() }      // the store's sheet may have paused the game: bought, it rides straight on
         if game.payAsk { game.payDone() }
         if game.choosing, let key = payKey { payKey = nil; mapBox.isHidden = true; mapChoose = false; game.arrive(key) }
