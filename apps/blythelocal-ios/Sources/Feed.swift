@@ -151,7 +151,7 @@ enum FeedItem: Identifiable {
         case .heads: return "roads"
         }
     }
-    static let topics: [(String, String)] = [("all", "Everything"), ("news", "Local news"), ("neighbors", "Neighbors"), ("pets", "Lost pets"),
+    static let topics: [(String, String)] = [("news", "Local news"), ("neighbors", "Neighbors"), ("pets", "Lost pets"),
                                              ("jobs", "Jobs"), ("help", "Help a neighbor"), ("sale", "For sale"), ("roads", "Roads and safety")]
 }
 
@@ -522,6 +522,44 @@ enum HeadsKey {
     }
 }
 
+// The feed's topic checklist. Each switch saves as it is tapped.
+struct FeedTopicsSheet: View {
+    @Binding var picked: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let all = FeedItem.topics.map { $0.0 }
+        let chosen = picked.isEmpty ? Set(all) : Set(picked.split(separator: ",").map(String.init))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Your feed").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
+                }
+                .accessibilityLabel("Close")
+            }
+            ForEach(FeedItem.topics, id: \.0) { t in
+                Toggle(isOn: Binding<Bool>(
+                    get: { chosen.contains(t.0) },
+                    set: { on in
+                        var next = chosen
+                        if on { next.insert(t.0) } else { next.remove(t.0) }
+                        picked = next.count == all.count ? "" : all.filter { next.contains($0) }.joined(separator: ",")
+                    })) {
+                    Text(t.1).font(.headline).foregroundColor(Look.ink)
+                }
+                .tint(Look.green)
+            }
+            Button("Show everything") { Haptic.tap(); picked = ""; dismiss() }.buttonStyle(SoftButton())
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.large])
+    }
+}
+
 // More: the valley's live tiles and every other part of the app.
 struct MoreSheet: View {
     @EnvironmentObject var nav: Nav
@@ -542,7 +580,7 @@ struct MoreSheet: View {
                 Text("Everything else").font(.title3.weight(.heavy)).foregroundColor(Look.ink).padding(.top, 4)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     place("News", "newspaper.fill", Color(red: 0.04, green: 0.42, blue: 0.23)) { dismiss(); nav.go(1) }
-                    place("Services", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
+                    place("Businesses", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
                     place("Map", "map.fill", Color(red: 0.18, green: 0.42, blue: 0.23)) { open(.map) }
                     place("Roads", "car.fill", Color(red: 0.15, green: 0.39, blue: 0.92)) { open(.roads) }
                     place("Lost pets", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03)) { open(.pets) }
@@ -554,7 +592,7 @@ struct MoreSheet: View {
                     }
                     .buttonStyle(PressStyle())
                     Link(destination: URL(string: Site.base.absoluteString + "/#new") ?? Site.base) {
-                        tile("New here", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04))
+                        tile("New in Town", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04))
                     }
                     .buttonStyle(PressStyle())
                     Link(destination: URL(string: Site.base.absoluteString + "/#learn") ?? Site.base) {

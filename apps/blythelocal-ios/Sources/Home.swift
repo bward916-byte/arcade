@@ -6,7 +6,9 @@ struct HomeView: View {
     @EnvironmentObject var account: Account
     @EnvironmentObject var nav: Nav
     @State private var showAccount = false
-    @State private var topic = "all"
+    // The topics picked for the feed, joined by commas. Empty means everything.
+    @AppStorage("bl_feed_topics") private var picked = ""
+    @State private var choosing = false
     @State private var alerts: [NwsAlert] = []
     @State private var wind: WindNow?
     @State private var newCount: Int?
@@ -14,7 +16,8 @@ struct HomeView: View {
 
     var body: some View {
         let items = feed()
-        let shown = topic == "all" ? items : items.filter { $0.topic == topic }
+        let chosen = Set(picked.split(separator: ",").map(String.init))
+        let shown = chosen.isEmpty ? items : items.filter { chosen.contains($0.topic) }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 GeometryReader { geo in
@@ -62,15 +65,18 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(FeedItem.topics, id: \.0) { t in
-                                ChoiceChip(words: t.1, chosen: topic == t.0) { topic = t.0 }
-                            }
+                    Button { Haptic.tap(); choosing = true } label: {
+                        HStack(spacing: 6) {
+                            Text("Showing:").foregroundColor(Look.soft)
+                            Text(chosen.isEmpty ? "Everything" : "\(chosen.count) of \(FeedItem.topics.count) topics").fontWeight(.semibold).foregroundColor(Look.ink)
+                            Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundColor(Look.ink)
                         }
-                        .padding(.horizontal, 14)
+                        .font(.subheadline)
+                        .padding(.vertical, 10).padding(.horizontal, 16)
+                        .background(Look.grey)
+                        .clipShape(Capsule())
                     }
-                    .padding(.horizontal, -14)
+                    .buttonStyle(PressStyle())
                     if shown.isEmpty {
                         if store.loading { LoadingCards(count: 2) }
                         else if store.failed { ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } } }
@@ -88,6 +94,7 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
+        .sheet(isPresented: $choosing) { FeedTopicsSheet(picked: $picked) }
         .task { await store.load(); countNew() }
         .task {
             async let a = NwsAlert.load()
