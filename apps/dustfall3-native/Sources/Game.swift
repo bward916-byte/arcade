@@ -1578,14 +1578,14 @@ final class Game {
         if let d = bestD {
             d.taken = true
             let c = Coin(sx: px, sy: sy, tx: d.x, ty: -10, kind: 2); c.drifter = d
-            flying.append(c); coins -= 1; sfx?.toss(); return
+            flying.append(c); coins -= 1; sfx?.toss(); buzz(0); return
         }
         // 2: the racks beside the sheriff's office and the store
         let sh = sheriff, st = store
         for (rb, kind, what) in [(sh, 3, "badges"), (st, 5, "picks"), (stable, 7, "ropes")] where rb.level > 0 && !rb.building && abs(px - rackX(rb)) < 12 {
             let waiting = (rackN[rb.type] ?? 0) + flying.filter { $0.kind == kind }.count
             if waiting < 3 {
-                flying.append(Coin(sx: px, sy: sy, tx: rackX(rb) + Double(waiting - 1) * 6, ty: -23, kind: kind)); coins -= 1; sfx?.toss()
+                flying.append(Coin(sx: px, sy: sy, tx: rackX(rb) + Double(waiting - 1) * 6, ty: -23, kind: kind)); coins -= 1; sfx?.toss(); buzz(0)
             } else {
                 tossCD = 0.5; sfx?.empty()
                 hint("rackfull", "The rack holds three \(what). When a townsman takes one, there is room for another.", again: true)
@@ -1594,7 +1594,7 @@ final class Game {
         }
         // 3: an open bank keeps what you toss it, unless it can be improved, which comes first
         if atBank() && !(bankB.payable && bankB.paid + bankB.incoming < bankB.cost) {
-            flying.append(Coin(sx: px, sy: sy, tx: bankB.cx, ty: -14, kind: 6)); coins -= 1; sfx?.toss(); return
+            flying.append(Coin(sx: px, sy: sy, tx: bankB.cx, ty: -14, kind: 6)); coins -= 1; sfx?.toss(); buzz(0); return
         }
         // after dark, a coin patches a damaged gate, or goes toward a rifleman on a gatehouse roof
         if dark() > 0.3 {
@@ -1602,18 +1602,18 @@ final class Game {
                 let full = GHP[min(3, g.level)]
                 if g.hp + 8 * Double(g.incoming) < full {
                     let c = Coin(sx: px, sy: sy, tx: g.cx, ty: -10, kind: 8); c.bld = g
-                    flying.append(c); g.incoming += 1; coins -= 1; sfx?.toss(); return
+                    flying.append(c); g.incoming += 1; coins -= 1; sfx?.toss(); buzz(0); return
                 }
                 if g.level > 2 && g.rifles + g.incoming < 12 {
                     let c = Coin(sx: px, sy: sy, tx: g.cx, ty: -44, kind: 9); c.bld = g
-                    flying.append(c); g.incoming += 1; coins -= 1; sfx?.toss(); return
+                    flying.append(c); g.incoming += 1; coins -= 1; sfx?.toss(); buzz(0); return
                 }
             }
         }
         // a coin at an open church rings the bell
         if has(church) && church.level > 0 && !church.building && !bell && church.incoming == 0 && (church.payable == false || dark() > 0.3) && abs(px - church.cx) < church.def.w / 2 + 12 {
             let c = Coin(sx: px, sy: sy, tx: church.cx, ty: -62, kind: 10)
-            flying.append(c); church.incoming += 1; coins -= 1; sfx?.toss(); return
+            flying.append(c); church.incoming += 1; coins -= 1; sfx?.toss(); buzz(0); return
         }
         // 4: a building that can take coins, or the passenger car
         var best: Building?
@@ -1628,13 +1628,13 @@ final class Game {
             let p = slotXY(bl, bl.paid + bl.incoming)
             bl.incoming += 1
             let c = Coin(sx: px, sy: sy, tx: p.0, ty: p.1, kind: 1); c.bld = bl
-            flying.append(c); coins -= 1; sfx?.toss(); return
+            flying.append(c); coins -= 1; sfx?.toss(); buzz(0); return
         }
         // 5: nothing here wants it, so it lands in the dust. Not while the button is still held from paying
         // for something, though: the purse closes when the last slot is filled.
         if tossHold { tossCD = 0.3; return }
         dropped = true
-        flying.append(Coin(sx: px, sy: sy, tx: px + pdir * 18, ty: -1, kind: 0)); coins -= 1; sfx?.toss()
+        flying.append(Coin(sx: px, sy: sy, tx: px + pdir * 18, ty: -1, kind: 0)); coins -= 1; sfx?.toss(); buzz(0)
     }
 
     private func fire() {
@@ -2014,7 +2014,7 @@ final class Game {
             while j >= 0 && k < 2 { if !raid[j].boss { raid.remove(at: j); k += 1 }; j -= 1 }
             scouted = " The scouts ambushed \(k) raiders on the trail; the rest are coming from the \(side < 0 ? "west" : "east")."
         } else if scoutDays > 0 { scouted = " The scouts say they are coming from the \(side < 0 ? "west" : "east")." }
-        sfx?.sting()
+        sfx?.sting(); buzz(2)
         if gang { hint("gang", "A gang of horsemen is riding in from the \(side < 0 ? "west" : "east") tonight. Wire and a strong gate on that side will break the charge.", again: true); return }
         if boss { hint("boss", "An outlaw boss rides with them tonight. There is a bounty of 8 coins on him.", again: true); return }
         let where_ = !scouted.isEmpty ? scouted : (telegraph.level > 0 ? " The telegraph says most will come from the \(side < 0 ? "west" : "east")." : "")
@@ -2554,7 +2554,7 @@ final class Game {
             }
             // riding into one costs you coins from your purse
             if bn.st != 3 && bn.hitT <= 0 && abs(bn.x - px) < 9 && hurtT <= 0 {
-                bn.hitT = 2; hurtT = 1.2; shake = 1; flash = 0.3; sfx?.hit(1)
+                bn.hitT = 2; hurtT = 1.2; shake = 1; flash = 0.3; sfx?.hit(1); buzz(2)
                 if coins <= 0 && bank <= 0 {
                     // caught without a coin to your name
                     over = true
@@ -2697,7 +2697,7 @@ final class Game {
         shots.append(Shot(x: o.x + o.dir * 7, y: -10, vx: o.dir * 300, life: hit ? abs(dp) / 300 : abs(dp) / 300 + 0.1, mine: false))
         sfx?.gun(0.7)
         if !hit { return }
-        shake = max(shake, 0.6); flash = 0.25; sfx?.hit(1); hurtT = 0.6
+        shake = max(shake, 0.6); flash = 0.25; sfx?.hit(1); hurtT = 0.6; buzz(2)
         let n = min(2, coins)
         coins -= n
         for _ in 0..<n { dropCoin(px, 14) }
@@ -2725,7 +2725,7 @@ final class Game {
             coins -= n
             d.st = 2; d.end = d.t + 3.4
             shots.append(Shot(x: d.oppX - 8, y: -10, vx: -300, life: 0.3, mine: false))
-            sfx?.gun(1); sfx?.hit(1); flash = 0.3; shake = 0.6; hurtT = 0.8
+            sfx?.gun(1); sfx?.hit(1); flash = 0.3; shake = 0.6; hurtT = 0.8; buzz(2)
             hint("duelend", "\(why) \(d.name) takes \(n) \(n == 1 ? "coin" : "coins") from your purse and rides out.", again: true)
         }
         if d.st == 0 {
@@ -2742,7 +2742,7 @@ final class Game {
                 if off <= d.hw || (off <= d.hw * 2.4 && d.hits > 0) {
                     let n = 10 + 3 * town
                     d.st = 2; d.end = d.t + 3.4; d.oppUp = false
-                    gunT = 0.16; sfx?.gun(1); shake = 0.3
+                    gunT = 0.16; sfx?.gun(1); shake = 0.3; buzz(1)
                     shots.append(Shot(x: px + 9, y: -22, vx: 300, life: 0.28, mine: false))
                     puff(d.oppX, -10, 10, Col(0xd04a3a), 40)
                     for _ in 0..<n { dropCoin(d.oppX, 6) }
@@ -2751,7 +2751,7 @@ final class Game {
                     duelWon = true
                 } else if off <= d.hw * 2.4 {
                     d.hits = 1; d.per *= 0.86; d.t0 = d.t - d.per * ((d.pos + 1) / 4)
-                    gunT = 0.16; sfx?.gun(1); shake = 0.2
+                    gunT = 0.16; sfx?.gun(1); shake = 0.2; buzz(1)
                     shots.append(Shot(x: px + 9, y: -22, vx: 300, life: 0.28, mine: false))
                     puff(d.oppX, -12, 4, Col(0xd04a3a), 26)
                     hint("duelend", "You wing him. \(d.name) is still standing. Once more.", again: true)

@@ -110,6 +110,9 @@ final class GameViewController: UIViewController {
     private let cheatBtn = UIButton(type: .system)
     private let restoreBtn = UIButton(type: .system)
     private let unlockBtn = UIButton(type: .system)     // the full game, offered on the title screen
+    private let unlockMenuBtn = UIButton(type: .system) // and again in the pause menu
+    private let hapDone = UINotificationFeedbackGenerator()
+    private var cleanShots = false   // store pictures only: no hint or advice lines
     private let mapBtn = UIButton(type: .system)
     private let crewBtn = UIButton(type: .system)
     private let townsBtn = UIButton(type: .system)
@@ -400,6 +403,10 @@ final class GameViewController: UIViewController {
         mapBtn.addTarget(self, action: #selector(openMap), for: .touchUpInside)
         style(crewBtn, "Crew", primary: false)
         crewBtn.addTarget(self, action: #selector(openCrew), for: .touchUpInside)
+        style(unlockMenuBtn, "Unlock towns", primary: true)
+        unlockMenuBtn.titleLabel?.font = rye(14)
+        unlockMenuBtn.addTarget(self, action: #selector(unlockTapped), for: .touchUpInside)
+        pauseBox.addSubview(unlockMenuBtn)
         style(townsBtn, "Towns", primary: false)
         townsBtn.addTarget(self, action: #selector(openTowns), for: .touchUpInside)
         townsBtn.isHidden = !TESTBUILD      // a testing tool: free to use, and gone from the App Store build
@@ -537,6 +544,7 @@ final class GameViewController: UIViewController {
         mapBtn.frame = CGRect(x: bw / 2 + 6, y: py + 142, width: 134, height: 42)
         crewBtn.frame = CGRect(x: bw / 2 - 140, y: py + 194, width: TESTBUILD ? 134 : 280, height: 42)
         townsBtn.frame = CGRect(x: bw / 2 + 6, y: py + 194, width: 134, height: 42)
+        unlockMenuBtn.frame = townsBtn.frame
         restartBtn.frame = CGRect(x: bw / 2 - 140, y: py + 252, width: 280, height: 42)
         mapBox.frame = view.bounds
         cutBox.frame = view.bounds
@@ -595,6 +603,9 @@ final class GameViewController: UIViewController {
                 if let bt = all.first(where: { who ? $0.who == kind : $0.art == kind }) { demoMode = true; game.demo("day"); game.cut = [bt] }
             }
             for nm in ["depart", "depart2"] where args.contains("-demo-" + nm) { demoMode = true; game.demo(nm) }
+            if args.contains("-clean") { cleanShots = true }
+            if args.contains("-demo-menu") { demoMode = true; game.demo("day"); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.openMenu() } }
+            if args.contains("-demo-maplock") { demoMode = true; game.demo("day"); showMap(choose: false) }
             if args.contains("-demo-unlock") { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.unlockTapped() } }
             if args.contains("-demo-raidpic") { demoMode = true; game.demo("lv1"); game.demoT = 0.86; game.holdPic = true; game.raidPic = 2.5 }
             if args.contains("-demo-scout") { demoMode = true; game.demo("night"); game.demoT = 0.8; for bn in game.bandits { bn.hp = 60 }; game.px = 1300; game.cam = 1300 - game.W / 2; game.holdScout = true; game.scoutDay = game.day; game.scoutSide = 1; game.scoutX = 2070; game.scoutT = 0 }
@@ -694,7 +705,9 @@ final class GameViewController: UIViewController {
         pauseTitle.text = "Paused: \(nice(game.townName)), day \(game.day)"
         pauseStats.text = "\(game.coins) coins   \u{00B7}   \(game.folk.count) townsfolk   \u{00B7}   \(game.bank) in the bank"
         // the card drops into place and its buttons follow one after another; the star on the rule keeps a slow pulse
-        let items: [UIView] = [pausePlaque, pauseTitle, pauseRule, pauseStats, resumeBtn, soundBtn, mapBtn, crewBtn, townsBtn, restartBtn]
+        unlockMenuBtn.isHidden = game.unlocked || TESTBUILD
+        crewBtn.frame.size.width = (TESTBUILD || !game.unlocked) ? 134 : 280
+        let items: [UIView] = [pausePlaque, pauseTitle, pauseRule, pauseStats, resumeBtn, soundBtn, mapBtn, crewBtn, townsBtn, unlockMenuBtn, restartBtn]
         for (i, v) in items.enumerated() {
             v.layer.removeAllAnimations()
             v.alpha = 0
@@ -835,7 +848,7 @@ final class GameViewController: UIViewController {
         for v in card.subviews where v is UIButton { v.removeFromSuperview() }
         let body = UILabel(frame: CGRect(x: 24, y: 44, width: 412, height: 78))
         body.numberOfLines = 0; body.textAlignment = .center; body.font = serif(15, bold: false); body.textColor = cream
-        body.text = (game.state == .title ? "The first town, Dustfall, is free to play." : "Dustfall is yours.") + " Four bigger towns wait down the track: a river ferry, a sawmill in the pines, a copper smelter in the canyon, and Silas Crane at the end of the rails."
+        body.text = ((game.choosing || game.payAsk) ? "Dustfall is yours." : "The first town, Dustfall, is free to play.") + " Four bigger towns wait down the track: a river ferry, a sawmill in the pines, a copper smelter in the canyon, and Silas Crane at the end of the rails."
         card.addSubview(body)
         let buy = UIButton(type: .system)
         let price = shop.product?.displayPrice ?? "$1.99"
@@ -874,7 +887,9 @@ final class GameViewController: UIViewController {
         refreshTitle()
         if userPaused { closeMenu() }      // the store's sheet may have paused the game: bought, it rides straight on
         if game.payAsk { game.payDone() }
+        hapDone.notificationOccurred(.success)
         if game.choosing, let key = payKey { payKey = nil; mapBox.isHidden = true; mapChoose = false; game.arrive(key) }
+        else if !mapBox.isHidden { showMap(choose: mapChoose) }      // the padlocks come off the sheet
         last = 0
     }
     @objc private func payFree() { shop.grant(true); payFinish() }
@@ -1373,7 +1388,7 @@ final class GameViewController: UIViewController {
             b.frame = plates[i].union(CGRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44))
             b.contentVerticalAlignment = up ? .top : .bottom
             b.contentHorizontalAlignment = .center
-            let second = hereNow ? "Here, day \(game.day - game.day0)" : (been ? (i == reach ? "Tap to return" : "Tap to visit") : (pick ? (shut ? "Tap to unlock" : "Tap to ride on") : (shut ? "Locked" : pl.land)))
+            let second = hereNow ? "Here, day \(game.day - game.day0)" : (been ? (i == reach ? "Tap to return" : "Tap to visit") : (pick ? (shut ? "Tap to unlock" : "Tap to ride on") : (shut ? "Tap to unlock" : pl.land)))
             let ps = NSMutableParagraphStyle()
             ps.alignment = .center
             let at = NSMutableAttributedString(string: nice(pl.name), attributes: [.font: rye(14), .foregroundColor: hereNow ? rust : ink, .paragraphStyle: ps])
@@ -1383,7 +1398,7 @@ final class GameViewController: UIViewController {
             b.titleLabel?.textAlignment = .center
             b.titleLabel?.layer.shadowColor = paper.cgColor
             b.titleLabel?.layer.shadowOffset = .zero; b.titleLabel?.layer.shadowRadius = 2; b.titleLabel?.layer.shadowOpacity = 1
-            b.isUserInteractionEnabled = pick || been
+            b.isUserInteractionEnabled = pick || been || shut
             b.tag = i
             if pick {
                 let plate = UIView(frame: plates[i])
@@ -1432,9 +1447,12 @@ final class GameViewController: UIViewController {
             last = 0
             return
         }
+        // the first town is free; the rest of the line is asked for here, at the map, from any locked town
+        if !game.unlocked {
+            payKey = (mapChoose && game.town == game.front && i == game.town + 1) ? b.accessibilityIdentifier : nil
+            showPay(); return
+        }
         guard mapChoose, game.town == game.front, i == game.town + 1, let key = b.accessibilityIdentifier else { return }
-        // the first town is free; the rest of the line is asked for here, at the map
-        if game.town == 0 && !game.unlocked { payKey = key; showPay(); return }
         mapBox.isHidden = true
         mapChoose = false
         game.arrive(key)
@@ -1636,6 +1654,7 @@ final class GameViewController: UIViewController {
             // the other way to show it: dark lettering straight on the ground, no plate behind
             info.backgroundColor = .clear; info.layer.borderWidth = 0; info.textColor = UIColor(red: 0.1, green: 0.06, blue: 0.04, alpha: 1)
         }
+        if cleanShots { hint.isHidden = true; adviceLabel.isHidden = true; info.isHidden = true }
     }
 
     // ---------- touch: the left of the screen is the stick; the coin and gun buttons repeat for as long as they are held
