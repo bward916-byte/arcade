@@ -74,6 +74,11 @@ jobs:
             mv "$DATA"/Documents/film/${nm}_*.jpg "$RUNNER_TEMP/film/" 2>/dev/null || true
           done
           xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
+          brew install ffmpeg >/dev/null 2>&1 || true
+          for nm in town street dusk raid train; do
+            ffmpeg -v error -y -framerate 30 -i "$RUNNER_TEMP/film/${nm}_%04d.jpg" -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p "$RUNNER_TEMP/shots/film-$nm.mp4" || true
+            ls -l "$RUNNER_TEMP/shots/film-$nm.mp4" || true
+          done
           for shot in ; do
             xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dustfall3 "-demo-$shot"
@@ -160,6 +165,7 @@ jobs:
             echo "---- upload"
             tail -n 25 "$RUNNER_TEMP/upload.log" || true
           } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
+          cp "$RUNNER_TEMP"/shots/*.mp4 "$OUT"/ 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/*.png; do
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
             case "$(basename "$f")" in store-*) cp "$f" "$OUT/$(basename "$f")" ;; esac
