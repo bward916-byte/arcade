@@ -74,9 +74,11 @@ jobs:
             mv "$DATA"/Documents/film/${nm}_*.jpg "$RUNNER_TEMP/film/" 2>/dev/null || true
           done
           xcrun simctl terminate "$UDID" com.brianward.dustfall3 2>/dev/null || true
-          brew install ffmpeg >/dev/null 2>&1 || true
+          pip3 install --user --break-system-packages imageio-ffmpeg >/dev/null 2>&1 || pip3 install --user imageio-ffmpeg >/dev/null 2>&1 || true
+          FF=$(python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())" || echo ffmpeg)
+          echo "ffmpeg: $FF"
           for nm in town street dusk raid train; do
-            ffmpeg -v error -y -framerate 30 -i "$RUNNER_TEMP/film/${nm}_%04d.jpg" -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p "$RUNNER_TEMP/shots/film-$nm.mp4" || true
+            "$FF" -v error -y -framerate 30 -i "$RUNNER_TEMP/film/${nm}_%04d.jpg" -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p "$RUNNER_TEMP/shots/film-$nm.mp4" || true
             ls -l "$RUNNER_TEMP/shots/film-$nm.mp4" || true
           done
           for shot in ; do
