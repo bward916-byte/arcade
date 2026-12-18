@@ -122,8 +122,8 @@ struct StoryView: View {
             TalkBar(story: story)
             if !story.replies.isEmpty {
                 SectionTitle(words: story.neighbor.isEmpty ? "Comments" : "Replies")
-                ForEach(story.replies, id: \.self) { line in
-                    Card { Text(line).font(.subheadline).foregroundColor(Look.ink) }
+                ForEach(Array(story.replies.enumerated()), id: \.offset) { _, line in
+                    ReplyBubble(line: line)
                 }
             }
             if !story.neighbor.isEmpty {

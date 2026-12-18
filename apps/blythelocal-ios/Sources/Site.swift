@@ -23,7 +23,7 @@ struct Story: Identifiable, Hashable {
     var talk = ""          // a news article's comment thread on the question board, once it has one
 
     // The address that opens this on the website.
-    var shareURL: URL { URL(string: Site.base.absoluteString + "/#p-" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
+    var shareURL: URL { URL(string: Site.base.absoluteString + "/p/" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
     // The question-board thread that Helpful and replies go to. A news article gets one the first time someone uses it.
     func thread() async throws -> String {
         if !neighbor.isEmpty { return String(id.dropFirst()) }
@@ -393,10 +393,29 @@ enum Site {
         var talk: [String: Talk] = [:]
         for row in try await rows("/api/questions") {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "kind") != "history" else { continue }
-            let replies = ((d["answers"] as? [[String: Any]]) ?? []).compactMap { a -> String? in
+            // Replies in reading order: each one is followed by the replies written under it, which start with a tab so they show one step in.
+            let answers = (d["answers"] as? [[String: Any]]) ?? []
+            let line: ([String: Any]) -> String? = { a in
                 let words = text(a, "text")
                 if words.isEmpty { return nil }
                 return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
+            }
+            let known = Set(answers.map { text($0, "id") })
+            var replies: [String] = []
+            for a in answers where text(a, "parent").isEmpty || !known.contains(text(a, "parent")) {
+                guard let top = line(a) else { continue }
+                replies.append(top)
+                var open = [text(a, "id")]
+                var seen = Set<String>()
+                while !open.isEmpty {
+                    let p = open.removeFirst()
+                    if p.isEmpty || seen.contains(p) { continue }
+                    seen.insert(p)
+                    for c in answers where text(c, "parent") == p {
+                        if let under = line(c) { replies.append("\t" + under) }
+                        open.append(text(c, "id"))
+                    }
+                }
             }
             if text(d, "kind") == "article" {
                 if !text(d, "post").isEmpty { talk[text(d, "post")] = Talk(qid: id, up: Int(number(d, "up")), replies: replies) }

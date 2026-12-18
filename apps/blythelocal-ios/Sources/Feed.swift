@@ -306,13 +306,40 @@ struct RecentReplies: View {
                     NavigationLink(value: Route.story(story)) { Text("See all \(story.replies.count) " + (story.neighbor.isEmpty ? "comments" : "replies")) }.buttonStyle(SoftButton())
                 }
                 ForEach(Array(story.replies.suffix(2).enumerated()), id: \.offset) { _, words in
-                    Text(words).font(.subheadline).foregroundColor(Look.ink)
+                    Text(words.trimmingCharacters(in: .whitespaces)).font(.subheadline).foregroundColor(Look.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 11)
                         .overlay(alignment: .leading) { Rectangle().fill(Look.line).frame(width: 3) }
                 }
             }
         }
+    }
+}
+
+// One reply in a thread: a round initial, then the name and words in a soft bubble. A reply to a reply sits one step in.
+struct ReplyBubble: View {
+    let line: String
+    private static let tone = Color(red: 0.71, green: 0.33, blue: 0.16)
+
+    var body: some View {
+        let under = line.hasPrefix("\t")
+        let clean = under ? String(line.dropFirst()) : line
+        let parts = clean.components(separatedBy: ": ")
+        let name = parts.count > 1 ? parts[0] : "A neighbor"
+        let words = parts.count > 1 ? parts.dropFirst().joined(separator: ": ") : clean
+        HStack(alignment: .top, spacing: 8) {
+            Text(String(name.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
+                .frame(width: 30, height: 30).background(Self.tone).clipShape(Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                Text(words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(Look.line.opacity(0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, under ? 38 : 0)
     }
 }
 

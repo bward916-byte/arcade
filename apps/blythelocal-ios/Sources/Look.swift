@@ -10,9 +10,9 @@ enum Look {
     static let clay = Color(red: 0.44, green: 0.39, blue: 0.33)
     static let page = Color(red: 0.98, green: 0.96, blue: 0.925)
     static let card = Color(red: 1.0, green: 0.992, blue: 0.973)
-    static let ink = Color(red: 0.17, green: 0.14, blue: 0.11)
-    static let soft = Color(red: 0.44, green: 0.39, blue: 0.33)
-    static let line = Color(red: 0.91, green: 0.86, blue: 0.80)
+    static let ink = Color(red: 0.13, green: 0.10, blue: 0.08)
+    static let soft = Color(red: 0.36, green: 0.32, blue: 0.27)
+    static let line = Color(red: 0.86, green: 0.81, blue: 0.73)
     static let grey = Color(red: 0.95, green: 0.91, blue: 0.85)
     static let barRoom: CGFloat = 120
 }

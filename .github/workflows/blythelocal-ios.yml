@@ -97,7 +97,8 @@ jobs:
           KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
           echo "$(date -u +%H:%M:%S) Signing with $(xcodebuild -version | head -1)."
-          xcodebuild -exportArchive \
+          # Each of the two slow commands is stopped after 8 minutes, so a hang ends the step with its log kept instead of losing the whole run.
+          perl -e 'alarm shift; exec @ARGV' 480 xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist ExportOptions.plist \
@@ -105,7 +106,7 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log"
           echo "$(date -u +%H:%M:%S) Signed. Uploading."
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --verbose 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          perl -e 'alarm shift; exec @ARGV' 480 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --verbose 2>&1 | tee "$RUNNER_TEMP/upload.log"
           echo "$(date -u +%H:%M:%S) Upload finished." 
 
       - name: Remove the key
