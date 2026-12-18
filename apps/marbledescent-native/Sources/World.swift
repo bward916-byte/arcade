@@ -299,6 +299,8 @@ final class World {
     private var glowTrail = SCNParticleSystem()
     private var shakeK: Float = 0
     private var flocks: [(SCNNode, Float, Float, Float)] = []   // node, angle, radius, height
+    private var panelLit: [(Float, Float, SCNNode)] = []        // from, to, the glow that flashes when rolled over
+    private var lastPanel = -1
 
     init(_ track: Track) {
         T = track
@@ -484,7 +486,10 @@ final class World {
                 col = mix4(col, lk.steep, cs.fk * exp(-e * e) * 0.9)
             }
             return self.toon(col, nn)
+        }, keep: { r, _ in
+            return info[r].special < 0.5 || info[min(info.count - 1, r + 1)].special < 0.5
         })
+        buildSpecial(rows, info, us)
 
         // ink lines along both rims
         let rim = Mesh()
@@ -501,6 +506,7 @@ final class World {
                 rim.add(a, V3(0, 1, 0), CGPoint(x: 0, y: v)); rim.add(b, V3(0, 1, 0), CGPoint(x: 0.5, y: v)); rim.add(d, V3(0, 1, 0), CGPoint(x: 1, y: v))
             }
             for r in 0..<(info.count - 1) {
+                if info[r].special >= 0.5 && info[r + 1].special >= 0.5 { continue }
                 for q in 0..<2 {
                     let a0 = base + Int32(r * 3 + q), a1 = a0 + 1, b0 = a0 + 3, b1 = a0 + 4
                     rim.idx += [a0, b0, a1, a1, b0, b1, a0, a1, b0, a1, b1, b0]
@@ -533,6 +539,8 @@ final class World {
                 return CGPoint(x: CGFloat(p.x * 0.09), y: CGFloat(p.z * 0.09))
             }, col: { [unowned self] _, _, p, nn in
                 return self.toon(self.groundCol(p.x, p.z), nn)
+            }, keep: { r, _ in
+                return info[r].special < 0.5 || info[min(info.count - 1, r + 1)].special < 0.5
             })
         }
 
@@ -560,7 +568,7 @@ final class World {
             sheet(water, rowsPer: 40, mat: wm, uv: { r, c, _ in
                 return CGPoint(x: CGFloat(wu[c] * 0.3), y: CGFloat(Float(r) * 0.35))
             }, col: { _, _, _, _ in return C4(1, 1, 1, 1) }, keep: { r, _ in
-                return info[r].fk < 0.08 && info[min(info.count - 1, r + 1)].fk < 0.08
+                return info[r].fk < 0.08 && info[min(info.count - 1, r + 1)].fk < 0.08 && info[r].special < 0.08 && info[min(info.count - 1, r + 1)].special < 0.08
             })
         }
 
@@ -588,6 +596,182 @@ final class World {
         }
     }
 
+    // MARK: glass tubes and panel skyways
+
+    private func buildSpecial(_ rows: [[V3]], _ info: [Samp], _ us: [[Float]]) {
+        let n = info.count
+        let white = C4(1, 1, 1, 1)
+        let tint = ui(mix4(look.fastLane, white, 0.55))
+        let isGlass: (Int) -> Bool = { r in info[r].gl >= 0.5 && info[min(n - 1, r + 1)].gl >= 0.5 }
+        var anyGlass = false, anyPanel = false
+        for c in info { if c.gl >= 0.5 { anyGlass = true }; if c.pn >= 0.5 { anyPanel = true } }
+        let pier = look.rock * 0.8
+
+        if anyGlass {
+            // the floor and walls you ride on
+            let gm = SCNMaterial()
+            gm.lightingModel = .constant
+            gm.diffuse.contents = Tex.glass()
+            gm.multiply.contents = tint
+            gm.diffuse.wrapS = .repeat; gm.diffuse.wrapT = .repeat; gm.diffuse.mipFilter = .linear
+            gm.blendMode = .alpha
+            gm.transparency = 0.97
+            gm.isDoubleSided = true
+            sheet(rows, rowsPer: 40, mat: gm, uv: { r, c, _ in
+                return CGPoint(x: CGFloat(Float(c) * 0.12), y: CGFloat(Float(r) * 0.14))
+            }, col: { _, _, _, _ in return white }, keep: { r, _ in return isGlass(r) })
+            // the roof closing it in
+            let rm = SCNMaterial()
+            rm.lightingModel = .constant
+            rm.diffuse.contents = Tex.glass()
+            rm.multiply.contents = tint
+            rm.diffuse.wrapS = .repeat; rm.diffuse.wrapT = .repeat; rm.diffuse.mipFilter = .linear
+            rm.blendMode = .alpha
+            rm.transparency = 0.6
+            rm.writesToDepthBuffer = false
+            rm.isDoubleSided = true
+            let NR = 12
+            var roof: [[V3]] = []
+            for c in info {
+                let R = T.halfw(c)
+                var row: [V3] = []
+                for j in 0...NR {
+                    let th = Float.pi * (0.5 + Float(j) / Float(NR))
+                    row.append(c.p + c.right * (R * sin(th)) + V3(0, R - R * cos(th), 0))
+                }
+                roof.append(row)
+            }
+            sheet(roof, rowsPer: 40, mat: rm, uv: { r, c, _ in
+                return CGPoint(x: CGFloat(Float(c) * 0.25), y: CGFloat(Float(r) * 0.14))
+            }, col: { _, _, _, _ in return white }, keep: { r, _ in
+                return info[r].gl >= 0.9 && info[min(n - 1, r + 1)].gl >= 0.9
+            })
+            // hoops: dark frames, and glowing rings that streak past
+            var r = 0
+            var count = 0
+            while r < n {
+                let c = info[r]
+                if c.gl >= 0.9 {
+                    let s = Float(r) * 2
+                    let R = T.halfw(c) + 0.06
+                    let glow = count % 2 == 1
+                    let m = glow ? extraMesh("glowc", s) : Mesh()
+                    let segs = 22
+                    var prev = c.p - V3(0, 0.06, 0)
+                    for j in 1...segs {
+                        let th = Float(j) / Float(segs) * 2 * Float.pi
+                        let q = c.p + c.right * (R * sin(th)) + V3(0, R - 0.06 - R * cos(th), 0)
+                        m.tube(prev, q, glow ? 0.07 : 0.13, glow ? 0.07 : 0.13, sides: 5, col: glow ? white : look.ink)
+                        prev = q
+                    }
+                    if !glow {
+                        // a pier under every dark frame holds the tube up
+                        let ty = T.terrainY(c.p.x, c.p.z)
+                        m.tube(V3(c.p.x, ty - 1, c.p.z), c.p - V3(0, 0.1, 0), 0.5, 0.3, sides: 7, col: pier)
+                        put(m, s, outline: 0)
+                    }
+                    count += 1
+                }
+                r += 4
+            }
+        }
+
+        if anyPanel {
+            let litM = SCNMaterial()
+            litM.lightingModel = .constant
+            litM.diffuse.contents = ui(mix4(look.fastLane, white, 0.3) * 0.7)
+            litM.blendMode = .add
+            litM.writesToDepthBuffer = false
+            litM.isDoubleSided = true
+            let colA = mix4(look.chuteLip, white, 0.35), colB = mix4(look.fastLane, white, 0.25)
+            var s: Float = 0
+            var k = 0
+            let L = Float(T.L)
+            while s + 6 <= L {
+                let mid = T.samp(s + 3)
+                if mid.pn >= 0.5 && T.samp(s + 0.3).pn >= 0.4 && T.samp(s + 5.7).pn >= 0.4 {
+                    let s0 = s + 0.3, s1 = s + 5.7
+                    let NS = 4, NU = 6
+                    let top = extraMesh("panel", s)
+                    let lit = Mesh()
+                    let base = top.v.count
+                    var pts: [[V3]] = []
+                    for i in 0...NS {
+                        let c = T.samp(lerpf(s0, s1, Float(i) / Float(NS)))
+                        let H = T.halfw(c) - 0.05
+                        var row: [V3] = []
+                        for j in 0...NU {
+                            let u = -H + 2 * H * Float(j) / Float(NU)
+                            row.append(c.p + c.right * u + V3(0, T.prof(c, u), 0))
+                        }
+                        pts.append(row)
+                    }
+                    let col = toon(k % 2 == 0 ? colA : colB, V3(0, 1, 0))
+                    for i in 0...NS {
+                        for j in 0...NU {
+                            top.add(pts[i][j], V3(0, 1, 0), .zero, col)
+                            lit.add(pts[i][j] + V3(0, 0.05, 0), V3(0, 1, 0), .zero, white)
+                        }
+                    }
+                    let w = Int32(NU + 1)
+                    for i in 0..<Int32(NS) {
+                        for j in 0..<Int32(NU) {
+                            let a = i * w + j, b = a + 1, d = a + w, e = d + 1
+                            top.idx += [Int32(base) + a, Int32(base) + d, Int32(base) + b, Int32(base) + b, Int32(base) + d, Int32(base) + e]
+                            lit.idx += [a, d, b, b, d, e]
+                        }
+                    }
+                    // a dark skirt all round gives the panel its thickness
+                    var edge: [V3] = []
+                    for j in 0...NU { edge.append(pts[0][j]) }
+                    for i in 1...NS { edge.append(pts[i][NU]) }
+                    for j in stride(from: NU - 1, through: 0, by: -1) { edge.append(pts[NS][j]) }
+                    for i in stride(from: NS - 1, through: 0, by: -1) { edge.append(pts[i][0]) }
+                    let dark = look.ink
+                    for i in 0..<(edge.count - 1) {
+                        let a = edge[i], b = edge[i + 1]
+                        let i0 = top.add(a, V3(0, 1, 0), .zero, dark)
+                        top.add(b, V3(0, 1, 0), .zero, dark)
+                        top.add(a - V3(0, 0.4, 0), V3(0, 1, 0), .zero, dark)
+                        top.add(b - V3(0, 0.4, 0), V3(0, 1, 0), .zero, dark)
+                        top.idx += [i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2]
+                    }
+                    // glowing strips down both long edges
+                    let gmesh = extraMesh("glowc", s)
+                    for j in [0, NU] {
+                        let inward: Float = j == 0 ? 1 : -1
+                        for i in 0..<NS {
+                            let c = T.samp(lerpf(s0, s1, (Float(i) + 0.5) / Float(NS)))
+                            let off = c.right * (inward * 0.22) + V3(0, 0.04, 0)
+                            let a = pts[i][j] + V3(0, 0.04, 0), b = pts[i + 1][j] + V3(0, 0.04, 0)
+                            let i0 = gmesh.add(a, V3(0, 1, 0), .zero, white)
+                            gmesh.add(b, V3(0, 1, 0), .zero, white)
+                            gmesh.add(pts[i][j] + off, V3(0, 1, 0), .zero, white)
+                            gmesh.add(pts[i + 1][j] + off, V3(0, 1, 0), .zero, white)
+                            gmesh.idx += [i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2, i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3]
+                        }
+                    }
+                    if let nd = lit.node(litM) {
+                        nd.isHidden = true
+                        nd.renderingOrder = 4
+                        scene.rootNode.addChildNode(nd)
+                        panelLit.append((s, s + 6, nd))
+                    }
+                    // every other panel stands on a pier
+                    if k % 2 == 0 {
+                        let m = Mesh()
+                        let ty = T.terrainY(mid.p.x, mid.p.z)
+                        m.tube(V3(mid.p.x, ty - 1, mid.p.z), mid.p - V3(0, 0.4, 0), 0.45, 0.28, sides: 7, col: pier)
+                        m.tube(mid.p - V3(0, 0.7, 0), mid.p - V3(0, 0.38, 0), 0.3, 1.3, sides: 7, col: pier)
+                        put(m, s, outline: 0.05)
+                    }
+                    k += 1
+                }
+                s += 6
+            }
+        }
+    }
+
     // MARK: the land around
     private func buildLand() {
         var minX = Float.greatestFiniteMagnitude, maxX = -Float.greatestFiniteMagnitude, minZ = Float.greatestFiniteMagnitude, maxZ = -Float.greatestFiniteMagnitude
@@ -609,7 +793,7 @@ final class World {
                     y -= 1.3 * (1 - sstep(b.h + 5.5, b.h + 7.5, b.d))
                 }
                 pos[r][c] = V3(x, y, z)
-                gap[r][c] = b.d - b.h
+                gap[r][c] = b.sp > 0.5 ? 99 : b.d - b.h
                 far[r][c] = b.d
             }
         }
@@ -1098,7 +1282,7 @@ final class World {
             var side: Float = 1
             while s < T.finishS - 10 {
                 let c = T.samp(s)
-                if c.fk < 0.05 {
+                if c.fk < 0.05 && c.special < 0.05 {
                     let H = T.halfw(c)
                     let p = c.p + c.right * (side * (H + 1.1))
                     let y = T.ground(p.x, p.z, Int(s)).y
@@ -1147,6 +1331,11 @@ final class World {
         arrowM.emission.intensity = 1.5
         arrowM.writesToDepthBuffer = false
         glowMats.append((arrowM, 1.5))
+        let glowcM = glowMat(ui(mix4(look.fastLane, C4(1, 1, 1, 1), 0.35)), 2.6)
+        glowMats.append((glowcM, 2.6))
+        let panelM = solidMat()
+        panelM.transparency = 0.86
+        panelM.isDoubleSided = true
         for (key, m) in extra {
             let name = String(key.split(separator: "#").first ?? "")
             var mat: SCNMaterial
@@ -1157,6 +1346,8 @@ final class World {
             case "glow": mat = glowM
             case "pool": mat = poolM; order = 4
             case "shaft": mat = shaftM; order = 6
+            case "glowc": mat = glowcM
+            case "panel": mat = panelM
             case "lava": mat = lavaM; order = 3
             case "arrow": mat = arrowM; order = 4
             default: mat = solidMat()
@@ -1535,6 +1726,16 @@ final class World {
         chips.birthRate = g.scrape > 0 && moving ? 350 : 0
         speedLines.birthRate = moving ? CGFloat(max(0, min(90, (g.speed - 18) * 9))) : 0
         glowTrail.birthRate = moving ? CGFloat(max(0, min(140, (g.speed - 12) * 10))) : 0
+        // the panel under the blob flashes as he rolls onto it
+        if g.zone == 2 && g.mode == .play {
+            for (i, pl) in panelLit.enumerated() where g.s >= pl.0 && g.s < pl.1 && i != lastPanel {
+                lastPanel = i
+                pl.2.removeAllActions()
+                pl.2.opacity = 0.85
+                pl.2.isHidden = false
+                pl.2.runAction(SCNAction.sequence([SCNAction.fadeOut(duration: 0.8), SCNAction.hide()]))
+            }
+        }
         follow(g, dt, title: title)
         moteN.simdPosition = cam.simdPosition + V3(0, -2, 0)
         sunDisc.simdPosition = cam.simdPosition + sunDir * 34
@@ -1569,6 +1770,6 @@ final class World {
         cam.simdPosition = camPos + jolt
         let upv = simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
-        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55))
+        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5)
     }
 }

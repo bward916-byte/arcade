@@ -498,4 +498,28 @@ extension Tex {
         cache["beam"] = im
         return im
     }
+
+    /// Tinted glass with slanting glints.
+    static func glass() -> UIImage {
+        if let c = cache["glass"] { return c }
+        var rg = Rng(21)
+        let W: CGFloat = 256
+        let im = img(256, 256) { g in
+            g.setFillColor(UIColor(red: 0.8, green: 0.94, blue: 1, alpha: 0.3).cgColor); g.fill(CGRect(x: 0, y: 0, width: W, height: W))
+            g.setLineCap(.round)
+            for _ in 0..<26 {
+                let x = CGFloat(rg.f()) * W, y = CGFloat(rg.f()) * W
+                let len = 20 + CGFloat(rg.f()) * 70
+                g.setStrokeColor(UIColor(white: 1, alpha: 0.25 + CGFloat(rg.f()) * 0.45).cgColor)
+                g.setLineWidth(1.5 + CGFloat(rg.f()) * 5)
+                wrap(W, W) { dx, dy in
+                    g.move(to: CGPoint(x: x + dx, y: y + dy))
+                    g.addLine(to: CGPoint(x: x + dx + len * 0.35, y: y + dy + len))
+                    g.strokePath()
+                }
+            }
+        }
+        cache["glass"] = im
+        return im
+    }
 }

@@ -44,6 +44,7 @@ final class GameViewController: UIViewController {
     private var panelGuard: Float = 0
     private var limits: [Int: Float] = [:]
     private var scrapeCool: Float = 0
+    private var seenZones: Set<Int> = []
     private var freezeT: Float = -1   // test shots: let the bot ride a moment, then hold the picture
     private var frozen = false
     // frame-rate watch: lowers effects when rendering runs slow
@@ -168,6 +169,7 @@ final class GameViewController: UIViewController {
         load(i)
         if let g = game { g.limit = limit(i); g.left = g.limit }
         screen = .play; paused = false; moved = false
+        seenZones = []
         endSteer()
         hud.hidePause(); hud.hidePanel()
         hud.showPlay(runNo: i + 1, name: RUNS[i].name)
@@ -226,7 +228,7 @@ final class GameViewController: UIViewController {
             hud.updatePlay(left: g.left, speed: g.speed, falls: g.falls, progress: (g.s - g.T.startS) / (g.T.finishS - g.T.startS), count: min(3, count), braking: g.braking && g.speed > 1.5 && g.mode == .play, moved: moved || botDrive)
             if g.mode == .play {
                 sound.roll = Double(min(1, g.speed / 30))
-                sound.rush = Double(min(1, g.speed / 36)) * 0.7
+                sound.rush = Double(min(1, g.speed / 36)) * (g.zone == 1 ? 1.0 : 0.7)
                 if g.scrape > 0 && scrapeCool <= 0 { scrapeCool = 0.12; sound.sfx("scrape") }
             }
             let tk = Int(g.left)
@@ -274,6 +276,12 @@ final class GameViewController: UIViewController {
             switch e {
             case "beep": sound.sfx("beep"); buzz(0)
             case "go": sound.sfx("go"); buzz(1); hud.toast("GO!", rgb(140, 255, 170), big: true)
+            case "tube":
+                buzz(0)
+                if !seenZones.contains(1) { seenZones.insert(1); sound.sfx("check"); hud.toast("GLASS TUBE \u{2014} FULL SPEED", rgb(150, 226, 255)) }
+            case "skyway":
+                buzz(0)
+                if !seenZones.contains(2) { seenZones.insert(2); sound.sfx("check"); hud.toast("SKYWAY \u{2014} NO WALLS", rgb(255, 216, 74)) }
             case "bump": sound.sfx("bump"); buzz(0); w.blob.bumped(); w.shake(0.35)
             case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped(); w.pop(at: g.p, size: 1.6); w.shake(0.7)
             case "drift": sound.sfx("drift"); buzz(0)

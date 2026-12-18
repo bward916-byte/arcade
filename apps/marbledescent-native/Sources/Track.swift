@@ -41,6 +41,7 @@ struct Piece {
     var oL: Float
     var oR: Float
     var fork: Float
+    var kind: Int = 0       // 0 chute, 1 glass tube, 2 open panels
 }
 
 /// A straight. o names the sides with a low open rim: "l", "r" or "lr".
@@ -112,6 +113,16 @@ let RUNS: [RunDef] = [
     ])
 ]
 
+/// Which pieces of each run are built differently: 1 a glass tube (fast, closed in), 2 a skyway of open panels (no walls).
+let SPECIAL: [String: [Int: Int]] = [
+    "Summit Glacier": [3: 1, 4: 1, 5: 1, 13: 2, 16: 1, 17: 1, 21: 2],
+    "Pine Line": [4: 1, 5: 1, 6: 1, 12: 2, 13: 2, 16: 1, 17: 1, 22: 2, 23: 2],
+    "Timber Flume": [1: 1, 2: 1, 5: 2, 6: 1, 7: 1, 13: 2, 14: 2, 17: 1, 18: 1, 24: 2, 25: 2],
+    "Red Canyon": [3: 1, 4: 1, 6: 2, 12: 1, 13: 1, 16: 2, 17: 2, 20: 1, 21: 1, 23: 2],
+    "Black Rock": [1: 2, 2: 2, 7: 1, 8: 1, 10: 2, 18: 1, 19: 1, 20: 1, 21: 2, 26: 2],
+    "Sea Cliff": [3: 1, 4: 1, 5: 1, 7: 2, 8: 1, 9: 1, 10: 2, 15: 1, 16: 1, 18: 2, 19: 2, 22: 1, 23: 2, 30: 2, 31: 2]
+]
+
 /// The chute at one point along its centre line.
 struct Samp {
     var p = V3(0, 0, 0)
@@ -124,6 +135,9 @@ struct Samp {
     var fs: Float = 0       // side of the fast lane
     var g: Float = 0
     var tilt: Float = 0
+    var gl: Float = 0       // 1 inside a glass tube
+    var pn: Float = 0       // 1 on open panels
+    var special: Float { return max(gl, pn) }
     var fwd: V3 { return V3(sin(hd), 0, cos(hd)) }
     var right: V3 { return V3(-cos(hd), 0, sin(hd)) }
 }
@@ -153,13 +167,22 @@ final class Track {
     var gates: [Float] = []
     var rocks: [Rock] = []
     var patches: [Patch] = []
-    private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = []
+    private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = [], csp: [Float] = []
 
     init(_ def: RunDef) {
         self.def = def
         var k: [Float] = [], g: [Float] = [], hw: [Float] = [], oL: [Float] = [], oR: [Float] = [], fkA: [Float] = [], fsA: [Float] = []
+        var glA: [Float] = [], pnA: [Float] = []
         var pieces: [Piece] = [st(26, 0.10)]
-        pieces.append(contentsOf: def.pieces)
+        let marks = SPECIAL[def.name] ?? [:]
+        for (i, p0) in def.pieces.enumerated() {
+            var p = p0
+            if let kd = marks[i], p.fork == 0 {
+                p.kind = kd
+                if kd == 1 { p.hw = 3.6; p.oL = 0; p.oR = 0 } else { p.hw = 3.4; p.oL = 1; p.oR = 1 }
+            }
+            pieces.append(p)
+        }
         pieces.append(Piece(len: 22, turn: 0, g: 0.06, hw: 4.2, oL: 0, oR: 0, fork: 0))
         pieces.append(Piece(len: 48, turn: 0, g: 0, hw: 4.2, oL: 0, oR: 0, fork: 0))
         for p in pieces {
@@ -168,9 +191,11 @@ final class Track {
             for _ in 0..<n {
                 k.append(kk); g.append(p.g); hw.append(p.hw); oL.append(p.oL); oR.append(p.oR)
                 fkA.append(p.fork != 0 ? 1 : 0); fsA.append(p.fork)
+                glA.append(p.kind == 1 ? 1 : 0); pnA.append(p.kind == 2 ? 1 : 0)
             }
         }
         k = box(box(k, 7), 7); g = box(box(g, 9), 9); hw = box(hw, 6); oL = box(oL, 5); oR = box(oR, 5); fkA = box(box(fkA, 9), 5)
+        glA = box(box(glA, 6), 4); pnA = box(box(pnA, 6), 4)
         let n = k.count
         // each point takes the side of the fork nearest to it
         var side = [Float](repeating: 0, count: n)
@@ -191,7 +216,8 @@ final class Track {
             let j = min(i, n - 1)
             var c = Samp()
             c.p = V3(x, y, z); c.hd = hd; c.k = k[j]; c.hw = hw[j]; c.wl = oL[j]; c.wr = oR[j]; c.fk = fkA[j]; c.fs = side[j]; c.g = g[j]
-            c.tilt = -clampf(k[j] * 11, -0.30, 0.30)
+            c.gl = glA[j]; c.pn = pnA[j]
+            c.tilt = -clampf(k[j] * 11, -0.30, 0.30) * (1 - c.gl)
             S.append(c)
             x += sin(hd); z += cos(hd); y -= g[j]; hd -= k[j]
         }
@@ -201,7 +227,8 @@ final class Track {
         var s: Float = 0
         while s <= Float(L) {
             let c = samp(s)
-            cx.append(c.p.x); cz.append(c.p.z); cy.append(c.p.y + 1.6); ch.append(halfw(c))
+            // under tubes and panels the land falls away into a gorge
+            cx.append(c.p.x); cz.append(c.p.z); cy.append(c.p.y + 1.6 - 9.5 * c.special); ch.append(halfw(c)); csp.append(c.special)
             s += 6
         }
         place()
@@ -213,7 +240,7 @@ final class Track {
         var q = 0
         while def.rockEvery > 0 && s < finishS - 40 {
             let c = S[Int(s)]
-            if c.fk < 0.05 {
+            if c.fk < 0.05 && c.special < 0.05 {
                 let u = (rnf(q, seed) * 2 - 1) * (c.hw - 1.5)
                 let r = 0.55 + rnf(q, seed + 7) * 0.4
                 rocks.append(Rock(s: s, u: u, r: r, p: c.p + c.right * u))
@@ -225,7 +252,7 @@ final class Track {
             let c = S[Int(s)]
             var clear = true
             for r in rocks where abs(r.s - s) <= 14 { clear = false }
-            if c.fk < 0.05 && clear {
+            if c.fk < 0.05 && c.special < 0.05 && clear {
                 let w = 2.2 + rnf(q, seed + 11) * 1.4
                 let u0 = (rnf(q, seed + 13) * 2 - 1) * (c.hw - w * 0.5 - 0.6)
                 patches.append(Patch(s0: s, s1: s + 9 + rnf(q, seed + 17) * 8, u0: u0 - w / 2, u1: u0 + w / 2))
@@ -243,6 +270,7 @@ final class Track {
         c.hd = lerpf(a.hd, b.hd, f); c.k = lerpf(a.k, b.k, f); c.hw = lerpf(a.hw, b.hw, f)
         c.wl = lerpf(a.wl, b.wl, f); c.wr = lerpf(a.wr, b.wr, f); c.fk = lerpf(a.fk, b.fk, f)
         c.g = lerpf(a.g, b.g, f); c.tilt = lerpf(a.tilt, b.tilt, f)
+        c.gl = lerpf(a.gl, b.gl, f); c.pn = lerpf(a.pn, b.pn, f)
         return c
     }
 
@@ -269,6 +297,19 @@ final class Track {
             let u0 = c.fs * 0.9 * c.fk
             let e = (u - u0) / iw
             h += 1.9 * c.fk * exp(-e * e)
+        }
+        if c.gl > 0.01 {
+            // a round tube: the floor curves up into the walls
+            let uu = min(abs(u), H * 0.985)
+            var t = H - sqrt(H * H - uu * uu)
+            if abs(u) > H { t += (abs(u) - H) * 3 }
+            h = lerpf(h, t, c.gl)
+        }
+        if c.pn > 0.01 {
+            // flat panels with the faintest dish, and nothing past the edge
+            var t = 0.25 * a * a
+            if a > 1 { t = 0.25 - (a - 1) * H * 1.5 }
+            h = lerpf(h, t, c.pn)
         }
         return h + c.tilt * u
     }
@@ -310,17 +351,17 @@ final class Track {
     }
 
     /// The lie of the land from the chute alone: its height, the distance to the chute, and the chute's half width there.
-    func terrainBase(_ x: Float, _ z: Float) -> (y: Float, d: Float, h: Float) {
-        var sw: Float = 0, sy: Float = 0, best = Float.greatestFiniteMagnitude, bh: Float = 4.2
+    func terrainBase(_ x: Float, _ z: Float) -> (y: Float, d: Float, h: Float, sp: Float) {
+        var sw: Float = 0, sy: Float = 0, best = Float.greatestFiniteMagnitude, bh: Float = 4.2, bs: Float = 0
         for i in 0..<cx.count {
             let dx = x - cx[i], dz = z - cz[i], d2 = dx * dx + dz * dz
             let q = d2 + 20
             let w = 1 / (q * q)
             sw += w; sy += w * cy[i]
-            if d2 < best { best = d2; bh = ch[i] }
+            if d2 < best { best = d2; bh = ch[i]; bs = csp[i] }
         }
-        if sw <= 0 { return (0, 0, bh) }
-        return (sy / sw, sqrt(best), bh)
+        if sw <= 0 { return (0, 0, bh, bs) }
+        return (sy / sw, sqrt(best), bh, bs)
     }
 
     /// Height of the land at a spot, with hills that grow away from the chute.

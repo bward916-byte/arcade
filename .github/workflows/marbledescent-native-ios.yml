@@ -71,11 +71,11 @@ jobs:
             sleep 13
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
-          shoot -shot 0 150; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
+          shoot -shot 0 805; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
           shoot -shot 0 505; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/fork.png"
           shoot -shot 1 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pines.png"
           shoot -shot 2 250; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/timber.png"
-          shoot -shot 3 400; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/canyon.png"
+          shoot -shot 3 365; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/canyon.png"
           shoot -shot 4 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
           shoot -shot 5 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/coast.png"
           shoot -shot 5 1900; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/sea.png"

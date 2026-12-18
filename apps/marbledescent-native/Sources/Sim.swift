@@ -31,6 +31,9 @@ final class Game {
     var gate = 0
     var splits: [Float] = []
     var inPatch = false
+    var zone = 0                // 0 chute, 1 glass tube, 2 open panels
+    private var wipeFall = false
+    private var fallV: Float = 0
     var fastLane = false
     var scrape: Float = 0       // > 0 while grinding along a wall
     var braking = false
@@ -94,7 +97,13 @@ final class Game {
             wipeT -= h
             v *= max(0, 1 - 3.5 * h)
             p += V3(v.x, 0, v.z) * h
-            p.y = max(T.terrainY(p.x, p.z), T.ground(p.x, p.z, hint).y)
+            if wipeFall {
+                // off the side of a panel: down into the gorge
+                fallV += GRAV * h
+                p.y = max(T.terrainY(p.x, p.z), p.y - fallV * h)
+            } else {
+                p.y = max(T.terrainY(p.x, p.z), T.ground(p.x, p.z, hint).y)
+            }
             left -= h; el += h
             if wipeT <= 0 {
                 let c = T.samp(s)
@@ -124,6 +133,12 @@ final class Game {
         var drag = DRAG0 + DRAG1 * sp * sp
         fastLane = c.fk > 0.3 && ((u < 0) == (c.fs < 0))
         if fastLane { drag *= 0.45 }
+        if c.gl > 0.5 { drag *= 0.55 }
+        let z = c.gl > 0.5 ? 1 : (c.pn > 0.5 ? 2 : 0)
+        if z != zone {
+            zone = z
+            if z == 1 { events.append("tube") } else if z == 2 { events.append("skyway") }
+        }
         var patch = false
         for pt in T.patches where s >= pt.s0 && s <= pt.s1 && u >= pt.u0 && u <= pt.u1 { patch = true }
         if patch && !inPatch { events.append("drift") }
@@ -163,7 +178,8 @@ final class Game {
                 nsp *= 1 - min(0.5, vout * 0.02)
             }
             g = T.ground(p.x, p.z, hint)
-        } else if abs(g.u) > H + 1.5 && mode == .play {
+        } else if abs(g.u) > H + (g.c.pn > 0.5 ? 0.3 : 1.5) && mode == .play {
+            wipeFall = g.c.pn > 0.5; fallV = 0
             mode = .wipe; wipeT = 1.5; falls += 1; s = g.s; u = g.u
             p.y = g.y
             events.append("wipe")
@@ -211,6 +227,7 @@ final class Game {
         let H = T.halfw(c)
         let la = T.samp(s + clampf(sp * 0.6, 6, 26))
         var tu = clampf(la.k * 55, -0.5, 0.5) * (H - 0.8)
+        if c.pn > 0.3 || la.pn > 0.3 { tu *= 0.3 }
         if la.fk > 0.15 { tu = -la.fs * T.halfw(la) * 0.52 }
         for rk in T.rocks {
             let ds = rk.s - s
@@ -241,7 +258,8 @@ final class Game {
             let k = abs(q.k)
             if k > 0.004 {
                 let outer = (q.k > 0 ? q.wl : q.wr) > 0.4 || q.fk > 0.3
-                if outer && sp > sqrt((STEER * 0.55 + GRAV * 0.55) / k) { brake = true }
+                let safe = sqrt((STEER * 0.55 + GRAV * 0.55) / k) * (q.pn > 0.5 ? 0.85 : 1)
+                if outer && sp > safe { brake = true }
             }
             d += 4
         }
