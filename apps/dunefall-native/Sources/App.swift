@@ -131,6 +131,7 @@ final class GameViewController: UIViewController {
     /// For recording the store video: the rider ambles right by himself.
     private var filmRide = false
     private var filmStep = false
+    private var filmer: Filmer?
     private let jumpName = UILabel()
     private var jumpBtns: [UIButton] = []
     private let sceneKeys = ["intro", "bazaar", "temple", "obelisk", "sphinx", "tomb", "deep", "btemple", "raid"]
@@ -719,7 +720,11 @@ final class GameViewController: UIViewController {
                 if game.scene?.k == "intro4" { game.scene?.dur = 6.6; game.scene?.t = 0 }
             }
             if args.contains("-ride") { filmRide = true }
-            if args.contains("-film") || args.contains("-ride") { filmStep = true }
+            if args.contains("-film") || args.contains("-ride") {
+                filmStep = true
+                let name = args.first(where: { $0.hasPrefix("-demo-") }).map { String($0.dropFirst(6)) } ?? "clip"
+                filmer = Filmer(name: name, frames: 270)
+            }
             if args.contains("-demo-desert") { game.demo("desert") }
             if args.contains("-demo-scene") { game.demo("scene") }
             if args.contains("-demo-cliff") { game.demo("cliff") }
@@ -1034,6 +1039,7 @@ final class GameViewController: UIViewController {
         guard let r = renderer, let cv = canvas else { return }
         r.draw()
         stage.layer.contents = cv.image()
+        if let f = filmer, !f.done { f.add(view) }
         updateHUD()
     }
 
