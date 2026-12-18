@@ -1,21 +1,36 @@
 import GameController
 import UIKit
 
+/// False for the App Store: hides the testing menu that jumps between towns and scenes.
+let TESTBUILD = false
+
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        return true
+    }
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let cfg = UISceneConfiguration(name: "Default", sessionRole: connectingSceneSession.role)
+        cfg.delegateClass = SceneDelegate.self
+        return cfg
+    }
+}
+
+/// The one window the game lives in.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let w = UIWindow(frame: UIScreen.main.bounds)
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: ws)
         w.rootViewController = GameViewController()
         w.makeKeyAndVisible()
         window = w
-        return true
     }
-    func applicationWillResignActive(_ application: UIApplication) {
+    func sceneWillResignActive(_ scene: UIScene) {
         (window?.rootViewController as? GameViewController)?.setPaused(true)
     }
-    func applicationDidBecomeActive(_ application: UIApplication) {
+    func sceneDidBecomeActive(_ scene: UIScene) {
         (window?.rootViewController as? GameViewController)?.setPaused(false)
     }
 }
@@ -100,6 +115,19 @@ final class GameViewController: UIViewController {
     private var sharp = UserDefaults.standard.object(forKey: "dunefall.sharp") == nil ? 2 : UserDefaults.standard.integer(forKey: "dunefall.sharp")
     private var curScale = 0
     private let jumpBox = UIView()
+    // the full game: offered on the title screen and at the first town's dock
+    private let shop = Shop()
+    private let unlockBtn = UIButton(type: .system)
+    private let restoreBtn = UIButton(type: .system)
+    private let payBox = UIView()
+    private lazy var payPanel = panel()
+    private let payName = UILabel()
+    private let payText = UILabel()
+    private let payNote = UILabel()
+    private let payBuy = UIButton(type: .system)
+    private let payRestore = UIButton(type: .system)
+    private let payLater = UIButton(type: .system)
+    private var payAtDock = false
     private let jumpName = UILabel()
     private var jumpBtns: [UIButton] = []
     private let sceneKeys = ["intro", "bazaar", "temple", "obelisk", "sphinx", "tomb", "deep", "btemple", "raid"]
@@ -354,6 +382,38 @@ final class GameViewController: UIViewController {
         moreBtn.titleLabel?.font = serif(15)
         moreBtn.addTarget(self, action: #selector(moreTapped), for: .touchUpInside)
         titleBox.addSubview(moreBtn)
+        moreBtn.isHidden = !TESTBUILD
+        // the full game on the title screen: a gold button to buy it, and one beside it to bring a purchase back
+        button(unlockBtn, "Unlock all towns")
+        primary(unlockBtn, 16)
+        unlockBtn.titleLabel?.adjustsFontSizeToFitWidth = true
+        unlockBtn.accessibilityIdentifier = "unlock"
+        unlockBtn.addTarget(self, action: #selector(unlockTapped), for: .touchUpInside)
+        titleBox.addSubview(unlockBtn)
+        button(restoreBtn, "Restore purchase")
+        secondary(restoreBtn, 14)
+        restoreBtn.titleLabel?.adjustsFontSizeToFitWidth = true
+        restoreBtn.accessibilityIdentifier = "restore"
+        restoreBtn.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
+        titleBox.addSubview(restoreBtn)
+        // the pay card
+        payBox.backgroundColor = UIColor(white: 0, alpha: 0.55)
+        payBox.isHidden = true
+        payBox.addSubview(payPanel)
+        style(payName, 26, gold, .center)
+        payName.text = "Sail on down the Nile"
+        style(payText, 15, cream, .center)
+        payText.numberOfLines = 0
+        payText.text = "The first town is yours to keep, free. One purchase opens the other four for good: the garden town, the canyon, the harbour and the holy city, each with its own building, its own raiders and its own secrets."
+        style(payNote, 12.5, cream.withAlphaComponent(0.75), .center)
+        payNote.text = "A one-time purchase. No subscription, nothing else to buy."
+        button(payBuy, "Unlock all towns"); primary(payBuy, 19)
+        button(payRestore, "Restore purchase"); secondary(payRestore, 15)
+        button(payLater, "Not now"); secondary(payLater, 15)
+        payBuy.addTarget(self, action: #selector(payBuyTapped), for: .touchUpInside)
+        payRestore.addTarget(self, action: #selector(payRestoreTapped), for: .touchUpInside)
+        payLater.addTarget(self, action: #selector(payLaterTapped), for: .touchUpInside)
+        for v in [payName, payText, payNote, payBuy, payRestore, payLater] as [UIView] { payBox.addSubview(v) }
         jumpBox.backgroundColor = UIColor(white: 0, alpha: 0.45)
         style(jumpName, 24, gold, .center)
         jumpName.text = "Towns and scenes"
@@ -402,6 +462,7 @@ final class GameViewController: UIViewController {
         pauseBox.isHidden = true
         view.addSubview(pauseBox)
         view.addSubview(jumpBox)
+        view.addSubview(payBox)
         // the jobs list: one row per trade, with a button that sends one of them back to plain villager
         jobsBox.backgroundColor = UIColor(white: 0, alpha: 0.45)
         jobsBox.addSubview(jobsPanel)
@@ -456,6 +517,16 @@ final class GameViewController: UIViewController {
 
         game.onBuzz = { [weak self] k in self?.buzz(k) }
         game.onDawn = { [weak self] in self?.save() }
+        game.unlocked = shop.owned
+        game.onPaywall = { [weak self] in self?.openPay(atDock: true) }
+        shop.onChange = { [weak self] in
+            guard let s = self else { return }
+            s.game.unlocked = s.game.unlocked || s.shop.owned
+            s.refreshShop()
+            if !s.payBox.isHidden && s.shop.owned { s.payDone() }
+        }
+        shop.start()
+        refreshShop()
 
         let dl = CADisplayLink(target: self, selector: #selector(tick(_:)))
         dl.add(to: .main, forMode: .common)
@@ -519,7 +590,7 @@ final class GameViewController: UIViewController {
         goBtn.setTitle(saved ? "New game" : "Ride in", for: .normal)
         if saved { secondary(goBtn, 16) } else { primary(goBtn) }
         // one centred row, the main button widest
-        var row: [(UIButton, CGFloat)] = [(moreBtn, 168)]
+        var row: [(UIButton, CGFloat)] = TESTBUILD ? [(moreBtn, 168)] : []
         if saved { row.append((contBtn, 190)) }
         row.append((goBtn, saved ? 140 : 190))
         if hardOpen { row.append((hardBtn, 150)) }
@@ -548,6 +619,24 @@ final class GameViewController: UIViewController {
         freeBtn.frame = CGRect(x: px + 20, y: py + 200, width: fw, height: 56)
         quitBtn.frame = CGRect(x: px + 28 + fw, y: py + 200, width: pw - 48 - fw, height: 56)
 
+        // the full game, in a row of its own above the main buttons
+        let uy = b.height - bottom - 76 - 46
+        if game.unlocked {
+            restoreBtn.frame = CGRect(x: (b.width - 220) / 2, y: uy, width: 220, height: 36)
+        } else {
+            unlockBtn.frame = CGRect(x: b.width / 2 - 236, y: uy, width: 260, height: 36)
+            restoreBtn.frame = CGRect(x: b.width / 2 + 34, y: uy, width: 202, height: 36)
+        }
+        payBox.frame = b
+        let pw2 = min(b.width - left - right - 24, 520), ph2 = min(b.height - 10, 300)
+        let px2 = (b.width - pw2) / 2, py2 = (b.height - ph2) / 2
+        payPanel.frame = CGRect(x: px2, y: py2, width: pw2, height: ph2)
+        payName.frame = CGRect(x: px2 + 16, y: py2 + 14, width: pw2 - 32, height: 34)
+        payText.frame = CGRect(x: px2 + 24, y: py2 + 50, width: pw2 - 48, height: ph2 - 50 - 138)
+        payBuy.frame = CGRect(x: px2 + 24, y: py2 + ph2 - 132, width: pw2 - 48, height: 50)
+        payRestore.frame = CGRect(x: px2 + 24, y: py2 + ph2 - 74, width: (pw2 - 58) / 2, height: 40)
+        payLater.frame = CGRect(x: px2 + 34 + (pw2 - 58) / 2, y: py2 + ph2 - 74, width: (pw2 - 58) / 2, height: 40)
+        payNote.frame = CGRect(x: px2 + 16, y: py2 + ph2 - 28, width: pw2 - 32, height: 18)
         jumpBox.frame = b
         let jw = b.width - left - right - 16, jh = min(b.height - 12, 250)
         let jx = (b.width - jw) / 2, jy = (b.height - jh) / 2
@@ -620,6 +709,7 @@ final class GameViewController: UIViewController {
             if args.contains("-demo-oasis") { game.demo("oasis") }
             if args.contains("-demo-creek") { game.demo("creek") }
             for k in ["logo", "logo2", "burn", "both", "yard", "yard1", "sp1", "sp2", "sp3", "sp4"] where args.contains("-demo-" + k) { game.demo(k) }
+            if args.contains("-demo-pay") { openPay(atDock: false) }
             if args.contains("-demo-desert") { game.demo("desert") }
             if args.contains("-demo-scene") { game.demo("scene") }
             if args.contains("-demo-cliff") { game.demo("cliff") }
@@ -680,6 +770,61 @@ final class GameViewController: UIViewController {
         game.hard = hardOn && hardOpen
         game.start()
     }
+    // ---------- the full game
+    private var priceText: String { return shop.product?.displayPrice ?? "$1.99" }
+    private func refreshShop() {
+        unlockBtn.isHidden = game.unlocked
+        unlockBtn.setTitle("Unlock all towns  \u{00B7}  " + priceText, for: .normal)
+        restoreBtn.setTitle(game.unlocked ? "Full game unlocked" : "Restore purchase", for: .normal)
+        restoreBtn.isUserInteractionEnabled = !game.unlocked
+        payBuy.setTitle("Unlock all towns  \u{00B7}  " + priceText, for: .normal)
+        view.setNeedsLayout()
+    }
+    private func openPay(atDock: Bool) {
+        payAtDock = atDock
+        payNote.text = "A one-time purchase. No subscription, nothing else to buy."
+        refreshShop()
+        clearTouches()
+        present(payBox, true)
+        if shop.product == nil { Task { [weak self] in await self?.shop.refresh() } }
+    }
+    private func payDone() {
+        payBox.isHidden = true
+        game.unlocked = true
+        refreshShop()
+        if payAtDock { game.sailNow() }
+    }
+    @objc private func unlockTapped() { openPay(atDock: false) }
+    @objc private func restoreTapped() {
+        restoreBtn.setTitle("Looking\u{2026}", for: .normal)
+        Task { [weak self] in
+            let ok = await self?.shop.restore() ?? false
+            guard let me = self else { return }
+            if ok { me.game.unlocked = true; me.refreshShop() } else { me.restoreBtn.setTitle("No purchase found", for: .normal) }
+        }
+    }
+    @objc private func payBuyTapped() {
+        if shop.product == nil {
+            payNote.text = "The store is not answering yet. Try again in a moment."
+            Task { [weak self] in await self?.shop.refresh() }
+            return
+        }
+        payNote.text = "Asking the App Store\u{2026}"
+        Task { [weak self] in
+            let ok = await self?.shop.buy() ?? false
+            guard let me = self else { return }
+            if ok { me.payDone() } else { me.payNote.text = "Not bought. Nothing was charged." }
+        }
+    }
+    @objc private func payRestoreTapped() {
+        payNote.text = "Looking for your purchase\u{2026}"
+        Task { [weak self] in
+            let ok = await self?.shop.restore() ?? false
+            guard let me = self else { return }
+            if ok { me.payDone() } else { me.payNote.text = "No purchase found on this Apple ID." }
+        }
+    }
+    @objc private func payLaterTapped() { payBox.isHidden = true }
     @objc private func moreTapped() {
         present(jumpBox, true)
     }

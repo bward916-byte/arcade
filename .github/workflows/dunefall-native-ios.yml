@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     defaults:
       run:
@@ -63,7 +63,7 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for shot in logo play; do
+          for shot in title pay play night sp1 sp2 sp3 sp4 both yard; do
             xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
             if [ "$shot" = title ]; then
               xcrun simctl launch "$UDID" com.brianward.dunefall
@@ -72,6 +72,8 @@ jobs:
             fi
             sleep 9
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
+            # full-size pictures for the App Store page
+            cp "$RUNNER_TEMP/shots/$shot.png" "$RUNNER_TEMP/shots/store-$shot.png" || true
           done
           xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
           xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-econ"
@@ -126,7 +128,10 @@ jobs:
             tail -n 25 "$RUNNER_TEMP/upload.log" || true
           } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
           for f in "$RUNNER_TEMP"/shots/*.png; do
-            if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
+            case "$(basename "$f")" in
+              store-*) cp "$f" "$OUT/$(basename "$f")" ;;
+              *) sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true ;;
+            esac
           done
           cp "$RUNNER_TEMP/shots/econ.txt" "$OUT/econ.txt" 2>/dev/null || true
           # Unsigned .ipa straight from the archive, for BrowserStack (it re-signs apps itself).

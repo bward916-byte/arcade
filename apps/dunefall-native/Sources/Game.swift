@@ -100,6 +100,10 @@ final class Game {
     /// 0 a light tap, 1 a knock, 2 a heavy blow, 3 success
     var onBuzz: ((Int) -> Void)?
     var onDawn: (() -> Void)?
+    /// The full game is owned: the river past the first town is open.
+    var unlocked = false
+    /// Asked when the rider pays the felucca in the first town without owning the full game.
+    var onPaywall: (() -> Void)?
     var bank = 0
     var up = Set<String>()
     var shops: [Shop] = []
@@ -304,6 +308,10 @@ final class Game {
         if sc.k.hasPrefix("intro") { finishIntro() } else { endScene() }
     }
 
+    /// Called once the full game is bought at the dock: cast off at once.
+    func sailNow() {
+        if state == .play && trip == nil && B(.dock).level > 0 { trip = 0; snd?.fanfare(); buzz(3) }
+    }
     // ---------- sailing on
     func todo() -> [String] {
         var out: [String] = []
@@ -1383,6 +1391,14 @@ final class Game {
             if c.fromBank { b.paidBank += 1 }
             if b.paid < costOf(b) { return }
             if b.type == .dock && b.level > 0 {
+                if town == 0 && !unlocked {
+                    // the fare goes back in the purse, and the offer is made; sailing waits on the answer
+                    player.coins += b.paid
+                    b.paid = 0; b.paidBank = 0
+                    player.lock = true
+                    onPaywall?()
+                    return
+                }
                 b.paid = 0
                 trip = 0
                 snd?.fanfare()
