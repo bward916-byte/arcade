@@ -231,8 +231,8 @@ struct MainView: View {
                 planner.begin()
             }, camps: {
                 Task { await map.findCamps() }
-            }, checkIn: { checkingIn = true })
-            .presentationDetents([.medium])
+            }, checkIn: { checkingIn = true }, full: { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
+            .presentationDetents([.height(460)])
         }
         .sheet(isPresented: $checkingIn) { CheckInSheet(here: map.here?.coordinate) }
         .onChange(of: planner.on) { on in map.planTap = on ? { planner.add($0) } : nil; if !on { map.drawPlan([]) } }
@@ -318,19 +318,18 @@ struct MainView: View {
                         .overlay(alignment: .bottom) {
                             StatusBanner(downloads: downloads, map: map)
                                 .padding(.leading, 12).padding(.trailing, 72)
-                                .alignmentGuide(.bottom) { d in d[.top] - 6 }
+                                // Below the map's distance scale, which sits just under the switches.
+                                .alignmentGuide(.bottom) { d in d[.top] - 30 }
                         }
                         .zIndex(1)
                     HStack {
                         Spacer()
                         ControlStack(items: [
-                            ("square.3.layers.3d", { showLayers = true }),
-                            ("wrench.and.screwdriver.fill", { tools = true }),
-                            ("location.fill", { map.followMe() }),
-                            ("plus", { map.zoom(by: 1) }),
-                            ("minus", { map.zoom(by: -1) }),
-                            ("view.3d", { terrain = map.terrainPlace(track: tracker.points.map { $0.coordinate }) }),
-                            ("arrow.up.left.and.arrow.down.right", { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
+                            ("wrench.and.screwdriver.fill", "Tools", { tools = true }),
+                            ("location.fill", "Show where I am", { map.followMe() }),
+                            ("plus", "Zoom in", { map.zoom(by: 1) }),
+                            ("minus", "Zoom out", { map.zoom(by: -1) }),
+                            ("view.3d", "3D view", { terrain = map.terrainPlace(track: tracker.points.map { $0.coordinate }) })
                         ])
                         .padding(.trailing, 12)
                     }

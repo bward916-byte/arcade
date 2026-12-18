@@ -29,7 +29,7 @@ extension View {
 
 // The map buttons on the right, stacked in one frosted column like a car's control panel.
 struct ControlStack: View {
-    let items: [(symbol: String, action: () -> Void)]
+    let items: [(symbol: String, name: String, action: () -> Void)]
     var body: some View {
         VStack(spacing: 0) {
             ForEach(items.indices, id: \.self) { i in
@@ -43,6 +43,7 @@ struct ControlStack: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
+                .accessibilityLabel(items[i].name)
                 if i < items.count - 1 { Divider().frame(width: 30) }
             }
         }

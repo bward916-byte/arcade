@@ -11,11 +11,12 @@ struct TerrainPlace {
     let track: [CLLocationCoordinate2D]
     let pins: [CLLocationCoordinate2D]
     let here: CLLocationCoordinate2D?
+    var pinNames: [String] = []
 }
 
 enum TerrainBuilder {
-    static let span = 6                 // picture tiles across, so the view reaches well past the screen
-    static let grid = 161               // ground points across the mesh
+    static let span = 8                 // picture tiles across: about three screens wide, two zoom levels sharper than the map
+    static let grid = 181               // ground points across the mesh
 
     static func world(_ c: CLLocationCoordinate2D) -> (x: Double, y: Double) {
         let lat = max(-85, min(85, c.latitude)) * .pi / 180
@@ -32,6 +33,11 @@ enum TerrainBuilder {
     }
 
     // The picture: span x span tiles stitched into one texture.
+    static func template(topo: Bool) -> String {
+        topo ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+             : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
+    }
+
     static func picture(_ template: String, z: Int, x0: Int, y0: Int) async -> UIImage? {
         var tiles: [Int: CGImage] = [:]
         await withTaskGroup(of: (Int, CGImage?).self) { group in
@@ -97,37 +103,85 @@ enum TerrainBuilder {
         return result
     }
 
-    struct Built {
-        let scene: SCNScene
-        let size: Float
-        let lowest: Float
-        let highest: Float
+    // What the screen keeps hold of, so the picture, the height and the camera can change without building again.
+    final class Built {
+        let scene = SCNScene()
+        let land = SCNNode()            // the ground and the track; stretched upward for the height setting
+        let skin = SCNMaterial()
+        let eye = SCNNode()
+        var posts: [(node: SCNNode, ground: Float, up: Float)] = []     // pins and their names, kept upright and unstretched
+        var size: Float = 0
+        var lowest: Float = 0
+        var highest: Float = 0
+        var middle: Float = 0           // ground height at the centre, in metres
+        var z = 0, x0 = 0, y0 = 0       // which picture tiles cover the ground
+
+        func setTall(_ tall: Float) {
+            land.scale = SCNVector3(1, tall, 1)
+            for p in posts { p.node.position.y = p.ground * tall + p.up }
+        }
+
+        // The starting view: south of the middle, looking north and down, close enough that the ground fills the screen.
+        func aim(_ tall: Float) {
+            eye.position = SCNVector3(0, middle * tall + size * 0.30, size * 0.34)
+            eye.look(at: SCNVector3(0, middle * tall, -size * 0.04))
+        }
+    }
+
+    // A pin's name on a small dark plate that always faces the camera.
+    static func tag(_ text: String, height: Float) -> SCNNode {
+        let font = UIFont.systemFont(ofSize: 34, weight: .bold)
+        let words = String(text.prefix(18)) as NSString
+        let w = words.size(withAttributes: [.font: font])
+        let box = CGSize(width: ceil(w.width) + 28, height: ceil(w.height) + 12)
+        let image = UIGraphicsImageRenderer(size: box).image { _ in
+            UIColor(white: 0.1, alpha: 0.8).setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: box), cornerRadius: box.height / 2).fill()
+            words.draw(at: CGPoint(x: 14, y: 6), withAttributes: [.font: font, .foregroundColor: UIColor.white])
+        }
+        let plate = SCNPlane(width: CGFloat(height) * box.width / box.height, height: CGFloat(height))
+        let m = SCNMaterial()
+        m.diffuse.contents = image
+        m.lightingModel = .constant
+        m.isDoubleSided = true
+        plate.materials = [m]
+        let node = SCNNode(geometry: plate)
+        node.constraints = [SCNBillboardConstraint()]
+        return node
     }
 
     static func build(_ place: TerrainPlace, topo: Bool, tall: Float) async -> Built? {
-        let z = max(9, min(16, Int(place.zoom.rounded())))
-        let n = Double(1 << z)
+        var fit = max(10, min(16, Int(place.zoom.rounded()) + 2))
         // Centred on the track when there is one, otherwise on the middle of the map.
         var middleSpot = place.center
         if place.track.count > 1 {
             let lats = place.track.map { $0.latitude }, lons = place.track.map { $0.longitude }
             middleSpot = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lons.min()! + lons.max()!) / 2)
+            // Pulled back until the whole track fits.
+            let a = world(CLLocationCoordinate2D(latitude: lats.max()!, longitude: lons.min()!))
+            let b = world(CLLocationCoordinate2D(latitude: lats.min()!, longitude: lons.max()!))
+            let reach = max(b.x - a.x, b.y - a.y) * 1.25
+            while fit > 9, Double(span) / Double(1 << fit) < reach { fit -= 1 }
         }
+        let z = fit
+        let n = Double(1 << z)
         let c = world(middleSpot)
-        let x0 = Int(floor(c.x * n)) - span / 2, y0 = Int(floor(c.y * n)) - span / 2
+        let x0 = Int((c.x * n - Double(span) / 2).rounded()), y0 = Int((c.y * n - Double(span) / 2).rounded())
         let wx0 = Double(x0) / n, wy0 = Double(y0) / n, side = Double(span) / n
-        let template = topo ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
-                            : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
-        async let picture = picture(template, z: z, x0: x0, y0: y0)
-        async let land = heights(z: min(z, 14), x0: wx0, y0: wy0, x1: wx0 + side, y1: wy0 + side)
+        async let picture = picture(template(topo: topo), z: z, x0: x0, y0: y0)
+        async let land = heights(z: min(14, max(8, z - 2)), x0: wx0, y0: wy0, x1: wx0 + side, y1: wy0 + side)
         let (image, h) = await (picture, land)
         guard let image, !h.tiles.isEmpty else { return nil }
 
+        let made = Built()
+        made.z = z; made.x0 = x0; made.y0 = y0
         // Metres for one unit of tile space at this latitude.
-        let perUnit = 40_075_016.686 * cos(place.center.latitude * .pi / 180)
+        let perUnit = 40_075_016.686 * cos(middleSpot.latitude * .pi / 180)
         let size = Float(side * perUnit)
+        made.size = size
+        // True heights here; the height setting stretches the whole ground afterwards.
         func spot(_ wx: Double, _ wy: Double, lift: Float = 0) -> SCNVector3 {
-            SCNVector3(Float((wx - wx0 - side / 2) * perUnit), h.metres(wx, wy) * tall + lift, Float((wy - wy0 - side / 2) * perUnit))
+            SCNVector3(Float((wx - wx0 - side / 2) * perUnit), h.metres(wx, wy) + lift, Float((wy - wy0 - side / 2) * perUnit))
         }
 
         // The ground mesh.
@@ -140,6 +194,7 @@ enum TerrainBuilder {
             lowest = min(lowest, p.y); highest = max(highest, p.y)
             points.append(p); uv.append(CGPoint(x: u, y: v))
         } }
+        made.lowest = lowest; made.highest = highest
         var normals = [SCNVector3](repeating: SCNVector3(0, 1, 0), count: grid * grid)
         let step = size / Float(grid - 1)
         for j in 0..<grid { for i in 0..<grid {
@@ -157,30 +212,31 @@ enum TerrainBuilder {
         } }
         let ground = SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals), SCNGeometrySource(textureCoordinates: uv)],
                                  elements: [SCNGeometryElement(indices: index, primitiveType: .triangles)])
-        let skin = SCNMaterial()
-        skin.diffuse.contents = image
-        skin.diffuse.mipFilter = .linear
-        skin.lightingModel = .lambert
-        ground.materials = [skin]
+        made.skin.diffuse.contents = image
+        made.skin.diffuse.mipFilter = .linear
+        made.skin.lightingModel = .lambert
+        ground.materials = [made.skin]
 
-        let scene = SCNScene()
+        let scene = made.scene
         scene.background.contents = UIColor(red: 0.62, green: 0.78, blue: 0.93, alpha: 1)
-        // Haze that fades the far edge of the ground into the sky, so there is no hard line at the horizon.
+        // A light haze on the far edge only, so the ground in front stays clear and the horizon has no hard line.
         scene.fogColor = UIColor(red: 0.62, green: 0.78, blue: 0.93, alpha: 1)
-        scene.fogStartDistance = CGFloat(size) * 0.45
-        scene.fogEndDistance = CGFloat(size) * 1.2
-        scene.rootNode.addChildNode(SCNNode(geometry: ground))
+        scene.fogStartDistance = CGFloat(size) * 0.55
+        scene.fogEndDistance = CGFloat(size) * 1.3
+        scene.fogDensityExponent = 1.5
+        made.land.addChildNode(SCNNode(geometry: ground))
+        scene.rootNode.addChildNode(made.land)
 
         let sun = SCNNode()
         sun.light = SCNLight()
         sun.light?.type = .directional
-        sun.light?.intensity = 750
+        sun.light?.intensity = 800
         sun.eulerAngles = SCNVector3(-Float.pi / 3.2, -Float.pi / 4, 0)    // low from the south-west, so ridges cast relief
         scene.rootNode.addChildNode(sun)
         let fill = SCNNode()
         fill.light = SCNLight()
         fill.light?.type = .ambient
-        fill.light?.intensity = 420
+        fill.light?.intensity = 480
         scene.rootNode.addChildNode(fill)
 
         // The track as a ribbon lying just above the ground.
@@ -206,11 +262,11 @@ enum TerrainBuilder {
             red.lightingModel = .constant
             red.isDoubleSided = true
             ribbon.materials = [red]
-            scene.rootNode.addChildNode(SCNNode(geometry: ribbon))
+            made.land.addChildNode(SCNNode(geometry: ribbon))
         }
 
-        // Pins: saved places in orange, you in blue. Each is a post with a ball on top so it reads from far away.
-        func pin(_ c: CLLocationCoordinate2D, color: UIColor) {
+        // Pins: saved places in orange, you in blue. Each is a post with a ball on top and its name above, so it reads from far away.
+        func pin(_ c: CLLocationCoordinate2D, color: UIColor, name: String) {
             let w = world(c)
             guard w.x > wx0, w.x < wx0 + side, w.y > wy0, w.y < wy0 + side else { return }
             let base = spot(w.x, w.y), rise = size / 60, r = size / 260
@@ -219,30 +275,42 @@ enum TerrainBuilder {
             for g in [post, ball] as [SCNGeometry] {
                 let m = SCNMaterial(); m.diffuse.contents = color; m.lightingModel = .constant; g.materials = [m]
             }
-            let postNode = SCNNode(geometry: post); postNode.position = SCNVector3(base.x, base.y + rise / 2, base.z)
-            let ballNode = SCNNode(geometry: ball); ballNode.position = SCNVector3(base.x, base.y + rise, base.z)
+            let postNode = SCNNode(geometry: post); postNode.position = SCNVector3(base.x, 0, base.z)
+            let ballNode = SCNNode(geometry: ball); ballNode.position = SCNVector3(base.x, 0, base.z)
             scene.rootNode.addChildNode(postNode); scene.rootNode.addChildNode(ballNode)
+            made.posts.append((postNode, base.y, rise / 2)); made.posts.append((ballNode, base.y, rise))
+            if !name.isEmpty {
+                let plate = tag(name, height: size / 48)
+                plate.position = SCNVector3(base.x, 0, base.z)
+                scene.rootNode.addChildNode(plate)
+                made.posts.append((plate, base.y, rise + r + size / 70))
+            }
         }
-        for p in place.pins { pin(p, color: UIColor(red: 0.95, green: 0.55, blue: 0.10, alpha: 1)) }
-        if let here = place.here { pin(here, color: UIColor(red: 0.15, green: 0.45, blue: 0.95, alpha: 1)) }
+        for (i, p) in place.pins.enumerated() {
+            pin(p, color: UIColor(red: 0.95, green: 0.55, blue: 0.10, alpha: 1), name: i < place.pinNames.count ? place.pinNames[i] : "")
+        }
+        if let here = place.here { pin(here, color: UIColor(red: 0.15, green: 0.45, blue: 0.95, alpha: 1), name: "You") }
 
-        // The camera starts south of the middle, high up and looking north over the ground.
-        let eye = SCNNode()
-        eye.camera = SCNCamera()
-        eye.camera?.zNear = Double(max(1, size / 4000))
-        eye.camera?.zFar = Double(size * 6)
-        eye.camera?.fieldOfView = 55
-        let middle = h.metres(c.x, c.y) * tall
-        eye.position = SCNVector3(0, middle + size * 0.42, size * 0.62)
-        eye.look(at: SCNVector3(0, middle, 0))
-        scene.rootNode.addChildNode(eye)
-
-        return Built(scene: scene, size: size, lowest: lowest / tall, highest: highest / tall)
+        made.eye.camera = SCNCamera()
+        made.eye.camera?.zNear = Double(max(1, size / 4000))
+        made.eye.camera?.zFar = Double(size * 6)
+        made.eye.camera?.fieldOfView = 55
+        made.middle = h.metres(c.x, c.y)
+        scene.rootNode.addChildNode(made.eye)
+        made.setTall(tall)
+        made.aim(tall)
+        return made
     }
 }
 
 struct TerrainView: UIViewRepresentable {
-    let scene: SCNScene
+    let built: TerrainBuilder.Built
+    let tall: Float
+    let reset: Int                      // goes up by one each time the view should return to its start
+    let turned: (Double) -> Void        // which way the camera faces, in degrees from north
+
+    func makeCoordinator() -> Watcher { Watcher(turned) }
+
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
         view.backgroundColor = .clear
@@ -252,14 +320,35 @@ struct TerrainView: UIViewRepresentable {
         view.defaultCameraController.inertiaEnabled = true
         view.defaultCameraController.maximumVerticalAngle = 88
         view.defaultCameraController.minimumVerticalAngle = 2
-        view.scene = scene
-        view.pointOfView = scene.rootNode.childNodes.first { $0.camera != nil }
+        view.scene = built.scene
+        view.pointOfView = built.eye
+        view.defaultCameraController.target = SCNVector3(0, built.middle * tall, 0)
+        view.delegate = context.coordinator
+        context.coordinator.reset = reset
         return view
     }
+
     func updateUIView(_ view: SCNView, context: Context) {
-        if view.scene !== scene {
-            view.scene = scene
-            view.pointOfView = scene.rootNode.childNodes.first { $0.camera != nil }
+        guard context.coordinator.reset != reset else { return }
+        context.coordinator.reset = reset
+        built.aim(tall)
+        view.pointOfView = built.eye
+        view.defaultCameraController.target = SCNVector3(0, built.middle * tall, 0)
+    }
+
+    // Tells the screen which way the camera faces, for the north arrow.
+    final class Watcher: NSObject, SCNSceneRendererDelegate {
+        var reset = 0
+        private var last = 999.0
+        private let turned: (Double) -> Void
+        init(_ turned: @escaping (Double) -> Void) { self.turned = turned }
+
+        func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+            guard let front = renderer.pointOfView?.presentation.worldFront else { return }
+            let heading = Double(atan2(front.x, -front.z)) * 180 / .pi
+            guard abs(heading - last) > 1 else { return }
+            last = heading
+            DispatchQueue.main.async { self.turned(heading) }
         }
     }
 }
@@ -269,6 +358,8 @@ struct Terrain3DScreen: View {
     let close: () -> Void
     @State private var built: TerrainBuilder.Built?
     @State private var failed = false
+    @State private var heading = 0.0
+    @State private var reset = 0
     @AppStorage("terrainTopo") private var topo = false
     @AppStorage("terrainTall") private var tall = 1.5
 
@@ -276,7 +367,7 @@ struct Terrain3DScreen: View {
         ZStack {
             Color(red: 0.62, green: 0.78, blue: 0.93).ignoresSafeArea()
             if let built {
-                TerrainView(scene: built.scene).ignoresSafeArea()
+                TerrainView(built: built, tall: Float(tall), reset: reset) { heading = $0 }.ignoresSafeArea()
             } else if failed {
                 VStack(spacing: 10) {
                     Image(systemName: "wifi.exclamationmark").font(.largeTitle)
@@ -297,12 +388,26 @@ struct Terrain3DScreen: View {
                     }
                     .buttonStyle(Filled(color: Theme.rust))
                     Spacer()
+                    // The arrow points north; a tap puts the view back where it started.
+                    Button { reset += 1 } label: {
+                        VStack(spacing: 0) {
+                            Image(systemName: "arrowtriangle.up.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.record)
+                            Text("N").font(.system(size: 12, weight: .heavy))
+                        }
+                        .rotationEffect(.degrees(-heading))
+                        .frame(width: 46, height: 46)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8))
+                    }
+                    .buttonStyle(PressStyle())
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel("North arrow. Tap to reset the view.")
                     RoundButton(symbol: "xmark", action: close)
                 }
                 .padding(.horizontal, 12)
                 Spacer()
                 if let built {
-                    Text(String(format: "%.1f mi across  ·  %@–%@ ft  ·  drag to turn, pinch to zoom, two fingers to move",
+                    Text(String(format: "%.1f mi across  ·  %@–%@ ft  ·  drag to turn, pinch to zoom",
                                 Double(built.size) / 1609.344,
                                 NumberFormatter.localizedString(from: NSNumber(value: Int(built.lowest * 3.28084)), number: .decimal),
                                 NumberFormatter.localizedString(from: NSNumber(value: Int(built.highest * 3.28084)), number: .decimal)))
@@ -313,9 +418,18 @@ struct Terrain3DScreen: View {
             }
             .padding(.top, 8)
         }
-        .task(id: "\(topo)-\(tall)") {
-            built = nil; failed = false
+        .task {
             if let made = await TerrainBuilder.build(place, topo: topo, tall: Float(tall)) { built = made } else { failed = true }
         }
+        // Switching the picture or the height changes the ground in place; the view stays where it is.
+        .onChange(of: topo) { now in
+            guard let built else { return }
+            Task {
+                if let image = await TerrainBuilder.picture(TerrainBuilder.template(topo: now), z: built.z, x0: built.x0, y0: built.y0) {
+                    built.skin.diffuse.contents = image
+                }
+            }
+        }
+        .onChange(of: tall) { now in built?.setTall(Float(now)) }
     }
 }

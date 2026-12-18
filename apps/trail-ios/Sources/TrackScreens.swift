@@ -58,18 +58,17 @@ struct RecordBar: View {
                     }
                 }
             } else {
+                // Kept small until a track is recording, so the map has the room.
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Field Guide").font(.system(size: 22, weight: .heavy, design: .rounded))
-                        Text(tracker.note.isEmpty ? "Tap the red button to record your route" : tracker.note)
-                            .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                    }
+                    Text(tracker.note.isEmpty ? "Record your route" : tracker.note)
+                        .font(.subheadline.weight(.semibold)).lineLimit(2)
                     Spacer()
                     RecordButton(recording: false) { tracker.start() }
+                        .scaleEffect(0.74).frame(width: 46, height: 46)
                 }
             }
         }
-        .padding(14)
+        .padding(.horizontal, 14).padding(.vertical, tracker.recording ? 14 : 8)
         .glass(corner: 24)
         // One stray tap must not end a day's track.
         .confirmationDialog("Finish this track?", isPresented: $confirming, titleVisibility: .visible) {

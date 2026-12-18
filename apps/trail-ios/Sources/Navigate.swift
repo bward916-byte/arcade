@@ -334,6 +334,7 @@ struct ToolsSheet: View {
     let plan: () -> Void
     let camps: () -> Void
     let checkIn: () -> Void
+    let full: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -343,6 +344,7 @@ struct ToolsSheet: View {
             tool("Plan a route", "scribble.variable", "Tap the map to draw it, then follow it.", plan)
             tool("Find campsites here", "tent.fill", "BLM and forest land near a road, on gentle ground.", camps)
             tool("Safety check-in", "message.fill", "Text someone where you are and when you'll be back.", checkIn)
+            tool("Full-screen map", "arrow.up.left.and.arrow.down.right", "Hide the buttons and bars. One button brings them back.", full)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)

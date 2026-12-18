@@ -691,7 +691,7 @@ final class MapModel: ObservableObject {
     // Where the map is looking, with what is drawn on it, for the 3D view.
     func terrainPlace(track live: [CLLocationCoordinate2D]) -> TerrainPlace? {
         guard let view else { return nil }
-        return TerrainPlace(center: view.centerCoordinate, zoom: view.zoomLevel, track: live.count > 1 ? live : savedLine, pins: pinSpots, here: here?.coordinate)
+        return TerrainPlace(center: view.centerCoordinate, zoom: view.zoomLevel, track: live.count > 1 ? live : savedLine, pins: pinSpots, here: here?.coordinate, pinNames: pins.map { $0.title ?? "" })
     }
 
     func zoom(by step: Double) {
@@ -938,10 +938,12 @@ struct MapBox: UIViewRepresentable {
         view.scaleBarPosition = .topLeft
         view.scaleBarMargins = CGPoint(x: 14, y: 62)
         view.compassViewPosition = .topLeft
-        view.compassViewMargins = CGPoint(x: 12, y: 92)
-        // The map's logo and credits button sit above the record bar instead of under it.
-        view.logoViewMargins = CGPoint(x: 16, y: 205)
-        view.attributionButtonMargins = CGPoint(x: 16, y: 205)
+        view.compassViewMargins = CGPoint(x: 12, y: 128)
+        // The map's logo and credits button sit at the right, level with the "You are on" line just above the record bar.
+        view.logoViewPosition = .bottomRight
+        view.attributionButtonPosition = .bottomRight
+        view.logoViewMargins = CGPoint(x: 46, y: 86)
+        view.attributionButtonMargins = CGPoint(x: 14, y: 86)
         let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
         view.addGestureRecognizer(press)
         // A single tap picks a parcel. It waits for the map's own double-tap zoom to give up first.
