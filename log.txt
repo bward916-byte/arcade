@@ -1,0 +1,16 @@
+run 123  commit 01515b2cea842e1714fde5c0cd7f0f59a37784ad
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-18 22:17:07.660  INFO: [ContentDelivery.Uploader.76EAC75300] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 1cdff22b-9b1c-45b6-8397-621d495326a6
+Transferred 1622405 bytes in 3.154 seconds (514.45KB/s, 4.116Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/DustfallIII.ipa'.
