@@ -115,6 +115,8 @@ final class GameViewController: UIViewController {
     private var cleanShots = false   // store pictures only: no hint or advice lines
     private var film: String?        // store preview only: the game plays a short scene by itself
     private var filmT = 0.0
+    private var filmN = 0            // frames written so far
+    private var filmMax = 0
     private let mapBtn = UIButton(type: .system)
     private let crewBtn = UIButton(type: .system)
     private let townsBtn = UIButton(type: .system)
@@ -607,6 +609,7 @@ final class GameViewController: UIViewController {
             if args.contains("-clean") { cleanShots = true }
             for nm in ["town", "street", "dusk", "raid", "train"] where args.contains("-film-" + nm) {
                 demoMode = true; cleanShots = true; film = nm
+                filmMax = ["town": 150, "street": 120, "dusk": 150, "raid": 330, "train": 240][nm] ?? 150
                 switch nm {
                 case "town": game.demo("town"); game.px = 1150; game.cam = game.px - game.W / 2
                 case "street": game.demo("lv3"); game.px -= 60
@@ -1495,7 +1498,7 @@ final class GameViewController: UIViewController {
 
     @objc private func tick(_ l: CADisplayLink) {
         let now = l.timestamp
-        let raw = last == 0 ? 1.0 / 60 : now - last
+        let raw = film != nil ? 1.0 / 30 : (last == 0 ? 1.0 / 60 : now - last)      // filmed scenes step evenly, however slowly they are drawn
         last = now
         if paused { return }
         if let f = film {
@@ -1605,6 +1608,24 @@ final class GameViewController: UIViewController {
         r.draw()
         stage.layer.contents = cv.image()
         updateHUD()
+        if let f = film { filmFrame(f) }
+    }
+
+    /// Store preview only: each frame of a self-playing scene is saved as a picture, then a marker when the scene is done.
+    private func filmFrame(_ name: String) {
+        if filmN > filmMax { return }
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("film") else { return }
+        if filmN == 0 { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        if filmN == filmMax {
+            try? Data("done".utf8).write(to: dir.appendingPathComponent(name + ".done"))
+            filmN += 1
+            return
+        }
+        let fm = UIGraphicsImageRendererFormat()
+        fm.scale = 1920 / max(1, view.bounds.width); fm.opaque = true
+        let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { ctx in view.layer.render(in: ctx.cgContext) }
+        if let d = img.jpegData(compressionQuality: 0.9) { try? d.write(to: dir.appendingPathComponent(String(format: "%@_%04d.jpg", name, filmN))) }
+        filmN += 1
     }
 
     private func set(_ l: UILabel, _ text: String) {
