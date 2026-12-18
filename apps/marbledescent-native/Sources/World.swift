@@ -333,9 +333,10 @@ final class World {
         buildLand()
         buildScenery()
         buildItems()
+        buildWire()
         flush()
         buildFX()
-        blob.outline(ui(look.ink))
+        blob.makeMarble()
         scene.rootNode.addChildNode(blob.root)
         scene.rootNode.addChildNode(cam)
     }
@@ -611,6 +612,59 @@ final class World {
                 return CGPoint(x: CGFloat(p.x * 0.3), y: CGFloat(p.z * 0.3))
             }, col: { [unowned self] _, _, _, nn in return self.toon(ptint, nn) })
         }
+    }
+
+    // MARK: the wire ride
+
+    /// Two silver rails with ties and piers, and glowing hoops to fly through.
+    private func buildWire() {
+        guard let w = T.wire, w.P.count > 4 else { return }
+        let silver = C4(0.82, 0.87, 0.95, 1)
+        let pier = look.rock * 0.8
+        let n = w.P.count
+        func side(_ i: Int) -> V3 {
+            let a = w.P[max(0, i - 1)], b = w.P[min(n - 1, i + 1)]
+            let t = simd_normalize(b - a)
+            let x = simd_cross(w.N[i], t)
+            let l = simd_length(x)
+            return l > 0.001 ? x / l : V3(1, 0, 0)
+        }
+        func sAt(_ i: Int) -> Float { return w.s0 + (w.s1 - w.s0) * w.D[i] / max(1, w.len) }
+        var m = Mesh()
+        var i = 0, segs = 0
+        while i < n - 1 {
+            let j = min(n - 1, i + 2)
+            let si = side(i), sj = side(j)
+            for sd: Float in [-1, 1] {
+                m.tube(w.P[i] + si * (sd * 0.3) - w.N[i] * 0.03, w.P[j] + sj * (sd * 0.3) - w.N[j] * 0.03, 0.06, 0.06, sides: 5, col: silver)
+            }
+            if segs % 2 == 0 {
+                m.tube(w.P[i] - si * 0.3 - w.N[i] * 0.07, w.P[i] + si * 0.3 - w.N[i] * 0.07, 0.04, 0.04, sides: 4, col: silver * 0.8)
+            }
+            if segs % 12 == 6 && w.N[i].y > 0.85 {
+                // a pier wherever the rail runs level and well above the ground
+                let ty = T.terrainY(w.P[i].x, w.P[i].z)
+                if w.P[i].y - ty > 1.2 {
+                    m.tube(V3(w.P[i].x, ty - 1, w.P[i].z), w.P[i] - V3(0, 0.12, 0), 0.24, 0.1, sides: 6, col: pier)
+                }
+            }
+            if segs % 20 == 10 {
+                // a glowing hoop round the rail
+                let gm = extraMesh("glowc", sAt(i))
+                let ctr = w.P[i] + w.N[i] * 0.45
+                var prev = ctr + w.N[i] * 1.7
+                for k in 1...18 {
+                    let a = Float(k) / 18 * 2 * Float.pi
+                    let q = ctr + (w.N[i] * cos(a) + si * sin(a)) * 1.7
+                    gm.tube(prev, q, 0.06, 0.06, sides: 4, col: C4(1, 1, 1, 1))
+                    prev = q
+                }
+            }
+            segs += 1
+            i = j
+            if segs % 60 == 0 { put(m, sAt(i), outline: 0.025); m = Mesh() }
+        }
+        put(m, sAt(n - 1), outline: 0.025)
     }
 
     // MARK: caves
@@ -1775,6 +1829,53 @@ final class World {
         n.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.5), SCNAction.removeFromParentNode()]))
     }
 
+    /// A ring of light and a burst of sparkles where the marble is set back on the track.
+    func respawnFX(at p: V3) {
+        let tor = SCNTorus(ringRadius: 0.7, pipeRadius: 0.06)
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor.black
+        m.emission.contents = ui(mix4(look.fastLane, C4(1, 1, 1, 1), 0.4)); m.emission.intensity = 3
+        tor.firstMaterial = m
+        let n = SCNNode(geometry: tor)
+        n.simdPosition = p + V3(0, 0.25, 0)
+        n.scale = SCNVector3(0.2, 0.2, 0.2)
+        scene.rootNode.addChildNode(n)
+        n.runAction(SCNAction.sequence([SCNAction.group([SCNAction.scale(to: 3.2, duration: 0.55), SCNAction.fadeOut(duration: 0.55)]), SCNAction.removeFromParentNode()]))
+        let e = SCNNode(); e.simdPosition = p + V3(0, 0.5, 0)
+        let ps = SCNParticleSystem()
+        ps.particleImage = Tex.star()
+        ps.birthRate = 500; ps.emissionDuration = 0.08; ps.loops = false
+        ps.particleLifeSpan = 0.7; ps.particleLifeSpanVariation = 0.3
+        ps.particleSize = 0.22; ps.particleSizeVariation = 0.1
+        ps.particleVelocity = 5; ps.particleVelocityVariation = 2
+        ps.spreadingAngle = 180; ps.dampingFactor = 2.5
+        ps.particleColor = .white; ps.particleIntensity = 3
+        ps.blendMode = .additive
+        e.addParticleSystem(ps)
+        scene.rootNode.addChildNode(e)
+        e.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.3), SCNAction.removeFromParentNode()]))
+    }
+
+    /// A small puff of dust where he bounces.
+    func thud(at p: V3) {
+        let n = SCNNode(); n.simdPosition = p + V3(0, 0.2, 0)
+        let ps = SCNParticleSystem()
+        ps.particleImage = Tex.dot(false)
+        ps.birthRate = 220; ps.emissionDuration = 0.08; ps.loops = false
+        ps.particleLifeSpan = 0.7; ps.particleLifeSpanVariation = 0.3
+        ps.particleSize = 0.3; ps.particleSizeVariation = 0.15
+        ps.particleVelocity = 3; ps.particleVelocityVariation = 1.5
+        ps.emittingDirection = SCNVector3(0, 1, 0); ps.spreadingAngle = 85
+        ps.acceleration = SCNVector3(0, -4, 0); ps.dampingFactor = 2
+        ps.particleColor = look.spray
+        ps.blendMode = .alpha
+        let op = CAKeyframeAnimation(); op.values = [0.0, 0.8, 0.0]; op.keyTimes = [0, 0.1, 1]
+        ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: op)]
+        n.addParticleSystem(ps)
+        scene.rootNode.addChildNode(n)
+        n.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.3), SCNAction.removeFromParentNode()]))
+        shake(0.5)
+    }
+
     /// Coming out of a cave: a moment of dazzle.
     func daylight() { burst = 1 }
 
@@ -1855,7 +1956,11 @@ final class World {
         for (m, base) in glowMats { m.emission.intensity = base * pulse }
         // the blob sits on the surface and leans with it
         blob.root.simdPosition = g.p
-        if g.inTube {
+        if g.inWire, let wr = T.wire {
+            let f = wr.at(g.wireD)
+            let x = simd_normalize(simd_cross(f.n, f.t))
+            blob.root.simdOrientation = simd_quatf(simd_float3x3(columns: (x, f.n, f.t)))
+        } else if g.inTube {
             blob.root.simdOrientation = simd_quatf(angle: -g.theta, axis: T.samp(g.s).fwd)
         } else {
             blob.root.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: g.n)
@@ -1871,10 +1976,11 @@ final class World {
         let wiping = g.mode == .wipe
         if wiping { blob.tumble(dt) }
         let grow: Float = g.spawnT > 0 ? max(0.05, 1 - g.spawnT / 0.45) : 1
-        blob.update(dt, vx: g.v.x, vy: g.v.y, vz: g.v.z, air: false, scale: grow, fast: g.speed > 14)
+        if g.inWire { blob.update(dt, vx: 0, vy: 0, vz: g.speed, air: false, scale: grow, fast: true) }
+        else { blob.update(dt, vx: g.v.x, vy: g.v.y, vz: g.v.z, air: false, scale: grow, fast: g.speed > 14) }
         shadowN.simdPosition = g.p + g.n * 0.04 - V3(sunDir.x, 0, sunDir.z) * 0.25
         shadowN.simdOrientation = simd_quatf(from: V3(0, 0, 1), to: g.n)
-        shadowN.isHidden = wiping
+        shadowN.isHidden = wiping || g.inWire
         // spray thrown up behind
         let back = g.speed > 0.5 ? g.v / g.speed : V3(0, 0, 0)
         // spray fans out from both sides; the camera is behind, so nothing is thrown towards it
@@ -1887,7 +1993,7 @@ final class World {
         sprayR.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: simd_normalize(side + g.n * 0.7 - back * 0.25))
         glowN.simdPosition = g.p - back * 0.5 + g.n * 0.06
         let moving = (g.mode == .play || g.mode == .clear) && g.speed > 2
-        var rate = moving ? min(260, g.speed * 7) : 0
+        var rate = moving && !g.inWire ? min(260, g.speed * 7) : 0
         if g.braking && moving { rate = min(500, rate * 2.5 + 80) }
         if g.inPatch && moving { rate = 500 }
         spray.birthRate = CGFloat(rate * 0.5)
@@ -1929,7 +2035,18 @@ final class World {
         var tubeUp: V3? = nil
         let target: SIMD2<Float> = g.inTube ? SIMD2<Float>(sin(g.theta), cos(g.theta)) : SIMD2<Float>(0, 1)
         tubeSC += (target - tubeSC) * min(1, dt * 7)
-        if g.inTube {
+        if g.mode == .wipe {
+            // hold still and watch him go
+            want = camPos
+            aim = g.p + V3(0, 0.5, 0)
+        } else if g.inWire, let wr = T.wire {
+            // chase him along the rail, rolling through the loops with him
+            let b = wr.at(g.wireD - (title ? 13 : 9))
+            want = b.p + b.n * 2.8
+            let f = wr.at(g.wireD + 6)
+            aim = f.p + f.n * 0.6
+            tubeUp = wr.at(g.wireD - 3).n
+        } else if g.inTube {
             // the camera rides round the tube with the blob, so he stays at the bottom of the screen
             let l = simd_length(tubeSC)
             let sc = l > 0.05 ? tubeSC / l : SIMD2<Float>(0, 1)
@@ -1957,6 +2074,6 @@ final class World {
         cam.simdPosition = camPos + jolt
         let upv = tubeUp ?? simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
-        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5)
+        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5 + (g.inWire ? 6 : 0) - (g.mode == .wipe ? 10 : 0))
     }
 }

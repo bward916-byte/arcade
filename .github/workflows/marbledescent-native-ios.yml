@@ -71,6 +71,13 @@ jobs:
             sleep 13
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
+          shoot -md3.cleared 3; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title4.png"
+          shoot -shot 0 1380 -wait 1.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire1.png"
+          shoot -shot 0 1380 -wait 3.2; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire2.png"
+          shoot -shot 0 1380 -wait 4.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire3.png"
+          shoot -shot 3 1580 -wait 3.4; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire4.png"
+          shoot -shot 0 500 -wait 0.9 -wipe; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wipe.png"
+          shoot -shot 1 500 -wait 0.15; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/marble.png"
           shoot -shot 0 805; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
           shoot -shot 0 665; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/cave.png"
           shoot -shot 1 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pines.png"

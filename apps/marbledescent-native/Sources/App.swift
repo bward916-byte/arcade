@@ -46,6 +46,10 @@ final class GameViewController: UIViewController {
     private var scrapeCool: Float = 0
     private var seenZones: Set<Int> = []
     private var spinTest = false
+    private var titleIx = -1          // which run the start screen is showing
+    private var titleFresh = true     // after a ride, the start screen goes back to the newest run
+    private var swipeT: UITouch?
+    private var swipeX: CGFloat = 0
     private var freezeT: Float = -1   // test shots: let the bot ride a moment, then hold the picture
     private var frozen = false
     // frame-rate watch: lowers effects when rendering runs slow
@@ -120,6 +124,8 @@ final class GameViewController: UIViewController {
             botDrive = true
             watchFrames = false
             freezeT = 1.2
+            if let j = args.firstIndex(of: "-wait"), j + 1 < args.count, let wv = Float(args[j + 1]) { freezeT = wv }
+            if args.contains("-wipe") { game?.testWipe() }
             spinTest = args.contains("-spin")
         } else {
             showTitle()
@@ -156,18 +162,31 @@ final class GameViewController: UIViewController {
     private func showTitle() {
         screen = .title; paused = false
         let open = min(RUNS.count, cleared + 1)
-        let next = min(cleared, RUNS.count - 1)
-        load(next)
-        if let g = game { g.left = 9999; g.go(at: 60) }
+        if titleIx < 0 || titleIx >= open || titleFresh { titleIx = open - 1 }
+        titleFresh = false
+        load(titleIx)
+        // the flyover starts a little before the wire ride, so the title shows it off
+        var from: Float = 60
+        if let wr = game?.T.wire { from = max(60, wr.s0 - 70) }
+        if let g = game { g.left = 9999; g.go(at: from) }
         hud.hidePause(); hud.hidePanel()
-        var bests: [Float?] = []
-        for k in 0..<RUNS.count { bests.append(best(k)) }
-        hud.showTitle(names: RUNS.map { $0.name }, bests: bests, open: open, next: next)
+        hud.showTitle(index: titleIx, open: open, name: RUNS[titleIx].name, best: best(titleIx))
         sound.quiet = true
+    }
+
+    /// Scroll the start screen to the run before or after, among those unlocked.
+    private func pageTitle(_ d: Int) {
+        let open = min(RUNS.count, cleared + 1)
+        let k = titleIx + d
+        if k < 0 || k >= open { return }
+        titleIx = k
+        sound.sfx("tap")
+        showTitle()
     }
 
     private func startRun(_ i: Int) {
         ri = i
+        titleFresh = true
         load(i)
         if let g = game { g.limit = limit(i); g.left = g.limit }
         screen = .play; paused = false; moved = false
@@ -224,7 +243,9 @@ final class GameViewController: UIViewController {
                 brake = (pull > 75 && pull > sideways) || extraTouches > 0
                 if abs(dx) > 0.15 || brake { moved = true }
             }
-            g.update(dt, steer, brake)
+            // a wipeout starts in slow motion
+            let slow: Float = g.mode == .wipe && g.wipeT > 1.3 ? 0.4 : 1
+            g.update(dt * slow, steer, brake)
             consume(g, w)
             w.update(g, dt, title: false)
             let count = g.mode == .ready ? Int(g.countdown.rounded(.up)) : 0
@@ -296,7 +317,10 @@ final class GameViewController: UIViewController {
             case "clack": sound.sfx("clack"); buzz(1); w.blob.bumped(); w.pop(at: g.p, size: 1.6); w.shake(0.7)
             case "drift": sound.sfx("drift"); buzz(0)
             case "wipe": sound.sfx("wipe"); buzz(2); w.puff(at: g.p); w.pop(at: g.p, size: 2.6); w.shake(1); hud.toast("WIPEOUT", rgb(255, 130, 110))
-            case "respawn": w.blob.reset()
+            case "respawn": w.blob.reset(); w.respawnFX(at: g.p); sound.sfx("check")
+            case "thud": sound.sfx("bump"); buzz(1); w.thud(at: g.p)
+            case "wire": sound.sfx("go"); buzz(1); hud.toast("WIRE RIDE!", rgb(255, 216, 74), big: true)
+            case "wireEnd": sound.sfx("check"); buzz(1); w.shake(0.5)
             case "gate":
                 sound.sfx("check"); buzz(1)
                 if g.gate >= 1 && g.gate <= g.T.gates.count { w.gateFlash(at: g.T.gates[g.gate - 1]) }
@@ -339,7 +363,7 @@ final class GameViewController: UIViewController {
             let hp = hudPoint(t)
             if let id = hud.hit(hp) { button(id); continue }
             switch screen {
-            case .title: break
+            case .title: swipeT = t; swipeX = t.location(in: view).x
             case .play:
                 if paused { continue }
                 if steerTouch == nil { steerTouch = t; steerO = t.location(in: view); steerC = steerO; hud.stick(hp, hp) }
@@ -366,6 +390,12 @@ final class GameViewController: UIViewController {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { lift(touches) }
     private func lift(_ touches: Set<UITouch>) {
         for t in touches {
+            if t === swipeT {
+                swipeT = nil
+                let dx = t.location(in: view).x - swipeX
+                if screen == .title && abs(dx) > 50 { pageTitle(dx < 0 ? 1 : -1) }
+                continue
+            }
             if t === steerTouch { endSteer() } else if extraTouches > 0 { extraTouches -= 1 }
         }
     }
@@ -373,9 +403,10 @@ final class GameViewController: UIViewController {
 
     private func button(_ id: String) {
         sound.sfx("tap")
-        if id.hasPrefix("t.run."), let k = Int(id.dropFirst(6)) { startRun(max(0, min(RUNS.count - 1, k))); return }
         switch id {
-        case "t.play": startRun(min(cleared, RUNS.count - 1))
+        case "t.play": startRun(max(0, min(titleIx, RUNS.count - 1)))
+        case "t.prev": pageTitle(-1)
+        case "t.next": pageTitle(1)
         case "h.pause": if screen == .play { setPaused(true) }
         case "p.resume": setPaused(false)
         case "p.restart": startRun(ri)

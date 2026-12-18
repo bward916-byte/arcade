@@ -33,6 +33,10 @@ final class Game {
     var inPatch = false
     var zone = 0                // 0 chute, 1 glass tube, 2 open panels
     private var wipeFall = false
+    var inWire = false          // carried along the wire ride
+    var wireD: Float = 0
+    private var wireV: Float = 0
+    private var wireFrom = V3(0, 0, 0)
     var inTube = false          // riding round the inside of a glass tube
     var theta: Float = 0        // angle round the tube: 0 the floor, pi the roof
     private var omega: Float = 0
@@ -103,15 +107,23 @@ final class Game {
             return
         case .wipe:
             wipeT -= h
-            v *= max(0, 1 - 3.5 * h)
-            p += V3(v.x, 0, v.z) * h
-            if wipeFall {
-                // off the side of a panel: down into the gorge
-                fallV += GRAV * h
-                p.y = max(T.terrainY(p.x, p.z), p.y - fallV * h)
-            } else {
-                p.y = max(T.terrainY(p.x, p.z), T.ground(p.x, p.z, hint).y)
+            // thrown clear: he arcs through the air, bounces and rolls to a stop
+            v.y -= GRAV * 1.5 * h
+            p += v * h
+            var land = T.terrainY(p.x, p.z)
+            if !wipeFall { land = max(land, T.ground(p.x, p.z, hint).y) }
+            if p.y <= land {
+                p.y = land
+                if v.y < -3.5 {
+                    v = V3(v.x * 0.6, -v.y * 0.42, v.z * 0.6)
+                    events.append("thud")
+                } else {
+                    let kf = max(0, 1 - 5 * h)
+                    v = V3(v.x * kf, 0, v.z * kf)
+                }
             }
+            n = V3(0, 1, 0)
+            speed = simd_length(v)
             left -= h; el += h
             if wipeT <= 0 {
                 let c = T.samp(s)
@@ -131,6 +143,12 @@ final class Game {
         if mode != .play { steer = 0; brake = mode == .over }
         braking = brake; steerNow = steer
 
+        if let w = T.wire, !inWire, !inTube, mode == .play, s >= w.s0, s < w.s0 + 4 {
+            inWire = true; wireD = 0; wireV = clampf(speed, 17, 30); wireFrom = p
+            zone = 0; streak = 0; inPatch = false; fastLane = false
+            events.append("wire")
+        }
+        if inWire { stepWire(h); progress(); return }
         if !inTube && T.samp(s).gl > 0.9 { enterTube() }
         if inTube { stepTube(h, steer, brake); progress(); return }
 
@@ -214,8 +232,9 @@ final class Game {
             g = T.ground(p.x, p.z, hint)
         } else if abs(g.u) > H + (g.c.pn > 0.5 ? 0.3 : 1.5) && mode == .play {
             wipeFall = g.c.pn > 0.5; fallV = 0
-            mode = .wipe; wipeT = 1.5; falls += 1; s = g.s; u = g.u
+            mode = .wipe; wipeT = 1.7; falls += 1; s = g.s; u = g.u
             p.y = g.y
+            v = V3(v.x * 0.8, max(4.5, nsp * 0.24), v.z * 0.8)
             events.append("wipe")
             return
         }
@@ -256,6 +275,37 @@ final class Game {
             if gate < T.gates.count && s >= T.gates[gate] { splits.append(el); gate += 1; events.append("gate") }
             if s >= T.finishS { mode = .clear; events.append("goal") }
         }
+    }
+
+    /// For test pictures: throw him out as if he had gone over the rim.
+    func testWipe() {
+        wipeFall = false
+        mode = .wipe; wipeT = 1.7
+        let r = T.samp(s).right
+        v = V3(v.x + r.x * 5, 6, v.z + r.z * 5)
+        events.append("wipe")
+    }
+
+    /// On the wire the marble is carried: no steering, faster downhill, slower over the top of a loop.
+    private func stepWire(_ h: Float) {
+        guard let w = T.wire else { inWire = false; return }
+        let q = w.at(wireD)
+        wireV = clampf(wireV - GRAV * 0.5 * q.t.y * h, 17, 32)
+        wireD += wireV * h
+        if wireD >= w.len - 0.05 {
+            inWire = false
+            spawn(w.s1, 0, wireV * 0.9)
+            events.append("wireEnd")
+            return
+        }
+        let r = w.at(wireD)
+        p = wireFrom + (r.p - wireFrom) * sstep(0, 6, wireD)
+        n = r.n
+        v = r.t * wireV
+        speed = wireV
+        s = w.s0 + (w.s1 - w.s0) * wireD / w.len
+        hint = Int(s)
+        u = 0
     }
 
     private func enterTube() {
@@ -337,6 +387,7 @@ final class Game {
     /// What a careful rider would do here: steering between -1 and 1, and whether to brake.
     func botInput() -> (Float, Bool) {
         let sp = speed
+        if inWire { return (0, false) }
         if inTube {
             let th = atan2(sin(theta), cos(theta))
             return (clampf(-th * 1.5 - omega * 0.6, -1, 1), mustBrake(sp))

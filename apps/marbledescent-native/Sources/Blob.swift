@@ -75,6 +75,28 @@ final class Blob {
     }
 
     private var solidBody = false
+    private var isMarble = false
+    private var rollA: Float = 0
+
+    /// A real glass marble: glossy, mirror-bright, with a swirl inside that shows him rolling.
+    func makeMarble() {
+        isMarble = true
+        solidBody = true
+        bodyMat.lightingModel = .physicallyBased
+        bodyMat.transparency = 1
+        bodyMat.transparencyMode = .default
+        bodyMat.diffuse.contents = Tex.marble()
+        bodyMat.diffuse.mipFilter = .linear
+        bodyMat.emission.contents = Tex.marble()
+        bodyMat.emission.intensity = 0.3
+        bodyMat.multiply.contents = UIColor.white
+        bodyMat.metalness.contents = 0.35
+        bodyMat.roughness.contents = 0.05
+        if #available(iOS 13.0, *) { bodyMat.clearCoat.contents = 1.0; bodyMat.clearCoatRoughness.contents = 0.02 }
+        body.renderingOrder = 0
+        core.isHidden = true
+        shine.isHidden = true
+    }
 
     /// A drawn ink line round him; the jelly turns opaque so the line does not show through.
     func outline(_ c: UIColor) {
@@ -223,5 +245,16 @@ final class Blob {
         squash.scale = SCNVector3(sxv * k, syv * k, szv * k)
         tilt.eulerAngles = SCNVector3(jz * 1.3 + min(0.18, sp * 0.02) + tumbleA, 0, -jx * 1.3)
         tilt.position = SCNVector3(jx * 0.12, R, jz * 0.12)
+        if isMarble {
+            // rigid: no jelly, just rolling at the speed he travels
+            let sp3 = sqrt(vx * vx + vy * vy + vz * vz)
+            rollA += sp3 * dt / R
+            if rollA > 6283.185 { rollA -= 6283.185 }
+            bodyMat.setValue(NSNumber(value: Float(0)), forKey: "wob")
+            squash.scale = SCNVector3(k, k, k)
+            tilt.eulerAngles = SCNVector3(tumbleA, 0, 0)
+            tilt.position = SCNVector3(0, R, 0)
+            body.eulerAngles = SCNVector3(rollA, 0, 0.35)
+        }
     }
 }

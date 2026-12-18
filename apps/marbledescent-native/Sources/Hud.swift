@@ -79,38 +79,51 @@ final class Hud: SKScene {
 
     // MARK: title
     /// names: every run; bests: best time for runs already cleared; open: how many runs can be played.
-    func showTitle(names: [String], bests: [Float?], open: Int, next: Int) {
+    /// The start screen: the logo, and one run at a time. Arrows (or a swipe) move between the runs already unlocked.
+    func showTitle(index: Int, open: Int, name: String, best: Float?) {
         playL.isHidden = true; panelL.isHidden = true; pauseL.isHidden = true
         titleL.removeAllChildren(); clearButtons("t."); titleL.isHidden = false
         let W = size.width, H = size.height, U = self.U
-        let topShade = SKSpriteNode(texture: SKTexture(image: Hud.gradient(dark: true)), size: CGSize(width: W, height: H * 0.4))
+        let topShade = SKSpriteNode(texture: SKTexture(image: Hud.gradient(dark: true)), size: CGSize(width: W, height: H * 0.42))
         topShade.anchorPoint = CGPoint(x: 0, y: 1); topShade.position = CGPoint(x: 0, y: H); titleL.addChild(topShade)
-        let botShade = SKSpriteNode(texture: SKTexture(image: Hud.gradient(dark: false)), size: CGSize(width: W, height: H * 0.62))
+        let botShade = SKSpriteNode(texture: SKTexture(image: Hud.gradient(dark: false)), size: CGSize(width: W, height: H * 0.55))
         botShade.anchorPoint = .zero; titleL.addChild(botShade)
-        let ly = H - safeTop - 96 * U
-        let a = label("MARBLE", 54 * U); a.position = CGPoint(x: W / 2, y: ly + 32 * U)
-        let b = label("DESCENT", 54 * U, "AvenirNext-Heavy", rgb(150, 214, 255)); b.position = CGPoint(x: W / 2, y: ly - 22 * U)
-        titleL.addChild(shadowed(a, 5)); titleL.addChild(shadowed(b, 5))
-        let sub = label("Summit to sea, then the city at night.", 15 * U, "AvenirNext-DemiBold", UIColor(white: 0.95, alpha: 1))
-        sub.position = CGPoint(x: W / 2, y: ly - 62 * U); titleL.addChild(shadowed(sub, 2))
-        // the runs, top of the mountain first
-        let rh = 34 * U
-        let listTop = safeBottom + 150 * U + rh * CGFloat(names.count)
-        for (k, nm) in names.enumerated() {
-            let y = listTop - CGFloat(k) * rh
-            let r = CGRect(x: W / 2 - 150 * U, y: y - rh / 2 + 2 * U, width: 300 * U, height: rh - 4 * U)
-            let isOpen = k < open
-            let bg = card(r, UIColor(white: k == next ? 1 : 0, alpha: k == next ? 0.16 : 0.28), UIColor(white: 1, alpha: k == next ? 0.6 : 0.12), radius: 10 * U)
-            titleL.addChild(bg)
-            let n = label("\(k + 1)  \(nm)", 15 * U, "AvenirNext-Bold", UIColor(white: 1, alpha: isOpen ? 1 : 0.4))
-            n.horizontalAlignmentMode = .left; n.position = CGPoint(x: r.minX + 14 * U, y: r.midY); titleL.addChild(n)
-            var right = isOpen ? "\u{2014}" : "locked"
-            if k < bests.count, let bt = bests[k] { right = Hud.clock(bt) }
-            let t = label(right, 14 * U, "AvenirNext-DemiBold", UIColor(white: 1, alpha: isOpen ? 0.9 : 0.4))
-            t.horizontalAlignmentMode = .right; t.position = CGPoint(x: r.maxX - 14 * U, y: r.midY); titleL.addChild(t)
-            if isOpen { buttons.append(("t.run.\(k)", r)) }
-        }
+        let lw = min(W - 24 * U, 350 * U), lh = lw * 620 / 1200
+        let logo = SKSpriteNode(texture: SKTexture(image: Tex.logo()), size: CGSize(width: lw, height: lh))
+        logo.position = CGPoint(x: W / 2, y: H - safeTop - 20 * U - lh / 2)
+        titleL.addChild(logo)
+        logo.run(SKAction.repeatForever(SKAction.sequence([SKAction.moveBy(x: 0, y: 5 * U, duration: 1.6), SKAction.moveBy(x: 0, y: -5 * U, duration: 1.6)])))
+
+        // the run card
         let by = safeBottom + 58 * U
+        let cardR = CGRect(x: W / 2 - 112 * U, y: by + 92 * U, width: 224 * U, height: 104 * U)
+        titleL.addChild(card(cardR, UIColor(red: 0.03, green: 0.07, blue: 0.16, alpha: 0.62), UIColor(white: 1, alpha: 0.5), radius: 18 * U))
+        let no = label("RUN \(index + 1)", 13 * U, "AvenirNext-Heavy", rgb(150, 214, 255))
+        no.position = CGPoint(x: cardR.midX, y: cardR.maxY - 22 * U); titleL.addChild(no)
+        let nm = label(name.uppercased(), 23 * U, "AvenirNext-Heavy")
+        nm.position = CGPoint(x: cardR.midX, y: cardR.midY + 2 * U); titleL.addChild(shadowed(nm, 2))
+        var line = "Not ridden yet"
+        if let bt = best { line = "Best  " + Hud.clock(bt) }
+        let bl = label(line, 14 * U, "AvenirNext-DemiBold", UIColor(white: 1, alpha: 0.9))
+        bl.position = CGPoint(x: cardR.midX, y: cardR.minY + 22 * U); titleL.addChild(bl)
+        // one dot for each run unlocked so far
+        if open > 1 {
+            let gap = 14 * U
+            let x0 = W / 2 - gap * CGFloat(open - 1) / 2
+            for k in 0..<open {
+                let d = SKShapeNode(circleOfRadius: (k == index ? 4.5 : 3) * U)
+                d.fillColor = UIColor(white: 1, alpha: k == index ? 1 : 0.45); d.strokeColor = .clear
+                d.position = CGPoint(x: x0 + gap * CGFloat(k), y: cardR.minY - 14 * U)
+                titleL.addChild(d)
+            }
+        }
+        let ar = 50 * U
+        if index > 0 {
+            button("t.prev", CGRect(x: cardR.minX - 12 * U - ar, y: cardR.midY - ar / 2, width: ar, height: ar), "\u{25C0}", rgb(36, 124, 220), size: 20 * U, into: titleL)
+        }
+        if index < open - 1 {
+            button("t.next", CGRect(x: cardR.maxX + 12 * U, y: cardR.midY - ar / 2, width: ar, height: ar), "\u{25B6}", rgb(36, 124, 220), size: 20 * U, into: titleL)
+        }
         button("t.play", CGRect(x: W / 2 - 115 * U, y: by, width: 230 * U, height: 66 * U), "\u{25B6}  RIDE", rgb(36, 124, 220), size: 28 * U, into: titleL)
         let foot = label("Slide to steer  \u{00B7}  pull down to brake", 12 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1))
         foot.position = CGPoint(x: W / 2, y: safeBottom + 30 * U); titleL.addChild(foot)

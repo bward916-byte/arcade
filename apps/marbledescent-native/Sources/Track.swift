@@ -130,6 +130,51 @@ let SPECIAL: [String: [Int: Int]] = [
     "Neon Skyline": [1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 7: 1, 8: 1, 9: 1, 10: 2, 12: 1, 13: 2, 14: 2, 15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 24: 2, 25: 2]
 ]
 
+/// Each run's wire ride: it lifts off 18 m into one piece and lands some metres into another.
+let WIRES: [String: (Int, Int, Float)] = [
+    "Summit Glacier": (22, 24, 30), "Pine Line": (20, 22, 20), "Timber Flume": (22, 24, 20), "Red Canyon": (26, 28, 30),
+    "Black Rock": (15, 17, 35), "Sea Cliff": (28, 30, 25), "Neon Skyline": (24, 26, 40)
+]
+
+/// A wire rail the marble is carried along: up off the chute, through loops and a corkscrew, and back down.
+final class Wire {
+    let s0: Float
+    let s1: Float
+    var P: [V3] = []        // points along the rail
+    var N: [V3] = []        // which way is "up" for the marble at each point
+    var D: [Float] = []     // distance along
+    var len: Float = 0
+
+    init(_ s0: Float, _ s1: Float) { self.s0 = s0; self.s1 = s1 }
+
+    func finish() {
+        D = [0]
+        if P.count > 1 { for i in 1..<P.count { D.append(D[i - 1] + simd_length(P[i] - P[i - 1])) } }
+        len = D.last ?? 0
+    }
+
+    /// Position, direction of travel and up at a distance along the wire.
+    func at(_ dIn: Float) -> (p: V3, t: V3, n: V3) {
+        if P.count < 3 { return (V3(0, 0, 0), V3(0, 0, 1), V3(0, 1, 0)) }
+        let d = clampf(dIn, 0, len - 0.01)
+        var lo = 0, hi = P.count - 2
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            if D[mid] <= d { lo = mid } else { hi = mid - 1 }
+        }
+        let i = lo
+        let seg = max(0.0001, D[i + 1] - D[i])
+        let f = (d - D[i]) / seg
+        let p = P[i] + (P[i + 1] - P[i]) * f
+        let t = simd_normalize(P[i + 1] - P[i])
+        var n = N[i] + (N[i + 1] - N[i]) * f
+        n = n - t * simd_dot(n, t)
+        let l = simd_length(n)
+        n = l > 0.001 ? n / l : V3(0, 1, 0)
+        return (p, t, n)
+    }
+}
+
 /// The chute at one point along its centre line.
 struct Samp {
     var p = V3(0, 0, 0)
@@ -175,6 +220,7 @@ final class Track {
     var gates: [Float] = []
     var rocks: [Rock] = []
     var patches: [Patch] = []
+    var wire: Wire?
     private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = [], csp: [Float] = []
 
     init(_ def: RunDef) {
@@ -182,6 +228,7 @@ final class Track {
         var k: [Float] = [], g: [Float] = [], hw: [Float] = [], oL: [Float] = [], oR: [Float] = [], fkA: [Float] = [], fsA: [Float] = []
         var glA: [Float] = [], pnA: [Float] = [], cvA: [Float] = []
         var pieces: [Piece] = [st(26, 0.10)]
+        var starts: [Int] = []
         let marks = SPECIAL[def.name] ?? [:]
         for (i, p0) in def.pieces.enumerated() {
             var p = p0
@@ -194,6 +241,7 @@ final class Track {
         pieces.append(Piece(len: 22, turn: 0, g: 0.06, hw: 4.2, oL: 0, oR: 0, fork: 0))
         pieces.append(Piece(len: 48, turn: 0, g: 0, hw: 4.2, oL: 0, oR: 0, fork: 0))
         for p in pieces {
+            starts.append(k.count)
             let n = max(1, Int(p.len.rounded(.toNearestOrEven)))
             let kk = (p.turn * Float.pi / 180) / Float(n)
             for _ in 0..<n {
@@ -240,6 +288,10 @@ final class Track {
             s += 6
         }
         place()
+        if let wd = WIRES[def.name], wd.0 + 1 < starts.count, wd.1 + 1 < starts.count {
+            let a = Float(starts[wd.0 + 1]) + 18, b = Float(starts[wd.1 + 1]) + wd.2
+            if b - a > 90 && b < finishS - 20 { wire = buildWire(a, b, loops: def.seed % 2 == 0 ? 1 : 2) }
+        }
     }
 
     private func place() {
@@ -267,6 +319,61 @@ final class Track {
             }
             s += def.driftEvery * (0.7 + 0.6 * rnf(q, seed + 5)); q += 1
         }
+    }
+
+    private func buildWire(_ a: Float, _ b: Float, loops: Int) -> Wire {
+        let w = Wire(a, b)
+        let S = b - a
+        let up = V3(0, 1, 0)
+        let top: Float = 13
+        // the plain line: rising off the chute, swinging out over the land, and coming back down
+        func base(_ q: Float) -> V3 {
+            let c = samp(a + q)
+            let env = sstep(0, 0.2 * S, q) * (1 - sstep(0.8 * S, S, q))
+            let swing = 6 * sin(2 * Float.pi * q / S) * env
+            return c.p + up * (0.05 + top * env) + c.right * swing
+        }
+        var loopAt: [(Float, Float)] = [(0.33 * S, 6)]
+        if loops > 1 { loopAt.append((0.76 * S, 5)) }
+        let ca = 0.47 * S, cb = 0.47 * S + 30
+        let rho: Float = 1.7
+        var q: Float = 0
+        var li = 0
+        while q <= S {
+            if li < loopAt.count && q >= loopAt[li].0 {
+                // a full vertical loop, stepping sideways so the rail clears itself
+                let q0 = loopAt[li].0, r = loopAt[li].1
+                let c = samp(a + q0)
+                var ph: Float = 0
+                while ph < 2 * Float.pi {
+                    let side = -1.0 + 2.0 * ph / (2 * Float.pi)
+                    w.P.append(base(q0 + r * sin(ph)) + up * (r * (1 - cos(ph))) + c.right * side)
+                    w.N.append(up * cos(ph) - c.fwd * sin(ph))
+                    ph += 0.5 / r
+                }
+                li += 1
+                q = q0 + 0.25
+                continue
+            }
+            let c = samp(a + q)
+            var p = base(q)
+            var n = up
+            // ease sideways before and after each loop to meet its ends
+            for lp in loopAt {
+                if q < lp.0 { p += c.right * (-1.0 * sstep(lp.0 - 14, lp.0, q)) }
+                else { p += c.right * (1.0 * (1 - sstep(lp.0, lp.0 + 14, q))) }
+            }
+            if q > ca && q < cb {
+                // a corkscrew: once round a line just above the rail
+                let ps = 2 * Float.pi * sstep(ca, cb, q)
+                p += c.right * (rho * sin(ps)) + up * (rho * (1 - cos(ps)))
+                n = up * cos(ps) - c.right * sin(ps)
+            }
+            w.P.append(p); w.N.append(n)
+            q += 0.5
+        }
+        w.finish()
+        return w
     }
 
     func samp(_ sIn: Float) -> Samp {

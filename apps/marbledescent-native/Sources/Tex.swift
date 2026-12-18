@@ -523,4 +523,105 @@ extension Tex {
         cache[ck] = im
         return im
     }
+
+    /// The marble's skin, wrapped round the ball: glass-red with white and dark ribbons swirling through it.
+    static func marble() -> UIImage {
+        if let c = cache["marble"] { return c }
+        let W: CGFloat = 512, H: CGFloat = 256
+        let im = img(512, 256, opaque: true) { g in
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let grad = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.45, blue: 0.36, alpha: 1).cgColor, UIColor(red: 0.86, green: 0.16, blue: 0.14, alpha: 1).cgColor, UIColor(red: 0.5, green: 0.05, blue: 0.08, alpha: 1).cgColor] as CFArray, locations: [0, 0.55, 1])!
+            g.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: H), options: [])
+            g.setLineCap(.round)
+            let bands: [(CGFloat, CGFloat, UIColor, CGFloat)] = [
+                (70, 26, UIColor(white: 1, alpha: 0.95), 0), (112, 12, UIColor(red: 1, green: 0.82, blue: 0.3, alpha: 0.95), 1.3),
+                (150, 20, UIColor(red: 0.2, green: 0.02, blue: 0.05, alpha: 0.8), 2.2), (190, 9, UIColor(white: 1, alpha: 0.85), 3.4)]
+            for (y0, wd, col, phs) in bands {
+                g.setStrokeColor(col.cgColor); g.setLineWidth(wd)
+                var x: CGFloat = -8
+                g.move(to: CGPoint(x: x, y: y0 + 34 * sin(phs)))
+                while x <= W + 8 {
+                    let t = x / W * 2 * .pi
+                    g.addLine(to: CGPoint(x: x, y: y0 + 34 * sin(t * 2 + phs) + 10 * sin(t * 5 + phs)))
+                    x += 6
+                }
+                g.strokePath()
+            }
+        }
+        cache["marble"] = im
+        return im
+    }
+
+    private static func word(_ text: String, _ font: UIFont, _ top: UIColor, _ bottom: UIColor) -> UIImage {
+        let str = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor.white, .kern: 2])
+        let sz = str.size()
+        let w = Int(sz.width.rounded(.up)) + 8, h = Int(sz.height.rounded(.up)) + 8
+        return img(w, h) { g in
+            str.draw(at: CGPoint(x: 4, y: 4))
+            g.setBlendMode(.sourceIn)
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let grad = CGGradient(colorsSpace: cs, colors: [top.cgColor, bottom.cgColor] as CFArray, locations: [0.15, 0.9])!
+            g.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: CGFloat(h)), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            // a hard shine across the top half, comic style
+            g.setBlendMode(.sourceAtop)
+            g.setFillColor(UIColor(white: 1, alpha: 0.28).cgColor)
+            g.fill(CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h) * 0.47))
+        }
+    }
+
+    /// The game's logo: chunky slanted letters running downhill, a wire rail under them and the marble racing along it.
+    static func logo() -> UIImage {
+        if let c = cache["logo"] { return c }
+        let W: CGFloat = 1200, H: CGFloat = 620
+        let f1 = UIFont(name: "AvenirNext-HeavyItalic", size: 190) ?? UIFont.italicSystemFont(ofSize: 190)
+        let f2 = UIFont(name: "AvenirNext-HeavyItalic", size: 214) ?? UIFont.italicSystemFont(ofSize: 214)
+        let ink = UIColor(red: 0.05, green: 0.1, blue: 0.24, alpha: 1)
+        let im = img(Int(W), Int(H)) { g in
+            g.translateBy(x: W / 2, y: H / 2)
+            g.rotate(by: 0.085)
+            g.translateBy(x: -W / 2, y: -H / 2)
+            let lines: [(String, UIFont, CGFloat, UIColor, UIColor)] = [
+                ("MARBLE", f1, 30, UIColor.white, UIColor(red: 0.78, green: 0.9, blue: 1, alpha: 1)),
+                ("DESCENT", f2, 205, UIColor(red: 0.5, green: 0.9, blue: 1, alpha: 1), UIColor(red: 0.1, green: 0.5, blue: 0.95, alpha: 1))]
+            for (text, font, y, top, bottom) in lines {
+                let sz = NSAttributedString(string: text, attributes: [.font: font, .kern: 2]).size()
+                let x = (W - sz.width) / 2
+                // drop shadow, then a thick ink edge, then the bright face
+                let shadow = NSAttributedString(string: text, attributes: [.font: font, .kern: 2, .strokeWidth: 9, .strokeColor: UIColor(white: 0, alpha: 0.35), .foregroundColor: UIColor.clear])
+                shadow.draw(at: CGPoint(x: x + 8, y: y + 14))
+                let edge = NSAttributedString(string: text, attributes: [.font: font, .kern: 2, .strokeWidth: 9, .strokeColor: ink, .foregroundColor: UIColor.clear])
+                edge.draw(at: CGPoint(x: x, y: y))
+                word(text, font, top, bottom).draw(at: CGPoint(x: x - 4, y: y - 4))
+            }
+            // the wire: two rails sweeping down under the words
+            g.setLineCap(.round)
+            for (dy, wd) in [(CGFloat(0), CGFloat(9)), (CGFloat(20), CGFloat(6))] {
+                g.setStrokeColor(ink.cgColor); g.setLineWidth(wd + 8)
+                g.move(to: CGPoint(x: 90, y: 470 + dy)); g.addQuadCurve(to: CGPoint(x: 1010, y: 500 + dy), control: CGPoint(x: 560, y: 560 + dy)); g.strokePath()
+                g.setStrokeColor(UIColor(white: 0.92, alpha: 1).cgColor); g.setLineWidth(wd)
+                g.move(to: CGPoint(x: 90, y: 470 + dy)); g.addQuadCurve(to: CGPoint(x: 1010, y: 500 + dy), control: CGPoint(x: 560, y: 560 + dy)); g.strokePath()
+            }
+            // speed lines and the marble itself
+            g.setStrokeColor(UIColor(white: 1, alpha: 0.7).cgColor)
+            for (k, len) in [CGFloat(150), 110, 70].enumerated() {
+                g.setLineWidth(7 - CGFloat(k) * 1.5)
+                let yy = 428 + CGFloat(k) * 26
+                g.move(to: CGPoint(x: 960 - len, y: yy)); g.addLine(to: CGPoint(x: 975, y: yy + 3)); g.strokePath()
+            }
+            let mc = CGPoint(x: 1050, y: 452), mr: CGFloat = 62
+            g.setFillColor(ink.cgColor); g.fillEllipse(in: CGRect(x: mc.x - mr - 7, y: mc.y - mr - 7, width: (mr + 7) * 2, height: (mr + 7) * 2))
+            g.saveGState()
+            g.addEllipse(in: CGRect(x: mc.x - mr, y: mc.y - mr, width: mr * 2, height: mr * 2)); g.clip()
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let ball = CGGradient(colorsSpace: cs, colors: [UIColor(red: 1, green: 0.62, blue: 0.5, alpha: 1).cgColor, UIColor(red: 0.92, green: 0.2, blue: 0.16, alpha: 1).cgColor, UIColor(red: 0.45, green: 0.04, blue: 0.08, alpha: 1).cgColor] as CFArray, locations: [0, 0.5, 1])!
+            g.drawRadialGradient(ball, startCenter: CGPoint(x: mc.x - 20, y: mc.y - 24), startRadius: 2, endCenter: mc, endRadius: mr * 1.15, options: [.drawsAfterEndLocation])
+            g.setStrokeColor(UIColor(white: 1, alpha: 0.85).cgColor); g.setLineWidth(11)
+            g.move(to: CGPoint(x: mc.x - 70, y: mc.y + 18)); g.addQuadCurve(to: CGPoint(x: mc.x + 70, y: mc.y - 6), control: CGPoint(x: mc.x, y: mc.y + 46)); g.strokePath()
+            g.restoreGState()
+            g.setFillColor(UIColor(white: 1, alpha: 0.95).cgColor)
+            g.fillEllipse(in: CGRect(x: mc.x - 36, y: mc.y - 42, width: 30, height: 20))
+        }
+        cache["logo"] = im
+        return im
+    }
 }
