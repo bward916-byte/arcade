@@ -49,7 +49,16 @@ final class Sound {
     }
 
     func resume() {
-        if running && !engine.isRunning { try? engine.start() }
+        if running && !offline && !engine.isRunning { try? engine.start() }
+    }
+
+    /// Store preview only: no speaker. A filmed scene asks for its sound one picture at a time, so the two stay in step.
+    private var offline = false
+    func startOffline() { offline = true; muted = false; running = true }
+    func take(_ n: Int) -> [Float] {
+        var out = [Float](repeating: 0, count: n)
+        out.withUnsafeMutableBufferPointer { p in if let b = p.baseAddress { render(b, n) } }
+        return out
     }
 
     private func render(_ out: UnsafeMutablePointer<Float>, _ n: Int) {

@@ -117,6 +117,7 @@ final class GameViewController: UIViewController {
     private var filmT = 0.0
     private var filmN = 0            // frames written so far
     private var filmMax = 0
+    private var filmSnd: [Int16] = []      // the scene's own sound, 1470 samples to a picture
     private let mapBtn = UIButton(type: .system)
     private let crewBtn = UIButton(type: .system)
     private let townsBtn = UIButton(type: .system)
@@ -609,6 +610,7 @@ final class GameViewController: UIViewController {
             if args.contains("-clean") { cleanShots = true }
             for nm in ["town", "street", "dusk", "raid", "train"] where args.contains("-film-" + nm) {
                 demoMode = true; cleanShots = true; film = nm
+                sound.startOffline()
                 filmMax = ["town": 150, "street": 120, "dusk": 150, "raid": 330, "train": 240][nm] ?? 150
                 switch nm {
                 case "town": game.demo("town"); game.px = 1150; game.cam = game.px - game.W / 2
@@ -1630,6 +1632,7 @@ final class GameViewController: UIViewController {
             }
         }
         if filmN == filmMax {
+            filmSound(to: dir.appendingPathComponent(name + ".wav"))
             try? Data("done".utf8).write(to: dir.appendingPathComponent(name + ".done"))
             filmN += 1
             return
@@ -1638,7 +1641,27 @@ final class GameViewController: UIViewController {
         fm.scale = 1920 / max(1, view.bounds.width); fm.opaque = true
         let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { ctx in view.layer.render(in: ctx.cgContext) }
         if let d = img.jpegData(compressionQuality: 0.9) { try? d.write(to: dir.appendingPathComponent(String(format: "%@_%04d.jpg", name, filmN))) }
+        // now and then a full-size still as well, the size the store wants
+        if filmN % 15 == 0 && ["dusk", "raid", "train"].contains(name) {
+            fm.scale = 3
+            let big = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { ctx in view.layer.render(in: ctx.cgContext) }
+            if let d = big.jpegData(compressionQuality: 0.92) { try? d.write(to: dir.appendingPathComponent(String(format: "still-%@-%04d.jpg", name, filmN))) }
+        }
+        for v in sound.take(1470) { filmSnd.append(Int16(max(-1, min(1, v)) * 32000)) }
         filmN += 1
+    }
+
+    /// The filmed scene's sound as a plain WAV: one channel, 16 bits, 44,100 a second.
+    private func filmSound(to url: URL) {
+        var d = Data()
+        func put32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
+        func put16(_ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { d.append(contentsOf: $0) } }
+        let bytes = filmSnd.count * 2
+        d.append(contentsOf: Array("RIFF".utf8)); put32(36 + bytes)
+        d.append(contentsOf: Array("WAVEfmt ".utf8)); put32(16); put16(1); put16(1); put32(44100); put32(88200); put16(2); put16(16)
+        d.append(contentsOf: Array("data".utf8)); put32(bytes)
+        filmSnd.withUnsafeBytes { d.append(contentsOf: $0) }
+        try? d.write(to: url)
     }
 
     private func set(_ l: UILabel, _ text: String) {
