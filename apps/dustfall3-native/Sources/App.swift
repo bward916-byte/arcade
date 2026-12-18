@@ -1623,7 +1623,7 @@ final class GameViewController: UIViewController {
         }
         let fm = UIGraphicsImageRendererFormat()
         fm.scale = 1920 / max(1, view.bounds.width); fm.opaque = true
-        let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { ctx in view.layer.render(in: ctx.cgContext) }
+        let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
         if let d = img.jpegData(compressionQuality: 0.9) { try? d.write(to: dir.appendingPathComponent(String(format: "%@_%04d.jpg", name, filmN))) }
         filmN += 1
     }
