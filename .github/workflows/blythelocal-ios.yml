@@ -87,7 +87,9 @@ jobs:
         if: always()
         run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
+      # Pictures are slow, so they are taken only when asked for: put [shots] in the commit message, or start the build by hand.
       - name: Screenshots in the simulator
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
         continue-on-error: true
         timeout-minutes: 15
         run: |
