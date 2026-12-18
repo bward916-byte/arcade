@@ -256,6 +256,8 @@ struct PostMenu: View {
 @MainActor
 final class Store: ObservableObject {
     @Published var news: [Story] = []
+    // Comment threads by what they are about: a news article, or a Weather Service heads-up.
+    @Published var talk: [String: Talk] = [:]
     @Published var listings: [Listing] = []
     @Published var events: [EventItem] = []
     @Published var groups: [String] = []
@@ -297,6 +299,7 @@ final class Store: ObservableObject {
                     return s
                 }
                 rows += got.posts
+                talk = got.talk
                 rows.sort { $0.ts > $1.ts }
             }
             news = rows; anyWorked = true

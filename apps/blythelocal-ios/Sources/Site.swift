@@ -26,6 +26,10 @@ struct Story: Identifiable, Hashable {
     var shareURL: URL { URL(string: Site.base.absoluteString + "/p/" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
     // The question-board thread that Helpful and replies go to. A news article gets one the first time someone uses it.
     func thread() async throws -> String {
+        if id.hasPrefix("nws-") || id.hasPrefix("wind-") {
+            if !talk.isEmpty { return talk }
+            return try await Site.headsThread(id, title: title)
+        }
         if !neighbor.isEmpty { return String(id.dropFirst()) }
         if !talk.isEmpty { return talk }
         return try await Site.articleThread(id)
@@ -430,6 +434,13 @@ enum Site {
                              neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up"))))
         }
         return (out, talk)
+    }
+
+    // The comment thread under a Weather Service heads-up, shared with the website and made the first time someone uses it.
+    static func headsThread(_ key: String, title: String) async throws -> String {
+        let j = try await post("/api/talk/\(key)", ["title": "Weather Service heads up: " + title])
+        guard let qid = j["qid"] as? String else { throw SiteError(message: "That did not work. Please try again.") }
+        return qid
     }
 
     // The comment thread for a news article, made the first time someone uses it.

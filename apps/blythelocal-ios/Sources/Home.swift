@@ -107,11 +107,11 @@ struct HomeView: View {
     private func feed() -> [FeedItem] {
         var out: [FeedItem] = store.news.map { FeedItem.story($0) }
         out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
-        out += alerts.map { FeedItem.heads($0.id, $0.event, $0.headline, $0.sent) }
+        out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.headline, $0.sent) }
         let windAlert = alerts.contains { $0.event.range(of: "wind|dust", options: [.regularExpression, .caseInsensitive]) != nil }
         if let w = wind, let n = w.next, WindNow.strong(n), !windAlert {
             let words = String(w.gustText.prefix(1)).uppercased() + String(w.gustText.dropFirst()) + ", from the Weather Service forecast for Blythe."
-            out.append(FeedItem.heads("wind", w.headline, words, Date().timeIntervalSince1970 * 1000 - 60000))
+            out.append(FeedItem.heads(HeadsKey.wind(day: n.day, part: n.part), w.headline, words, Date().timeIntervalSince1970 * 1000 - 60000))
         }
         return out.sorted { $0.ts > $1.ts }
     }
@@ -125,6 +125,13 @@ struct HomeView: View {
         UserDefaults.standard.set(now, forKey: "bl_lastlook")
     }
 
+    // A heads-up as something people can mark helpful and comment on, with what has been said so far.
+    private func headsStory(_ key: String, _ title: String, _ words: String, _ when: Double) -> Story {
+        var s = Story(id: key, title: title, body: words, image: "", link: "", ts: when)
+        if let t = store.talk[key] { s.talk = t.qid; s.up = t.up; s.replies = t.replies }
+        return s
+    }
+
     @ViewBuilder private func row(_ item: FeedItem) -> some View {
         switch item {
         case .story(let s):
@@ -135,8 +142,8 @@ struct HomeView: View {
             }
         case .listing(let l):
             NavigationLink(value: Route.listing(l)) { ListingCard(item: l) }.buttonStyle(PressStyle())
-        case .heads(_, let title, let words, _):
-            HeadsUpCard(title: title, words: words)
+        case .heads(let key, let title, let words, let when):
+            HeadsUpCard(title: title, words: words, story: headsStory(key, title, words, when))
         }
     }
 }

@@ -469,9 +469,11 @@ struct ReplySheet: View {
 struct HeadsUpCard: View {
     let title: String
     let words: String
+    var story: Story? = nil
     private static let red = Color(red: 0.86, green: 0.15, blue: 0.15)
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 17, weight: .bold)).foregroundColor(.white)
                 .frame(width: 40, height: 40).background(Self.red).clipShape(Circle())
@@ -482,12 +484,41 @@ struct HeadsUpCard: View {
             }
             Spacer(minLength: 0)
         }
+        if let s = story {
+            TalkBar(story: s)
+            RecentReplies(story: s)
+        }
+        }
         .padding(14)
         .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(red: 1.0, green: 0.957, blue: 0.925))
         .overlay(alignment: .leading) { Rectangle().fill(Self.red).frame(width: 5) }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+// The name a heads-up's comment thread goes by. It is worked out the same way as on the website, so both show the same comments.
+enum HeadsKey {
+    static func nws(_ id: String) -> String {
+        var s = id
+        if let r = s.range(of: "urn:oid:", options: .backwards) { s = String(s[r.upperBound...]) }
+        s = s.replacingOccurrences(of: "[^A-Za-z0-9-]+", with: "-", options: .regularExpression)
+        return "nws-" + String(s.suffix(70))
+    }
+    // Keyed to the calendar day and part of day the wind is forecast for.
+    static func wind(day: String, part: String) -> String {
+        let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let now = Date().addingTimeInterval(-8 * 3600)
+        let weekday = cal.component(.weekday, from: now) - 1
+        var off = 0
+        while off < 7 && names[(weekday + off) % 7] != day { off += 1 }
+        if off == 7 { off = 0 }
+        let f = DateFormatter()
+        f.calendar = cal; f.timeZone = cal.timeZone; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        return "wind-" + f.string(from: now.addingTimeInterval(Double(off) * 86400)) + "-" + part
     }
 }
 
@@ -520,6 +551,14 @@ struct MoreSheet: View {
                     place("Search", "magnifyingglass", Color(red: 0.36, green: 0.31, blue: 0.80)) { open(.search) }
                     Link(destination: URL(string: Site.base.absoluteString + "/#history") ?? Site.base) {
                         tile("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85))
+                    }
+                    .buttonStyle(PressStyle())
+                    Link(destination: URL(string: Site.base.absoluteString + "/#new") ?? Site.base) {
+                        tile("New here", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04))
+                    }
+                    .buttonStyle(PressStyle())
+                    Link(destination: URL(string: Site.base.absoluteString + "/#learn") ?? Site.base) {
+                        tile("About Blythe", "book.fill", Color(red: 0.05, green: 0.42, blue: 0.23))
                     }
                     .buttonStyle(PressStyle())
                 }
