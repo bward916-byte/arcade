@@ -2035,15 +2035,15 @@ final class World {
         var tubeUp: V3? = nil
         let target: SIMD2<Float> = g.inTube ? SIMD2<Float>(sin(g.theta), cos(g.theta)) : SIMD2<Float>(0, 1)
         tubeSC += (target - tubeSC) * min(1, dt * 7)
-        if g.mode == .wipe {
+        if g.mode == .wipe && camInit {
             // hold still and watch him go
             want = camPos
             aim = g.p + V3(0, 0.5, 0)
         } else if g.inWire, let wr = T.wire {
             // chase him along the rail, rolling through the loops with him
-            let b = wr.at(g.wireD - (title ? 13 : 9))
-            want = b.p + b.n * 2.8
-            let f = wr.at(g.wireD + 6)
+            let b = wr.at(g.wireD - (title ? 13 : 7.5))
+            want = b.p + b.n * 2.7
+            let f = wr.at(g.wireD + 4.5)
             aim = f.p + f.n * 0.6
             tubeUp = wr.at(g.wireD - 3).n
         } else if g.inTube {

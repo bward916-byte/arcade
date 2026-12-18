@@ -46,6 +46,7 @@ final class GameViewController: UIViewController {
     private var scrapeCool: Float = 0
     private var seenZones: Set<Int> = []
     private var spinTest = false
+    private var wipeTestT: Float = -1
     private var titleIx = -1          // which run the start screen is showing
     private var titleFresh = true     // after a ride, the start screen goes back to the newest run
     private var swipeT: UITouch?
@@ -125,7 +126,7 @@ final class GameViewController: UIViewController {
             watchFrames = false
             freezeT = 1.2
             if let j = args.firstIndex(of: "-wait"), j + 1 < args.count, let wv = Float(args[j + 1]) { freezeT = wv }
-            if args.contains("-wipe") { game?.testWipe() }
+            if args.contains("-wipe") { wipeTestT = 0.6 }
             spinTest = args.contains("-spin")
         } else {
             showTitle()
@@ -243,6 +244,7 @@ final class GameViewController: UIViewController {
                 brake = (pull > 75 && pull > sideways) || extraTouches > 0
                 if abs(dx) > 0.15 || brake { moved = true }
             }
+            if wipeTestT > 0 { wipeTestT -= dt; if wipeTestT <= 0 { g.testWipe() } }
             // a wipeout starts in slow motion
             let slow: Float = g.mode == .wipe && g.wipeT > 1.3 ? 0.4 : 1
             g.update(dt * slow, steer, brake)
