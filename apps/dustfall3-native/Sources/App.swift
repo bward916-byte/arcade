@@ -1616,6 +1616,19 @@ final class GameViewController: UIViewController {
         if filmN > filmMax { return }
         guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("film") else { return }
         if filmN == 0 { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        if filmN == 0 {
+            // drawn this way, a round border comes out with flat sides: the rings are put on as circles instead
+            for v in [stickRing, knob, fireBtn, coinBtn] as [UIView] {
+                let w = v.layer.borderWidth
+                if w <= 0 { continue }
+                let ring = CAShapeLayer()
+                ring.frame = v.bounds
+                ring.path = UIBezierPath(ovalIn: v.bounds.insetBy(dx: w / 2, dy: w / 2)).cgPath
+                ring.fillColor = nil; ring.strokeColor = v.layer.borderColor; ring.lineWidth = w
+                v.layer.borderWidth = 0
+                v.layer.addSublayer(ring)
+            }
+        }
         if filmN == filmMax {
             try? Data("done".utf8).write(to: dir.appendingPathComponent(name + ".done"))
             filmN += 1
@@ -1623,7 +1636,7 @@ final class GameViewController: UIViewController {
         }
         let fm = UIGraphicsImageRendererFormat()
         fm.scale = 1920 / max(1, view.bounds.width); fm.opaque = true
-        let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
+        let img = UIGraphicsImageRenderer(size: view.bounds.size, format: fm).image { ctx in view.layer.render(in: ctx.cgContext) }
         if let d = img.jpegData(compressionQuality: 0.9) { try? d.write(to: dir.appendingPathComponent(String(format: "%@_%04d.jpg", name, filmN))) }
         filmN += 1
     }
