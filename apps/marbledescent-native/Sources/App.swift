@@ -326,6 +326,7 @@ final class GameViewController: UIViewController {
             case "wire": sound.sfx("go"); sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("WIRE RIDE!", rgb(255, 216, 74), big: true)
             case "boost": sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("TURBO!", rgb(255, 150, 60), big: true)
             case "boostEnd": buzz(0)
+            case "smash": sound.sfx("clack"); buzz(2); w.pop(at: g.p, size: 3.2); w.puff(at: g.p); w.shake(1)
             case "wireEnd": sound.sfx("check"); buzz(1); w.shake(0.5)
             case "gate":
                 sound.sfx("check"); buzz(1)

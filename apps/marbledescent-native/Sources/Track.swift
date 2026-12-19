@@ -342,11 +342,10 @@ final class Track {
         let stop = min(L - 1, Int(s) + 135)
         while j <= stop {
             let c = S[max(0, j)]
-            if c.pn > 0.05 || c.fk > 0.05 { return false }
+            if c.fk > 0.05 { return false }
             if j < Int(s) + 55 && c.gl > 0.05 { return false }
             j += 2
         }
-        for r in rocks where r.s > s - 5 && r.s < s + 125 { return false }
         return true
     }
 

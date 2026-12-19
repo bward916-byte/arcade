@@ -2091,7 +2091,7 @@ final class World {
 
     private func follow(_ g: Game, _ dt: Float, title: Bool) {
         camSp += (g.speed - camSp) * min(1, dt * 2)
-        let back: Float = (title ? 15 : 10.2) + camSp * 0.07 + boostK * 2.2 - boostFlash * 2.5
+        let back: Float = (title ? 15 : 10.2) + camSp * 0.07 + boostK * 0.8 - boostFlash * 2.0
         let up: Float = title ? 7.5 : 3.1
         let c = T.samp(max(0, g.s - back))
         let H = T.halfw(c)
@@ -2139,6 +2139,6 @@ final class World {
         cam.simdPosition = camPos + jolt
         let upv = tubeUp ?? simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
-        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5 + boostK * 20 + (g.inWire ? 6 : 0) - (g.mode == .wipe ? 10 : 0))
+        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5 + boostK * 11 + (g.inWire ? 6 : 0) - (g.mode == .wipe ? 10 : 0))
     }
 }

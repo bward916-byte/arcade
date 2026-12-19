@@ -232,7 +232,7 @@ final class Game {
         var g = T.ground(p.x, p.z, hint)
         hint = Int(g.s)
         let H = T.halfw(g.c)
-        let op: Float = boostT > 0 ? 0 : T.openness(g.c, g.u)
+        let op: Float = boostT > 0 || cooling ? 0 : T.openness(g.c, g.u)
         let lim = H - 0.35
         if op < 0.5 && abs(g.u) > lim {
             // an ice wall: slide along it and lose a little speed
@@ -261,6 +261,11 @@ final class Game {
             let dx = p.x - rk.p.x, dz = p.z - rk.p.z
             let d = sqrt(dx * dx + dz * dz)
             if d < rk.r + BLOB_R && d > 1e-4 {
+                if boostT > 0 {
+                    // at rocket speed he goes straight through
+                    if bumpCool <= 0 { events.append("smash"); bumpCool = 0.3 }
+                    continue
+                }
                 let nx = dx / d, nz = dz / d
                 p.x = rk.p.x + nx * (rk.r + BLOB_R); p.z = rk.p.z + nz * (rk.r + BLOB_R)
                 let vn = v.x * nx + v.z * nz
