@@ -293,6 +293,7 @@ final class Track {
             let a = Float(starts[wd.0 + 1]) + 18, b = Float(starts[wd.1 + 1]) + wd.2
             if b - a > 90 && b < finishS - 20 { wire = buildWire(a, b, loops: def.seed % 2 == 0 ? 1 : 2) }
         }
+        if let w = wire { funnel(w) }
         placeBoosts()
     }
 
@@ -321,6 +322,31 @@ final class Track {
             }
             s += def.driftEvery * (0.7 + 0.6 * rnf(q, seed + 5)); q += 1
         }
+    }
+
+    /// The chute squeezes down to a narrow walled throat that feeds the marble onto the rail, and flares open again where the rail sets him down.
+    private func funnel(_ w: Wire) {
+        let throat: Float = 1.3
+        func squeeze(_ i: Int, _ t: Float) {
+            if i < 0 || i >= S.count || t <= 0 { return }
+            S[i].hw = lerpf(S[i].hw, throat, t)
+            S[i].wl *= 1 - t; S[i].wr *= 1 - t
+            S[i].pn *= 1 - t
+        }
+        var i = Int(w.s0) - 52
+        while i <= Int(w.s0) + 24 {
+            let f = Float(i)
+            squeeze(i, sstep(w.s0 - 52, w.s0 - 8, f) * (1 - sstep(w.s0 + 6, w.s0 + 24, f)))
+            i += 1
+        }
+        i = Int(w.s1) - 20
+        while i <= Int(w.s1) + 36 {
+            let f = Float(i)
+            squeeze(i, sstep(w.s1 - 20, w.s1 - 4, f) * (1 - sstep(w.s1 + 4, w.s1 + 36, f)))
+            i += 1
+        }
+        rocks.removeAll { ($0.s > w.s0 - 58 && $0.s < w.s0 + 28) || ($0.s > w.s1 - 24 && $0.s < w.s1 + 40) }
+        patches.removeAll { ($0.s1 > w.s0 - 58 && $0.s0 < w.s0 + 28) || ($0.s1 > w.s1 - 24 && $0.s0 < w.s1 + 40) }
     }
 
     /// Three turbo rings a run, each with a clear stretch of walled chute after it.
