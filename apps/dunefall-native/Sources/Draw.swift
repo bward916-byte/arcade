@@ -4544,16 +4544,18 @@ final class Renderer {
 
     /// The town the game is about, standing on the dune: wall, gate, bazaar, domes, a watchtower, flags and people.
     private func titleTown() {
-        let wallC = Col(0xd9a86a), wallS = Col(0xa8744a), ink = Col(0x5a3a3a)
+        let wallC = Col(0xc48a50), wallS = Col(0x8a5632), ink = Col(0x4a2a2e)
         let x0 = townX0, x1 = towerX
         // houses behind the wall, each on the dune
-        let cols: [Col] = [Col(0xf0d9b0), Col(0xe6c08a), Col(0xf6e6c8), Col(0xdcae7a), Col(0xf0d9b0)]
+        let cols: [Col] = [Col(0xecc890), Col(0xd49a5e), Col(0xf4dcb0), Col(0xc98850), Col(0xe6bc80)]
         for i in 0..<5 {
             let n = Double(i)
             let hx = x0 + 10 + n * (x1 - x0 - 26) / 4.6
-            let hw = 15 + hashN(n + 900) * 6, hh = 15 + hashN(n + 901) * 11
+            let hw = 16 + hashN(n + 900) * 6, hh = 19 + hashN(n + 901) * 13
             let by = crest(hx + hw / 2) + 2
+            c.R(hx - 0.5, by - hh - 0.5, hw + 1, hh + 0.5, ink)
             c.R(hx, by - hh, hw, hh, cols[i])
+            c.R(hx + hw * 0.2, by - hh * 0.62, 2, 3, Col(0x3a2430)); c.R(hx + hw * 0.6, by - hh * 0.8, 2, 3, Col(0x3a2430))
             c.R(hx + hw * 0.62, by - hh, hw * 0.38, hh, rgba(90, 50, 60, 0.22))
             c.R(hx - 0.6, by - hh - 1.1, hw + 1.2, 1.3, wallS)
             if i % 2 == 0 {
@@ -4691,7 +4693,7 @@ final class Renderer {
     }
     private func crest(_ x: Double) -> Double {
         let far = x > W * 0.55 ? (x - W * 0.55) * 0.04 : 0
-        return H * 0.76 - sin((x / W) * PI * 0.9 + 0.2) * H * 0.12 + far
+        return H * 0.655 - sin((x / W) * PI * 0.9 + 0.2) * H * 0.1 + far
     }
     private func titlePyramid(_ x: Double, _ hh: Double, _ a: Double, _ hy: Double) {
         let w = hh * 0.78
