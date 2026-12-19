@@ -17,7 +17,7 @@ struct SearchView: View {
             Banner(title: "Search", line: "News, listings, businesses and places", symbol: "magnifyingglass", color: Color(red: 0.04, green: 0.42, blue: 0.23))
             Text("What are you looking for?").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $find)
-                .textFieldStyle(.roundedBorder)
+                .warmField()
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused($typing)

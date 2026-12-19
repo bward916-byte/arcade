@@ -751,7 +751,7 @@ struct SafetyView: View {
             Banner(title: "Safety and schools", line: "Heat, emergencies, burning and schools", symbol: "shield.fill", color: Color(red: 0.73, green: 0.11, blue: 0.11))
             Card {
                 Text("Weather alerts right now").font(.headline).foregroundColor(Look.ink)
-                if !loaded { ProgressView() }
+                if !loaded { ProgressView().tint(Look.green) }
                 else if alerts.isEmpty { Text("No heat, wind, dust or flood alerts for Blythe right now.").foregroundColor(Look.ink) }
                 ForEach(Array(alerts.enumerated()), id: \.offset) { _, a in
                     Tag(words: a["event"] as? String ?? "Alert", symbol: "exclamationmark.triangle.fill")

@@ -139,7 +139,7 @@ struct AddEventView: View {
                             if step == 0 {
                                 box("What it is", "title", $title)
                                 Text("Like: Yellow Jackets home game, or Library story time").font(.footnote).foregroundColor(Look.soft)
-                                DatePicker("Day", selection: $day, in: Date()..., displayedComponents: .date).font(.subheadline.weight(.semibold))
+                                DatePicker("Day", selection: $day, in: Date()..., displayedComponents: .date).font(.subheadline.weight(.semibold)).warmRow()
                                 box("Time", "time", $time)
                                 Text("Like: 6 pm").font(.footnote).foregroundColor(Look.soft)
                             } else {
@@ -147,6 +147,7 @@ struct AddEventView: View {
                                 Text("Details: cost, who to call (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                                 TextEditor(text: $details)
                                     .frame(minHeight: 80).padding(6)
+                                    .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                                     .accessibilityLabel("Details, optional")
                                 box("Posted by (optional)", "name", $name)
@@ -181,8 +182,8 @@ struct AddEventView: View {
     private func box(_ label: String, _ key: String, _ value: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-            TextField("", text: value).textFieldStyle(.roundedBorder).accessibilityLabel(label)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == key ? Color.red : Color.clear, lineWidth: 2))
+            TextField("", text: value).warmField().accessibilityLabel(label)
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == key ? Color.red : Color.clear, lineWidth: 2))
         }
     }
 

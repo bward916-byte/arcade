@@ -225,12 +225,13 @@ struct PostNewsView: View {
                                 }
                                 Text("Where it was last seen").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                                 Text("A street address or cross streets.").font(.footnote).foregroundColor(Look.soft)
-                                TextField("", text: $place).textFieldStyle(.roundedBorder).accessibilityLabel("Where it was last seen")
+                                TextField("", text: $place).warmField().accessibilityLabel("Where it was last seen")
                             }
                             Text(kind == "pets" ? "About the pet" : kind == "jobs" ? "About the job" : kind == "help" ? "What you need or can offer" : "Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             Text(kind == "pets" ? "Kind of animal, color, size, name, collar or tag, when it was last seen, and how to reach you." : kind == "jobs" ? "What the job is, hours, pay if you want to say, and how to apply." : kind == "help" ? "A ride to an appointment, a hand with yard work, checking on someone, or time you can give." : "What happened, where and when? Or what do you need or want to know?").font(.footnote).foregroundColor(Look.soft)
                             TextEditor(text: $words)
                                 .frame(minHeight: 120).padding(6)
+                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("Your post")
                             Text("\(words.count) of 600 letters.").font(.footnote).foregroundColor(words.count > 600 ? .red : Look.soft)
@@ -243,7 +244,7 @@ struct PostNewsView: View {
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                    TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
+                                    TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
                                 }
                             }
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Posting…" : "Post") }.frame(maxWidth: .infinity) }

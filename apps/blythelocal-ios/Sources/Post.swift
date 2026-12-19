@@ -117,26 +117,26 @@ struct PostListingView: View {
     private var whatStep: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(titleLabel).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-            TextField("", text: $title).textFieldStyle(.roundedBorder).accessibilityLabel(titleLabel)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
+            TextField("", text: $title).warmField().accessibilityLabel(titleLabel)
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
             Text(kind == "homes" ? "A short headline, like: 3 bedroom home on Chanslor Way" : "A few words, like: Couch in good shape").font(.footnote).foregroundColor(Look.soft)
             if kind == "homes" {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Bedrooms").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                        TextField("", text: $beds).textFieldStyle(.roundedBorder).keyboardType(.numberPad).accessibilityLabel("Bedrooms")
+                        TextField("", text: $beds).warmField().keyboardType(.numberPad).accessibilityLabel("Bedrooms")
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Bathrooms").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                        TextField("", text: $baths).textFieldStyle(.roundedBorder).keyboardType(.decimalPad).accessibilityLabel("Bathrooms")
+                        TextField("", text: $baths).warmField().keyboardType(.decimalPad).accessibilityLabel("Bathrooms")
                     }
                 }
                 .padding(.top, 6)
             }
             if kind != "yardsale" {
                 Text(kind == "homes" ? "Asking price" : kind == "services" ? "Price or rate (optional)" : "Price (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 6)
-                TextField("", text: $price).textFieldStyle(.roundedBorder).accessibilityLabel("Price, optional")
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
+                TextField("", text: $price).warmField().accessibilityLabel("Price, optional")
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
                 Text(kind == "homes" ? "Like: $189,000" : "Like: $80, Free, or $40 an hour").font(.footnote).foregroundColor(Look.soft)
             }
             if kind == "sale" {
@@ -158,6 +158,7 @@ struct PostListingView: View {
             TextEditor(text: $details)
                 .frame(minHeight: 96)
                 .padding(6)
+                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                 .accessibilityLabel("Details")
             Text("\(details.count) of 600 letters").font(.footnote).foregroundColor(details.count > 600 ? .red : Look.soft)
@@ -169,24 +170,24 @@ struct PostListingView: View {
                 .clipShape(Capsule())
             if kind == "homes" {
                 Text("Address of the home").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
-                TextField("", text: $addr).textFieldStyle(.roundedBorder).textContentType(.streetAddressLine1).accessibilityLabel("Address of the home")
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
+                TextField("", text: $addr).warmField().textContentType(.streetAddressLine1).accessibilityLabel("Address of the home")
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
                 Text("Size (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                TextField("", text: $size).textFieldStyle(.roundedBorder).accessibilityLabel("Size, optional")
+                TextField("", text: $size).warmField().accessibilityLabel("Size, optional")
                 Text("Like: 1,400 sq ft on half an acre").font(.footnote).foregroundColor(Look.soft)
                 Text("Link to your listing on another site (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                TextField("", text: $link).textFieldStyle(.roundedBorder).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Link to your listing on another site, optional")
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "link" ? Color.red : Color.clear, lineWidth: 2))
+                TextField("", text: $link).warmField().keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Link to your listing on another site, optional")
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "link" ? Color.red : Color.clear, lineWidth: 2))
                 Text("Describe the home, not the buyer you want. Fair housing law does not allow wording about race, religion, family, disability and the like.").font(.footnote).foregroundColor(Look.soft)
             }
             if kind == "yardsale" {
                 Text("Street address").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
-                TextField("", text: $addr).textFieldStyle(.roundedBorder).textContentType(.streetAddressLine1).accessibilityLabel("Street address")
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
-                DatePicker("First day", selection: $firstDay, in: Date()..., displayedComponents: .date).font(.subheadline.weight(.semibold))
-                DatePicker("Last day", selection: $lastDay, in: firstDay..., displayedComponents: .date).font(.subheadline.weight(.semibold))
+                TextField("", text: $addr).warmField().textContentType(.streetAddressLine1).accessibilityLabel("Street address")
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
+                DatePicker("First day", selection: $firstDay, in: Date()..., displayedComponents: .date).font(.subheadline.weight(.semibold)).warmRow()
+                DatePicker("Last day", selection: $lastDay, in: firstDay..., displayedComponents: .date).font(.subheadline.weight(.semibold)).warmRow()
                 Text("Hours").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                TextField("", text: $hours).textFieldStyle(.roundedBorder).accessibilityLabel("Hours")
+                TextField("", text: $hours).warmField().accessibilityLabel("Hours")
                 Text("Like: 7 am to noon").font(.footnote).foregroundColor(Look.soft)
             }
         }

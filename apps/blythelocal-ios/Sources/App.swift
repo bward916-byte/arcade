@@ -8,6 +8,8 @@ struct BlytheLocalApp: App {
     @StateObject private var nav = Nav()
     @Environment(\.scenePhase) private var phase
 
+    init() { Look.dressSwitches() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

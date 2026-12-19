@@ -17,6 +17,50 @@ enum Look {
     static let barRoom: CGFloat = 120
 }
 
+// A text box in the app's own look: white on the warm page, a soft line and round corners.
+struct WarmField: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .font(.body)
+            .foregroundColor(Look.ink)
+            .padding(.vertical, 11).padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+}
+
+// A row that holds a date or a choice, so it sits in a box like the text boxes around it.
+struct WarmRow: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .foregroundColor(Look.ink)
+            .padding(.vertical, 6).padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+}
+
+extension View {
+    func warmField() -> some View { modifier(WarmField()) }
+    func warmRow() -> some View { modifier(WarmRow()) }
+}
+
+extension Look {
+    // The two-or-three way switch at the top of a list, in the app's colours instead of the system grey.
+    static func dressSwitches() {
+        let bar = UISegmentedControl.appearance()
+        bar.backgroundColor = UIColor(red: 0.95, green: 0.91, blue: 0.85, alpha: 1)
+        bar.selectedSegmentTintColor = UIColor(red: 0.71, green: 0.33, blue: 0.16, alpha: 1)
+        bar.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 14, weight: .semibold)], for: .selected)
+        bar.setTitleTextAttributes([.foregroundColor: UIColor(red: 0.13, green: 0.10, blue: 0.08, alpha: 1), .font: UIFont.systemFont(ofSize: 14, weight: .medium)], for: .normal)
+    }
+}
+
 // The main button.
 struct MainButton: ButtonStyle {
     var color: Color = Look.green

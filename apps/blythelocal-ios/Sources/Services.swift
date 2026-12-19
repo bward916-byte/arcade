@@ -49,7 +49,7 @@ struct ServicesView: View {
             Text("Checked against their own website or office page. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
             Text("Find a business or office").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 2)
             TextField("", text: $find)
-                .textFieldStyle(.roundedBorder)
+                .warmField()
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .accessibilityLabel("Find a business or office")

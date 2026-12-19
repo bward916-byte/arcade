@@ -96,13 +96,13 @@ struct SignInView: View {
                 Text("No password. We email you a six-digit code. Your email is never shown to anyone.").font(.subheadline).foregroundColor(Look.soft)
                 Text("Your email").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 TextField("", text: $email)
-                    .textFieldStyle(.roundedBorder)
+                    .warmField()
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Your email")
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(problem.isEmpty ? Color.clear : Color.red, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Color.clear : Color.red, lineWidth: 2))
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                 Button(busy ? "Sending…" : "Email me a code") { send() }
                     .buttonStyle(MainButton())
@@ -130,7 +130,7 @@ struct SignInView: View {
                         if digits != value { code = digits }
                         if digits.count == 6 && !busy { check(digits) }
                     }
-                if busy { ProgressView() }
+                if busy { ProgressView().tint(Look.green) }
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                 HStack(spacing: 10) {
                     Button("Send a new code") { send() }.buttonStyle(SoftButton()).disabled(busy)
@@ -193,7 +193,7 @@ struct SignedInView: View {
         }
         Card {
             Text("The name neighbors see").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-            TextField("", text: $alias).textFieldStyle(.roundedBorder).autocorrectionDisabled().accessibilityLabel("The name neighbors see")
+            TextField("", text: $alias).warmField().autocorrectionDisabled().accessibilityLabel("The name neighbors see")
             Text("2 to 24 letters. Not your email or phone number.").font(.footnote).foregroundColor(Look.soft)
             if !aliasNote.isEmpty { Text(aliasNote).font(.footnote).foregroundColor(aliasNote == "Saved." ? Look.green : .red) }
             Button("Save my name") { saveAlias() }.buttonStyle(SoftButton())

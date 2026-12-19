@@ -56,7 +56,7 @@ struct MarketView: View {
             }
             if all.count > 3 {
                 Text("Search these listings").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
+                TextField("", text: $find).warmField().autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
             }
             if rows.isEmpty {
                 if store.loading { LoadingCards() }
@@ -339,10 +339,11 @@ struct WriteReviewView: View {
                             Text("A few words (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextEditor(text: $words)
                                 .frame(minHeight: 100).padding(6)
+                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("A few words, optional")
                             Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                            TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
+                            TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                             Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : "Post my review") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton()).disabled(busy)
@@ -414,16 +415,17 @@ struct EditListingView: View {
                     Card {
                         if step == 0 {
                             label("Title")
-                            TextField("", text: $title).textFieldStyle(.roundedBorder).accessibilityLabel("Title")
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
+                            TextField("", text: $title).warmField().accessibilityLabel("Title")
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))
                             if item.kind != "yardsale" {
                                 label("Price")
-                                TextField("", text: $price).textFieldStyle(.roundedBorder).accessibilityLabel("Price")
-                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
+                                TextField("", text: $price).warmField().accessibilityLabel("Price")
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
                             }
                             label("Details")
                             TextEditor(text: $details)
                                 .frame(minHeight: 110).padding(6)
+                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                                 .accessibilityLabel("Details")
                             Text("\(details.count) of 600 letters").font(.footnote).foregroundColor(details.count > 600 ? .red : Look.soft)
@@ -432,11 +434,11 @@ struct EditListingView: View {
                             Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
                                 .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                             label(item.kind == "yardsale" || item.kind == "homes" ? "Address" : "Address or cross streets (optional)")
-                            TextField("", text: $addr).textFieldStyle(.roundedBorder).accessibilityLabel("Address")
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
+                            TextField("", text: $addr).warmField().accessibilityLabel("Address")
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))
                             if item.kind != "homes" {
                                 label(item.kind == "yardsale" ? "Hours" : "Hours (optional)")
-                                TextField("", text: $hours).textFieldStyle(.roundedBorder).accessibilityLabel("Hours")
+                                TextField("", text: $hours).warmField().accessibilityLabel("Hours")
                             }
                         }
                         if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
