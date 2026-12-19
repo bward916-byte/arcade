@@ -114,27 +114,38 @@ let RUNS: [RunDef] = [
     RunDef(name: "Neon Skyline", theme: "neon", seed: 31, rockEvery: 0, driftEvery: 0, factor: 1.16, relief: 6, pieces: [
         st(50, 0.16), tn(60, 60), st(60, 0.18), tn(-90, 50), st(70, 0.17), tn(40, 80), st(40), tn(-120, 40), st(50, 0.19), tn(100, 44),
         st(80, 0.18), fo(120, 1, deg: -30), tn(-70, 50), st(60, 0.20), tn(45, 70), st(40), tn(140, 36), st(50, 0.19), tn(-100, 42),
-        st(70, 0.18), tn(-40, 80), st(40), tn(110, 40), tn(-110, 40), st(80, 0.18), tn(50, 70), st(90, 0.14)
+        st(70, 0.18), tn(-40, 80), st(40), tn(110, 40), tn(-110, 40), st(80, 0.18), tn(50, 70),
+        tn(-80, 44), st(60, 0.19), tn(120, 38), st(50, 0.20), tn(-90, 50), st(70, 0.18), st(90, 0.14)
     ])
 ]
 
 /// Which pieces of each run are built differently: 1 a glass tube (fast, closed in), 2 a skyway of open panels (no walls),
 /// 3 a dark cave lit by crystals.
 let SPECIAL: [String: [Int: Int]] = [
-    "Summit Glacier": [3: 1, 4: 1, 5: 1, 10: 3, 11: 3, 13: 2, 16: 1, 17: 1, 21: 2],
+    "Summit Glacier": [3: 1, 4: 1, 5: 1, 13: 2, 16: 1, 17: 1, 21: 2],
     "Pine Line": [4: 1, 5: 1, 6: 1, 9: 3, 10: 3, 12: 2, 13: 2, 16: 1, 17: 1, 22: 2, 23: 2],
     "Timber Flume": [1: 1, 2: 1, 5: 2, 6: 1, 7: 1, 10: 3, 11: 3, 13: 2, 14: 2, 17: 1, 18: 1, 24: 2, 25: 2],
-    "Red Canyon": [3: 1, 4: 1, 6: 2, 8: 3, 9: 3, 12: 1, 13: 1, 16: 2, 17: 2, 20: 1, 21: 1, 23: 2],
+    "Red Canyon": [3: 1, 4: 1, 6: 2, 8: 3, 9: 3, 12: 1, 13: 1, 16: 2, 17: 2, 21: 1, 22: 1],
     "Black Rock": [1: 2, 2: 2, 4: 3, 5: 3, 7: 1, 8: 1, 10: 2, 12: 3, 13: 3, 18: 1, 19: 1, 20: 1, 21: 2, 26: 2],
     "Sea Cliff": [3: 1, 4: 1, 5: 1, 7: 2, 8: 1, 9: 1, 10: 2, 13: 3, 14: 3, 15: 1, 16: 1, 18: 2, 19: 2, 22: 1, 23: 2, 26: 3, 27: 3, 30: 2, 31: 2],
-    "Neon Skyline": [1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 7: 1, 8: 1, 9: 1, 10: 2, 12: 1, 13: 2, 14: 2, 15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 24: 2, 25: 2]
+    "Neon Skyline": [1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 7: 1, 8: 1, 9: 1, 10: 2, 12: 1, 13: 2, 14: 2, 15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 24: 2, 25: 2, 27: 1, 28: 1, 30: 2, 31: 2]
 ]
 
 /// Each run's wire ride: it lifts off 18 m into one piece and lands some metres into another.
 let WIRES: [String: (Int, Int, Float)] = [
-    "Summit Glacier": (22, 24, 30), "Pine Line": (20, 22, 20), "Timber Flume": (22, 24, 20), "Red Canyon": (26, 28, 30),
-    "Black Rock": (15, 17, 35), "Sea Cliff": (28, 30, 25), "Neon Skyline": (24, 26, 40)
+    "Summit Glacier": (8, 10, 20), "Pine Line": (11, 13, 20), "Timber Flume": (12, 14, 20), "Red Canyon": (17, 19, 15),
+    "Black Rock": (15, 17, 35), "Sea Cliff": (28, 30, 25), "Neon Skyline": (24, 26, 20)
 ]
+
+/// The early runs are eased: only the first pieces are ridden, the chute is wider, the rims are higher and the clock is kinder.
+/// From Black Rock on, the runs are ridden whole.
+let EASE: [String: (keep: Int, wide: Float, open: Float, time: Float)] = [
+    "Summit Glacier": (11, 1.22, 0, 0.30), "Pine Line": (14, 1.14, 0.4, 0.18),
+    "Timber Flume": (18, 1.08, 0.7, 0.10), "Red Canyon": (23, 1.03, 0.85, 0.04)
+]
+
+/// How much longer than the practised line a rider is given.
+func runFactor(_ d: RunDef) -> Float { return d.factor + (EASE[d.name]?.time ?? 0) }
 
 /// A wire rail the marble is carried along: up off the chute, through loops and a corkscrew, and back down.
 final class Wire {
@@ -221,6 +232,7 @@ final class Track {
     var rocks: [Rock] = []
     var patches: [Patch] = []
     var wire: Wire?
+    var forkOpen: Float = 1     // 0 on the first run: even the fast lane of a fork is walled
     var boosts: [Float] = []    // turbo rings: where they stand along the run
     private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = [], csp: [Float] = []
 
@@ -231,8 +243,15 @@ final class Track {
         var pieces: [Piece] = [st(26, 0.10)]
         var starts: [Int] = []
         let marks = SPECIAL[def.name] ?? [:]
-        for (i, p0) in def.pieces.enumerated() {
+        let ez = EASE[def.name]
+        var src = def.pieces
+        if let e = ez, e.keep < src.count { src = Array(src.prefix(e.keep)); src.append(st(60, 0.14)) }
+        if let e = ez, e.open == 0 { forkOpen = 0 }
+        for (i, p0) in src.enumerated() {
             var p = p0
+            if let e = ez {
+                p.hw *= e.wide; p.oL *= e.open; p.oR *= e.open
+            }
             if let kd = marks[i], p.fork == 0 {
                 p.kind = kd
                 if kd == 1 { p.hw = 3.6; p.oL = 0; p.oR = 0 } else if kd == 2 { p.hw = 3.4; p.oL = 1; p.oR = 1 } else { p.oL = 0; p.oR = 0 }
@@ -449,7 +468,7 @@ final class Track {
     /// How open the rim is on the side of u: 0 a high wall, 1 a low lip you can fly over.
     func openness(_ c: Samp, _ u: Float) -> Float {
         var op = u < 0 ? c.wl : c.wr
-        if c.fk > 0.02 && ((u < 0) == (c.fs < 0)) { op = max(op, min(1, c.fk * 1.2)) }
+        if c.fk > 0.02 && ((u < 0) == (c.fs < 0)) { op = max(op, min(1, c.fk * 1.2) * forkOpen) }
         return op
     }
 

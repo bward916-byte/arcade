@@ -80,7 +80,7 @@ final class Hud: SKScene {
     // MARK: title
     /// names: every run; bests: best time for runs already cleared; open: how many runs can be played.
     /// The start screen: the logo, and one run at a time. Arrows (or a swipe) move between the runs already unlocked.
-    func showTitle(index: Int, open: Int, name: String, best: Float?) {
+    func showTitle(index: Int, open: Int, name: String, best: Float?, perk: Int, cleared: Int) {
         playL.isHidden = true; panelL.isHidden = true; pauseL.isHidden = true
         titleL.removeAllChildren(); clearButtons("t."); titleL.isHidden = false
         let W = size.width, H = size.height, U = self.U
@@ -117,6 +117,40 @@ final class Hud: SKScene {
                 titleL.addChild(d)
             }
         }
+        // power-ups: one filled round button each; locked ones are grey with a padlock
+        let pb = 50 * U, pg = 14 * U
+        let rowW = pb * CGFloat(PERKS.count) + pg * CGFloat(PERKS.count - 1)
+        let rowY = cardR.maxY + 40 * U
+        let head = label("POWER-UP", 12 * U, "AvenirNext-Heavy", rgb(150, 214, 255))
+        head.position = CGPoint(x: W / 2, y: rowY + pb + 14 * U); titleL.addChild(shadowed(head, 2))
+        for (k, pk) in PERKS.enumerated() {
+            let r = CGRect(x: W / 2 - rowW / 2 + CGFloat(k) * (pb + pg), y: rowY, width: pb, height: pb)
+            let have = cleared >= pk.need
+            let on = have && k == perk
+            let fill = on ? rgb(255, 160, 36) : (have ? rgb(36, 124, 220) : UIColor(white: 0.22, alpha: 0.9))
+            button("t.perk.\(k)", r, "", fill, size: 10 * U, into: titleL)
+            let ic = SKSpriteNode(texture: SKTexture(image: Tex.glyph(pk.icon)), size: CGSize(width: 30 * U, height: 30 * U))
+            ic.position = CGPoint(x: r.midX, y: r.midY); ic.alpha = have ? 1 : 0.3
+            titleL.addChild(ic)
+            if !have {
+                let lock = SKSpriteNode(texture: SKTexture(image: Tex.glyph("\u{1F512}")), size: CGSize(width: 20 * U, height: 20 * U))
+                lock.position = CGPoint(x: r.maxX - 8 * U, y: r.minY + 8 * U); titleL.addChild(lock)
+            }
+            if on {
+                let ring = SKShapeNode(circleOfRadius: pb / 2 + 5 * U)
+                ring.strokeColor = UIColor(red: 1, green: 0.9, blue: 0.5, alpha: 1); ring.lineWidth = 3 * U; ring.fillColor = .clear; ring.glowWidth = 3 * U
+                ring.position = CGPoint(x: r.midX, y: r.midY); titleL.addChild(ring)
+                ring.run(SKAction.repeatForever(SKAction.sequence([SKAction.scale(to: 1.12, duration: 0.5), SKAction.scale(to: 1.0, duration: 0.5)])))
+                ic.run(SKAction.repeatForever(SKAction.sequence([SKAction.scale(to: 1.15, duration: 0.5), SKAction.scale(to: 1.0, duration: 0.5)])))
+            }
+        }
+        var tip = "Clear Run 1 to earn your first power-up"
+        var tipCol = UIColor(white: 0.92, alpha: 1)
+        if perk >= 0 && perk < PERKS.count && cleared >= PERKS[perk].need {
+            tip = PERKS[perk].name + "  \u{00B7}  " + PERKS[perk].blurb; tipCol = rgb(255, 214, 120)
+        } else if cleared >= 1 { tip = "Tap a power-up to take it on this ride" }
+        let tl = label(tip, 12 * U, "AvenirNext-DemiBold", tipCol)
+        tl.position = CGPoint(x: W / 2, y: rowY - 20 * U); titleL.addChild(shadowed(tl, 2))
         let ar = 50 * U
         if index > 0 {
             button("t.prev", CGRect(x: cardR.minX - 12 * U - ar, y: cardR.midY - ar / 2, width: ar, height: ar), "\u{25C0}", rgb(36, 124, 220), size: 20 * U, into: titleL)
@@ -201,17 +235,18 @@ final class Hud: SKScene {
     }
 
     // MARK: panels
-    func showPanel(_ title: String, _ lines: [String], _ color: UIColor, tap: String = "Tap to continue") {
+    func showPanel(_ title: String, _ lines: [String], _ color: UIColor, tap: String = "CONTINUE") {
         panelL.removeAllChildren(); panelL.isHidden = false
         let W = size.width, H = size.height, U = self.U
         let r = CGRect(x: W / 2 - 150 * U, y: H / 2 - 110 * U, width: 300 * U, height: 220 * U)
         panelL.addChild(card(r, UIColor(red: 0.04, green: 0.07, blue: 0.16, alpha: 0.88), UIColor(white: 1, alpha: 0.35), radius: 24 * U))
         let t = label(title, 30 * U, "AvenirNext-Heavy", color); t.position = CGPoint(x: W / 2, y: r.maxY - 46 * U); panelL.addChild(shadowed(t, 3))
         for (k, s) in lines.enumerated() {
-            let l = label(s, 16 * U, "AvenirNext-DemiBold", UIColor(white: 0.92, alpha: 1)); l.position = CGPoint(x: W / 2, y: r.maxY - 94 * U - CGFloat(k) * 26 * U); panelL.addChild(l)
+            let l = label(s, 16 * U, s.hasPrefix("NEW ") ? "AvenirNext-Heavy" : "AvenirNext-DemiBold", s.hasPrefix("NEW ") ? rgb(255, 214, 74) : UIColor(white: 0.92, alpha: 1)); l.position = CGPoint(x: W / 2, y: r.maxY - 94 * U - CGFloat(k) * 26 * U); panelL.addChild(l)
         }
-        let tp = label(tap, 14 * U, "AvenirNext-Bold", rgb(150, 214, 255)); tp.position = CGPoint(x: W / 2, y: r.minY + 24 * U); panelL.addChild(tp)
-        tp.run(SKAction.repeatForever(SKAction.sequence([SKAction.fadeAlpha(to: 0.4, duration: 0.6), SKAction.fadeAlpha(to: 1, duration: 0.6)])))
+        let br = CGRect(x: W / 2 - 120 * U, y: r.minY - 26 * U, width: 240 * U, height: 52 * U)
+        panelL.addChild(card(br, rgb(36, 124, 220), UIColor(white: 1, alpha: 0.55), radius: 26 * U))
+        let tp = label(tap, 18 * U, "AvenirNext-Heavy"); tp.position = CGPoint(x: W / 2, y: br.midY - 1); panelL.addChild(shadowed(tp, 2))
         panelL.alpha = 0; panelL.run(SKAction.fadeIn(withDuration: 0.25))
     }
     func hidePanel() { panelL.isHidden = true; panelL.removeAllChildren() }

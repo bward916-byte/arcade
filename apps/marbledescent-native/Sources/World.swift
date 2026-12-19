@@ -314,6 +314,7 @@ final class World {
     private var lastPanel = -1
     private var caveK: Float = 0
     private var burst: Float = 0
+    private let shieldN = SCNNode()
     private var boostK: Float = 0       // how deep into a turbo the picture is
     private var boostFlash: Float = 0
     private var bloomBase: CGFloat = 0.9
@@ -340,6 +341,15 @@ final class World {
         flush()
         buildFX()
         blob.makeMarble()
+        let bub = SCNSphere(radius: 0.68); bub.segmentCount = 28
+        let bm = SCNMaterial(); bm.lightingModel = .constant; bm.diffuse.contents = UIColor.black
+        bm.emission.contents = UIColor(red: 0.45, green: 0.9, blue: 1, alpha: 1); bm.blendMode = .add; bm.writesToDepthBuffer = false; bm.isDoubleSided = false
+        bm.shaderModifiers = [.fragment: "float rim = 1.0 - abs(dot(normalize(_surface.view), normalize(_surface.normal)));\n_output.color.rgb *= pow(rim, 2.2) * 2.4 + 0.10;"]
+        bub.firstMaterial = bm
+        shieldN.geometry = bub
+        shieldN.position = SCNVector3(0, 0.42, 0)
+        shieldN.isHidden = true
+        blob.root.addChildNode(shieldN)
         scene.rootNode.addChildNode(blob.root)
         scene.rootNode.addChildNode(cam)
     }
@@ -1072,15 +1082,19 @@ final class World {
         let bark = c4(92, 64, 44)
         let g1 = snowy ? c4(36, 92, 82) : c4(40, 104, 66), g2 = snowy ? c4(58, 120, 104) : c4(70, 140, 80)
         m.tube(b - V3(0, 0.4, 0), b + V3(0, h * 0.3, 0), h * 0.035 + 0.05, h * 0.03, sides: 6, col: bark)
-        let tiers = 3
+        m.cone(b - V3(0, 0.25, 0), h * 0.085 + 0.08, h * 0.13, sides: 6, col: bark)
+        let tiers = 5
         let lean = V3(rg.f() - 0.5, 0, rg.f() - 0.5) * (h * 0.04)
         for t in 0..<tiers {
             let ft = Float(t) / Float(tiers)
-            let y = h * (0.18 + 0.27 * ft)
-            let r = h * (0.36 - 0.09 * Float(t))
-            let ch = h * (0.52 - 0.06 * Float(t))
+            let y = h * (0.15 + 0.52 * ft)
+            let r = h * (0.38 - 0.064 * Float(t)) * (0.92 + rg.f() * 0.16)
+            let ch = h * (0.40 - 0.03 * Float(t))
             let tip = snowy ? c4(240, 246, 255) : g2
-            m.cone(b + V3(0, y, 0) + lean * ft, r, ch, sides: 9, col: g1, tip: tip, lean: lean * 0.5)
+            let body = t % 2 == 0 ? g1 : mix4(g1, g2, 0.4)
+            // a dark skirt under each tier of boughs, so the tiers read as layers
+            m.cone(b + V3(0, y - h * 0.035, 0) + lean * ft, r * 1.03, ch * 0.3, sides: 9, col: mix4(g1, C4(0, 0, 0, 1), 0.38))
+            m.cone(b + V3(0, y, 0) + lean * ft, r, ch, sides: 9, col: body, tip: tip, lean: lean * 0.5)
         }
         put(m, s, outline: 0.07 + h * 0.006)
     }
@@ -1094,6 +1108,16 @@ final class World {
             let mid = b + V3(cos(a) * rr, h * (0.62 + rg.f() * 0.2) + (k == 0 ? h * 0.08 : 0), sin(a) * rr)
             let sz = h * (k == 0 ? 0.3 : 0.2 + rg.f() * 0.06)
             m.lump(mid, V3(sz, sz * 0.85, sz), seed: k * 7 + Int(rg.f() * 100), bump: 0.1, rows: 6, cols: 9) { _ in leaf }
+            // a paler clump on the sunny side, a darker one underneath
+            if k < 3 {
+                m.lump(mid + sunDir * (sz * 0.55), V3(sz * 0.55, sz * 0.45, sz * 0.55), seed: k * 5 + 2, bump: 0.12, rows: 5, cols: 7) { _ in c4(128, 190, 84) }
+                m.lump(mid - V3(0, sz * 0.5, 0), V3(sz * 0.7, sz * 0.4, sz * 0.7), seed: k * 3 + 9, bump: 0.1, rows: 5, cols: 7) { _ in c4(52, 112, 58) }
+            }
+        }
+        // two boughs reaching out under the crown
+        for _ in 0..<2 {
+            let a = rg.f() * 6.283
+            m.tube(b + V3(0, h * 0.38, 0), b + V3(cos(a) * h * 0.2, h * 0.6, sin(a) * h * 0.2), h * 0.018, h * 0.01, sides: 5, col: c4(100, 70, 48))
         }
         put(m, s, outline: 0.07 + h * 0.006)
     }
@@ -1176,10 +1200,25 @@ final class World {
     private func boulder(_ s: Float, _ mid: V3, _ rad: V3, _ seed: Int) {
         let m = Mesh()
         let tint = look.rock, cap = look.snowCap
-        m.lump(mid, rad, seed: seed, bump: 0.18) { nn in
+        let ph = Float(seed % 17)
+        func stone(_ nn: V3) -> C4 {
+            // bands of strata, a pale weathered top and a dark foot
             var c = tint
+            let band = sin(nn.y * 8 + nn.x * 2.5 + ph)
+            if band > 0.45 { c = tint * 1.1 } else if band < -0.55 { c = tint * 0.84 }
+            if nn.y < -0.05 { c = c * 0.78 }
             if cap && nn.y > 0.55 { c = C4(0.97, 0.98, 1.0, 1) }
-            return c
+            return C4(min(1, c.x), min(1, c.y), min(1, c.z), 1)
+        }
+        m.lump(mid, rad, seed: seed, bump: 0.18) { nn in stone(nn) }
+        if rad.x > 0.8 {
+            // smaller stones tumbled against it
+            for k in 0..<3 {
+                let a = ph + Float(k) * 2.2
+                let rr = rad.x * (0.22 + 0.1 * Float(k % 2))
+                let q = mid + V3(cos(a) * rad.x * 1.05, -rad.y * 0.35, sin(a) * rad.z * 1.05)
+                m.lump(q, V3(rr, rr * 0.75, rr), seed: seed + k * 3 + 1, bump: 0.2, rows: 5, cols: 7) { nn in stone(nn) }
+            }
         }
         put(m, s, outline: 0.04 + rad.x * 0.05)
     }
@@ -1266,7 +1305,11 @@ final class World {
                 let tb = T.terrainBase(q.x, q.z)
                 if tb.d < tb.h + 1.0 { continue }
                 let y = T.ground(q.x, q.z, Int(s)).y
-                tuft(s, V3(q.x, y - 0.05, q.z), 0.6 + rg.f() * 0.5, tc, &rg)
+                // now and then a clump of wild flowers among the grass
+                var bladeCol = tc
+                let fr = rg.f()
+                if fr < 0.08 { bladeCol = c4(255, 214, 90) } else if fr < 0.15 { bladeCol = c4(250, 130, 150) } else if fr < 0.2 { bladeCol = c4(245, 245, 255) }
+                tuft(s, V3(q.x, y - 0.05, q.z), 0.6 + rg.f() * 0.5, bladeCol, &rg)
                 made += 1
             }
         }
@@ -1509,6 +1552,53 @@ final class World {
         scene.rootNode.addChildNode(cn)
     }
 
+    /// A board on two posts above the outer wall of a bend, with glowing arrows showing which way it turns.
+    private func bendBoard(_ s: Float, _ c: Samp) {
+        let side: Float = c.k > 0 ? -1 : 1
+        let H = T.halfw(c)
+        let q = c.p + c.right * (side * (H + 1.5))
+        let y = T.ground(q.x, q.z, Int(s)).y
+        let up = V3(0, 1, 0)
+        let mid = V3(q.x, y + 1.55, q.z)
+        let f = c.fwd
+        let inward = c.right * (-side)
+        let m = Mesh()
+        let post = look.lava || look.sky.stars ? c4(46, 46, 60) : c4(92, 66, 46)
+        for e: Float in [-1, 1] {
+            m.tube(V3(q.x, y - 0.6, q.z) + f * (e * 1.05), mid + f * (e * 1.05) - up * 0.4, 0.07, 0.06, sides: 5, col: post)
+        }
+        let boardCol = c4(28, 36, 64)
+        m.card(mid - up * 0.5 + inward * 0.02, f * 1.3, up * 1.0, inward, boardCol)
+        put(m, s, outline: 0.04)
+        let gm = extraMesh("glowc", s)
+        for k in -1...1 {
+            let x = Float(k) * 0.78
+            let tipP = mid + f * (x + 0.26) + inward * 0.09
+            gm.tube(mid + f * (x - 0.2) + up * 0.3 + inward * 0.09, tipP, 0.07, 0.07, sides: 4, col: C4(1, 1, 1, 1))
+            gm.tube(mid + f * (x - 0.2) - up * 0.3 + inward * 0.09, tipP, 0.07, 0.07, sides: 4, col: C4(1, 1, 1, 1))
+        }
+    }
+
+    /// A tall pole with a pennant streaming down the hill.
+    private func pennant(_ s: Float, _ c: Samp, _ side: Float, _ n: Int) {
+        let H = T.halfw(c)
+        let q = c.p + c.right * (side * (H + 1.3))
+        let y = T.ground(q.x, q.z, Int(s)).y
+        let top = V3(q.x, y + 3.4, q.z)
+        let m = Mesh()
+        m.tube(V3(q.x, y - 0.5, q.z), top, 0.06, 0.04, sides: 5, col: c4(230, 232, 240))
+        m.lump(top + V3(0, 0.08, 0), V3(0.1, 0.1, 0.1), seed: 3, bump: 0, rows: 4, cols: 6) { _ in c4(255, 214, 74) }
+        let cols: [C4] = [look.fastLane, c4(250, 250, 255), c4(255, 120, 80)]
+        let col = cols[n % 3]
+        let nn = c.right * side
+        let sag = V3(0, -0.12, 0)
+        let i0 = m.add(top - V3(0, 0.05, 0), nn, .zero, col)
+        m.add(top - V3(0, 0.75, 0), nn, .zero, mix4(col, C4(0, 0, 0, 1), 0.15))
+        m.add(top - V3(0, 0.4, 0) + c.fwd * 1.25 + sag, nn, .zero, col)
+        m.idx += [i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 1]
+        put(m, s, outline: 0.03)
+    }
+
     private func buildItems() {
         gateAt(T.startS + 3, Tex.banner(false, rgb(46, 150, 90)))
         for g in T.gates { gateAt(g, Tex.banner(false, rgb(232, 120, 40))) }
@@ -1538,6 +1628,18 @@ final class World {
             }
             prev = fk
             sc += 1
+        }
+        // arrow boards on the outside of the sharp bends, and pennants along the straights
+        var bs: Float = T.startS + 24
+        var bn = 0
+        while bs < T.finishS - 16 {
+            let c = T.samp(bs)
+            var step: Float = 20
+            if c.special < 0.05 && c.cv < 0.05 && c.fk < 0.05 {
+                if abs(c.k) > 0.013 { bendBoard(bs, c); step = 15 }
+                else if abs(c.k) < 0.004 { pennant(bs, c, bn % 2 == 0 ? 1 : -1, bn) }
+            }
+            bs += step; bn += 1
         }
         if look.lanterns {
             var s: Float = T.startS + 30
@@ -2043,6 +2145,7 @@ final class World {
         shadowN.simdPosition = g.p + g.n * 0.04 - V3(sunDir.x, 0, sunDir.z) * 0.25
         shadowN.simdOrientation = simd_quatf(from: V3(0, 0, 1), to: g.n)
         shadowN.isHidden = wiping || g.inWire
+        shieldN.isHidden = !g.shield || title
         // spray thrown up behind
         let back = g.speed > 0.5 ? g.v / g.speed : V3(0, 0, 0)
         // spray fans out from both sides; the camera is behind, so nothing is thrown towards it

@@ -122,8 +122,11 @@ final class GameViewController: UIViewController {
         if let k = args.firstIndex(of: "-shot"), k + 2 < args.count, let rn = Int(args[k + 1]), let s = Float(args[k + 2]) {
             startRun(max(0, min(RUNS.count - 1, rn)))
             var from = s
-            if s < 0, let b = game?.T.boosts.first { from = b - 6 }
+            if s == -1, let b = game?.T.boosts.first { from = b - 6 }
+            if s == -2, let wr = game?.T.wire { from = wr.s0 - 8 }
+            if s == -3, let wr = game?.T.wire { from = wr.s0 - 48 }
             if let g = game { g.go(at: from); g.left = 9999 }
+            if args.contains("-shield") { game?.shield = true }
             botDrive = true
             watchFrames = false
             freezeT = 1.2
@@ -157,7 +160,7 @@ final class GameViewController: UIViewController {
     private func limit(_ i: Int) -> Float {
         if let l = limits[i] { return l }
         let r = botRun(RUNS[i])
-        let l = (r.time * RUNS[i].factor).rounded(.up)
+        let l = (r.time * runFactor(RUNS[i])).rounded(.up)
         limits[i] = l
         return l
     }
@@ -173,8 +176,34 @@ final class GameViewController: UIViewController {
         if let wr = game?.T.wire { from = max(60, wr.s0 - 70) }
         if let g = game { g.left = 9999; g.go(at: from) }
         hud.hidePause(); hud.hidePanel()
-        hud.showTitle(index: titleIx, open: open, name: RUNS[titleIx].name, best: best(titleIx))
+        drawTitle()
         sound.quiet = true
+    }
+
+    /// The power-up picked for the next ride, or -1; only one already earned counts.
+    private var perkSel: Int {
+        get {
+            let k = UserDefaults.standard.integer(forKey: "md3.perk") - 1
+            return k >= 0 && k < PERKS.count && cleared >= PERKS[k].need ? k : -1
+        }
+        set { UserDefaults.standard.set(newValue + 1, forKey: "md3.perk") }
+    }
+
+    private func drawTitle() {
+        let open = min(RUNS.count, cleared + 1)
+        hud.showTitle(index: titleIx, open: open, name: RUNS[titleIx].name, best: best(titleIx), perk: perkSel, cleared: cleared)
+    }
+
+    private func pickPerk(_ k: Int) {
+        if k < 0 || k >= PERKS.count { return }
+        if cleared < PERKS[k].need {
+            sound.sfx("tick")
+            hud.toast("Clear Run \(PERKS[k].need) to unlock", UIColor.white)
+            return
+        }
+        perkSel = perkSel == k ? -1 : k
+        sound.sfx(perkSel == k ? "check" : "tap")
+        drawTitle()
     }
 
     /// Scroll the start screen to the run before or after, among those unlocked.
@@ -191,7 +220,10 @@ final class GameViewController: UIViewController {
         ri = i
         titleFresh = true
         load(i)
-        if let g = game { g.limit = limit(i); g.left = g.limit }
+        if let g = game {
+            g.perk = perkSel
+            g.limit = limit(i) + (perkSel == 2 ? 10 : 0); g.left = g.limit
+        }
         screen = .play; paused = false; moved = false
         seenZones = []
         endSteer()
@@ -275,16 +307,20 @@ final class GameViewController: UIViewController {
         let old = best(ri)
         let fresh = old == nil || used < old!
         if fresh { UserDefaults.standard.set(used, forKey: "md3.best.\(ri)") }
+        let before = cleared
         cleared = max(cleared, ri + 1)
+        var earned = ""
+        for (k, pk) in PERKS.enumerated() where before < pk.need && cleared >= pk.need { earned = pk.name; perkSel = k }
         var lines = ["Time " + Hud.clock(used) + (fresh ? "   NEW BEST!" : "   (best " + Hud.clock(old!) + ")")]
         lines.append(String(format: "%.1f s to spare", g.left))
         lines.append(g.falls == 0 ? "Clean run \u{2014} no wipeouts" : "Wipeouts \(g.falls)")
+        if !earned.isEmpty { lines.append("NEW POWER-UP:  " + earned) }
         if ri == RUNS.count - 1 {
             screen = .win
             hud.showPanel("ALL RUNS CLEAR!", lines, rgb(255, 216, 74))
         } else {
             screen = .clear
-            hud.showPanel("RUN CLEAR!", lines, rgb(140, 255, 170), tap: "Tap for " + RUNS[ri + 1].name)
+            hud.showPanel("RUN CLEAR!", lines, rgb(140, 255, 170), tap: "NEXT:  " + RUNS[ri + 1].name.uppercased())
         }
         panelGuard = 1.0
     }
@@ -293,7 +329,7 @@ final class GameViewController: UIViewController {
         endSteer()
         screen = .over
         let pct = Int(max(0, min(1, (g.s - g.T.startS) / (g.T.finishS - g.T.startS))) * 100)
-        hud.showPanel("OUT OF TIME", [RUNS[ri].name, "You got \(pct)% of the way down", "Brake less, cut the bends"], rgb(255, 120, 100), tap: "Tap to ride again")
+        hud.showPanel("OUT OF TIME", [RUNS[ri].name, "You got \(pct)% of the way down", "Brake less, cut the bends"], rgb(255, 120, 100), tap: "RIDE AGAIN")
         panelGuard = 1.0
     }
 
@@ -326,6 +362,7 @@ final class GameViewController: UIViewController {
             case "wire": sound.sfx("go"); sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("WIRE RIDE!", rgb(255, 216, 74), big: true)
             case "boost": sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("TURBO!", rgb(255, 150, 60), big: true)
             case "boostEnd": buzz(0)
+            case "shieldPop": sound.sfx("clack"); sound.sfx("check"); buzz(2); w.pop(at: g.p, size: 3.4); w.respawnFX(at: g.p); w.shake(0.8); hud.toast("SHIELD!", rgb(120, 230, 255), big: true)
             case "smash": sound.sfx("clack"); buzz(2); w.pop(at: g.p, size: 3.2); w.puff(at: g.p); w.shake(1)
             case "wireEnd": sound.sfx("check"); buzz(1); w.shake(0.5)
             case "gate":
@@ -412,6 +449,10 @@ final class GameViewController: UIViewController {
         sound.sfx("tap")
         switch id {
         case "t.play": startRun(max(0, min(titleIx, RUNS.count - 1)))
+        case "t.perk.0": pickPerk(0)
+        case "t.perk.1": pickPerk(1)
+        case "t.perk.2": pickPerk(2)
+        case "t.perk.3": pickPerk(3)
         case "t.prev": pageTitle(-1)
         case "t.next": pageTitle(1)
         case "h.pause": if screen == .play { setPaused(true) }

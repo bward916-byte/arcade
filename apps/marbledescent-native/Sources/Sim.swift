@@ -1,6 +1,15 @@
 import Foundation
 import simd
 
+/// Power-ups: each is earned by clearing a run, and one can be taken on a ride.
+struct Perk { let name: String; let icon: String; let blurb: String; let need: Int }
+let PERKS: [Perk] = [
+    Perk(name: "ROCKET START", icon: "\u{1F680}", blurb: "Blast off the line at turbo speed", need: 1),
+    Perk(name: "SHIELD", icon: "\u{1F6E1}", blurb: "Saves you from one wipeout", need: 2),
+    Perk(name: "EXTRA TIME", icon: "\u{23F1}", blurb: "Ten more seconds on the clock", need: 3),
+    Perk(name: "LONG TURBO", icon: "\u{26A1}", blurb: "Turbo rings burn almost twice as long", need: 5)
+]
+
 let GRAV: Float = 13
 let DRAG0: Float = 0.30
 let DRAG1: Float = 0.0015
@@ -33,6 +42,8 @@ final class Game {
     var inPatch = false
     var zone = 0                // 0 chute, 1 glass tube, 2 open panels
     private var wipeFall = false
+    var perk = -1               // the power-up picked for this ride
+    var shield = false          // a bubble that saves one wipeout
     var inWire = false          // carried along the wire ride
     var boostT: Float = 0       // turbo: seconds of rocket speed left
     private var boostIx = 0
@@ -88,6 +99,8 @@ final class Game {
         countdown = 0; mode = .play
         boostIx = 0; boostT = 0; cooling = false
         spawn(at ?? T.startS, 0, 8)
+        shield = perk == 1
+        if perk == 0 && at == nil { boostT = 2.3; events.append("boost") }
     }
 
     func update(_ dt: Float, _ steer: Float, _ brake: Bool) {
@@ -150,7 +163,7 @@ final class Game {
 
         // a turbo ring: a few seconds of rocket speed, and nothing can throw him out
         while boostIx < T.boosts.count && s >= T.boosts[boostIx] {
-            if s < T.boosts[boostIx] + 8 && mode == .play && !inWire { boostT = 2.3; cooling = false; events.append("boost") }
+            if s < T.boosts[boostIx] + 8 && mode == .play && !inWire { boostT = perk == 3 ? 4.0 : 2.3; cooling = false; events.append("boost") }
             boostIx += 1
         }
         if let w = T.wire, !inWire, !inTube, mode == .play, s >= w.s0, s < w.s0 + 4 {
@@ -252,6 +265,15 @@ final class Game {
             }
             g = T.ground(p.x, p.z, hint)
         } else if abs(g.u) > H + (g.c.pn > 0.5 ? 0.3 : 1.5) && mode == .play {
+            if shield {
+                // the bubble bursts and sets him back in the middle
+                shield = false
+                events.append("shieldPop")
+                var u0: Float = 0
+                if g.c.fk > 0.5 { u0 = -g.c.fs * H * 0.5 }
+                spawn(g.s, u0, max(10, nsp * 0.8))
+                return
+            }
             wipeFall = g.c.pn > 0.5; fallV = 0
             mode = .wipe; wipeT = 1.7; falls += 1; s = g.s; u = g.u
             p.y = g.y
@@ -485,7 +507,7 @@ func runBotReport() -> String {
     for (k, d) in RUNS.enumerated() {
         let t = Track(d)
         let r = botRun(d)
-        let lim = (r.time * d.factor).rounded(.up)
+        let lim = (r.time * runFactor(d)).rounded(.up)
         let head = "R\(k + 1) \(d.name) len=\(t.L) drop=\(Int(-t.S[t.L].p.y)) rocks=\(t.rocks.count) drifts=\(t.patches.count) boosts=\(t.boosts.count)"
         let tail = String(format: " bot=%.1fs falls=%ld top=%.0f m/s limit=%.0fs", r.time, r.falls, r.top, lim)
         out += head + tail + "\n"

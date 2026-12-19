@@ -336,6 +336,16 @@ extension Tex {
                     g.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
                 }
             }
+            // high wisps of cloud, long and thin
+            for _ in 0..<11 {
+                let wx = CGFloat(rg.f()) * W, wy = 50 + CGFloat(rg.f()) * 150
+                let ww = 240 + CGFloat(rg.f()) * 300, wh = 4 + CGFloat(rg.f()) * 7
+                g.setFillColor(cg(a.cloudLit, 0.16 + CGFloat(rg.f()) * 0.12))
+                for dx in [-W, 0, W] {
+                    g.fillEllipse(in: CGRect(x: wx + dx - ww / 2, y: wy, width: ww, height: wh))
+                    g.fillEllipse(in: CGRect(x: wx + dx - ww * 0.2, y: wy + wh * 1.6, width: ww * 0.7, height: wh * 0.7))
+                }
+            }
             // clouds: flat-bottomed puffs, shaded underneath, lit on top
             for _ in 0..<16 {
                 let cx = CGFloat(rg.f()) * W, cy = 200 + CGFloat(rg.f()) * 230
@@ -383,6 +393,31 @@ extension Tex {
                 }
                 path.addLine(to: CGPoint(x: W, y: hz + 8)); path.closeSubpath()
                 g.addPath(path); g.setFillColor(cg(col)); g.fillPath()
+                // each range is drawn, not just filled: shadowed faces under the peaks, a lit ridge line, haze pooling at its foot
+                g.saveGState()
+                g.addPath(path); g.clip()
+                let dark = mix4(col, C4(0.02, 0.03, 0.10, 1), 0.26)
+                var lastPeak = -10
+                if tops.count > 4 {
+                    for i in 1..<(tops.count - 1) where tops[i].y < tops[i - 1].y && tops[i].y <= tops[i + 1].y && i - lastPeak > 4 {
+                        lastPeak = i
+                        let pk = tops[i]
+                        let drop = hz + 8 - pk.y
+                        let wd = drop * (0.5 + CGFloat(rg.f()) * 0.5)
+                        g.move(to: pk)
+                        g.addLine(to: CGPoint(x: pk.x + wd, y: hz + 8))
+                        g.addLine(to: CGPoint(x: pk.x + wd * 0.2, y: hz + 8))
+                        g.addLine(to: CGPoint(x: pk.x + wd * 0.16, y: pk.y + drop * 0.55))
+                        g.addLine(to: CGPoint(x: pk.x - wd * 0.03, y: pk.y + drop * 0.3))
+                        g.closePath()
+                        g.setFillColor(cg(dark, 0.55)); g.fillPath()
+                    }
+                }
+                g.setStrokeColor(cg(mix4(col, a.cloudLit, 0.4), 0.8)); g.setLineWidth(2.5); g.setLineJoin(.round)
+                g.addLines(between: tops); g.strokePath()
+                let haze = CGGradient(colorsSpace: cs, colors: [cg(a.horizon, 0), cg(a.horizon, 0.42)] as CFArray, locations: [0, 1])!
+                g.drawLinearGradient(haze, start: CGPoint(x: 0, y: hz - hgt * 0.45), end: CGPoint(x: 0, y: hz + 8), options: [])
+                g.restoreGState()
                 if a.snowCaps && k < a.ranges.count - 1 {
                     let peak = tops.map { $0.y }.min() ?? hz
                     g.saveGState()
@@ -622,6 +657,18 @@ extension Tex {
             g.fillEllipse(in: CGRect(x: mc.x - 36, y: mc.y - 42, width: 30, height: 20))
         }
         cache["logo"] = im
+        return im
+    }
+
+    /// A picture of one character (an emoji) for a button.
+    static func glyph(_ ch: String) -> UIImage {
+        if let c = cache["glyph" + ch] { return c }
+        let im = img(96, 96) { _ in
+            let str = NSAttributedString(string: ch, attributes: [.font: UIFont.systemFont(ofSize: 72)])
+            let sz = str.size()
+            str.draw(at: CGPoint(x: (96 - sz.width) / 2, y: (96 - sz.height) / 2))
+        }
+        cache["glyph" + ch] = im
         return im
     }
 }
