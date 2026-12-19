@@ -1,0 +1,7 @@
+R1 Summit Glacier len=1632 drop=216 rocks=0 drifts=0 boosts=2 bot=59.9s falls=0 top=50 m/s limit=78s
+R2 Pine Line len=1621 drop=219 rocks=0 drifts=5 boosts=2 bot=63.7s falls=0 top=49 m/s limit=81s
+R3 Timber Flume len=1611 drop=218 rocks=4 drifts=0 boosts=2 bot=63.9s falls=0 top=49 m/s limit=78s
+R4 Red Canyon len=1811 drop=247 rocks=6 drifts=1 boosts=3 bot=71.9s falls=0 top=48 m/s limit=87s
+R5 Black Rock len=1962 drop=283 rocks=8 drifts=0 boosts=1 bot=78.3s falls=0 top=48 m/s limit=93s
+R6 Sea Cliff len=2128 drop=301 rocks=7 drifts=0 boosts=1 bot=87.9s falls=0 top=50 m/s limit=102s
+R7 Neon Skyline len=1903 drop=271 rocks=0 drifts=0 boosts=3 bot=62.1s falls=0 top=48 m/s limit=73s
