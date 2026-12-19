@@ -2350,6 +2350,21 @@ final class Game {
             cam = clampD(player.x - W / 2, 0, WORLD - W)
             return
         }
+        if k == "fare" {
+            // the first town finished, the rider at the dock with the fare in hand: for checking the offer comes up
+            reset(0)
+            state = .play
+            t = 0.3
+            for bt in [BType.market, .tea, .guard, .pen, .bank, .gw, .ge, .dock] { B(bt).level = 1 }
+            B(.well).level = 2
+            storm = nil
+            rain = 0
+            scene = nil
+            player.x = B(.dock).x + 10
+            player.coins = 40
+            cam = clampD(player.x - W / 2, 0, WORLD - W)
+            return
+        }
         if k == "port" {
             reset(3)
             state = .play

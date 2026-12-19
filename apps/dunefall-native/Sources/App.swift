@@ -132,6 +132,7 @@ final class GameViewController: UIViewController {
     /// For recording the store video: the rider ambles right by himself.
     private var filmRide = false
     private var filmStep = false
+    private var filmToss = false
     private var filmer: Filmer?
     private let jumpName = UILabel()
     private var jumpBtns: [UIButton] = []
@@ -776,8 +777,9 @@ final class GameViewController: UIViewController {
             if args.contains("-demo-port") { game.demo("port") }
             if args.contains("-demo-oasis") { game.demo("oasis") }
             if args.contains("-demo-creek") { game.demo("creek") }
-            for k in ["logo", "logo2", "burn", "both", "yard", "yard1", "sp1", "sp2", "sp3", "sp4"] where args.contains("-demo-" + k) { game.demo(k) }
+            for k in ["logo", "logo2", "burn", "both", "yard", "yard1", "sp1", "sp2", "sp3", "sp4", "fare"] where args.contains("-demo-" + k) { game.demo(k) }
             if args.contains("-demo-pay") { openPay(atDock: false) }
+            if args.contains("-demo-fare") { filmToss = true }
             if args.contains("-film") {
                 // let a held scene play through for the store video
                 game.sceneHold = nil
@@ -1064,7 +1066,7 @@ final class GameViewController: UIViewController {
             padMenuWas = menu
         }
         game.input.stick = filmRide ? 0.5 : stick
-        game.input.toss = toss
+        game.input.toss = filmToss ? true : toss
         game.input.fire = fire
     }
 
@@ -1077,6 +1079,8 @@ final class GameViewController: UIViewController {
         if paused { return }
         readInput()
         if userPaused { return }
+        // the town waits while the offer is on screen
+        if !payBox.isHidden && game.state == .play { return }
         // if the phone cannot keep up for a few seconds, step the sharpness down, then the small detail, and say so
         if game.state != .play || game.scene != nil { playT = 0 } else { playT += raw }
         if autoLow && !filmStep && game.state == .play && game.scene == nil && playT > 6 {

@@ -63,10 +63,10 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for shot in title4 pay; do
+          for shot in fare1 fare2; do
             xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
-            if [ "$shot" = pay ]; then xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-pay"; else xcrun simctl launch "$UDID" com.brianward.dunefall; fi
-            case "$shot" in title) sleep 3 ;; title2) sleep 5 ;; title3) sleep 7 ;; title4) sleep 9 ;; title5) sleep 12 ;; *) sleep 16 ;; esac
+            xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-fare"
+            case "$shot" in fare1) sleep 3 ;; *) sleep 14 ;; esac
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
             # full-size pictures for the App Store page
             cp "$RUNNER_TEMP/shots/$shot.png" "$RUNNER_TEMP/shots/store-$shot.png" || true
