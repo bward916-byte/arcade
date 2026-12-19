@@ -1,0 +1,25 @@
+run 243  build 343  commit 93774b27ef11fa363ae95d22e5ebcf9c8ea8e161
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://fd61bf3e749aefae881c511ffab46374ccb7d8c0"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-19 03:46:41.418  INFO: [ContentDelivery.Uploader.982C44340] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: 07ff9a31-82eb-4a59-b898-d9f1cb246a4a
+Transferred 18585293 bytes in 0.324 seconds (57.4MB/s, 459.454Mbps)
+==========================================
+2026-12-19 03:46:41.423  WARN: [altool.982C44340] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/_temp/export/Ashwinter.ipa'.
