@@ -690,8 +690,7 @@ struct SafetyView: View {
     @State private var loaded = false
     private let cool: [[String]] = [
         ["Colorado River Senior Center", "1 Hidden Valley Road, Blythe", "Monday to Friday, 9 am to 1 pm", "7609226133", "(760) 922-6133"],
-        ["Palo Verde Valley Transit Agency", "415 N. Main Street, Blythe", "Monday to Friday, 7 am to 4 pm", "7609221140", "(760) 922-1140"],
-        ["Lake Tamarisk Library", "43880 Tamarisk Drive, Desert Center", "Tuesday and Thursday 10 am to 6 pm, Saturday 10 am to 2 pm", "7602273273", "(760) 227-3273"]
+        ["Palo Verde Valley Transit Agency", "415 N. Main Street, Blythe", "Monday to Friday, 7 am to 4 pm", "7609221140", "(760) 922-1140"]
     ]
     var body: some View {
         Page {
