@@ -221,6 +221,7 @@ final class Track {
     var rocks: [Rock] = []
     var patches: [Patch] = []
     var wire: Wire?
+    var boosts: [Float] = []    // turbo rings: where they stand along the run
     private var cx: [Float] = [], cz: [Float] = [], cy: [Float] = [], ch: [Float] = [], csp: [Float] = []
 
     init(_ def: RunDef) {
@@ -292,6 +293,7 @@ final class Track {
             let a = Float(starts[wd.0 + 1]) + 18, b = Float(starts[wd.1 + 1]) + wd.2
             if b - a > 90 && b < finishS - 20 { wire = buildWire(a, b, loops: def.seed % 2 == 0 ? 1 : 2) }
         }
+        placeBoosts()
     }
 
     private func place() {
@@ -319,6 +321,33 @@ final class Track {
             }
             s += def.driftEvery * (0.7 + 0.6 * rnf(q, seed + 5)); q += 1
         }
+    }
+
+    /// Three turbo rings a run, each with a clear stretch of walled chute after it.
+    private func placeBoosts() {
+        var last: Float = -1000
+        for frac: Float in [0.15, 0.4, 0.64] {
+            var s = max(frac * finishS, last + 200)
+            let end = min(s + 420, finishS - 220)
+            while s < end {
+                if boostClear(s) { boosts.append(s); last = s; break }
+                s += 5
+            }
+        }
+    }
+
+    private func boostClear(_ s: Float) -> Bool {
+        if let w = wire, s > w.s0 - 170 && s < w.s1 + 15 { return false }
+        var j = Int(s) - 10
+        let stop = min(L - 1, Int(s) + 135)
+        while j <= stop {
+            let c = S[max(0, j)]
+            if c.pn > 0.05 || c.fk > 0.05 { return false }
+            if j < Int(s) + 55 && c.gl > 0.05 { return false }
+            j += 2
+        }
+        for r in rocks where r.s > s - 5 && r.s < s + 125 { return false }
+        return true
     }
 
     private func buildWire(_ a: Float, _ b: Float, loops: Int) -> Wire {

@@ -121,7 +121,9 @@ final class GameViewController: UIViewController {
         }
         if let k = args.firstIndex(of: "-shot"), k + 2 < args.count, let rn = Int(args[k + 1]), let s = Float(args[k + 2]) {
             startRun(max(0, min(RUNS.count - 1, rn)))
-            if let g = game { g.go(at: s); g.left = 9999 }
+            var from = s
+            if s < 0, let b = game?.T.boosts.first { from = b - 6 }
+            if let g = game { g.go(at: from); g.left = 9999 }
             botDrive = true
             watchFrames = false
             freezeT = 1.2
@@ -321,7 +323,9 @@ final class GameViewController: UIViewController {
             case "wipe": sound.sfx("wipe"); buzz(2); w.puff(at: g.p); w.pop(at: g.p, size: 2.6); w.shake(1); hud.toast("WIPEOUT", rgb(255, 130, 110))
             case "respawn": w.blob.reset(); w.respawnFX(at: g.p); sound.sfx("check")
             case "thud": sound.sfx("bump"); buzz(1); w.thud(at: g.p)
-            case "wire": sound.sfx("go"); buzz(1); hud.toast("WIRE RIDE!", rgb(255, 216, 74), big: true)
+            case "wire": sound.sfx("go"); sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("WIRE RIDE!", rgb(255, 216, 74), big: true)
+            case "boost": sound.sfx("boom"); buzz(2); w.boom(at: g.p, dir: g.T.samp(g.s).fwd); hud.toast("TURBO!", rgb(255, 150, 60), big: true)
+            case "boostEnd": buzz(0)
             case "wireEnd": sound.sfx("check"); buzz(1); w.shake(0.5)
             case "gate":
                 sound.sfx("check"); buzz(1)

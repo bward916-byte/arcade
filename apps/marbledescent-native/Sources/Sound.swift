@@ -203,6 +203,7 @@ final class Sound {
         case "shield": tone(500, 0.2, 0, 0.14, 1200)
         case "tap": tone(880, 0.05, 0, 0.08)
         case "beep": tone(660, 0.14, 0, 0.16)
+        case "boom": tone(110, 0.7, 3, 0.3, 32); tone(1, 0.6, 4, 0.22); tone(440, 0.9, 0, 0.12, 1760)
         case "go": tone(990, 0.4, 0, 0.2); tone(1320, 0.4, 0, 0.12)
         case "wipe": tone(420, 0.5, 3, 0.12, 70); tone(1, 0.45, 4, 0.12)
         case "drift": tone(1, 0.3, 4, 0.08)

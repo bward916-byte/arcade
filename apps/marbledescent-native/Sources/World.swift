@@ -314,6 +314,8 @@ final class World {
     private var lastPanel = -1
     private var caveK: Float = 0
     private var burst: Float = 0
+    private var boostK: Float = 0       // how deep into a turbo the picture is
+    private var boostFlash: Float = 0
     private var bloomBase: CGFloat = 0.9
     private var tubeSC = SIMD2<Float>(0, 1)   // smoothed sine and cosine of the angle round a tube, for the camera
 
@@ -334,6 +336,7 @@ final class World {
         buildScenery()
         buildItems()
         buildWire()
+        buildBoosts()
         flush()
         buildFX()
         blob.makeMarble()
@@ -612,6 +615,65 @@ final class World {
                 return CGPoint(x: CGFloat(p.x * 0.3), y: CGFloat(p.z * 0.3))
             }, col: { [unowned self] _, _, _, nn in return self.toon(ptint, nn) })
         }
+    }
+
+    // MARK: turbo rings
+
+    /// Three glowing rings in a row across the chute: ride through for rocket speed.
+    private func buildBoosts() {
+        for b in T.boosts {
+            for k in 0..<3 {
+                let s = b + Float(k) * 5
+                let c = T.samp(s)
+                let R = T.halfw(c) + 0.5 - Float(k) * 0.35
+                let ctr = c.p + V3(0, 1.3, 0)
+                let gm = extraMesh("glowc", s)
+                var prev = ctr + c.right * R
+                for i in 1...28 {
+                    let a = Float(i) / 28 * 2 * Float.pi
+                    let q = ctr + (c.right * cos(a) + V3(0, 1, 0) * sin(a)) * R
+                    gm.tube(prev, q, 0.11, 0.11, sides: 5, col: C4(1, 1, 1, 1))
+                    prev = q
+                }
+            }
+            halos.append((T.samp(b).p + V3(0, 1.5, 0), 5.5, C4(1, 0.6, 0.25, 1)))
+        }
+    }
+
+    /// The blast as a turbo starts: shock rings flying back, a flash, a storm of sparks.
+    func boom(at p: V3, dir: V3) {
+        burst = 1.3
+        boostFlash = 1
+        shake(1)
+        for k in 0..<3 {
+            let tor = SCNTorus(ringRadius: 1.0, pipeRadius: 0.07)
+            let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor.black
+            m.emission.contents = ui(k == 1 ? C4(1, 0.7, 0.3, 1) : C4(1, 1, 1, 1)); m.emission.intensity = 4
+            m.blendMode = .add; m.writesToDepthBuffer = false
+            tor.firstMaterial = m
+            let n = SCNNode(geometry: tor)
+            n.simdPosition = p + V3(0, 0.6, 0) + dir * Float(k * 2)
+            n.simdOrientation = simd_quatf(from: V3(0, 1, 0), to: simd_normalize(dir))
+            n.scale = SCNVector3(0.3, 0.3, 0.3)
+            n.opacity = 0
+            scene.rootNode.addChildNode(n)
+            let d = 0.55 + Double(k) * 0.12
+            n.runAction(SCNAction.sequence([SCNAction.wait(duration: Double(k) * 0.07), SCNAction.fadeIn(duration: 0.02),
+                SCNAction.group([SCNAction.scale(to: CGFloat(7 + k * 3), duration: d), SCNAction.fadeOut(duration: d)]), SCNAction.removeFromParentNode()]))
+        }
+        let e = SCNNode(); e.simdPosition = p + V3(0, 0.6, 0)
+        let ps = SCNParticleSystem()
+        ps.particleImage = Tex.star()
+        ps.birthRate = 1400; ps.emissionDuration = 0.12; ps.loops = false
+        ps.particleLifeSpan = 0.9; ps.particleLifeSpanVariation = 0.4
+        ps.particleSize = 0.3; ps.particleSizeVariation = 0.2
+        ps.particleVelocity = 16; ps.particleVelocityVariation = 9
+        ps.spreadingAngle = 180; ps.dampingFactor = 1.5
+        ps.particleColor = UIColor(red: 1, green: 0.8, blue: 0.45, alpha: 1); ps.particleIntensity = 4
+        ps.blendMode = .additive
+        e.addParticleSystem(ps)
+        scene.rootNode.addChildNode(e)
+        e.runAction(SCNAction.sequence([SCNAction.wait(duration: 1.6), SCNAction.removeFromParentNode()]))
     }
 
     // MARK: the wire ride
@@ -1999,7 +2061,10 @@ final class World {
         spray.birthRate = CGFloat(rate * 0.5)
         sprayR2.birthRate = CGFloat(rate * 0.5)
         chips.birthRate = g.scrape > 0 && moving ? 350 : 0
-        speedLines.birthRate = moving ? CGFloat(max(0, min(90, (g.speed - 18) * 9))) : 0
+        speedLines.birthRate = moving ? CGFloat(g.boostT > 0 ? 260 : max(0, min(90, (g.speed - 18) * 9))) : 0
+        boostK += ((g.boostT > 0 ? 1 : 0) - boostK) * min(1, dt * (g.boostT > 0 ? 9 : 2.5))
+        boostFlash = max(0, boostFlash - dt * 2)
+        if boostK > 0.05 { shakeK = max(shakeK, 0.42 * boostK) }
         glowTrail.birthRate = moving ? CGFloat(max(0, min(140, (g.speed - 12) * 10))) : 0
         // the panel under the blob flashes as he rolls onto it
         if g.zone == 2 && g.mode == .play {
@@ -2026,7 +2091,7 @@ final class World {
 
     private func follow(_ g: Game, _ dt: Float, title: Bool) {
         camSp += (g.speed - camSp) * min(1, dt * 2)
-        let back: Float = (title ? 15 : 10.2) + camSp * 0.07
+        let back: Float = (title ? 15 : 10.2) + camSp * 0.07 + boostK * 2.2 - boostFlash * 2.5
         let up: Float = title ? 7.5 : 3.1
         let c = T.samp(max(0, g.s - back))
         let H = T.halfw(c)
@@ -2074,6 +2139,6 @@ final class World {
         cam.simdPosition = camPos + jolt
         let upv = tubeUp ?? simd_normalize(V3(0, 1, 0) + here.right * camRoll)
         cam.look(at: V(camAim), up: V(upv), localFront: SCNVector3(0, 0, -1))
-        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5 + (g.inWire ? 6 : 0) - (g.mode == .wipe ? 10 : 0))
+        cam.camera?.fieldOfView = CGFloat(66 + min(18, camSp * 0.55) + here.gl * 5 + boostK * 20 + (g.inWire ? 6 : 0) - (g.mode == .wipe ? 10 : 0))
     }
 }

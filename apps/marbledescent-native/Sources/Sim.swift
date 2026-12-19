@@ -34,6 +34,9 @@ final class Game {
     var zone = 0                // 0 chute, 1 glass tube, 2 open panels
     private var wipeFall = false
     var inWire = false          // carried along the wire ride
+    var boostT: Float = 0       // turbo: seconds of rocket speed left
+    private var boostIx = 0
+    private var cooling = false
     var wireD: Float = 0
     private var wireV: Float = 0
     private var wireFrom = V3(0, 0, 0)
@@ -82,6 +85,7 @@ final class Game {
     /// Skips the countdown (test shots and the title fly-through).
     func go(at: Float? = nil) {
         countdown = 0; mode = .play
+        boostIx = 0; boostT = 0; cooling = false
         spawn(at ?? T.startS, 0, 8)
     }
 
@@ -143,7 +147,13 @@ final class Game {
         if mode != .play { steer = 0; brake = mode == .over }
         braking = brake; steerNow = steer
 
+        // a turbo ring: a few seconds of rocket speed, and nothing can throw him out
+        while boostIx < T.boosts.count && s >= T.boosts[boostIx] {
+            if s < T.boosts[boostIx] + 8 && mode == .play && !inWire { boostT = 2.3; cooling = false; events.append("boost") }
+            boostIx += 1
+        }
         if let w = T.wire, !inWire, !inTube, mode == .play, s >= w.s0, s < w.s0 + 4 {
+            boostT = 0; cooling = false
             inWire = true; wireD = 0; wireV = clampf(speed, 17, 30); wireFrom = p
             zone = 0; streak = 0; inPatch = false; fastLane = false
             events.append("wire")
@@ -197,6 +207,14 @@ final class Game {
         inPatch = patch
         if patch { drag = drag * 1.5 + 5 }
         if s > T.finishS { drag += 4 + 0.2 * sp }
+        if boostT > 0 {
+            boostT -= h
+            drag = 0
+            if sp < 48 { a += vh * 42 }
+            if boostT <= 0 { cooling = true; events.append("boostEnd") }
+        } else if cooling {
+            if sp > 31 { drag += 7 } else { cooling = false }
+        }
         if sp > 0.05 {
             a -= vh * drag
             if brake && sp > 1 { a -= vh * BRAKE }
@@ -214,7 +232,7 @@ final class Game {
         var g = T.ground(p.x, p.z, hint)
         hint = Int(g.s)
         let H = T.halfw(g.c)
-        let op = T.openness(g.c, g.u)
+        let op: Float = boostT > 0 ? 0 : T.openness(g.c, g.u)
         let lim = H - 0.35
         if op < 0.5 && abs(g.u) > lim {
             // an ice wall: slide along it and lose a little speed
@@ -312,7 +330,8 @@ final class Game {
         let c = T.samp(s)
         let R = T.halfw(c)
         theta = asin(clampf(u / R, -0.95, 0.95))
-        vs = max(2, simd_dot(v, c.fwd))
+        vs = min(34, max(2, simd_dot(v, c.fwd)))
+        boostT = 0; cooling = false
         omega = simd_dot(v, c.right) / (R * max(0.3, cos(theta)))
         inTube = true
         inPatch = false; fastLane = false
@@ -459,7 +478,7 @@ func runBotReport() -> String {
         let t = Track(d)
         let r = botRun(d)
         let lim = (r.time * d.factor).rounded(.up)
-        let head = "R\(k + 1) \(d.name) len=\(t.L) drop=\(Int(-t.S[t.L].p.y)) rocks=\(t.rocks.count) drifts=\(t.patches.count)"
+        let head = "R\(k + 1) \(d.name) len=\(t.L) drop=\(Int(-t.S[t.L].p.y)) rocks=\(t.rocks.count) drifts=\(t.patches.count) boosts=\(t.boosts.count)"
         let tail = String(format: " bot=%.1fs falls=%ld top=%.0f m/s limit=%.0fs", r.time, r.falls, r.top, lim)
         out += head + tail + "\n"
     }
