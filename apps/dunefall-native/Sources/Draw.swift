@@ -405,7 +405,7 @@ final class Renderer {
         c.linear(W - 51, -9, 60, H + 18, W - 51, 0, W + 9, 0, [(0, rgba(20, 10, 30, 0)), (1, rgba(20, 10, 30, 0.22))])
         c.vfill(-9, H - 22, W + 18, 31, [(0, rgba(20, 10, 30, 0)), (1, rgba(20, 10, 30, 0.2))])
         c.vfill(-9, -9, W + 18, 27, [(0, rgba(20, 10, 30, 0.16)), (1, rgba(20, 10, 30, 0))])
-        if g.state == .play && g.scene == nil && g.trip == nil { minimap(); tourArrow() }
+        if g.state == .play && g.scene == nil && g.trip == nil { minimap() }
         if g.fade > 0 { c.R(-20, -20, W + 40, H + 40, rgba(0, 0, 0, g.fade)) }
         c.restore()
         scenePanel()
