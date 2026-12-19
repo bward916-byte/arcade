@@ -53,6 +53,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/shots"
+          # no simulator command may hang the run: each gets a time limit
+          t() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           xcodebuild build \
             -project Dunefall.xcodeproj -scheme Dunefall -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -60,30 +62,30 @@ jobs:
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Dunefall.app"
           UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
           echo "simulator $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
+          t 180 xcrun simctl boot "$UDID"
+          t 400 xcrun simctl bootstatus "$UDID" -b || true
+          t 180 xcrun simctl install "$UDID" "$APP"
           for shot in title pay play night sp1 sp2 sp3 sp4 both; do
-            xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
-            if [ "$shot" = title ]; then xcrun simctl launch "$UDID" com.brianward.dunefall; else xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$shot"; fi
+            t 40 xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
+            if [ "$shot" = title ]; then t 90 xcrun simctl launch "$UDID" com.brianward.dunefall || true; else t 90 xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$shot" || true; fi
             sleep 9
-            xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
+            t 90 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png" || true
             # full-size pictures for the App Store page
             cp "$RUNNER_TEMP/shots/$shot.png" "$RUNNER_TEMP/shots/store-$shot.png" || true
           done
           # short clips for the store video: the app films itself, frame by frame
           for clip in "logo2 -film" "play -ride" "sp1 -ride" "both -film" "sp3 -ride" "night -ride"; do
             set -- $clip
-            xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
-            xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$1" "$2"
-            DATA=$(xcrun simctl get_app_container "$UDID" com.brianward.dunefall data)
+            t 40 xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
+            t 90 xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-$1" "$2" || true
+            DATA=$(t 60 xcrun simctl get_app_container "$UDID" com.brianward.dunefall data || true)
             for n in $(seq 1 50); do [ -f "$DATA/Documents/clip-$1.done" ] && break; sleep 3; done
             cp "$DATA/Documents/clip-$1.mp4" "$RUNNER_TEMP/shots/clip-$1.mp4" || true
           done
-          xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
-          xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-econ"
+          t 40 xcrun simctl terminate "$UDID" com.brianward.dunefall 2>/dev/null || true
+          t 90 xcrun simctl launch "$UDID" com.brianward.dunefall "-demo-econ" || true
           sleep 45
-          DATA=$(xcrun simctl get_app_container "$UDID" com.brianward.dunefall data)
+          DATA=$(t 60 xcrun simctl get_app_container "$UDID" com.brianward.dunefall data || true)
           cp "$DATA/Documents/econ.txt" "$RUNNER_TEMP/shots/econ.txt" || true
 
       - name: Sign and upload to TestFlight
