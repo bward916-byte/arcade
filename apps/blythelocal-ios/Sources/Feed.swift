@@ -249,7 +249,6 @@ struct NeighborCard: View {
             Text(story.body.isEmpty ? story.title : story.body).font(.body).foregroundColor(Look.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
-            RecentReplies(story: story)
             Rectangle().fill(Look.line).frame(height: 1)
             TalkBar(story: story)
         }
@@ -291,84 +290,209 @@ struct ArticleCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            RecentReplies(story: story)
             Rectangle().fill(Look.line).frame(height: 1)
             TalkBar(story: story)
         }
     }
 }
 
-// The newest two replies or comments, with a button to read them all.
-struct RecentReplies: View {
-    let story: Story
-    var body: some View {
-        if !story.replies.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                if story.replies.count > 2 {
-                    NavigationLink(value: Route.story(story)) { Text("See all \(story.replies.count) " + (story.neighbor.isEmpty ? "comments" : "replies")) }.buttonStyle(SoftButton())
-                }
-                ForEach(Array(story.replies.suffix(2).enumerated()), id: \.offset) { _, words in
-                    Text(words.trimmingCharacters(in: .whitespaces)).font(.subheadline).foregroundColor(Look.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, 11)
-                        .overlay(alignment: .leading) { Rectangle().fill(Look.line).frame(width: 3) }
-                }
-            }
-        }
-    }
-}
-
-// One reply in a thread: a round initial, then the name and words in a soft bubble. A reply to a reply sits one step in.
+// One comment in a thread: a round initial, then the name and words in a soft bubble, with the time, Like and Reply under it.
+// A reply sits one step in under the comment it answers, as on the website.
 struct ReplyBubble: View {
-    let line: String
+    let reply: Reply
+    let story: Story
+    var onReply: (() -> Void)? = nil
+    @State private var liked = false
+    @State private var up: Int
     private static let tone = Color(red: 0.71, green: 0.33, blue: 0.16)
 
+    init(reply: Reply, story: Story, onReply: (() -> Void)? = nil) {
+        self.reply = reply
+        self.story = story
+        self.onReply = onReply
+        _up = State(initialValue: reply.up)
+    }
+
     var body: some View {
-        let under = line.hasPrefix("\t")
-        let clean = under ? String(line.dropFirst()) : line
-        let parts = clean.components(separatedBy: ": ")
-        let name = parts.count > 1 ? parts[0] : "A neighbor"
-        let words = parts.count > 1 ? parts.dropFirst().joined(separator: ": ") : clean
         HStack(alignment: .top, spacing: 8) {
-            Text(String(name.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
+            Text(String(reply.name.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
                 .frame(width: 30, height: 30).background(Self.tone).clipShape(Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
-                Text(words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                    Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Look.line.opacity(0.5))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                HStack(spacing: 8) {
+                    Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
+                    if reply.waiting {
+                        Text("Being checked").font(.caption.weight(.semibold)).foregroundColor(Look.clay)
+                    } else {
+                        Button { like() } label: { Self.chip(liked ? "heart.fill" : "heart", up > 0 ? "\(up)" : "Like") }
+                            .buttonStyle(PressStyle()).disabled(liked)
+                        if let onReply = onReply {
+                            Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
+                                .buttonStyle(PressStyle())
+                        }
+                    }
+                }
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Look.line.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             Spacer(minLength: 0)
         }
-        .padding(.leading, under ? 38 : 0)
+        .padding(.leading, CGFloat(min(reply.depth, 3)) * 26)
+    }
+
+    static func chip(_ symbol: String, _ words: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol).font(.caption2.weight(.bold))
+            Text(words).font(.caption.weight(.bold))
+        }
+        .foregroundColor(Look.ink)
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(Look.grey)
+        .clipShape(Capsule())
+    }
+
+    private func like() {
+        Haptic.tap()
+        liked = true
+        let item = story, aid = reply.id
+        Task {
+            if let id = try? await item.thread(), let n = try? await Site.thanks(id, aid: aid) { up = n } else { up += 1 }
+        }
     }
 }
 
-// Helpful, Reply (Comment on news) and Share.
+// The whole conversation under a post or a story, with the box to add to it. What you send shows right away, marked as being checked.
+struct ThreadBox: View {
+    let story: Story
+    @State private var mine: [(parent: String, reply: Reply)] = []
+    @State private var target: Reply?
+    @State private var text = ""
+    @State private var name = UserDefaults.standard.string(forKey: "bl_name") ?? ""
+    @State private var known = !(UserDefaults.standard.string(forKey: "bl_name") ?? "").isEmpty
+    @State private var sending = false
+    @State private var problem = ""
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        let article = story.neighbor.isEmpty
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(rows()) { r in
+                ReplyBubble(reply: r, story: story, onReply: { target = r; typing = true })
+            }
+            if let t = target {
+                HStack(spacing: 8) {
+                    Text("Replying to " + t.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                    Spacer(minLength: 0)
+                    Button { target = nil } label: {
+                        Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundColor(Look.ink).frame(width: 28, height: 28).background(Look.line).clipShape(Circle())
+                    }
+                    .accessibilityLabel("Stop replying to " + t.name)
+                }
+                .padding(.top, 4)
+            } else {
+                Text(article ? "Your comment" : "Your reply").font(.footnote.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
+            }
+            TextField("", text: $text, axis: .vertical)
+                .lineLimit(2...6)
+                .focused($typing)
+                .padding(10)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+            if known {
+                Text("Posting as " + name).font(.footnote).foregroundColor(Look.soft)
+            } else {
+                Text("First name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                TextField("", text: $name)
+                    .padding(10)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+            }
+            if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+            Button { send() } label: {
+                HStack(spacing: 8) {
+                    if sending { ProgressView().tint(.white) }
+                    Text(target != nil ? "Reply" : (article ? "Post comment" : "Send reply"))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MainButton())
+            .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+        }
+    }
+
+    // The checked comments, with what was just sent from this phone placed under the comment it answers.
+    private func rows() -> [Reply] {
+        var out = story.replies
+        for m in mine {
+            var r = m.reply
+            if let at = out.firstIndex(where: { $0.id == m.parent }) {
+                var end = at + 1
+                while end < out.count && out[end].depth > out[at].depth { end += 1 }
+                r.depth = out[at].depth + 1
+                out.insert(r, at: end)
+            } else {
+                out.append(r)
+            }
+        }
+        return out
+    }
+
+    private func send() {
+        sending = true
+        problem = ""
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines), who = name.trimmingCharacters(in: .whitespaces), item = story, parent = target?.id ?? ""
+        UserDefaults.standard.set(who, forKey: "bl_name")
+        Task {
+            do {
+                let id = try await item.thread()
+                let aid = try await Site.reply(id, text: words, name: who, parent: parent)
+                Haptic.tap()
+                mine.append((parent: parent, reply: Reply(id: aid, name: who.isEmpty ? "A neighbor" : who, text: words, waiting: true)))
+                text = ""
+                target = nil
+                typing = false
+                known = !who.isEmpty
+            } catch {
+                problem = error.localizedDescription
+            }
+            sending = false
+        }
+    }
+}
+
+// Helpful, Comment (Reply on a neighbor's post) and Share. Comments stay closed, with their number on the button, until it is tapped.
 struct TalkBar: View {
     let story: Story
     @State private var up: Int
     @State private var thanked = false
-    @State private var replying = false
+    @State private var open: Bool
 
-    init(story: Story) {
+    init(story: Story, startOpen: Bool = false) {
         self.story = story
         _up = State(initialValue: story.up)
+        _open = State(initialValue: startOpen)
     }
 
     var body: some View {
         let word = story.neighbor.isEmpty ? "Comment" : "Reply"
-        HStack(spacing: 6) {
-            Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: 72) }
-                .buttonStyle(PressStyle()).disabled(thanked)
-                .accessibilityLabel(up > 0 ? "Helpful, \(up)" : "Helpful")
-            Button { Haptic.tap(); replying = true } label: { Self.pill("bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
-                .buttonStyle(PressStyle())
-            ShareLink(item: story.shareURL) { Self.pill("square.and.arrow.up", "Share") }
-                .buttonStyle(PressStyle())
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: 72) }
+                    .buttonStyle(PressStyle()).disabled(thanked)
+                    .accessibilityLabel(up > 0 ? "Helpful, \(up)" : "Helpful")
+                Button { Haptic.tap(); withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: { Self.pill(open ? "bubble.left.fill" : "bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
+                    .buttonStyle(PressStyle())
+                ShareLink(item: story.shareURL) { Self.pill("square.and.arrow.up", "Share") }
+                    .buttonStyle(PressStyle())
+            }
+            if open { ThreadBox(story: story) }
         }
-        .sheet(isPresented: $replying) { ReplySheet(story: story) }
     }
 
     static func pill(_ symbol: String, _ words: String) -> some View {
@@ -388,81 +512,6 @@ struct TalkBar: View {
         let item = self.story
         Task {
             if let id = try? await item.thread(), let n = try? await Site.thanks(id) { up = n } else { up += 1 }
-        }
-    }
-}
-
-struct ReplySheet: View {
-    let story: Story
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @State private var name = UserDefaults.standard.string(forKey: "bl_name") ?? ""
-    @State private var sending = false
-    @State private var problem = ""
-    @State private var done = false
-
-    var body: some View {
-        let article = story.neighbor.isEmpty
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(done ? (article ? "Comment sent" : "Reply sent") : (article ? "Comment on this story" : "Reply to " + story.neighbor)).font(.title3.weight(.heavy)).foregroundColor(Look.ink)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
-                }
-                .accessibilityLabel("Close")
-            }
-            if done {
-                Text("Thanks. Your " + (article ? "comment" : "reply") + " shows to others once it has been checked.").font(.body).foregroundColor(Look.ink)
-                Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
-            } else {
-                Text(story.body.isEmpty || article ? story.title : story.body).font(.subheadline).foregroundColor(Look.soft).lineLimit(3)
-                Text(article ? "Your comment" : "Your reply").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
-                TextEditor(text: $text)
-                    .frame(minHeight: 110).padding(6)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-                Text("First name (optional)").font(.subheadline.weight(.bold)).foregroundColor(Look.ink)
-                TextField("", text: $name)
-                    .padding(10)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
-                Button { send() } label: {
-                    HStack(spacing: 8) {
-                        if sending { ProgressView().tint(.white) }
-                        Text(article ? "Post comment" : "Send reply")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(MainButton())
-                .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Look.page.ignoresSafeArea())
-        .presentationDetents([.large])
-    }
-
-    private func send() {
-        sending = true
-        problem = ""
-        let words = text, who = name.trimmingCharacters(in: .whitespaces), item = self.story
-        UserDefaults.standard.set(who, forKey: "bl_name")
-        Task {
-            do {
-                let id = try await item.thread()
-                try await Site.reply(id, text: words, name: who)
-                Haptic.tap()
-                done = true
-            } catch {
-                problem = error.localizedDescription
-            }
-            sending = false
         }
     }
 }
@@ -488,7 +537,6 @@ struct HeadsUpCard: View {
         }
         if let s = story {
             TalkBar(story: s)
-            RecentReplies(story: s)
         }
         }
         .padding(14)

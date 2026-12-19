@@ -119,13 +119,7 @@ struct StoryView: View {
                 Text("Posted by " + story.neighbor + (story.town.isEmpty ? "" : " in " + story.town)).font(.subheadline.weight(.semibold)).foregroundColor(Look.clay)
             }
             if !story.body.isEmpty { Text(story.body).font(.body).foregroundColor(Look.ink).textSelection(.enabled) }
-            TalkBar(story: story)
-            if !story.replies.isEmpty {
-                SectionTitle(words: story.neighbor.isEmpty ? "Comments" : "Replies")
-                ForEach(Array(story.replies.enumerated()), id: \.offset) { _, line in
-                    ReplyBubble(line: line)
-                }
-            }
+            TalkBar(story: story, startOpen: true)
             if !story.neighbor.isEmpty {
                 ReportButton { try await Site.report(kind: "questions", id: String(story.id.dropFirst())) }
             }

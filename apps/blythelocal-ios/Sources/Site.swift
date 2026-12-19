@@ -16,7 +16,7 @@ struct Story: Identifiable, Hashable {
     let ts: Double
     var neighbor = ""          // who posted it, when a neighbor did
     var town = ""
-    var replies: [String] = []
+    var replies: [Reply] = []
     var kind = ""              // a neighbor's post: news, pets, jobs or help
     var pet = ""
     var up = 0             // how many people found it helpful
@@ -36,11 +36,22 @@ struct Story: Identifiable, Hashable {
     }
 }
 
+// One comment or reply in a thread. A reply to a comment sits one step under it, as on the website.
+struct Reply: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let text: String
+    var depth = 0
+    var ts: Double = 0
+    var up = 0
+    var waiting = false    // sent from this phone and still being checked
+}
+
 // What people said about a news article.
 struct Talk {
     let qid: String
     let up: Int
-    let replies: [String]
+    let replies: [Reply]
 }
 
 // A for-sale, wanted, garage sale or service listing.
@@ -397,30 +408,21 @@ enum Site {
         var talk: [String: Talk] = [:]
         for row in try await rows("/api/questions") {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "kind") != "history" else { continue }
-            // Replies in reading order: each one is followed by the replies written under it, which start with a tab so they show one step in.
+            // Replies in reading order: each comment is followed by the replies written under it, each one step further in.
             let answers = (d["answers"] as? [[String: Any]]) ?? []
-            let line: ([String: Any]) -> String? = { a in
-                let words = text(a, "text")
-                if words.isEmpty { return nil }
-                return (text(a, "name").isEmpty ? "A neighbor" : text(a, "name")) + ": " + words
-            }
             let known = Set(answers.map { text($0, "id") })
-            var replies: [String] = []
-            for a in answers where text(a, "parent").isEmpty || !known.contains(text(a, "parent")) {
-                guard let top = line(a) else { continue }
-                replies.append(top)
-                var open = [text(a, "id")]
-                var seen = Set<String>()
-                while !open.isEmpty {
-                    let p = open.removeFirst()
-                    if p.isEmpty || seen.contains(p) { continue }
-                    seen.insert(p)
-                    for c in answers where text(c, "parent") == p {
-                        if let under = line(c) { replies.append("\t" + under) }
-                        open.append(text(c, "id"))
-                    }
+            var replies: [Reply] = []
+            var seen = Set<String>()
+            func add(_ a: [String: Any], _ depth: Int) {
+                let aid = text(a, "id")
+                if aid.isEmpty || seen.contains(aid) { return }
+                seen.insert(aid)
+                if !text(a, "text").isEmpty {
+                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: text(a, "text"), depth: depth, ts: number(a, "ts"), up: Int(number(a, "up"))))
                 }
+                for c in answers where text(c, "parent") == aid { add(c, depth + 1) }
             }
+            for a in answers where text(a, "parent").isEmpty || !known.contains(text(a, "parent")) { add(a, 0) }
             if text(d, "kind") == "article" {
                 if !text(d, "post").isEmpty { talk[text(d, "post")] = Talk(qid: id, up: Int(number(d, "up")), replies: replies) }
                 continue
@@ -458,14 +460,16 @@ enum Site {
     }
 
     // Mark a neighbor's post helpful. Returns how many have.
-    static func thanks(_ id: String) async throws -> Int {
-        let j = try await post("/api/questions/\(id)/thanks", ["aid": ""])
+    static func thanks(_ id: String, aid: String = "") async throws -> Int {
+        let j = try await post("/api/questions/\(id)/thanks", ["aid": aid])
         return (j["up"] as? NSNumber)?.intValue ?? 0
     }
 
-    // Reply to a neighbor's post. It shows once it has been checked.
-    static func reply(_ id: String, text: String, name: String) async throws {
-        _ = try await post("/api/questions/\(id)/answer", ["text": text, "name": name])
+    // Comment on a post, or reply to one comment under it. It shows to others once it has been checked. Returns the new comment's id.
+    static func reply(_ id: String, text: String, name: String, parent: String = "") async throws -> String {
+        var body: [String: Any] = ["text": text, "name": name]
+        if !parent.isEmpty { body["parent"] = parent }
+        return (try await post("/api/questions/\(id)/answer", body))["aid"] as? String ?? UUID().uuidString
     }
 
     // The name other people see on what you send.
