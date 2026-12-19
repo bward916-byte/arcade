@@ -163,6 +163,7 @@ struct TodayCard: View {
     let wind: WindNow?
     let newCount: Int?
     let firstLook: Bool
+    @State private var showNow = false
     private static let red = Color(red: 0.73, green: 0.11, blue: 0.11)
 
     var body: some View {
@@ -196,13 +197,14 @@ struct TodayCard: View {
                     HStack(spacing: 5) { Image(systemName: "plus"); Text("Post").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(MainButton())
-                Button { Haptic.tap(); nav.more = true } label: {
-                    HStack(spacing: 5) { Image(systemName: "square.grid.2x2.fill"); Text("All live info").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
+                Button { Haptic.tap(); showNow = true } label: {
+                    HStack(spacing: 5) { Image(systemName: "dot.radiowaves.left.and.right"); Text("Right now").lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(MainButton(color: Look.grey, words: Look.ink))
             }
             .padding(.top, 4)
         }
+        .sheet(isPresented: $showNow) { NowSheet() }
     }
 
     private func line(_ symbol: String, _ color: Color, _ words: Text, alert: Bool = false) -> some View {
@@ -560,8 +562,8 @@ struct FeedTopicsSheet: View {
     }
 }
 
-// More: the valley's live tiles and every other part of the app.
-struct MoreSheet: View {
+// Right now in the valley: the live tiles, opened from the Today card.
+struct NowSheet: View {
     @EnvironmentObject var nav: Nav
     @Environment(\.dismiss) private var dismiss
 
@@ -576,8 +578,38 @@ struct MoreSheet: View {
                     }
                     .accessibilityLabel("Close")
                 }
-                DashGrid(title: "", onRoute: { open($0) })
-                Text("Everything else").font(.title3.weight(.heavy)).foregroundColor(Look.ink).padding(.top, 4)
+                DashGrid(title: "", onRoute: { r in
+                    dismiss()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        nav.tab = 0
+                        nav.homePath.append(r)
+                    }
+                })
+            }
+            .padding(16)
+            .padding(.bottom, 24)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.large])
+    }
+}
+
+// More: every other part of the app.
+struct MoreSheet: View {
+    @EnvironmentObject var nav: Nav
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Menu").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
+                    }
+                    .accessibilityLabel("Close")
+                }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     place("News", "newspaper.fill", Color(red: 0.04, green: 0.42, blue: 0.23)) { dismiss(); nav.go(1) }
                     place("Businesses", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
