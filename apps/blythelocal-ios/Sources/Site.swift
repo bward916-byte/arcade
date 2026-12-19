@@ -86,6 +86,8 @@ struct Listing: Identifiable, Hashable {
     // Which page of the app it belongs on.
     // Odd jobs were folded into Service wanted, so older ones show there.
     var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed"].contains(cat) ? cat : "sale" }
+    // Produce, eggs, plants and home-made goods: the "Grown and made in the valley" shelf.
+    var local: Bool { ["produce", "eggs", "plants"].contains(cat) }
 }
 
 // Something on the calendar.
@@ -98,6 +100,8 @@ struct EventItem: Identifiable, Hashable {
     let text: String
     let tag: String
     var posted = false     // true when a neighbor added it, so it can be reported
+    var link = ""          // the event's own page, when it came from a city calendar
+    var flyer = ""         // the number of the city's flyer for it, when there is one
 }
 
 // A business or office in the directory.
@@ -328,6 +332,47 @@ enum Site {
     // Tells the owner a neighbor's post or event looks wrong. kind is questions or meetups.
     static func report(kind: String, id: String) async throws {
         _ = try await post("/api/" + kind + "/" + id + "/report", [:])
+    }
+
+    // Tells the owner one comment under a post looks wrong.
+    static func report(thread id: String, reply aid: String) async throws {
+        _ = try await post("/api/questions/" + id + "/report", ["aid": aid])
+    }
+
+    // What the city's calendars list, each with its page and its flyer when the city posted one.
+    static func cityEvents() async -> [EventItem] {
+        guard let rows = await Dash.json(base.absoluteString + "/api/city-events") as? [[String: Any]] else { return [] }
+        var out: [EventItem] = []
+        for (n, e) in rows.enumerated() {
+            let title = text(e, "title"), day = text(e, "day")
+            if title.isEmpty || day.isEmpty { continue }
+            var flyer = ""
+            if let r = text(e, "flyer").range(of: "/DocumentCenter/View/[0-9]+", options: .regularExpression) {
+                flyer = String(text(e, "flyer")[r]).components(separatedBy: "/").last ?? ""
+            }
+            let words = [text(e, "text"), text(e, "by").isEmpty ? "" : "From the " + text(e, "by") + " calendar."].filter { !$0.isEmpty }.joined(separator: " ")
+            out.append(EventItem(id: "city\(n)" + day, day: day, title: title, when: text(e, "when"), place: text(e, "where"), text: words, tag: "Event", link: text(e, "url"), flyer: flyer))
+        }
+        return out
+    }
+
+    // On this day in valley history: month, day, year, what happened. Read from the same list the website's timeline uses.
+    static func historyDays() async -> [(month: Int, day: Int, year: Int, words: String)] {
+        guard let url = URL(string: base.absoluteString + "/timeline.js"), let (data, _) = try? await URLSession.shared.data(from: url),
+              let js = String(data: data, encoding: .utf8), let at = js.range(of: "window.blytheDays"),
+              let open = js.range(of: "[", range: at.upperBound..<js.endIndex), let close = js.range(of: "];", range: open.lowerBound..<js.endIndex),
+              let rows = try? JSONSerialization.jsonObject(with: Data(js[open.lowerBound...close.lowerBound].utf8)) as? [[Any]] else { return [] }
+        return rows.compactMap { r in
+            guard r.count >= 4, let m = r[0] as? Int, let d = r[1] as? Int, let y = r[2] as? Int, let w = r[3] as? String else { return nil }
+            return (m, d, y, w)
+        }
+    }
+
+    // The title, site and picture of a web address, for the card under a post that has a link in it.
+    static func linkPreview(_ address: String) async -> [String: Any]? {
+        guard let u = address.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let j = await Dash.json(base.absoluteString + "/api/link?u=" + u) as? [String: Any], (j["ok"] as? Bool) == true else { return nil }
+        return j
     }
 
     // Tells the owner a listing looks wrong.

@@ -4,7 +4,8 @@ import WebKit
 // A part of the website shown inside the app. The site leaves out its own header and menu when it is opened this way.
 // A link that leaves Blythe Local, or asks for a new window, opens in the browser.
 struct WebPage: UIViewRepresentable {
-    let page: String
+    var page = ""
+    var address = ""   // a whole address, used in place of a page of the site
 
     func makeCoordinator() -> Guide { Guide() }
 
@@ -15,7 +16,7 @@ struct WebPage: UIViewRepresentable {
         view.isOpaque = false
         view.backgroundColor = UIColor(Look.page)
         view.scrollView.contentInset.bottom = Look.barRoom   // the last line must clear the bar along the bottom
-        if let url = URL(string: Site.base.absoluteString + "/?app=1#" + page) { view.load(URLRequest(url: url)) }
+        if let url = URL(string: address.isEmpty ? Site.base.absoluteString + "/?app=1#" + page : address) { view.load(URLRequest(url: url)) }
         return view
     }
 

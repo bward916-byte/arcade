@@ -29,6 +29,7 @@ struct PostListingView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var photos: [UIImage] = []
     @State private var keepPhotos = false
+    @State private var local: Bool
     private var photoLimit: Int { kind == "homes" ? 8 : 3 }
 
     private let kinds: [[String]] = [
@@ -41,7 +42,7 @@ struct PostListingView: View {
     private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
 
     // Opens on the kind that fits the page it was started from.
-    init(kind: String = "sale") { _kind = State(initialValue: kind) }
+    init(kind: String = "sale", local: Bool = false) { _kind = State(initialValue: kind); _local = State(initialValue: local) }
 
     var body: some View {
         NavigationStack {
@@ -137,6 +138,16 @@ struct PostListingView: View {
                 TextField("", text: $price).textFieldStyle(.roundedBorder).accessibilityLabel("Price, optional")
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
                 Text(kind == "homes" ? "Like: $189,000" : "Like: $80, Free, or $40 an hour").font(.footnote).foregroundColor(Look.soft)
+            }
+            if kind == "sale" {
+                Toggle(isOn: $local) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Grown or made in the valley").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                        Text("Eggs, citrus, dates, honey, plants and things you make. It goes on the local shelf.").font(.footnote).foregroundColor(Look.soft)
+                    }
+                }
+                .tint(Look.green)
+                .padding(.top, 6)
             }
         }
     }
@@ -309,7 +320,7 @@ struct PostListingView: View {
     private func post() {
         busy = true; problem = ""
         var fields: [String: Any] = ["title": title.trimmingCharacters(in: .whitespacesAndNewlines), "text": details.trimmingCharacters(in: .whitespacesAndNewlines),
-                                     "area": area, "cat": kind, "photos": [String]()]
+                                     "area": area, "cat": kind == "sale" && local ? "produce" : kind, "photos": [String]()]
         if kind == "yardsale" {
             fields["price"] = ""
             fields["addr"] = addr.trimmingCharacters(in: .whitespacesAndNewlines)

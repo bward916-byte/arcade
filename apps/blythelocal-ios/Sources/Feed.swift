@@ -251,6 +251,7 @@ struct NeighborCard: View {
                 if special { Tag(words: topic.name) }
             }
             Paragraphs(words: story.body.isEmpty ? story.title : story.body)
+            if story.image.isEmpty { LinkCard(words: story.body.isEmpty ? story.title : story.body) }
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
             Rectangle().fill(Look.line).frame(height: 1)
             TalkBar(story: story)
@@ -299,6 +300,78 @@ struct ArticleCard: View {
     }
 }
 
+// Under a post that has a web address in it: that page's site, title and picture, as a card that opens it.
+struct LinkCard: View {
+    let words: String
+    @State private var found: [String: Any]?
+
+    private var address: String {
+        guard let r = words.range(of: "https://[^\\s<>\"]+", options: .regularExpression) else { return "" }
+        return String(words[r]).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?)"))
+    }
+
+    var body: some View {
+        Group {
+            if let j = found, let url = URL(string: address) {
+                Link(destination: url) {
+                    HStack(alignment: .top, spacing: 10) {
+                        if let pic = URL(string: j["image"] as? String ?? ""), (j["image"] as? String ?? "").hasPrefix("https://") {
+                            AsyncImage(url: pic) { phase in
+                                if case .success(let image) = phase {
+                                    image.resizable().scaledToFill().frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text((j["site"] as? String ?? "").isEmpty ? (url.host ?? "") : (j["site"] as? String ?? "")).font(.caption).foregroundColor(Look.soft).lineLimit(1)
+                            Text(j["title"] as? String ?? "").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).lineLimit(2).multilineTextAlignment(.leading)
+                            if !(j["text"] as? String ?? "").isEmpty {
+                                Text(j["text"] as? String ?? "").font(.footnote).foregroundColor(Look.soft).lineLimit(2).multilineTextAlignment(.leading)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .background(Look.grey)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+        .task(id: address) {
+            let a = address
+            if a.isEmpty { found = nil; return }
+            let j = await Site.linkPreview(a)
+            found = (j?["title"] as? String ?? "").isEmpty ? nil : j
+        }
+    }
+}
+
+// On this day in the valley's history, shown on Home on the days that have one.
+struct OnThisDayCard: View {
+    @EnvironmentObject var nav: Nav
+    @State private var hit: (year: Int, words: String)?
+
+    var body: some View {
+        Group {
+            if let h = hit {
+                Card {
+                    Tag(words: "On this day in \(String(h.year))", symbol: "clock.fill", color: Color(red: 0.43, green: 0.16, blue: 0.85))
+                    Text(h.words).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    Button { Haptic.tap(); nav.homePath.append(Route.web("History", "history")) } label: { Text("Read more").frame(maxWidth: .infinity) }
+                        .buttonStyle(SoftButton())
+                }
+            }
+        }
+        .task {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .current
+            let now = cal.dateComponents([.month, .day], from: Date())
+            if let d = await Site.historyDays().first(where: { $0.month == now.month && $0.day == now.day }) { hit = (d.year, d.words) }
+        }
+    }
+}
+
 // One comment in a thread: a round initial, then the name and words in a soft bubble, with the time, Like and Reply under it.
 // A reply sits one step in under the comment it answers, as on the website.
 struct ReplyBubble: View {
@@ -306,6 +379,7 @@ struct ReplyBubble: View {
     let story: Story
     var onReply: (() -> Void)? = nil
     @State private var liked = false
+    @State private var reported = false
     @State private var up: Int
     private static let tone = Color(red: 0.71, green: 0.33, blue: 0.16)
 
@@ -339,6 +413,8 @@ struct ReplyBubble: View {
                             Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
                                 .buttonStyle(PressStyle())
                         }
+                        Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
+                            .buttonStyle(PressStyle()).disabled(reported)
                     }
                 }
             }
@@ -356,6 +432,13 @@ struct ReplyBubble: View {
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(Look.grey)
         .clipShape(Capsule())
+    }
+
+    private func report() {
+        Haptic.tap()
+        reported = true
+        let item = story, aid = reply.id
+        Task { if let id = try? await item.thread() { try? await Site.report(thread: id, reply: aid) } }
     }
 
     private func like() {

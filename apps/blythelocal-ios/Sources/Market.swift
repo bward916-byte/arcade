@@ -7,6 +7,7 @@ struct MarketView: View {
     @State private var tab = "sale"
     @State private var find = ""
     @State private var showPost = false
+    @State private var showLocal = false
 
     private let tabs = [["sale", "For sale and wanted"], ["yardsale", "Garage sales"]]
     private let empty = ["sale": "Nothing for sale or wanted right now.", "yardsale": "No garage sales coming up.", "homes": "No homes listed by their owners right now."]
@@ -31,6 +32,28 @@ struct MarketView: View {
             if tab == "homes" {
                 Text("Listed by the owners themselves. Blythe Local is not a broker and has not checked these homes. Visit in person and use a title or escrow company before any money changes hands.").font(.footnote).foregroundColor(Look.soft)
             }
+            if tab == "sale" {
+                let grown = all.filter { $0.local && !$0.sold }
+                Card {
+                    Text("Grown and made in the valley").font(.headline).foregroundColor(Look.ink)
+                    Text(grown.isEmpty ? "Eggs, citrus, dates, honey, plants and things made here. Nothing listed yet." : "Eggs, citrus, dates, honey, plants and things made here.").font(.subheadline).foregroundColor(Look.soft)
+                    ForEach(grown.prefix(6)) { item in
+                        NavigationLink(value: Route.listing(item)) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "leaf.fill").foregroundColor(Color(red: 0.18, green: 0.42, blue: 0.23))
+                                Text(item.title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).lineLimit(1)
+                                Spacer(minLength: 6)
+                                if !item.price.isEmpty { Text(item.price).font(.subheadline.weight(.bold)).foregroundColor(Look.ink) }
+                            }
+                            .padding(.vertical, 8).padding(.horizontal, 10)
+                            .background(Look.grey)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                    Button { showLocal = true } label: { HStack { Image(systemName: "plus.circle.fill"); Text("List yours") }.frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                }
+            }
             if all.count > 3 {
                 Text("Search these listings").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 TextField("", text: $find).textFieldStyle(.roundedBorder).autocorrectionDisabled().submitLabel(.search).accessibilityLabel("Search these listings")
@@ -48,6 +71,7 @@ struct MarketView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(root ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $showPost) { PostListingView(kind: tab) }
+        .sheet(isPresented: $showLocal) { PostListingView(kind: "sale", local: true) }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
     }
@@ -104,6 +128,7 @@ struct ListingCard: View {
                     if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundColor(Look.soft).lineLimit(2).multilineTextAlignment(.leading) }
                     HStack(spacing: 8) {
                         Tag(words: item.sold ? "Sold" : ListingLook.name(item.kind), color: item.sold ? Look.soft : ListingLook.color(item.kind))
+                        if item.local && !item.sold { Tag(words: "Grown or made here", symbol: "leaf.fill", color: Color(red: 0.18, green: 0.42, blue: 0.23)) }
                         if !item.area.isEmpty { Text(item.area).font(.footnote).foregroundColor(Look.soft) }
                         Text(Site.ago(item.ts)).font(.footnote).foregroundColor(Look.soft)
                     }

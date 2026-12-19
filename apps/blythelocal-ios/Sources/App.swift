@@ -313,6 +313,14 @@ final class Store: ObservableObject {
             found = data.events; groups = data.groups; places = data.places; sports = data.sports; spots = data.spots; spotKinds = data.spotKinds; anyWorked = true
         }
         if let rows = try? await Site.postedEvents() { found += rows }
+        for e in await Site.cityEvents() {
+            if let at = found.firstIndex(where: { $0.day == e.day && $0.title.lowercased() == e.title.lowercased() }) {
+                if found[at].flyer.isEmpty { found[at].flyer = e.flyer }
+                if found[at].link.isEmpty { found[at].link = e.link }
+            } else {
+                found.append(e)
+            }
+        }
         events = found
         failed = !anyWorked
         savedCopy = Site.usedSavedCopy

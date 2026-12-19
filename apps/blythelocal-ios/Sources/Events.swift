@@ -34,6 +34,7 @@ struct EventsView: View {
 struct EventCard: View {
     let item: EventItem
     var canReport = true
+    @State private var showFlyer = false
     var body: some View {
         Card {
             HStack(alignment: .top, spacing: 12) {
@@ -47,7 +48,41 @@ struct EventCard: View {
                     if item.posted && canReport { ReportButton { try await Site.report(kind: "meetups", id: item.id) } }
                 }
             }
+            if !item.flyer.isEmpty || item.link.hasPrefix("https://") {
+                HStack(spacing: 8) {
+                    if !item.flyer.isEmpty {
+                        Button { Haptic.tap(); showFlyer = true } label: { HStack { Image(systemName: "doc.richtext.fill"); Text("See the flyer") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                    }
+                    if let u = URL(string: item.link), item.link.hasPrefix("https://") {
+                        Link(destination: u) { Text("City page").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                    }
+                }
+            }
         }
+        .sheet(isPresented: $showFlyer) { FlyerSheet(title: item.title, number: item.flyer) }
+    }
+}
+
+// The city's flyer for an event, shown in the app.
+struct FlyerSheet: View {
+    let title: String
+    let number: String
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title).font(.headline).foregroundColor(Look.ink).lineLimit(2)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
+                }
+                .accessibilityLabel("Close")
+            }
+            .padding(14)
+            WebPage(address: Site.base.absoluteString + "/api/flyer/" + number)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.large])
     }
 }
 

@@ -66,6 +66,7 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
+                    OnThisDayCard()
                     Button { Haptic.tap(); choosing = true } label: {
                         HStack(spacing: 6) {
                             Text("Showing:").foregroundColor(Look.soft)
