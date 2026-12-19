@@ -126,12 +126,14 @@ enum FeedItem: Identifiable {
     case story(Story)
     case listing(Listing)
     case heads(String, String, String, Double)   // id, title, words, when
+    case dog(ShelterDog)
 
     var id: String {
         switch self {
         case .story(let s): return "s" + s.id
         case .listing(let l): return "l" + l.id
         case .heads(let id, _, _, _): return "h" + id
+        case .dog(let d): return "d" + d.id
         }
     }
     var ts: Double {
@@ -139,6 +141,7 @@ enum FeedItem: Identifiable {
         case .story(let s): return s.ts
         case .listing(let l): return l.ts
         case .heads(_, _, _, let t): return t
+        case .dog(let d): return d.ts
         }
     }
     var isHeadsUp: Bool { if case .heads = self { return true } else { return false } }
@@ -149,6 +152,7 @@ enum FeedItem: Identifiable {
             return ["pets", "jobs", "help"].contains(s.kind) ? s.kind : "neighbors"
         case .listing: return "sale"
         case .heads: return "roads"
+        case .dog: return "pets"
         }
     }
     static let topics: [(String, String)] = [("news", "Local news"), ("neighbors", "Neighbors"), ("pets", "Lost pets"),

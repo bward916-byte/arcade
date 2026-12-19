@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var choosing = false
     @State private var alerts: [NwsAlert] = []
     @State private var wind: WindNow?
+    @State private var dogs: [ShelterDog] = []
     @State private var newCount: Int?
     @State private var lastLook = UserDefaults.standard.double(forKey: "bl_lastlook")
 
@@ -101,11 +102,13 @@ struct HomeView: View {
             async let w = WindNow.load()
             alerts = await a
             wind = await w
+            dogs = await ShelterDog.load()
         }
         .task(id: account.key) { await account.loadInbox() }
         .refreshable {
             await store.load(force: true)
             alerts = await NwsAlert.load()
+            dogs = await ShelterDog.load()
             await account.loadInbox()
         }
     }
@@ -114,6 +117,7 @@ struct HomeView: View {
     private func feed() -> [FeedItem] {
         var out: [FeedItem] = store.news.map { FeedItem.story($0) }
         out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
+        out += dogs.map { FeedItem.dog($0) }
         out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.headline, $0.sent) }
         let windAlert = alerts.contains { $0.event.range(of: "wind|dust", options: [.regularExpression, .caseInsensitive]) != nil }
         if let w = wind, let n = w.next, WindNow.strong(n), !windAlert {
@@ -151,6 +155,8 @@ struct HomeView: View {
             NavigationLink(value: Route.listing(l)) { ListingCard(item: l) }.buttonStyle(PressStyle())
         case .heads(let key, let title, let words, let when):
             HeadsUpCard(title: title, words: words, story: headsStory(key, title, words, when))
+        case .dog(let d):
+            ShelterDogCard(dog: d)
         }
     }
 }
