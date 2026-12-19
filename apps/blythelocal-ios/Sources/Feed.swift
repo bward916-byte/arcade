@@ -271,7 +271,7 @@ struct ArticleCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Tag(words: topic.name, symbol: topic.symbol, color: topic.color)
-                        Text(Site.ago(story.ts)).font(.footnote).foregroundColor(Look.soft)
+                        Text(Site.stamp(story.ts)).font(.footnote).foregroundColor(Look.soft)
                     }
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 6) {

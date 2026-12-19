@@ -111,7 +111,7 @@ struct StoryView: View {
         Page {
             HStack(spacing: 8) {
                 Tag(words: topic.name, symbol: topic.symbol, color: topic.color)
-                Text(Site.ago(story.ts)).font(.footnote).foregroundColor(Look.soft)
+                Text(Site.stamp(story.ts)).font(.footnote).foregroundColor(Look.soft)
             }
             Text(story.title).font(.title2.weight(.bold)).foregroundColor(Look.ink)
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 210) }

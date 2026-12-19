@@ -190,7 +190,20 @@ enum Site {
     static func ago(_ ts: Double) -> String {
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .short
+        if Spanish.on { f.locale = Locale(identifier: "es_MX") }
         return f.localizedString(for: Date(timeIntervalSince1970: ts / 1000), relativeTo: Date())
+    }
+
+    // The date a story was posted, then how long ago: "Dec 19 · 2 hr. ago". The year shows when it is not this year.
+    static func stamp(_ ts: Double) -> String {
+        let when = Date(timeIntervalSince1970: ts / 1000), zone = TimeZone(identifier: "America/Los_Angeles") ?? .current
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        let f = DateFormatter()
+        f.locale = Locale(identifier: Spanish.on ? "es_MX" : "en_US")
+        f.timeZone = zone
+        f.setLocalizedDateFormatFromTemplate(cal.component(.year, from: when) == cal.component(.year, from: Date()) ? "MMMd" : "yMMMd")
+        return f.string(from: when) + " · " + ago(ts)
     }
 
     static func today() -> String { dayString(Date()) }
