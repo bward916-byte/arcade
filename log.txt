@@ -1,0 +1,16 @@
+run 83  commit bb45026d4db0c7e969b751d1c25bbb1f3359d6dd
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-19 06:47:09.511  INFO: [ContentDelivery.Uploader.766D055440] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 82c6a5f9-c9cc-49de-9530-314c41c67e67
+Transferred 1260419 bytes in 22.315 seconds (56.48KB/s, 0.452Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/Dunefall.ipa'.
