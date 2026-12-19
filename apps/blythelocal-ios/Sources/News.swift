@@ -242,7 +242,7 @@ struct PostNewsView: View {
                                         .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                    Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                                     TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
                                 }
                             }

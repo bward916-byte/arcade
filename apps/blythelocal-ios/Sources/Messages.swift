@@ -184,7 +184,7 @@ struct WriteMessageView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("Message")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Sending…" : "Send") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton())

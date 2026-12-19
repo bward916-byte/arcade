@@ -403,21 +403,9 @@ struct ReplyBubble: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(Look.line.opacity(0.5))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                HStack(spacing: 8) {
-                    Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
-                    if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
-                    if reply.waiting {
-                        Text("Being checked").font(.caption.weight(.semibold)).foregroundColor(Look.clay)
-                    } else {
-                        Button { like() } label: { Self.chip(liked ? "heart.fill" : "heart", up > 0 ? "\(up)" : "Like") }
-                            .buttonStyle(PressStyle()).disabled(liked)
-                        if let onReply = onReply {
-                            Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
-                                .buttonStyle(PressStyle())
-                        }
-                        Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
-                            .buttonStyle(PressStyle()).disabled(reported)
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { when; actions }
+                    VStack(alignment: .leading, spacing: 6) { when; HStack(spacing: 6) { actions } }
                 }
             }
             Spacer(minLength: 0)
@@ -425,11 +413,36 @@ struct ReplyBubble: View {
         .padding(.leading, CGFloat(min(reply.depth, 3)) * 26)
     }
 
+    // When it was written, and whether it is a translation or still being checked.
+    private var when: some View {
+        HStack(spacing: 6) {
+            Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
+            if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
+            if reply.waiting { Text("Being checked").font(.caption.weight(.semibold)).foregroundColor(Look.clay) }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    @ViewBuilder private var actions: some View {
+        if !reply.waiting {
+            Button { like() } label: { Self.chip(liked ? "heart.fill" : "heart", up > 0 ? "\(up)" : "Like") }
+                .buttonStyle(PressStyle()).disabled(liked)
+            if let onReply = onReply {
+                Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
+                    .buttonStyle(PressStyle())
+            }
+            Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
+                .buttonStyle(PressStyle()).disabled(reported)
+        }
+    }
+
     static func chip(_ symbol: String, _ words: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol).font(.caption2.weight(.bold))
-            Text(words).font(.caption.weight(.bold))
+            Text(words).font(.caption.weight(.bold)).lineLimit(1)
         }
+        .fixedSize()
         .foregroundColor(Look.ink)
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(Look.grey)
@@ -459,15 +472,15 @@ struct ThreadBox: View {
     @State private var mine: [(parent: String, reply: Reply)] = []
     @State private var target: Reply?
     @State private var text = ""
-    @State private var name = UserDefaults.standard.string(forKey: "bl_name") ?? ""
-    @State private var known = !(UserDefaults.standard.string(forKey: "bl_name") ?? "").isEmpty
+    @AppStorage("firstName") private var saved = ""   // the display name, shared with the other forms and the account
+    @State private var typed = ""
     @State private var sending = false
     @State private var problem = ""
     @FocusState private var typing: Bool
 
     var body: some View {
         let article = story.neighbor.isEmpty
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(rows()) { r in
                 ReplyBubble(reply: r, story: story, onReply: { target = r; typing = true })
             }
@@ -491,11 +504,11 @@ struct ThreadBox: View {
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-            if known {
-                Text("Posting as " + name).font(.footnote).foregroundColor(Look.soft)
+            if !saved.isEmpty {
+                Text("Posting as " + saved).font(.footnote).foregroundColor(Look.soft)
             } else {
-                Text("First name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
-                TextField("", text: $name)
+                Text("Display name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                TextField("", text: $typed)
                     .padding(10)
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -534,8 +547,7 @@ struct ThreadBox: View {
     private func send() {
         sending = true
         problem = ""
-        let words = text.trimmingCharacters(in: .whitespacesAndNewlines), who = name.trimmingCharacters(in: .whitespaces), item = story, parent = target?.id ?? ""
-        UserDefaults.standard.set(who, forKey: "bl_name")
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines), who = (saved.isEmpty ? typed : saved).trimmingCharacters(in: .whitespaces), item = story, parent = target?.id ?? ""
         Task {
             do {
                 let id = try await item.thread()
@@ -545,7 +557,7 @@ struct ThreadBox: View {
                 text = ""
                 target = nil
                 typing = false
-                known = !who.isEmpty
+                if saved.isEmpty && !who.isEmpty { saved = who }
             } catch {
                 problem = error.localizedDescription
             }

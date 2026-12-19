@@ -198,7 +198,7 @@ struct SignedInView: View {
             if !aliasNote.isEmpty { Text(aliasNote).font(.footnote).foregroundColor(aliasNote == "Saved." ? Look.green : .red) }
             Button("Save my name") { saveAlias() }.buttonStyle(SoftButton())
         }
-        .task { if let name = try? await Site.alias(account.key) { alias = name } }
+        .task { if let name = try? await Site.alias(account.key) { alias = name; if !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") } } }
         Card {
             HStack(spacing: 10) {
                 Chip(symbol: "envelope.fill", color: Look.green)
@@ -239,7 +239,7 @@ struct SignedInView: View {
         let name = alias.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.count < 2 || name.count > 24 { aliasNote = "Pick a name 2 to 24 letters long."; return }
         Task {
-            do { alias = try await Site.alias(account.key, set: name); aliasNote = "Saved."; Haptic.done() }
+            do { alias = try await Site.alias(account.key, set: name); UserDefaults.standard.set(alias, forKey: "firstName"); aliasNote = "Saved."; Haptic.done() }
             catch { aliasNote = error.localizedDescription }
         }
     }

@@ -98,6 +98,7 @@ struct HomeView: View {
         }
         .background(Look.page.ignoresSafeArea())
         .ignoresSafeArea(edges: .top)
+        .overlay(alignment: .top) { Color.clear.frame(maxWidth: .infinity).frame(height: 1).background(.ultraThinMaterial, ignoresSafeAreaEdges: .top) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
         .sheet(isPresented: $choosing) { FeedTopicsSheet(picked: $picked) }
@@ -115,6 +116,7 @@ struct HomeView: View {
             alerts = await NwsAlert.load()
             dogs = await ShelterDog.load()
             await account.loadInbox()
+            if !account.key.isEmpty, let name = try? await Site.alias(account.key), !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") }
         }
     }
 

@@ -341,7 +341,7 @@ struct WriteReviewView: View {
                                 .frame(minHeight: 100).padding(6)
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("A few words, optional")
-                            Text("First name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextField("", text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName).accessibilityLabel("First name, optional")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                             Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : "Post my review") }.frame(maxWidth: .infinity) }
