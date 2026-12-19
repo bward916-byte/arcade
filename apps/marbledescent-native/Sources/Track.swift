@@ -373,7 +373,7 @@ final class Track {
         var last: Float = -1000
         for frac: Float in [0.15, 0.4, 0.64] {
             var s = max(frac * finishS, last + 200)
-            let end = min(s + 420, finishS - 220)
+            let end = min(s + 420, finishS - 150)
             while s < end {
                 if boostClear(s) { boosts.append(s); last = s; break }
                 s += 5
@@ -382,13 +382,13 @@ final class Track {
     }
 
     private func boostClear(_ s: Float) -> Bool {
-        if let w = wire, s > w.s0 - 170 && s < w.s1 + 15 { return false }
+        if let w = wire, s > w.s0 - 125 && s < w.s1 + 15 { return false }
         var j = Int(s) - 10
         let stop = min(L - 1, Int(s) + 135)
         while j <= stop {
             let c = S[max(0, j)]
             if c.fk > 0.05 { return false }
-            if j < Int(s) + 55 && c.gl > 0.05 { return false }
+            if j < Int(s) + 40 && c.gl > 0.05 { return false }
             j += 2
         }
         return true

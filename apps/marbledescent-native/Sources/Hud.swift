@@ -121,7 +121,7 @@ final class Hud: SKScene {
         let pb = 50 * U, pg = 14 * U
         let rowW = pb * CGFloat(PERKS.count) + pg * CGFloat(PERKS.count - 1)
         let rowY = cardR.maxY + 40 * U
-        let head = label("POWER-UP", 12 * U, "AvenirNext-Heavy", rgb(150, 214, 255))
+        let head = label("POWER-UP", 12 * U, "AvenirNext-Heavy", UIColor.white)
         head.position = CGPoint(x: W / 2, y: rowY + pb + 14 * U); titleL.addChild(shadowed(head, 2))
         for (k, pk) in PERKS.enumerated() {
             let r = CGRect(x: W / 2 - rowW / 2 + CGFloat(k) * (pb + pg), y: rowY, width: pb, height: pb)
