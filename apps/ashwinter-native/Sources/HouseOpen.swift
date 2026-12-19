@@ -124,7 +124,7 @@ var ARM_KEY = "", ARM_NODE: SKNode? = nil
 func glowOver(_ s: SKSpriteNode) -> SKSpriteNode {
   let g = SKSpriteNode(texture: s.texture, size: s.size); g.anchorPoint = s.anchorPoint; g.position = s.position; g.xScale = s.xScale; g.yScale = s.yScale; g.zRotation = s.zRotation
   g.color = hex("fff2c8"); g.colorBlendFactor = 1; g.blendMode = .add; g.alpha = 0; g.name = "armglow"
-  g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.3, duration: 0.55), .fadeAlpha(to: 0.12, duration: 0.55)]))); return g }
+  g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.55), .fadeAlpha(to: 0.22, duration: 0.55)]))); return g }
 extension GameScene {
   func armTick() { guard mode == .home || mode == .pause, let g = game, g.s.survivors.indices.contains(sel) else { ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_KEY = ""; return }
     let id = armed[sel] ?? ""
