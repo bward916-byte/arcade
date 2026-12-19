@@ -311,8 +311,8 @@ let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
   W["aimR"] = { h, t, k in h.R("Spine", k * 0.05); h.calm(["RightArm", "RightForeArm", "LeftArm", "LeftForeArm"], k * 0.9); h.R("RightArm", -k * 1.3); h.R("RightForeArm", -k * 0.28); h.R("LeftArm", -k * 1.5); h.R("LeftForeArm", -k * 0.12); h.R("Neck", k * 0.1) }
   W["aimP"] = { h, t, k in h.calm(["RightArm", "RightForeArm", "LeftArm", "LeftForeArm"], k * 0.9); h.R("RightArm", -k * 1.5); h.R("RightForeArm", -k * 0.08); h.R("LeftArm", -k * 1.4); h.R("LeftForeArm", -k * 0.35) }
   W["kneel"] = { h, t, k in let r = sin(t * 1.3) * 0.04; h.crouch(k * 1.15); h.R("Spine", k * (0.34 + r)); h.R("Neck", k * 0.3); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.6); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.25); h.R(Z + "ForeArm", -k * 1.6) } }
-  W["cold"] = { h, t, k in let r = sin(t * 1.3) * 0.04;   // hunched, arms wrapped round, rocking slowly on the spot
-    h.R("Spine", k * (0.12 + r)); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.7); h.R(Z + "Arm", -k * 0.35); h.R(Z + "ForeArm", -k * 2.0) } }
+  W["cold"] = { h, t, k in let r = sin(t * 9) * 0.1;   // a little hunched, hands together in front of the chest, rubbing them quickly
+    h.R("Spine", k * 0.1); h.R("Neck", k * 0.08); for Z in ["Left", "Right"] { let s: Float = Z == "Left" ? 1 : -1; h.calm([Z + "Arm", Z + "ForeArm"], k * 0.7); h.R(Z + "Arm", -k * (0.5 + s * r * 0.4)); h.R(Z + "ForeArm", -k * (1.55 - s * r)) } }
   return W }()
 
 // ---------- moves: each is a pose laid on the stance, u goes 0 to 1 over dur seconds
