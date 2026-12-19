@@ -82,6 +82,7 @@ final class GameViewController: UIViewController {
     private let titleBox = UIView()
     private let titleName = UILabel()
     private let titleTag = UILabel()
+    private let titleGleam = CAGradientLayer()
     private let titleNote = UILabel()
     private let goBtn = UIButton(type: .system)
     private let overBox = UIView()
@@ -312,6 +313,22 @@ final class GameViewController: UIViewController {
         style(titleName, 64, gold, .center)
         titleName.text = "DUNEFALL"
         titleName.adjustsFontSizeToFitWidth = true
+        // a slow gleam that crosses the gold letters
+        titleName.layer.shadowColor = UIColor(red: 0.25, green: 0.1, blue: 0.05, alpha: 1).cgColor
+        titleName.layer.shadowOffset = CGSize(width: 0, height: 3)
+        titleName.layer.shadowRadius = 0
+        titleName.layer.shadowOpacity = 0.9
+        titleGleam.colors = [UIColor(white: 1, alpha: 0.84).cgColor, UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 1, alpha: 0.84).cgColor]
+        titleGleam.startPoint = CGPoint(x: 0, y: 0.4)
+        titleGleam.endPoint = CGPoint(x: 1, y: 0.6)
+        titleGleam.locations = [0, 0.1, 0.2]
+        let sweep = CABasicAnimation(keyPath: "locations")
+        sweep.fromValue = [-0.3, -0.15, 0.0]
+        sweep.toValue = [1.0, 1.15, 1.3]
+        sweep.duration = 3.6
+        sweep.repeatCount = .infinity
+        titleGleam.add(sweep, forKey: "sweep")
+        titleName.layer.mask = titleGleam
         style(titleTag, 17, cream, .center)
         titleTag.text = "Build a town from the sand. Hold it through the night."
         style(titleNote, 12, cream, .center)
@@ -587,6 +604,7 @@ final class GameViewController: UIViewController {
 
         titleBox.frame = b
         titleName.frame = CGRect(x: 20, y: b.height * 0.06, width: b.width - 40, height: 76)
+        titleGleam.frame = titleName.bounds.insetBy(dx: 0, dy: -8)
         titleTag.frame = CGRect(x: 20, y: b.height * 0.06 + 74, width: b.width - 40, height: 24)
         let saved = loadSave() != nil
         contBtn.isHidden = !saved

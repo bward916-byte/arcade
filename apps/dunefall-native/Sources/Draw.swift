@@ -4490,6 +4490,7 @@ final class Renderer {
         }
         dx = 0
         while dx < W { c.seg(dx, crest(dx), dx + 4, crest(dx + 4), 0.8, rgba(255, 236, 190, 0.8)); dx += 4 }
+        titleTown()
         let keepCam = cam
         cam = 0
         let sad: [Col] = [TEAL, RED, Col(0x8a4a8a), GOLD]
@@ -4523,11 +4524,169 @@ final class Renderer {
         c.save(); c.translate(0, crest(W * 0.57) - GY); palm(W * 0.57, 30, 1, 8, false); c.restore()
         c.save(); c.translate(0, crest(W * 0.88) - GY); palm(W * 0.88, 34, 1.1, 5, true); c.restore()
         cam = keepCam
+        titleNight(heroX: px)
         for q in 0..<22 {
             let n = Double(q)
             let sp = 40 + hashN(n + 300) * 50
             let x = (hashN(n + 301) * W + NOW * sp).truncatingRemainder(dividingBy: W + 60) - 30
             c.R(x, crest(x) + 2 + hashN(n + 302) * H * 0.2, 7 + hashN(n + 304) * 12, 0.5, rgba(255, 232, 190, 0.18 + hashN(n + 303) * 0.2))
+        }
+    }
+    /// The title's clock: dusk for a while, then a short night with a raid, then dusk again.
+    private var titlePhase: Double { return NOW.truncatingRemainder(dividingBy: 26) }
+    private var titleDark: Double {
+        let p = titlePhase
+        func ss(_ a: Double, _ b: Double, _ v: Double) -> Double { let t = clampD((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+        return ss(9, 13, p) - ss(23, 26, p)
+    }
+    private var townX0: Double { return W * 0.61 }
+    private var towerX: Double { return W * 0.845 }
+
+    /// The town the game is about, standing on the dune: wall, gate, bazaar, domes, a watchtower, flags and people.
+    private func titleTown() {
+        let wallC = Col(0xd9a86a), wallS = Col(0xa8744a), ink = Col(0x5a3a3a)
+        let x0 = townX0, x1 = towerX
+        // houses behind the wall, each on the dune
+        let cols: [Col] = [Col(0xf0d9b0), Col(0xe6c08a), Col(0xf6e6c8), Col(0xdcae7a), Col(0xf0d9b0)]
+        for i in 0..<5 {
+            let n = Double(i)
+            let hx = x0 + 10 + n * (x1 - x0 - 26) / 4.6
+            let hw = 15 + hashN(n + 900) * 6, hh = 15 + hashN(n + 901) * 11
+            let by = crest(hx + hw / 2) + 2
+            c.R(hx, by - hh, hw, hh, cols[i])
+            c.R(hx + hw * 0.62, by - hh, hw * 0.38, hh, rgba(90, 50, 60, 0.22))
+            c.R(hx - 0.6, by - hh - 1.1, hw + 1.2, 1.3, wallS)
+            if i % 2 == 0 {
+                c.circ(hx + hw * 0.5, by - hh - 1, hw * 0.3, cols[i])
+                c.R(hx + hw * 0.5 - 0.3, by - hh - 1 - hw * 0.3 - 2.4, 0.6, 2.6, ink)
+            } else {
+                for k in 0..<3 { c.R(hx + 1 + Double(k) * (hw - 3) / 2, by - hh - 2.6, 1.8, 1.6, cols[i]) }
+            }
+            // smoke from a cook fire
+            if i == 1 || i == 3 {
+                for k in 0..<5 {
+                    let t = (NOW * 0.35 + Double(k) * 0.2 + n).truncatingRemainder(dividingBy: 1)
+                    c.circ(hx + hw * 0.3 + sin(t * 5 + n) * 2 + t * 5, by - hh - 3 - t * 16, 1.2 + t * 2.2, rgba(255, 240, 226, 0.3 * (1 - t)))
+                }
+            }
+        }
+        // the wall along the crest
+        var wx = x0
+        while wx < x1 {
+            let by = crest(wx + 2) + 3
+            c.R(wx, by - 11, 4.1, 11, wallC)
+            c.R(wx, by - 11, 4.1, 1, rgba(255, 240, 210, 0.5))
+            if Int((wx - x0) / 4) % 2 == 0 { c.R(wx, by - 13, 4.1, 2.2, wallC) }
+            c.R(wx, by - 4, 4.1, 4, rgba(90, 50, 50, 0.14))
+            wx += 4
+        }
+        // the gate, with a striped bazaar awning beside it
+        let gx = x0 + (x1 - x0) * 0.42, gy = crest(gx) + 3
+        c.R(gx - 6, gy - 17, 12, 17, wallS)
+        c.R(gx - 6, gy - 19, 3, 2.4, wallS); c.R(gx - 1.5, gy - 19, 3, 2.4, wallS); c.R(gx + 3, gy - 19, 3, 2.4, wallS)
+        c.R(gx - 3.4, gy - 9, 6.8, 9, Col(0x3a2430)); c.circ(gx, gy - 9, 3.4, Col(0x3a2430))
+        let ax = gx + 12, ay = crest(ax + 7) + 2
+        for k in 0..<6 { c.poly(k % 2 == 0 ? RED : Col(0xf6efdc), [ax + Double(k) * 2.4, ay - 9.5, ax + Double(k + 1) * 2.4, ay - 9.5, ax + Double(k + 1) * 2.4 + 1, ay - 6.5, ax + Double(k) * 2.4 + 1, ay - 6.5]) }
+        c.R(ax + 0.6, ay - 6.5, 0.6, 6.5, ink); c.R(ax + 14.6, ay - 6.5, 0.6, 6.5, ink)
+        c.R(ax + 2, ay - 3.4, 11, 3.4, Col(0x8a5a34))
+        for k in 0..<4 { c.circ(ax + 3.5 + Double(k) * 2.7, ay - 4.2, 1, [GOLD, RED, TEAL, Col(0xe08a3a)][k]) }
+        // the watchtower, with a guard on top
+        let tx = x1, ty = crest(tx) + 3
+        c.poly(wallC, [tx - 5, ty, tx - 4, ty - 30, tx + 4, ty - 30, tx + 5, ty])
+        c.poly(rgba(90, 50, 60, 0.25), [tx + 1, ty, tx + 1, ty - 30, tx + 4, ty - 30, tx + 5, ty])
+        c.R(tx - 6, ty - 33, 12, 3.4, wallS)
+        c.R(tx - 6, ty - 35.4, 2.6, 2.6, wallS); c.R(tx - 1.3, ty - 35.4, 2.6, 2.6, wallS); c.R(tx + 3.4, ty - 35.4, 2.6, 2.6, wallS)
+        c.R(tx - 1, ty - 22, 2, 4, Col(0x3a2430))
+        c.R(tx - 1, ty - 38.6, 2, 3.4, Col(0x3a5a8a)); c.circ(tx, ty - 39.8, 1.2, Col(0xb8804e))
+        c.seg(tx + 1, ty - 37.5, tx + 3.4, ty - 39, 0.5, ink)
+        // flags that fly
+        let flags: [(Double, Double, Col)] = [(gx, gy - 19, RED), (tx + 5.5, ty - 35.4, GOLD), (x0 + 16, crest(x0 + 16) - 12, TEAL), (x0 + (x1 - x0) * 0.7, crest(x0 + (x1 - x0) * 0.7) - 12, Col(0x8a4a8a))]
+        for (i, f) in flags.enumerated() {
+            let wv = sin(NOW * 5 + Double(i) * 1.3)
+            c.R(f.0 - 0.3, f.1 - 9, 0.6, 9, ink)
+            c.poly(f.2, [f.0 + 0.3, f.1 - 9, f.0 + 7, f.1 - 7.6 + wv, f.0 + 6.2, f.1 - 5.6 + wv * 0.6, f.0 + 0.3, f.1 - 5])
+        }
+        // townsfolk coming and going at the gate
+        let robes: [Col] = [Col(0x3a5a8a), RED, Col(0xf6efdc), TEAL, Col(0xb8693e), Col(0x8a4a8a)]
+        for i in 0..<6 {
+            let n = Double(i)
+            let span = x1 - x0 - 16
+            let u = (hashN(n + 950) + NOW * (0.018 + hashN(n + 951) * 0.02) * (i % 2 == 0 ? 1 : -1)).truncatingRemainder(dividingBy: 1)
+            let fx = x0 + 8 + (u < 0 ? u + 1 : u) * span
+            let fy = crest(fx) + 4.5
+            let bob = abs(sin(NOW * 6 + n)) * 0.6
+            c.R(fx - 1.1, fy - 5 - bob, 2.2, 4.4, robes[i]); c.circ(fx, fy - 6 - bob, 1.1, Col(0xb8804e)); c.R(fx - 1.1, fy - 7.2 - bob, 2.2, 0.8, Col(0xf6efdc))
+        }
+    }
+
+    /// Night falls over the title: lamps come on in the town, and raiders with torches ride at the wall while the guards shoot.
+    private func titleNight(heroX: Double) {
+        let nt = titleDark, p = titlePhase
+        if nt > 0.01 {
+            c.vfill(0, 0, W, H, [(0, rgba(10, 12, 46, 0.74 * nt)), (0.55, rgba(22, 16, 56, 0.56 * nt)), (1, rgba(16, 10, 34, 0.5 * nt))])
+            for s in stars {
+                let a = nt * 0.9 * s.b * (0.6 + 0.4 * sin(NOW * s.f + s.p))
+                c.R(s.x * W, s.y * H * 0.42, s.s, s.s, rgba(255, 248, 226, a))
+            }
+            // a falling star now and then
+            let st = (p - 14) / 1.1
+            if st > 0 && st < 1 {
+                let fx = W * (0.2 + st * 0.22), fy = H * (0.08 + st * 0.12)
+                c.seg(fx - 26, fy - 14, fx, fy, 0.9, rgba(255, 246, 214, 0.75 * sin(st * PI)))
+                c.circ(fx, fy, 1.1, rgba(255, 250, 230, sin(st * PI)))
+            }
+        }
+        let x0 = townX0, x1 = towerX
+        // lamps in the windows, a brazier at the gate, a lantern on the rider
+        let lit = clampD(nt * 1.6, 0, 1)
+        if lit > 0.02 {
+            for i in 0..<9 {
+                let n = Double(i)
+                let lx = x0 + 12 + hashN(n + 970) * (x1 - x0 - 26)
+                let ly = crest(lx) - 6 - hashN(n + 971) * 12
+                let fl = 0.8 + 0.2 * sin(NOW * 7 + n * 2.1)
+                c.glow(lx, ly, 9, rgba(255, 200, 110, 0.55 * lit * fl), rgba(255, 200, 110, 0))
+                c.R(lx - 0.8, ly - 1.1, 1.6, 2.2, rgba(255, 226, 150, lit))
+            }
+            let gx = x0 + (x1 - x0) * 0.42, gy = crest(gx) + 3
+            for s in [-9.0, 9.0] {
+                let fl = sin(NOW * 11 + s) * 0.8
+                c.glow(gx + s, gy - 8, 16, rgba(255, 170, 70, 0.6 * lit), rgba(255, 170, 70, 0))
+                c.poly(rgba(255, 190, 80, lit), [gx + s - 1.4, gy - 6, gx + s + fl * 0.5, gy - 11 - fl, gx + s + 1.4, gy - 6])
+                c.R(gx + s - 1.6, gy - 6, 3.2, 1.2, Col(0x3a2430))
+            }
+            let ty = crest(x1) + 3
+            c.glow(x1, ty - 37, 20, rgba(255, 190, 90, 0.6 * lit), rgba(255, 190, 90, 0))
+            c.glow(heroX + 6, crest(heroX) - 14, 18, rgba(255, 214, 130, 0.5 * lit), rgba(255, 214, 130, 0))
+            c.circ(heroX + 6, crest(heroX) - 14, 0.9, rgba(255, 243, 184, lit))
+        }
+        // the raid: torches come over the far dune, arrows answer from the tower
+        if p > 12.5 && p < 26 {
+            let inT = clampD((p - 12.5) / 4.5, 0, 1), outT = clampD((p - 22.5) / 2.5, 0, 1)
+            let ease = inT * inT * (3 - 2 * inT)
+            let lead = lerp(W + 24, W * 0.925, ease) + outT * outT * 90
+            let tx = x1, ty = crest(x1) - 36
+            for i in 0..<5 {
+                let n = Double(i)
+                let rx = lead + n * 9 + sin(NOW * 1.3 + n) * 1.2
+                if rx > W + 16 { continue }
+                let ry = crest(rx) + 1
+                rideMark(rx, ry, 1.05, Col(0x2a1420), outT > 0.05 ? 1 : -1, NOW * 6 + n)
+                let fl = sin(NOW * 13 + n * 1.9)
+                c.glow(rx + 1, ry - 15, 13, rgba(255, 120, 50, 0.7), rgba(255, 120, 50, 0))
+                c.seg(rx + 1, ry - 9, rx + 1, ry - 13.5, 0.6, Col(0x2a1420))
+                c.poly(rgba(255, 170, 70, 0.95), [rx - 0.3, ry - 13.5, rx + 1 + fl * 0.6, ry - 17.5 - fl * 0.6, rx + 2.3, ry - 13.5])
+            }
+            if inT > 0.75 && outT < 0.3 {
+                for k in 0..<3 {
+                    let t = (NOW * 1.15 + Double(k) * 0.37).truncatingRemainder(dividingBy: 1)
+                    let ex = lead + Double(k) * 9, ey = crest(ex) - 7
+                    let ax = lerp(tx + 3, ex, t), ay = lerp(ty, ey, t) - sin(t * PI) * 13
+                    let t2 = min(1, t + 0.05)
+                    let bx = lerp(tx + 3, ex, t2), by = lerp(ty, ey, t2) - sin(t2 * PI) * 13
+                    c.seg(ax, ay, bx, by, 0.6, rgba(255, 236, 190, 0.95))
+                }
+            }
         }
     }
     private func crest(_ x: Double) -> Double {
