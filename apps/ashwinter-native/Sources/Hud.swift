@@ -167,7 +167,11 @@ extension GameScene {
   func itemPic(_ id: String, _ cx: CGFloat, _ cy: CGFloat) {
     // the web game's own icon for it, where it has one
     let alias = ["fancycoat": "g_leather", "woolhat": "g_beanie", "gasmask": "g_helmet"]
-    for nm in ["ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy); pen.addChild(s); return } }
+    // ic2_: painted for this game (tools/icons/paint.py)
+    for nm in ["ic2_" + id, "ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy); pen.addChild(s)
+      if nm.hasPrefix("ic2_"), ["scrap", "knife"].contains(id) { let sp = SKSpriteNode(texture: glowTex); sp.size = CGSize(width: 9, height: 9); sp.color = hex("fffbe8"); sp.colorBlendFactor = 1; sp.blendMode = .add; sp.position = CGPoint(x: id == "scrap" ? 2 : 5, y: id == "scrap" ? 5 : -6); sp.alpha = 0; s.addChild(sp)   // a glint that comes and goes on bright metal
+        sp.run(.repeatForever(.sequence([.wait(forDuration: Double.random(in: 0.6...2.2)), .group([.fadeAlpha(to: 0.95, duration: 0.12), .scale(to: 1.6, duration: 0.12)]), .group([.fadeAlpha(to: 0, duration: 0.35), .scale(to: 0.6, duration: 0.35)])]))) }
+      return } }
     switch id {
     case "stove": q(cx + 2, cy + 5, 3, 5, "232327"); rr(cx - 7, cy - 7, 14, 12, "2c2c30", 2, "101012"); q(cx - 3, cy - 4, 6, 5, "ff8a28")
     case "aerial": q(cx - 0.8, cy - 9, 1.6, 18, "8a8e94"); q(cx - 8, cy + 5, 16, 1.4, "8a8e94"); q(cx - 5, cy + 1, 10, 1.4, "8a8e94"); q(cx - 3, cy - 3, 6, 1.4, "8a8e94")   // a mast with its cross-bars

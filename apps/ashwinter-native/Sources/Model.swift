@@ -276,7 +276,7 @@ final class Game {
         s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
       } else {
       let piece = gearFind(p)
-      if s.left[p.id] == nil { s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
+      if s.left[p.id] == nil { s.left[p.id] = placeStock(p).shuffled() }
       if let pc = piece { add(pc); line(v.name + " found: " + (gearDef(pc)?.name ?? ITEM_NAMES[pc] ?? pc).lowercased(), 3) }
       let cap = 7 + (has("backpack") ? 3 : 0) + (has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0) + (seasoned(i) ? 1 : 0)
       var got: [String] = []; var pool = s.left[p.id] ?? []

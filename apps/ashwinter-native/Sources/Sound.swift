@@ -96,4 +96,5 @@ final class Sound {
   func dawn() { add(0, 220, 220, 1.4, 0.1); add(0, 330, 330, 1.6, 0.08); add(0, 440, 440, 1.8, 0.06) }
   func bad() { add(0, 180, 110, 0.5, 0.2) }
   func step() { add(4, 100, 100, 0.03, 0.05) }
+  func tick(_ wave: Int, _ f: Double, _ f2: Double, _ dur: Double, _ vol: Double) { add(wave, f, f2, dur, vol) }   // for sounds made elsewhere (Footsteps.swift)
 }

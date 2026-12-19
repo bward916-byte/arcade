@@ -274,7 +274,7 @@ final class FigRig {
       rot(name, ax, -norm(s.p - pa) * k); return s }
     for S in ["Left", "Right"] {
       if kA > 0.01 { let a = seg(S + "Arm", S + "ForeArm", S + "a", kA, 46, body(), 0, 1, -1.0, 3.0); _ = seg(S + "ForeArm", S + "Hand", S + "f", kA, 46, a.p, a.w, 1, 0, 2.5) }
-      if kL > 0.01 { let t = seg(S + "UpLeg", S + "Leg", S + "t", kL, 34, body(), 0, 1, -0.3, 1.9); _ = seg(S + "Leg", S + "Foot", S + "c", kL, 34, t.p, t.w, -1, 0, 2.4) } } }
+      if kL > 0.01 { let t = seg(S + "UpLeg", S + "Leg", S + "t", kL, 34, body(), 0, 1, -0.3, lying ? 0.55 : 1.9); _ = seg(S + "Leg", S + "Foot", S + "c", kL, 34, t.p, t.w, -1, 0, lying ? 0.4 : 2.4) } } }   // once down for good the legs lie out near straight, not folded under
 }
 
 // ---------- tasks: a looping pose laid over the stance: fn(figure, seconds, weight)

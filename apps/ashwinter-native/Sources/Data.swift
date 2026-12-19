@@ -4,13 +4,13 @@ import CoreGraphics
 let PLACES: [Place] = [
   Place(id: "market", name: "Corner Market", x: 0.22, y: 0.3, danger: 1, floors: 1, loot: ["canned","canned","water","canned","canned","scrap","wood"]),
   Place(id: "flats", name: "Burnt Flats", x: 0.4, y: 0.2, danger: 2, floors: 4, loot: ["scrap","wood","wood","canned","water","bandage","scrap","books"]),
-  Place(id: "hardware", name: "Hardware Store", x: 0.62, y: 0.28, danger: 2, floors: 2, loot: ["scrap","parts","parts","wood","fuel","crowbar","shovel","cutters","rifle","ammo"]),
+  Place(id: "hardware", name: "Hardware Store", x: 0.62, y: 0.28, danger: 2, floors: 2, loot: ["scrap","parts","parts","wood","fuel","crowbar","shovel","cutters","scrap"]),
   Place(id: "pharmacy", name: "Pharmacy", x: 0.78, y: 0.42, danger: 3, floors: 1, loot: ["meds","meds","bandage","bandage","water","scrap"]),
   Place(id: "farm", name: "Country House", x: 0.17, y: 0.86, danger: 1, floors: 2, loot: ["canned","canned","water","wood","wood","fuel","scrap","shovel","rifle","ammo"]),
   Place(id: "military", name: "Military Post", x: 0.9, y: 0.57, danger: 5, floors: 3, loot: ["ammo","rifle","pistol","meds","canned"]),
-  Place(id: "kennel", name: "Dog Pound", x: 0.44, y: 0.42, danger: 4, floors: 1, loot: ["meds","canned","ammo","bandage"]),
+  Place(id: "kennel", name: "Dog Pound", x: 0.44, y: 0.42, danger: 4, floors: 1, loot: ["meds","canned","bandage","bandage"]),
   Place(id: "school", name: "Flooded School", x: 0.3, y: 0.58, danger: 3, floors: 2, loot: ["wood","scrap","canned","water","parts","scrap","canned","books","books"]),
-  Place(id: "station", name: "Gas Station", x: 0.55, y: 0.62, danger: 3, floors: 1, loot: ["fuel","fuel","fuel","canned","scrap","parts","ammo"]),
+  Place(id: "station", name: "Gas Station", x: 0.55, y: 0.62, danger: 3, floors: 1, loot: ["fuel","fuel","fuel","canned","scrap","parts","water"]),
   Place(id: "police", name: "Police Post", x: 0.8, y: 0.7, danger: 4, floors: 2, loot: ["pistol","rifle","ammo","ammo","bat","bandage","parts","meds"]),
   Place(id: "hospital", name: "St. Brigid Hospital", x: 0.5, y: 0.84, danger: 5, floors: 3, loot: ["meds","meds","meds","bandage","bandage","water","scrap","parts"]),
   Place(id: "diner", name: "Roadside Diner", x: 0.15, y: 0.12, danger: 1, floors: 1, loot: ["canned","canned","canned","water","fuel","scrap","wood"]),
@@ -20,7 +20,7 @@ let PLACES: [Place] = [
   Place(id: "firehouse", name: "Fire Station", x: 0.74, y: 0.12, danger: 3, floors: 2, loot: ["bandage","bandage","meds","fuel","parts","crowbar","shovel","water"]),
   Place(id: "cinema", name: "Rialto Cinema", x: 0.4, y: 0.72, danger: 3, floors: 2, loot: ["canned","water","water","parts","scrap","books","wood"]),
   Place(id: "bank", name: "Savings Bank", x: 0.66, y: 0.8, danger: 4, floors: 1, loot: ["ammo","pistol","meds","parts","scrap","books"]),
-  Place(id: "depot", name: "Rail Depot", x: 0.93, y: 0.26, danger: 4, floors: 1, loot: ["scrap","scrap","parts","parts","fuel","wood","wood","ammo","rifle"]),
+  Place(id: "depot", name: "Rail Depot", x: 0.93, y: 0.26, danger: 4, floors: 1, loot: ["scrap","scrap","parts","parts","fuel","wood","wood","canned"]),
   Place(id: "waterworks", name: "Pumping Station", x: 0.32, y: 0.95, danger: 3, floors: 2, loot: ["water","water","water","water","parts","scrap","fuel"]),
   Place(id: "greenhouse", name: "Garden Centre", x: 0.05, y: 0.93, danger: 1, floors: 1, loot: ["canned","canned","water","water","wood","shovel","fuel","scrap"]),
   Place(id: "bakery", name: "Hale's Bakery", x: 0.1, y: 0.3, danger: 1, floors: 1, loot: ["canned","canned","water","fuel","wood","scrap"]),
@@ -31,11 +31,11 @@ let PLACES: [Place] = [
   Place(id: "exchange", name: "Telephone Exchange", x: 0.63, y: 0.14, danger: 3, floors: 2, loot: ["parts","parts","parts","scrap","scrap","cutters","books"]),
   Place(id: "coldstore", name: "Cold Store", x: 0.82, y: 0.3, danger: 3, floors: 1, loot: ["canned","canned","canned","canned","water","fuel","scrap"]),
   Place(id: "tavern", name: "The Anchor Tavern", x: 0.47, y: 0.54, danger: 3, floors: 2, loot: ["water","water","canned","fuel","fuel","bat","wood"]),
-  Place(id: "substation", name: "Power Substation", x: 0.7, y: 0.94, danger: 4, floors: 1, loot: ["parts","parts","parts","scrap","cutters","fuel","ammo"]),
+  Place(id: "substation", name: "Power Substation", x: 0.7, y: 0.94, danger: 4, floors: 1, loot: ["parts","parts","parts","scrap","cutters","fuel","scrap"]),
   Place(id: "boathouse", name: "Boathouse", x: 0.18, y: 1.03, danger: 2, floors: 1, loot: ["fuel","fuel","wood","wood","canned","scrap","shovel"]),
   Place(id: "postoffice", name: "Post Office", x: 0.28, y: 0.08, danger: 2, floors: 1, loot: ["books","scrap","parts","canned","bandage","wood"]),
-  Place(id: "museum", name: "Town Museum", x: 0.46, y: 0.3, danger: 3, floors: 2, loot: ["books","books","scrap","parts","bat","bandage","wood"]),
-  Place(id: "radiostation", name: "Radio Station", x: 0.84, y: 0.86, danger: 4, floors: 2, loot: ["parts","parts","parts","books","meds","scrap","ammo"]),
+  Place(id: "museum", name: "Town Museum", x: 0.46, y: 0.3, danger: 3, floors: 2, loot: ["books","books","scrap","parts","books","bandage","wood"]),
+  Place(id: "radiostation", name: "Radio Station", x: 0.84, y: 0.86, danger: 4, floors: 2, loot: ["parts","parts","parts","books","meds","scrap","water"]),
   Place(id: "cannery", name: "Fish Cannery", x: 0.02, y: 1.08, danger: 4, floors: 1, loot: ["canned","canned","canned","canned","canned","scrap","fuel","parts"]),
   Place(id: "tower", name: "Kestrel Tower", x: 0.58, y: 0.36, danger: 3, floors: 6, loot: ["canned","water","wood","scrap","bandage","books","canned","water"]),
   Place(id: "toyshop", name: "Pemberton Toys", x: 0.12, y: 0.4, danger: 1, floors: 1, loot: ["books","scrap","wood","canned","parts","water"]),
@@ -248,3 +248,10 @@ let TOWNS: [String: Town] = [
     Road(a: "bunker", b: "relay", why: "No bearing", need: "", odd: false, flag: "relay")
   ])
 ]
+
+// What a place holds the first time: its list three times over, but a weapon or ammunition only once, unless it is a place
+// that kept them (a post, a gun shop); finding something to fight with should be rare.
+let ARMED_PLACES: Set<String> = ["military", "police", "gunshop"]
+func placeStock(_ p: Place) -> [String] { let arms: Set<String> = ["knife", "bat", "pistol", "rifle", "ammo"]; var out: [String] = []
+  for k in 0..<3 { for it in p.loot where !(k > 0 && arms.contains(it) && !ARMED_PLACES.contains(p.id)) { out.append(it) } }
+  return out }

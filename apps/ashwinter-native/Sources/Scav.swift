@@ -27,15 +27,15 @@ let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here fo
 let FH: CGFloat = 104
 
 extension GameScene {
-  func startScav(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { return }; SCAV_ARM = -1
+  func startScav(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { return }; SCAV_ARM = -1; STEP_LAST = [:]
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
     sc.quiet = g.quiet(v); sc.armor = g.armor(v); sc.speed = CGFloat(g.worn(v).reduce(0) { $0 + $1.speed }) - (v.fatigue < 20 ? 0.15 : 0)   // good boots are quicker; a plate carrier slows you
     sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (g.has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0) + (g.seasoned(i) ? 1 : 0); sc.soft = v.trait == "quiet"
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
-    let been = g.s.left[p.id] != nil, full = max(1, p.loot.count * 3), doneBy = 1 - CGFloat((g.s.left[p.id] ?? []).count) / CGFloat(full)
-    if g.s.left[p.id] == nil { g.s.left[p.id] = (p.loot + p.loot + p.loot).shuffled() }
+    let been = g.s.left[p.id] != nil, full = max(1, placeStock(p).count), doneBy = 1 - CGFloat((g.s.left[p.id] ?? []).count) / CGFloat(full)
+    if g.s.left[p.id] == nil { g.s.left[p.id] = placeStock(p).shuffled() }
     let piece = g.gearFind(p)
     var pool = g.s.left[p.id] ?? []; let nSpots = min(3 * sc.floors + 3, max(1, (pool.count + 1) / 2))
     for n in 0..<nSpots { let sp = ScavSpot(); sp.floor = n % sc.floors; sp.x = 150 + (sc.width - 230) * ((CGFloat(n / sc.floors) + 0.25 + 0.5 * r()) / CGFloat((nSpots - 1) / sc.floors + 1))
@@ -248,7 +248,7 @@ extension GameScene {
     else { sc.rest.append(it); Sound.shared.tap(); say("Left the " + nm + " here") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
-    scavArmGlow(sc)
+    scavArmGlow(sc); footstepsTick(sc)
     if let nw = NOTE_WAIT, sc.loot == -1, !sc.peek, sc.card.count < 2 { NOTE_WAIT = nil; showNote(nw.0, nw.1) }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     powerTick(dt, sc); if preview == "areas" { sc.health = 100; sc.time = max(sc.time, 120) }
