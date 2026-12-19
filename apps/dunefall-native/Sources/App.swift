@@ -201,22 +201,66 @@ final class GameViewController: UIViewController {
         return v
     }
     /// The one button a menu most wants pressed.
+    /// A button face: a raised plate with a lit top edge, a bevel line inside and a dark rim.
+    private static func plate(top: UIColor, bottom: UIColor, rim: UIColor, bevel: UIColor, studs: UIColor?) -> UIImage {
+        let size = CGSize(width: 64, height: 48)
+        let img = UIGraphicsImageRenderer(size: size).image { r in
+            let cg = r.cgContext
+            let box = CGRect(origin: .zero, size: size).insetBy(dx: 1.5, dy: 1.5)
+            let path = UIBezierPath(roundedRect: box, cornerRadius: 9)
+            cg.saveGState()
+            path.addClip()
+            let cols = [top.cgColor, bottom.cgColor] as CFArray
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 1]) {
+                cg.drawLinearGradient(g, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: size.height), options: [])
+            }
+            // the lit top edge and the shaded foot
+            UIColor(white: 1, alpha: 0.32).setFill(); cg.fill(CGRect(x: 0, y: 1.5, width: size.width, height: 2.5))
+            UIColor(white: 0, alpha: 0.16).setFill(); cg.fill(CGRect(x: 0, y: size.height - 6, width: size.width, height: 6))
+            cg.restoreGState()
+            rim.setStroke(); path.lineWidth = 2.5; path.stroke()
+            let inner = UIBezierPath(roundedRect: box.insetBy(dx: 4, dy: 4), cornerRadius: 5.5)
+            bevel.setStroke(); inner.lineWidth = 1; inner.stroke()
+            if let s = studs {
+                s.setFill()
+                for p in [CGPoint(x: 9.5, y: 24), CGPoint(x: size.width - 9.5, y: 24)] {
+                    let d = UIBezierPath()
+                    d.move(to: CGPoint(x: p.x, y: p.y - 3)); d.addLine(to: CGPoint(x: p.x + 3, y: p.y)); d.addLine(to: CGPoint(x: p.x, y: p.y + 3)); d.addLine(to: CGPoint(x: p.x - 3, y: p.y)); d.close(); d.fill()
+                }
+            }
+        }
+        return img.resizableImage(withCapInsets: UIEdgeInsets(top: 14, left: 20, bottom: 14, right: 20), resizingMode: .stretch).withRenderingMode(.alwaysOriginal)
+    }
+    private static let goldPlate = plate(top: UIColor(red: 1.0, green: 0.88, blue: 0.52, alpha: 1), bottom: UIColor(red: 0.86, green: 0.6, blue: 0.16, alpha: 1),
+                                         rim: UIColor(red: 0.2, green: 0.1, blue: 0.05, alpha: 1), bevel: UIColor(red: 0.45, green: 0.26, blue: 0.06, alpha: 0.55),
+                                         studs: UIColor(red: 0.45, green: 0.24, blue: 0.06, alpha: 0.8))
+    private static let darkPlate = plate(top: UIColor(red: 0.3, green: 0.19, blue: 0.13, alpha: 0.94), bottom: UIColor(red: 0.13, green: 0.08, blue: 0.06, alpha: 0.94),
+                                         rim: UIColor(red: 0.86, green: 0.66, blue: 0.26, alpha: 1), bevel: UIColor(red: 0.95, green: 0.76, blue: 0.3, alpha: 0.28), studs: nil)
+    private func face(_ b: UIButton, _ img: UIImage) {
+        b.setBackgroundImage(img, for: .normal)
+        b.backgroundColor = .clear
+        b.layer.cornerRadius = 0
+        b.layer.borderWidth = 0
+        b.layer.shadowColor = UIColor.black.cgColor
+        b.layer.shadowOffset = CGSize(width: 0, height: 3)
+        b.layer.shadowRadius = 3
+        b.layer.shadowOpacity = 0.45
+    }
     private func primary(_ b: UIButton, _ size: CGFloat = 20) {
-        b.setTitleColor(ink, for: .normal)
+        b.setTitleColor(UIColor(red: 0.2, green: 0.1, blue: 0.05, alpha: 1), for: .normal)
         b.titleLabel?.font = serif(size)
-        b.backgroundColor = gold
-        b.layer.cornerRadius = 12
-        b.layer.borderColor = ink.cgColor
-        b.layer.borderWidth = 2
+        b.titleLabel?.layer.shadowColor = UIColor.white.cgColor
+        b.titleLabel?.layer.shadowOffset = CGSize(width: 0, height: 1)
+        b.titleLabel?.layer.shadowRadius = 0
+        b.titleLabel?.layer.shadowOpacity = 0.35
+        face(b, GameViewController.goldPlate)
     }
     /// Everything else: quiet, outlined in gold.
     private func secondary(_ b: UIButton, _ size: CGFloat = 15) {
         b.setTitleColor(cream, for: .normal)
         b.titleLabel?.font = serif(size)
-        b.backgroundColor = ink.withAlphaComponent(0.66)
-        b.layer.cornerRadius = 12
-        b.layer.borderColor = gold.withAlphaComponent(0.75).cgColor
-        b.layer.borderWidth = 1.5
+        b.titleLabel?.layer.shadowOpacity = 0
+        face(b, GameViewController.darkPlate)
     }
     private func round(_ l: UILabel, _ text: String) {
         style(l, 15, ink, .center)
@@ -330,7 +374,7 @@ final class GameViewController: UIViewController {
         titleGleam.add(sweep, forKey: "sweep")
         titleName.layer.mask = titleGleam
         style(titleTag, 17, cream, .center)
-        titleTag.text = "Build a town from the sand. Hold it through the night."
+        titleTag.text = "Bring the town back"
         style(titleNote, 12, cream, .center)
         titleNote.text = ""
         button(goBtn, "Ride in")
@@ -406,7 +450,7 @@ final class GameViewController: UIViewController {
         moreBtn.isHidden = !TESTBUILD
         // the full game on the title screen: a gold button to buy it, and one beside it to bring a purchase back
         button(unlockBtn, "Unlock all towns")
-        primary(unlockBtn, 16)
+        primary(unlockBtn, 15)
         unlockBtn.titleLabel?.adjustsFontSizeToFitWidth = true
         unlockBtn.accessibilityIdentifier = "unlock"
         unlockBtn.addTarget(self, action: #selector(unlockTapped), for: .touchUpInside)
@@ -610,21 +654,22 @@ final class GameViewController: UIViewController {
         contBtn.isHidden = !saved
         hardBtn.isHidden = !hardOpen
         goBtn.setTitle(saved ? "New game" : "Ride in", for: .normal)
-        if saved { secondary(goBtn, 16) } else { primary(goBtn) }
+        if saved { secondary(goBtn, 17) } else { primary(goBtn, 24) }
+        primary(contBtn, 24)
         // one centred row, the main button widest
         var row: [(UIButton, CGFloat)] = TESTBUILD ? [(moreBtn, 168)] : []
-        if saved { row.append((contBtn, 190)) }
-        row.append((goBtn, saved ? 140 : 190))
+        if saved { row.append((contBtn, 230)) }
+        row.append((goBtn, saved ? 150 : 240))
         if hardOpen { row.append((hardBtn, 150)) }
         let gap: CGFloat = 10
         let total = row.reduce(CGFloat(0)) { $0 + $1.1 } + gap * CGFloat(row.count - 1)
         let fit = min(1, (b.width - left - right - 16) / total)
         var rx = (b.width - total * fit) / 2
         for (bt, w) in row {
-            bt.frame = CGRect(x: rx, y: b.height - bottom - 76, width: w * fit, height: 48)
+            bt.frame = CGRect(x: rx, y: b.height - bottom - 118, width: w * fit, height: 52)
             rx += (w + gap) * fit
         }
-        titleNote.frame = CGRect(x: 20, y: b.height - bottom - 24, width: b.width - 40, height: 18)
+        titleNote.frame = CGRect(x: 20, y: b.height - bottom - 138, width: b.width - 40, height: 18)
 
         pauseBox.frame = b
         let pw = min(b.width - left - right - 16, 600), ph = min(b.height - 12, 272)
@@ -641,13 +686,13 @@ final class GameViewController: UIViewController {
         freeBtn.frame = CGRect(x: px + 20, y: py + 200, width: fw, height: 56)
         quitBtn.frame = CGRect(x: px + 28 + fw, y: py + 200, width: pw - 48 - fw, height: 56)
 
-        // the full game, in a row of its own above the main buttons
-        let uy = b.height - bottom - 76 - 46
+        // the full game, in a smaller row of its own under the main buttons
+        let uy = b.height - bottom - 58
         if game.unlocked {
-            restoreBtn.frame = CGRect(x: (b.width - 220) / 2, y: uy, width: 220, height: 36)
+            restoreBtn.frame = CGRect(x: (b.width - 200) / 2, y: uy, width: 200, height: 34)
         } else {
-            unlockBtn.frame = CGRect(x: b.width / 2 - 236, y: uy, width: 260, height: 36)
-            restoreBtn.frame = CGRect(x: b.width / 2 + 34, y: uy, width: 202, height: 36)
+            unlockBtn.frame = CGRect(x: b.width / 2 - 214, y: uy, width: 236, height: 34)
+            restoreBtn.frame = CGRect(x: b.width / 2 + 30, y: uy, width: 184, height: 34)
         }
         payBox.frame = b
         let pw2 = min(b.width - left - right - 24, 520), ph2 = min(b.height - 10, 300)
