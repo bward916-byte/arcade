@@ -246,8 +246,7 @@ struct NeighborCard: View {
                 Spacer(minLength: 0)
                 if special { Tag(words: topic.name) }
             }
-            Text(story.body.isEmpty ? story.title : story.body).font(.body).foregroundColor(Look.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            Paragraphs(words: story.body.isEmpty ? story.title : story.body)
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
             Rectangle().fill(Look.line).frame(height: 1)
             TalkBar(story: story)

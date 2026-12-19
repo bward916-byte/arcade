@@ -134,6 +134,22 @@ struct Page<Content: View>: View {
     }
 }
 
+// Running text with a clear gap between its paragraphs. Each line break in the words starts a new paragraph.
+struct Paragraphs: View {
+    let words: String
+    var body: some View {
+        let parts = words.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Text(part).font(.body).foregroundColor(Look.ink).lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // A picture from the web that simply is not shown when it cannot load.
 struct WebPhoto: View {
     let url: URL
