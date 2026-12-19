@@ -174,5 +174,9 @@
 [
 "^Where:\\ (.+?)$",
 "Dónde: {0}"
+],
+[
+"^Reprinted\\ word\\ for\\ word\\ from\\ the\\ (.+?)\\.$",
+"Reimpreso palabra por palabra del {0}."
 ]
 ]

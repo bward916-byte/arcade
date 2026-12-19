@@ -17,8 +17,8 @@ struct HomeView: View {
 
     var body: some View {
         let items = feed()
-        let chosen = Set(picked.split(separator: ",").map(String.init))
-        let shown = chosen.isEmpty ? items : items.filter { chosen.contains($0.topic) }
+        let chosen = Set(picked.split(separator: ",").map(String.init)).intersection(FeedItem.topics.map { $0.0 })
+        let shown = chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
         ScrollView {
             ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
@@ -69,6 +69,7 @@ struct HomeView: View {
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     OnThisDayCard()
+                    HundredYearsCard()
                     Button { Haptic.tap(); choosing = true } label: {
                         HStack(spacing: 6) {
                             Text("Showing:").foregroundColor(Look.soft)

@@ -155,8 +155,10 @@ enum FeedItem: Identifiable {
         case .dog: return "pets"
         }
     }
-    static let topics: [(String, String)] = [("news", "Local news"), ("neighbors", "Neighbors"), ("pets", "Lost pets"),
-                                             ("jobs", "Jobs"), ("help", "Help a neighbor"), ("sale", "For sale"), ("roads", "Roads and safety")]
+    // The topics a person can hide. What neighbors post and ask, and requests for help, always show.
+    static let topics: [(String, String)] = [("news", "Local news"), ("pets", "Lost pets"),
+                                             ("jobs", "Jobs"), ("sale", "For sale"), ("roads", "Roads and safety")]
+    static let always: Set<String> = ["neighbors", "help"]
 }
 
 // The summary at the top of Home.
@@ -370,6 +372,29 @@ struct OnThisDayCard: View {
             let now = cal.dateComponents([.month, .day], from: Date())
             if let d = await Site.historyDays().first(where: { $0.month == now.month && $0.day == now.day }) { hit = (d.year, d.words) }
         }
+    }
+}
+
+// The newspaper story from 100 years ago this week, from the same list the website's History page uses.
+struct HundredYearsCard: View {
+    @EnvironmentObject var nav: Nav
+    @State private var story: (day: String, paper: String, head: String, first: String)?
+
+    var body: some View {
+        Group {
+            if let s = story {
+                Card {
+                    Tag(words: "100 years ago this week", symbol: "newspaper.fill", color: Color(red: 0.36, green: 0.27, blue: 0.16))
+                    Text(Site.niceDay(s.day)).font(.footnote).foregroundColor(Look.soft)
+                    Text(s.head).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(s.first).font(.subheadline).foregroundColor(Look.ink).lineLimit(6)
+                    Text("Reprinted word for word from the " + s.paper + ".").font(.caption).foregroundColor(Look.soft)
+                    Button { Haptic.tap(); nav.homePath.append(Route.web("History", "history")) } label: { Text("Read more").frame(maxWidth: .infinity) }
+                        .buttonStyle(SoftButton())
+                }
+            }
+        }
+        .task { story = await Site.hundredYearsAgo() }
     }
 }
 
@@ -689,6 +714,7 @@ struct FeedTopicsSheet: View {
                 }
                 .accessibilityLabel("Close")
             }
+            Text("Turn off a kind of post to hide it from your feed. Posts and questions from neighbors always show.").font(.subheadline).foregroundColor(Look.soft)
             ForEach(FeedItem.topics, id: \.0) { t in
                 Toggle(isOn: Binding<Bool>(
                     get: { chosen.contains(t.0) },
