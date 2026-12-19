@@ -9,3 +9,4 @@ A from-scratch rebuild in Swift + SceneKit: one long luge run down a mountain, s
 - Bundle ID `com.brianward.marbledescent`, team `55NAZA6UKE`, iPhone only, portrait. Uploads as version 3.0, build = run number + 100.
 - The Xcode project is generated from `project.yml` by XcodeGen.
 - Build: the "Marble Descent Native iOS" workflow compiles on a GitHub Mac, takes simulator screenshots, runs the bot down every run, and uploads to TestFlight. Results go to the `marbledescent-native-buildlog` branch.
+
