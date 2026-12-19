@@ -149,3 +149,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Build 337: hair covers the made body's whole skull.
 - Build 338: house days run at half speed.
 - Build 341: first tap lights the thing up; loot shows the source; painted item pictures; footsteps; legs out when dead; rarer weapons.
+- Build 343: painted pictures for all 47 items, clothing included, with a lighting and grime finish.
