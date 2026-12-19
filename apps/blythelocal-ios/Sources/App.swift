@@ -38,12 +38,13 @@ final class Nav: ObservableObject {
     @Published var homePath = NavigationPath()
     @Published var posting: Posting?
     @Published var resets: [Int: Int] = [:]
+    @Published var feedTop = 0        // goes up each time Feed is tapped while it is showing, so the feed scrolls to its top
 
     // Tapping the tab you are on takes it back to its first screen.
     func go(_ to: Int) {
         Haptic.tap()
         if tab == to {
-            if to == 0 { homePath = NavigationPath() } else { resets[to, default: 0] += 1 }
+            if to == 0 { homePath = NavigationPath(); feedTop += 1 } else { resets[to, default: 0] += 1 }
         }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = to }
     }

@@ -20,12 +20,14 @@ struct HomeView: View {
         let chosen = Set(picked.split(separator: ",").map(String.init))
         let shown = chosen.isEmpty ? items : items.filter { chosen.contains($0.topic) }
         ScrollView {
+            ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
                 GeometryReader { geo in
                     let pull = max(0, geo.frame(in: .global).minY)
                     SunsetHeader(height: 170 + pull).offset(y: -pull)
                 }
                 .frame(height: 170)
+                .id("top")
                 .overlay(alignment: .topTrailing) {
                   HStack(spacing: 10) {
                     NavigationLink(value: Route.messages) {
@@ -90,6 +92,8 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, Look.barRoom)
+            }
+            .onChange(of: nav.feedTop) { _ in withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("top", anchor: .top) } }
             }
         }
         .background(Look.page.ignoresSafeArea())
