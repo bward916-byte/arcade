@@ -283,7 +283,16 @@ final class InfoCard: UIView {
         if s == sig { return }
         sig = s
         self.title = title; self.line = line; self.level = level; self.top = top; self.paid = paid; self.cost = cost
+        refit()
         setNeedsDisplay()
+    }
+    /// A long line gets a second row: the card grows upward, its foot staying where it was.
+    private var tall = false
+    func refit() {
+        if bounds.width < 40 { return }
+        tall = width(line, 11.5) > bounds.width - 28
+        let hgt: CGFloat = tall ? 61 : 46
+        if abs(frame.height - hgt) > 0.5 { frame = CGRect(x: frame.minX, y: frame.maxY - hgt, width: frame.width, height: hgt) }
     }
     private func font(_ s: CGFloat) -> UIFont {
         return UIFont(name: "Georgia-Bold", size: s) ?? UIFont.boldSystemFont(ofSize: s)
@@ -329,12 +338,18 @@ final class InfoCard: UIView {
         }
         // second row: one line, shrunk a little if it is long, cut with an ellipsis if it still will not fit
         let avail = bounds.width - 28
-        var size: CGFloat = 13
-        while size > 10.5 && width(line, size) > avail { size -= 0.5 }
-        let ps = NSMutableParagraphStyle()
-        ps.lineBreakMode = .byTruncatingTail
-        let la: [NSAttributedString.Key: Any] = [.font: font(size), .foregroundColor: cream, .paragraphStyle: ps]
-        (line as NSString).draw(in: CGRect(x: 14, y: 25, width: avail, height: 18), withAttributes: la)
+        if tall {
+            // two rows, wrapped at the words, so the whole line can be read
+            let ps = NSMutableParagraphStyle()
+            ps.lineBreakMode = .byWordWrapping
+            let la: [NSAttributedString.Key: Any] = [.font: font(11.5), .foregroundColor: cream, .paragraphStyle: ps]
+            (line as NSString).draw(with: CGRect(x: 14, y: 25, width: avail, height: 31), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: la, context: nil)
+        } else {
+            var size: CGFloat = 13
+            while size > 11.5 && width(line, size) > avail { size -= 0.5 }
+            let la: [NSAttributedString.Key: Any] = [.font: font(size), .foregroundColor: cream]
+            (line as NSString).draw(at: CGPoint(x: 14, y: 25), withAttributes: la)
+        }
     }
 }
 

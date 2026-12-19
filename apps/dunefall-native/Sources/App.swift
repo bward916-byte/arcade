@@ -614,6 +614,7 @@ final class GameViewController: UIViewController {
         info.frame = CGRect(x: b.width * 0.5 - infoW / 2, y: b.height - bottom - 44, width: infoW, height: 30)
         let cardW = min(b.width - 2 * (left + 168), 440)
         infoCard.frame = CGRect(x: b.width * 0.5 - cardW / 2, y: b.height - bottom - 62, width: cardW, height: 46)
+        infoCard.refit()
         jobsBox.frame = b
         let qw = min(b.width - left - right - 16, 520), qh = min(b.height - 12, 316)
         let qx = (b.width - qw) / 2, qy = (b.height - qh) / 2
@@ -1163,7 +1164,7 @@ final class GameViewController: UIViewController {
             infoCard.isHidden = false
         } else if playing && game.town == 0 && !game.raiders.contains(where: { $0.state == .raid }) {
             // the guide is for the first town only; after that the player knows the way
-            if let st = game.tourStep { infoCard.show("STEP \(st + 1) OF 6", game.nextGoal()) } else { infoCard.show("NEXT", game.nextGoal()) }
+            infoCard.show("NEXT", game.nextGoal())
             infoCard.isHidden = false
         } else { infoCard.isHidden = true }
         let showHint = playing && game.hintT > 0

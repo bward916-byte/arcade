@@ -2006,9 +2006,6 @@ final class Renderer {
         let y = GY - gl.2 - 24 + bob
         c.R(x - 2.6, y - 14, 5.2, 7, ink); c.poly(ink, [x - 6.4, y - 8, x + 6.4, y - 8, x, y + 1.4])
         c.R(x - 1.6, y - 13, 3.2, 6, GOLD); c.poly(GOLD, [x - 4.6, y - 7.2, x + 4.6, y - 7.2, x, y - 0.4])
-        // tied to the step card below: this is where that step happens
-        let tag = "STEP \((g.tourStep ?? 0) + 1)"
-        c.RR(x - 13, y - 24, 26, 9, 4.5, ink.alpha(0.88)); c.text(tag, x, y - 19.4, 5.2, GOLD, kern: 0.5)
     }
 
     func market(_ b: Building, _ x: Double, _ L: Int) {
