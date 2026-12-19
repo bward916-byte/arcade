@@ -124,6 +124,9 @@ extension View {
             case .safety: SafetyView()
             case .story(let story): StoryView(story: story)
             case .listing(let listing): ListingView(listing: listing)
+            case .web(let title, let page):
+                WebPage(page: page).ignoresSafeArea(edges: .bottom).background(Look.page.ignoresSafeArea())
+                    .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             }
         }
     }
@@ -140,7 +143,6 @@ struct TabBar: View {
             HStack(spacing: 0) {
                 item(0, "Feed", "newspaper.fill")
                 item(3, "For Sale", "tag.fill")
-                item(2, "Events", "calendar")
                 Button { Haptic.tap(); nav.more = true } label: {
                     VStack(spacing: 3) {
                         Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .bold)).foregroundColor(nav.more ? Look.green : Look.soft)

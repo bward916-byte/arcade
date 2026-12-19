@@ -261,6 +261,7 @@ enum Route: Hashable {
     case news, market, services, events, messages, map, search, roads, pets, jobs, safety
     case story(Story)
     case listing(Listing)
+    case web(String, String)   // a part of the website shown inside the app: its title and its page
 }
 
 // A drawn sunset over the valley with the name on it: stars, a glowing sun, the mountains, tall eucalyptus, the river and egrets crossing.
