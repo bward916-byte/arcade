@@ -37,6 +37,7 @@ final class Game {
     var boostT: Float = 0       // turbo: seconds of rocket speed left
     private var boostIx = 0
     private var cooling = false
+    private var graceT: Float = 0
     var wireD: Float = 0
     private var wireV: Float = 0
     private var wireFrom = V3(0, 0, 0)
@@ -213,7 +214,9 @@ final class Game {
             if sp < 48 { a += vh * 42 }
             if boostT <= 0 { cooling = true; events.append("boostEnd") }
         } else if cooling {
-            if sp > 31 { drag += 7 } else { cooling = false }
+            if sp > 27 { drag += 7 } else { cooling = false; graceT = 2.0 }
+        } else if graceT > 0 {
+            graceT -= h
         }
         if sp > 0.05 {
             a -= vh * drag
@@ -232,7 +235,7 @@ final class Game {
         var g = T.ground(p.x, p.z, hint)
         hint = Int(g.s)
         let H = T.halfw(g.c)
-        let op: Float = boostT > 0 || cooling ? 0 : T.openness(g.c, g.u)
+        let op: Float = boostT > 0 || cooling || graceT > 0 ? 0 : T.openness(g.c, g.u)
         let lim = H - 0.35
         if op < 0.5 && abs(g.u) > lim {
             // an ice wall: slide along it and lose a little speed
