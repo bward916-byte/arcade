@@ -21,6 +21,7 @@ struct Story: Identifiable, Hashable {
     var pet = ""
     var up = 0             // how many people found it helpful
     var talk = ""          // a news article's comment thread on the question board, once it has one
+    var translated = false // the words shown are the site's translation of what the neighbor wrote
 
     // The address that opens this on the website.
     var shareURL: URL { URL(string: Site.base.absoluteString + "/p/" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
@@ -45,6 +46,7 @@ struct Reply: Identifiable, Hashable {
     var ts: Double = 0
     var up = 0
     var waiting = false    // sent from this phone and still being checked
+    var translated = false // the words shown are the site's translation
 }
 
 // What people said about a news article.
@@ -463,7 +465,8 @@ enum Site {
                 if aid.isEmpty || seen.contains(aid) { return }
                 seen.insert(aid)
                 if !text(a, "text").isEmpty {
-                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: text(a, "text"), depth: depth, ts: number(a, "ts"), up: Int(number(a, "up"))))
+                    let said = Spanish.ours(a)
+                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated))
                 }
                 for c in answers where text(c, "parent") == aid { add(c, depth + 1) }
             }
@@ -472,13 +475,14 @@ enum Site {
                 if !text(d, "post").isEmpty { talk[text(d, "post")] = Talk(qid: id, up: Int(number(d, "up")), replies: replies) }
                 continue
             }
-            let whole = text(d, "text").trimmingCharacters(in: .whitespacesAndNewlines)
+            let said = Spanish.ours(d)
+            let whole = said.words.trimmingCharacters(in: .whitespacesAndNewlines)
             if whole.isEmpty { continue }
             let firstLine = whole.split(separator: "\n").first.map(String.init) ?? whole
             let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
             let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
-                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up"))))
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up")), translated: said.translated))
         }
         return (out, talk)
     }

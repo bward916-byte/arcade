@@ -251,6 +251,7 @@ struct NeighborCard: View {
                 if special { Tag(words: topic.name) }
             }
             Paragraphs(words: story.body.isEmpty ? story.title : story.body)
+            if story.translated { Text("Translated automatically").font(.caption).foregroundColor(Look.soft) }
             if story.image.isEmpty { LinkCard(words: story.body.isEmpty ? story.title : story.body) }
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 200) }
             Rectangle().fill(Look.line).frame(height: 1)
@@ -404,6 +405,7 @@ struct ReplyBubble: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 HStack(spacing: 8) {
                     Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
+                    if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
                     if reply.waiting {
                         Text("Being checked").font(.caption.weight(.semibold)).foregroundColor(Look.clay)
                     } else {

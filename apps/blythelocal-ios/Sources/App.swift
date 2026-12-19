@@ -287,6 +287,31 @@ final class Store: ObservableObject {
         running = nil
     }
 
+    // News stories and events, put into the site's stored Spanish once they have loaded. Neighbors' posts keep their own translation.
+    private func newsInSpanish() async {
+        let stories = news.filter { $0.neighbor.isEmpty }
+        var pieces: [String] = []
+        for s in stories { pieces.append(s.title); pieces += s.body.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+        let es = await Spanish.stored(pieces)
+        var table: [String: String] = [:]
+        for (n, p) in pieces.enumerated() { table[p] = es[n] }
+        news = news.map { s in
+            guard s.neighbor.isEmpty else { return s }
+            let body = s.body.components(separatedBy: "\n").map { table[$0] ?? $0 }.joined(separator: "\n")
+            return Story(id: s.id, title: table[s.title] ?? s.title, body: body, image: s.image, link: s.link, ts: s.ts, neighbor: s.neighbor, town: s.town, replies: s.replies, kind: s.kind, pet: s.pet, up: s.up, talk: s.talk)
+        }
+    }
+
+    private func eventsInSpanish() async {
+        let pieces = events.flatMap { [$0.title, $0.when, $0.place, $0.text] }.filter { !$0.isEmpty }
+        let es = await Spanish.stored(pieces)
+        var table: [String: String] = [:]
+        for (n, p) in pieces.enumerated() { table[p] = es[n] }
+        events = events.map { e in
+            EventItem(id: e.id, day: e.day, title: table[e.title] ?? e.title, when: table[e.when] ?? e.when, place: table[e.place] ?? e.place, text: table[e.text] ?? e.text, tag: e.tag, posted: e.posted, link: e.link, flyer: e.flyer)
+        }
+    }
+
     private func fetchAll() async {
         loading = true
         Site.usedSavedCopy = false
@@ -305,6 +330,7 @@ final class Store: ObservableObject {
                 rows.sort { $0.ts > $1.ts }
             }
             news = rows; anyWorked = true
+            if Spanish.on { Task { await self.newsInSpanish() } }
         }
         if let rows = try? await Site.listings() { listings = rows; anyWorked = true }
         if let rows = try? await Site.reviews() { reviews = rows }
@@ -322,6 +348,7 @@ final class Store: ObservableObject {
             }
         }
         events = found
+        if Spanish.on { Task { await self.eventsInSpanish() } }
         failed = !anyWorked
         savedCopy = Site.usedSavedCopy
         Task { let fresh = await ValleyNow.load(); if fresh.temp != nil || fresh.river != nil { valley = fresh } }

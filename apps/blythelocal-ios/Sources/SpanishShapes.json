@@ -1,0 +1,178 @@
+[
+[
+"^We\\ sent\\ a\\ code\\ to\\ (.+?)\\.\\ It\\ works\\ for\\ 15\\ minutes\\.$",
+"Enviamos un código a {0}. Sirve por 15 minutos."
+],
+[
+"^gusts\\ to\\ (-?\\d[\\d.,:]*)\\ mph$",
+"ráfagas de hasta {0} mph"
+],
+[
+"^\\ and\\ (-?\\d[\\d.,:]*)\\ more$",
+" y {0} más"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ new\\ post$",
+"{0} publicación nueva"
+],
+[
+"^On\\ this\\ day\\ in\\ (-?\\d[\\d.,:]*)$",
+"Un día como hoy en {0}"
+],
+[
+"^Helpful,\\ (-?\\d[\\d.,:]*)$",
+"Útil, {0}"
+],
+[
+"^Messages,\\ (-?\\d[\\d.,:]*)\\ new$",
+"Mensajes, {0} nuevos"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ of\\ (-?\\d[\\d.,:]*)\\ topics$",
+"{0} de {1} temas"
+],
+[
+"^Last\\ 24\\ hours:\\ high\\ (-?\\d[\\d.,:]*)°,\\ low\\ (-?\\d[\\d.,:]*)°$",
+"Últimas 24 horas: máxima {0}°, mínima {1}°"
+],
+[
+"^Strongest\\ wind:\\ (-?\\d[\\d.,:]*)\\ mph$",
+"Viento más fuerte: {0} mph"
+],
+[
+"^Colorado\\ River:\\ (-?\\d[\\d.,:]*)\\ cubic\\ feet\\ a\\ second$",
+"Río Colorado: {0} pies cúbicos por segundo"
+],
+[
+"^\\ ·\\ (-?\\d[\\d.,:]*)\\ reviews$",
+" · {0} reseñas"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ star$",
+"{0} estrella"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ of\\ 600\\ letters$",
+"{0} de 600 letras"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ new$",
+"{0} nuevos"
+],
+[
+"^All\\ (-?\\d[\\d.,:]*)$",
+"Todas {0}"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ replies$",
+"{0} respuestas"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ of\\ 600\\ letters\\.$",
+"{0} de 600 letras."
+],
+[
+"^All\\ (-?\\d[\\d.,:]*)$",
+"Todos {0}"
+],
+[
+"^Up\\ to\\ (-?\\d[\\d.,:]*)\\.\\ Listings\\ with\\ a\\ photo\\ get\\ more\\ replies\\.$",
+"Hasta {0}. Los anuncios con foto reciben más respuestas."
+],
+[
+"^Remove\\ photo\\ (-?\\d[\\d.,:]*)$",
+"Quitar la foto {0}"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ photos$",
+"{0} fotos"
+],
+[
+"^Step\\ (-?\\d[\\d.,:]*)\\ of\\ (-?\\d[\\d.,:]*)$",
+"Paso {0} de {1}"
+],
+[
+"^(.+?),\\ (-?\\d[\\d.,:]*)\\ places$",
+"{0}, {1} lugares"
+],
+[
+"^(-?\\d[\\d.,:]*)°F\\ at\\ the\\ Blythe\\ airport$",
+"{0}°F en el aeropuerto de Blythe"
+],
+[
+"^Last\\ 24\\ hours:\\ high\\ (-?\\d[\\d.,:]*)°,\\ low\\ (-?\\d[\\d.,:]*)°\\.$",
+"Últimas 24 horas: máxima {0}°, mínima {1}°."
+],
+[
+"^Strongest\\ wind:\\ (-?\\d[\\d.,:]*)\\ mph\\.$",
+"Viento más fuerte: {0} mph."
+],
+[
+"^Parker\\ Dam\\ is\\ releasing\\ (-?\\d[\\d.,:]*)\\ cubic\\ feet\\ a\\ second\\.$",
+"La presa Parker está soltando {0} pies cúbicos por segundo."
+],
+[
+"^sunset\\ ·\\ moon\\ (-?\\d[\\d.,:]*)%\\ lit$",
+"atardecer · luna {0}% iluminada"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ active$",
+"{0} activos"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ quakes\\ of\\ magnitude\\ 2\\ or\\ more\\ within\\ about\\ 95\\ miles\\ in\\ the\\ last\\ 30\\ days\\.\\ Most\\ are\\ too\\ small\\ to\\ feel\\.$",
+"{0} temblores de magnitud 2 o más a unas 95 millas en los últimos 30 días. La mayoría son muy pequeños para sentirse."
+],
+[
+"^Posted\\ by\\ (.+?)\\ in\\ (.+?)$",
+"Publicado por {0} en {1}"
+],
+[
+"^Posted\\ by\\ (.+?)$",
+"Publicado por {0}"
+],
+[
+"^Replying\\ to\\ (.+?)$",
+"Respondiendo a {0}"
+],
+[
+"^Stop\\ replying\\ to\\ (.+?)$",
+"Dejar de responder a {0}"
+],
+[
+"^Posting\\ as\\ (.+?)$",
+"Publicas como {0}"
+],
+[
+"^Came\\ in\\ (.+?)\\ ·\\ Shelter\\ number\\ (.+?)$",
+"Llegó el {0} · Número del refugio {1}"
+],
+[
+"^Found\\ near\\ (.+?)$",
+"Encontrado cerca de {0}"
+],
+[
+"^Comment\\ ·\\ (-?\\d[\\d.,:]*)$",
+"Comentar · {0}"
+],
+[
+"^Reply\\ ·\\ (-?\\d[\\d.,:]*)$",
+"Responder · {0}"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ new\\ posts$",
+"{0} publicaciones nuevas"
+],
+[
+"^(-?\\d[\\d.,:]*)\\ stars$",
+"{0} estrellas"
+],
+[
+"^Hours:\\ (.+?)$",
+"Horario: {0}"
+],
+[
+"^Where:\\ (.+?)$",
+"Dónde: {0}"
+]
+]

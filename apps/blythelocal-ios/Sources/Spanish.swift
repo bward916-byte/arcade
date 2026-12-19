@@ -1,29 +1,22 @@
 import SwiftUI
 
 // Spanish. When the phone (or the app's own language setting) is Spanish, every piece of text the app shows is looked up
-// in the Spanish list that ships with the app. Text with no entry stays as it is.
+// in the Spanish list that ships with the app. Text with no entry stays as it is. Nothing is sent anywhere.
 enum Spanish {
     static let on = Bundle.main.preferredLocalizations.first == "es"
     private static var known: [String: String] = [:]
-    private static let numbers = try? NSRegularExpression(pattern: "\\d+(?:[.,:]\\d+)*")
-    // Entries with a name or other words in the middle, written with %@ where they go.
+    // Text with a number or a name in it: the pattern it fits, and the Spanish with {0}, {1}... where those pieces go.
     private static let shapes: [(NSRegularExpression, String)] = {
-        guard on, let list = Bundle.main.localizedString(forKey: "__shapes", value: "", table: nil).data(using: .utf8),
-              let keys = try? JSONSerialization.jsonObject(with: list) as? [String] else { return [] }
-        return keys.compactMap { key in
-            let parts = key.components(separatedBy: "%@").map { NSRegularExpression.escapedPattern(for: $0) }
-            guard let rx = try? NSRegularExpression(pattern: "^" + parts.joined(separator: "(.+?)") + "$", options: [.dotMatchesLineSeparators]) else { return nil }
-            return (rx, key)
+        guard on, let url = Bundle.main.url(forResource: "SpanishShapes", withExtension: "json"), let data = try? Data(contentsOf: url),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String]] else { return [] }
+        return rows.compactMap { row in
+            guard row.count == 2, let rx = try? NSRegularExpression(pattern: row[0], options: [.dotMatchesLineSeparators]) else { return nil }
+            return (rx, row[1])
         }
     }()
 
-    private static func entry(_ key: String) -> String? {
-        let hit = Bundle.main.localizedString(forKey: key, value: "\u{1}", table: nil)
-        return hit == "\u{1}" ? nil : hit
-    }
-
     static func say(_ words: String) -> String {
-        guard on, words.count > 1, words.count < 600 else { return words }
+        guard on, words.count > 1, words.count < 700 else { return words }
         if let done = known[words] { return done }
         let out = find(words) ?? words
         if known.count > 3000 { known.removeAll() }
@@ -32,39 +25,60 @@ enum Spanish {
     }
 
     private static func find(_ words: String) -> String? {
-        if let hit = entry(words) { return hit }
-        // Numbers are taken out, so "3 new" and "4 new" share one entry written as "{0} new".
-        var nums: [String] = []
-        var plain = words
-        if let rx = numbers {
-            let ns = words as NSString
-            let found = rx.matches(in: words, range: NSRange(location: 0, length: ns.length))
-            if !found.isEmpty {
-                var built = "", at = 0
-                for (n, m) in found.enumerated() {
-                    built += ns.substring(with: NSRange(location: at, length: m.range.location - at)) + "{\(n)}"
-                    nums.append(ns.substring(with: m.range))
-                    at = m.range.location + m.range.length
-                }
-                plain = built + ns.substring(from: at)
+        let hit = Bundle.main.localizedString(forKey: words, value: "\u{1}", table: nil)
+        if hit != "\u{1}" { return hit }
+        let ns = words as NSString
+        for (rx, spanish) in shapes {
+            guard let m = rx.firstMatch(in: words, range: NSRange(location: 0, length: ns.length)) else { continue }
+            var out = spanish
+            for g in 1..<m.numberOfRanges where m.range(at: g).location != NSNotFound {
+                out = out.replacingOccurrences(of: "{\(g - 1)}", with: say(ns.substring(with: m.range(at: g))))
             }
-        }
-        func refill(_ s: String) -> String {
-            var out = s
-            for (n, v) in nums.enumerated() { out = out.replacingOccurrences(of: "{\(n)}", with: v) }
             return out
         }
-        if !nums.isEmpty, let hit = entry(plain) { return refill(hit) }
-        let ns = plain as NSString
-        for (rx, key) in shapes {
-            guard let m = rx.firstMatch(in: plain, range: NSRange(location: 0, length: ns.length)), var hit = entry(key) else { continue }
-            for g in 1..<m.numberOfRanges {
-                guard let r = hit.range(of: "%@") else { break }
-                hit.replaceSubrange(r, with: ns.substring(with: m.range(at: g)))
-            }
-            return refill(hit)
-        }
         return nil
+    }
+}
+
+extension Spanish {
+    // A post or comment as the site sends it. When it was written in the other language, the site's translation is shown.
+    static func ours(_ d: [String: Any]) -> (words: String, translated: Bool) {
+        let words = d["text"] as? String ?? "", lang = d["lang"] as? String ?? "", other = d["tr"] as? String ?? ""
+        if (lang == "en" || lang == "es"), lang != (on ? "es" : "en"), !other.isEmpty { return (other, true) }
+        return (words, false)
+    }
+
+    // The site's stored Spanish for public text: news, events and the like. Each piece is translated once by the site's
+    // service and kept; a piece it does not have yet comes back in English and is in Spanish the next time.
+    // Never used for private messages or for what a neighbor typed.
+    static func stored(_ texts: [String]) async -> [String] {
+        guard on else { return texts }
+        let rx = try? NSRegularExpression(pattern: "\\d+(?:[.,:]\\d+)*")
+        var keys: [String] = [], nums: [[String]] = []
+        for t in texts {
+            let ns = t as NSString
+            var key = "", at = 0, found: [String] = []
+            for (n, m) in (rx?.matches(in: t, range: NSRange(location: 0, length: ns.length)) ?? []).enumerated() {
+                key += ns.substring(with: NSRange(location: at, length: m.range.location - at)) + "{\(n)}"
+                found.append(ns.substring(with: m.range))
+                at = m.range.location + m.range.length
+            }
+            keys.append(key + ns.substring(from: at))
+            nums.append(found)
+        }
+        var got: [String: String] = [:]
+        let ask = Array(Set(keys.filter { $0.count > 1 && $0.count <= 2000 }))
+        var i = 0
+        while i < ask.count {
+            var part: [String] = [], size = 0
+            while i < ask.count, part.count < 40, part.isEmpty || size + ask[i].count <= 9000 { size += ask[i].count; part.append(ask[i]); i += 1 }
+            if let j = try? await Site.post("/api/es", ["t": part]), let es = j["es"] as? [String: String] { got.merge(es) { a, _ in a } }
+        }
+        return texts.enumerated().map { n, t in
+            guard var es = got[keys[n]], !es.isEmpty else { return t }
+            for (k, v) in nums[n].enumerated() { es = es.replacingOccurrences(of: "{\(k)}", with: v) }
+            return es
+        }
     }
 }
 
