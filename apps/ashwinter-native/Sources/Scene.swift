@@ -114,7 +114,7 @@ final class GameScene: SKScene {
         if (g.s.house[id] ?? []).isEmpty { g.s.house[id] = ["canned", "water"] }; let x = standX(sp); g.s.survivors[k].floor = sp.floor; g.s.survivors[k].tfloor = sp.floor; g.s.survivors[k].x = x; g.s.survivors[k].tx = x
         g.s.survivors[k].spot = "!" + id; g.s.survivors[k].doing = "Searching"; g.s.survivors[k].busy = 3; workTotal[k] = 4 }
       let l = g.s.survivors.count - 1; g.s.survivors[l].floor = 0; g.s.survivors[l].tfloor = 0; g.s.survivors[l].x = 0.5; g.s.survivors[l].tx = 0.5; g.s.survivors[l].morale = 10
-      sel = l; go(.home); for _ in 0..<8 { placeFigures(0) }; openTick(); return }   // test shots do not run the day: turn them to their things and open them here
+      sel = l; armed[l] = "shelves"; go(.home); for _ in 0..<8 { placeFigures(0) }; openTick(); armTick(); return }   // test shots do not run the day: turn them to their things and open them here
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
     if what == "scav" { if let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" && $0.floors > 1 }) ?? g.places.first(where: { g.reachable($0.id) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 420; sc.tx = 420; layoutScav(0) } }; return }
@@ -391,8 +391,7 @@ final class GameScene: SKScene {
     g.s.survivors[sel].tx = tx; g.s.survivors[sel].tfloor = sp.floor
     if armed[sel] == sp.id || there { armed[sel] = nil; g.s.survivors[sel].spot = sp.id }   // the second tap, or already standing at it: use it
     else { armed[sel] = sp.id; armedAt = lastTap; armedT = clock; g.s.survivors[sel].spot = ""   // the first tap only walks them over
-      let verb: String = sp.kind == "dig" ? "clear it" : (sp.kind == "search" ? ((g.s.house[sp.id] ?? []).isEmpty && sp.id == "sofa" ? "rest" : (sp.id == "wardrobe" && (g.s.house[sp.id] ?? []).isEmpty ? "open it" : ((g.s.house[sp.id] ?? []).isEmpty ? (g.s.flags["broken_" + sp.id] == 1 || (WOOD_IN[sp.id] ?? 2) == 0 ? "look" : "break it up for wood") : (OPEN_ACT[sp.id]?.verb ?? "search it")))) : (sp.kind == "bench" ? "work at it" : (sp.kind == "bed" ? "rest" : (sp.kind == "radio" ? "listen" : (sp.kind == "stairfix" ? "mend them" : (sp.kind == "stove" ? "use it" : "board it up"))))))
-      say(sp.name + " · tap again to " + verb, 2.4) }
+      }   // the first tap only walks them over; the thing itself lights up (armTick) until a second tap uses it
     showRoute(sel) }
   // Leaving a job part done. What it had taken is given back; a thing being made at the bench is not left half made.
   @discardableResult func stopWork(_ i: Int) -> Bool { guard let g = game, g.s.survivors.indices.contains(i) else { return false }; let v = g.s.survivors[i]; if v.busy <= 0 { return true }
@@ -626,7 +625,7 @@ final class GameScene: SKScene {
       else if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(sp, abs(v.tx - v.x)); if abs(v.x - v.tx) <= 0.004 { arrived = true } }
       else if v.spot != "" && !v.spot.hasPrefix("!") { arrived = true }   // already standing at it: tapping it again still uses it
       g.s.survivors[i] = v; if arrived && v.spot != "" && !v.spot.hasPrefix("!") { arrive(i); if mode != .home { return } } }
-    placeFigures(clock); openTick(); homeExtras(dt)
+    placeFigures(clock); openTick(); armTick(); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
     let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
     if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; say("No weapon in the house yet · the cellar workbench can make a bat or a knife for whoever goes out tonight", 7) }

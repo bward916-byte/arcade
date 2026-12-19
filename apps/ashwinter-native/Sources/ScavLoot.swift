@@ -5,7 +5,7 @@ import UIKit
 // Tap a find to take it, tap something in the pack to put it back (or, with the pack on its own, to leave it here).
 // With the pack full, a tap on a find picks it out, and a tap on something in the pack swaps the two.
 let PACK_ORDER = ["meal", "canned", "raw", "water", "bandage", "meds", "ammo", "pistol", "rifle", "knife", "bat", "scope", "silencer", "lockpick", "crowbar", "cutters", "shovel", "fuel", "wood", "scrap", "parts", "cloth", "books"]
-var LOOT_SEL = -1; var LOOT_INFO = ""; var LOOT_FLY: (CGPoint, String)? = nil
+var LOOT_SEL = -1; var LOOT_INFO = ""; var LOOT_FLY: (CGPoint, String)? = nil; var LOOT_PIC: (Int, SKTexture?) = (-9, nil)   // LOOT_PIC: a picture of what it is being taken from
 
 extension GameScene {
   func lootRedraw() { ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
@@ -52,7 +52,7 @@ extension GameScene {
     let sh = SKSpriteNode(texture: softTex); sh.size = CGSize(width: pw + 40, height: ph + 30); sh.color = .black; sh.colorBlendFactor = 1; sh.alpha = 0.7; sh.position = CGPoint(x: px + pw / 2 + 4, y: py + ph / 2 - 6); ui.addChild(sh)
     let pb = box(px, py, pw, ph, fill: PANEL, stroke: LINE, r: 10); pb.fillTexture = surfaceTex("concrete", "1a1c20", ceil(pw), ceil(ph), 77, edges: 3, ao: 0.35); pb.fillColor = .white
     let here = sc.loot >= 0 && sc.spots.indices.contains(sc.loot) ? sc.spots[sc.loot] : nil, need = lootNeeded()
-    let s: CGFloat = 54, gap: CGFloat = 6, split = here == nil ? px + 12 : px + pw * 0.42
+    let s: CGFloat = 54, gap: CGFloat = 6, split = here == nil ? px + 12 : px + pw * 0.47, picW: CGFloat = here == nil ? 0 : pw * 0.22, fx0 = px + picW   // fx0: where what was found starts, right of the picture
     // the pack itself: canvas, stitched at the edge, with straps across the top
     let cx = split + 4, cw = px + pw - cx - 8, ch = ph - 104
     let canvas = box(cx, py + 56, cw, ch, fill: hex("3a3a2c"), stroke: hex("6a6650"), r: 12); canvas.fillTexture = surfaceTex("fabric", "3e3c2e", ceil(cw), ceil(ch), 31, edges: 2, ao: 0.5); canvas.fillColor = .white
@@ -60,9 +60,14 @@ extension GameScene {
     for k in 0..<2 { let sx = cx + cw * (0.3 + 0.4 * CGFloat(k)); q(sx - 6, py + ch + 50, 12, 14, "4a3a26"); q(sx - 4, py + ch + 51, 8, 4, "8a8a80") }
     var spots: [CGPoint] = []   // where each slot of the pack is, for the thing that flies into it
     // what was found
-    if let sp = here { text("FOUND HERE", px + 16, py + ph - 22, 15, INK, align: .left, font: FONTB); text(sp.items.isEmpty ? "nothing left" : "\(sp.items.count) " + (sp.items.count == 1 ? "thing" : "things"), px + 130, py + ph - 22, 11, DIM, align: .left, font: FONTR)
-      let cols = max(1, Int((split - px - 24 + gap) / (s + gap)))
-      for (j, it) in sp.items.enumerated() { let c = j % cols, r = j / cols, x = px + 14 + CGFloat(c) * (s + gap), y = py + ph - 48 - s - CGFloat(r) * (s + gap); if y < py + 56 { break }
+    if let sp = here {   // on the left, the thing itself: the body, the cupboard, the fridge
+      if LOOT_PIC.0 != sc.loot { LOOT_PIC = (sc.loot, sp.node.flatMap { view?.texture(from: $0) }) }
+      let fb = box(px + 10, py + 56, picW - 14, ch, fill: hex("0c0d10", 0.85), stroke: hex("4a4a52"), r: 10); fb.lineWidth = 1
+      if let t = LOOT_PIC.1, t.size().width > 1 { let sz = t.size(), k = min((picW - 30) / sz.width, (ch - 16) / sz.height, 2.4), im = SKSpriteNode(texture: t); im.size = CGSize(width: sz.width * k, height: sz.height * k); im.position = CGPoint(x: px + 10 + (picW - 14) / 2, y: py + 56 + ch / 2); ui.addChild(im) }
+      if sp.body { text("a body", px + 10 + (picW - 14) / 2, py + 64, 10, DIM, font: FONTR) }
+      text("FOUND HERE", fx0 + 6, py + ph - 22, 15, INK, align: .left, font: FONTB); text(sp.items.isEmpty ? "nothing left" : "\(sp.items.count) " + (sp.items.count == 1 ? "thing" : "things"), fx0 + 6, py + ph - 38, 11, DIM, align: .left, font: FONTR)
+      let cols = max(1, Int((split - fx0 - 12 + gap) / (s + gap)))
+      for (j, it) in sp.items.enumerated() { let c = j % cols, r = j / cols, x = fx0 + 4 + CGFloat(c) * (s + gap), y = py + ph - 52 - s - CGFloat(r) * (s + gap); if y < py + 56 { break }
         lootTile(it, x, y, s, sel: LOOT_SEL == j, need: need.contains(it)) { self.lootTake(sc, j, from: CGPoint(x: x + s / 2, y: y + s / 2)); self.lootRedraw() } } }
     // the pack: a slot for each thing it can hold
     let bx = cx + 10, full = sc.pack.count >= sc.cap

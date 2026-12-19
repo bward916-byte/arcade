@@ -118,3 +118,30 @@ extension GameScene {
     n.childNode(withName: "items")?.run(.fadeOut(withDuration: 0.25)); n.childNode(withName: "bob")?.run(.fadeOut(withDuration: 0.25))
     n.run(.sequence([.wait(forDuration: 0.4), .run { [weak self] in n.removeFromParent(); if id == "attic" { self?.world.childNode(withName: "pp_attic")?.isHidden = false } }])) }
 }
+
+// The thing a first tap picked out, lit up softly until it is used (in place of words asking for a second tap)
+var ARM_KEY = "", ARM_NODE: SKNode? = nil
+func glowOver(_ s: SKSpriteNode) -> SKSpriteNode {
+  let g = SKSpriteNode(texture: s.texture, size: s.size); g.anchorPoint = s.anchorPoint; g.position = s.position; g.xScale = s.xScale; g.yScale = s.yScale; g.zRotation = s.zRotation
+  g.color = hex("fff2c8"); g.colorBlendFactor = 1; g.blendMode = .add; g.alpha = 0; g.name = "armglow"
+  g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.3, duration: 0.55), .fadeAlpha(to: 0.12, duration: 0.55)]))); return g }
+extension GameScene {
+  func armTick() { guard mode == .home || mode == .pause, let g = game, g.s.survivors.indices.contains(sel) else { ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_KEY = ""; return }
+    let id = armed[sel] ?? ""
+    if id == ARM_KEY, let n = ARM_NODE, n.parent != nil { return }
+    ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_KEY = id; if id.isEmpty { return }
+    if let s = world.childNode(withName: "pp_" + id) as? SKSpriteNode { let gl = glowOver(s); world.addChild(gl); ARM_NODE = gl; return }
+    guard let sp = SPOTS.first(where: { $0.id == id }) else { return }   // nothing drawn as one picture: a soft light over where it stands
+    let x = hx + hw * sp.x, w = sp.kind == "search" ? max(30, drawnW(sp)) : max(36, sp.w + 6), h = max(30, min(fh - 12, sp.h + 10))
+    let r = SKShapeNode(rect: CGRect(x: x - w / 2, y: fy(sp.floor) + 4, width: w, height: h), cornerRadius: 8); r.fillColor = hex("fff2c8"); r.strokeColor = .clear; r.blendMode = .add; r.alpha = 0; r.name = "armglow"
+    r.run(.repeatForever(.sequence([.fadeAlpha(to: 0.18, duration: 0.55), .fadeAlpha(to: 0.07, duration: 0.55)]))); world.addChild(r); ARM_NODE = r }
+}
+var SCAV_ARM = -1
+extension GameScene {
+  // At night: the thing a first tap picked out lights up softly, every picture it is drawn with, until it is used or another is picked
+  func scavArmGlow(_ sc: Scav) { let want = sc.armedSpot >= 0 && sc.armedSpot < sc.spots.count && sc.goal != sc.armedSpot ? sc.armedSpot : -1
+    if want == SCAV_ARM { return }
+    if SCAV_ARM >= 0 && SCAV_ARM < sc.spots.count { sc.spots[SCAV_ARM].node?.children.filter { $0.name == "armglow" }.forEach { $0.removeFromParent() } }
+    SCAV_ARM = want; guard want >= 0, let n = sc.spots[want].node else { return }
+    for c in n.children { if let s = c as? SKSpriteNode, let t = s.texture, t !== softTex, t !== glowTex, s.name != "armglow" { n.addChild(glowOver(s)) } } }
+}

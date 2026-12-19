@@ -27,7 +27,7 @@ let FOLK_LINES = ["\"Take what you need. Leave the rest.\"", "\"I'm only here fo
 let FH: CGFloat = 104
 
 extension GameScene {
-  func startScav(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { return }
+  func startScav(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { return }; SCAV_ARM = -1
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
     sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
@@ -82,7 +82,6 @@ extension GameScene {
     let b = SKNode(); b.name = "bld"; world.addChild(b); pen = b
     var dk = 0; for u in sc.place.id.unicodeScalars { dk = (dk * 31 + Int(u.value)) % 9973 }
     fx.wins = []; scavShell(sc); for f in 0..<sc.floors { scavFloor(f, sc, dk) }
-    text(sc.place.name.uppercased(), 120, scavY(0) + FH - 14, 11, hex("8a8478", 0.7), align: .left, to: b)
     let dy = scavY(0) + 5; q(-9, dy, 9, 67, "1c1512"); woodPanel(-7, dy, 7, 63, "5a3f2a", 21); q(-6, dy + 34, 5, 23, "4a3322", 0.6); q(-6, dy + 6, 5, 23, "4a3322", 0.6)
     box3(-12, dy, 3, 70, 4, "3a2c20"); box3(-12, dy + 68, 16, 3, 5, "3a2c20"); q(-9, dy, 3, 66, "000000", 0.35); q(-7, dy, 7, 5, "7a7e84"); q(-7, dy + 30, 7, 2.4, "8a8e94")   // the frame, a kick plate, a push bar
     let under = SKSpriteNode(texture: softTex); under.size = CGSize(width: 40, height: 6); under.color = hex("8aa8d8"); under.colorBlendFactor = 1; under.blendMode = .add; under.alpha = 0.5; under.position = CGPoint(x: 8, y: dy + 1); b.addChild(under)   // the street's cold light under it
@@ -204,7 +203,7 @@ extension GameScene {
     var hit = -1; for (k, sp) in sc.spots.enumerated() where sp.floor == f && abs(sp.x - wx) < 40 { hit = k; sc.tx = sp.x }
     if hit != sc.armedSpot, sc.armedSpot >= 0, sc.armedSpot < sc.spots.count, hypot(p.x - sc.armedAt.x, p.y - sc.armedAt.y) < 46 { hit = sc.armedSpot; sc.tx = sc.spots[hit].x; sc.tfloor = sc.spots[hit].floor }   // the camera moved the thing from under the finger: the same place on the glass still means it
     if hit >= 0 { let sp = sc.spots[hit], there = sc.pfloor == f && abs(sc.px - sp.x) <= 3   // the first tap walks you to it; the second, or a tap on what you already stand at, uses it
-      if sc.armedSpot == hit || there { sc.goal = hit; sc.armedSpot = -1 } else { sc.armedSpot = hit; sc.armedAt = p; if !sp.hide && !sp.items.isEmpty { say("Tap again to search", 1.8) } else if sp.hide { say("Tap again to hide", 1.8) } } }
+      if sc.armedSpot == hit || there { sc.goal = hit; sc.armedSpot = -1 } else { sc.armedSpot = hit; sc.armedAt = p } }
     else { sc.armedSpot = -1 }
     sc.toDoor = false; if let st = sc.sit, !st.open, f == st.floor, wx > st.door - 40 { sc.goal = -1; sc.tx = st.door - 26; sc.toDoor = true }   // a locked door: go and put an eye to it
     sc.run = isDoubleTap(p) && !sc.sneak; if sc.run { say("Running · everyone will hear", 1.6) }
@@ -249,6 +248,7 @@ extension GameScene {
     else { sc.rest.append(it); Sound.shared.tap(); say("Left the " + nm + " here") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
+    scavArmGlow(sc)
     if let nw = NOTE_WAIT, sc.loot == -1, !sc.peek, sc.card.count < 2 { NOTE_WAIT = nil; showNote(nw.0, nw.1) }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     powerTick(dt, sc); if preview == "areas" { sc.health = 100; sc.time = max(sc.time, 120) }
@@ -262,7 +262,7 @@ extension GameScene {
     if sc.climb > 0 { sc.climb -= d; let up = sc.tfloor > sc.pfloor, li = up ? sc.pfloor : sc.pfloor - 1
       if scavIsStair(li) { let u = 1 - max(0, sc.climb) / sc.climbDur, lx = sc.ladders[li]; sc.px = up ? lx - SSPAN + 2 * SSPAN * u : lx + SSPAN - 2 * SSPAN * u; sc.facing = up ? 1 : -1 }
       if sc.climb <= 0 { sc.pfloor += up ? 1 : -1; if scavIsStair(li) { sc.px = up ? sc.ladders[li] + SSPAN : sc.ladders[li] - SSPAN } } }
-    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; if !shotMode && !sp.items.isEmpty { sc.loot = sc.goal; LOOT_SEL = -1; LOOT_INFO = ""; let nd = lootNeeded(); sp.items.sort { nd.contains($0) && !nd.contains($1) }; Sound.shared.buzz(false) }   // what the house is short of shows first   // a player chooses what goes in the pack
+    else if sc.searching > 0 { sc.searching -= d; if sc.searching <= 0, sc.goal >= 0 { let sp = sc.spots[sc.goal]; sp.opened = true; checkAlarm(sc, sc.goal); scavNote(sc); var got: [String] = []; if !shotMode && !sp.items.isEmpty { sc.loot = sc.goal; LOOT_PIC = (-9, nil); LOOT_SEL = -1; LOOT_INFO = ""; let nd = lootNeeded(); sp.items.sort { nd.contains($0) && !nd.contains($1) }; Sound.shared.buzz(false) }   // what the house is short of shows first   // a player chooses what goes in the pack
         while sc.loot < 0 && !sp.items.isEmpty && sc.pack.count < sc.cap { let it = sp.items.removeFirst(); sc.pack.append(it); got.append((ITEM_NAMES[it] ?? it).lowercased() + (RARE_FINDS.contains(it) || gearDef(it) != nil ? " (rare)" : "")) }
         if let n = sp.node, let par = n.parent { let keep = pen; for (k, it) in sc.pack.suffix(got.count).enumerated() { let ic = SKNode(); ic.position = CGPoint(x: n.position.x - CGFloat(got.count - 1) * 9 + CGFloat(k) * 18, y: n.position.y + 40); ic.zPosition = 9; ic.alpha = 0; par.addChild(ic); pen = ic   // what was found rises out of it, one picture each
             icon(["canned": "food", "raw": "food", "meal": "food", "water": "water", "wood": "wood", "scrap": "scrap", "parts": "parts", "meds": "meds", "bandage": "meds"][it] ?? "parts", 0, 0)
@@ -316,7 +316,7 @@ extension GameScene {
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected)
     titleCard(collapsed ? "CARRIED HOME" : "HOME", nm + (collapsed ? " crawled back from the " + sc.place.name + " with nothing" : " is back from the " + sc.place.name + "  ·  " + (got.isEmpty ? "empty-handed" : (got.count == 1 ? "one thing in the pack" : "\(got.count) things in the pack"))), collapsed ? hex("c9685c") : hex("e0c890"))
-    scav = nil; NOTE_WAIT = nil; msgT = 0; g.endDay(played, live: true); afterNight() }
+    scav = nil; NOTE_WAIT = nil; SCAV_ARM = -1; msgT = 0; g.endDay(played, live: true); afterNight() }
   // How far up (or down) the flight or the ladder someone is, part way between floors.
   func scavNpcRise(_ sc: Scav, _ q: ScavNPC) -> CGFloat { guard q.climb > 0, !q.dog else { return 0 }
     let up = q.climbUp, li = up ? q.floor : q.floor - 1; guard li >= 0, li < sc.ladders.count else { return 0 }
