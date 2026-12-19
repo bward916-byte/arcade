@@ -21,6 +21,10 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - es
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.blythelocal
