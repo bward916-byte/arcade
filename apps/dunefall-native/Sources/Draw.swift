@@ -464,7 +464,7 @@ final class Renderer {
             let sd: Double = know ? side : (i % 2 == 0 ? -1 : 1)
             let off = 46 + k * (know ? 14 : 8) + prog * 30
             // stood on the ridge itself: when the view pans they slide with their dune, not with the screen
-            let home = clampD(g.B(.well).x - W / 2, 0, WORLD - W)
+            let home = clampD(g.B(.well).x - W / 2, 0, g.WORLD - W)
             let px = (sd < 0 ? off : W - off) + (home - cam) * 0.28
             if px < -12 || px > W + 12 { continue }
             let py = duneTop(px, 0.28, 6, 18, 4.1, 0.017) + 0.6
