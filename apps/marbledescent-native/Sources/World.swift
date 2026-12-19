@@ -2026,8 +2026,8 @@ final class World {
 
     private func follow(_ g: Game, _ dt: Float, title: Bool) {
         camSp += (g.speed - camSp) * min(1, dt * 2)
-        let back: Float = (title ? 15 : 7.4) + camSp * 0.07
-        let up: Float = title ? 7.5 : 2.3
+        let back: Float = (title ? 15 : 8.6) + camSp * 0.07
+        let up: Float = title ? 7.5 : 2.65
         let c = T.samp(max(0, g.s - back))
         let H = T.halfw(c)
         let la = T.samp(g.s + 14)
@@ -2041,8 +2041,8 @@ final class World {
             aim = g.p + V3(0, 0.5, 0)
         } else if g.inWire, let wr = T.wire {
             // chase him along the rail, rolling through the loops with him
-            let b = wr.at(g.wireD - (title ? 13 : 7.5))
-            want = b.p + b.n * 2.7
+            let b = wr.at(g.wireD - (title ? 13 : 8.7))
+            want = b.p + b.n * 3.0
             let f = wr.at(g.wireD + 4.5)
             aim = f.p + f.n * 0.6
             tubeUp = wr.at(g.wireD - 3).n
