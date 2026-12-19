@@ -626,6 +626,7 @@ struct PostsOfKind: View {
 
 struct PetsView: View {
     @EnvironmentObject var nav: Nav
+    @State private var dogs: [[String: Any]] = []
     var body: some View {
         Page {
             Banner(title: "Lost and found pets", line: "Post a photo and where the pet was seen", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03))
@@ -634,6 +635,21 @@ struct PetsView: View {
                 Button { nav.posting = .petFound } label: { Text("I found a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             }
             PostsOfKind(kind: "pets", days: 30)
+            if !dogs.isEmpty {
+                SectionTitle(words: "Dogs brought to the shelter in the last two weeks")
+                ForEach(Array(dogs.enumerated()), id: \.offset) { _, d in
+                    let s: (String) -> String = { d[$0] as? String ?? "" }
+                    Card {
+                        Tag(words: "Found dog at the Blythe shelter", symbol: "pawprint.fill")
+                        if let u = URL(string: s("image")), !s("image").isEmpty { WebPhoto(url: u, height: 220) }
+                        Text([s("name"), s("breed")].filter { !$0.isEmpty }.joined(separator: ", ")).font(.headline).foregroundColor(Look.ink)
+                        Text([s("sex"), s("age")].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundColor(Look.ink)
+                        if !s("found").isEmpty { Text("Found near " + s("found")).font(.footnote).foregroundColor(Look.soft) }
+                        Text("Came in " + Site.niceDay(s("day")) + " · Shelter number " + s("id")).font(.footnote).foregroundColor(Look.soft)
+                        if let u = URL(string: s("url")), !s("url").isEmpty { Link(destination: u) { Text("See the shelter listing") }.buttonStyle(SoftButton()) }
+                    }
+                }
+            }
             Card {
                 Text("Also check the county animal shelter").font(.headline).foregroundColor(Look.ink)
                 Text("245 S. Carlton, Blythe. Monday to Friday, 10 am to 4 pm, closed noon to 1 pm.").foregroundColor(Look.ink)
@@ -642,6 +658,9 @@ struct PetsView: View {
             }
         }
         .navigationTitle("Lost pets").navigationBarTitleDisplayMode(.inline)
+        .task {
+            if let rows = await Dash.json(Site.base.absoluteString + "/api/shelter") as? [[String: Any]] { dogs = rows }
+        }
     }
 }
 
