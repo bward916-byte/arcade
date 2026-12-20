@@ -360,7 +360,7 @@ struct OnThisDayCard: View {
                 Card {
                     Tag(words: "On this day in \(String(h.year))", symbol: "clock.fill", color: Color(red: 0.43, green: 0.16, blue: 0.85))
                     Text(h.words).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
-                    Button { Haptic.tap(); nav.homePath.append(Route.web("History", "history")) } label: { Text("Read more").frame(maxWidth: .infinity) }
+                    Button { nav.showHistory() } label: { Text("Read more").frame(maxWidth: .infinity) }
                         .buttonStyle(SoftButton())
                 }
             }
@@ -388,7 +388,7 @@ struct HundredYearsCard: View {
                     Text(s.head).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
                     Text(s.first).font(.subheadline).foregroundColor(Look.ink).lineLimit(6)
                     Text("Reprinted word for word from the " + s.paper + ".").font(.caption).foregroundColor(Look.soft)
-                    Button { Haptic.tap(); nav.homePath.append(Route.web("History", "history")) } label: { Text("Read more").frame(maxWidth: .infinity) }
+                    Button { nav.showHistory() } label: { Text("Read more").frame(maxWidth: .infinity) }
                         .buttonStyle(SoftButton())
                 }
             }
@@ -801,7 +801,7 @@ struct MoreSheet: View {
                     place("Jobs", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63)) { open(.jobs) }
                     place("Safety", "shield.fill", Color(red: 0.73, green: 0.11, blue: 0.11)) { open(.safety) }
                     place("Search", "magnifyingglass", Color(red: 0.36, green: 0.31, blue: 0.80)) { open(.search) }
-                    place("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85)) { open(.web("History", "history")) }
+                    place("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85)) { dismiss(); nav.showHistory() }
                     place("New in Town", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04)) { open(.web("New in Town", "new")) }
                     place("About Blythe", "book.fill", Color(red: 0.05, green: 0.42, blue: 0.23)) { open(.web("About Blythe", "learn")) }
                 }

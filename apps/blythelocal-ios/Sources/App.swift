@@ -51,6 +51,12 @@ final class Nav: ObservableObject {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = to }
     }
 
+    // A link to History from anywhere opens its own tab at the first screen, so the bar lights History.
+    func showHistory() {
+        if tab != 7 { resets[7, default: 0] += 1 }
+        go(7)
+    }
+
     // The build machine starts the app on a given screen to take its picture, like: -demo news
     func openDemoScreen() {
         let args = ProcessInfo.processInfo.arguments
