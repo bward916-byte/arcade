@@ -7,6 +7,16 @@ struct SiteError: LocalizedError {
 }
 
 // A news story, as the site sends it.
+// Something new on the site, shown once as a card in the feed.
+struct NewThing: Identifiable, Hashable {
+    let id: String
+    let day: String
+    let title: String
+    let words: String
+    let button: String
+    let page: String       // the History page its button opens
+}
+
 // One thing a signed-in person posted, for the My posts list.
 struct PostedItem: Identifiable, Hashable {
     let id: String
@@ -547,8 +557,10 @@ enum Site {
     }
 
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
-    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "") async throws {
+    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", notify: Bool = false) async throws {
         var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": [String](), "mkey": key]
+        // A signed-in person can ask for an email when someone replies. The address is the one on their account.
+        if notify && !key.isEmpty { body["notify"] = true }
         if kind == "pets" { body["pet"] = pet; body["where"] = place }
         _ = try await post("/api/questions", body)
     }
@@ -658,6 +670,16 @@ enum Site {
         return AlertChoices(roads: (a["roads"] as? Bool) ?? false, sales: (a["sales"] as? Bool) ?? false, replies: (a["replies"] as? Bool) ?? false)
     }
 
+    // What is new on the site and worth a look, such as a new History page. The website keeps the list.
+    static func whatsNew() async -> [NewThing] {
+        guard let data = try? await fetch("/new.json"), let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { r in
+            let id = text(r, "id"), page = text(r, "page")
+            if id.isEmpty || page.isEmpty || text(r, "title").isEmpty { return nil }
+            return NewThing(id: id, day: text(r, "day"), title: text(r, "title"), words: text(r, "text"), button: text(r, "button").isEmpty ? "Take a look" : text(r, "button"), page: page)
+        }
+    }
+
     // Everyone's profile picture, by lower-case name.
     static func avatars() async throws -> [String: String] {
         let data = try await fetch("/api/avatars")
@@ -731,7 +753,6 @@ struct Topic {
         switch story.kind {
         case "pets": return Topic(name: story.pet == "found" ? "Found pets" : "Lost pets", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03))
         case "jobs": return Topic(name: "Jobs", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
-        case "help": return Topic(name: "Help a neighbor", symbol: "hand.raised.fill", color: Color(red: 0.06, green: 0.46, blue: 0.43))
         default: break
         }
         for words in [story.title, story.body] {

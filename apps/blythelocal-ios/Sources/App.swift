@@ -46,19 +46,21 @@ final class Nav: ObservableObject {
     @Published var posting: Posting?
     @Published var resets: [Int: Int] = [:]
     @Published var explorePage = "explore"   // which page the Explore tab opens on
+    @Published var historyPage = "history"   // which page the History tab opens on
     @Published var feedTop = 0        // goes up each time Feed is tapped while it is showing, so the feed scrolls to its top
 
     // Tapping the tab you are on takes it back to its first screen.
     func go(_ to: Int) {
         Haptic.tap()
         if tab == to {
-            if to == 0 { homePath = NavigationPath(); feedTop += 1 } else { if to == 6 { explorePage = "explore" }; resets[to, default: 0] += 1 }
+            if to == 0 { homePath = NavigationPath(); feedTop += 1 } else { if to == 6 { explorePage = "explore" }; if to == 7 { historyPage = "history" }; resets[to, default: 0] += 1 }
         }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = to }
     }
 
     // A link to History from anywhere opens its own tab at the first screen, so the bar lights History.
-    func showHistory() {
+    func showHistory(_ page: String = "history") {
+        historyPage = page
         if tab != 7 { resets[7, default: 0] += 1 }
         go(7)
     }
@@ -110,7 +112,7 @@ struct RootView: View {
                 .id(nav.resets[5, default: 0]).shown(nav.tab == 5)
             NavigationStack { WebTab(page: nav.explorePage).routes() }
                 .id(nav.resets[6, default: 0]).shown(nav.tab == 6)
-            NavigationStack { WebTab(page: "history").routes() }
+            NavigationStack { WebTab(page: nav.historyPage).routes() }
                 .id(nav.resets[7, default: 0]).shown(nav.tab == 7)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }

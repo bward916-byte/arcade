@@ -149,7 +149,7 @@ enum FeedItem: Identifiable {
         switch self {
         case .story(let s):
             if s.neighbor.isEmpty { return ["Traffic", "Safety", "Weather"].contains(Topic.of(s).name) ? "roads" : "news" }
-            return ["pets", "jobs", "help"].contains(s.kind) ? s.kind : "neighbors"
+            return ["pets", "jobs"].contains(s.kind) ? s.kind : "neighbors"
         case .listing: return "sale"
         case .heads: return "roads"
         case .dog: return "pets"
@@ -192,11 +192,10 @@ struct TodayCard: View {
             if let n = newCount {
                 line("newspaper.fill", Look.green, (n > 0 ? Text("\(n) new post" + (n == 1 ? "" : "s")).bold() : Text("Nothing new")) + Text(firstLook ? " today" : " since you last looked"))
             }
-            if let e = store.calendar.first {
-                Button { nav.go(2) } label: {
-                    line("calendar", Color(red: 0.75, green: 0.09, blue: 0.36), Text("Next event: ") + Text(e.title).bold() + Text(", " + Site.niceDay(e.day)))
-                }
-                .buttonStyle(.plain)
+            // There is no Events screen: an event shows here on its own day.
+            ForEach(store.calendar.filter { $0.day == Site.today() && $0.tag != "Garage sale" }.prefix(2)) { e in
+                line("calendar", Color(red: 0.75, green: 0.09, blue: 0.36),
+                     Text("Today: ") + Text(e.title).bold() + Text([e.when, e.place].filter { !$0.isEmpty }.map { ", " + $0 }.joined()))
             }
             HStack(spacing: 8) {
                 Button { Haptic.tap(); nav.posting = .menu } label: {
@@ -237,14 +236,19 @@ struct NeighborCard: View {
 
     var body: some View {
         let topic = Topic.of(story)
-        let special = ["pets", "jobs", "help"].contains(story.kind)
+        let special = ["pets", "jobs"].contains(story.kind)
         Card {
             HStack(spacing: 10) {
-                Image(systemName: special ? topic.symbol : "person.fill")
-                    .font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                    .frame(width: 40, height: 40)
-                    .background(special ? topic.color : Color(red: 0.49, green: 0.23, blue: 0.93))
-                    .clipShape(Circle())
+                if special {
+                    Image(systemName: topic.symbol)
+                        .font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(topic.color)
+                        .clipShape(Circle())
+                } else {
+                    // A neighbor's post shows their profile picture, as on the website.
+                    Face(name: story.neighbor, size: 40)
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(story.neighbor).font(.subheadline.weight(.heavy)).foregroundColor(Look.ink)
                     Text([story.town, Site.ago(story.ts)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(Look.soft)
@@ -346,6 +350,57 @@ struct LinkCard: View {
             let j = await Site.linkPreview(a)
             found = (j?["title"] as? String ?? "").isEmpty ? nil : j
         }
+    }
+}
+
+// What is new on Blythe Local: one card at a time, for things worth a look such as a new History page.
+// Each person sees a card for three days from the first time it shows, or until they open or close it, and then never again.
+// The next one waits until two days after the last one first showed, as on the website.
+struct NewOnSiteCard: View {
+    @EnvironmentObject var nav: Nav
+    @State private var thing: NewThing?
+    private static let day = 86_400_000.0
+
+    var body: some View {
+        Group {
+            if let t = thing {
+                Card {
+                    Tag(words: "New on Blythe Local", symbol: "sparkles", color: Look.green)
+                    Text(verbatim: t.title).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: t.words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button { Haptic.tap(); done(t); nav.showHistory(t.page) } label: { Text(verbatim: t.button).frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                        Button { Haptic.tap(); done(t) } label: { Text("Not now").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                    }
+                }
+            }
+        }
+        .task {
+            let list = await Site.whatsNew()
+            var seen = (UserDefaults.standard.dictionary(forKey: "newSeen") as? [String: Double]) ?? [:]
+            let now = Date().timeIntervalSince1970 * 1000
+            if let showing = list.first(where: { (seen[$0.id] ?? 0) > 0 && now - (seen[$0.id] ?? 0) < 3 * Self.day }) { await show(showing); return }
+            let last = seen.values.map { abs($0) }.max() ?? 0
+            guard now - last > 2 * Self.day, let next = list.filter({ seen[$0.id] == nil }).sorted(by: { $0.day > $1.day }).first else { return }
+            seen[next.id] = now
+            UserDefaults.standard.set(seen, forKey: "newSeen")
+            await show(next)
+        }
+    }
+
+    // In Spanish the card's words come from the site's stored translations, like the news.
+    private func show(_ t: NewThing) async {
+        guard Spanish.on else { thing = t; return }
+        let es = await Spanish.stored([t.title, t.words, t.button])
+        thing = es.count == 3 ? NewThing(id: t.id, day: t.day, title: es[0], words: es[1], button: es[2], page: t.page) : t
+    }
+
+    // A closed or opened card is kept as a negative time: done with, but still counted for the two-day wait.
+    private func done(_ t: NewThing) {
+        var seen = (UserDefaults.standard.dictionary(forKey: "newSeen") as? [String: Double]) ?? [:]
+        seen[t.id] = -abs(seen[t.id] ?? Date().timeIntervalSince1970 * 1000)
+        UserDefaults.standard.set(seen, forKey: "newSeen")
+        thing = nil
     }
 }
 

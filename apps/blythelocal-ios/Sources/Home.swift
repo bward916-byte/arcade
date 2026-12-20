@@ -88,6 +88,7 @@ struct HomeView: View {
                         NavigationLink(value: Route.search) { QuickPill(symbol: "magnifyingglass", words: "Search") }
                     }
                     .buttonStyle(PressStyle())
+                    NewOnSiteCard()
                     OnThisDayCard()
                     HundredYearsCard()
                     Button { Haptic.tap(); choosing = true } label: {

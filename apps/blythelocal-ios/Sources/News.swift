@@ -29,11 +29,6 @@ struct NewsView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ChoiceChip(words: "All \(store.news.count)", chosen: topic.isEmpty && !cams) { topic = ""; cams = false }
-                        NavigationLink(value: Route.roads) {
-                            HStack(spacing: 5) { Image(systemName: "car.fill").font(.caption.weight(.bold)); Text("Roads").font(.subheadline.weight(.semibold)) }
-                                .foregroundColor(.white).padding(.vertical, 8).padding(.horizontal, 13)
-                                .background(Color(red: 0.15, green: 0.39, blue: 0.92)).clipShape(Capsule())
-                        }
                         ForEach(offered, id: \.self) { name in
                             let look = Topic.named(name)
                             ChoiceChip(words: "\(name) \(counts[name] ?? 0)", symbol: look.symbol, color: look.color, chosen: topic == name && !cams) { topic = name; cams = false }
@@ -221,6 +216,7 @@ struct PostNewsView: View {
     // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
     @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
+    @State private var notify = true
     @State private var busy = false
     @State private var done = false
     private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
@@ -267,6 +263,15 @@ struct PostNewsView: View {
                                     }
                                 }
                             }
+                            if account.signedIn {
+                                Toggle(isOn: $notify) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Email me when someone replies").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                        Text(notify ? "On" : "Off").font(.caption.weight(.bold)).foregroundColor(notify ? Look.green : Look.soft)
+                                    }
+                                }
+                                .tint(Look.green)
+                            }
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Posting…" : "Post") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton()).disabled(busy)
                         }
@@ -291,7 +296,7 @@ struct PostNewsView: View {
         Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
-            do { try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: kind, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines)); Haptic.done(); done = true }
+            do { try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: kind, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines), notify: notify); Haptic.done(); done = true }
             catch { problem = error.localizedDescription }
             busy = false
         }
