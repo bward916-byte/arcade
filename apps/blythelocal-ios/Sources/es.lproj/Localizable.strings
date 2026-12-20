@@ -69,7 +69,7 @@
 "Time" = "Hora";
 "Like: 6 pm" = "Por ejemplo: 6 pm";
 "Where" = "Dónde";
-"Details: cost, who to call (optional)" = "Detalles: costo, a quién llamar (opcional)";
+"Details: cost, what to bring (optional)" = "Detalles: costo, qué llevar (opcional)";
 "Details, optional" = "Detalles, opcional";
 "Posted by (optional)" = "Publicado por (opcional)";
 "Back" = "Atrás";
@@ -564,3 +564,4 @@
 "Watch it" = "Verlo";
 "Email me when someone replies" = "Avísame por correo cuando alguien responda";
 "Today: " = "Hoy: ";
+"Sign in first, so neighbors can message you here. Your email is never shown." = "Primero inicia sesión, para que los vecinos puedan escribirte aquí. Tu correo nunca se muestra.";

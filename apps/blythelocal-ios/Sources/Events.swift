@@ -133,7 +133,10 @@ struct AddEventView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if done {
+                    if !account.signedIn {
+                        Text("Sign in first, so neighbors can message you here. Your email is never shown.").font(.subheadline).foregroundColor(Look.soft)
+                        SignInView()
+                    } else if done {
                         ListNote(symbol: "checkmark.circle.fill", words: "Added. It shows to others once it has been checked.")
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
@@ -147,7 +150,7 @@ struct AddEventView: View {
                                 Text("Like: 6 pm").font(.footnote).foregroundColor(Look.soft)
                             } else {
                                 box("Where", "place", $place)
-                                Text("Details: cost, who to call (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                Text("Details: cost, what to bring (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                                 TextEditor(text: $details)
                                     .frame(minHeight: 80).padding(6)
                                     .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
