@@ -1,6 +1,6 @@
 import SwiftUI
 
-// For sale, wanted and garage sales.
+// For sale and wanted, services offered and services wanted.
 struct MarketView: View {
     var root = false
     @EnvironmentObject var store: Store
@@ -9,8 +9,9 @@ struct MarketView: View {
     @State private var showPost = false
     @State private var showLocal = false
 
-    private let tabs = [["sale", "For sale and wanted"], ["yardsale", "Garage sales"]]
-    private let empty = ["sale": "Nothing for sale or wanted right now.", "yardsale": "No garage sales coming up.", "homes": "No homes listed by their owners right now."]
+    private let tabs = [["sale", "For sale"], ["services", "Services"], ["needed", "Service wanted"]]
+    private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now."]
+    private let postWords = ["sale": "Sell something or ask for it", "services": "List your service", "needed": "Ask for a service"]
 
     var body: some View {
         let words = find.lowercased().split(separator: " ").map(String.init)
@@ -20,17 +21,17 @@ struct MarketView: View {
             return words.allSatisfy { hay.contains($0) }
         }
         Page {
-            Banner(title: "For Sale", line: "For sale, wanted and garage sales", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
+            Banner(title: "Market", line: "For sale, wanted and local services", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             Picker("Kind of listing", selection: $tab) {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }
             .pickerStyle(.segmented)
             Button { showPost = true } label: {
-                HStack { Image(systemName: "plus.circle.fill"); Text(tab == "yardsale" ? "Post a garage sale" : "Sell something or ask for it") }.frame(maxWidth: .infinity)
+                HStack { Image(systemName: "plus.circle.fill"); Text(postWords[tab] ?? "Post a listing") }.frame(maxWidth: .infinity)
             }
             .buttonStyle(MainButton())
-            if tab == "homes" {
-                Text("Listed by the owners themselves. Blythe Local is not a broker and has not checked these homes. Visit in person and use a title or escrow company before any money changes hands.").font(.footnote).foregroundColor(Look.soft)
+            if tab != "sale" {
+                Text("Free to list. Listings are not checked for licenses or insurance.").font(.footnote).foregroundColor(Look.soft)
             }
             if tab == "sale" {
                 let grown = all.filter { $0.local && !$0.sold }

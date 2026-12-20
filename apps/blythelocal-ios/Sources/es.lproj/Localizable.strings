@@ -518,3 +518,15 @@
 "Display name (optional)" = "Nombre para mostrar (opcional)";
 "100 years ago this week" = "Hace 100 años esta semana";
 "Turn off a kind of post to hide it from your feed. Posts and questions from neighbors always show." = "Apaga un tipo de publicación para ocultarlo de tu inicio. Las publicaciones y preguntas de los vecinos siempre se muestran.";
+"Market" = "Mercado";
+"Directory" = "Directorio";
+"Explore" = "Explorar";
+"Services" = "Servicios";
+"List your service" = "Anuncia tu servicio";
+"Ask for a service" = "Pide un servicio";
+"Free to list. Listings are not checked for licenses or insurance." = "Anunciar es gratis. No se revisan licencias ni seguros de los anuncios.";
+"For sale, wanted and local services" = "En venta, se busca y servicios locales";
+"No services listed yet." = "Todavía no hay servicios anunciados.";
+"Nobody is asking for a service right now." = "Nadie está pidiendo un servicio en este momento.";
+"Something for sale or wanted, or a service" = "Algo en venta o que buscas, o un servicio";
+"What happened, a garage sale, a request for help, or a question" = "Lo que pasó, una venta de garaje, un pedido de ayuda o una pregunta";

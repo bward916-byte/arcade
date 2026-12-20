@@ -68,6 +68,13 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
+                    // Quick ways to the parts of the feed people look for most.
+                    HStack(spacing: 8) {
+                        NavigationLink(value: Route.pets) { QuickPill(symbol: "pawprint.fill", words: "Lost pets") }
+                        NavigationLink(value: Route.jobs) { QuickPill(symbol: "briefcase.fill", words: "Jobs") }
+                        NavigationLink(value: Route.search) { QuickPill(symbol: "magnifyingglass", words: "Search") }
+                    }
+                    .buttonStyle(PressStyle())
                     OnThisDayCard()
                     HundredYearsCard()
                     Button { Haptic.tap(); choosing = true } label: {
@@ -268,6 +275,25 @@ struct SmallStory: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(topic.color.opacity(0.35), lineWidth: 1.5))
         .shadow(color: .black.opacity(0.07), radius: 5, y: 3)
+    }
+}
+
+// A wide pill button with a picture and a word or two.
+struct QuickPill: View {
+    let symbol: String
+    let words: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+            Text(words).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundColor(Look.ink)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Look.card)
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Look.line, lineWidth: 1))
     }
 }
 

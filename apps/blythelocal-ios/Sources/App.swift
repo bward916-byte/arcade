@@ -35,7 +35,7 @@ enum Posting: String, Identifiable {
 // Which tab is showing, what is pushed on the Home tab, and whether the post sheet is up.
 @MainActor
 final class Nav: ObservableObject {
-    @Published var tab = 0            // 0 Feed, 1 News, 2 Events, 3 For Sale, 4 Services
+    @Published var tab = 0            // 0 Feed, 3 Market, 5 Directory, 6 Explore, 7 History (1 News, 2 Events and 4 Services are still reachable from links)
     @Published var more = false       // the More sheet: live tiles and every other section
     @Published var homePath = NavigationPath()
     @Published var posting: Posting?
@@ -69,7 +69,7 @@ final class Nav: ObservableObject {
     }
 }
 
-// The four tabs, kept alive side by side so each remembers where you were, with the bar along the bottom.
+// The tabs, kept alive side by side so each remembers where you were, with the bar along the bottom.
 struct RootView: View {
     @EnvironmentObject var nav: Nav
 
@@ -85,6 +85,13 @@ struct RootView: View {
                 .id(nav.resets[3, default: 0]).shown(nav.tab == 3)
             NavigationStack { ServicesView(root: true).routes() }
                 .id(nav.resets[4, default: 0]).shown(nav.tab == 4)
+            // Directory, Explore and History are the website's own pages, so they always match it.
+            NavigationStack { WebTab(page: "services").routes() }
+                .id(nav.resets[5, default: 0]).shown(nav.tab == 5)
+            NavigationStack { WebTab(page: "explore").routes() }
+                .id(nav.resets[6, default: 0]).shown(nav.tab == 6)
+            NavigationStack { WebTab(page: "history").routes() }
+                .id(nav.resets[7, default: 0]).shown(nav.tab == 7)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -135,7 +142,7 @@ extension View {
     }
 }
 
-// The bar along the bottom: four tabs and a raised plus button in the middle.
+// The bar along the bottom: the five sections, with the plus button beside them.
 struct TabBar: View {
     @EnvironmentObject var nav: Nav
     @Namespace private var glow
@@ -144,16 +151,11 @@ struct TabBar: View {
         // A dock that floats above the page, with the plus button beside it.
         HStack(spacing: 10) {
             HStack(spacing: 0) {
-                item(0, "Feed", "newspaper.fill")
-                item(3, "For Sale", "tag.fill")
-                Button { Haptic.tap(); nav.more = true } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: "square.grid.2x2.fill").font(.system(size: 19, weight: .bold)).foregroundColor(nav.more ? Look.green : Look.soft)
-                        Text("More").font(.system(size: 10.5, weight: .semibold)).foregroundColor(nav.more ? Look.green : Look.soft)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(PressStyle())
+                item(0, "Feed", "house.fill")
+                item(3, "Market", "tag.fill")
+                item(5, "Directory", "building.2.fill")
+                item(6, "Explore", "safari.fill")
+                item(7, "History", "clock.fill")
             }
             .padding(.horizontal, 4).padding(.vertical, 6)
             .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Look.card.opacity(0.75))).overlay(Capsule().stroke(Look.line, lineWidth: 1)))
@@ -182,10 +184,10 @@ struct TabBar: View {
         let on = nav.tab == tab
         return Button { nav.go(tab) } label: {
             VStack(spacing: 3) {
-                Image(systemName: symbol).font(.system(size: 19, weight: .bold))
+                Image(systemName: symbol).font(.system(size: 18, weight: .bold))
                     .foregroundColor(on ? Look.green : Look.soft)
                     .scaleEffect(on ? 1.08 : 1)
-                Text(title).font(.system(size: 10.5, weight: on ? .bold : .semibold)).foregroundColor(on ? Look.green : Look.soft)
+                Text(title).font(.system(size: 10, weight: on ? .bold : .semibold)).foregroundColor(on ? Look.green : Look.soft).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 48)
             .background {
@@ -222,11 +224,10 @@ struct PostMenu: View {
                 }
                 .accessibilityLabel("Close")
             }
-            choice(.listing, "A listing", "Something for sale or wanted, a garage sale or a service", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
-            choice(.news, "News or a question", "What happened, or what you need to know", "newspaper.fill", [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green])
+            choice(.listing, "A listing", "Something for sale or wanted, or a service", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
+            choice(.news, "News or a question", "What happened, a garage sale, a request for help, or a question", "newspaper.fill", [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green])
             choice(.event, "An event", "A game, fundraiser, meeting or class", "calendar", [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)])
             choice(.petLost, "Lost or found pet", "With a photo and where it was seen", "pawprint.fill", [])
-            choice(.help, "Help a neighbor", "Ask for a hand or offer one", "hand.raised.fill", [])
             choice(.job, "A job opening", "Free for anyone hiring in the valley", "briefcase.fill", [])
             Text("Posting is free.").font(.footnote).foregroundColor(Look.soft)
         }

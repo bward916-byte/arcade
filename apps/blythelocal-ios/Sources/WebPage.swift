@@ -37,3 +37,15 @@ struct WebPage: UIViewRepresentable {
         }
     }
 }
+
+// One of the website's sections as a whole tab of the app. The page has its own way back to the section's first screen.
+struct WebTab: View {
+    let page: String
+
+    var body: some View {
+        WebPage(page: page)
+            .ignoresSafeArea(edges: .bottom)
+            .background(Look.page.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+    }
+}
