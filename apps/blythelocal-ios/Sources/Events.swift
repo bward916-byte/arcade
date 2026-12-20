@@ -9,7 +9,7 @@ struct EventsView: View {
         let items = store.calendar
         let days = Array(Set(items.map { $0.day })).sorted()
         Page {
-            Banner(title: "Events", line: "The next 30 days, garage sales included", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36))
+            Banner(title: "Events", line: "The next 30 days, garage sales included", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36), photo: "events")
             Button { showAdd = true } label: {
                 HStack { Image(systemName: "plus.circle.fill"); Text("Add a game, fundraiser, meeting or class") }.frame(maxWidth: .infinity)
             }

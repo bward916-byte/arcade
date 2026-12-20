@@ -419,7 +419,7 @@ struct RoadsView: View {
 
     var body: some View {
         Page {
-            Banner(title: "Roads", line: "Drive times, closures, signs and cameras", symbol: "car.fill", color: Color(red: 0.15, green: 0.39, blue: 0.92))
+            Banner(title: "Roads", line: "Drive times, closures, signs and cameras", symbol: "car.fill", color: Color(red: 0.15, green: 0.39, blue: 0.92), photo: "roads")
             Card {
                 HStack(spacing: 10) {
                     Image(systemName: "car.fill").font(.system(size: 20, weight: .bold)).foregroundColor(.white).frame(width: 42, height: 42)
@@ -675,7 +675,7 @@ struct PetsView: View {
     @State private var dogs: [ShelterDog] = []
     var body: some View {
         Page {
-            Banner(title: "Lost and found pets", line: "Post a photo and where the pet was seen", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03))
+            Banner(title: "Lost and found pets", line: "Post a photo and where the pet was seen", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03), photo: "pets")
             HStack(spacing: 10) {
                 Button { nav.posting = .petLost } label: { Text("I lost a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                 Button { nav.posting = .petFound } label: { Text("I found a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
@@ -704,7 +704,7 @@ struct JobsView: View {
     @State private var fed: [[String: Any]] = []
     var body: some View {
         Page {
-            Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
+            Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
             Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             PostsOfKind(kind: "jobs", days: 45)
             if !fed.isEmpty {

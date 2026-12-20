@@ -21,7 +21,7 @@ struct MarketView: View {
             return words.allSatisfy { hay.contains($0) }
         }
         Page {
-            Banner(title: "Market", line: "For sale, wanted and local services", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
+            Banner(title: "Market", line: "For sale, wanted and local services", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05), photo: "market")
             Picker("Kind of listing", selection: $tab) {
                 ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
             }

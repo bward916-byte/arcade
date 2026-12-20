@@ -14,6 +14,7 @@ enum Look {
     static let soft = Color(red: 0.36, green: 0.32, blue: 0.27)
     static let line = Color(red: 0.86, green: 0.81, blue: 0.73)
     static let grey = Color(red: 0.95, green: 0.91, blue: 0.85)
+    static let night = Color(red: 0.086, green: 0.051, blue: 0.027)   // the dark fade under white words on a photo
     static let barRoom: CGFloat = 120
 }
 
@@ -237,8 +238,57 @@ struct Banner: View {
     let line: String
     let symbol: String
     let color: Color
+    var photo = ""   // the name of a picture in the website's app-banners.json; empty means the plain coloured band
     @State private var sheen = false
+    @State private var pic: BannerPhoto?
+
     var body: some View {
+        if photo.isEmpty { band } else { picture }
+    }
+
+    // The same look as the website: a photo, a dark fade, and the name over it. Until the photo arrives the band's own colour shows.
+    private var picture: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.title2.weight(.heavy)).foregroundColor(.white)
+            Text(line).font(.subheadline).foregroundColor(.white.opacity(0.94))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 164, alignment: .bottomLeading)
+        .background {
+            ZStack {
+                LinearGradient(colors: [color, color.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                if let p = pic {
+                    p.ground
+                    Color.clear.overlay(alignment: p.side) {
+                        AsyncImage(url: p.url, transaction: Transaction(animation: .easeOut(duration: 0.35))) { phase in
+                            if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
+                        }
+                        .scaleEffect(p.zoom, anchor: p.side == .center ? .center : .bottomLeading)
+                        .offset(y: -p.up)
+                    }
+                }
+                LinearGradient(stops: [.init(color: Look.night.opacity(0), location: 0.22), .init(color: Look.night.opacity(0.74), location: 0.66), .init(color: Look.night.opacity(0.92), location: 1)], startPoint: .top, endPoint: .bottom)
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)   // the photo is larger than the banner and must not catch taps meant for the buttons under it
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            // Some photos may only be shown with the photographer's name beside them.
+            if let p = pic, !p.by.isEmpty, let link = p.link {
+                Link(destination: link) {
+                    Text(verbatim: p.by).font(.system(size: 10, weight: .medium)).foregroundColor(.white)
+                        .padding(.vertical, 4).padding(.horizontal, 9).background(Look.night.opacity(0.62)).clipShape(Capsule())
+                }
+                .padding(10)
+            }
+        }
+        .shadow(color: Look.night.opacity(0.22), radius: 8, y: 5)
+        .task { pic = await BannerPhoto.named(photo) }
+    }
+
+    private var band: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundColor(color)
                 .frame(width: 50, height: 50).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -264,6 +314,41 @@ struct Banner: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .shadow(color: color.opacity(0.35), radius: 8, y: 5)
         .onAppear { withAnimation(.easeInOut(duration: 1.1).delay(0.25)) { sheen = true } }
+    }
+}
+
+// A banner picture. The list lives on the website, so a photo can be changed there without a new version of the app.
+struct BannerPhoto {
+    let url: URL
+    var by = ""          // the credit line, where the photo's license asks for one
+    var link: URL?
+    var side = Alignment.center
+    var zoom: CGFloat = 1
+    var up: CGFloat = 0
+    var ground = Color.clear
+
+    @MainActor private static var list: [String: BannerPhoto] = [:]
+
+    @MainActor static func named(_ name: String) async -> BannerPhoto? {
+        if let hit = list[name] { return hit }
+        guard let at = URL(string: Site.base.absoluteString + "/app-banners.json"), let (data, _) = try? await URLSession.shared.data(from: at),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else { return nil }
+        for (key, row) in rows {
+            guard let src = row["src"] as? String, let url = URL(string: src, relativeTo: Site.base)?.absoluteURL, url.scheme == "https" else { continue }
+            var p = BannerPhoto(url: url)
+            p.by = row["by"] as? String ?? ""
+            p.link = URL(string: row["link"] as? String ?? "")
+            switch row["side"] as? String ?? "" {
+            case "top": p.side = .top
+            case "bottom": p.side = .bottomLeading
+            default: p.side = .center
+            }
+            p.zoom = CGFloat(min(3, max(1, row["zoom"] as? Double ?? 1)))
+            p.up = CGFloat(min(120, max(0, row["up"] as? Double ?? 0)))
+            if row["dark"] as? Bool == true { p.ground = Look.night }
+            list[key] = p
+        }
+        return list[name]
     }
 }
 

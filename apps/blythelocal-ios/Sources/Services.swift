@@ -32,7 +32,7 @@ struct ServicesView: View {
             return words.allSatisfy { hay.contains($0) }
         }
         Page {
-            Banner(title: "Businesses", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63))
+            Banner(title: "Businesses", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "businesses")
             if words.isEmpty {
                 Button { showPost = true } label: {
                     HStack { Image(systemName: "plus.circle.fill"); Text("List your service, or ask for one") }.frame(maxWidth: .infinity)
