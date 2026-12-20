@@ -5,38 +5,71 @@ import simd
 /// How one run looks: its palette, the hour of its light, and what grows there. Everything is drawn in flat
 /// colours with two-tone shading, ink outlines and glowing lights.
 struct Look {
-    let sky: SkyArt
-    let sunEl: Float            // sun height above the horizon, degrees
-    let sunAz: Float            // degrees off the run's overall direction
-    let sunCol: C4
-    let hi: C4                  // light on faces turned to the sun
-    let mid: C4                 // ordinary daylight
-    let shade: C4               // faces turned away
-    let ink: C4
-    let fogEnd: CGFloat
-    let chuteBed: C4
-    let chuteLip: C4
-    let fastLane: C4
-    let groundA: C4
-    let groundB: C4
-    let steep: C4
-    let rock: C4
-    let snowCap: Bool
-    let patch: C4
-    let trees: [(String, Float)]
-    let treeCount: Int
-    let rockCount: Int
-    let tufts: C4?
-    let tuftCount: Int
-    let stream: Bool
-    let sea: Bool
-    let lava: Bool
-    let lanterns: Bool
-    let shafts: Bool
-    let motes: String           // "sparkle", "pollen", "dust", "embers"
-    let spray: UIColor
-    let ambience: Int
-    let music: Int
+    var sky: SkyArt
+    var sunEl: Float            // sun height above the horizon, degrees
+    var sunAz: Float            // degrees off the run's overall direction
+    var sunCol: C4
+    var hi: C4                  // light on faces turned to the sun
+    var mid: C4                 // ordinary daylight
+    var shade: C4               // faces turned away
+    var ink: C4
+    var fogEnd: CGFloat
+    var chuteBed: C4
+    var chuteLip: C4
+    var fastLane: C4
+    var groundA: C4
+    var groundB: C4
+    var steep: C4
+    var rock: C4
+    var snowCap: Bool
+    var patch: C4
+    var trees: [(String, Float)]
+    var treeCount: Int
+    var rockCount: Int
+    var tufts: C4?
+    var tuftCount: Int
+    var stream: Bool
+    var sea: Bool
+    var lava: Bool
+    var lanterns: Bool
+    var shafts: Bool
+    var motes: String           // "sparkle", "pollen", "dust", "embers"
+    var spray: UIColor
+    var ambience: Int
+    var music: Int
+}
+
+/// The same country in a different light: a golden evening, or a pale misty morning.
+func moodLook(_ base: Look, _ mood: Int) -> Look {
+    var l = base
+    if mood == 0 || l.sky.stars || l.lava { return l }
+    if mood == 1 {
+        l.sky.top = mix4(l.sky.top, c4(36, 70, 132), 0.55)
+        l.sky.mid = mix4(l.sky.mid, c4(250, 170, 110), 0.5)
+        l.sky.horizon = mix4(l.sky.horizon, c4(255, 206, 130), 0.7)
+        l.sky.below = mix4(l.sky.below, c4(240, 200, 160), 0.4)
+        l.sky.cloudLit = mix4(l.sky.cloudLit, c4(255, 214, 170), 0.6)
+        l.sky.cloudShade = mix4(l.sky.cloudShade, c4(176, 124, 104), 0.5)
+        l.sky.ranges = l.sky.ranges.map { mix4($0, c4(150, 110, 90), 0.3) }
+        l.sky.seed += 5
+        l.sunEl = max(12, l.sunEl * 0.5)
+        l.sunCol = c4(255, 206, 150)
+        l.hi = mix4(l.hi, C4(1.12, 0.96, 0.74, 1), 0.55)
+        l.mid = mix4(l.mid, C4(1.0, 0.9, 0.8, 1), 0.4)
+        l.shade = mix4(l.shade, C4(0.42, 0.44, 0.6, 1), 0.4)
+    } else {
+        l.sky.top = mix4(l.sky.top, c4(120, 180, 235), 0.4)
+        l.sky.mid = mix4(l.sky.mid, c4(214, 232, 246), 0.5)
+        l.sky.horizon = mix4(l.sky.horizon, c4(255, 240, 214), 0.6)
+        l.sky.cloudLit = mix4(l.sky.cloudLit, c4(255, 255, 255), 0.6)
+        l.sky.ranges = l.sky.ranges.map { mix4($0, c4(214, 228, 240), 0.25) }
+        l.sky.seed += 9
+        l.sunEl = l.sunEl * 0.8
+        l.sunAz += 40
+        l.hi = mix4(l.hi, C4(1.1, 1.06, 0.98, 1), 0.4)
+        l.fogEnd = l.fogEnd * 0.85
+    }
+    return l
 }
 
 let LOOKS: [String: Look] = [
@@ -322,7 +355,7 @@ final class World {
 
     init(_ track: Track) {
         T = track
-        look = LOOKS[track.def.theme] ?? LOOKS["glacier"]!
+        look = moodLook(LOOKS[track.def.theme] ?? LOOKS["glacier"]!, track.def.mood)
         // the sun sits off to one side of the way down
         let a = track.S[0].p, b = track.S[track.L].p
         var fw = V3(b.x - a.x, 0, b.z - a.z)
@@ -471,6 +504,10 @@ final class World {
     private func groundCol(_ x: Float, _ z: Float) -> C4 {
         let k = fbm(x * 0.03, z * 0.03, T.def.seed + 40)
         var c = mix4(look.groundA, look.groundB, sstep(0.38, 0.62, k))
+        // finer mottling over the broad patches: darker scuffs and a few pale ones
+        let k2 = fbm(x * 0.12, z * 0.12, T.def.seed + 71)
+        c = mix4(c, C4(0, 0, 0, 1), 0.10 * sstep(0.56, 0.74, k2))
+        c = mix4(c, C4(1, 1, 1, 1), 0.07 * (1 - sstep(0.24, 0.4, k2)))
         c.w = 1
         return c
     }
@@ -1313,6 +1350,31 @@ final class World {
                 made += 1
             }
         }
+        // little heaps of stones along the banks
+        if !look.sky.stars {
+            var ps: Float = T.startS + 6
+            while ps < T.finishS {
+                let c = T.samp(ps)
+                if c.special < 0.05 && c.cv < 0.05 {
+                    let sd: Float = rg.f() < 0.5 ? -1 : 1
+                    let q = c.p + c.right * (sd * (T.halfw(c) + 0.7 + rg.f() * 2.2))
+                    let y = T.ground(q.x, q.z, Int(ps)).y
+                    let m = Mesh()
+                    let n = 2 + Int(rg.f() * 3)
+                    let tint = look.rock
+                    for j in 0..<n {
+                        let r = 0.12 + rg.f() * 0.2
+                        let o = V3((rg.f() - 0.5) * 0.9, r * 0.35, (rg.f() - 0.5) * 0.9)
+                        let shadeK = 0.85 + rg.f() * 0.3
+                        m.lump(V3(q.x, y, q.z) + o, V3(r, r * 0.7, r), seed: j * 5 + Int(ps), bump: 0.2, rows: 4, cols: 6) { _ in
+                            C4(min(1, tint.x * shadeK), min(1, tint.y * shadeK), min(1, tint.z * shadeK), 1)
+                        }
+                    }
+                    put(m, ps, outline: 0.022)
+                }
+                ps += 7 + rg.f() * 7
+            }
+        }
         // boulders lying in the chute, and stones on the islands of the forks
         for (k, rk) in T.rocks.enumerated() {
             let y = T.ground(rk.p.x, rk.p.z, Int(rk.s)).y
@@ -1742,6 +1804,37 @@ final class World {
     }
 
     // MARK: sky, sun, light and camera
+    /// Clouds that really hang in the air beside the run, drifting, so the sky has depth.
+    private func buildClouds() {
+        if look.sky.stars { return }
+        var rg = Rng(T.def.seed * 13 + 2)
+        let mat = SCNMaterial()
+        mat.lightingModel = .constant
+        mat.diffuse.contents = Tex.cloud(look.lava ? c4(120, 96, 92) : look.sky.cloudLit, look.lava ? c4(60, 48, 50) : look.sky.cloudShade)
+        mat.blendMode = .alpha
+        mat.writesToDepthBuffer = false
+        mat.isDoubleSided = true
+        var s: Float = 0
+        while s < Float(T.L) {
+            let c = T.samp(s)
+            let sd: Float = rg.f() < 0.5 ? -1 : 1
+            let q = c.p + c.right * (sd * (70 + rg.f() * 230)) + V3(0, 48 + rg.f() * 70, 0)
+            let w = CGFloat(55 + rg.f() * 75)
+            let pl = SCNPlane(width: w, height: w * 0.42)
+            pl.firstMaterial = mat
+            let n = SCNNode(geometry: pl)
+            n.simdPosition = q
+            n.castsShadow = false
+            n.opacity = CGFloat(0.75 + rg.f() * 0.2)
+            n.constraints = [SCNBillboardConstraint()]
+            let d = CGFloat(18 + rg.f() * 22) * (rg.f() < 0.5 ? 1 : -1)
+            let t = Double(50 + rg.f() * 40)
+            n.runAction(SCNAction.repeatForever(SCNAction.sequence([SCNAction.moveBy(x: d, y: 0, z: d * 0.4, duration: t), SCNAction.moveBy(x: -d, y: 0, z: -d * 0.4, duration: t)])))
+            scene.rootNode.addChildNode(n)
+            s += 80 + rg.f() * 90
+        }
+    }
+
     private func buildSky() {
         let sky = Tex.sky(look.sky)
         scene.background.contents = sky
@@ -1791,6 +1884,7 @@ final class World {
         }
         sunDisc.constraints = [SCNBillboardConstraint()]
         scene.rootNode.addChildNode(sunDisc)
+        buildClouds()
         let camera = SCNCamera()
         camera.fieldOfView = 68
         camera.zNear = 0.25

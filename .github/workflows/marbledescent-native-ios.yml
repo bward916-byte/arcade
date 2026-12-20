@@ -71,25 +71,26 @@ jobs:
             sleep 13
           }
           shoot; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title.png"
-          shoot -md3.cleared 3 -md3.perk 2; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title4.png"
+          shoot -md3.cleared 9 -md3.perk 2; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/title4.png"
           shoot -shot 0 -2 -wait 3.4; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire2.png"
           shoot -shot 0 -1 -wait 1.25; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/boost1.png"
           shoot -shot 0 -3 -wait 0.3; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/funnel1.png"
-          shoot -shot 3 -2 -wait 2.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire4.png"
+          shoot -shot 10 -2 -wait 2.6; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wire4.png"
           shoot -shot 0 300 -wait 1.5 -wipe; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wipe.png"
-          shoot -shot 1 500 -wait 0.3 -shield; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/shield.png"
-          shoot -shot 0 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/glacier.png"
-          shoot -shot 1 630; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/cave.png"
-          shoot -shot 1 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/pines.png"
-          shoot -shot 2 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/timber.png"
-          shoot -shot 3 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/canyon.png"
-          shoot -shot 4 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/lava.png"
-          shoot -shot 5 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/coast.png"
-          shoot -shot 6 2000; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/neon.png"
-          shoot -shot 1 100; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/bend.png"
+          shoot -shot 0 30; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r1.png"
+          shoot -shot 1 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r2.png"
+          shoot -shot 3 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r4.png"
+          shoot -shot 5 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r6.png"
+          shoot -shot 7 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r8.png"
+          shoot -shot 8 80; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r9.png"
+          shoot -shot 9 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r10.png"
+          shoot -shot 10 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r11.png"
+          shoot -shot 12 60; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r13.png"
+          shoot -shot 13 300; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r14.png"
+          shoot -shot 16 40; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/r17.png"
           xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
           xcrun simctl launch "$UDID" $BID -bot-report
-          sleep 40
+          sleep 110
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
           cp "$DATA/Documents/bot.txt" "$RUNNER_TEMP/shots/bot.txt" || true
           xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "MarbleDescent"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true

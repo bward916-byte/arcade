@@ -112,19 +112,19 @@ func plainMat(_ color: Any, rough: CGFloat = 0.8, metal: CGFloat = 0) -> SCNMate
 
 /// What the painted sky looks like for one run.
 struct SkyArt {
-    let top: C4
-    let mid: C4
-    let horizon: C4
-    let below: C4
-    let cloudLit: C4
-    let cloudShade: C4
-    let ranges: [C4]      // far to near
-    let rangeHeight: Float
-    let mesas: Bool
-    let volcano: Bool
-    let snowCaps: Bool
-    let sea: C4?
-    let seed: Int
+    var top: C4
+    var mid: C4
+    var horizon: C4
+    var below: C4
+    var cloudLit: C4
+    var cloudShade: C4
+    var ranges: [C4]      // far to near
+    var rangeHeight: Float
+    var mesas: Bool
+    var volcano: Bool
+    var snowCaps: Bool
+    var sea: C4?
+    var seed: Int
     var stars = false
 }
 
@@ -670,5 +670,26 @@ extension Tex {
         }
         cache["glyph" + ch] = im
         return im
+    }
+
+    /// One drawn cloud on clear glass: a heap of puffs, flat underneath, lit on top and shaded below.
+    static func cloud(_ lit: C4, _ shade: C4) -> UIImage {
+        var rg = Rng(21)
+        return img(512, 256) { g in
+            var puffs: [CGRect] = []
+            let n = 9
+            for i in 0..<n {
+                let f = (CGFloat(i) + 0.5) / CGFloat(n)
+                let r = (34 + CGFloat(rg.f()) * 34) * (1 - abs(f - 0.5) * 1.25)
+                let px = 60 + f * 392 + CGFloat(rg.f()) * 16
+                puffs.append(CGRect(x: px - r, y: 190 - r * 1.25, width: r * 2, height: r * 2))
+            }
+            g.clip(to: CGRect(x: 0, y: 0, width: 512, height: 196))
+            g.setFillColor(UIColor(red: CGFloat(shade.x), green: CGFloat(shade.y), blue: CGFloat(shade.z), alpha: 0.92).cgColor)
+            for p in puffs { g.fillEllipse(in: p) }
+            g.fillEllipse(in: CGRect(x: 70, y: 150, width: 372, height: 80))
+            g.setFillColor(UIColor(red: CGFloat(lit.x), green: CGFloat(lit.y), blue: CGFloat(lit.z), alpha: 0.96).cgColor)
+            for p in puffs { g.fillEllipse(in: p.insetBy(dx: p.width * 0.09, dy: p.height * 0.09).offsetBy(dx: -5, dy: -10)) }
+        }
     }
 }

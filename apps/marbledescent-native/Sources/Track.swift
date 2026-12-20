@@ -72,26 +72,30 @@ struct RunDef {
     let factor: Float
     let relief: Float
     let pieces: [Piece]
+    var wide: Float = 1         // early runs: a wider chute
+    var open: Float = 1         // early runs: higher rims (0 means nothing can throw him out)
+    var mood: Int = 0           // light of the day: 0 as painted, 1 golden evening, 2 pale morning
 }
 
-let RUNS: [RunDef] = [
-    RunDef(name: "Summit Glacier", theme: "glacier", seed: 3, rockEvery: 0, driftEvery: 0, factor: 1.3, relief: 26, pieces: [
+/// The seven long runs of the last tour.
+let RUNS_CLASSIC: [RunDef] = [
+    RunDef(name: "Summit Glacier", theme: "glacier", seed: 3, rockEvery: 0, driftEvery: 0, factor: 1.2, relief: 26, pieces: [
         st(50, 0.12), tn(35, 80), st(40), tn(-60, 70), st(50, 0.16), tn(70, 60), st(30), tn(-80, 55), st(60, 0.18), fo(110, 1), tn(55, 65), st(40),
         tn(-40, 80), st(60, 0.17), tn(-65, 60), st(40), tn(95, 50), st(50, 0.18, hw: 3.4), tn(-70, 55), fo(110, -1), tn(40, 80), st(40, 0.16),
         tn(-50, 70), tn(50, 70), st(70, 0.12)
     ]),
-    RunDef(name: "Pine Line", theme: "pines", seed: 5, rockEvery: 0, driftEvery: 95, factor: 1.26, relief: 22, pieces: [
+    RunDef(name: "Pine Line", theme: "pines", seed: 5, rockEvery: 0, driftEvery: 95, factor: 1.19, relief: 22, pieces: [
         st(40), tn(-50, 60), st(40, 0.17), tn(90, 50, o: "o"), st(50), tn(-110, 45), st(40, 0.18, hw: 3.3), tn(60, 60, o: "o"), fo(120, -1, deg: -30),
         st(30), tn(-70, 50, o: "o"), tn(80, 50), st(60, 0.16), tn(-45, 70, o: "o"), st(50, 0.19), tn(100, 44, o: "o"), st(40, hw: 3.3), tn(-100, 44),
         st(40, 0.17), fo(110, 1, deg: 20), tn(-60, 55, o: "o"), tn(70, 50, o: "o"), st(50, 0.18), tn(-40, 80), st(60)
     ]),
-    RunDef(name: "Timber Flume", theme: "timber", seed: 8, rockEvery: 85, driftEvery: 0, factor: 1.22, relief: 18, pieces: [
+    RunDef(name: "Timber Flume", theme: "timber", seed: 8, rockEvery: 85, driftEvery: 0, factor: 1.18, relief: 18, pieces: [
         st(40, 0.15), tn(60, 45), tn(-60, 45), st(40, 0.18, hw: 3.3), tn(-95, 40, o: "o"), st(40), tn(120, 38), st(30, 0.17), fo(110, 1, deg: 25),
         tn(-75, 45, o: "o"), st(50, 0.19, hw: 3.2), tn(85, 42, o: "o"), tn(-85, 42), st(40), tn(50, 60, o: "b"), st(40, 0.18), tn(-120, 36, o: "o"),
         st(30), tn(110, 38), st(40, 0.19, hw: 3.1), tn(-60, 46, o: "o"), fo(120, -1, deg: -25), tn(80, 44, o: "o"), tn(-70, 46), st(40, 0.17),
         tn(45, 60, o: "b"), st(60, 0.15)
     ]),
-    RunDef(name: "Red Canyon", theme: "canyon", seed: 12, rockEvery: 70, driftEvery: 130, factor: 1.2, relief: 24, pieces: [
+    RunDef(name: "Red Canyon", theme: "canyon", seed: 12, rockEvery: 70, driftEvery: 130, factor: 1.17, relief: 24, pieces: [
         st(40, 0.16), tn(-70, 42, o: "o"), st(35, 0.18), tn(140, 34), st(40, 0.17, hw: 3.2), tn(-140, 34, o: "o"), st(40), fo(120, -1, deg: 35),
         tn(-60, 50, o: "b"), st(45, 0.20), tn(100, 38, o: "o"), st(30), tn(-100, 38), st(50, 0.18, hw: 3.1), tn(70, 45, o: "o"), fo(100, 1),
         tn(-50, 55, o: "o"), st(40, 0.19), tn(-90, 40, o: "o"), st(30), tn(150, 34), st(40, 0.18, hw: 3.1), tn(-120, 36, o: "o"), st(35),
@@ -121,7 +125,7 @@ let RUNS: [RunDef] = [
 
 /// Which pieces of each run are built differently: 1 a glass tube (fast, closed in), 2 a skyway of open panels (no walls),
 /// 3 a dark cave lit by crystals.
-let SPECIAL: [String: [Int: Int]] = [
+let SPECIAL_CLASSIC: [String: [Int: Int]] = [
     "Summit Glacier": [3: 1, 4: 1, 5: 1, 13: 2, 16: 1, 17: 1, 21: 2],
     "Pine Line": [4: 1, 5: 1, 6: 1, 9: 3, 10: 3, 12: 2, 13: 2, 16: 1, 17: 1, 22: 2, 23: 2],
     "Timber Flume": [1: 1, 2: 1, 5: 2, 6: 1, 7: 1, 10: 3, 11: 3, 13: 2, 14: 2, 17: 1, 18: 1, 24: 2, 25: 2],
@@ -132,20 +136,18 @@ let SPECIAL: [String: [Int: Int]] = [
 ]
 
 /// Each run's wire ride: it lifts off 18 m into one piece and lands some metres into another.
-let WIRES: [String: (Int, Int, Float)] = [
+let WIRES_CLASSIC: [String: (Int, Int, Float)] = [
     "Summit Glacier": (8, 10, 20), "Pine Line": (11, 13, 20), "Timber Flume": (12, 14, 20), "Red Canyon": (17, 19, 15),
     "Black Rock": (15, 17, 35), "Sea Cliff": (28, 30, 25), "Neon Skyline": (24, 26, 20)
 ]
 
-/// The early runs are eased: only the first pieces are ridden, the chute is wider, the rims are higher and the clock is kinder.
-/// From Black Rock on, the runs are ridden whole.
-let EASE: [String: (keep: Int, wide: Float, open: Float, time: Float)] = [
-    "Summit Glacier": (11, 1.22, 0, 0.30), "Pine Line": (14, 1.14, 0.4, 0.18),
-    "Timber Flume": (18, 1.08, 0.7, 0.10), "Red Canyon": (23, 1.03, 0.85, 0.04)
-]
-
 /// How much longer than the practised line a rider is given.
-func runFactor(_ d: RunDef) -> Float { return d.factor + (EASE[d.name]?.time ?? 0) }
+func runFactor(_ d: RunDef) -> Float { return d.factor }
+
+/// Every run in the order it is ridden: two tours that grow from short and gentle, then the long runs.
+let RUNS: [RunDef] = RUNS_NEW + RUNS_CLASSIC
+let SPECIAL: [String: [Int: Int]] = SPECIAL_NEW.merging(SPECIAL_CLASSIC) { a, _ in a }
+let WIRES: [String: (Int, Int, Float)] = WIRES_NEW.merging(WIRES_CLASSIC) { a, _ in a }
 
 /// A wire rail the marble is carried along: up off the chute, through loops and a corkscrew, and back down.
 final class Wire {
@@ -243,15 +245,10 @@ final class Track {
         var pieces: [Piece] = [st(26, 0.10)]
         var starts: [Int] = []
         let marks = SPECIAL[def.name] ?? [:]
-        let ez = EASE[def.name]
-        var src = def.pieces
-        if let e = ez, e.keep < src.count { src = Array(src.prefix(e.keep)); src.append(st(60, 0.14)) }
-        if let e = ez, e.open == 0 { forkOpen = 0 }
-        for (i, p0) in src.enumerated() {
+        if def.open == 0 { forkOpen = 0 }
+        for (i, p0) in def.pieces.enumerated() {
             var p = p0
-            if let e = ez {
-                p.hw *= e.wide; p.oL *= e.open; p.oR *= e.open
-            }
+            p.hw *= def.wide; p.oL *= def.open; p.oR *= def.open
             if let kd = marks[i], p.fork == 0 {
                 p.kind = kd
                 if kd == 1 { p.hw = 3.6; p.oL = 0; p.oR = 0 } else if kd == 2 { p.hw = 3.4; p.oL = 1; p.oR = 1 } else { p.oL = 0; p.oR = 0 }

@@ -98,7 +98,7 @@ final class Hud: SKScene {
         let by = safeBottom + 58 * U
         let cardR = CGRect(x: W / 2 - 112 * U, y: by + 92 * U, width: 224 * U, height: 104 * U)
         titleL.addChild(card(cardR, UIColor(red: 0.03, green: 0.07, blue: 0.16, alpha: 0.62), UIColor(white: 1, alpha: 0.5), radius: 18 * U))
-        let no = label("RUN \(index + 1)", 13 * U, "AvenirNext-Heavy", rgb(150, 214, 255))
+        let no = label("RUN \(index + 1) OF \(RUNS.count)", 13 * U, "AvenirNext-Heavy", rgb(150, 214, 255))
         no.position = CGPoint(x: cardR.midX, y: cardR.maxY - 22 * U); titleL.addChild(no)
         let nm = label(name.uppercased(), 23 * U, "AvenirNext-Heavy")
         nm.position = CGPoint(x: cardR.midX, y: cardR.midY + 2 * U); titleL.addChild(shadowed(nm, 2))
@@ -108,10 +108,10 @@ final class Hud: SKScene {
         bl.position = CGPoint(x: cardR.midX, y: cardR.minY + 22 * U); titleL.addChild(bl)
         // one dot for each run unlocked so far
         if open > 1 {
-            let gap = 14 * U
+            let gap = min(14 * U, 230 * U / CGFloat(open - 1))
             let x0 = W / 2 - gap * CGFloat(open - 1) / 2
             for k in 0..<open {
-                let d = SKShapeNode(circleOfRadius: (k == index ? 4.5 : 3) * U)
+                let d = SKShapeNode(circleOfRadius: (k == index ? 4.5 : (open > 12 ? 2 : 3)) * U)
                 d.fillColor = UIColor(white: 1, alpha: k == index ? 1 : 0.45); d.strokeColor = .clear
                 d.position = CGPoint(x: x0 + gap * CGFloat(k), y: cardR.minY - 14 * U)
                 titleL.addChild(d)

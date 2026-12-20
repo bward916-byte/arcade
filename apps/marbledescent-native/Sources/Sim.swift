@@ -5,9 +5,9 @@ import simd
 struct Perk { let name: String; let icon: String; let blurb: String; let need: Int }
 let PERKS: [Perk] = [
     Perk(name: "ROCKET START", icon: "\u{1F680}", blurb: "Blast off the line at turbo speed", need: 1),
-    Perk(name: "SHIELD", icon: "\u{1F6E1}", blurb: "Saves you from one wipeout", need: 2),
-    Perk(name: "EXTRA TIME", icon: "\u{23F1}", blurb: "Ten more seconds on the clock", need: 3),
-    Perk(name: "LONG TURBO", icon: "\u{26A1}", blurb: "Turbo rings burn almost twice as long", need: 5)
+    Perk(name: "SHIELD", icon: "\u{1F6E1}", blurb: "Saves you from one wipeout", need: 3),
+    Perk(name: "EXTRA TIME", icon: "\u{23F1}", blurb: "Ten more seconds on the clock", need: 6),
+    Perk(name: "LONG TURBO", icon: "\u{26A1}", blurb: "Turbo rings burn almost twice as long", need: 10)
 ]
 
 let GRAV: Float = 13
