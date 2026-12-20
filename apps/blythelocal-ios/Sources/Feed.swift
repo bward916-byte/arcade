@@ -127,6 +127,7 @@ enum FeedItem: Identifiable {
     case listing(Listing)
     case heads(String, String, String, Double)   // id, title, words, when
     case dog(ShelterDog)
+    case fedJob(FedJob)
 
     var id: String {
         switch self {
@@ -134,6 +135,7 @@ enum FeedItem: Identifiable {
         case .listing(let l): return "l" + l.id
         case .heads(let id, _, _, _): return "h" + id
         case .dog(let d): return "d" + d.id
+        case .fedJob(let j): return "j" + j.id
         }
     }
     var ts: Double {
@@ -142,6 +144,7 @@ enum FeedItem: Identifiable {
         case .listing(let l): return l.ts
         case .heads(_, _, _, let t): return t
         case .dog(let d): return d.ts
+        case .fedJob(let j): return j.ts
         }
     }
     var isHeadsUp: Bool { if case .heads = self { return true } else { return false } }
@@ -153,6 +156,7 @@ enum FeedItem: Identifiable {
         case .listing: return "sale"
         case .heads: return "roads"
         case .dog: return "pets"
+        case .fedJob: return "jobs"
         }
     }
     // The topics a person can hide. What neighbors post and ask, and requests for help, always show.

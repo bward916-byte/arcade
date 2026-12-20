@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var alerts: [NwsAlert] = []
     @State private var wind: WindNow?
     @State private var dogs: [ShelterDog] = []
+    @State private var fedJobs: [FedJob] = []
     @State private var newCount: Int?
     @State private var lastLook = UserDefaults.standard.double(forKey: "bl_lastlook")
 
@@ -131,12 +132,14 @@ struct HomeView: View {
             alerts = await a
             wind = await w
             dogs = await ShelterDog.load()
+            fedJobs = await FedJob.loadNew()
         }
         .task(id: account.key) { await account.loadInbox() }
         .refreshable {
             await store.load(force: true)
             alerts = await NwsAlert.load()
             dogs = await ShelterDog.load()
+            fedJobs = await FedJob.loadNew()
             await account.loadInbox()
             if !account.key.isEmpty, let name = try? await Site.alias(account.key), !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") }
         }
@@ -147,6 +150,7 @@ struct HomeView: View {
         var out: [FeedItem] = store.news.map { FeedItem.story($0) }
         out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
         out += dogs.map { FeedItem.dog($0) }
+        out += fedJobs.map { FeedItem.fedJob($0) }
         out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.headline, $0.sent) }
         let windAlert = alerts.contains { $0.event.range(of: "wind|dust", options: [.regularExpression, .caseInsensitive]) != nil }
         if let w = wind, let n = w.next, WindNow.strong(n), !windAlert {
@@ -186,6 +190,8 @@ struct HomeView: View {
             HeadsUpCard(title: title, words: words, story: headsStory(key, title, words, when))
         case .dog(let d):
             ShelterDogCard(dog: d)
+        case .fedJob(let j):
+            FedJobCard(job: j)
         }
     }
 }

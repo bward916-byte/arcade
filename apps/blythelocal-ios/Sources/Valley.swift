@@ -628,6 +628,44 @@ struct PostsOfKind: View {
     }
 }
 
+// A federal opening near Blythe that USAJOBS posted in the last week, as the site lists it. It sits in the feed on the day it was posted.
+struct FedJob: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let org: String
+    let place: String
+    let url: String
+    let ts: Double
+
+    static func loadNew() async -> [FedJob] {
+        guard let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] else { return [] }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "America/Los_Angeles")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        let week = (Date().timeIntervalSince1970 - 7 * 86400) * 1000
+        return rows.compactMap { x in
+            let s: (String) -> String = { x[$0] as? String ?? "" }
+            let at = (f.date(from: String(s("posted").prefix(10)) + " 09:00")?.timeIntervalSince1970 ?? 0) * 1000
+            if s("title").isEmpty || at < week { return nil }
+            return FedJob(id: s("url").isEmpty ? s("title") + s("where") : s("url"), title: s("title"), org: s("org"), place: s("where"), url: s("url"), ts: at)
+        }
+    }
+}
+
+struct FedJobCard: View {
+    let job: FedJob
+    var body: some View {
+        Card {
+            Tag(words: "New federal job", symbol: "building.columns.fill")
+            Text(job.title).font(.headline).foregroundColor(Look.ink)
+            Text(job.org).foregroundColor(Look.ink)
+            Text(job.place).font(.footnote).foregroundColor(Look.soft)
+            if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { Text("See it on USAJOBS") }.buttonStyle(SoftButton()) }
+        }
+    }
+}
+
 // A dog brought to the Blythe shelter in the last two weeks, as the site lists it.
 struct ShelterDog: Identifiable, Hashable {
     let id: String
