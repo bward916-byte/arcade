@@ -387,22 +387,10 @@ final class Store: ObservableObject {
     func listings(of kind: String) -> [Listing] { listings.filter { kind == "sale" ? ["sale", "wanted"].contains($0.kind) : $0.kind == kind } }
     func reviews(of listing: String) -> [Review] { reviews.filter { $0.listing == listing }.sorted { $0.ts > $1.ts } }
 
-    // The next 30 days: events plus each day of each garage sale.
+    // Twelve months ahead, soonest first.
     var calendar: [EventItem] {
         let today = Site.today()
-        let end = Site.dayString(Date().addingTimeInterval(30 * 86400))
-        var out = events.filter { $0.day >= today && $0.day <= end }
-        for sale in listings(of: "yardsale") where !sale.sold && !sale.to.isEmpty {
-            var day = sale.saleFrom > today ? sale.saleFrom : today
-            var guardCount = 0
-            while day <= sale.to && day <= end && guardCount < 31 {
-                let place = [sale.addr, sale.area].filter { !$0.isEmpty }.joined(separator: ", ")
-                out.append(EventItem(id: sale.id + day, day: day, title: sale.title, when: sale.hours, place: place, text: sale.text, tag: "Garage sale"))
-                guard let d = Site.date(day) else { break }
-                day = Site.dayString(d.addingTimeInterval(86400))
-                guardCount += 1
-            }
-        }
-        return out.sorted { $0.day == $1.day ? $0.title < $1.title : $0.day < $1.day }
+        let end = Site.dayString(Date().addingTimeInterval(366 * 86400))
+        return events.filter { $0.day >= today && $0.day <= end }.sorted { $0.day < $1.day }
     }
 }
