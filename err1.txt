@@ -1,0 +1,2 @@
+2026-12-20 04:20:16.349 MarbleDescent[9130:32356] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-20 04:20:30.090 MarbleDescent[9130:32356] SKView: no drawables available for rendering. Skipping this frame.
