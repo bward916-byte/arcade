@@ -77,6 +77,13 @@ struct AccountView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if account.signedIn { SignedInView() } else { SignInView() }
+                    Card {
+                        HStack(spacing: 10) {
+                            Chip(symbol: "globe", color: Look.green)
+                            Text(verbatim: "Language · Idioma").font(.headline).foregroundColor(Look.ink)
+                        }
+                        LanguageButtons()
+                    }
                 }
                 .padding(16)
             }

@@ -7,6 +7,7 @@ struct BlytheLocalApp: App {
     @StateObject private var account = Account()
     @StateObject private var nav = Nav()
     @Environment(\.scenePhase) private var phase
+    @AppStorage("appLang") private var appLang = ""   // "", "en" or "es": the language chosen in the app
 
     init() { Look.dressSwitches() }
 
@@ -22,6 +23,10 @@ struct BlytheLocalApp: App {
                 .environmentObject(account)
                 .environmentObject(nav)
                 .preferredColorScheme(.light)
+                // A language chosen in the app wins over the phone's. Every screen is drawn again when it changes.
+                .environment(\.locale, appLang.isEmpty ? Locale.current : Locale(identifier: appLang == "es" ? "es" : "en"))
+                .id(appLang)
+                .onChange(of: appLang) { _ in Task { await store.load() } }
         }
     }
 }

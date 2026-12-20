@@ -1,13 +1,25 @@
 import SwiftUI
 
-// Spanish. When the phone (or the app's own language setting) is Spanish, every piece of text the app shows is looked up
-// in the Spanish list that ships with the app. Text with no entry stays as it is. Nothing is sent anywhere.
+// Spanish. When the person chose Spanish in the app (or, with no choice made, the phone is in Spanish), every piece of text
+// the app shows is looked up in the Spanish list that ships with the app. Text with no entry stays as it is. Nothing is sent anywhere.
 enum Spanish {
-    static let on = Bundle.main.preferredLocalizations.first == "es"
+    static var on: Bool = {
+        let choice = UserDefaults.standard.string(forKey: "appLang") ?? ""
+        return choice.isEmpty ? Bundle.main.preferredLocalizations.first == "es" : choice == "es"
+    }()
+    // The Spanish list itself, read directly so the choice made in the app wins over the phone's language.
+    private static let list: Bundle = Bundle.main.path(forResource: "es", ofType: "lproj").flatMap { Bundle(path: $0) } ?? Bundle.main
     private static var known: [String: String] = [:]
+
+    // The language buttons in the app. The choice is kept, and the screens are drawn again in that language.
+    static func choose(spanish: Bool) {
+        on = spanish
+        known.removeAll()
+        UserDefaults.standard.set(spanish ? "es" : "en", forKey: "appLang")
+    }
     // Text with a number or a name in it: the pattern it fits, and the Spanish with {0}, {1}... where those pieces go.
     private static let shapes: [(NSRegularExpression, String)] = {
-        guard on, let url = Bundle.main.url(forResource: "SpanishShapes", withExtension: "json"), let data = try? Data(contentsOf: url),
+        guard let url = Bundle.main.url(forResource: "SpanishShapes", withExtension: "json"), let data = try? Data(contentsOf: url),
               let rows = try? JSONSerialization.jsonObject(with: data) as? [[String]] else { return [] }
         return rows.compactMap { row in
             guard row.count == 2, let rx = try? NSRegularExpression(pattern: row[0], options: [.dotMatchesLineSeparators]) else { return nil }
@@ -25,7 +37,7 @@ enum Spanish {
     }
 
     private static func find(_ words: String) -> String? {
-        let hit = Bundle.main.localizedString(forKey: words, value: "\u{1}", table: nil)
+        let hit = list.localizedString(forKey: words, value: "\u{1}", table: nil)
         if hit != "\u{1}" { return hit }
         let ns = words as NSString
         for (rx, spanish) in shapes {
@@ -85,4 +97,19 @@ extension Spanish {
 // Every Text made from a string goes through the Spanish list first.
 extension Text {
     init(_ words: String) { self.init(verbatim: Spanish.say(words)) }
+}
+
+// Two buttons, English and Español. The one in use is filled.
+struct LanguageButtons: View {
+    @AppStorage("appLang") private var appLang = ""
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { Haptic.tap(); Spanish.choose(spanish: false) } label: { Text(verbatim: "English").frame(maxWidth: .infinity) }
+                .buttonStyle(MainButton(color: Spanish.on ? Look.grey : Look.green, words: Spanish.on ? Look.ink : .white))
+            Button { Haptic.tap(); Spanish.choose(spanish: true) } label: { Text(verbatim: "Español").frame(maxWidth: .infinity) }
+                .buttonStyle(MainButton(color: Spanish.on ? Look.green : Look.grey, words: Spanish.on ? .white : Look.ink))
+        }
+        .id(appLang)
+    }
 }

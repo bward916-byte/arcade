@@ -15,8 +15,11 @@ struct WebPage: UIViewRepresentable {
         let safe = key.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } ? key : ""
         let host = Site.base.host ?? ""
         let script = "try{if(location.hostname==='" + host + "'){var k='" + safe + "';if(k){localStorage.setItem('bl_rv',JSON.stringify(k));localStorage.setItem('bl_app','1');}else if(localStorage.getItem('bl_app')){localStorage.setItem('bl_rv','\"\"');localStorage.removeItem('bl_app');}}}catch(e){}"
+        // The website's own pages follow the language chosen in the app.
+        let choice = UserDefaults.standard.string(forKey: "appLang") ?? ""
+        let language = choice == "es" || choice == "en" ? "try{if(location.hostname==='" + host + "')localStorage.setItem('bl_lang',JSON.stringify('" + choice + "'));}catch(e){}" : ""
         let setup = WKWebViewConfiguration()
-        setup.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        setup.userContentController.addUserScript(WKUserScript(source: script + language, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let view = WKWebView(frame: .zero, configuration: setup)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator

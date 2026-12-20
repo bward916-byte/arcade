@@ -42,6 +42,19 @@ struct HomeView: View {
                         .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                     }
                     .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
+                    // One tap to the other language. It names the language it switches to.
+                    Button { Haptic.tap(); Spanish.choose(spanish: !Spanish.on) } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "globe")
+                            Text(verbatim: Spanish.on ? "EN" : "ES").font(.subheadline.weight(.bold))
+                        }
+                        .foregroundColor(Look.ink)
+                        .padding(.vertical, 9).padding(.horizontal, 11)
+                        .background(Color.white)
+                        .clipShape(Capsule())
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    }
+                    .accessibilityLabel(Text(verbatim: Spanish.on ? "Switch to English" : "Cambiar a español"))
                     Button { showAccount = true } label: {
                         HStack(spacing: 6) {
                             Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
