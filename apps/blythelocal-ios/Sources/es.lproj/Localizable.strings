@@ -256,7 +256,7 @@
 "From " = "De ";
 "1 reply" = "1 respuesta";
 "Posted by " = "Publicado por ";
-"Open the source" = "Abrir la fuente";
+"Source: %@" = "Fuente: %@";
 "Story" = "Noticia";
 "Still pictures from Caltrans, a few minutes old." = "Fotos fijas de Caltrans, de hace unos minutos.";
 "No camera is sending a picture right now." = "Ninguna cámara está enviando imagen ahora.";

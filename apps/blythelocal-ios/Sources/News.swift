@@ -119,15 +119,17 @@ struct StoryView: View {
                 Text("Posted by " + story.neighbor + (story.town.isEmpty ? "" : " in " + story.town)).font(.subheadline.weight(.semibold)).foregroundColor(Look.clay)
             }
             if !story.body.isEmpty { Paragraphs(words: story.body) }
+            if let url = URL(string: story.link), story.link.hasPrefix("http") {
+                // Every story names and links where it came from, as a quiet line under the words.
+                Link(destination: url) {
+                    Text("Source: \((url.host ?? "").replacingOccurrences(of: "www.", with: ""))").underline()
+                        .font(.footnote).foregroundColor(Look.soft).lineLimit(1)
+                        .frame(minHeight: 36, alignment: .leading).contentShape(Rectangle())
+                }
+            }
             TalkBar(story: story, startOpen: true)
             if !story.neighbor.isEmpty {
                 ReportButton { try await Site.report(kind: "questions", id: String(story.id.dropFirst())) }
-            }
-            if let url = URL(string: story.link), story.link.hasPrefix("http") {
-                Link(destination: url) {
-                    HStack { Image(systemName: "link"); Text("Open the source") }
-                }
-                .buttonStyle(MainButton())
             }
         }
         .navigationTitle("Story")
