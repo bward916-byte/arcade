@@ -40,13 +40,14 @@ final class Nav: ObservableObject {
     @Published var homePath = NavigationPath()
     @Published var posting: Posting?
     @Published var resets: [Int: Int] = [:]
+    @Published var explorePage = "explore"   // which page the Explore tab opens on
     @Published var feedTop = 0        // goes up each time Feed is tapped while it is showing, so the feed scrolls to its top
 
     // Tapping the tab you are on takes it back to its first screen.
     func go(_ to: Int) {
         Haptic.tap()
         if tab == to {
-            if to == 0 { homePath = NavigationPath(); feedTop += 1 } else { resets[to, default: 0] += 1 }
+            if to == 0 { homePath = NavigationPath(); feedTop += 1 } else { if to == 6 { explorePage = "explore" }; resets[to, default: 0] += 1 }
         }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = to }
     }
@@ -55,6 +56,14 @@ final class Nav: ObservableObject {
     func showHistory() {
         if tab != 7 { resets[7, default: 0] += 1 }
         go(7)
+    }
+
+    // The same for a page that belongs to Explore, such as New in Town.
+    func showExplore(_ page: String) {
+        Haptic.tap()
+        explorePage = page
+        resets[6, default: 0] += 1
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = 6 }
     }
 
     // The build machine starts the app on a given screen to take its picture, like: -demo news
@@ -94,7 +103,7 @@ struct RootView: View {
             // Directory, Explore and History are the website's own pages, so they always match it.
             NavigationStack { WebTab(page: "services").routes() }
                 .id(nav.resets[5, default: 0]).shown(nav.tab == 5)
-            NavigationStack { WebTab(page: "explore").routes() }
+            NavigationStack { WebTab(page: nav.explorePage).routes() }
                 .id(nav.resets[6, default: 0]).shown(nav.tab == 6)
             NavigationStack { WebTab(page: "history").routes() }
                 .id(nav.resets[7, default: 0]).shown(nav.tab == 7)

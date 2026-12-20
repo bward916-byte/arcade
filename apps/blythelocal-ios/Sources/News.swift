@@ -15,7 +15,7 @@ struct NewsView: View {
         let offered = counts.keys.sorted { (counts[$0] ?? 0, $1) > (counts[$1] ?? 0, $0) }
         let shown = topic.isEmpty ? store.news : store.news.filter { Topic.of($0).name == topic }
         Page {
-            Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Color(red: 0.04, green: 0.42, blue: 0.23))
+            Banner(title: "News", line: "Local stories, each with its source", symbol: "newspaper.fill", color: Color(red: 0.04, green: 0.42, blue: 0.23), photo: "news")
             if store.news.isEmpty {
                 if store.loading { LoadingCards() }
                 else if store.failed { ListNote(symbol: "wifi.slash", words: "The news could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }

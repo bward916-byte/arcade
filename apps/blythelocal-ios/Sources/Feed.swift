@@ -802,8 +802,8 @@ struct MoreSheet: View {
                     place("Safety", "shield.fill", Color(red: 0.73, green: 0.11, blue: 0.11)) { open(.safety) }
                     place("Search", "magnifyingglass", Color(red: 0.36, green: 0.31, blue: 0.80)) { open(.search) }
                     place("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85)) { dismiss(); nav.showHistory() }
-                    place("New in Town", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04)) { open(.web("New in Town", "new")) }
-                    place("About Blythe", "book.fill", Color(red: 0.05, green: 0.42, blue: 0.23)) { open(.web("About Blythe", "learn")) }
+                    place("New in Town", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04)) { dismiss(); nav.showExplore("new") }
+                    place("About Blythe", "book.fill", Color(red: 0.05, green: 0.42, blue: 0.23)) { dismiss(); nav.showExplore("learn") }
                 }
             }
             .padding(16)
