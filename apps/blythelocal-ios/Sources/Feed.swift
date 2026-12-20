@@ -559,6 +559,8 @@ struct ReplyBubble: View {
 // The whole conversation under a post or a story, with the box to add to it. What you send shows right away, marked as being checked.
 struct ThreadBox: View {
     let story: Story
+    @EnvironmentObject var account: Account
+    @State private var askSignIn = false
     @State private var mine: [(parent: String, reply: Reply)] = []
     @State private var target: Reply?
     @State private var text = ""
@@ -587,34 +589,46 @@ struct ThreadBox: View {
             } else {
                 Text(article ? "Your comment" : "Your reply").font(.footnote.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
             }
-            TextField("", text: $text, axis: .vertical)
-                .lineLimit(2...6)
-                .focused($typing)
+            if account.signedIn {
+                writeBox(article)
+            } else {
+                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+                Button { Haptic.tap(); askSignIn = true } label: { Text("Sign in to comment").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+            }
+        }
+        .sheet(isPresented: $askSignIn) { SignInSheet() }
+        .onChange(of: account.key) { key in if !key.isEmpty { problem = "" } }
+    }
+
+    // Comments need an account, so this shows once someone is signed in.
+    @ViewBuilder private func writeBox(_ article: Bool) -> some View {
+        TextField("", text: $text, axis: .vertical)
+            .lineLimit(2...6)
+            .focused($typing)
+            .padding(10)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+        if !saved.isEmpty {
+            Text("Posting as " + saved).font(.footnote).foregroundColor(Look.soft)
+        } else {
+            Text("Display name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+            TextField("", text: $typed)
                 .padding(10)
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-            if !saved.isEmpty {
-                Text("Posting as " + saved).font(.footnote).foregroundColor(Look.soft)
-            } else {
-                Text("Display name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
-                TextField("", text: $typed)
-                    .padding(10)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-            }
-            if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
-            Button { send() } label: {
-                HStack(spacing: 8) {
-                    if sending { ProgressView().tint(.white) }
-                    Text(target != nil ? "Reply" : (article ? "Post comment" : "Send reply"))
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(MainButton())
-            .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
         }
+        if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+        Button { send() } label: {
+            HStack(spacing: 8) {
+                if sending { ProgressView().tint(.white) }
+                Text(target != nil ? "Reply" : (article ? "Post comment" : "Send reply"))
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(MainButton())
+        .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
     }
 
     // The checked comments, with what was just sent from this phone placed under the comment it answers.
@@ -650,6 +664,8 @@ struct ThreadBox: View {
                 typing = false
                 if saved.isEmpty && !who.isEmpty { saved = who }
             } catch {
+                // The site no longer knows this sign-in: show the sign-in button. The words stay in the box.
+                if error.localizedDescription.hasPrefix("Sign in") { account.signOut() }
                 problem = error.localizedDescription
             }
             sending = false

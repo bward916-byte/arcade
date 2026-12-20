@@ -121,6 +121,21 @@ struct AccountView: View {
     }
 }
 
+struct SignInSheet: View {
+    @EnvironmentObject var account: Account
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView { SignInView().padding(16) }
+                .background(Look.page.ignoresSafeArea())
+                .navigationTitle("Sign in")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) } }
+        }
+        .onChange(of: account.key) { key in if !key.isEmpty { dismiss() } }
+    }
+}
+
 struct SignInView: View {
     @EnvironmentObject var account: Account
     @State private var email = UserDefaults.standard.string(forKey: "email") ?? ""
