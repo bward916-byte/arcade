@@ -559,7 +559,21 @@ enum Site {
     static func reply(_ id: String, text: String, name: String, parent: String = "") async throws -> String {
         var body: [String: Any] = ["text": text, "name": name]
         if !parent.isEmpty { body["parent"] = parent }
+        // A signed-in person's comment is tied to their account, so they can delete it later from any device.
+        let member = Keychain.read("memberKey")
+        if !member.isEmpty { body["mkey"] = member }
         return (try await post("/api/questions/\(id)/answer", body))["aid"] as? String ?? UUID().uuidString
+    }
+
+    // The ids of the posts and comments this signed-in person wrote.
+    static func mineIds(_ key: String) async throws -> Set<String> {
+        let answer = try await post("/api/questions/mine-ids", ["mkey": key])
+        return Set(((answer["posts"] as? [String]) ?? []) + ((answer["comments"] as? [String]) ?? []))
+    }
+
+    // Deletes your own post, or one of your own comments in a thread.
+    static func deleteMine(thread: String, comment: String, key: String) async throws {
+        _ = try await post("/api/questions/\(thread)/mine", ["action": "delete", "aid": comment, "mkey": key])
     }
 
     // The name other people see on what you send.
@@ -638,6 +652,24 @@ enum Site {
         if let set = set { body["set"] = set }
         let a = try await post("/api/me/alerts", body)
         return AlertChoices(roads: (a["roads"] as? Bool) ?? false, sales: (a["sales"] as? Bool) ?? false, replies: (a["replies"] as? Bool) ?? false)
+    }
+
+    // Everyone's profile picture, by lower-case name.
+    static func avatars() async throws -> [String: String] {
+        let data = try await fetch("/api/avatars")
+        return (try JSONSerialization.jsonObject(with: data) as? [String: String]) ?? [:]
+    }
+
+    // The signed-in person's own picture, even while a photo is still being checked.
+    static func myPicture(_ key: String) async throws -> String {
+        (try await post("/api/me/alias", ["key": key]))["pic"] as? String ?? ""
+    }
+
+    // Sets a ready-made picture or a photo. With neither, the picture is taken away.
+    static func setPicture(_ key: String, preset: String, jpeg: Data?) async throws -> String {
+        var body: [String: Any] = ["key": key]
+        if let jpeg { body["img"] = jpeg.base64EncodedString() } else if !preset.isEmpty { body["preset"] = preset } else { body["remove"] = true }
+        return (try await post("/api/me/avatar", body))["pic"] as? String ?? ""
     }
 
     // True when this sign-in belongs to the site's owner.

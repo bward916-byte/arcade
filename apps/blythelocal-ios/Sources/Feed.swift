@@ -406,7 +406,7 @@ struct ReplyBubble: View {
     @State private var liked = false
     @State private var reported = false
     @State private var up: Int
-    private static let tone = Color(red: 0.71, green: 0.33, blue: 0.16)
+    @ObservedObject private var own = Mine.shared
 
     init(reply: Reply, story: Story, onReply: (() -> Void)? = nil) {
         self.reply = reply
@@ -416,9 +416,12 @@ struct ReplyBubble: View {
     }
 
     var body: some View {
+        if !own.gone.contains(reply.id) { row.task { await own.load() } }
+    }
+
+    private var row: some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(String(reply.name.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
-                .frame(width: 30, height: 30).background(Self.tone).clipShape(Circle())
+            Face(name: reply.name, size: 30)
             VStack(alignment: .leading, spacing: 5) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
@@ -456,8 +459,16 @@ struct ReplyBubble: View {
                 Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
                     .buttonStyle(PressStyle())
             }
-            Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
-                .buttonStyle(PressStyle()).disabled(reported)
+            if own.ids.contains(reply.id) {
+                // Your own comment: Delete takes the place of Report.
+                DeleteMineButton(words: "Delete", small: true) {
+                    let item = story, aid = reply.id
+                    try await Mine.shared.delete(thread: try await item.thread(), comment: aid)
+                }
+            } else {
+                Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
+                    .buttonStyle(PressStyle()).disabled(reported)
+            }
         }
     }
 

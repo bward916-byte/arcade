@@ -106,6 +106,9 @@ struct StoryCard: View {
 
 struct StoryView: View {
     let story: Story
+    @ObservedObject private var own = Mine.shared
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         let topic = Topic.of(story)
         Page {
@@ -128,10 +131,19 @@ struct StoryView: View {
                 }
             }
             TalkBar(story: story, startOpen: true)
-            if !story.neighbor.isEmpty {
+            if !story.neighbor.isEmpty && own.ids.contains(String(story.id.dropFirst())) {
+                // Your own post: you can take it down, with every comment under it.
+                DeleteMineButton(words: "Delete my post") {
+                    let id = String(story.id.dropFirst())
+                    try await Mine.shared.delete(thread: id, comment: "")
+                    store.news.removeAll { $0.id == story.id }
+                    dismiss()
+                }
+            } else if !story.neighbor.isEmpty {
                 ReportButton { try await Site.report(kind: "questions", id: String(story.id.dropFirst())) }
             }
         }
+        .task { await own.load() }
         .navigationTitle("Story")
         .navigationBarTitleDisplayMode(.inline)
     }

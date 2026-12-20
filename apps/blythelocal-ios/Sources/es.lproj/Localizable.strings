@@ -547,3 +547,14 @@
 "Job" = "Empleo";
 "Review" = "Reseña";
 "Note" = "Nota";
+"Profile picture" = "Foto de perfil";
+"Shown beside your name on comments." = "Se muestra junto a tu nombre en los comentarios.";
+"Choose a photo" = "Elegir una foto";
+"Or pick a picture" = "O elige una imagen";
+"Remove my picture" = "Quitar mi foto";
+"That photo could not be opened." = "No se pudo abrir esa foto.";
+"Saved. Neighbors see your photo once it has been checked." = "Guardado. Los vecinos verán tu foto cuando haya sido revisada.";
+"Your picture was removed." = "Se quitó tu foto.";
+"Delete" = "Eliminar";
+"Tap again to delete" = "Toca otra vez para eliminar";
+"Delete my post" = "Eliminar mi publicación";

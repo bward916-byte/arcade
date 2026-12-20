@@ -41,6 +41,7 @@ final class Account: ObservableObject {
         mine = []
         Keychain.save("memberKey", "")
         UserDefaults.standard.set(false, forKey: "hasAlias")
+        Faces.shared.setMine("", photo: nil)
     }
 }
 
@@ -214,6 +215,7 @@ struct SignedInView: View {
             Button("Save my name") { saveAlias() }.buttonStyle(SoftButton())
         }
         .task { if let name = try? await Site.alias(account.key) { alias = name; if !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") } } }
+        PictureCard()
         Card {
             HStack(spacing: 10) {
                 Chip(symbol: "envelope.fill", color: Look.green)
