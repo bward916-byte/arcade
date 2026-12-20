@@ -291,14 +291,13 @@ struct ArticleCard: View {
                             }
                         }
                     }
-                    Pill(words: "Read more", symbol: "chevron.right")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             Rectangle().fill(Look.line).frame(height: 1)
-            TalkBar(story: story)
+            TalkBar(story: story, readMore: true)
         }
     }
 }
@@ -598,8 +597,11 @@ struct TalkBar: View {
     @State private var thanked = false
     @State private var open: Bool
 
-    init(story: Story, startOpen: Bool = false) {
+    var readMore = false   // a news article in a list also gets a Read more button here
+
+    init(story: Story, startOpen: Bool = false, readMore: Bool = false) {
         self.story = story
+        self.readMore = readMore
         _up = State(initialValue: story.up)
         _open = State(initialValue: startOpen)
     }
@@ -608,26 +610,30 @@ struct TalkBar: View {
         let word = story.neighbor.isEmpty ? "Comment" : "Reply"
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: 72) }
+                Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: readMore ? 54 : 72) }
                     .buttonStyle(PressStyle()).disabled(thanked)
                     .accessibilityLabel(up > 0 ? "Helpful, \(up)" : "Helpful")
-                Button { Haptic.tap(); withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: { Self.pill(open ? "bubble.left.fill" : "bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
+                Button { Haptic.tap(); withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: { Self.pill(readMore ? "" : open ? "bubble.left.fill" : "bubble.left", story.replies.isEmpty ? word : word + " · \(story.replies.count)") }
                     .buttonStyle(PressStyle())
-                ShareLink(item: story.shareURL) { Self.pill("square.and.arrow.up", "Share") }
+                ShareLink(item: story.shareURL) { Self.pill(readMore ? "" : "square.and.arrow.up", "Share") }
                     .buttonStyle(PressStyle())
+                if readMore {
+                    NavigationLink(value: Route.story(story)) { Self.pill("", "Read more", strong: true) }
+                        .buttonStyle(PressStyle())
+                }
             }
             if open { ThreadBox(story: story) }
         }
     }
 
-    static func pill(_ symbol: String, _ words: String) -> some View {
+    static func pill(_ symbol: String, _ words: String, strong: Bool = false) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: symbol).font(.caption.weight(.bold))
+            if !symbol.isEmpty { Image(systemName: symbol).font(.caption.weight(.bold)) }
             if !words.isEmpty { Text(words).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8) }
         }
-        .foregroundColor(Look.ink)
+        .foregroundColor(strong ? .white : Look.ink)
         .frame(maxWidth: .infinity, minHeight: 38)
-        .background(Look.grey)
+        .background(strong ? Look.green : Look.grey)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 

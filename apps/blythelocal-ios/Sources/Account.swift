@@ -175,6 +175,7 @@ struct SignedInView: View {
     @State private var busy = false
     @State private var alias = ""
     @State private var aliasNote = ""
+    @State private var owner = false
 
     var body: some View {
         Card {
@@ -187,10 +188,14 @@ struct SignedInView: View {
             }
             Text("You stay signed in on this phone until you sign out.").font(.footnote).foregroundColor(Look.soft)
             HStack(spacing: 10) {
-                NavigationLink { MyListingsView() } label: { HStack { Image(systemName: "tag.fill"); Text("My listings") } }.buttonStyle(MainButton())
+                NavigationLink { MyListingsView() } label: { HStack { Image(systemName: "clock.arrow.circlepath"); Text("My posts") } }.buttonStyle(MainButton())
                 Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
             }
+            if owner {
+                NavigationLink { AdminPage() } label: { HStack { Image(systemName: "wrench.and.screwdriver.fill"); Text("Admin area") }.frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+            }
         }
+        .task { owner = (try? await Site.owner(account.key)) ?? false }
         Card {
             Text("The name neighbors see").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $alias).warmField().autocorrectionDisabled().accessibilityLabel("The name neighbors see")
@@ -205,7 +210,6 @@ struct SignedInView: View {
                 Text("Email me about").font(.headline).foregroundColor(Look.ink)
             }
             AlertSwitch(title: "Road closures and safety alerts", words: "Crashes, closures, weather warnings. Four emails a day at most.", on: $choices.roads) { save("roads", $0) }
-            AlertSwitch(title: "New garage sales", words: "When someone posts a garage sale.", on: $choices.sales) { save("sales", $0) }
             AlertSwitch(title: "Someone sent me a message", words: "A short note by email. The message itself stays on the site.", on: $choices.replies) { save("replies", $0) }
             if !note.isEmpty { Text(note).font(.footnote).foregroundColor(Look.soft) }
         }
@@ -230,7 +234,7 @@ struct SignedInView: View {
 
     private func save(_ kind: String, _ value: Bool) {
         Task {
-            do { choices = try await Site.alerts(account.key, set: [kind: value]); note = value ? "On. We will email you." : "Off." }
+            do { choices = try await Site.alerts(account.key, set: [kind: value]); note = "" }
             catch { note = error.localizedDescription; await load() }
         }
     }
@@ -267,8 +271,20 @@ struct AlertSwitch: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 Text(words).font(.footnote).foregroundColor(Look.soft)
+                Text(on ? "On" : "Off").font(.caption.weight(.bold)).foregroundColor(on ? Look.green : Look.soft)
             }
         }
         .tint(Look.green)
+    }
+}
+
+// The owner's pages on the website, opened already signed in.
+struct AdminPage: View {
+    var body: some View {
+        WebPage(address: Site.base.absoluteString + "/admin")
+            .ignoresSafeArea(edges: .bottom)
+            .background(Look.page.ignoresSafeArea())
+            .navigationTitle("Admin area")
+            .navigationBarTitleDisplayMode(.inline)
     }
 }

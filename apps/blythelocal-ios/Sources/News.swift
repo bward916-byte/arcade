@@ -243,8 +243,12 @@ struct PostNewsView: View {
                                         .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                    TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                                    if account.signedIn && !name.isEmpty {
+                                        Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
+                                    } else {
+                                        Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                        TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                                    }
                                 }
                             }
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Posting…" : "Post") }.frame(maxWidth: .infinity) }

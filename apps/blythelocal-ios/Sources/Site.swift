@@ -7,6 +7,17 @@ struct SiteError: LocalizedError {
 }
 
 // A news story, as the site sends it.
+// One thing a signed-in person posted, for the My posts list.
+struct PostedItem: Identifiable, Hashable {
+    let id: String
+    let type: String       // post, event, review or note
+    let kind: String
+    let title: String
+    let ts: Double
+    let replies: Int
+    let waiting: Bool
+}
+
 struct Story: Identifiable, Hashable {
     let id: String
     let title: String
@@ -626,6 +637,23 @@ enum Site {
         if let set = set { body["set"] = set }
         let a = try await post("/api/me/alerts", body)
         return AlertChoices(roads: (a["roads"] as? Bool) ?? false, sales: (a["sales"] as? Bool) ?? false, replies: (a["replies"] as? Bool) ?? false)
+    }
+
+    // True when this sign-in belongs to the site's owner.
+    static func owner(_ key: String) async throws -> Bool {
+        if key.isEmpty { return false }
+        return (try await post("/api/me/owner", ["key": key])["admin"] as? Bool) ?? false
+    }
+
+    // Everything this person has posted besides listings: posts, events, reviews and notes.
+    static func history(_ key: String) async throws -> [PostedItem] {
+        var out: [PostedItem] = []
+        for d in try await postRows("/api/me/history", ["key": key]) {
+            guard let id = d["id"] as? String else { continue }
+            out.append(PostedItem(id: id, type: text(d, "type"), kind: text(d, "kind"), title: text(d, "title"), ts: number(d, "ts"),
+                                  replies: Int(number(d, "replies")), waiting: (d["waiting"] as? Bool) ?? false))
+        }
+        return out
     }
 
     static func deleteAccount(_ key: String) async throws {

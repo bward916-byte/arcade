@@ -185,8 +185,12 @@ struct WriteMessageView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("Message")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                            TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                            if account.signedIn && !name.isEmpty {
+                                Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
+                            } else {
+                                Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                            }
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Sending…" : "Send") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton())
                                 .disabled(busy)

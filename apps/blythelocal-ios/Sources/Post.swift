@@ -381,12 +381,14 @@ struct MyListingsView: View {
     @State private var loaded = false
     @State private var note = ""
     @State private var sure = ""
+    @State private var posted: [PostedItem] = []
 
     var body: some View {
         Page {
-            Banner(title: "My listings", line: "Edit one, mark it sold, or take it down", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05))
+            Banner(title: "My posts", line: "Everything you have posted. Edit a listing, mark it sold, or take it down.", symbol: "clock.arrow.circlepath", color: Color(red: 0.76, green: 0.25, blue: 0.05))
             if !loaded { LoadingCards(count: 2) }
-            else if rows.isEmpty { ListNote(symbol: "tag", words: note.isEmpty ? "You have not posted anything with this email yet." : note) }
+            else if rows.isEmpty && posted.isEmpty { ListNote(symbol: "tag", words: note.isEmpty ? "You have not posted anything with this email yet." : note) }
+            if !rows.isEmpty { Text("Listings").font(.headline).foregroundColor(Look.ink) }
             ForEach(rows) { item in
                 Card {
                     HStack(alignment: .firstTextBaseline) {
@@ -404,6 +406,14 @@ struct MyListingsView: View {
                 }
             }
             if !note.isEmpty && !rows.isEmpty { Text(note).font(.footnote).foregroundColor(.red) }
+            if !posted.isEmpty { Text("Posts, events, reviews and notes").font(.headline).foregroundColor(Look.ink) }
+            ForEach(posted) { item in
+                if let story = store.news.first(where: { $0.id == "q" + item.id }), item.type == "post" {
+                    NavigationLink { StoryView(story: story) } label: { postedRow(item, opens: true) }.buttonStyle(PressStyle())
+                } else {
+                    postedRow(item, opens: false)
+                }
+            }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -413,8 +423,26 @@ struct MyListingsView: View {
         .task { await store.load(); await load() }
     }
 
+    // One line of the history: what kind of thing it was, its first words, when, and how many replies.
+    private func postedRow(_ item: PostedItem, opens: Bool) -> some View {
+        let kinds: [String: (String, String)] = ["post": ("Post", "text.bubble.fill"), "event": ("Event", "calendar"), "review": ("Review", "star.fill"), "note": ("Note", "pencil")]
+        let kind = item.type == "post" && item.kind == "pets" ? ("Lost pet", "pawprint.fill") : item.type == "post" && item.kind == "jobs" ? ("Job", "briefcase.fill") : kinds[item.type] ?? ("Post", "text.bubble.fill")
+        return Card {
+            HStack(spacing: 8) {
+                Tag(words: kind.0, symbol: kind.1)
+                Text(Site.stamp(item.ts)).font(.footnote).foregroundColor(Look.soft)
+                Spacer(minLength: 0)
+                if item.waiting { Tag(words: "Being checked", color: Look.soft) }
+                if opens { Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundColor(Look.soft) }
+            }
+            Text(item.title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            if item.replies > 0 { Text(item.replies == 1 ? "1 reply" : "\(item.replies) replies").font(.footnote).foregroundColor(Look.soft) }
+        }
+    }
+
     private func load() async {
         do { rows = try await Site.myListings(account.key); note = "" } catch { note = error.localizedDescription }
+        if let list = try? await Site.history(account.key) { posted = list }
         loaded = true
     }
 

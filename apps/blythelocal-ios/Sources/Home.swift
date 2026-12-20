@@ -90,7 +90,7 @@ struct HomeView: View {
                     }
                     .buttonStyle(PressStyle())
                     if shown.isEmpty {
-                        if store.loading { LoadingCards(count: 2) }
+                        if store.loading { FeedLoader() }
                         else if store.failed { ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } } }
                         else { ListNote(symbol: "newspaper", words: "Nothing here yet.") }
                     }

@@ -363,6 +363,40 @@ struct LoadingCards: View {
     }
 }
 
+// Shown while the feed loads: the sun coming up over the valley, with a line that changes, then grey cards.
+struct FeedLoader: View {
+    @State private var up = false
+    @State private var n = 0
+    private let lines: [LocalizedStringKey] = ["Checking the roads", "Reading the local news", "Looking for lost pets", "Seeing what is for sale", "Asking the neighbors", "Checking the sky"]
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ZStack(alignment: .bottom) {
+                LinearGradient(colors: [Color(red: 0.99, green: 0.82, blue: 0.55), Color(red: 0.95, green: 0.52, blue: 0.31)], startPoint: .top, endPoint: .bottom)
+                Circle().fill(Color(red: 1.0, green: 0.94, blue: 0.66)).frame(width: 56, height: 56)
+                    .shadow(color: Color(red: 1.0, green: 0.9, blue: 0.5).opacity(0.8), radius: 14)
+                    .offset(y: up ? -52 : 20)
+                Ellipse().fill(Color(red: 0.56, green: 0.30, blue: 0.20)).frame(width: 320, height: 80).offset(x: -90, y: 34)
+                Ellipse().fill(Color(red: 0.42, green: 0.21, blue: 0.14)).frame(width: 360, height: 76).offset(x: 100, y: 42)
+                Text(lines[n]).font(.subheadline.weight(.bold)).foregroundColor(.white).padding(.bottom, 9)
+                    .id(n).transition(.opacity)
+            }
+            .frame(height: 130).frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            LoadingCards(count: 2)
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { up = true } }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_100_000_000)
+                withAnimation(.easeInOut(duration: 0.3)) { n = (n + 1) % lines.count }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading")
+    }
+}
+
 // A Report button that asks twice, then says thank you. Used wherever a neighbor's words are shown.
 struct ReportButton: View {
     let send: () async throws -> Void

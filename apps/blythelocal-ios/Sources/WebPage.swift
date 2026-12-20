@@ -10,7 +10,14 @@ struct WebPage: UIViewRepresentable {
     func makeCoordinator() -> Guide { Guide() }
 
     func makeUIView(context: Context) -> WKWebView {
-        let view = WKWebView()
+        // The app's sign-in goes to the site's own pages, so nobody signs in twice. Signing out of the app signs these pages out too.
+        let key = Keychain.read("memberKey")
+        let safe = key.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } ? key : ""
+        let host = Site.base.host ?? ""
+        let script = "try{if(location.hostname==='" + host + "'){var k='" + safe + "';if(k){localStorage.setItem('bl_rv',JSON.stringify(k));localStorage.setItem('bl_app','1');}else if(localStorage.getItem('bl_app')){localStorage.setItem('bl_rv','\"\"');localStorage.removeItem('bl_app');}}}catch(e){}"
+        let setup = WKWebViewConfiguration()
+        setup.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let view = WKWebView(frame: .zero, configuration: setup)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.isOpaque = false
@@ -41,9 +48,11 @@ struct WebPage: UIViewRepresentable {
 // One of the website's sections as a whole tab of the app. The page has its own way back to the section's first screen.
 struct WebTab: View {
     let page: String
+    @EnvironmentObject var account: Account
 
     var body: some View {
         WebPage(page: page)
+            .id(account.key)   // signing in or out loads the page again as that person
             .ignoresSafeArea(edges: .bottom)
             .background(Look.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)

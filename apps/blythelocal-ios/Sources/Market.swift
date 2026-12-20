@@ -343,8 +343,12 @@ struct WriteReviewView: View {
                                 .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("A few words, optional")
-                            Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                            TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                            if account.signedIn && !name.isEmpty {
+                                Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
+                            } else {
+                                Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                            }
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                             Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : "Post my review") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton()).disabled(busy)

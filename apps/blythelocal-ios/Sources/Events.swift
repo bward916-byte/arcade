@@ -150,7 +150,11 @@ struct AddEventView: View {
                                     .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                                     .accessibilityLabel("Details, optional")
-                                box("Posted by (optional)", "name", $name)
+                                if account.signedIn && !name.isEmpty {
+                                    Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
+                                } else {
+                                    box("Posted by (optional)", "name", $name)
+                                }
                             }
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                         }
