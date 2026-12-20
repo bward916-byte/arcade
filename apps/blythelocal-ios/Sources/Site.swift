@@ -713,7 +713,7 @@ enum Site {
         guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], [], [], [:]) }
         var events: [EventItem] = []
         for (n, e) in ((top["events"] as? [[String: Any]]) ?? []).enumerated() {
-            events.append(EventItem(id: "ours\(n)", day: text(e, "day"), title: text(e, "title"), when: text(e, "when"), place: text(e, "where"), text: text(e, "text"), tag: "Event"))
+            events.append(EventItem(id: "ours\(n)", day: text(e, "day"), title: text(e, "title"), when: text(e, "when"), place: text(e, "where"), text: text(e, "text"), tag: "Event", link: text(e, "url")))
         }
         var places: [Place] = []
         for (n, f) in ((top["find"] as? [[String: Any]]) ?? []).enumerated() {

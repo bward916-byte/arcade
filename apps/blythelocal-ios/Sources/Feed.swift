@@ -879,7 +879,7 @@ struct MoreSheet: View {
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     place("News", "newspaper.fill", Color(red: 0.04, green: 0.42, blue: 0.23)) { dismiss(); nav.go(1) }
-                    place("Events", "calendar", Color(red: 0.75, green: 0.09, blue: 0.36)) { dismiss(); nav.go(2) }
+                    place("Calendar", "calendar", Color(red: 0.75, green: 0.09, blue: 0.36)) { dismiss(); nav.go(2) }
                     place("Businesses", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
                     place("Map", "map.fill", Color(red: 0.18, green: 0.42, blue: 0.23)) { open(.map) }
                     place("Roads", "car.fill", Color(red: 0.15, green: 0.39, blue: 0.92)) { open(.roads) }

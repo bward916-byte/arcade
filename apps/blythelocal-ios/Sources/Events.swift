@@ -1,26 +1,44 @@
 import SwiftUI
 
-// The next 30 days, a day at a time.
+// One calendar for everything with a date: the city calendars, events found in public documents, what neighbors add
+// and dated events gathered from organizers. A month grid on top marks the days with something on; the list under it shows that month.
 struct EventsView: View {
     @EnvironmentObject var store: Store
     @State private var showAdd = false
+    @State private var month = ""
 
     var body: some View {
         let items = store.calendar
-        let days = Array(Set(items.map { $0.day })).sorted()
-        Page {
-            Banner(title: "Events", line: "The next 30 days, garage sales included", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36), photo: "events")
-            Button { showAdd = true } label: {
-                HStack { Image(systemName: "plus.circle.fill"); Text("Add a game, fundraiser, meeting or class") }.frame(maxWidth: .infinity)
-            }
-            .buttonStyle(MainButton())
-            if items.isEmpty {
-                if store.loading { LoadingCards() }
-                else { ListNote(symbol: "calendar", words: "Nothing on the calendar yet. Add the first event.") }
-            }
-            ForEach(days, id: \.self) { day in
-                Text((day == Site.today() ? "Today · " : "") + Site.niceDay(day)).font(.subheadline.weight(.bold)).foregroundColor(Look.green).padding(.top, 6)
-                ForEach(items.filter { $0.day == day }) { item in EventCard(item: item).riseIn() }
+        let months = Self.months()
+        let shown = month.isEmpty ? months[0] : month
+        let inMonth = items.filter { $0.day.hasPrefix(shown) }
+        let days = Array(Set(inMonth.map { $0.day })).sorted()
+        ScrollViewReader { proxy in
+            Page {
+                Banner(title: "Calendar", line: "Everything with a date, in one place", symbol: "calendar", color: Color(red: 0.75, green: 0.09, blue: 0.36), photo: "events")
+                Button { showAdd = true } label: {
+                    HStack { Image(systemName: "plus.circle.fill"); Text("Add a game, fundraiser, meeting or class") }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MainButton())
+                MonthGrid(month: shown, months: months, counts: Dictionary(grouping: items, by: { $0.day }).mapValues { $0.count },
+                          pick: { m in withAnimation(.easeOut(duration: 0.2)) { month = m } },
+                          jump: { day in withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("day-" + day, anchor: .top) } })
+                if inMonth.isEmpty {
+                    if store.loading && items.isEmpty { LoadingCards() }
+                    else {
+                        ListNote(symbol: "calendar", words: Self.monthName(shown) == "" ? "Nothing listed yet." : "Nothing listed for " + Self.monthName(shown) + " yet.")
+                        if let later = months.drop(while: { $0 <= shown }).first(where: { m in items.contains { $0.day.hasPrefix(m) } }) {
+                            Button { withAnimation(.easeOut(duration: 0.2)) { month = later } } label: {
+                                Text("Go to " + Self.monthName(later) + " (\(items.filter { $0.day.hasPrefix(later) }.count))").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(MainButton())
+                        }
+                    }
+                }
+                ForEach(days, id: \.self) { day in
+                    Text((day == Site.today() ? "Today · " : "") + Site.niceDay(day)).font(.subheadline.weight(.bold)).foregroundColor(Look.green).padding(.top, 6).id("day-" + day)
+                    ForEach(inMonth.filter { $0.day == day }) { item in EventCard(item: item).riseIn() }
+                }
             }
         }
         .navigationTitle("")
@@ -28,6 +46,88 @@ struct EventsView: View {
         .sheet(isPresented: $showAdd) { AddEventView() }
         .task { await store.load() }
         .refreshable { await store.load(force: true) }
+    }
+
+    // This month and the eleven after it, as yyyy-MM.
+    static func months() -> [String] {
+        let cal = Calendar(identifier: .gregorian)
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: Date())) ?? Date()
+        return (0..<12).compactMap { cal.date(byAdding: .month, value: $0, to: start) }.map { String(Site.dayString($0).prefix(7)) }
+    }
+    static func monthName(_ ym: String, year: Bool = false) -> String {
+        guard let d = Site.date(ym + "-15") else { return "" }
+        let f = DateFormatter(); f.locale = Locale.current; f.setLocalizedDateFormatFromTemplate(year ? "MMMMyyyy" : "MMMM")
+        return f.string(from: d)
+    }
+}
+
+// The month on a grid: round arrow buttons either side of its name, the days under the weekday letters,
+// and a dot on each day that has something on. Tapping such a day scrolls to it in the list.
+struct MonthGrid: View {
+    let month: String
+    let months: [String]
+    let counts: [String: Int]
+    let pick: (String) -> Void
+    let jump: (String) -> Void
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+
+    var body: some View {
+        let at = months.firstIndex(of: month) ?? 0
+        let today = Site.today()
+        VStack(spacing: 8) {
+            HStack {
+                arrow("chevron.left", enabled: at > 0) { pick(months[at - 1]) }.accessibilityLabel("Earlier month")
+                Text(EventsView.monthName(month, year: true)).font(.headline).foregroundColor(Look.ink).frame(maxWidth: .infinity)
+                arrow("chevron.right", enabled: at < months.count - 1) { pick(months[at + 1]) }.accessibilityLabel("Later month")
+            }
+            LazyVGrid(columns: cols, spacing: 4) {
+                ForEach(Array(["S", "M", "T", "W", "T", "F", "S"].enumerated()), id: \.offset) { _, w in
+                    Text(verbatim: w).font(.caption2.weight(.bold)).foregroundColor(Look.soft)
+                }
+                ForEach(cells(), id: \.self) { day in
+                    if day.hasPrefix("blank") { Color.clear.frame(height: 40) }
+                    else { dayCell(day, today: today) }
+                }
+            }
+        }
+        .padding(12)
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+
+    private func arrow(_ symbol: String, enabled: Bool, _ go: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); go() } label: {
+            Image(systemName: symbol).font(.headline.weight(.bold)).foregroundColor(.white)
+                .frame(width: 42, height: 42).background(Circle().fill(Look.green))
+        }
+        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.28)
+    }
+
+    private func dayCell(_ day: String, today: String) -> some View {
+        let has = counts[day] ?? 0
+        let past = day < today
+        return Button { Haptic.tap(); jump(day) } label: {
+            VStack(spacing: 3) {
+                Text(verbatim: String(Int(day.suffix(2)) ?? 0)).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                Circle().fill(has > 0 ? Color(red: 0.75, green: 0.09, blue: 0.36) : .clear).frame(width: 6, height: 6)
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(has > 0 ? Look.grey : .clear))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Look.green, lineWidth: day == today ? 2 : 0))
+            .opacity(past ? 0.35 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(has == 0)
+        .accessibilityLabel(Site.niceDay(day) + (has > 0 ? ", \(has) " + (has == 1 ? "event" : "events") : ""))
+    }
+
+    // Leading blanks for the weekday the month starts on, then each day as yyyy-MM-dd.
+    private func cells() -> [String] {
+        let cal = Calendar(identifier: .gregorian)
+        guard let first = Site.date(month + "-01"), let range = cal.range(of: .day, in: .month, for: first) else { return [] }
+        let lead = cal.component(.weekday, from: first) - 1
+        return (0..<lead).map { "blank\($0)" } + range.map { month + "-" + String(format: "%02d", $0) }
     }
 }
 
@@ -55,7 +155,7 @@ struct EventCard: View {
                         Button { Haptic.tap(); showFlyer = true } label: { HStack { Image(systemName: "doc.richtext.fill"); Text("See the flyer") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     }
                     if let u = URL(string: item.link), item.link.hasPrefix("https://") {
-                        Link(destination: u) { Text("City page").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                        Link(destination: u) { Text("More details").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
                     }
                 }
             }
