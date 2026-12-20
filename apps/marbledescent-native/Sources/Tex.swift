@@ -680,11 +680,11 @@ extension Tex {
             let n = 9
             for i in 0..<n {
                 let f = (CGFloat(i) + 0.5) / CGFloat(n)
-                let r = (34 + CGFloat(rg.f()) * 34) * (1 - abs(f - 0.5) * 1.25)
+                let r = (44 + CGFloat(rg.f()) * 40) * (1 - abs(f - 0.5) * 1.3)
                 let px = 60 + f * 392 + CGFloat(rg.f()) * 16
-                puffs.append(CGRect(x: px - r, y: 190 - r * 1.25, width: r * 2, height: r * 2))
+                puffs.append(CGRect(x: px - r, y: 196 - r * 1.35, width: r * 2, height: r * 2))
             }
-            g.clip(to: CGRect(x: 0, y: 0, width: 512, height: 196))
+            g.clip(to: CGRect(x: 0, y: 0, width: 512, height: 204))
             g.setFillColor(UIColor(red: CGFloat(shade.x), green: CGFloat(shade.y), blue: CGFloat(shade.z), alpha: 0.92).cgColor)
             for p in puffs { g.fillEllipse(in: p) }
             g.fillEllipse(in: CGRect(x: 70, y: 150, width: 372, height: 80))

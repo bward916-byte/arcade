@@ -45,12 +45,12 @@ func moodLook(_ base: Look, _ mood: Int) -> Look {
     if mood == 0 || l.sky.stars || l.lava { return l }
     if mood == 1 {
         l.sky.top = mix4(l.sky.top, c4(36, 70, 132), 0.55)
-        l.sky.mid = mix4(l.sky.mid, c4(250, 170, 110), 0.5)
+        l.sky.mid = mix4(l.sky.mid, c4(255, 200, 120), 0.5)
         l.sky.horizon = mix4(l.sky.horizon, c4(255, 206, 130), 0.7)
         l.sky.below = mix4(l.sky.below, c4(240, 200, 160), 0.4)
         l.sky.cloudLit = mix4(l.sky.cloudLit, c4(255, 214, 170), 0.6)
         l.sky.cloudShade = mix4(l.sky.cloudShade, c4(176, 124, 104), 0.5)
-        l.sky.ranges = l.sky.ranges.map { mix4($0, c4(150, 110, 90), 0.3) }
+        l.sky.ranges = l.sky.ranges.map { mix4($0, c4(176, 136, 96), 0.4) }
         l.sky.seed += 5
         l.sunEl = max(12, l.sunEl * 0.5)
         l.sunCol = c4(255, 206, 150)
@@ -1818,16 +1818,16 @@ final class World {
         while s < Float(T.L) {
             let c = T.samp(s)
             let sd: Float = rg.f() < 0.5 ? -1 : 1
-            let q = c.p + c.right * (sd * (70 + rg.f() * 230)) + V3(0, 48 + rg.f() * 70, 0)
-            let w = CGFloat(55 + rg.f() * 75)
-            let pl = SCNPlane(width: w, height: w * 0.42)
+            let q = c.p + c.right * (sd * (45 + rg.f() * 100)) + V3(0, 34 + rg.f() * 42, 0)
+            let w = CGFloat(30 + rg.f() * 28)
+            let pl = SCNPlane(width: w, height: w * 0.5)
             pl.firstMaterial = mat
             let n = SCNNode(geometry: pl)
             n.simdPosition = q
             n.castsShadow = false
             n.opacity = CGFloat(0.75 + rg.f() * 0.2)
             n.constraints = [SCNBillboardConstraint()]
-            let d = CGFloat(18 + rg.f() * 22) * (rg.f() < 0.5 ? 1 : -1)
+            let d = CGFloat(10 + rg.f() * 12) * (rg.f() < 0.5 ? 1 : -1)
             let t = Double(50 + rg.f() * 40)
             n.runAction(SCNAction.repeatForever(SCNAction.sequence([SCNAction.moveBy(x: d, y: 0, z: d * 0.4, duration: t), SCNAction.moveBy(x: -d, y: 0, z: -d * 0.4, duration: t)])))
             scene.rootNode.addChildNode(n)
