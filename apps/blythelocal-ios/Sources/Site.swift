@@ -127,6 +127,7 @@ struct Place: Identifiable, Hashable {
     let hours: String
     let phone: String
     let note: String
+    let logo: String
 }
 
 struct Message: Identifiable, Hashable {
@@ -595,7 +596,7 @@ enum Site {
         var places: [Place] = []
         for (n, f) in ((top["find"] as? [[String: Any]]) ?? []).enumerated() {
             places.append(Place(id: "p\(n)", group: text(f, "group"), name: text(f, "name"), town: text(f, "where"), addr: text(f, "addr"),
-                                hours: text(f, "hours"), phone: text(f, "phone"), note: text(f, "note")))
+                                hours: text(f, "hours"), phone: text(f, "phone"), note: text(f, "note"), logo: text(f, "logo")))
         }
         var sports: [SportLink] = []
         for s in (top["sports"] as? [[String: Any]]) ?? [] {

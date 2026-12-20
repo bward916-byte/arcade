@@ -104,7 +104,16 @@ struct PlaceCard: View {
     let place: Place
     var body: some View {
         Card {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 10) {
+                if let url = URL(string: place.logo), !place.logo.isEmpty {
+                    AsyncImage(url: url) { shown in
+                        if let image = shown.image { image.resizable().scaledToFit() } else { Color.clear }
+                    }
+                    .frame(width: 36, height: 36).padding(4).background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Look.ink.opacity(0.12)))
+                    .accessibilityHidden(true)
+                }
                 Text(place.name).font(.headline).foregroundColor(Look.ink)
                 Spacer(minLength: 6)
                 if !place.town.isEmpty { Tag(words: place.town, color: Look.clay) }
