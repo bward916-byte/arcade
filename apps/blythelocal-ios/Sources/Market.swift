@@ -256,7 +256,7 @@ struct ListingView: View {
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showWrite) { WriteMessageView(listing: item) }
+        .sheet(isPresented: $showWrite) { WriteMessageView(title: item.title, listing: item.id) }
         .sheet(isPresented: $showReview) { WriteReviewView(listing: item) }
         .sheet(isPresented: $showSignIn) { AccountView() }
         .sheet(isPresented: $showEdit) { if let own = own { EditListingView(item: item, own: own) } }

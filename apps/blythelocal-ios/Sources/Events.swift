@@ -45,6 +45,7 @@ struct EventCard: View {
                     let line = [item.when, item.place].filter { !$0.isEmpty }.joined(separator: " · ")
                     if !line.isEmpty { Text(line).font(.subheadline).foregroundColor(Look.ink) }
                     if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundColor(Look.soft) }
+                    if item.canMessage { SendMessageButton(title: item.title, event: item.id) }
                     if item.posted && canReport { ReportButton { try await Site.report(kind: "meetups", id: item.id) } }
                 }
             }

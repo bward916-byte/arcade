@@ -605,6 +605,7 @@ struct ThreadBox: View {
 // Helpful, Comment (Reply on a neighbor's post) and Share. Comments stay closed, with their number on the button, until it is tapped.
 struct TalkBar: View {
     let story: Story
+    @ObservedObject private var own = Mine.shared
     @State private var up: Int
     @State private var thanked = false
     @State private var open: Bool
@@ -634,8 +635,11 @@ struct TalkBar: View {
                         .buttonStyle(PressStyle())
                 }
             }
+            // A neighbor who is signed in can be written to, except on your own post.
+            if story.canMessage && !own.ids.contains(String(story.id.dropFirst())) { SendMessageButton(title: story.title, post: String(story.id.dropFirst()), strong: ["pets", "jobs", "help"].contains(story.kind)) }
             if open { ThreadBox(story: story) }
         }
+        .task { if story.canMessage { await own.load() } }
     }
 
     static func pill(_ symbol: String, _ words: String, strong: Bool = false) -> some View {

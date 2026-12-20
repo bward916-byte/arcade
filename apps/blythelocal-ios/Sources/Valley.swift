@@ -589,6 +589,7 @@ struct RouteShield: View {
 // ---------- Lost and found pets, jobs, and safety and schools ----------
 
 struct PostsOfKind: View {
+    @ObservedObject private var own = Mine.shared
     let kind: String
     let days: Double
     @State private var rows: [[String: Any]] = []
@@ -610,14 +611,17 @@ struct PostsOfKind: View {
                         Link(destination: u) { HStack { Image(systemName: "map.fill"); Text("Open in Maps") } }.buttonStyle(SoftButton())
                     }
                     Text(d["name"] as? String ?? "A neighbor").font(.footnote).foregroundColor(Look.soft)
+                    let id = d["id"] as? String ?? ""
+                    if (d["msg"] as? Bool) ?? false, !id.isEmpty, !own.ids.contains(id) { SendMessageButton(title: String((d["text"] as? String ?? "").prefix(60)), post: id, strong: true) }
                 }
                 .riseIn(n)
             }
         }
         .task {
+            await own.load()
             let since = Date().timeIntervalSince1970 * 1000 - days * 86400000
             if let all = await Dash.json(Site.base.absoluteString + "/api/questions") as? [[String: Any]] {
-                rows = all.compactMap { $0["data"] as? [String: Any] }.filter { ($0["kind"] as? String) == kind && (Dash.num($0["ts"]) ?? 0) > since }
+                rows = all.compactMap { row in (row["data"] as? [String: Any]).map { $0.merging(["id": row["id"] ?? ""]) { _, new in new } } }.filter { ($0["kind"] as? String) == kind && (Dash.num($0["ts"]) ?? 0) > since }
             }
             loaded = true
         }

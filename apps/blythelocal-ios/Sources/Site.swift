@@ -33,6 +33,7 @@ struct Story: Identifiable, Hashable {
     var up = 0             // how many people found it helpful
     var talk = ""          // a news article's comment thread on the question board, once it has one
     var translated = false // the words shown are the site's translation of what the neighbor wrote
+    var canMessage = false // posted by someone signed in, so a private message can reach them
 
     // The address that opens this on the website.
     var shareURL: URL { URL(string: Site.base.absoluteString + "/p/" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
@@ -115,6 +116,7 @@ struct EventItem: Identifiable, Hashable {
     var posted = false     // true when a neighbor added it, so it can be reported
     var link = ""          // the event's own page, when it came from a city calendar
     var flyer = ""         // the number of the city's flyer for it, when there is one
+    var canMessage = false // posted by someone signed in, so a private message can reach them
 }
 
 // A business or office in the directory.
@@ -323,9 +325,11 @@ enum Site {
         return out
     }
 
-    static func send(_ key: String, listing: String = "", thread: String = "", text: String, name: String) async throws {
+    static func send(_ key: String, listing: String = "", post about: String = "", event: String = "", thread: String = "", text: String, name: String) async throws {
         var body: [String: Any] = ["key": key, "text": text, "name": name]
         if !listing.isEmpty { body["listing"] = listing }
+        if !about.isEmpty { body["post"] = about }
+        if !event.isEmpty { body["event"] = event }
         if !thread.isEmpty { body["thread"] = thread }
         _ = try await post("/api/pm/send", body)
     }
@@ -523,7 +527,7 @@ enum Site {
             let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
             let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
-                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up")), translated: said.translated))
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up")), translated: said.translated, canMessage: (d["msg"] as? Bool) ?? false))
         }
         return (out, talk)
     }
@@ -632,7 +636,7 @@ enum Site {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any] else { continue }
             let day = text(d, "day"), title = text(d, "title")
             if day.isEmpty || title.isEmpty { continue }
-            out.append(EventItem(id: id, day: day, title: title, when: text(d, "when"), place: text(d, "where"), text: text(d, "text"), tag: "Event", posted: true))
+            out.append(EventItem(id: id, day: day, title: title, when: text(d, "when"), place: text(d, "where"), text: text(d, "text"), tag: "Event", posted: true, canMessage: (d["msg"] as? Bool) ?? false))
         }
         return out
     }

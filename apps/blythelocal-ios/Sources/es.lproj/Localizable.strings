@@ -228,7 +228,7 @@
 "Add the address." = "Agrega la dirección.";
 "Private, between you and a neighbor" = "Privado, entre tú y un vecino";
 "Sign in to read and send messages. They stay on Blythe Local; your email is never shown." = "Entra para leer y enviar mensajes. Se quedan en Blythe Local; tu correo nunca se muestra.";
-"No messages yet. Messages start from a listing: open one and tap Send a message." = "Todavía no hay mensajes. Los mensajes empiezan desde un anuncio: abre uno y toca Enviar un mensaje.";
+"No messages yet. Tap Send a message on a listing, a post or an event to start one." = "Aún no hay mensajes. Toca Enviar un mensaje en un anuncio, una publicación o un evento para empezar.";
 "Conversation" = "Conversación";
 "Closed" = "Cerrado";
 "With " = "Con ";
@@ -269,7 +269,7 @@
 "About the job" = "Sobre el empleo";
 "What you need or can offer" = "Qué necesitas o qué puedes ofrecer";
 "Your post" = "Tu publicación";
-"Kind of animal, color, size, name, collar or tag, when it was last seen, and how to reach you." = "Tipo de animal, color, tamaño, nombre, collar o placa, cuándo se vio por última vez y cómo contactarte.";
+"Kind of animal, color, size, name, collar or tag, and when it was last seen." = "Tipo de animal, color, tamaño, nombre, collar o placa, y cuándo se vio por última vez.";
 "What the job is, hours, pay if you want to say, and how to apply." = "Cuál es el empleo, el horario, el pago si quieres decirlo y cómo solicitarlo.";
 "A ride to an appointment, a hand with yard work, checking on someone, or time you can give." = "Un aventón a una cita, ayuda con el jardín, ver cómo está alguien, o tiempo que puedes dar.";
 "What happened, where and when? Or what do you need or want to know?" = "¿Qué pasó, dónde y cuándo? ¿O qué necesitas o quieres saber?";

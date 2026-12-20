@@ -332,7 +332,7 @@ final class Store: ObservableObject {
         var table: [String: String] = [:]
         for (n, p) in pieces.enumerated() { table[p] = es[n] }
         events = events.map { e in
-            EventItem(id: e.id, day: e.day, title: table[e.title] ?? e.title, when: table[e.when] ?? e.when, place: table[e.place] ?? e.place, text: table[e.text] ?? e.text, tag: e.tag, posted: e.posted, link: e.link, flyer: e.flyer)
+            EventItem(id: e.id, day: e.day, title: table[e.title] ?? e.title, when: table[e.when] ?? e.when, place: table[e.place] ?? e.place, text: table[e.text] ?? e.text, tag: e.tag, posted: e.posted, link: e.link, flyer: e.flyer, canMessage: e.canMessage)
         }
     }
 

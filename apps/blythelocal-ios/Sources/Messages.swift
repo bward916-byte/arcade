@@ -13,7 +13,7 @@ struct MessagesView: View {
                 ListNote(symbol: "person.crop.circle", words: "Sign in to read and send messages. They stay on Blythe Local; your email is never shown.")
                 Button { showSignIn = true } label: { HStack { Image(systemName: "person.crop.circle"); Text("Sign in") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             } else if account.inbox.isEmpty {
-                if loaded { ListNote(symbol: "envelope.open", words: "No messages yet. Messages start from a listing: open one and tap Send a message.") }
+                if loaded { ListNote(symbol: "envelope.open", words: "No messages yet. Tap Send a message on a listing, a post or an event to start one.") }
                 else { LoadingCards(count: 3) }
             }
             ForEach(Array(account.inbox.enumerated()), id: \.element.id) { n, talk in
@@ -153,8 +153,12 @@ struct Bubble: View {
 }
 
 // The first message to whoever posted a listing.
+// What a message is about: a listing, a neighbor's post or an event. One of the three has an id.
 struct WriteMessageView: View {
-    let listing: Listing
+    let title: String
+    var listing = ""
+    var post = ""
+    var event = ""
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
     @State private var words = ""
@@ -177,7 +181,7 @@ struct WriteMessageView: View {
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
-                            Text(listing.title).font(.headline).foregroundColor(Look.ink)
+                            Text(title).font(.headline).foregroundColor(Look.ink)
                             Text("Your message goes to the person who posted this. Meet in person, in daylight. Never send money, gift cards or codes.").font(.footnote).foregroundColor(Look.soft)
                             Text("Message").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             TextEditor(text: $words)
@@ -219,12 +223,30 @@ struct WriteMessageView: View {
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
             do {
-                try await Site.send(account.key, listing: listing.id, text: text, name: first)
+                try await Site.send(account.key, listing: listing, post: post, event: event, text: text, name: first)
                 Haptic.done()
                 sent = true
                 await account.loadInbox()
             } catch { problem = error.localizedDescription }
             busy = false
         }
+    }
+}
+
+// Opens the message form for whoever posted something. Used on posts, pets, jobs and events.
+struct SendMessageButton: View {
+    let title: String
+    var post = ""
+    var event = ""
+    var strong = false
+    @State private var writing = false
+
+    var body: some View {
+        let words = HStack { Image(systemName: "envelope.fill"); Text("Send a message") }.frame(maxWidth: .infinity)
+        Group {
+            if strong { Button { Haptic.tap(); writing = true } label: { words }.buttonStyle(MainButton()) }
+            else { Button { Haptic.tap(); writing = true } label: { words }.buttonStyle(SoftButton()) }
+        }
+        .sheet(isPresented: $writing) { WriteMessageView(title: title, post: post, event: event) }
     }
 }
