@@ -247,10 +247,10 @@ struct NeighborCard: View {
                         .clipShape(Circle())
                 } else {
                     // A neighbor's post shows their profile picture, as on the website.
-                    Face(name: story.neighbor, size: 40)
+                    PersonLink(name: story.neighbor, on: story.who) { Face(name: story.neighbor, size: 40) }
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(story.neighbor).font(.subheadline.weight(.heavy)).foregroundColor(Look.ink)
+                    PersonLink(name: story.neighbor, on: story.who) { Text(story.neighbor).font(.subheadline.weight(.heavy)).foregroundColor(Look.ink) }
                     Text([story.town, Site.ago(story.ts)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(Look.soft)
                 }
                 Spacer(minLength: 0)
@@ -476,10 +476,10 @@ struct ReplyBubble: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: 8) {
-            Face(name: reply.name, size: 30)
+            PersonLink(name: reply.name, on: reply.who) { Face(name: reply.name, size: 30) }
             VStack(alignment: .leading, spacing: 5) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
+                    PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
                     Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)

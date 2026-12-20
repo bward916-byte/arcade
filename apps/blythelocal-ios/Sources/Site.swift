@@ -44,6 +44,7 @@ struct Story: Identifiable, Hashable {
     var talk = ""          // a news article's comment thread on the question board, once it has one
     var translated = false // the words shown are the site's translation of what the neighbor wrote
     var canMessage = false // posted by someone signed in, so a private message can reach them
+    var who = false        // signed in under the name shown, so it opens their profile
 
     // The address that opens this on the website.
     var shareURL: URL { URL(string: Site.base.absoluteString + "/p/" + (neighbor.isEmpty ? id : String(id.dropFirst()))) ?? Site.base }
@@ -69,6 +70,7 @@ struct Reply: Identifiable, Hashable {
     var up = 0
     var waiting = false    // sent from this phone and still being checked
     var translated = false // the words shown are the site's translation
+    var who = false        // signed in under the name shown, so it opens their profile
 }
 
 // What people said about a news article.
@@ -143,10 +145,15 @@ struct Place: Identifiable, Hashable {
 }
 
 struct Message: Identifiable, Hashable {
-    let id: Int
+    let id: String
+    let thread: String
     let mine: Bool
     let text: String
     let ts: Double
+    var photo = ""
+    var photoState = ""      // ok, waiting, rejected or gone
+    var myReact = ""
+    var theirReact = ""
 }
 
 // One private conversation about a listing, post or event.
@@ -155,12 +162,16 @@ struct Conversation: Identifiable, Hashable {
     let topic: String
     let with: String
     let started: Bool
-    let unread: Int
+    var unread: Int
     let closed: Bool
     let ts: Double
-    let messages: [Message]
-
-    var who: String { with.isEmpty ? (started ? "the person who posted this" : "a neighbor who wrote to you") : with }
+    var messages: [Message]
+    var person = ""          // the same for every conversation with one person
+    var known = false        // the name is theirs, so it opens their profile
+    var more = 0             // older messages not sent along
+    var theySaw: Double = 0
+    var typing = false
+    var about = ""           // listing, post, event or person
 }
 
 // A listing the signed-in person posted, with the token that lets them change it.
@@ -322,26 +333,107 @@ enum Site {
 
     // Private messages. They live on the site; the app only reads and sends them.
     static func inbox(_ key: String) async throws -> [Conversation] {
+#if DEBUG
+        if Demo.on { return Demo.inbox() }
+#endif
+        return conversations(try await postRows("/api/pm/list", ["key": key, "v2": true]))
+    }
+
+    private static func conversations(_ rows: [[String: Any]]) -> [Conversation] {
         var out: [Conversation] = []
-        for t in try await postRows("/api/pm/list", ["key": key]) {
+        for t in rows {
             guard let id = t["id"] as? String else { continue }
             var lines: [Message] = []
-            for (n, m) in ((t["msgs"] as? [[String: Any]]) ?? []).enumerated() {
-                lines.append(Message(id: n, mine: (m["mine"] as? Bool) ?? false, text: text(m, "text"), ts: number(m, "ts")))
+            for m in (t["msgs"] as? [[String: Any]]) ?? [] {
+                let mine = (m["mine"] as? Bool) ?? false, ts = number(m, "ts")
+                lines.append(Message(id: "\(id)\(mine ? "m" : "t")\(Int64(ts))", thread: id, mine: mine, text: text(m, "text"), ts: ts,
+                                     photo: text(m, "photo"), photoState: text(m, "photoState"), myReact: text(m, "myR"), theirReact: text(m, "theirR")))
             }
             out.append(Conversation(id: id, topic: text(t, "topic"), with: text(t, "with"), started: (t["started"] as? Bool) ?? false,
-                                    unread: (t["unread"] as? NSNumber)?.intValue ?? 0, closed: (t["closed"] as? Bool) ?? false, ts: number(t, "ts"), messages: lines))
+                                    unread: (t["unread"] as? NSNumber)?.intValue ?? 0, closed: (t["closed"] as? Bool) ?? false, ts: number(t, "ts"), messages: lines,
+                                    person: text(t, "person"), known: (t["known"] as? Bool) ?? false, more: Int(number(t, "more")), theySaw: number(t, "theySaw"),
+                                    typing: (t["typing"] as? Bool) ?? false, about: text(t, "about")))
         }
         return out
     }
 
-    static func send(_ key: String, listing: String = "", post about: String = "", event: String = "", thread: String = "", text: String, name: String) async throws {
+    // The chat on screen, asked for every few seconds. It marks what is there as read and says whether the other person is typing.
+    static func openChat(_ key: String, threads: [String], typing: Bool, all: Bool) async throws -> [Conversation] {
+#if DEBUG
+        if Demo.on { return Demo.inbox().filter { threads.contains($0.id) } }
+#endif
+        return conversations(try await postRows("/api/pm/open", ["key": key, "threads": threads, "typing": typing, "all": all]))
+    }
+
+    // A reaction on one message. An empty one takes it off.
+    static func react(_ key: String, thread: String, ts: Double, mine: Bool, with e: String) async throws {
+        _ = try await post("/api/pm/react", ["key": key, "thread": thread, "ts": Int64(ts), "mine": mine, "e": e])
+    }
+
+    // A neighbor's public profile, with their contribution points when they have any.
+    static func person(_ name: String) async -> Person? {
+#if DEBUG
+        if Demo.on { return Demo.person }
+#endif
+        var at = URLComponents(string: base.absoluteString + "/api/person")
+        at?.queryItems = [URLQueryItem(name: "name", value: name)]
+        guard let url = at?.url, let (data, response) = try? await URLSession.shared.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200,
+              let p = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        var out = Person(name: text(p, "name"), town: text(p, "town"), since: text(p, "since"), work: text(p, "work"), likes: text(p, "likes"), bio: text(p, "bio"), canMessage: (p["msg"] as? Bool) ?? false)
+        if let all = (try? JSONSerialization.jsonObject(with: await fetch("/api/people"))) as? [String: [String: Any]], let c = all[out.name.lowercased()] {
+            out.points = Int(number(c, "score"))
+            out.top = (c["top"] as? Bool) ?? false
+            out.counts = [("post", "posts", "posts"), ("event", "events", "events"), ("review", "reviews", "reviews"), ("note added to an answer", "notes added to answers", "notes")].compactMap { one, many, key in
+                let n = Int(number(c, key))
+                return n == 0 ? nil : "\(n) " + Spanish.say(n == 1 ? one : many)
+            }.joined(separator: " · ")
+        }
+        return out
+    }
+
+    static func report(person name: String) async throws {
+        _ = try await post("/api/person/report", ["name": name])
+    }
+
+    // Your own profile. With "save", what you wrote is kept; new words show to neighbors once they have been checked.
+    static func profile(_ key: String, save: MyProfile? = nil) async throws -> MyProfile {
+#if DEBUG
+        if Demo.on { return Demo.mine }
+#endif
+        var body: [String: Any] = ["key": key]
+        if let p = save { body["set"] = ["bio": p.bio, "work": p.work, "likes": p.likes, "town": p.town, "since": p.since, "nomsg": !p.open] as [String: Any] }
+        let j = try await post("/api/me/profile", body), me = (j["me"] as? [String: Any]) ?? [:]
+        return MyProfile(bio: text(me, "bio"), work: text(me, "work"), likes: text(me, "likes"), town: text(me, "town"), since: text(me, "since"),
+                         open: !((j["nomsg"] as? Bool) ?? false), waiting: (j["waiting"] as? Bool) ?? false, flag: text(j, "flag"))
+    }
+
+    // The words with their spelling and grammar corrected. The service that does it answers within a few seconds when it is running.
+    static func polish(_ key: String, _ words: String) async throws -> String {
+        let started = try await post("/api/polish", ["key": key, "text": words])
+        guard let id = started["id"] as? String, let url = URL(string: base.absoluteString + "/api/polish/" + id) else { throw SiteError(message: "That did not work. Please try again.") }
+        for _ in 0..<30 {
+            try await Task.sleep(nanoseconds: 1_500_000_000)
+            guard let (data, _) = try? await URLSession.shared.data(from: url), let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+            if (j["ready"] as? Bool) == true {
+                let fixed = text(j, "text").trimmingCharacters(in: .whitespacesAndNewlines)
+                if !fixed.isEmpty { return fixed }
+                break
+            }
+        }
+        throw SiteError(message: "The writing helper is not answering right now. You can save your words as they are and fix them later.")
+    }
+
+    @discardableResult
+    static func send(_ key: String, listing: String = "", post about: String = "", event: String = "", thread: String = "", to: String = "", text: String, name: String, photo: String = "") async throws -> (thread: String, ts: Double) {
         var body: [String: Any] = ["key": key, "text": text, "name": name]
+        if !photo.isEmpty { body["photo"] = photo }
+        if !to.isEmpty { body["to"] = to }
         if !listing.isEmpty { body["listing"] = listing }
         if !about.isEmpty { body["post"] = about }
         if !event.isEmpty { body["event"] = event }
         if !thread.isEmpty { body["thread"] = thread }
-        _ = try await post("/api/pm/send", body)
+        let j = try await post("/api/pm/send", body)
+        return (j["thread"] as? String ?? "", (j["ts"] as? NSNumber)?.doubleValue ?? 0)
     }
 
     // action is read, block or report.
@@ -521,7 +613,7 @@ enum Site {
                 seen.insert(aid)
                 if !text(a, "text").isEmpty {
                     let said = Spanish.ours(a)
-                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated))
+                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated, who: (a["who"] as? Bool) ?? false))
                 }
                 for c in answers where text(c, "parent") == aid { add(c, depth + 1) }
             }
@@ -537,7 +629,7 @@ enum Site {
             let title = firstLine.count > 90 ? String(firstLine.prefix(90)) + "…" : firstLine
             let photo = ((d["photos"] as? [String]) ?? []).first.map { Site.photo($0).absoluteString } ?? ""
             out.append(Story(id: "q" + id, title: title, body: whole == title ? "" : whole, image: photo, link: "", ts: number(d, "ts"),
-                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up")), translated: said.translated, canMessage: (d["msg"] as? Bool) ?? false))
+                             neighbor: text(d, "name").isEmpty ? "A neighbor" : text(d, "name"), town: text(d, "town"), replies: replies, kind: text(d, "kind"), pet: text(d, "pet"), up: Int(number(d, "up")), translated: said.translated, canMessage: (d["msg"] as? Bool) ?? false, who: (d["who"] as? Bool) ?? false))
         }
         return (out, talk)
     }

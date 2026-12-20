@@ -117,6 +117,7 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .modifier(DemoScreens())
         .sheet(isPresented: $nav.more) { MoreSheet() }
         .sheet(item: $nav.posting) { what in
             switch what {

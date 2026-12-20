@@ -4,12 +4,34 @@ import Security
 // Who is signed in. The key from the website is kept in the phone's keychain, so one sign-in lasts.
 @MainActor
 final class Account: ObservableObject {
-    @Published var key: String = Keychain.read("memberKey")
+    @Published var key: String = Demo.on ? "demo" : Keychain.read("memberKey")
     @Published var email: String = UserDefaults.standard.string(forKey: "email") ?? ""
     @Published var inbox: [Conversation] = []
     @Published var mine: [OwnListing] = []      // the listings this person posted, so the app can offer to edit them
     var signedIn: Bool { !key.isEmpty }
     var unread: Int { inbox.reduce(0) { $0 + $1.unread } }
+
+    // One chat per person, newest first.
+    var chats: [ChatPerson] { ChatPerson.group(inbox) }
+
+    // Only the messages, for keeping the list up to date while it is showing.
+    func refreshChats() async {
+        if !key.isEmpty, let rows = try? await Site.inbox(key) { inbox = rows }
+    }
+
+    // Newer copies of some conversations, from the chat that is open. They have just been read.
+    func take(_ fresh: [Conversation]) {
+        for var c in fresh {
+            c.unread = 0
+            if let k = inbox.firstIndex(where: { $0.id == c.id }) { if inbox[k] != c { inbox[k] = c } } else { inbox.append(c) }
+        }
+    }
+
+    // Shows a reaction right away, before the site has it.
+    func react(_ m: Message, _ e: String) {
+        guard let k = inbox.firstIndex(where: { $0.id == m.thread }), let n = inbox[k].messages.firstIndex(where: { $0.id == m.id }) else { return }
+        inbox[k].messages[n].myReact = e
+    }
 
     // Reads the inbox. A sign-in the site no longer knows is cleared.
     func loadInbox() async {
@@ -223,6 +245,7 @@ struct SignedInView: View {
         }
         .task { if let name = try? await Site.alias(account.key) { alias = name; if !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") } } }
         PictureCard()
+        AboutMeCard()
         Card {
             HStack(spacing: 10) {
                 Chip(symbol: "envelope.fill", color: Look.green)
@@ -237,7 +260,7 @@ struct SignedInView: View {
         .task { await load() }
         Card {
             Text("Delete my account").font(.headline).foregroundColor(Look.ink)
-            Text("This removes your listings, photos, reviews, posts, events, messages and name. It cannot be undone.").font(.footnote).foregroundColor(Look.soft)
+            Text("This removes your listings, photos, reviews, posts, events, messages, profile and name. It cannot be undone.").font(.footnote).foregroundColor(Look.soft)
             Button(busy ? "Deleting…" : sureDelete ? "Tap again to delete everything" : "Delete my account") { remove() }
                 .buttonStyle(MainButton(color: Color(red: 0.73, green: 0.11, blue: 0.11), words: .white))
                 .disabled(busy)
