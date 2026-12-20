@@ -576,6 +576,7 @@ struct ThreadBox: View {
             do {
                 let id = try await item.thread()
                 let aid = try await Site.reply(id, text: words, name: who, parent: parent)
+                Account.keepName(who)
                 Haptic.tap()
                 mine.append((parent: parent, reply: Reply(id: aid, name: who.isEmpty ? "A neighbor" : who, text: words, waiting: true)))
                 text = ""

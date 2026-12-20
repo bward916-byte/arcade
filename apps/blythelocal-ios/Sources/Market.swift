@@ -309,6 +309,8 @@ struct WriteReviewView: View {
     @State private var stars = 0
     @State private var words = ""
     @AppStorage("firstName") private var name = ""
+    // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
+    @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
     @State private var busy = false
     @State private var done = false
@@ -343,7 +345,7 @@ struct WriteReviewView: View {
                                 .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("A few words, optional")
-                            if account.signedIn && !name.isEmpty {
+                            if account.signedIn && hadName {
                                 Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
                             } else {
                                 Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
@@ -371,6 +373,7 @@ struct WriteReviewView: View {
         if stars < 1 { problem = "Pick 1 to 5 stars."; return }
         busy = true; problem = ""
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
             do {

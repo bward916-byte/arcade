@@ -204,6 +204,8 @@ struct PostNewsView: View {
     @State private var place = ""
     @State private var town = "Blythe"
     @AppStorage("firstName") private var name = ""
+    // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
+    @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
     @State private var busy = false
     @State private var done = false
@@ -243,7 +245,7 @@ struct PostNewsView: View {
                                         .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    if account.signedIn && !name.isEmpty {
+                                    if account.signedIn && hadName {
                                         Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
                                     } else {
                                         Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
@@ -272,6 +274,7 @@ struct PostNewsView: View {
         if text.count < 8 || text.count > 600 { problem = "Write your post in 8 to 600 letters."; return }
         busy = true; problem = ""
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
             do { try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: kind, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines)); Haptic.done(); done = true }

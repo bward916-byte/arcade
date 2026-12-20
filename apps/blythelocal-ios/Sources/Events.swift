@@ -121,6 +121,8 @@ struct AddEventView: View {
     @State private var place = ""
     @State private var details = ""
     @AppStorage("firstName") private var name = ""
+    // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
+    @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
     @State private var wrong = ""
     @State private var busy = false
@@ -150,7 +152,7 @@ struct AddEventView: View {
                                     .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                                     .accessibilityLabel("Details, optional")
-                                if account.signedIn && !name.isEmpty {
+                                if account.signedIn && hadName {
                                     Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
                                 } else {
                                     box("Posted by (optional)", "name", $name)
@@ -207,6 +209,7 @@ struct AddEventView: View {
         if details.count > 400 { wrong = "details"; problem = "Keep the details under 400 letters."; return }
         busy = true
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
         let fields: [String: Any] = ["title": title.trimmingCharacters(in: .whitespacesAndNewlines), "day": Site.dayString(day), "when": time.trimmingCharacters(in: .whitespacesAndNewlines),
                                      "where": spot, "text": details.trimmingCharacters(in: .whitespacesAndNewlines), "name": first, "mkey": account.key]

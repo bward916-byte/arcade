@@ -159,6 +159,8 @@ struct WriteMessageView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var words = ""
     @AppStorage("firstName") private var name = ""
+    // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
+    @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var busy = false
     @State private var problem = ""
     @State private var sent = false
@@ -185,7 +187,7 @@ struct WriteMessageView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
                                 .accessibilityLabel("Message")
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            if account.signedIn && !name.isEmpty {
+                            if account.signedIn && hadName {
                                 Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
                             } else {
                                 Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
@@ -213,6 +215,7 @@ struct WriteMessageView: View {
         if text.isEmpty { problem = "Write a message first."; return }
         busy = true; problem = ""
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
         Task {
             do {

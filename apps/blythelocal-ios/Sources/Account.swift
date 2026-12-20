@@ -17,6 +17,15 @@ final class Account: ObservableObject {
         do { inbox = try await Site.inbox(key) }
         catch { if error.localizedDescription.contains("Sign in") { signOut() } }
         if !key.isEmpty, let rows = try? await Site.myListings(key) { mine = rows }
+        // The display name comes along with the sign-in, so forms can say "Posting as" in place of asking.
+        if !key.isEmpty, let name = try? await Site.alias(key), !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName"); UserDefaults.standard.set(true, forKey: "hasAlias") }
+    }
+
+    // A signed-in person with no display name yet is asked once: what they type in a form is kept as their name.
+    static func keepName(_ name: String) {
+        let k = Keychain.read("memberKey")
+        if k.isEmpty || UserDefaults.standard.bool(forKey: "hasAlias") || name.count < 2 || name.count > 24 { return }
+        Task { if let kept = try? await Site.alias(k, set: name), !kept.isEmpty { UserDefaults.standard.set(true, forKey: "hasAlias") } }
     }
 
     func signIn(key: String, email: String) {
@@ -31,6 +40,7 @@ final class Account: ObservableObject {
         inbox = []
         mine = []
         Keychain.save("memberKey", "")
+        UserDefaults.standard.set(false, forKey: "hasAlias")
     }
 }
 
