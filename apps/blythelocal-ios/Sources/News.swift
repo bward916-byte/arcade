@@ -280,10 +280,10 @@ struct PostNewsView: View {
     private var addBar: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Add to your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                tag("Lost or found pet", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03), now == "pets") { chosen = now == "pets" ? "news" : "pets" }
-                tag("Job opening", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63), now == "jobs") { chosen = now == "jobs" ? "news" : "jobs" }
-                tag("For sale or wanted", "tag.fill", Color(red: 0.76, green: 0.25, blue: 0.05), false) { move(.listing) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+                tag("Pet", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03), now == "pets") { chosen = now == "pets" ? "news" : "pets" }
+                tag("Job", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63), now == "jobs") { chosen = now == "jobs" ? "news" : "jobs" }
+                tag("Sell", "tag.fill", Color(red: 0.76, green: 0.25, blue: 0.05), false) { move(.listing) }
                 tag("Service", "wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43), false) { move(.service) }
                 tag("Event", "calendar", Color(red: 0.75, green: 0.09, blue: 0.36), false) { move(.event) }
             }
@@ -294,12 +294,12 @@ struct PostNewsView: View {
 
     private func tag(_ title: String, _ symbol: String, _ color: Color, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         Button { Haptic.tap(); act() } label: {
-            HStack(spacing: 8) {
+            VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundColor(.white).frame(width: 28, height: 28).background(color).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(title).font(.footnote.weight(.semibold)).foregroundColor(Look.ink).multilineTextAlignment(.leading).lineLimit(2)
-                Spacer(minLength: 0)
+                Text(title).font(.caption.weight(.semibold)).foregroundColor(Look.ink).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .padding(6)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8).padding(.horizontal, 2)
             .background(on ? Look.green.opacity(0.14) : Look.card)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Look.green : Look.line, lineWidth: on ? 2 : 1))
