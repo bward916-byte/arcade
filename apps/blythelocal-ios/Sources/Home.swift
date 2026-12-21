@@ -272,7 +272,7 @@ struct HeroStory: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     PulseDot()
-                    Text("TOP STORY · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
+                    Text(verbatim: Spanish.say("TOP STORY") + " · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(.white)
                 }
                 .padding(.vertical, 4).padding(.horizontal, 8).background(Color.black.opacity(0.35)).clipShape(Capsule())
                 Text(story.title).font(.title2.weight(.heavy)).foregroundColor(.white).lineLimit(3).multilineTextAlignment(.leading)
@@ -459,7 +459,7 @@ struct LeadCard: View {
         Card {
             HStack(spacing: 6) {
                 PulseDot()
-                Text("LATEST NEWS · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
+                Text(verbatim: Spanish.say("LATEST NEWS") + " · " + Site.ago(story.ts).uppercased()).font(.caption.weight(.bold)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
             }
             Text(story.title).font(.title3.weight(.bold)).foregroundColor(Look.ink).lineLimit(3).multilineTextAlignment(.leading)
             Pill(words: "Read the story", symbol: "chevron.right")
