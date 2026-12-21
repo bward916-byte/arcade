@@ -113,12 +113,18 @@ struct NwsAlert: Identifiable {
         guard let j = await Dash.json("https://api.weather.gov/alerts/active?point=33.61,-114.6") as? [String: Any],
               let features = j["features"] as? [[String: Any]] else { return [] }
         let iso = ISO8601DateFormatter()
-        return features.compactMap { f in
-            guard let p = f["properties"] as? [String: Any] else { return nil }
+        // The Weather Service often sends the same alert more than once (one for each zone, or an update). One card for each kind, the one that runs longest.
+        var best: [String: (NwsAlert, Date)] = [:]
+        var order: [String] = []
+        for f in features {
+            guard let p = f["properties"] as? [String: Any] else { continue }
             let sent = (p["sent"] as? String).flatMap { iso.date(from: $0) } ?? Date()
-            return NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
-                            headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000)
+            let ends = ((p["ends"] as? String) ?? (p["expires"] as? String)).flatMap { iso.date(from: $0) } ?? Date.distantPast
+            let a = NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
+                             headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000)
+            if let had = best[a.event] { if ends > had.1 { best[a.event] = (a, ends) } } else { best[a.event] = (a, ends); order.append(a.event) }
         }
+        return order.compactMap { best[$0]?.0 }
     }
 }
 

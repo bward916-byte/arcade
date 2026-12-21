@@ -579,6 +579,8 @@ enum Site {
         var out: [Story] = []
         for row in try await rows("/api/docs/posts") {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "board") == "alerts", text(d, "parent").isEmpty else { continue }
+            // Weather alerts are left out here: the Weather Service heads-up card already shows each one while it is active.
+            if id.hasPrefix("wx") && id.count == 32 { continue }
             let whole = text(d, "text").replacingOccurrences(of: "(Automated update.)", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
             if whole.isEmpty { continue }
             var title = whole
