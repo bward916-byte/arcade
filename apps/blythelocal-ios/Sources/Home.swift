@@ -24,8 +24,8 @@ struct HomeView: View {
             ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
                 // A plain top like the website: the logo on the left; messages, language and the account on the right.
-                ZStack(alignment: .bottomLeading) {
-                    Look.page
+                // One row, so the logo gets narrower on a small phone and the buttons never sit on top of it.
+                HStack(alignment: .center, spacing: 10) {
                     AsyncImage(url: URL(string: Site.base.absoluteString + "/img/logo.webp")) { phase in
                         if let image = phase.image {
                             image.resizable().scaledToFit()
@@ -34,12 +34,9 @@ struct HomeView: View {
                         }
                     }
                     .frame(height: 28)
-                    .padding(.leading, 14).padding(.bottom, 14)
+                    .layoutPriority(1)
                     .accessibilityLabel(Text(verbatim: "Blythe Local"))
-                }
-                .frame(height: 104)
-                .id("top")
-                .overlay(alignment: .topTrailing) {
+                    Spacer(minLength: 0)
                   HStack(spacing: 10) {
                     NavigationLink(value: Route.messages) {
                         HStack(spacing: 5) {
@@ -69,7 +66,7 @@ struct HomeView: View {
                     Button { showAccount = true } label: {
                         HStack(spacing: 6) {
                             Image(systemName: account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
-                            Text(account.signedIn ? "Account" : "Sign in").font(.subheadline.weight(.semibold))
+                            if !account.signedIn { Text("Sign in").font(.subheadline.weight(.semibold)) }
                         }
                         .foregroundColor(Look.ink)
                         .padding(.vertical, 9).padding(.horizontal, 12)
@@ -77,10 +74,15 @@ struct HomeView: View {
                         .clipShape(Capsule())
                         .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                     }
+                    .accessibilityLabel(account.signedIn ? "Account" : "Sign in")
                   }
                     .buttonStyle(PressStyle())
-                    .padding(.top, 54).padding(.trailing, 14)
+                    .fixedSize()
                 }
+                .padding(.horizontal, 14).padding(.bottom, 12)
+                .frame(height: 104, alignment: .bottom)
+                .background(Look.page)
+                .id("top")
                 VStack(alignment: .leading, spacing: 12) {
                     if store.savedCopy {
                         HStack(spacing: 8) {
