@@ -108,6 +108,9 @@ struct NwsAlert: Identifiable {
     let event: String
     let headline: String
     let sent: Double
+    var details = ""       // what the Weather Service says is coming
+    var todo = ""          // what it says to do about it
+    var ends: Double = 0
 
     static func load() async -> [NwsAlert] {
         guard let j = await Dash.json("https://api.weather.gov/alerts/active?point=33.61,-114.6") as? [String: Any],
@@ -121,14 +124,75 @@ struct NwsAlert: Identifiable {
             let sent = (p["sent"] as? String).flatMap { iso.date(from: $0) } ?? Date()
             let ends = ((p["ends"] as? String) ?? (p["expires"] as? String)).flatMap { iso.date(from: $0) } ?? Date.distantPast
             let a = NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
-                             headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000)
+                             headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000,
+                             details: NwsAlert.tidy(p["description"] as? String ?? ""), todo: NwsAlert.tidy(p["instruction"] as? String ?? ""),
+                             ends: ends == Date.distantPast ? 0 : ends.timeIntervalSince1970 * 1000)
             if let had = best[a.event] { if ends > had.1 { best[a.event] = (a, ends) } } else { best[a.event] = (a, ends); order.append(a.event) }
         }
         let list = order.compactMap { best[$0]?.0 }
         // The alert's name and its one line, in the site's stored Spanish when the app is in Spanish.
         guard Spanish.on, !list.isEmpty else { return list }
         let es = await Spanish.stored(list.flatMap { [$0.event, $0.headline] })
-        return list.enumerated().map { n, a in NwsAlert(id: a.id, event: es[n * 2], headline: es[n * 2 + 1], sent: a.sent) }
+        return list.enumerated().map { n, a in NwsAlert(id: a.id, event: es[n * 2], headline: es[n * 2 + 1], sent: a.sent, details: a.details, todo: a.todo, ends: a.ends) }
+    }
+
+    // The Weather Service writes in short wrapped lines and labels like "* WHAT...". Joined into plain paragraphs.
+    static func tidy(_ raw: String) -> String {
+        raw.components(separatedBy: "\n\n").map { para in
+            para.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "* ", with: "")
+                .replacingOccurrences(of: "...", with: ": ").trimmingCharacters(in: .whitespaces)
+        }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    // When it ends, like "until Tue 9 AM".
+    var until: String {
+        guard ends > 0 else { return "" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "America/Los_Angeles")
+        f.dateFormat = "EEE h a"
+        return "until " + f.string(from: Date(timeIntervalSince1970: ends / 1000))
+    }
+}
+
+// Everything the Weather Service says about its alerts for Blythe, opened from Today in Blythe.
+struct AlertSheet: View {
+    let alerts: [NwsAlert]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(alerts) { a in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.white).font(.system(size: 14, weight: .bold))
+                                    .frame(width: 30, height: 30).background(Color(red: 0.86, green: 0.15, blue: 0.15)).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                Text(a.event).font(.title3.weight(.heavy)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
+                            }
+                            if !a.until.isEmpty { Text(a.until.prefix(1).uppercased() + a.until.dropFirst()).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
+                            if !a.headline.isEmpty { Text(a.headline).font(.subheadline).foregroundColor(Look.soft) }
+                            if !a.details.isEmpty { Text(a.details).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
+                            if !a.todo.isEmpty {
+                                Text("What to do").font(.headline).foregroundColor(Look.ink).padding(.top, 4)
+                                Text(a.todo).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(14)
+                        .background(Look.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    }
+                    Text("From the National Weather Service.").font(.footnote).foregroundColor(Look.soft)
+                }
+                .padding(16)
+            }
+            .background(Look.page.ignoresSafeArea())
+            .navigationTitle("Weather alert")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() }.buttonStyle(SoftButton()) } }
+        }
     }
 }
 
@@ -184,6 +248,7 @@ struct TodayCard: View {
     let newCount: Int?
     let firstLook: Bool
     @State private var showNow = false
+    @State private var showAlert = false
     private static let red = Color(red: 0.73, green: 0.11, blue: 0.11)
 
     var body: some View {
@@ -194,7 +259,14 @@ struct TodayCard: View {
                 Text(Self.date).font(.footnote).foregroundColor(Look.soft)
             }
             if let a = alerts.first {
-                line("exclamationmark.triangle.fill", Color(red: 0.86, green: 0.15, blue: 0.15), Text(a.event).bold() + Text(alerts.count > 1 ? " and \(alerts.count - 1) more" : ""), alert: true)
+                Button { Haptic.tap(); showAlert = true } label: {
+                    HStack(spacing: 6) {
+                        line("exclamationmark.triangle.fill", Color(red: 0.86, green: 0.15, blue: 0.15), Text(a.event).bold() + Text(a.until.isEmpty ? "" : " " + a.until) + Text(alerts.count > 1 ? " and \(alerts.count - 1) more" : ""), alert: true)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundColor(Self.red)
+                    }
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityHint("Shows what the Weather Service says")
             }
             if let t = store.valley.temp {
                 line("sun.max.fill", Color(red: 0.96, green: 0.62, blue: 0.04), Text("\(t)°").bold() + Text((store.valley.sky.isEmpty ? "" : " and " + store.valley.sky.lowercased()) + " right now"))
@@ -224,6 +296,7 @@ struct TodayCard: View {
             .padding(.top, 4)
         }
         .sheet(isPresented: $showNow) { NowSheet() }
+        .sheet(isPresented: $showAlert) { AlertSheet(alerts: alerts) }
     }
 
     private func line(_ symbol: String, _ color: Color, _ words: Text, alert: Bool = false) -> some View {
