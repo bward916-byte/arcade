@@ -124,7 +124,11 @@ struct NwsAlert: Identifiable {
                              headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000)
             if let had = best[a.event] { if ends > had.1 { best[a.event] = (a, ends) } } else { best[a.event] = (a, ends); order.append(a.event) }
         }
-        return order.compactMap { best[$0]?.0 }
+        let list = order.compactMap { best[$0]?.0 }
+        // The alert's name and its one line, in the site's stored Spanish when the app is in Spanish.
+        guard Spanish.on, !list.isEmpty else { return list }
+        let es = await Spanish.stored(list.flatMap { [$0.event, $0.headline] })
+        return list.enumerated().map { n, a in NwsAlert(id: a.id, event: es[n * 2], headline: es[n * 2 + 1], sent: a.sent) }
     }
 }
 

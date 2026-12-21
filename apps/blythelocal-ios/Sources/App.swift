@@ -26,7 +26,8 @@ struct BlytheLocalApp: App {
                 // A language chosen in the app wins over the phone's. Every screen is drawn again when it changes.
                 .environment(\.locale, appLang.isEmpty ? Locale.current : Locale(identifier: appLang == "es" ? "es" : "en"))
                 .id(appLang)
-                .onChange(of: appLang) { _ in Task { await store.load() } }
+                // A new language means the news and events are fetched again, so they come back in that language right away.
+                .onChange(of: appLang) { _ in Task { await store.load(force: true) } }
         }
     }
 }

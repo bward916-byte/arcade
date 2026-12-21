@@ -139,7 +139,7 @@ struct Tag: View {
     var body: some View {
         HStack(spacing: 4) {
             if let symbol = symbol { Image(systemName: symbol).font(.system(size: 10, weight: .bold)) }
-            Text(words.uppercased()).font(.system(size: 11, weight: .bold))
+            Text(verbatim: Spanish.say(words).uppercased()).font(.system(size: 11, weight: .bold))
         }
         .foregroundColor(Look.ink)
         .padding(.vertical, 3).padding(.horizontal, 7)

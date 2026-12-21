@@ -295,7 +295,7 @@ struct SmallStory: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Chip(symbol: topic.symbol, color: topic.color, size: 26)
-                Text(topic.name.uppercased()).font(.caption2.weight(.bold)).foregroundColor(topic.color)
+                Text(verbatim: Spanish.say(topic.name).uppercased()).font(.caption2.weight(.bold)).foregroundColor(topic.color)
             }
             Text(story.title).font(.subheadline.weight(.bold)).foregroundColor(Look.ink).lineLimit(3).multilineTextAlignment(.leading)
             Spacer(minLength: 0)
