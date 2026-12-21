@@ -215,16 +215,13 @@ struct PostNewsView: View {
     @State private var words = ""
     @State private var lostOrFound = ""
     @State private var place = ""
-    @State private var town = "Blythe"
+    private let town = ""
     @AppStorage("firstName") private var name = ""
     // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
     @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
-    @State private var notify = true
     @State private var busy = false
     @State private var done = false
-    private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -256,26 +253,12 @@ struct PostNewsView: View {
                                 TextField("", text: $place).warmField().accessibilityLabel("Where it was last seen")
                             }
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            HStack(spacing: 12) {
+                            // No town question: the valley is one area. Reply emails follow the account's email choices.
+                            if !(account.signedIn && hadName) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("Town").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                    Picker("Town", selection: $town) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
-                                        .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
+                                    Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                                    TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
                                 }
-                                VStack(alignment: .leading, spacing: 4) {
-                                    if !(account.signedIn && hadName) {
-                                        Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                        TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
-                                    }
-                                }
-                            }
-                            if account.signedIn {
-                                Toggle(isOn: $notify) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Email me when someone replies").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                    }
-                                }
-                                .tint(Look.green)
                             }
                             Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Posting…" : "Post") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton()).disabled(busy)
@@ -340,7 +323,7 @@ struct PostNewsView: View {
         UserDefaults.standard.set(first, forKey: "firstName")
         let shots = images
         Task {
-            do { let pics = try await Pics.upload(shots); try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: now, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines), notify: notify, photos: pics); Haptic.done(); done = true }
+            do { let pics = try await Pics.upload(shots); try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: now, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines), photos: pics); Haptic.done(); done = true }
             catch { problem = error.localizedDescription }
             busy = false
         }

@@ -655,10 +655,8 @@ enum Site {
     }
 
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
-    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", notify: Bool = false, photos: [String] = []) async throws {
+    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", photos: [String] = []) async throws {
         var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": photos, "mkey": key]
-        // A signed-in person can ask for an email when someone replies. The address is the one on their account.
-        if notify && !key.isEmpty { body["notify"] = true }
         if kind == "pets" { body["pet"] = pet; body["where"] = place }
         _ = try await post("/api/questions", body)
     }

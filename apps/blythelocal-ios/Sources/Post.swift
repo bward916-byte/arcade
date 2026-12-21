@@ -13,7 +13,7 @@ struct PostListingView: View {
     @State private var title = ""
     @State private var price = ""
     @State private var details = ""
-    @State private var area = "Blythe"
+    @State private var area = ""
     @State private var addr = ""
     @State private var hours = ""
     @State private var firstDay = Date()
@@ -170,12 +170,6 @@ struct PostListingView: View {
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "details" ? Color.red : Look.line, lineWidth: wrong == "details" ? 2 : 1))
                 .accessibilityLabel("Details")
             Text("\(details.count) of 600 letters").font(.footnote).foregroundColor(details.count > 600 ? .red : Look.soft)
-            Text("Town").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
-            Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
-                .pickerStyle(.menu)
-                .padding(.horizontal, 6)
-                .background(Look.grey)
-                .clipShape(Capsule())
             if kind == "homes" {
                 Text("Address of the home").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 4)
                 TextField("", text: $addr).warmField().textContentType(.streetAddressLine1).accessibilityLabel("Address of the home")
@@ -267,7 +261,7 @@ struct PostListingView: View {
             Text("Does this look right?").font(.headline).foregroundColor(Look.ink)
             HStack(spacing: 8) {
                 Tag(words: ListingLook.name(kind), color: ListingLook.color(kind))
-                Text(area).font(.footnote).foregroundColor(Look.soft)
+                if !area.isEmpty { Text(area).font(.footnote).foregroundColor(Look.soft) }
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.title3.weight(.bold)).foregroundColor(Look.ink)

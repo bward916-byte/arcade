@@ -413,7 +413,7 @@ struct EditListingView: View {
         _title = State(initialValue: item.title)
         _price = State(initialValue: item.price)
         _details = State(initialValue: item.text)
-        _area = State(initialValue: item.area.isEmpty ? "Blythe" : item.area)
+        _area = State(initialValue: item.area)
         _addr = State(initialValue: item.addr)
         _hours = State(initialValue: item.hours)
     }
@@ -441,9 +441,6 @@ struct EditListingView: View {
                                 .accessibilityLabel("Details")
                             Text("\(details.count) of 600 letters").font(.footnote).foregroundColor(details.count > 600 ? .red : Look.soft)
                         } else {
-                            label("Town")
-                            Picker("Town", selection: $area) { ForEach(towns, id: \.self) { Text($0).tag($0) } }
-                                .pickerStyle(.menu).padding(.horizontal, 6).background(Look.grey).clipShape(Capsule())
                             label(item.kind == "yardsale" || item.kind == "homes" ? "Address" : "Address or cross streets (optional)")
                             TextField("", text: $addr).warmField().accessibilityLabel("Address")
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "addr" ? Color.red : Color.clear, lineWidth: 2))

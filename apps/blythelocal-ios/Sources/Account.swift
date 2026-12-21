@@ -267,7 +267,7 @@ struct SignedInView: View {
                 Text("Email me about").font(.headline).foregroundColor(Look.ink)
             }
             AlertSwitch(title: "Road closures and safety alerts", words: "Crashes, closures, weather warnings. Four emails a day at most.", on: $choices.roads) { save("roads", $0) }
-            AlertSwitch(title: "Someone sent me a message", words: "A short note by email. The message itself stays on the site.", on: $choices.replies) { save("replies", $0) }
+            AlertSwitch(title: "Messages and replies to my posts", words: "A short note by email. The message or reply itself stays on the site.", on: $choices.replies) { save("replies", $0) }
             if !note.isEmpty { Text(note).font(.footnote).foregroundColor(Look.soft) }
         }
         .disabled(!loaded)
