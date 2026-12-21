@@ -29,6 +29,12 @@ struct MarketView: View {
                         .buttonStyle(PressStyle())
                 }
             }
+            // Lost pets and Jobs live here now, under the three market tabs.
+            HStack(spacing: 8) {
+                NavigationLink(value: Route.pets) { PicTile(words: "Lost pets", photo: "nav/dir-pets") }
+                NavigationLink(value: Route.jobs) { PicTile(words: "Jobs", photo: "nav/jobs") }
+            }
+            .buttonStyle(PressStyle())
             Button { showPost = true } label: {
                 HStack { Image(systemName: "plus.circle.fill"); Text(postWords[tab] ?? "Post a listing") }.frame(maxWidth: .infinity)
             }

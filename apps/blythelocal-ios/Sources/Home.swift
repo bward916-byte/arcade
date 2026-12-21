@@ -94,13 +94,6 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
-                    // Quick ways to the parts of the feed people look for most.
-                    HStack(spacing: 8) {
-                        NavigationLink(value: Route.pets) { PicTile(words: "Lost pets", photo: "nav/dir-pets") }
-                        NavigationLink(value: Route.jobs) { PicTile(words: "Jobs", photo: "nav/jobs") }
-                        NavigationLink(value: Route.search) { PicTile(words: "Search", photo: "nav/papers") }
-                    }
-                    .buttonStyle(PressStyle())
                     NewOnSiteCard()
                     OnThisDayCard()
                     HundredYearsCard()
