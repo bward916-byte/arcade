@@ -532,7 +532,12 @@ struct ReplyBubble: View {
                 // Your own comment: Delete takes the place of Report.
                 DeleteMineButton(words: "Delete", small: true) {
                     let item = story, aid = reply.id
-                    try await Mine.shared.delete(thread: try await item.thread(), comment: aid)
+                    // The replies under it go too: they are the rows right after it that sit further in.
+                    var under: [String] = []
+                    if let at = item.replies.firstIndex(where: { $0.id == aid }) {
+                        for r in item.replies[(at + 1)...] { if r.depth > reply.depth { under.append(r.id) } else { break } }
+                    }
+                    try await Mine.shared.delete(thread: try await item.thread(), comment: aid, under: under)
                 }
             } else {
                 Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }

@@ -176,9 +176,10 @@ final class Mine: ObservableObject {
         if let found = try? await Site.mineIds(key) { ids = found }
     }
 
-    func delete(thread: String, comment: String) async throws {
+    func delete(thread: String, comment: String, under: [String] = []) async throws {
         try await Site.deleteMine(thread: thread, comment: comment, key: Keychain.read("memberKey"))
         gone.insert(comment.isEmpty ? thread : comment)
+        gone.formUnion(under)
     }
 }
 
