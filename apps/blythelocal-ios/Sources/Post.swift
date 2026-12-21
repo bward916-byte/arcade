@@ -94,6 +94,7 @@ struct PostListingView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
             }
+            .keyboardDone()
         }
     }
 

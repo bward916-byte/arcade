@@ -49,6 +49,16 @@ struct WarmRow: ViewModifier {
 extension View {
     func warmField() -> some View { modifier(WarmField()) }
     func warmRow() -> some View { modifier(WarmRow()) }
+    // A Done key above the keyboard. The number pad has no return key, so without it the keyboard can't be put away.
+    func keyboardDone() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .buttonStyle(SoftButton())
+            }
+        }
+    }
 }
 
 extension Look {

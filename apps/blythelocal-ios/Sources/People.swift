@@ -235,8 +235,10 @@ struct ProfileForm: View {
                 Button { save() } label: { Text(busy ? "Saving…" : "Save").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(busy || !loaded || name.isEmpty)
             }
             .padding(16)
+            .padding(.bottom, Look.barRoom)   // Save must clear the bar along the bottom
         }
         .scrollDismissesKeyboard(.interactively)
+        .keyboardDone()
         .background(Look.page.ignoresSafeArea())
         .navigationTitle("About me")
         .navigationBarTitleDisplayMode(.inline)
