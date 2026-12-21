@@ -208,6 +208,9 @@ struct PostNewsView: View {
     var pet = "lost"
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
+    @State private var chosen: String?      // a tag picked in the post box: pets or jobs
+    @State private var images: [UIImage] = []
+    private var now: String { chosen ?? kind }
     @State private var words = ""
     @State private var lostOrFound = ""
     @State private var place = ""
@@ -233,7 +236,17 @@ struct PostNewsView: View {
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
-                            if kind == "pets" {
+                            Text(now == "pets" ? "About the pet" : now == "jobs" ? "About the job" : now == "help" ? "What you need or can offer" : "Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            Text(now == "pets" ? "Kind of animal, color, size, name, collar or tag, and when it was last seen." : now == "jobs" ? "What the job is, hours, pay if you want to say, and how to apply." : now == "help" ? "A ride to an appointment, a hand with yard work, checking on someone, or time you can give." : "What happened, where and when? Or what do you need or want to know?").font(.footnote).foregroundColor(Look.soft)
+                            TextEditor(text: $words)
+                                .frame(minHeight: 120).padding(6)
+                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
+                                .accessibilityLabel("Your post")
+                            Text("\(words.count) of 600 letters.").font(.footnote).foregroundColor(words.count > 600 ? .red : Look.soft)
+                            PhotoAdder(images: $images, limit: 3)
+                            addBar
+                            if now == "pets" {
                                 HStack(spacing: 8) {
                                     ChoiceChip(words: "I lost a pet", symbol: "pawprint.fill", chosen: (lostOrFound.isEmpty ? pet : lostOrFound) == "lost") { lostOrFound = "lost" }
                                     ChoiceChip(words: "I found a pet", symbol: "pawprint", chosen: (lostOrFound.isEmpty ? pet : lostOrFound) == "found") { lostOrFound = "found" }
@@ -242,14 +255,6 @@ struct PostNewsView: View {
                                 Text("A street address or cross streets.").font(.footnote).foregroundColor(Look.soft)
                                 TextField("", text: $place).warmField().accessibilityLabel("Where it was last seen")
                             }
-                            Text(kind == "pets" ? "About the pet" : kind == "jobs" ? "About the job" : kind == "help" ? "What you need or can offer" : "Your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                            Text(kind == "pets" ? "Kind of animal, color, size, name, collar or tag, and when it was last seen." : kind == "jobs" ? "What the job is, hours, pay if you want to say, and how to apply." : kind == "help" ? "A ride to an appointment, a hand with yard work, checking on someone, or time you can give." : "What happened, where and when? Or what do you need or want to know?").font(.footnote).foregroundColor(Look.soft)
-                            TextEditor(text: $words)
-                                .frame(minHeight: 120).padding(6)
-                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
-                                .accessibilityLabel("Your post")
-                            Text("\(words.count) of 600 letters.").font(.footnote).foregroundColor(words.count > 600 ? .red : Look.soft)
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -283,12 +288,50 @@ struct PostNewsView: View {
                 .padding(16)
             }
             .background(Look.page.ignoresSafeArea())
-            .navigationTitle(kind == "pets" ? "Lost or found pet" : kind == "jobs" ? "Post a job opening" : kind == "help" ? "Help a neighbor" : "Post something")
+            .navigationTitle("Create post")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
             }
         }
+    }
+
+    // One box for every kind of post. A tag adds what that kind needs; selling, a service or an event moves the words and photos to their own form.
+    private var addBar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Add to your post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                tag("Lost or found pet", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03), now == "pets") { chosen = now == "pets" ? "news" : "pets" }
+                tag("Job opening", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63), now == "jobs") { chosen = now == "jobs" ? "news" : "jobs" }
+                tag("For sale or wanted", "tag.fill", Color(red: 0.76, green: 0.25, blue: 0.05), false) { move(.listing) }
+                tag("Service", "wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43), false) { move(.service) }
+                tag("Event", "calendar", Color(red: 0.75, green: 0.09, blue: 0.36), false) { move(.event) }
+            }
+        }
+        .padding(10)
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+
+    private func tag(_ title: String, _ symbol: String, _ color: Color, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); act() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundColor(.white).frame(width: 28, height: 28).background(color).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                Text(title).font(.footnote.weight(.semibold)).foregroundColor(Look.ink).multilineTextAlignment(.leading).lineLimit(2)
+                Spacer(minLength: 0)
+            }
+            .padding(6)
+            .background(on ? Look.green.opacity(0.14) : Look.card)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Look.green : Look.line, lineWidth: on ? 2 : 1))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func move(_ to: Posting) {
+        Nav.carryText = words
+        Nav.carryPhotos = images
+        nav.posting = to
     }
 
     private func send() {
@@ -298,8 +341,9 @@ struct PostNewsView: View {
         let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
         Account.keepName(first)
         UserDefaults.standard.set(first, forKey: "firstName")
+        let shots = images
         Task {
-            do { try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: kind, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines), notify: notify); Haptic.done(); done = true }
+            do { let pics = try await Pics.upload(shots); try await Site.postNews(text: text, town: town, name: first, key: account.key, kind: now, pet: lostOrFound.isEmpty ? pet : lostOrFound, where: place.trimmingCharacters(in: .whitespacesAndNewlines), notify: notify, photos: pics); Haptic.done(); done = true }
             catch { problem = error.localizedDescription }
             busy = false
         }

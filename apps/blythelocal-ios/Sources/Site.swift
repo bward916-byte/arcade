@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 struct SiteError: LocalizedError {
     let message: String
@@ -71,6 +72,8 @@ struct Reply: Identifiable, Hashable {
     var waiting = false    // sent from this phone and still being checked
     var translated = false // the words shown are the site's translation
     var who = false        // signed in under the name shown, so it opens their profile
+    var photos: [String] = []   // photos added to the comment, shown once checked
+    var local: [UIImage] = []   // photos just sent from this phone
 }
 
 // What people said about a news article.
@@ -613,9 +616,10 @@ enum Site {
                 let aid = text(a, "id")
                 if aid.isEmpty || seen.contains(aid) { return }
                 seen.insert(aid)
-                if !text(a, "text").isEmpty {
+                let pics = ((a["photos"] as? [String]) ?? []).filter { !$0.isEmpty }
+                if !text(a, "text").isEmpty || !pics.isEmpty {
                     let said = Spanish.ours(a)
-                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated, who: (a["who"] as? Bool) ?? false))
+                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated, who: (a["who"] as? Bool) ?? false, photos: pics))
                 }
                 for c in answers where text(c, "parent") == aid { add(c, depth + 1) }
             }
@@ -651,8 +655,8 @@ enum Site {
     }
 
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
-    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", notify: Bool = false) async throws {
-        var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": [String](), "mkey": key]
+    static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", notify: Bool = false, photos: [String] = []) async throws {
+        var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": photos, "mkey": key]
         // A signed-in person can ask for an email when someone replies. The address is the one on their account.
         if notify && !key.isEmpty { body["notify"] = true }
         if kind == "pets" { body["pet"] = pet; body["where"] = place }
@@ -666,8 +670,9 @@ enum Site {
     }
 
     // Comment on a post, or reply to one comment under it. It shows to others once it has been checked. Returns the new comment's id.
-    static func reply(_ id: String, text: String, name: String, parent: String = "") async throws -> String {
+    static func reply(_ id: String, text: String, name: String, parent: String = "", photos: [String] = []) async throws -> String {
         var body: [String: Any] = ["text": text, "name": name]
+        if !photos.isEmpty { body["photos"] = photos }
         if !parent.isEmpty { body["parent"] = parent }
         // A signed-in person's comment is tied to their account, so they can delete it later from any device.
         let member = Keychain.read("memberKey")

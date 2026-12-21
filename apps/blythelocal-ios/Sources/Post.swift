@@ -42,7 +42,14 @@ struct PostListingView: View {
     private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
 
     // Opens on the kind that fits the page it was started from.
-    init(kind: String = "sale", local: Bool = false) { _kind = State(initialValue: kind); _local = State(initialValue: local) }
+    init(kind: String = "sale", local: Bool = false) {
+        _kind = State(initialValue: kind); _local = State(initialValue: local)
+        // Words and photos brought over from the post box.
+        if !Nav.carryText.isEmpty || !Nav.carryPhotos.isEmpty {
+            _details = State(initialValue: String(Nav.carryText.prefix(600))); _photos = State(initialValue: Array(Nav.carryPhotos.prefix(kind == "homes" ? 8 : 3)))
+            Nav.carryText = ""; Nav.carryPhotos = []
+        }
+    }
 
     var body: some View {
         NavigationStack {

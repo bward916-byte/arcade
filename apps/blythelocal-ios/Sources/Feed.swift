@@ -494,11 +494,12 @@ struct ReplyBubble: View {
             VStack(alignment: .leading, spacing: 5) {
                 VStack(alignment: .leading, spacing: 2) {
                     PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
-                    Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    if !reply.text.isEmpty { Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(Look.line.opacity(0.5))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                CommentPhotos(reply: reply)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) { when; actions }
                     VStack(alignment: .leading, spacing: 6) { when; HStack(spacing: 6) { actions } }
@@ -583,6 +584,7 @@ struct ThreadBox: View {
     @State private var mine: [(parent: String, reply: Reply)] = []
     @State private var target: Reply?
     @State private var text = ""
+    @State private var images: [UIImage] = []
     @AppStorage("firstName") private var saved = ""   // the display name, shared with the other forms and the account
     @State private var typed = ""
     @State private var sending = false
@@ -628,6 +630,7 @@ struct ThreadBox: View {
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+        PhotoAdder(images: $images, limit: 2)
         if !saved.isEmpty {
             Text("Posting as " + saved).font(.footnote).foregroundColor(Look.soft)
         } else {
@@ -647,7 +650,7 @@ struct ThreadBox: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MainButton())
-        .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+        .disabled(sending || (text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 && images.isEmpty))
     }
 
     // The checked comments, with what was just sent from this phone placed under the comment it answers.
@@ -670,15 +673,17 @@ struct ThreadBox: View {
     private func send() {
         sending = true
         problem = ""
-        let words = text.trimmingCharacters(in: .whitespacesAndNewlines), who = (saved.isEmpty ? typed : saved).trimmingCharacters(in: .whitespaces), item = story, parent = target?.id ?? ""
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines), who = (saved.isEmpty ? typed : saved).trimmingCharacters(in: .whitespaces), item = story, parent = target?.id ?? "", shots = images
         Task {
             do {
                 let id = try await item.thread()
-                let aid = try await Site.reply(id, text: words, name: who, parent: parent)
+                let pics = try await Pics.upload(shots)
+                let aid = try await Site.reply(id, text: words, name: who, parent: parent, photos: pics)
                 Account.keepName(who)
                 Haptic.tap()
-                mine.append((parent: parent, reply: Reply(id: aid, name: who.isEmpty ? "A neighbor" : who, text: words, waiting: true)))
+                mine.append((parent: parent, reply: Reply(id: aid, name: who.isEmpty ? "A neighbor" : who, text: words, waiting: true, local: shots)))
                 text = ""
+                images = []
                 target = nil
                 typing = false
                 if saved.isEmpty && !who.isEmpty { saved = who }

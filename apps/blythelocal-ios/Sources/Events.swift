@@ -215,6 +215,11 @@ struct DateLeaf: View {
 struct AddEventView: View {
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
+    init() {
+        // Words brought over from the post box. Events do not carry photos.
+        if !Nav.carryText.isEmpty { _details = State(initialValue: String(Nav.carryText.prefix(400))) }
+        Nav.carryText = ""; Nav.carryPhotos = []
+    }
     @State private var step = 0
     @State private var title = ""
     @State private var day = Date()

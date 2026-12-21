@@ -34,7 +34,7 @@ struct BlytheLocalApp: App {
 
 // What can be posted from the plus button.
 enum Posting: String, Identifiable {
-    case menu, listing, news, event, petLost, petFound, job, help
+    case menu, listing, service, news, event, petLost, petFound, job, help
     var id: String { rawValue }
 }
 
@@ -45,6 +45,9 @@ final class Nav: ObservableObject {
     @Published var more = false       // the More sheet: live tiles and every other section
     @Published var homePath = NavigationPath()
     @Published var posting: Posting?
+    // Words and photos moved from the post box to the listing or event form when a tag there is picked.
+    static var carryText = ""
+    static var carryPhotos: [UIImage] = []
     @Published var resets: [Int: Int] = [:]
     @Published var explorePage = "explore"   // which page the Explore tab opens on
     @Published var historyPage = "history"   // which page the History tab opens on
@@ -122,8 +125,9 @@ struct RootView: View {
         .sheet(isPresented: $nav.more) { MoreSheet() }
         .sheet(item: $nav.posting) { what in
             switch what {
-            case .menu: PostMenu()
+            case .menu: PostNewsView()
             case .listing: PostListingView()
+            case .service: PostListingView(kind: "services")
             case .news: PostNewsView()
             case .event: AddEventView()
             case .petLost: PostNewsView(kind: "pets", pet: "lost")
@@ -234,54 +238,6 @@ struct PlusStyle: ButtonStyle {
 }
 
 // What the plus button offers.
-struct PostMenu: View {
-    @EnvironmentObject var nav: Nav
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("What would you like to post?").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
-                }
-                .accessibilityLabel("Close")
-            }
-            choice(.listing, "A listing", "Something for sale or wanted, or a service", "tag.fill", [Color(red: 0.93, green: 0.42, blue: 0.16), Color(red: 0.70, green: 0.20, blue: 0.04)])
-            choice(.news, "News or a question", "What happened, a garage sale, a request for help, or a question", "newspaper.fill", [Color(red: 0.10, green: 0.56, blue: 0.33), Look.green])
-            choice(.event, "An event", "A game, fundraiser, meeting or class", "calendar", [Color(red: 0.93, green: 0.28, blue: 0.53), Color(red: 0.66, green: 0.07, blue: 0.33)])
-            choice(.petLost, "Lost or found pet", "With a photo and where it was seen", "pawprint.fill", [])
-            choice(.job, "A job opening", "Free for anyone hiring in the valley", "briefcase.fill", [])
-            Text("Posting is free.").font(.footnote).foregroundColor(Look.soft)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Look.page.ignoresSafeArea())
-        .presentationDetents([.large])
-    }
-
-    private func choice(_ what: Posting, _ title: String, _ line: String, _ symbol: String, _ colors: [Color]) -> some View {
-        Button { Haptic.tap(); nav.posting = what } label: {
-            HStack(spacing: 14) {
-                Image(systemName: symbol).font(.system(size: 22, weight: .bold)).foregroundColor(Look.ink)
-                    .frame(width: 50, height: 50).background(Look.grey).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline).foregroundColor(Look.ink)
-                    Text(line).font(.footnote).foregroundColor(Look.soft).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.headline).foregroundColor(Look.soft)
-            }
-            .padding(12)
-            .background(Look.card)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line, lineWidth: 1))
-        }
-        .buttonStyle(PressStyle())
-    }
-}
-
 // What the app has loaded from the website, shared by every screen.
 @MainActor
 final class Store: ObservableObject {
