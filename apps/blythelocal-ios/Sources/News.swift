@@ -207,6 +207,7 @@ struct PostNewsView: View {
     var kind = "news"
     var pet = "lost"
     @EnvironmentObject var account: Account
+    @EnvironmentObject var nav: Nav
     @Environment(\.dismiss) private var dismiss
     @State private var chosen: String?      // a tag picked in the post box: pets or jobs
     @State private var images: [UIImage] = []
