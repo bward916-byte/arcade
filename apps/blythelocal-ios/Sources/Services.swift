@@ -8,6 +8,9 @@ struct ServicesView: View {
     @State private var opened: Set<String> = []
     @State private var showPost = false
 
+    private static let groupPhoto: [String: String] = ["Government and paperwork": "dir-gov", "Health": "dir-health", "Getting around": "dir-around", "Food and groceries": "dir-food",
+        "Places to eat": "dir-eat", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
+        "Kids and school": "dir-kids", "Pets and vets": "dir-pets", "Churches": "dir-church", "Dump and recycling": "dir-dump", "Utilities": "dir-util"]
     private static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
         "Health": ("cross.fill", Color(red: 0.75, green: 0.07, blue: 0.24)),
@@ -71,7 +74,12 @@ struct ServicesView: View {
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            Chip(symbol: look.0, color: look.1, size: 34)
+                            AsyncImage(url: URL(string: Site.base.absoluteString + "/img/nav/" + (Self.groupPhoto[group] ?? "nav-services") + ".webp")) { phase in
+                                if let image = phase.image { image.resizable().scaledToFill() } else { look.1.opacity(0.35) }
+                            }
+                            .frame(width: 58, height: 44)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .accessibilityHidden(true)
                             Text(group).font(.headline).foregroundColor(Look.ink)
                             Spacer(minLength: 6)
                             Text("\(rows.count)").font(.subheadline.weight(.bold)).foregroundColor(.white)

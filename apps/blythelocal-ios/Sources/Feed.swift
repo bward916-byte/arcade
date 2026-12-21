@@ -882,18 +882,18 @@ struct MoreSheet: View {
                     .accessibilityLabel("Close")
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                    place("News", "newspaper.fill", Color(red: 0.04, green: 0.42, blue: 0.23)) { dismiss(); nav.go(1) }
-                    place("Calendar", "calendar", Color(red: 0.75, green: 0.09, blue: 0.36)) { dismiss(); nav.go(2) }
-                    place("Businesses", "wrench.and.screwdriver.fill", Color(red: 0.04, green: 0.35, blue: 0.54)) { dismiss(); nav.go(4) }
-                    place("Map", "map.fill", Color(red: 0.18, green: 0.42, blue: 0.23)) { open(.map) }
-                    place("Roads", "car.fill", Color(red: 0.15, green: 0.39, blue: 0.92)) { open(.roads) }
-                    place("Lost pets", "pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03)) { open(.pets) }
-                    place("Jobs", "briefcase.fill", Color(red: 0.01, green: 0.41, blue: 0.63)) { open(.jobs) }
-                    place("Safety", "shield.fill", Color(red: 0.73, green: 0.11, blue: 0.11)) { open(.safety) }
-                    place("Search", "magnifyingglass", Color(red: 0.36, green: 0.31, blue: 0.80)) { open(.search) }
-                    place("History", "clock.fill", Color(red: 0.43, green: 0.16, blue: 0.85)) { dismiss(); nav.showHistory() }
-                    place("New in Town", "questionmark.circle.fill", Color(red: 0.71, green: 0.33, blue: 0.04)) { dismiss(); nav.showExplore("new") }
-                    place("About Blythe", "book.fill", Color(red: 0.05, green: 0.42, blue: 0.23)) { dismiss(); nav.showExplore("learn") }
+                    place("News", "nav/nav-home") { dismiss(); nav.go(1) }
+                    place("Calendar", "nav/bn-fun") { dismiss(); nav.go(2) }
+                    place("Businesses", "nav/nav-services") { dismiss(); nav.go(4) }
+                    place("Map", "hist/at-map") { open(.map) }
+                    place("Roads", "nav/era-freeway") { open(.roads) }
+                    place("Lost pets", "nav/dir-pets") { open(.pets) }
+                    place("Jobs", "nav/jobs") { open(.jobs) }
+                    place("Safety", "nav/dir-emerg") { open(.safety) }
+                    place("Search", "nav/papers") { open(.search) }
+                    place("History", "hist/p-car") { dismiss(); nav.showHistory() }
+                    place("New in Town", "nav/nav-explore") { dismiss(); nav.showExplore("new") }
+                    place("About Blythe", "nav/bn-people") { dismiss(); nav.showExplore("learn") }
                 }
             }
             .padding(16)
@@ -911,20 +911,7 @@ struct MoreSheet: View {
         }
     }
 
-    private func place(_ title: String, _ symbol: String, _ color: Color, _ action: @escaping () -> Void) -> some View {
-        Button { Haptic.tap(); action() } label: { tile(title, symbol, color) }.buttonStyle(PressStyle())
-    }
-
-    private func tile(_ title: String, _ symbol: String, _ color: Color) -> some View {
-        VStack(spacing: 7) {
-            Image(systemName: symbol).font(.system(size: 21, weight: .bold)).foregroundColor(.white)
-                .frame(width: 46, height: 46).background(color).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Text(title).font(.footnote.weight(.bold)).foregroundColor(Look.ink).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 11)
-        .background(Look.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+    private func place(_ title: String, _ photo: String, _ action: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); action() } label: { PicTile(words: title, photo: photo, height: 82) }.buttonStyle(PressStyle())
     }
 }

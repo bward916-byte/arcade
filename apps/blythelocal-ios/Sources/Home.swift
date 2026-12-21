@@ -23,11 +23,21 @@ struct HomeView: View {
         ScrollView {
             ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
-                GeometryReader { geo in
-                    let pull = max(0, geo.frame(in: .global).minY)
-                    SunsetHeader(height: 170 + pull).offset(y: -pull)
+                // A plain top like the website: the logo on the left; messages, language and the account on the right.
+                ZStack(alignment: .bottomLeading) {
+                    Look.page
+                    AsyncImage(url: URL(string: Site.base.absoluteString + "/img/logo.webp")) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFit()
+                        } else {
+                            Text(verbatim: "Blythe Local").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                        }
+                    }
+                    .frame(height: 28)
+                    .padding(.leading, 14).padding(.bottom, 14)
+                    .accessibilityLabel(Text(verbatim: "Blythe Local"))
                 }
-                .frame(height: 170)
+                .frame(height: 104)
                 .id("top")
                 .overlay(alignment: .topTrailing) {
                   HStack(spacing: 10) {
@@ -84,9 +94,9 @@ struct HomeView: View {
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     // Quick ways to the parts of the feed people look for most.
                     HStack(spacing: 8) {
-                        NavigationLink(value: Route.pets) { QuickPill(symbol: "pawprint.fill", words: "Lost pets") }
-                        NavigationLink(value: Route.jobs) { QuickPill(symbol: "briefcase.fill", words: "Jobs") }
-                        NavigationLink(value: Route.search) { QuickPill(symbol: "magnifyingglass", words: "Search") }
+                        NavigationLink(value: Route.pets) { PicTile(words: "Lost pets", photo: "nav/dir-pets") }
+                        NavigationLink(value: Route.jobs) { PicTile(words: "Jobs", photo: "nav/jobs") }
+                        NavigationLink(value: Route.search) { PicTile(words: "Search", photo: "nav/papers") }
                     }
                     .buttonStyle(PressStyle())
                     NewOnSiteCard()

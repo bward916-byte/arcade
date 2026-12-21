@@ -352,6 +352,37 @@ struct BannerPhoto {
     }
 }
 
+// A picture with words on it, used wherever a screen is split into parts. The pictures live on the website, so they match it.
+struct PicTile: View {
+    let words: String
+    let photo: String   // a path under /img on the website, without ".webp"
+    var chosen = false
+    var height: CGFloat = 74
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Color(red: 0.17, green: 0.13, blue: 0.10)
+            GeometryReader { box in
+                AsyncImage(url: URL(string: Site.base.absoluteString + "/img/" + photo + ".webp")) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill().frame(width: box.size.width, height: box.size.height).clipped()
+                    }
+                }
+            }
+            LinearGradient(colors: [Color.black.opacity(0.85), Color.black.opacity(0.08)], startPoint: .bottom, endPoint: .top)
+            Text(words).font(.footnote.weight(.bold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.leading)
+                .padding(.horizontal, 9).padding(.bottom, 7)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(red: 0.71, green: 0.33, blue: 0.16), lineWidth: chosen ? 3 : 0))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(words))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
 // A filled choice chip, used for filters. The chosen one is solid; the rest are a light fill.
 struct ChoiceChip: View {
     let words: String

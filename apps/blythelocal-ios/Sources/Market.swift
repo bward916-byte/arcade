@@ -10,6 +10,7 @@ struct MarketView: View {
     @State private var showLocal = false
 
     private let tabs = [["sale", "For sale"], ["services", "Services"], ["needed", "Service wanted"]]
+    private let tabPhoto = ["sale": "nav/nav-sale", "services": "nav/dir-trades", "needed": "nav/wanted"]
     private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now."]
     private let postWords = ["sale": "Sell something or ask for it", "services": "List your service", "needed": "Ask for a service"]
 
@@ -22,10 +23,12 @@ struct MarketView: View {
         }
         Page {
             Banner(title: "Market", line: "For sale, wanted and local services", symbol: "tag.fill", color: Color(red: 0.76, green: 0.25, blue: 0.05), photo: "market")
-            Picker("Kind of listing", selection: $tab) {
-                ForEach(tabs, id: \.self) { pair in Text(pair[1]).tag(pair[0]) }
+            HStack(spacing: 8) {
+                ForEach(tabs, id: \.self) { pair in
+                    Button { Haptic.tap(); tab = pair[0] } label: { PicTile(words: pair[1], photo: tabPhoto[pair[0]] ?? "nav/nav-sale", chosen: tab == pair[0]) }
+                        .buttonStyle(PressStyle())
+                }
             }
-            .pickerStyle(.segmented)
             Button { showPost = true } label: {
                 HStack { Image(systemName: "plus.circle.fill"); Text(postWords[tab] ?? "Post a listing") }.frame(maxWidth: .infinity)
             }
