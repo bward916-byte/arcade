@@ -303,18 +303,6 @@ enum Site {
         return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
     }
 
-    // Sends JSON and reads back a list.
-    private static func postRows(_ path: String, _ body: [String: Any]) async throws -> [[String: Any]] {
-        var req = URLRequest(url: URL(string: path, relativeTo: base)!)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 20
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response) = try await URLSession.shared.data(for: req)
-        guard let status = (response as? HTTPURLResponse)?.statusCode, status >= 200, status < 300 else { throw SiteError(message: "That did not work. Please try again.") }
-        return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
-    }
-
     // Sends JSON and reads the answer. The site's own words are used when it says no.
     static func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
         var req = URLRequest(url: URL(string: path, relativeTo: base)!)
