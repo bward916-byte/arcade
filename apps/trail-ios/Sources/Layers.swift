@@ -323,15 +323,21 @@ struct LayerRow: View {
 
     @ViewBuilder private var state: some View {
         if map.onPhone(item) {
-            Label("Works offline", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.sage)
+            note("Works offline", "checkmark.circle.fill", Theme.sage)
         } else if let file, downloads.busy == file.file {
             ProgressView(value: downloads.progress).frame(maxWidth: 120)
         } else if !item.live.isEmpty {
-            Label("Needs a signal", systemImage: "antenna.radiowaves.left.and.right").font(.caption).foregroundStyle(.secondary)
+            note("Needs a signal", "antenna.radiowaves.left.and.right", .secondary)
         } else if let file {
-            Label(String(format: "Downloads when switched on (%.1f MB)", max(0.1, Double(file.bytes) / 1_048_576)), systemImage: "arrow.down.circle").font(.caption).foregroundStyle(.secondary)
+            note(String(format: "Downloads when switched on (%.1f MB)", max(0.1, Double(file.bytes) / 1_048_576)), "arrow.down.circle", .secondary)
         } else {
-            Label("Not on this phone yet", systemImage: "arrow.down.circle").font(.caption).foregroundStyle(.secondary)
+            note("Not on this phone yet", "arrow.down.circle", .secondary)
         }
+    }
+
+    // Icon and words on one line. (Inside a switch's label the system would stack them.)
+    private func note(_ text: String, _ symbol: String, _ color: Color) -> some View {
+        HStack(spacing: 5) { Image(systemName: symbol); Text(text) }
+            .font(.caption).foregroundStyle(color).padding(.top, 1)
     }
 }
