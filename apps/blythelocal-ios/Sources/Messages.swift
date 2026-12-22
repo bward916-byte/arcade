@@ -845,3 +845,52 @@ struct SendMessageButton: View {
         .sheet(isPresented: $writing) { WriteMessageView(title: title, post: post, event: event) }
     }
 }
+
+// The three dots on a neighbor's post, as on Facebook: message the person, see their profile, or report the post. Your own post has none here.
+struct PostMenu: View {
+    let story: Story
+    @EnvironmentObject var account: Account
+    @ObservedObject private var own = Mine.shared
+    @State private var chat: ChatTarget?
+    @State private var profile = false
+    @State private var form = false
+    @State private var showAccount = false
+    @State private var reported = false
+
+    private var id: String { String(story.id.dropFirst()) }
+
+    var body: some View {
+        if !own.ids.contains(id) {
+            Menu {
+                if story.canMessage {
+                    Button { message() } label: { Label { Text(verbatim: Spanish.on ? "Mensaje a " + story.neighbor : "Message " + story.neighbor) } icon: { Image(systemName: "message") } }
+                }
+                if story.who { Button { profile = true } label: { Label("View profile", systemImage: "person.crop.circle") } }
+                Button { report() } label: { Label(reported ? "Reported" : "Report this post", systemImage: "flag") }.disabled(reported)
+            } label: {
+                Image(systemName: "ellipsis").font(.footnote.weight(.bold)).foregroundColor(Look.soft).frame(width: 36, height: 36).contentShape(Rectangle())
+            }
+            .accessibilityLabel("More")
+            .fullScreenCover(item: $chat) { ChatView(start: $0) }
+            .sheet(isPresented: $profile) { PersonView(name: story.neighbor, title: story.neighbor) }
+            .sheet(isPresented: $form) { WriteMessageView(title: story.title, post: id, event: "") }
+            .sheet(isPresented: $showAccount) { AccountView() }
+        }
+    }
+
+    // Someone with a name opens the chat with them; a chat the two already have opens again. A post with no name on it opens the short form.
+    private func message() {
+        Haptic.tap()
+        if !story.who { form = true; return }
+        if !account.signedIn || (UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty { showAccount = true; return }
+        let had = account.chats.first { $0.known && $0.name.lowercased() == story.neighbor.lowercased() }
+        chat = had.map { ChatTarget(person: $0.id) } ?? ChatTarget(name: story.neighbor)
+    }
+
+    private func report() {
+        Haptic.tap()
+        reported = true
+        let post = id
+        Task { try? await Site.report(kind: "questions", id: post) }
+    }
+}

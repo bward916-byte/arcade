@@ -114,7 +114,11 @@ struct StoryView: View {
             Text(story.title).font(.title2.weight(.bold)).foregroundColor(Look.ink)
             if let url = URL(string: story.image), !story.image.isEmpty { WebPhoto(url: url, height: 210) }
             if !story.neighbor.isEmpty {
-                Text("Posted by " + story.neighbor + (story.town.isEmpty ? "" : " in " + story.town)).font(.subheadline.weight(.semibold)).foregroundColor(Look.clay)
+                HStack(spacing: 8) {
+                    PersonLink(name: story.neighbor, on: story.who) { Text("Posted by " + story.neighbor + (story.town.isEmpty ? "" : " in " + story.town)).font(.subheadline.weight(.semibold)).foregroundColor(Look.clay).multilineTextAlignment(.leading) }
+                    Spacer(minLength: 0)
+                    PostMenu(story: story)
+                }
             }
             if !story.body.isEmpty { Paragraphs(words: story.body) }
             if let url = URL(string: story.link), story.link.hasPrefix("http") {

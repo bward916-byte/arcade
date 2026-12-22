@@ -342,6 +342,7 @@ struct NeighborCard: View {
                 }
                 Spacer(minLength: 0)
                 if special { Tag(words: topic.name) }
+                PostMenu(story: story)
             }
             Paragraphs(words: story.body.isEmpty ? story.title : story.body)
             if story.translated { Text("Translated automatically").font(.caption).foregroundColor(Look.soft) }
@@ -983,6 +984,7 @@ struct TalkBar: View {
     @ObservedObject private var own = Mine.shared
     @State private var up: Int
     @State private var thanked = false
+    @State private var writing = false
     @State private var open: Bool
 
     var readMore = false   // a news article in a list also gets a Read more button here
@@ -1005,13 +1007,17 @@ struct TalkBar: View {
                     .buttonStyle(PressStyle())
                 ShareLink(item: story.shareURL) { Self.pill(readMore ? "" : "square.and.arrow.up", "Share") }
                     .buttonStyle(PressStyle())
+                // A lost pet, a job or a request for help is there to be answered, so Message sits beside Comment. Other posts have it in their menu.
+                if story.canMessage && ["pets", "jobs", "help"].contains(story.kind) && !own.ids.contains(String(story.id.dropFirst())) {
+                    Button { Haptic.tap(); writing = true } label: { Self.pill("envelope", "Message") }
+                        .buttonStyle(PressStyle())
+                        .sheet(isPresented: $writing) { WriteMessageView(title: story.title, post: String(story.id.dropFirst()), event: "") }
+                }
                 if readMore {
                     NavigationLink(value: Route.story(story)) { Self.pill("", "Read more", strong: true) }
                         .buttonStyle(PressStyle())
                 }
             }
-            // A neighbor who is signed in can be written to, except on your own post.
-            if story.canMessage && !own.ids.contains(String(story.id.dropFirst())) { SendMessageButton(title: story.title, post: String(story.id.dropFirst()), strong: ["pets", "jobs", "help"].contains(story.kind)) }
             if open { ThreadBox(story: story) }
         }
         .task { if story.canMessage { await own.load() } }
