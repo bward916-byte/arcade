@@ -521,6 +521,8 @@ final class MapModel: ObservableObject {
                 style.addSource(source)
                 let layer = MLNRasterStyleLayer(identifier: id, source: source)
                 layer.rasterOpacity = NSExpression(forConstantValue: o.opacity)
+                // From far out the servers draw every road and campground on top of each other, which hides the map.
+                if ["blm_routes", "fs_routes", "blm_rec", "fs_rec", "names"].contains(o.id) { layer.minimumZoomLevel = 8 }
                 if let land = style.layer(withIdentifier: "land") { style.insertLayer(layer, above: land) } else { style.addLayer(layer) }
             }
             style.layer(withIdentifier: id)?.isVisible = overlaysOn.contains(o.id)
