@@ -20,6 +20,32 @@ enum Pics {
     }
 }
 
+// Just the photo button, for the one-line comment box. The chosen pictures show in a PhotoAdder above it.
+struct PhotoIcon: View {
+    @Binding var images: [UIImage]
+    var limit = 2
+    @State private var picked: [PhotosPickerItem] = []
+
+    var body: some View {
+        if images.count < limit {
+            PhotosPicker(selection: $picked, maxSelectionCount: limit - images.count, matching: .images) {
+                Image(systemName: "photo").font(.system(size: 18, weight: .semibold)).foregroundColor(Look.soft).frame(width: 36, height: 40).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Add a photo")
+            .onChange(of: picked) { items in
+                guard !items.isEmpty else { return }
+                Task {
+                    for item in items {
+                        if images.count >= limit { break }
+                        if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { images.append(Pics.shrink(image)) }
+                    }
+                    picked = []
+                }
+            }
+        }
+    }
+}
+
 struct PhotoAdder: View {
     @Binding var images: [UIImage]
     var limit = 3

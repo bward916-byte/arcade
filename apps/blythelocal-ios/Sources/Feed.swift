@@ -539,15 +539,28 @@ struct HundredYearsCard: View {
     }
 }
 
-// One comment in a thread: a round initial, then the name and words in a soft bubble, with the time, Like and Reply under it.
-// A reply sits one step in under the comment it answers, as on the website.
+// The comments this phone liked, so Like stays on and a second tap takes it back.
+enum Liked {
+    static func has(_ id: String) -> Bool { (UserDefaults.standard.stringArray(forKey: "likedComments") ?? []).contains(id) }
+    static func set(_ id: String, _ on: Bool) {
+        var all = (UserDefaults.standard.stringArray(forKey: "likedComments") ?? []).filter { $0 != id }
+        if on { all.append(id) }
+        UserDefaults.standard.set(Array(all.suffix(1000)), forKey: "likedComments")
+    }
+}
+
+// One comment in a thread, laid out like Facebook: the picture, the name and words in a soft bubble with the number of likes on its corner,
+// then the time, Like and Reply in plain words. Delete or Report is behind the three dots.
 struct ReplyBubble: View {
     let reply: Reply
     let story: Story
     var onReply: (() -> Void)? = nil
-    @State private var liked = false
+    @State private var liked: Bool
+    @State private var liking = false
     @State private var reported = false
     @State private var up: Int
+    @State private var askDelete = false
+    @State private var problem = ""
     @ObservedObject private var own = Mine.shared
 
     init(reply: Reply, story: Story, onReply: (() -> Void)? = nil) {
@@ -555,69 +568,92 @@ struct ReplyBubble: View {
         self.story = story
         self.onReply = onReply
         _up = State(initialValue: reply.up)
+        _liked = State(initialValue: Liked.has(reply.id))
     }
+
+    static func indent(_ depth: Int) -> CGFloat { depth <= 0 ? 0 : depth == 1 ? 40 : 72 }
 
     var body: some View {
-        if !own.gone.contains(reply.id) { row.task { await own.load() } }
-    }
-
-    private var row: some View {
         HStack(alignment: .top, spacing: 8) {
-            PersonLink(name: reply.name, on: reply.who) { Face(name: reply.name, size: 30) }
-            VStack(alignment: .leading, spacing: 5) {
-                VStack(alignment: .leading, spacing: 2) {
-                    PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
-                    if !reply.text.isEmpty { Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
+            PersonLink(name: reply.name, on: reply.who) { Face(name: reply.name, size: reply.depth == 0 ? 34 : 26) }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 2) {
+                    bubble
+                    if !reply.waiting { dots }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Look.line.opacity(0.5))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 CommentPhotos(reply: reply)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) { when; actions }
-                    VStack(alignment: .leading, spacing: 6) { when; HStack(spacing: 6) { actions } }
-                }
+                actions
+                if !problem.isEmpty { Text(problem).font(.caption.weight(.semibold)).foregroundColor(.red) }
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, CGFloat(min(reply.depth, 3)) * 26)
+        .padding(.leading, Self.indent(reply.depth))
+        .opacity(reply.waiting ? 0.75 : 1)
+        .task { await own.load() }
+        .confirmationDialog("Delete this comment and the replies under it?", isPresented: $askDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { remove() }
+            Button("Cancel", role: .cancel) { }
+        }
     }
 
-    // When it was written, and whether it is a translation or still being checked.
-    private var when: some View {
-        HStack(spacing: 6) {
+    private var bubble: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
+            if !reply.text.isEmpty { Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Look.line.opacity(0.5))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(alignment: .bottomTrailing) {
+            if up > 0 {
+                HStack(spacing: 3) {
+                    Image(systemName: "hand.thumbsup.fill").font(.system(size: 9, weight: .bold)).foregroundColor(Look.green)
+                    Text(verbatim: "\(up)").font(.caption2.weight(.bold)).foregroundColor(Look.soft)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(Color.white)
+                .clipShape(Capsule())
+                .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                .offset(x: 4, y: 9)
+                .accessibilityLabel("Likes: \(up)")
+            }
+        }
+        .padding(.bottom, up > 0 ? 6 : 0)
+    }
+
+    private var dots: some View {
+        Menu {
+            if own.ids.contains(reply.id) {
+                Button(role: .destructive) { askDelete = true } label: { Label("Delete", systemImage: "trash") }
+            } else {
+                Button { report() } label: { Label(reported ? "Reported" : "Report", systemImage: "flag") }.disabled(reported)
+            }
+        } label: {
+            Image(systemName: "ellipsis").font(.footnote.weight(.bold)).foregroundColor(Look.soft).frame(width: 34, height: 34).contentShape(Rectangle())
+        }
+        .accessibilityLabel("More")
+    }
+
+    // When it was written, then Like and Reply.
+    private var actions: some View {
+        HStack(spacing: 14) {
             Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
-            if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
-            if reply.waiting { Text("Being checked").font(.caption.weight(.semibold)).foregroundColor(Look.clay) }
+            if reply.waiting {
+                Text("Being checked").font(.caption.italic()).foregroundColor(Look.soft)
+            } else {
+                Button { like() } label: { word("Like", liked ? Look.green : Look.soft) }.buttonStyle(PressStyle())
+                if let onReply = onReply {
+                    Button { Haptic.tap(); onReply() } label: { word("Reply", Look.soft) }.buttonStyle(PressStyle())
+                }
+                if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
+            }
         }
         .lineLimit(1)
-        .fixedSize()
+        .padding(.leading, 12)
     }
 
-    @ViewBuilder private var actions: some View {
-        if !reply.waiting {
-            Button { like() } label: { Self.chip(liked ? "heart.fill" : "heart", up > 0 ? "\(up)" : "Like") }
-                .buttonStyle(PressStyle()).disabled(liked)
-            if let onReply = onReply {
-                Button { Haptic.tap(); onReply() } label: { Self.chip("arrowshape.turn.up.left.fill", "Reply") }
-                    .buttonStyle(PressStyle())
-            }
-            if own.ids.contains(reply.id) {
-                // Your own comment: Delete takes the place of Report.
-                DeleteMineButton(words: "Delete", small: true) {
-                    let item = story, aid = reply.id
-                    // The replies under it go too: they are the rows right after it that sit further in.
-                    var under: [String] = []
-                    if let at = item.replies.firstIndex(where: { $0.id == aid }) {
-                        for r in item.replies[(at + 1)...] { if r.depth > reply.depth { under.append(r.id) } else { break } }
-                    }
-                    try await Mine.shared.delete(thread: try await item.thread(), comment: aid, under: under)
-                }
-            } else {
-                Button { report() } label: { Self.chip(reported ? "checkmark" : "flag.fill", reported ? "Reported" : "Report") }
-                    .buttonStyle(PressStyle()).disabled(reported)
-            }
-        }
+    private func word(_ words: LocalizedStringKey, _ color: Color) -> some View {
+        Text(words).font(.caption.weight(.bold)).foregroundColor(color).padding(.vertical, 5).contentShape(Rectangle())
     }
 
     static func chip(_ symbol: String, _ words: String) -> some View {
@@ -639,12 +675,31 @@ struct ReplyBubble: View {
         Task { if let id = try? await item.thread() { try? await Site.report(thread: id, reply: aid) } }
     }
 
-    private func like() {
-        Haptic.tap()
-        liked = true
-        let item = story, aid = reply.id
+    // Your own comment. The replies under it go too: they are the rows right after it that sit further in.
+    private func remove() {
+        let item = story, aid = reply.id, depth = reply.depth
+        var under: [String] = []
+        if let at = item.replies.firstIndex(where: { $0.id == aid }) {
+            for r in item.replies[(at + 1)...] { if r.depth > depth { under.append(r.id) } else { break } }
+        }
+        let gone = under
         Task {
-            if let id = try? await item.thread(), let n = try? await Site.thanks(id, aid: aid) { up = n } else { up += 1 }
+            do { try await Mine.shared.delete(thread: try await item.thread(), comment: aid, under: gone) }
+            catch { problem = error.localizedDescription }
+        }
+    }
+
+    private func like() {
+        if liking { return }
+        Haptic.tap()
+        liking = true
+        let on = !liked, was = up, item = story, aid = reply.id
+        liked = on
+        up = max(0, up + (on ? 1 : -1))
+        Liked.set(aid, on)
+        Task {
+            if let id = try? await item.thread(), let n = try? await Site.thanks(id, aid: aid, off: !on) { up = n } else { liked = !on; up = was; Liked.set(aid, !on) }
+            liking = false
         }
     }
 }
@@ -656,6 +711,9 @@ struct ThreadBox: View {
     @State private var askSignIn = false
     @State private var mine: [(parent: String, reply: Reply)] = []
     @State private var target: Reply?
+    @State private var opened: Set<String> = []   // comments whose replies are unfolded
+    @State private var showAll = false
+    @ObservedObject private var own = Mine.shared
     @State private var text = ""
     @State private var images: [UIImage] = []
     @AppStorage("firstName") private var saved = ""   // the display name, shared with the other forms and the account
@@ -664,67 +722,147 @@ struct ThreadBox: View {
     @State private var problem = ""
     @FocusState private var typing: Bool
 
+    // What the list shows, top to bottom: a comment, a "View 3 replies" button, or the box to write in.
+    private enum Line: Identifiable {
+        case comment(Reply)
+        case earlier(Int)
+        case more(String, Int)
+        case write(Int)
+        var id: String {
+            switch self {
+            case .comment(let r): return r.id
+            case .earlier: return "earlier"
+            case .more(let id, _): return "more-" + id
+            case .write: return "write"
+            }
+        }
+    }
+
     var body: some View {
-        let article = story.neighbor.isEmpty
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(rows()) { r in
-                ReplyBubble(reply: r, story: story, onReply: { target = r; typing = true })
-            }
-            if let t = target {
-                HStack(spacing: 8) {
-                    Text("Replying to " + t.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink)
-                    Spacer(minLength: 0)
-                    Button { target = nil } label: {
-                        Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundColor(Look.ink).frame(width: 28, height: 28).background(Look.line).clipShape(Circle())
-                    }
-                    .accessibilityLabel("Stop replying to " + t.name)
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(lines()) { line in
+                switch line {
+                case .comment(let r):
+                    ReplyBubble(reply: r, story: story, onReply: { answer(r) })
+                case .earlier(let n):
+                    fold(n == 1 ? "View 1 earlier comment" : "View \(n) earlier comments", n == 1 ? "Ver 1 comentario anterior" : "Ver \(n) comentarios anteriores") { showAll = true }
+                case .more(let id, let n):
+                    fold(n == 1 ? "View 1 reply" : "View \(n) replies", n == 1 ? "Ver 1 respuesta" : "Ver \(n) respuestas") { opened.insert(id) }
+                        .padding(.leading, ReplyBubble.indent(1))
+                case .write(let depth):
+                    writer.padding(.leading, ReplyBubble.indent(depth))
                 }
-                .padding(.top, 4)
-            } else {
-                Text(article ? "Your comment" : "Your reply").font(.footnote.weight(.bold)).foregroundColor(Look.ink).padding(.top, 4)
-            }
-            if account.signedIn {
-                writeBox(article)
-            } else {
-                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
-                Button { Haptic.tap(); askSignIn = true } label: { Text("Sign in to comment").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             }
         }
         .sheet(isPresented: $askSignIn) { SignInSheet() }
         .onChange(of: account.key) { key in if !key.isEmpty { problem = "" } }
     }
 
-    // Comments need an account, so this shows once someone is signed in.
-    @ViewBuilder private func writeBox(_ article: Bool) -> some View {
-        TextField("", text: $text, axis: .vertical)
-            .lineLimit(2...6)
-            .focused($typing)
-            .padding(10)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
-        PhotoAdder(images: $images, limit: 2)
-        if !saved.isEmpty {
-            Text("Posting as " + saved).font(.footnote).foregroundColor(Look.soft)
-        } else {
-            Text("Display name (optional)").font(.footnote.weight(.bold)).foregroundColor(Look.ink)
-            TextField("", text: $typed)
-                .padding(10)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+    private func fold(_ words: String, _ spanish: String, _ tap: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); withAnimation(.easeOut(duration: 0.2)) { tap() } } label: {
+            Text(verbatim: Spanish.on ? spanish : words).font(.footnote.weight(.bold)).foregroundColor(Look.soft).padding(.vertical, 5).contentShape(Rectangle())
         }
-        if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
-        Button { send() } label: {
-            HStack(spacing: 8) {
-                if sending { ProgressView().tint(.white) }
-                Text(target != nil ? "Reply" : (article ? "Post comment" : "Send reply"))
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(MainButton())
-        .disabled(sending || (text.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 && images.isEmpty))
+        .buttonStyle(PressStyle())
     }
+
+    private func answer(_ r: Reply) {
+        target = r
+        // The box moves under that comment, so it takes the keyboard once it is there.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { typing = true }
+    }
+
+    // Replies stay folded under their comment until asked for, and a long conversation opens on its newest five comments.
+    private func lines() -> [Line] {
+        let all = rows().filter { !own.gone.contains($0.id) }
+        var groups: [(top: Reply, kids: [Reply])] = []
+        for r in all {
+            if r.depth == 0 || groups.isEmpty { groups.append((top: r, kids: [])) } else { groups[groups.count - 1].kids.append(r) }
+        }
+        var out: [Line] = []
+        let skip = showAll ? 0 : max(0, groups.count - 5)
+        if skip > 0 { out.append(.earlier(skip)) }
+        var placed = false
+        for g in groups.dropFirst(skip) {
+            out.append(.comment(g.top))
+            let here = target.map { t in t.id == g.top.id || g.kids.contains { $0.id == t.id } } ?? false
+            if !g.kids.isEmpty {
+                if here || opened.contains(g.top.id) || g.kids.contains(where: { $0.waiting }) { out += g.kids.map { Line.comment($0) } } else { out.append(.more(g.top.id, g.kids.count)) }
+            }
+            if here { out.append(.write(1)); placed = true }
+        }
+        if !placed { out.append(.write(0)) }
+        return out
+    }
+
+    // Comments need an account: signed out, a button takes the box's place.
+    @ViewBuilder private var writer: some View {
+        if account.signedIn {
+            writeBox
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+                Button { Haptic.tap(); askSignIn = true } label: { Text("Sign in to comment").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+            }
+        }
+    }
+
+    // One line to write in: your picture, a box that grows as you type, a photo button and a send button.
+    private var writeBox: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            Face(name: saved.isEmpty ? typed : saved, size: target == nil ? 34 : 26).padding(.bottom, target == nil ? 3 : 7)
+            VStack(alignment: .leading, spacing: 5) {
+                if let t = target {
+                    HStack(spacing: 6) {
+                        (Text("Replying to ") + Text(verbatim: t.name).bold()).font(.caption).foregroundColor(Look.soft)
+                        Button { target = nil } label: {
+                            Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundColor(Look.ink).frame(width: 24, height: 24).background(Look.line).clipShape(Circle())
+                        }
+                        .accessibilityLabel("Stop replying to " + t.name)
+                    }
+                    .padding(.leading, 12)
+                } else {
+                    Text(saved.isEmpty ? "Your comment" : "Posting as " + saved).font(.caption).foregroundColor(Look.soft).padding(.leading, 12)
+                }
+                if !images.isEmpty { PhotoAdder(images: $images, limit: images.count) }
+                HStack(alignment: .bottom, spacing: 0) {
+                    TextField("", text: $text, axis: .vertical)
+                        .lineLimit(1...6)
+                        .font(.body)
+                        .focused($typing)
+                        .padding(.vertical, 9)
+                        .accessibilityLabel(target == nil ? "Your comment" : "Your reply")
+                    PhotoIcon(images: $images, limit: 2)
+                    Button { send() } label: {
+                        Group {
+                            if sending { ProgressView() } else { Image(systemName: "paperplane.fill").font(.system(size: 17, weight: .bold)).foregroundColor(ready ? .white : Look.soft.opacity(0.6)) }
+                        }
+                        .frame(width: 34, height: 34)
+                        .background(ready && !sending ? Look.green : Color.clear)
+                        .clipShape(Circle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .disabled(sending || !ready)
+                    .padding(3)
+                    .accessibilityLabel("Send")
+                }
+                .padding(.leading, 13)
+                .background(Look.line.opacity(0.5))
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                if saved.isEmpty {
+                    Text("Display name (optional)").font(.caption.weight(.bold)).foregroundColor(Look.ink)
+                    TextField("", text: $typed)
+                        .padding(9)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+                }
+                if !problem.isEmpty { Text(problem).font(.footnote.weight(.semibold)).foregroundColor(.red) }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var ready: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 || !images.isEmpty }
 
     // The checked comments, with what was just sent from this phone placed under the comment it answers.
     private func rows() -> [Reply] {
@@ -788,7 +926,7 @@ struct TalkBar: View {
     }
 
     var body: some View {
-        let word = story.neighbor.isEmpty ? "Comment" : "Reply"
+        let word = "Comment"
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Button { thank() } label: { Self.pill(thanked ? "hand.thumbsup.fill" : "hand.thumbsup", up > 0 ? "\(up)" : "").frame(width: readMore ? 54 : 72) }
