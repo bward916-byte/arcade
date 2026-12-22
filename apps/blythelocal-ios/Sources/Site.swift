@@ -828,6 +828,14 @@ enum Site {
         return out
     }
 
+    // The comments this person left, newest first. Only they can ask for these.
+    static func comments(_ key: String) async throws -> [OwnComment] {
+        try await postRows("/api/me/comments", ["key": key]).map {
+            OwnComment(id: text($0, "id"), text: text($0, "text"), on: text($0, "on"), page: text($0, "page"), ts: number($0, "ts"),
+                       reply: ($0["reply"] as? Bool) ?? false, waiting: ($0["waiting"] as? Bool) ?? false, held: ($0["held"] as? Bool) ?? false)
+        }
+    }
+
     static func deleteAccount(_ key: String) async throws {
         _ = try await post("/api/me/delete", ["key": key, "confirm": "delete"])
     }

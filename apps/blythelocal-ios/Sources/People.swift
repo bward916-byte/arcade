@@ -26,6 +26,18 @@ struct PersonPost: Identifiable {
     let comments: Int
 }
 
+// A comment you left, as your own profile lists it. The page is where on the website it sits.
+struct OwnComment: Identifiable {
+    let id: String
+    let text: String
+    let on: String
+    let page: String
+    let ts: Double
+    let reply: Bool
+    let waiting: Bool
+    let held: Bool
+}
+
 // What the signed-in person wrote about themselves, and whether it has been checked yet.
 struct MyProfile {
     var bio = ""
@@ -145,13 +157,13 @@ struct PersonView: View {
         }
         if !me && !p.empty { ReportButton { try await Site.report(person: p.name) } }
         if !me && account.signedIn && chat == nil { blockButton(p) }
-        posts(p)
+        if me { OwnHistory { posts(p) } } else { posts(p) }
     }
 
     // Their posts, newest first, like a profile page. Each one opens where it sits in the feed.
     @ViewBuilder private func posts(_ p: Person) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Posts").font(.title3.weight(.bold)).foregroundColor(Look.ink)
+            if !me { Text("Posts").font(.title3.weight(.bold)).foregroundColor(Look.ink) }
             if p.posts.isEmpty { Text(me ? "Your posts show here." : "No posts yet.").font(.subheadline).foregroundColor(Look.soft) }
             ForEach(p.posts) { post in
                 Button { Haptic.tap(); openPost = post } label: {
@@ -238,6 +250,103 @@ struct PersonView: View {
             dismiss()
             left?()
         }
+    }
+}
+
+// On your own profile: your posts, the comments you left and the people you wrote with. Neighbors only ever see the posts.
+struct OwnHistory<Posts: View>: View {
+    @ViewBuilder let posts: () -> Posts
+    @EnvironmentObject var account: Account
+    @State private var tab = "Posts"
+    @State private var comments: [OwnComment] = []
+    @State private var loaded = false
+    @State private var problem = ""
+    @State private var page: OwnComment?
+    @State private var chat: ChatTarget?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your history").font(.title3.weight(.bold)).foregroundColor(Look.ink)
+            HStack(spacing: 6) { ForEach(["Posts", "Comments", "Messages"], id: \.self) { tabButton($0) } }
+            if tab == "Posts" { posts() }
+            else {
+                Text("Only you can see this.").font(.footnote).foregroundColor(Look.soft)
+                if tab == "Comments" { commentRows } else { chatRows }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .task {
+            do { comments = try await Site.comments(account.key) } catch { problem = error.localizedDescription }
+            loaded = true
+            await account.refreshChats()
+        }
+        .fullScreenCover(item: $chat) { ChatView(start: $0) }
+        .sheet(item: $page) { c in
+            NavigationStack {
+                WebPage(page: c.page.hasPrefix("p-") ? "c-" + c.page.dropFirst(2) : c.page).ignoresSafeArea(edges: .bottom).background(Look.page.ignoresSafeArea())
+                    .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Close") { page = nil }.buttonStyle(SoftButton()) } }
+            }
+        }
+    }
+
+    private func tabButton(_ name: String) -> some View {
+        Button { Haptic.tap(); tab = name } label: {
+            Text(verbatim: Spanish.say(name)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundColor(tab == name ? .white : Look.ink)
+                .frame(maxWidth: .infinity, minHeight: 40).padding(.horizontal, 4)
+                .background(tab == name ? Look.green : Look.grey).clipShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(tab == name ? .isSelected : [])
+    }
+
+    @ViewBuilder private var commentRows: some View {
+        if !problem.isEmpty { Text(verbatim: problem).font(.footnote).foregroundColor(.red) }
+        else if !loaded { ProgressView().tint(Look.green).padding() }
+        else if comments.isEmpty { Text("Comments you leave show here.").font(.subheadline).foregroundColor(Look.soft) }
+        ForEach(comments) { c in
+            Button { Haptic.tap(); page = c } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: ChatTime.long(c.ts) + (c.waiting ? " · " + Spanish.say("Being checked") : c.held ? " · " + Spanish.say("Not shown") : "")).font(.caption).foregroundColor(Look.soft)
+                    Text(verbatim: c.text.isEmpty ? Spanish.say("Photo") : c.text).font(.subheadline).foregroundColor(Look.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: Spanish.say(c.reply ? "Reply on" : "Comment on") + ": " + c.on).font(.caption).foregroundColor(Look.soft).multilineTextAlignment(.leading)
+                }
+                .modifier(HistoryRow())
+            }
+            .buttonStyle(PressStyle())
+            .disabled(c.page.isEmpty)
+        }
+    }
+
+    @ViewBuilder private var chatRows: some View {
+        if account.chats.isEmpty { Text("People you write with show here.").font(.subheadline).foregroundColor(Look.soft) }
+        ForEach(account.chats) { person in
+            Button { Haptic.tap(); chat = ChatTarget(person: person.id, name: person.name) } label: {
+                HStack(spacing: 10) {
+                    ChatFace(name: person.name, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: person.title).font(.subheadline.weight(person.unread > 0 ? .bold : .semibold)).foregroundColor(Look.ink).lineLimit(1)
+                        if let last = person.messages.last {
+                            Text(verbatim: (last.mine ? Spanish.say("You") + ": " : "") + (last.text.isEmpty ? Spanish.say("Photo") : last.text)).font(.footnote).foregroundColor(Look.soft).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Text(verbatim: ChatTime.short(person.ts)).font(.caption).foregroundColor(Look.soft)
+                }
+                .modifier(HistoryRow())
+            }
+            .buttonStyle(PressStyle())
+        }
+    }
+}
+
+struct HistoryRow: ViewModifier {
+    func body(content: Content) -> some View {
+        content.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 }
 
