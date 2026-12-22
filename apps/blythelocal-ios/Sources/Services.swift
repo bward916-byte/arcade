@@ -50,7 +50,7 @@ struct ServicesView: View {
                 }
             }
             SectionTitle(words: "Local businesses and offices")
-            Text("Checked against their own website or office page. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
+            Text("Checked against their own website or Google. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
             Text("Find a business or office").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 2)
             TextField("", text: $find)
                 .warmField()
