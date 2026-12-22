@@ -259,6 +259,14 @@ final class Store: ObservableObject {
     private var loadedAt = Date.distantPast
 
     private var running: Task<Void, Never>?
+    private var blockWatch: NSObjectProtocol?
+
+    init() {
+        // Someone was blocked from a profile: load again so their posts and comments go away.
+        blockWatch = NotificationCenter.default.addObserver(forName: .blockedSomeone, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.load(force: true) }
+        }
+    }
 
     // Loads everything. Screens call this when they appear; it does nothing if the last load was under a minute ago.
     // The work runs on its own, so leaving a screen part-way through does not cancel it.
@@ -301,7 +309,7 @@ final class Store: ObservableObject {
         Site.usedSavedCopy = false
         var anyWorked = false
         if var rows = try? await Site.news() {
-            if let got = try? await Site.neighborPosts() {
+            if let got = try? await Site.neighborPosts(key: Keychain.read("memberKey")) {
                 // Each news article carries what people said about it.
                 rows = rows.map { story in
                     guard let t = got.talk[story.id] else { return story }

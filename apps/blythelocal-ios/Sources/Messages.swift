@@ -32,6 +32,7 @@ struct ChatPerson: Identifiable, Hashable {
     var more: Bool { threads.contains { $0.more > 0 } }
     // The conversation a new message goes to: the latest one that is still open.
     var target: Conversation? { threads.last(where: { !$0.closed }) ?? threads.last }
+    var muted: Bool { let open = threads.filter { !$0.closed }; return !open.isEmpty && open.allSatisfy { $0.muted } }
 
     static func group(_ all: [Conversation]) -> [ChatPerson] {
         var order: [String] = [], by: [String: [Conversation]] = [:]
@@ -218,6 +219,7 @@ struct ChatView: View {
     @State private var saidTyping = Date.distantPast
     @State private var picked: PhotosPickerItem?
     @State private var about = false
+    @State private var asking: String?     // delete, report or block, waiting for a second yes
     @State private var zoom: ZoomPhoto?
     @FocusState private var writing: Bool
 
@@ -267,6 +269,18 @@ struct ChatView: View {
 
     // ---------- the bar on top ----------
 
+    // One step from the three dots, for every conversation with this person. Delete, report and block leave the chat.
+    private func act(_ chat: ChatPerson, _ what: String) {
+        Haptic.tap()
+        Task {
+            for t in chat.threads where !t.closed || what == "delete" {
+                try? await Site.mark(account.key, thread: t.id, action: what == "report" ? (t.id == chat.target?.id ? "report" : "block") : what)
+            }
+            await account.refreshChats()
+            if what == "delete" || what == "report" || what == "block" { dismiss() }
+        }
+    }
+
     private func header(_ chat: ChatPerson?) -> some View {
         HStack(spacing: 4) {
             Button { Haptic.tap(); dismiss() } label: {
@@ -281,12 +295,31 @@ struct ChatView: View {
                         if let under = under(chat) { Text(verbatim: under).font(.caption).foregroundColor(Look.soft).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundColor(Look.chat).frame(width: 36, height: 44)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("About this person")
+            // The three dots: see the person, mute emails, delete the chat for you, report or block. The last three ask first.
+            Menu {
+                Button { writing = false; about = true } label: { Label("View profile", systemImage: "person.crop.circle") }
+                if let chat, !chat.closed {
+                    Button { act(chat, chat.muted ? "unmute" : "mute") } label: { Label(chat.muted ? "Turn emails back on" : "Mute emails about this chat", systemImage: chat.muted ? "bell" : "bell.slash") }
+                }
+                if chat != nil { Button(role: .destructive) { asking = "delete" } label: { Label("Delete this chat", systemImage: "trash") } }
+                if let chat, !chat.closed {
+                    Button(role: .destructive) { asking = "report" } label: { Label("Report", systemImage: "flag") }
+                    Button(role: .destructive) { asking = "block" } label: { Label("Block", systemImage: "hand.raised") }
+                }
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundColor(Look.chat).frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("More")
+            .confirmationDialog(asking == "delete" ? "Delete this chat for you? The other person keeps their copy." : asking == "report" ? "Block and report this person? Every chat with them closes." : "Block this person? Every chat with them closes and they cannot write to you.",
+                                isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
+                Button(asking == "delete" ? "Delete this chat" : asking == "report" ? "Block and report" : "Block", role: .destructive) { if let chat, let what = asking { act(chat, what) }; asking = nil }
+                Button("Cancel", role: .cancel) { asking = nil }
+            }
         }
         .padding(.horizontal, 6).padding(.vertical, 5)
     }

@@ -12,8 +12,18 @@ struct Person {
     var points = 0
     var top = false
     var counts = ""
+    var posts: [PersonPost] = []
 
     var empty: Bool { bio.isEmpty && work.isEmpty && likes.isEmpty }
+}
+
+// One of a person's posts, as their profile lists it.
+struct PersonPost: Identifiable {
+    let id: String
+    let text: String
+    let ts: Double
+    let photo: String
+    let comments: Int
 }
 
 // What the signed-in person wrote about themselves, and whether it has been checked yet.
@@ -65,6 +75,8 @@ struct PersonView: View {
     @State private var sure = ""
     @State private var writeTo: ChatTarget?
     @State private var showAccount = false
+    @State private var blockState = ""
+    @State private var openPost: PersonPost?
 
     private var me: Bool { account.signedIn && name.lowercased() == (UserDefaults.standard.string(forKey: "firstName") ?? "").lowercased() }
 
@@ -97,6 +109,13 @@ struct PersonView: View {
         .task { if known && !name.isEmpty { person = await Site.person(name) }; loaded = true }
         .fullScreenCover(item: $writeTo) { ChatView(start: $0) }
         .sheet(isPresented: $showAccount) { AccountView() }
+        .sheet(item: $openPost) { post in
+            NavigationStack {
+                WebPage(page: "p-" + post.id).ignoresSafeArea(edges: .bottom).background(Look.page.ignoresSafeArea())
+                    .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Close") { openPost = nil }.buttonStyle(SoftButton()) } }
+            }
+        }
     }
 
     @ViewBuilder private func details(_ p: Person) -> some View {
@@ -121,7 +140,65 @@ struct PersonView: View {
         if !me && chat == nil && p.canMessage {
             Button { write(p) } label: { HStack { Image(systemName: "message.fill"); Text("Message") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
         }
+        if me {
+            NavigationLink { MyListingsView() } label: { HStack { Image(systemName: "clock.arrow.circlepath"); Text("Manage my posts") }.frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+        }
         if !me && !p.empty { ReportButton { try await Site.report(person: p.name) } }
+        if !me && account.signedIn && chat == nil { blockButton(p) }
+        posts(p)
+    }
+
+    // Their posts, newest first, like a profile page. Each one opens where it sits in the feed.
+    @ViewBuilder private func posts(_ p: Person) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Posts").font(.title3.weight(.bold)).foregroundColor(Look.ink)
+            if p.posts.isEmpty { Text(me ? "Your posts show here." : "No posts yet.").font(.subheadline).foregroundColor(Look.soft) }
+            ForEach(p.posts) { post in
+                Button { Haptic.tap(); openPost = post } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        if !post.photo.isEmpty {
+                            AsyncImage(url: Site.photo(post.photo)) { phase in
+                                if let image = phase.image { image.resizable().scaledToFill() } else { Look.grey }
+                            }
+                            .frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: postLine(post)).font(.caption).foregroundColor(Look.soft)
+                            Text(verbatim: post.text).font(.subheadline).foregroundColor(Look.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+    }
+
+    private func postLine(_ post: PersonPost) -> String {
+        let day = Date(timeIntervalSince1970: post.ts / 1000).formatted(date: .abbreviated, time: .omitted)
+        return post.comments == 0 ? day : day + " · \(post.comments) " + Spanish.say(post.comments == 1 ? "comment" : "comments")
+    }
+
+    // Block from a profile: their posts and comments go away for you and they cannot message you. Asks twice.
+    private func blockButton(_ p: Person) -> some View {
+        Button {
+            Haptic.tap()
+            if blockState == "" { blockState = "sure"; return }
+            if blockState != "sure" { return }
+            blockState = "sending"
+            Task {
+                do { try await Site.block(person: p.name, key: account.key); blockState = "done"; Haptic.done(); NotificationCenter.default.post(name: .blockedSomeone, object: nil) } catch { blockState = "" }
+            }
+        } label: {
+            HStack { Image(systemName: "hand.raised.fill"); Text(verbatim: blockState == "sure" ? Spanish.say("Tap again to block") + " " + p.name : blockState == "done" ? Spanish.say("Blocked. Their posts are hidden for you.") : Spanish.say("Block") + " " + p.name) }.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SoftButton())
+        .disabled(blockState == "done" || blockState == "sending")
     }
 
     private func fact(_ symbol: String, _ label: String, _ words: String) -> some View {
@@ -302,4 +379,9 @@ struct FixWriting: View {
             busy = false
         }
     }
+}
+
+extension Notification.Name {
+    // Someone was just blocked, so lists that show their posts load again.
+    static let blockedSomeone = Notification.Name("blockedSomeone")
 }

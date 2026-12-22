@@ -231,6 +231,8 @@ struct SignedInView: View {
     @State private var alias = ""
     @State private var aliasNote = ""
     @State private var owner = false
+    @State private var showProfile = false
+    @State private var profileName = ""
 
     var body: some View {
         Card {
@@ -243,7 +245,8 @@ struct SignedInView: View {
             }
             Text("You stay signed in on this phone until you sign out.").font(.footnote).foregroundColor(Look.soft)
             HStack(spacing: 10) {
-                NavigationLink { MyListingsView() } label: { HStack { Image(systemName: "clock.arrow.circlepath"); Text("My posts") } }.buttonStyle(MainButton())
+                // Your posts live on your profile, the way they do on Facebook; editing them is one more tap from there.
+                Button { profileName = UserDefaults.standard.string(forKey: "firstName") ?? ""; showProfile = true } label: { HStack { Image(systemName: "person.crop.circle"); Text("My profile") } }.buttonStyle(MainButton())
                 Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
             }
             if owner {
@@ -251,6 +254,9 @@ struct SignedInView: View {
             }
         }
         .task { owner = (try? await Site.owner(account.key)) ?? false }
+        .sheet(isPresented: $showProfile) {
+            if profileName.isEmpty { NavigationStack { MyListingsView() } } else { PersonView(name: profileName, title: profileName) }
+        }
         Card {
             Text("The name neighbors see").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $alias).warmField().autocorrectionDisabled().accessibilityLabel("The name neighbors see")

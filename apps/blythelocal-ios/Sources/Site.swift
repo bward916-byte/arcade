@@ -175,6 +175,7 @@ struct Conversation: Identifiable, Hashable {
     var theySaw: Double = 0
     var typing = false
     var about = ""           // listing, post, event or person
+    var muted = false        // no emails about this conversation
 }
 
 // A listing the signed-in person posted, with the token that lets them change it.
@@ -302,6 +303,18 @@ enum Site {
         return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
     }
 
+    // Sends JSON and reads back a list.
+    private static func postRows(_ path: String, _ body: [String: Any]) async throws -> [[String: Any]] {
+        var req = URLRequest(url: URL(string: path, relativeTo: base)!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let status = (response as? HTTPURLResponse)?.statusCode, status >= 200, status < 300 else { throw SiteError(message: "That did not work. Please try again.") }
+        return (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+    }
+
     // Sends JSON and reads the answer. The site's own words are used when it says no.
     static func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
         var req = URLRequest(url: URL(string: path, relativeTo: base)!)
@@ -355,7 +368,7 @@ enum Site {
             out.append(Conversation(id: id, topic: text(t, "topic"), with: text(t, "with"), started: (t["started"] as? Bool) ?? false,
                                     unread: (t["unread"] as? NSNumber)?.intValue ?? 0, closed: (t["closed"] as? Bool) ?? false, ts: number(t, "ts"), messages: lines,
                                     person: text(t, "person"), known: (t["known"] as? Bool) ?? false, more: Int(number(t, "more")), theySaw: number(t, "theySaw"),
-                                    typing: (t["typing"] as? Bool) ?? false, about: text(t, "about")))
+                                    typing: (t["typing"] as? Bool) ?? false, about: text(t, "about"), muted: (t["muted"] as? Bool) ?? false))
         }
         return out
     }
@@ -383,6 +396,7 @@ enum Site {
         guard let url = at?.url, let (data, response) = try? await URLSession.shared.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200,
               let p = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         var out = Person(name: text(p, "name"), town: text(p, "town"), since: text(p, "since"), work: text(p, "work"), likes: text(p, "likes"), bio: text(p, "bio"), canMessage: (p["msg"] as? Bool) ?? false)
+        out.posts = ((p["posts"] as? [[String: Any]]) ?? []).map { PersonPost(id: text($0, "id"), text: text($0, "text"), ts: number($0, "ts"), photo: text($0, "photo"), comments: Int(number($0, "comments"))) }
         if let all = (try? JSONSerialization.jsonObject(with: await fetch("/api/people"))) as? [String: [String: Any]], let c = all[out.name.lowercased()] {
             out.points = Int(number(c, "score"))
             out.top = (c["top"] as? Bool) ?? false
@@ -396,6 +410,11 @@ enum Site {
 
     static func report(person name: String) async throws {
         _ = try await post("/api/person/report", ["name": name])
+    }
+
+    // Hides that person's posts and comments for this account and stops their messages. Undone from the account screen.
+    static func block(person name: String, key: String) async throws {
+        _ = try await post("/api/person/block", ["name": name, "key": key])
     }
 
     // Your own profile. With "save", what you wrote is kept; new words show to neighbors once they have been checked.
@@ -602,10 +621,13 @@ enum Site {
     }
 
     // What neighbors posted under News, once it has been checked, and the comment threads on news articles.
-    static func neighborPosts() async throws -> (posts: [Story], talk: [String: Talk]) {
+    static func neighborPosts(key: String = "") async throws -> (posts: [Story], talk: [String: Talk]) {
         var out: [Story] = []
         var talk: [String: Talk] = [:]
-        for row in try await rows("/api/questions") {
+        // Signed in, the list leaves out people this account blocked.
+        let list: [[String: Any]]
+        if key.isEmpty { list = try await rows("/api/questions") } else { do { list = try await postRows("/api/questions/list", ["keys": [String](), "mkey": key]) } catch { list = try await rows("/api/questions") } }
+        for row in list {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any], text(d, "kind") != "history" else { continue }
             // Replies in reading order: each comment is followed by the replies written under it, each one step further in.
             let answers = (d["answers"] as? [[String: Any]]) ?? []
