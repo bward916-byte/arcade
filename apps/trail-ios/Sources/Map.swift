@@ -456,7 +456,7 @@ final class MapModel: ObservableObject {
     @Published var layersOn: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "layersOn") ?? []) {
         didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers() }
     }
-    @Published var activities: Set<Activity> = Set((UserDefaults.standard.stringArray(forKey: "activities") ?? []).compactMap { Activity(rawValue: $0) }) {
+    @Published var activities: Set<Outing> = Set((UserDefaults.standard.stringArray(forKey: "activities") ?? []).compactMap { Outing(rawValue: $0) }) {
         didSet { UserDefaults.standard.set(activities.map { $0.rawValue }, forKey: "activities") }
     }
     @Published var pendingPin: CLLocationCoordinate2D?

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // What someone is out there to do. Picking one shows the layers that help with it and switches the main ones on.
-enum Activity: String, CaseIterable, Identifiable {
+enum Outing: String, CaseIterable, Identifiable {
     case offroad, camping, rocks, hiking, history, owners
     var id: String { rawValue }
     var title: String {
@@ -32,7 +32,7 @@ struct LayerItem: Identifiable {
     let title: String
     let why: String             // what it is good for, or what to watch out for
     let family: String
-    let uses: [Activity]        // who it helps; every activity for the stay-out layers
+    let uses: [Outing]        // who it helps; every activity for the stay-out layers
     var files: [String] = []    // downloaded files that draw it
     var live: [String] = []     // internet layers used until a file is on the phone
     var extra = false           // listed for its activities, but not switched on by picking one
@@ -108,22 +108,22 @@ enum LayerList {
                   uses: [.hiking, .camping], files: ["blm_horse_areas"], extra: true),
 
         LayerItem(id: "wilderness", title: "Wilderness", why: "No motor vehicles or bikes.", family: families[5],
-                  uses: Activity.allCases, files: ["wilderness"], live: ["fs_wild", "blm_wild"]),
+                  uses: Outing.allCases, files: ["wilderness"], live: ["fs_wild", "blm_wild"]),
         LayerItem(id: "study", title: "Wilderness study areas", why: "Motor travel is limited.", family: families[5],
-                  uses: Activity.allCases, files: ["blm_wilderness_study"], live: ["blm_wild"]),
+                  uses: Outing.allCases, files: ["blm_wilderness_study"], live: ["blm_wild"]),
         LayerItem(id: "military", title: "Military land", why: "Usually closed, and may hold unexploded shells.", family: families[5],
-                  uses: Activity.allCases, files: ["military"]),
+                  uses: Outing.allCases, files: ["military"]),
         LayerItem(id: "tribal", title: "Tribal lands", why: "You may need the tribe's permission or a permit.", family: families[5],
-                  uses: Activity.allCases, files: ["tribal_lands"], live: ["tribal"]),
+                  uses: Outing.allCases, files: ["tribal_lands"], live: ["tribal"]),
         LayerItem(id: "monuments", title: "Monuments and conservation areas", why: "Extra rules on driving, camping and collecting.", family: families[5],
-                  uses: Activity.allCases, files: ["blm_monuments"], live: ["monuments"]),
+                  uses: Outing.allCases, files: ["blm_monuments"], live: ["monuments"]),
         LayerItem(id: "special", title: "BLM special areas", why: "Extra rules protect plants, wildlife or old sites.", family: families[5],
-                  uses: Activity.allCases, files: ["blm_acec"]),
+                  uses: Outing.allCases, files: ["blm_acec"]),
     ]
 
     static func item(_ id: String) -> LayerItem? { all.first { $0.id == id } }
     // What picking these activities switches on.
-    static func main(_ activities: Set<Activity>) -> Set<String> {
+    static func main(_ activities: Set<Outing>) -> Set<String> {
         Set(all.filter { !$0.extra && !activities.isDisjoint(with: $0.uses) }.map { $0.id })
     }
 }
@@ -149,7 +149,7 @@ extension MapModel {
         layersOn = Set(LayerList.all.filter { item in item.files.contains { offlineLayers.contains($0) && !offlineHidden.contains($0) } }.map { $0.id })
     }
 
-    func pick(_ activity: Activity) {
+    func pick(_ activity: Outing) {
         var now = activities
         if now.contains(activity) {
             now.remove(activity)
@@ -193,7 +193,7 @@ struct LayersSheet: View {
             Form {
                 Section {
                     Wrap(spacing: 8) {
-                        ForEach(Activity.allCases) { a in
+                        ForEach(Outing.allCases) { a in
                             Chip(title: a.title, symbol: a.symbol, color: Theme.rust, on: map.activities.contains(a)) { map.pick(a) }
                         }
                         Chip(title: "Plain map", symbol: "map", color: .gray, on: false) { map.plainMap() }
@@ -312,7 +312,7 @@ struct LayerRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     LayerText(title: item.title, why: item.why)
                     if tags {
-                        Text(item.uses.count == Activity.allCases.count ? "For everyone" : "For " + item.uses.map { $0.title }.joined(separator: ", "))
+                        Text(item.uses.count == Outing.allCases.count ? "For everyone" : "For " + item.uses.map { $0.title }.joined(separator: ", "))
                             .font(.caption.weight(.semibold)).foregroundStyle(Theme.rust)
                     }
                     state
