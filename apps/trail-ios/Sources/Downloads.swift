@@ -189,8 +189,7 @@ final class ParcelDownloads: ObservableObject {
 
 // The part of the Layers screen that downloads parcel files.
 // Parcel files are named by state and county ("nc_wake"); everything else is a map layer.
-// What a public App Store copy may show. Test copies (TestFlight, Xcode, the simulator) still show everything,
-// so data waiting on permission can be tried out without being published.
+// What the app may show: only parcel data with permission.
 enum Release {
     // States whose parcel data has written permission.
     // Maryland and Virginia allow boundaries only; their files were checked and carry no owner names.
@@ -198,13 +197,8 @@ enum Release {
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
     static let noNames: Set<String> = ["md", "va"]
 
-    static let isStore: Bool = {
-        #if DEBUG || targetEnvironment(simulator)
-        return false
-        #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt"
-        #endif
-    }()
+    // This is the App Store branch: the same rule holds in every copy, test copies and App Review included.
+    static let isStore = true
 
     static func allows(_ area: String) -> Bool {
         guard isStore, Areas.state(area) != nil else { return true }

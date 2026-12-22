@@ -57,7 +57,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
 
       - name: Screenshots in the simulator
-        if: steps.archive.outcome == 'success'
+        if: steps.archive.outcome == 'success' && contains(github.event.head_commit.message, '[shots]')
         continue-on-error: true
         timeout-minutes: 25
         env:
