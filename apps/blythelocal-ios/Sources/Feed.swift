@@ -554,6 +554,7 @@ enum Liked {
 struct ReplyBubble: View {
     let reply: Reply
     let story: Story
+    var to = ""
     var onReply: (() -> Void)? = nil
     @State private var liked: Bool
     @State private var liking = false
@@ -563,15 +564,16 @@ struct ReplyBubble: View {
     @State private var problem = ""
     @ObservedObject private var own = Mine.shared
 
-    init(reply: Reply, story: Story, onReply: (() -> Void)? = nil) {
+    init(reply: Reply, story: Story, to: String = "", onReply: (() -> Void)? = nil) {
         self.reply = reply
         self.story = story
+        self.to = to
         self.onReply = onReply
         _up = State(initialValue: reply.up)
         _liked = State(initialValue: Liked.has(reply.id))
     }
 
-    static func indent(_ depth: Int) -> CGFloat { depth <= 0 ? 0 : depth == 1 ? 40 : 72 }
+    static func indent(_ depth: Int) -> CGFloat { depth <= 0 ? 0 : 40 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -579,7 +581,7 @@ struct ReplyBubble: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 2) {
                     bubble
-                    if !reply.waiting { dots }
+                    dots
                 }
                 CommentPhotos(reply: reply)
                 actions
@@ -598,7 +600,10 @@ struct ReplyBubble: View {
 
     private var bubble: some View {
         VStack(alignment: .leading, spacing: 2) {
-            PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
+            HStack(spacing: 5) {
+                PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
+                if !to.isEmpty { Text(verbatim: (Spanish.on ? "a " : "to ") + to).font(.caption).foregroundColor(Look.soft).lineLimit(1) }
+            }
             if !reply.text.isEmpty { Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -623,7 +628,7 @@ struct ReplyBubble: View {
 
     private var dots: some View {
         Menu {
-            if own.ids.contains(reply.id) {
+            if reply.waiting || own.ids.contains(reply.id) {
                 Button(role: .destructive) { askDelete = true } label: { Label("Delete", systemImage: "trash") }
             } else {
                 Button { report() } label: { Label(reported ? "Reported" : "Report", systemImage: "flag") }.disabled(reported)
@@ -638,15 +643,12 @@ struct ReplyBubble: View {
     private var actions: some View {
         HStack(spacing: 14) {
             Text(reply.ts > 0 ? Site.ago(reply.ts) : "Just now").font(.caption).foregroundColor(Look.soft)
-            if reply.waiting {
-                Text("Being checked").font(.caption.italic()).foregroundColor(Look.soft)
-            } else {
-                Button { like() } label: { word("Like", liked ? Look.green : Look.soft) }.buttonStyle(PressStyle())
-                if let onReply = onReply {
-                    Button { Haptic.tap(); onReply() } label: { word("Reply", Look.soft) }.buttonStyle(PressStyle())
-                }
-                if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
+            Button { like() } label: { word("Like", liked ? Look.green : Look.soft) }.buttonStyle(PressStyle())
+            if let onReply = onReply {
+                Button { Haptic.tap(); onReply() } label: { word("Reply", Look.soft) }.buttonStyle(PressStyle())
             }
+            if reply.waiting { Text("Being checked").font(.caption.italic()).foregroundColor(Look.soft) }
+            if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
         }
         .lineLimit(1)
         .padding(.leading, 12)
@@ -713,6 +715,7 @@ struct ThreadBox: View {
     @State private var target: Reply?
     @State private var opened: Set<String> = []   // comments whose replies are unfolded
     @State private var showAll = false
+    @State private var posted = false             // the box hides once a comment is sent
     @ObservedObject private var own = Mine.shared
     @State private var text = ""
     @State private var images: [UIImage] = []
@@ -724,16 +727,18 @@ struct ThreadBox: View {
 
     // What the list shows, top to bottom: a comment, a "View 3 replies" button, or the box to write in.
     private enum Line: Identifiable {
-        case comment(Reply)
+        case comment(Reply, String)
         case earlier(Int)
         case more(String, Int)
         case write(Int)
+        case again
         var id: String {
             switch self {
-            case .comment(let r): return r.id
+            case .comment(let r, _): return r.id
             case .earlier: return "earlier"
             case .more(let id, _): return "more-" + id
             case .write: return "write"
+            case .again: return "again"
             }
         }
     }
@@ -742,8 +747,8 @@ struct ThreadBox: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(lines()) { line in
                 switch line {
-                case .comment(let r):
-                    ReplyBubble(reply: r, story: story, onReply: { answer(r) })
+                case .comment(let r, let to):
+                    ReplyBubble(reply: r, story: story, to: to, onReply: { answer(r) })
                 case .earlier(let n):
                     fold(n == 1 ? "View 1 earlier comment" : "View \(n) earlier comments", n == 1 ? "Ver 1 comentario anterior" : "Ver \(n) comentarios anteriores") { showAll = true }
                 case .more(let id, let n):
@@ -751,6 +756,9 @@ struct ThreadBox: View {
                         .padding(.leading, ReplyBubble.indent(1))
                 case .write(let depth):
                     writer.padding(.leading, ReplyBubble.indent(depth))
+                case .again:
+                    Button { Haptic.tap(); posted = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { typing = true } } label: { ReplyBubble.chip("bubble.left", Spanish.on ? "Comentar" : "Comment") }
+                        .buttonStyle(PressStyle())
                 }
             }
         }
@@ -783,15 +791,22 @@ struct ThreadBox: View {
         if skip > 0 { out.append(.earlier(skip)) }
         var placed = false
         for g in groups.dropFirst(skip) {
-            out.append(.comment(g.top))
+            out.append(.comment(g.top, ""))
             let here = target.map { t in t.id == g.top.id || g.kids.contains { $0.id == t.id } } ?? false
             if !g.kids.isEmpty {
-                if here || opened.contains(g.top.id) || g.kids.contains(where: { $0.waiting }) { out += g.kids.map { Line.comment($0) } } else { out.append(.more(g.top.id, g.kids.count)) }
+                if here || opened.contains(g.top.id) || g.kids.contains(where: { $0.waiting }) { out += g.kids.map { Line.comment($0, answers($0, in: g.kids)) } } else { out.append(.more(g.top.id, g.kids.count)) }
             }
             if here { out.append(.write(1)); placed = true }
         }
-        if !placed { out.append(.write(0)) }
+        // After posting, the box goes away and a Comment button brings it back.
+        if !placed { out.append(posted && text.isEmpty && images.isEmpty ? .again : .write(0)) }
         return out
+    }
+
+    // The name a reply answers, when that is another reply and not the comment on top: the nearest row above it that sits one step out.
+    private func answers(_ r: Reply, in kids: [Reply]) -> String {
+        guard r.depth > 1, let at = kids.firstIndex(where: { $0.id == r.id }) else { return "" }
+        return kids[..<at].last(where: { $0.depth < r.depth })?.name ?? ""
     }
 
     // Comments need an account: signed out, a button takes the box's place.
@@ -897,6 +912,7 @@ struct ThreadBox: View {
                 images = []
                 target = nil
                 typing = false
+                posted = true
                 if saved.isEmpty && !who.isEmpty { saved = who }
             } catch {
                 // The site no longer knows this sign-in: show the sign-in button. The words stay in the box.
