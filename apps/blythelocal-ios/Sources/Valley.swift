@@ -610,9 +610,10 @@ struct PostsOfKind: View {
                     if let lat = Dash.num(d["lat"]), let lon = Dash.num(d["lon"]), let u = URL(string: "https://maps.apple.com/?ll=\(lat),\(lon)&q=Last%20seen") {
                         Link(destination: u) { HStack { Image(systemName: "map.fill"); Text("Open in Maps") } }.buttonStyle(SoftButton())
                     }
-                    Text(d["name"] as? String ?? "A neighbor").font(.footnote).foregroundColor(Look.soft)
+                    let who = (d["who"] as? Bool) ?? false, name = d["name"] as? String ?? ""
+                    PersonLink(name: name, on: who) { Text(name.isEmpty ? "A neighbor" : name).font(.footnote.weight(who ? .bold : .regular)).foregroundColor(who ? Look.ink : Look.soft) }
                     let id = d["id"] as? String ?? ""
-                    if (d["msg"] as? Bool) ?? false, !id.isEmpty, !own.ids.contains(id) { SendMessageButton(title: String((d["text"] as? String ?? "").prefix(60)), post: id, strong: true) }
+                    if (d["msg"] as? Bool) ?? false, !id.isEmpty, !own.ids.contains(id) { MessageButton(title: String((d["text"] as? String ?? "").prefix(60)), name: name, who: who, post: id, strong: true) }
                 }
                 .riseIn(n)
             }

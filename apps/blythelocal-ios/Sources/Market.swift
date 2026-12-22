@@ -220,7 +220,7 @@ struct ListingView: View {
             }
             if !item.sold && own == nil {
                 Button { showWrite = true } label: {
-                    HStack { Image(systemName: "envelope.fill"); Text(item.kind == "needed" ? "Offer to help" : item.kind == "oddjob" ? "Ask about this job" : "Send a message") }.frame(maxWidth: .infinity)
+                    HStack { Image(systemName: "message.fill"); Text(item.kind == "needed" ? "Offer to help" : item.kind == "oddjob" ? "Ask about this job" : "Message") }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(MainButton())
             }
@@ -265,7 +265,7 @@ struct ListingView: View {
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showWrite) { WriteMessageView(title: item.title, listing: item.id) }
+        .fullScreenCover(isPresented: $showWrite) { MessageCover(title: item.title, listing: item.id) }
         .sheet(isPresented: $showReview) { WriteReviewView(listing: item) }
         .sheet(isPresented: $showSignIn) { AccountView() }
         .sheet(isPresented: $showEdit) { if let own = own { EditListingView(item: item, own: own) } }

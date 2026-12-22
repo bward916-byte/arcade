@@ -49,7 +49,14 @@ struct ChatPerson: Identifiable, Hashable {
 struct ChatTarget: Identifiable, Hashable {
     var person = ""
     var name = ""
-    var id: String { person.isEmpty ? "new:" + name : person }
+    var who = true          // the name belongs to someone with a profile
+    // What the first message is about, when the chat was opened from a post, a listing or an event. One of the three has an id.
+    var title = ""
+    var post = ""
+    var listing = ""
+    var event = ""
+    var hasAbout: Bool { !(post + listing + event).isEmpty }
+    var id: String { (person.isEmpty ? "new:" + name : person) + post + listing + event }
 }
 
 enum ChatTime {
@@ -221,6 +228,8 @@ struct ChatView: View {
     @State private var about = false
     @State private var asking: String?     // delete, report or block, waiting for a second yes
     @State private var zoom: ZoomPhoto?
+    @State private var aboutSent = false   // the first message carries the post, listing or event; the ones after it do not
+    @State private var made = ""           // the conversation that first message started
     @FocusState private var writing: Bool
 
     static let reactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
@@ -232,6 +241,7 @@ struct ChatView: View {
 
     private var chat: ChatPerson? { account.chats.first { $0.id == person } }
     private var name: String { chat?.name ?? start.name }
+    private var aboutWaiting: Bool { start.hasAbout && !aboutSent }
     private var plain: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
@@ -244,6 +254,7 @@ struct ChatView: View {
             if let chat, chat.closed {
                 Text("This conversation is closed.").font(.footnote).foregroundColor(Look.soft).frame(maxWidth: .infinity).padding(16)
             } else {
+                if aboutWaiting && !start.title.isEmpty { aboutStrip }
                 if plain.isEmpty { quick(chat) }
                 bar
             }
@@ -263,7 +274,7 @@ struct ChatView: View {
                 add("", image: Self.shrink(image))
             }
         }
-        .sheet(isPresented: $about) { PersonView(name: name, title: chat?.title ?? start.name, known: chat?.known ?? true, chat: chat) { dismiss() } }
+        .sheet(isPresented: $about) { PersonView(name: name, title: chat?.title ?? start.name, known: chat?.known ?? start.who, chat: chat) { dismiss() } }
         .sheet(item: $zoom) { ZoomView(photo: $0) }
     }
 
@@ -404,6 +415,7 @@ struct ChatView: View {
             ChatFace(name: name, size: 88)
             Text(verbatim: start.name).font(.title2.weight(.bold)).foregroundColor(Look.ink)
             Text("Say hello. Only the two of you can read this.").font(.subheadline).foregroundColor(Look.soft).multilineTextAlignment(.center)
+            Text("Meet in person, in daylight. Never send money, gift cards or codes.").font(.footnote).foregroundColor(Look.soft).multilineTextAlignment(.center).padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 60)
     }
@@ -432,6 +444,23 @@ struct ChatView: View {
 
     // ---------- writing ----------
 
+    // Says which post, listing or event the first message is about, until it is sent.
+    private var aboutStrip: some View {
+        HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 2).fill(Look.green).frame(width: 3)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(start.listing.isEmpty ? start.event.isEmpty ? "About their post" : "About this event" : "About this listing").font(.caption.weight(.bold)).foregroundColor(Look.soft)
+                Text(verbatim: start.title).font(.footnote).foregroundColor(Look.ink).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(8)
+        .background(Look.grey)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 10).padding(.top, 8)
+    }
+
     private var bar: some View {
         HStack(alignment: .bottom, spacing: 4) {
             PhotosPicker(selection: $picked, matching: .images) {
@@ -457,6 +486,7 @@ struct ChatView: View {
 
     // One tap sends one of these. The words fit the chat: someone asking about your listing, you asking about theirs, or just a neighbor.
     private func quickWords(_ chat: ChatPerson?) -> (faces: [String], words: [String]) {
+        if aboutWaiting && !start.listing.isEmpty { return ([], ["Is this still available?", "When can I come by?"]) }
         guard let chat, let last = chat.messages.last, let t = chat.target else { return (["👋"], ["Hello!"]) }
         let faces = Array(Self.reactions.prefix(3))
         if t.about == "listing" && !t.started && !last.mine { return (faces, ["Yes, it is", "Sorry, it is gone", "Come on by", "Thank you"]) }
@@ -492,7 +522,7 @@ struct ChatView: View {
     private func add(_ text: String, image: UIImage? = nil) {
         if text.isEmpty && image == nil { return }
         Haptic.tap()
-        out.append(Outgoing(text: String(text.prefix(1000)), image: image, thread: chat?.target?.id ?? ""))
+        out.append(Outgoing(text: String(text.prefix(1000)), image: image, thread: aboutWaiting ? "" : chat?.target?.id ?? ""))
         Task { await pump() }
     }
 
@@ -510,14 +540,18 @@ struct ChatView: View {
                     own[photo] = image
                     if let k = out.firstIndex(where: { $0.id == item.id }) { out[k].photo = photo }
                 }
-                let thread = item.thread.isEmpty ? (chat?.target?.id ?? "") : item.thread
-                let sent = try await Site.send(account.key, thread: thread, to: thread.isEmpty ? start.name : "", text: item.text, name: UserDefaults.standard.string(forKey: "firstName") ?? "", photo: photo)
+                let first = aboutWaiting
+                let thread = first ? "" : !item.thread.isEmpty ? item.thread : !made.isEmpty ? made : chat?.target?.id ?? ""
+                let sent = try await Site.send(account.key, listing: first ? start.listing : "", post: first ? start.post : "", event: first ? start.event : "", thread: thread,
+                                               to: first || !thread.isEmpty ? "" : start.name, text: item.text, name: UserDefaults.standard.string(forKey: "firstName") ?? "", photo: photo)
+                if first { aboutSent = true }
+                made = sent.thread
                 if let k = out.firstIndex(where: { $0.id == item.id }) { out[k].sentAt = max(sent.ts, 1) }
                 if person.isEmpty {
                     // The first message made the chat: move over to the real one.
                     await account.refreshChats()
                     if let made = account.inbox.first(where: { $0.id == sent.thread }) { person = made.person.isEmpty ? made.id : made.person }
-                } else { await sync() }
+                } else if first { await account.refreshChats() } else { await sync() }
                 out.removeAll { $0.id == item.id }
             } catch {
                 let why = error.localizedDescription
@@ -740,121 +774,89 @@ struct ZoomView: View {
     }
 }
 
-// The first message to whoever posted a listing.
-// What a message is about: a listing, a neighbor's post or an event. One of the three has an id.
-struct WriteMessageView: View {
+// Opens the chat with whoever posted something, from a post, a listing or an event. Not signed in yet: that comes first, then the same chat opens.
+struct MessageCover: View {
     let title: String
+    var name = ""          // who posted it, when that is known
+    var who = false        // that name has a profile, so a chat the two already have opens again
     var listing = ""
     var post = ""
     var event = ""
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
-    @State private var words = ""
-    @AppStorage("firstName") private var name = ""
-    // Whether a name was already known when the form opened. Typing one must not swap the box away mid-word.
-    @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
-    @State private var busy = false
-    @State private var problem = ""
-    @State private var sent = false
+    @AppStorage("firstName") private var saved = ""
+    @State private var typed = ""
+    @State private var named = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
+
+    private var target: ChatTarget {
+        let had = who ? account.chats.first { $0.known && $0.name.lowercased() == name.lowercased() } : nil
+        return ChatTarget(person: had?.id ?? "", name: who || !name.isEmpty ? name : Spanish.say("The person who posted this"), who: who, title: title, post: post, listing: listing, event: event)
+    }
 
     var body: some View {
+        if account.signedIn && named { ChatView(start: target) } else { first }
+    }
+
+    private var first: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if !account.signedIn {
                         Text("Sign in first, then write your message. Your email is never shown.").font(.subheadline).foregroundColor(Look.soft)
                         SignInView()
-                    } else if sent {
-                        ListNote(symbol: "checkmark.circle.fill", words: "Sent. The reply will show under Messages on the home screen.")
-                        Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
-                            Text(title).font(.headline).foregroundColor(Look.ink)
-                            Text("Your message goes to the person who posted this. Meet in person, in daylight. Never send money, gift cards or codes.").font(.footnote).foregroundColor(Look.soft)
-                            Text("Message").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                            TextEditor(text: $words)
-                                .frame(minHeight: 110)
-                                .padding(6)
-                                .scrollContentBackground(.hidden).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Look.line : Color.red, lineWidth: problem.isEmpty ? 1 : 2))
-                                .accessibilityLabel("Message")
-                            if !listing.isEmpty {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    ForEach(["Is this still available?", "When can I come by?"], id: \.self) { line in
-                                        Button { Haptic.tap(); words = words.isEmpty ? Spanish.say(line) : words + " " + Spanish.say(line) } label: { Text(line) }.buttonStyle(QuickStyle())
-                                    }
-                                }
-                            }
-                            if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            if account.signedIn && hadName {
-                                Text("Posting as \(name)").font(.footnote).foregroundColor(Look.soft)
-                            } else {
-                                Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-                                TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
-                            }
-                            Button { send() } label: { HStack { Image(systemName: "paperplane.fill"); Text(busy ? "Sending…" : "Send") }.frame(maxWidth: .infinity) }
-                                .buttonStyle(MainButton())
-                                .disabled(busy)
+                            Text("Display name (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                            TextField("", text: $typed).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
+                            Button { go() } label: { Text("Continue").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                         }
                     }
                 }
                 .padding(16)
             }
             .background(Look.page.ignoresSafeArea())
-            .navigationTitle("Send a message")
+            .navigationTitle("Message")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
-            }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) } }
         }
+        // If signing in brings a name with it, that one is used and nothing more is asked.
+        .onChange(of: saved) { name in if !name.isEmpty { named = true } }
     }
 
-    private func send() {
-        let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty { problem = "Write a message first."; return }
-        busy = true; problem = ""
-        let first = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        Account.keepName(first)
-        UserDefaults.standard.set(first, forKey: "firstName")
-        Task {
-            do {
-                try await Site.send(account.key, listing: listing, post: post, event: event, text: text, name: first)
-                Haptic.done()
-                sent = true
-                await account.loadInbox()
-            } catch { problem = error.localizedDescription }
-            busy = false
-        }
+    private func go() {
+        Haptic.tap()
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { Account.keepName(name); UserDefaults.standard.set(name, forKey: "firstName") }
+        named = true
     }
 }
 
-// Opens the message form for whoever posted something. Used on posts, pets, jobs and events.
-struct SendMessageButton: View {
+// The Message button on pets, jobs and events.
+struct MessageButton: View {
     let title: String
+    var name = ""
+    var who = false
     var post = ""
     var event = ""
     var strong = false
-    @State private var writing = false
+    @State private var open = false
 
     var body: some View {
-        let words = HStack { Image(systemName: "envelope.fill"); Text("Send a message") }.frame(maxWidth: .infinity)
+        let words = HStack { Image(systemName: "message.fill"); Text("Message") }.frame(maxWidth: .infinity)
         Group {
-            if strong { Button { Haptic.tap(); writing = true } label: { words }.buttonStyle(MainButton()) }
-            else { Button { Haptic.tap(); writing = true } label: { words }.buttonStyle(SoftButton()) }
+            if strong { Button { Haptic.tap(); open = true } label: { words }.buttonStyle(MainButton()) }
+            else { Button { Haptic.tap(); open = true } label: { words }.buttonStyle(SoftButton()) }
         }
-        .sheet(isPresented: $writing) { WriteMessageView(title: title, post: post, event: event) }
+        .fullScreenCover(isPresented: $open) { MessageCover(title: title, name: name, who: who, post: post, event: event) }
     }
 }
 
 // The three dots on a neighbor's post, as on Facebook: message the person, see their profile, or report the post. Your own post has none here.
 struct PostMenu: View {
     let story: Story
-    @EnvironmentObject var account: Account
     @ObservedObject private var own = Mine.shared
-    @State private var chat: ChatTarget?
+    @State private var chat = false
     @State private var profile = false
-    @State private var form = false
-    @State private var showAccount = false
     @State private var reported = false
 
     private var id: String { String(story.id.dropFirst()) }
@@ -863,7 +865,7 @@ struct PostMenu: View {
         if !own.ids.contains(id) {
             Menu {
                 if story.canMessage {
-                    Button { message() } label: { Label { Text(verbatim: Spanish.on ? "Mensaje a " + story.neighbor : "Message " + story.neighbor) } icon: { Image(systemName: "message") } }
+                    Button { Haptic.tap(); chat = true } label: { Label { Text(verbatim: Spanish.on ? "Mensaje a " + story.neighbor : "Message " + story.neighbor) } icon: { Image(systemName: "message") } }
                 }
                 if story.who { Button { profile = true } label: { Label("View profile", systemImage: "person.crop.circle") } }
                 Button { report() } label: { Label(reported ? "Reported" : "Report this post", systemImage: "flag") }.disabled(reported)
@@ -871,20 +873,9 @@ struct PostMenu: View {
                 Image(systemName: "ellipsis").font(.footnote.weight(.bold)).foregroundColor(Look.soft).frame(width: 36, height: 36).contentShape(Rectangle())
             }
             .accessibilityLabel("More")
-            .fullScreenCover(item: $chat) { ChatView(start: $0) }
+            .fullScreenCover(isPresented: $chat) { MessageCover(title: story.title, name: story.neighbor, who: story.who, post: id) }
             .sheet(isPresented: $profile) { PersonView(name: story.neighbor, title: story.neighbor) }
-            .sheet(isPresented: $form) { WriteMessageView(title: story.title, post: id, event: "") }
-            .sheet(isPresented: $showAccount) { AccountView() }
         }
-    }
-
-    // Someone with a name opens the chat with them; a chat the two already have opens again. A post with no name on it opens the short form.
-    private func message() {
-        Haptic.tap()
-        if !story.who { form = true; return }
-        if !account.signedIn || (UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty { showAccount = true; return }
-        let had = account.chats.first { $0.known && $0.name.lowercased() == story.neighbor.lowercased() }
-        chat = had.map { ChatTarget(person: $0.id) } ?? ChatTarget(name: story.neighbor)
     }
 
     private func report() {

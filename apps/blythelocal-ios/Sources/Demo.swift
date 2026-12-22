@@ -34,11 +34,15 @@ struct DemoScreens: ViewModifier {
     @State private var chat: ChatTarget?
     @State private var person = false
     @State private var profile = false
+    @State private var aboutPost = false
+    @State private var aboutListing = false
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $chat) { ChatView(start: $0) }
             .sheet(isPresented: $person) { PersonView(name: "Rosa", title: "Rosa") }
             .fullScreenCover(isPresented: $profile) { NavigationStack { ProfileForm() } }
+            .fullScreenCover(isPresented: $aboutPost) { MessageCover(title: "Does the light look even prettier this time of year?", name: "Josh", who: true, post: "demo") }
+            .fullScreenCover(isPresented: $aboutListing) { MessageCover(title: "Duck eggs, a dozen", listing: "demo") }
             .task {
                 if !Demo.on { return }
                 UserDefaults.standard.set("Brian", forKey: "firstName")
@@ -46,6 +50,8 @@ struct DemoScreens: ViewModifier {
                 if Demo.screen == "chat" { chat = ChatTarget(person: "p1") }
                 if Demo.screen == "person" { person = true }
                 if Demo.screen == "profile" { profile = true }
+                if Demo.screen == "msgpost" { aboutPost = true }
+                if Demo.screen == "msglisting" { aboutListing = true }
             }
     }
 #else

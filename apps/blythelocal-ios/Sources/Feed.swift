@@ -1011,7 +1011,7 @@ struct TalkBar: View {
                 if story.canMessage && ["pets", "jobs", "help"].contains(story.kind) && !own.ids.contains(String(story.id.dropFirst())) {
                     Button { Haptic.tap(); writing = true } label: { Self.pill("envelope", "Message") }
                         .buttonStyle(PressStyle())
-                        .sheet(isPresented: $writing) { WriteMessageView(title: story.title, post: String(story.id.dropFirst()), event: "") }
+                        .fullScreenCover(isPresented: $writing) { MessageCover(title: story.title, name: story.neighbor, who: story.who, post: String(story.id.dropFirst())) }
                 }
                 if readMore {
                     NavigationLink(value: Route.story(story)) { Self.pill("", "Read more", strong: true) }
