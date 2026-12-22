@@ -1,1 +1,17 @@
-fcc_item https://www.arcgis.com/sharing/rest/content/items/84cb5f340ab94f428d537cfbdca20746?f=json
+# Live fires (National Interagency Fire Center) and walking trails
+fire_shapes https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0
+fire_shapes_rows https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=attr_IncidentName,attr_IncidentTypeCategory,attr_IncidentSize,poly_GISAcres,attr_PercentContained,attr_ModifiedOnDateTime_dt,poly_DateCurrent,attr_FireDiscoveryDateTime,attr_FireOutDateTime,attr_POOState&returnGeometry=false&f=json
+fire_points https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0
+fire_points_kinds https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&groupByFieldsForStatistics=IncidentTypeCategory&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22n%22%7D%5D&f=json
+fire_points_rows https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&outFields=IncidentName,IncidentTypeCategory,IncidentSize,PercentContained,FireDiscoveryDateTime,ModifiedOnDateTime_dt,FireOutDateTime,ContainmentDateTime,POOState&returnGeometry=false&resultRecordCount=20&orderByFields=IncidentSize+DESC&f=json
+usgs_transport https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer
+usgs_trails_partner https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer
+usgs_trails_0 https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer/0
+usgs_trails_rows https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer/0/query?geometry=-114.6,33.3,-113.8,34.0&geometryType=esriGeometryEnvelope&inSR=4326&outFields=*&returnGeometry=false&resultRecordCount=12&f=json
+fs_trails_all https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0
+fs_trails_rows https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query?where=trail_type%3D%27TERRA%27&outFields=*&returnGeometry=false&resultRecordCount=4&f=json
+nps_trails https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails/FeatureServer/0
+nps_trails_rows https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&resultRecordCount=4&f=json
+blm_routes https://gis.blm.gov/natl/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer
+blm_nonmotor https://gis.blm.gov/natl/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/4
+blm_nonmotor5 https://gis.blm.gov/natl/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/5
