@@ -242,23 +242,6 @@ enum Quick {
     ]
 }
 
-// A ready-made set of layers for one kind of outing. Choosing it switches those families on and the rest off.
-struct Preset: Identifiable {
-    let id: String
-    let title: String
-    let symbol: String
-    let groups: [String]     // ids of the quick switches it turns on
-    let land: Bool
-    let parcels: Bool
-    static let all: [Preset] = [
-        Preset(id: "offroad", title: "Off-road", symbol: "car.fill", groups: ["roads", "trails", "closed", "fuel"], land: true, parcels: false),
-        Preset(id: "camping", title: "Camping", symbol: "tent.fill", groups: ["camps", "springs", "roads", "fires", "fuel"], land: true, parcels: false),
-        Preset(id: "prospect", title: "Prospecting", symbol: "hammer.fill", groups: ["mines", "history", "roads"], land: true, parcels: false),
-        Preset(id: "owners", title: "Who owns it", symbol: "square.grid.2x2.fill", groups: [], land: true, parcels: true),
-        Preset(id: "clear", title: "Plain map", symbol: "map", groups: [], land: false, parcels: false),
-    ]
-}
-
 // What the buttons and sheets ask of the map. The map view itself is made in MapBox below.
 @MainActor
 final class MapModel: ObservableObject {
@@ -468,6 +451,14 @@ final class MapModel: ObservableObject {
         source.shape = shapes.isEmpty ? nil : MLNShapeCollection(shapes: shapes)
     }
     @Published var overlaysOn: Set<String> = [] { didSet { applyOverlays() } }
+    var pinnedOverlays: Set<String> = []        // set only by the build machine, for photos
+    // The switches on the Layers screen, by layer id, and what the person said they are doing.
+    @Published var layersOn: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "layersOn") ?? []) {
+        didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers() }
+    }
+    @Published var activities: Set<Activity> = Set((UserDefaults.standard.stringArray(forKey: "activities") ?? []).compactMap { Activity(rawValue: $0) }) {
+        didSet { UserDefaults.standard.set(activities.map { $0.rawValue }, forKey: "activities") }
+    }
     @Published var pendingPin: CLLocationCoordinate2D?
     @Published var campNote = ""
     private var campPins: [CampPin] = []
@@ -522,38 +513,18 @@ final class MapModel: ObservableObject {
         }
     }
 
-    // Whether a quick switch is on, and flipping it.
-    func isOn(_ group: QuickGroup) -> Bool {
-        let have = group.offline.filter { offlineLayers.contains($0) }
-        if !have.isEmpty { return have.contains { !offlineHidden.contains($0) } }
-        return !group.live.isEmpty && group.live.allSatisfy { overlaysOn.contains($0) }
+    // Whether a quick switch is on, and flipping it. Each one stands for a few layers of the Layers screen.
+    private func items(_ group: QuickGroup) -> [LayerItem] { LayerList.all.filter { !Set($0.files).isDisjoint(with: group.offline) } }
+    func isOn(_ group: QuickGroup) -> Bool { items(group).contains { layersOn.contains($0.id) } }
+    // With activities picked, the row on the map keeps to the switches those activities use.
+    func suits(_ group: QuickGroup) -> Bool {
+        activities.isEmpty || isOn(group) || items(group).contains { !activities.isDisjoint(with: $0.uses) }
     }
-
-    func set(_ group: QuickGroup, on: Bool) { if isOn(group) != on { flip(group) } }
-
-    func matches(_ preset: Preset) -> Bool {
-        showLand == preset.land && showParcels == preset.parcels &&
-            Quick.groups.filter { canUse($0) }.allSatisfy { isOn($0) == preset.groups.contains($0.id) }
-    }
-
-    func use(_ preset: Preset) {
-        for group in Quick.groups where canUse(group) { set(group, on: preset.groups.contains(group.id)) }
-        showLand = preset.land
-        showParcels = preset.parcels
-    }
-
-    func canUse(_ group: QuickGroup) -> Bool {
-        group.offline.contains { offlineLayers.contains($0) } || !group.live.isEmpty
-    }
-
     func flip(_ group: QuickGroup) {
-        let on = !isOn(group)
-        let have = group.offline.filter { offlineLayers.contains($0) }
-        if !have.isEmpty {
-            if on { offlineHidden.subtract(have) } else { offlineHidden.formUnion(have) }
-        } else {
-            if on { overlaysOn.formUnion(group.live) } else { overlaysOn.subtract(group.live) }
-        }
+        let all = items(group)
+        if isOn(group) { layersOn.subtract(all.map { $0.id }); return }
+        let main = all.filter { !$0.extra }
+        layersOn.formUnion((main.isEmpty ? all : main).map { $0.id })
     }
 
     // Parcel files (.pmtiles, made by build.js) that were copied into this app's folder in the Files app.
@@ -606,6 +577,8 @@ final class MapModel: ObservableObject {
             }
         }
         offlineLayers = layers
+        adoptOldSwitches()
+        resolveLayers()
         // County parcel files are only noted here. They are put on the map when the view comes near them (showNearbyParcels),
         // so a phone holding hundreds of counties is not drawing from all of them at once.
         for file in files {
@@ -1039,7 +1012,8 @@ struct MapBox: UIViewRepresentable {
             model.apply()
             // The build machine starts the app with "-overlays a,b" to photograph layers; nobody else sets this.
             if let list = UserDefaults.standard.string(forKey: "overlays"), !list.isEmpty {
-                model.overlaysOn = Set(list.split(separator: ",").map(String.init))
+                model.pinnedOverlays = Set(list.split(separator: ",").map(String.init))
+                model.resolveLayers()
                 model.showTerrain = list.contains("dem")
             }
             model.applyOverlays()

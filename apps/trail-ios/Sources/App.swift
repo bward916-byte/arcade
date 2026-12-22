@@ -243,6 +243,9 @@ struct MainView: View {
                 map.target = spot
             }
         }
+        // A layer that has to be on the phone to be drawn is fetched when it is switched on.
+        .onChange(of: map.layersOn) { _ in downloads.note = ""; Task { await fetchLayers() } }
+        .onChange(of: downloads.busy) { busy in if busy == nil { Task { await fetchLayers() } } }
         .sheet(isPresented: $showLayers) { LayersSheet(map: map, downloads: downloads).presentationDetents(layersTall ? [.large] : [.medium, .large]) }
         .alert("New waypoint", isPresented: Binding(get: { map.pendingPin != nil }, set: { if !$0 { map.pendingPin = nil } })) {
             TextField("", text: $pinName)
@@ -376,11 +379,19 @@ struct MainView: View {
         }
     }
 
+    private func fetchLayers() async {
+        let wanted = Set(LayerList.all.filter { map.layersOn.contains($0.id) && $0.live.isEmpty && !map.onPhone($0) }.flatMap { $0.files })
+        guard !wanted.isEmpty, downloads.busy == nil, downloads.note.isEmpty else { return }
+        if downloads.offered.isEmpty { await downloads.check() }
+        guard downloads.note.isEmpty, let next = downloads.offered.first(where: { wanted.contains($0.area) && !downloads.have($0) }) else { return }
+        await downloads.download(next) { map.loadParcels() }     // when it ends, the next one starts
+    }
+
     // Your waypoints, plus the spots marked on the track being recorded or shown.
     private func showPins() { map.showWaypoints(store.waypoints + tracker.marks + shownMarks) }
 }
 
-// The row of quick switches across the top of the map. It scrolls sideways; "More" opens the full list.
+// The row of quick switches across the top of the map. It scrolls sideways; "Layers" opens the full list.
 struct QuickBar: View {
     @ObservedObject var map: MapModel
     let more: () -> Void
@@ -388,16 +399,16 @@ struct QuickBar: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                Chip(title: "Layers", symbol: "square.3.layers.3d", color: Theme.rust, on: true, action: more)
                 Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Theme.parcel, on: map.showParcels) { map.showParcels.toggle() }
                 Chip(title: "Satellite", symbol: "globe.americas.fill", color: Color(red: 0.15, green: 0.35, blue: 0.75), on: map.basemap == "imagery") {
                     map.basemap = map.basemap == "imagery" ? "topo" : "imagery"
                 }
                 Chip(title: "Terrain", symbol: "mountain.2.fill", color: Color(red: 0.35, green: 0.30, blue: 0.25), on: map.showTerrain) { map.showTerrain.toggle() }
                 Chip(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10), on: map.showLand) { map.showLand.toggle() }
-                ForEach(Quick.groups.filter { map.canUse($0) }) { group in
+                ForEach(Quick.groups.filter { map.suits($0) }) { group in
                     Chip(title: group.title, symbol: group.symbol, color: Color(group.color), on: map.isOn(group)) { map.flip(group) }
                 }
-                Chip(title: "More", symbol: "slider.horizontal.3", color: .gray, on: false, action: more)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -683,122 +694,6 @@ struct RoundButton: View {
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
     }
 }
-
-struct LayersSheet: View {
-    @ObservedObject var map: MapModel
-    @ObservedObject var downloads: ParcelDownloads
-
-    private func look(_ group: String) -> (String, Color) {
-        switch group {
-        case "Where you can drive": return ("car.fill", Color(red: 0.62, green: 0.30, blue: 0.05))
-        case "Closed or special land": return ("nosign", Color(red: 0.78, green: 0.20, blue: 0.20))
-        case "Places": return ("tent.fill", Theme.sage)
-        case "Terrain": return ("mountain.2.fill", Color(red: 0.35, green: 0.45, blue: 0.60))
-        default: return ("square.grid.3x3", .gray)
-        }
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Wrap(spacing: 8) {
-                        ForEach(Preset.all) { preset in
-                            Chip(title: preset.title, symbol: preset.symbol, color: Theme.rust, on: map.matches(preset)) { map.use(preset) }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                    .listRowBackground(Color.clear)
-                } header: {
-                    Text("Quick sets")
-                } footer: {
-                    Text("One tap switches on the layers for that kind of trip and the rest off.")
-                }
-                Section {
-                    HStack(spacing: 12) {
-                        BaseCard(title: "Topo", symbol: "map.fill", colors: [Theme.sand, Color(red: 0.86, green: 0.78, blue: 0.62)], on: map.basemap == "topo") { map.basemap = "topo" }
-                        BaseCard(title: "Satellite", symbol: "globe.americas.fill", colors: [Color(red: 0.20, green: 0.32, blue: 0.22), Color(red: 0.42, green: 0.36, blue: 0.24)], on: map.basemap == "imagery") { map.basemap = "imagery" }
-                        BaseCard(title: "Shade", symbol: "mountain.2.fill", colors: [Color(red: 0.80, green: 0.80, blue: 0.82), Color(red: 0.55, green: 0.56, blue: 0.60)], on: map.showTerrain) { map.showTerrain.toggle() }
-                    }
-                    .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
-                    .listRowBackground(Color.clear)
-                } header: {
-                    Text("Map style")
-                }
-                Section {
-                    Toggle(isOn: $map.showLand) { IconLabel(title: "Public land", symbol: "square.stack.3d.up.fill", color: Color(red: 0.75, green: 0.55, blue: 0.10)) }
-                    if map.showLand {
-                        HStack {
-                            Image(systemName: "circle.lefthalf.filled").foregroundStyle(.secondary)
-                            Slider(value: $map.landOpacity, in: 0.15...0.9)
-                        }
-                    }
-                } header: {
-                    Text("Land layers")
-                } footer: {
-                    Text("Colors show which agency manages the land (BLM, Forest Service, Park Service, state and others). Boundaries are approximate and are not a legal boundary.")
-                }
-                // Downloaded layers, one section per family. The first row switches the whole family.
-                ForEach(Quick.groups.filter { g in g.offline.contains { map.offlineLayers.contains($0) } }) { group in
-                    let have = Offline.looks.filter { group.offline.contains($0.0) && map.offlineLayers.contains($0.0) }
-                    let shown = have.filter { !map.offlineHidden.contains($0.0) }.count
-                    Section {
-                        if have.count > 1 {
-                            Toggle(isOn: Binding(get: { map.isOn(group) }, set: { map.set(group, on: $0) })) {
-                                IconLabel(title: "All " + group.title.lowercased(), symbol: group.symbol, color: Color(group.color))
-                            }
-                        }
-                        ForEach(have, id: \.0) { name, look in
-                            Toggle(isOn: Binding(
-                                get: { !map.offlineHidden.contains(name) },
-                                set: { on in if on { map.offlineHidden.remove(name) } else { map.offlineHidden.insert(name) } })) {
-                                HStack(spacing: 12) { Swatch(look: look); Text(look.title) }
-                            }
-                        }
-                    } header: {
-                        Text("\(group.title)  ·  \(shown) of \(have.count) on")
-                    }
-                }
-                if !map.offlineLayers.isEmpty {
-                    Section { EmptyView() } footer: {
-                        Text("The marks beside each layer are how it looks on the map. These layers work offline and show once you zoom in to about a county. Dashed lines have limits on use. Fuel and water points are from OpenStreetMap contributors. Tracks seen in aerial imagery are Microsoft road detections (ODbL), shown only on public land where no mapped road runs; they are not designated routes, so check the land manager's travel rules before driving one. Montana parcels are from the Montana State Library. A mine, mineral or fossil record shows what was found there, not that collecting is allowed.")
-                    }
-                }
-                ForEach(Overlays.groups, id: \.self) { group in
-                    Section(group + " (needs a signal)") {
-                        ForEach(Overlays.all.filter { $0.group == group }) { layer in
-                            Toggle(isOn: Binding(
-                                get: { map.overlaysOn.contains(layer.id) },
-                                set: { on in if on { map.overlaysOn.insert(layer.id) } else { map.overlaysOn.remove(layer.id) } })) {
-                                IconLabel(title: layer.title, symbol: look(group).0, color: look(group).1)
-                            }
-                        }
-                    }
-                }
-                DownloadSection(downloads: downloads) { map.loadParcels() }
-                Section {
-                    Toggle(isOn: $map.showParcels) { IconLabel(title: "Parcel boundaries", symbol: "square.grid.2x2.fill", color: Theme.parcel) }
-                    Toggle(isOn: $map.showOwners) { IconLabel(title: "Owner names on the map", symbol: "person.text.rectangle.fill", color: Theme.rust) }
-                        .disabled(!map.showParcels)
-                    Toggle(isOn: $map.landAlerts) { IconLabel(title: "Warn me on private parcels", symbol: "exclamationmark.triangle.fill", color: Theme.record) }
-                        .disabled(!map.showParcels)
-                } header: {
-                    Text("Parcels")
-                } footer: {
-                    if map.parcelAreas.isEmpty {
-                        Text("No counties on this phone yet. Zoom the map in on an area and its parcels download by themselves.")
-                    } else {
-                        Text("\(map.parcelAreas.count) count\(map.parcelAreas.count == 1 ? "y" : "ies") on this phone. Zoom in until the outlines appear, then tap one for its parcel number and owner. From county assessor records; not a legal boundary. The warning works while you record with the map zoomed in on where you are.")
-                    }
-                }
-            }
-            .navigationTitle("Layers")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-}
-
 
 // Lays its views out left to right and starts a new row when the next one will not fit.
 struct Wrap: Layout {

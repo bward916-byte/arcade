@@ -119,7 +119,7 @@ jobs:
           shot() {
             xcrun simctl terminate "$UDID" com.brianward.trailapp 2>/dev/null || true
             xcrun simctl location "$UDID" set "$2" || true
-            xcrun simctl launch "$UDID" com.brianward.trailapp -startzoom "$3" -overlays "$4" -welcomed "${5:-YES}"
+            xcrun simctl launch "$UDID" com.brianward.trailapp -startzoom "$3" -overlays "$4" -welcomed "${5:-YES}" "${@:6}"
             sleep 26
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1.png"
           }
@@ -135,8 +135,8 @@ jobs:
           for n in blm_roads_public blm_roads_limited blm_trails_motor blm_camping blm_ohv_areas blm_trailheads wilderness mines springs historic imagery_tracks osm_fuel osm_water; do
             curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/$n.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/$n.pmtiles" || true
           done
-          shot offline 33.664,-114.230 12.5 ""
-          shot layers 33.664,-114.230 11 "layers"
+          shot offline 33.664,-114.230 12.5 "" YES -layersOn "(roads_open,roads_limited,trails_motor,camping,ohv,trailheads,wilderness,mines,springs,historic,imagery,fuel,water)"
+          shot layers 33.664,-114.230 11 "layers" YES -activities "(offroad,camping)"
           # Real La Paz parcels close up, to see owner names fitted inside them.
           curl -s -f -H "Authorization: Bearer $TRAIL_DATA_KEY" -H "Accept: application/vnd.github.raw+json" -o "$DATA/Documents/az_la_paz.pmtiles" "https://api.github.com/repos/bward916-byte/trail-data/contents/az_la_paz.pmtiles" || true
           shot owners 33.6655,-114.2235 16.5 ""
