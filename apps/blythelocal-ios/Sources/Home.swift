@@ -15,11 +15,17 @@ struct HomeView: View {
     @State private var fedJobs: [FedJob] = []
     @State private var newCount: Int?
     @State private var lastLook = UserDefaults.standard.double(forKey: "bl_lastlook")
+    // The bell: weather, roads and safety items that came in since it was last opened. Seen ones are kept by id,
+    // since a wind heads-up gets a fresh time on every load.
+    @AppStorage("bl_bellseen") private var bellSeen: Double = 0
+    @AppStorage("bl_bellids") private var bellIds = ""
+    @State private var bellMode = false
 
     var body: some View {
         let items = feed()
         let chosen = Set(picked.split(separator: ",").map(String.init)).intersection(FeedItem.topics.map { $0.0 })
-        let shown = chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
+        let shown = bellMode ? items.filter { $0.topic == "roads" } : chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
+        let ringing = bellNew(items).count
         ScrollView {
             ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
@@ -37,7 +43,20 @@ struct HomeView: View {
                     .layoutPriority(1)
                     .accessibilityLabel(Text(verbatim: "Blythe Local"))
                     Spacer(minLength: 0)
-                  HStack(spacing: 10) {
+                  HStack(spacing: 8) {
+                    // Important news for the valley, apart from messages.
+                    Button { openBell(items, proxy) } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bell.fill")
+                            if ringing > 0 { Text(verbatim: ringing > 9 ? "9+" : "\(ringing)").font(.subheadline.weight(.bold)) }
+                        }
+                        .foregroundColor(ringing > 0 ? .white : Look.ink)
+                        .padding(.vertical, 9).padding(.horizontal, 11)
+                        .background(ringing > 0 ? Color.red : Color.white)
+                        .clipShape(Capsule())
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    }
+                    .accessibilityLabel(ringing > 0 ? Text("Alerts") + Text(verbatim: ", \(ringing) ") + Text("new") : Text("Alerts"))
                     NavigationLink(value: Route.messages) {
                         HStack(spacing: 5) {
                             Image(systemName: "envelope.fill")
@@ -52,10 +71,8 @@ struct HomeView: View {
                     .accessibilityLabel(account.unread > 0 ? "Messages, \(account.unread) new" : "Messages")
                     // One tap to the other language. It names the language it switches to.
                     Button { Haptic.tap(); Spanish.choose(spanish: !Spanish.on) } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "globe")
-                            Text(verbatim: Spanish.on ? "EN" : "ES").font(.subheadline.weight(.bold))
-                        }
+                        // Two letters only, like the website, so the bell fits beside the envelope.
+                        Text(verbatim: Spanish.on ? "EN" : "ES").font(.subheadline.weight(.bold))
                         .foregroundColor(Look.ink)
                         .padding(.vertical, 9).padding(.horizontal, 11)
                         .background(Color.white)
@@ -97,6 +114,21 @@ struct HomeView: View {
                     NewOnSiteCard()
                     OnThisDayCard()
                     HundredYearsCard()
+                    if bellMode {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Alerts: weather, roads and safety", systemImage: "bolt.fill").font(.headline).foregroundColor(Look.ink)
+                            (shown.isEmpty ? Text("Nothing right now. The bell lights up when something comes in.") : Text("Newest first.")).font(.subheadline).foregroundColor(Look.soft)
+                            Button { Haptic.tap(); bellMode = false } label: {
+                                Text("Back to my feed").font(.subheadline.weight(.semibold)).foregroundColor(.white)
+                                    .padding(.vertical, 9).padding(.horizontal, 16).background(Look.clay).clipShape(Capsule())
+                            }
+                            .buttonStyle(PressStyle())
+                        }
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.red.opacity(0.35), lineWidth: 1.5))
+                        .id("feedhead")
+                    } else {
                     Button { Haptic.tap(); choosing = true } label: {
                         HStack(spacing: 6) {
                             Text("Showing:").foregroundColor(Look.soft)
@@ -109,7 +141,9 @@ struct HomeView: View {
                         .clipShape(Capsule())
                     }
                     .buttonStyle(PressStyle())
-                    if shown.isEmpty {
+                    .id("feedhead")
+                    }
+                    if shown.isEmpty && !bellMode {
                         if store.loading { FeedLoader() }
                         else if store.failed { ListNote(symbol: "wifi.slash", words: "Blythe Local could not be reached. Check your signal.") { Task { await store.load(force: true) } } }
                         else { ListNote(symbol: "newspaper", words: "Nothing here yet.") }
@@ -163,6 +197,22 @@ struct HomeView: View {
             out.append(FeedItem.heads(HeadsKey.wind(day: n.day, part: n.part), w.headline, words, Date().timeIntervalSince1970 * 1000 - 60000))
         }
         return out.sorted { $0.ts > $1.ts }
+    }
+
+    // Weather, roads and safety items from the last three days not yet seen through the bell.
+    // A first look counts only the last day, so the bell doesn't open on a pile of old reports.
+    private func bellNew(_ items: [FeedItem]) -> [FeedItem] {
+        let now = Date().timeIntervalSince1970 * 1000, since = bellSeen > 0 ? bellSeen : now - 86400000
+        let seen = Set(bellIds.split(separator: "\n").map(String.init))
+        return items.filter { $0.topic == "roads" && $0.ts > now - 3 * 86400000 && !seen.contains($0.id) && ($0.isHeadsUp || $0.ts > since) }
+    }
+    private func openBell(_ items: [FeedItem], _ proxy: ScrollViewProxy) {
+        Haptic.tap()
+        let ids = bellIds.split(separator: "\n").map(String.init) + bellNew(items).map { $0.id }
+        bellIds = ids.suffix(300).joined(separator: "\n")
+        bellSeen = Date().timeIntervalSince1970 * 1000
+        bellMode = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("feedhead", anchor: .top) } }
     }
 
     // How many posts are new since Home was last opened on this phone.

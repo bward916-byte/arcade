@@ -226,6 +226,7 @@ enum FeedItem: Identifiable {
         switch self {
         case .story(let s):
             if s.neighbor.isEmpty { return ["Traffic", "Safety", "Weather"].contains(Topic.of(s).name) ? "roads" : "news" }
+            if ["roads", "safety"].contains(s.kind) { return "roads" }
             return ["pets", "jobs"].contains(s.kind) ? s.kind : "neighbors"
         case .listing: return "sale"
         case .heads: return "roads"
