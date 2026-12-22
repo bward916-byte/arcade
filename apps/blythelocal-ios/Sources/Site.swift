@@ -71,6 +71,7 @@ struct Reply: Identifiable, Hashable {
     var up = 0
     var waiting = false    // sent from this phone and still being checked
     var translated = false // the words shown are the site's translation
+    var edited = false
     var who = false        // signed in under the name shown, so it opens their profile
     var photos: [String] = []   // photos added to the comment, shown once checked
     var local: [UIImage] = []   // photos just sent from this phone
@@ -629,7 +630,7 @@ enum Site {
                 let pics = ((a["photos"] as? [String]) ?? []).filter { !$0.isEmpty }
                 if !text(a, "text").isEmpty || !pics.isEmpty {
                     let said = Spanish.ours(a)
-                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated, who: (a["who"] as? Bool) ?? false, photos: pics))
+                    replies.append(Reply(id: aid, name: text(a, "name").isEmpty ? "A neighbor" : text(a, "name"), text: said.words, depth: depth, ts: number(a, "ts"), up: Int(number(a, "up")), translated: said.translated, edited: a["edited"] != nil, who: (a["who"] as? Bool) ?? false, photos: pics))
                 }
                 for c in answers where text(c, "parent") == aid { add(c, depth + 1) }
             }
@@ -697,6 +698,11 @@ enum Site {
     // Deletes your own post, or one of your own comments in a thread.
     static func deleteMine(thread: String, comment: String, key: String) async throws {
         _ = try await post("/api/questions/\(thread)/mine", ["action": "delete", "aid": comment, "mkey": key])
+    }
+
+    // New words for one of your own comments. They are checked again before others see them.
+    static func editMine(thread: String, comment: String, text: String, key: String) async throws {
+        _ = try await post("/api/questions/\(thread)/mine", ["action": "edit", "aid": comment, "text": text, "mkey": key])
     }
 
     // The name other people see on what you send.

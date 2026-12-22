@@ -561,6 +561,11 @@ struct ReplyBubble: View {
     @State private var reported = false
     @State private var up: Int
     @State private var askDelete = false
+    @State private var editing = false
+    @State private var draft = ""
+    @State private var saving = false
+    @State private var changed: String? = nil     // the new words, shown while they are being checked
+    @FocusState private var typing: Bool
     @State private var problem = ""
     @ObservedObject private var own = Mine.shared
 
@@ -579,18 +584,22 @@ struct ReplyBubble: View {
         HStack(alignment: .top, spacing: 8) {
             PersonLink(name: reply.name, on: reply.who) { Face(name: reply.name, size: reply.depth == 0 ? 34 : 26) }
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 2) {
-                    bubble
-                    dots
+                if editing {
+                    editBox
+                } else {
+                    HStack(alignment: .center, spacing: 2) {
+                        bubble
+                        dots
+                    }
                 }
                 CommentPhotos(reply: reply)
-                actions
+                if !editing { actions }
                 if !problem.isEmpty { Text(problem).font(.caption.weight(.semibold)).foregroundColor(.red) }
             }
             Spacer(minLength: 0)
         }
         .padding(.leading, Self.indent(reply.depth))
-        .opacity(reply.waiting ? 0.75 : 1)
+        .opacity(checking ? 0.75 : 1)
         .task { await own.load() }
         .confirmationDialog("Delete this comment and the replies under it?", isPresented: $askDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { remove() }
@@ -604,7 +613,7 @@ struct ReplyBubble: View {
                 PersonLink(name: reply.name, on: reply.who) { Text(reply.name).font(.footnote.weight(.bold)).foregroundColor(Look.ink) }
                 if !to.isEmpty { Text(verbatim: (Spanish.on ? "a " : "to ") + to).font(.caption).foregroundColor(Look.soft).lineLimit(1) }
             }
-            if !reply.text.isEmpty { Text(reply.text).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
+            if !words.isEmpty { Text(words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Look.line.opacity(0.5))
@@ -629,6 +638,8 @@ struct ReplyBubble: View {
     private var dots: some View {
         Menu {
             if reply.waiting || own.ids.contains(reply.id) {
+                // A translated comment shows the site's words, not yours, so it is edited in the language it was written in.
+                if !reply.translated { Button { draft = words; problem = ""; editing = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { typing = true } } label: { Label("Edit", systemImage: "pencil") } }
                 Button(role: .destructive) { askDelete = true } label: { Label("Delete", systemImage: "trash") }
             } else {
                 Button { report() } label: { Label(reported ? "Reported" : "Report", systemImage: "flag") }.disabled(reported)
@@ -647,11 +658,53 @@ struct ReplyBubble: View {
             if let onReply = onReply {
                 Button { Haptic.tap(); onReply() } label: { word("Reply", Look.soft) }.buttonStyle(PressStyle())
             }
-            if reply.waiting { Text("Being checked").font(.caption.italic()).foregroundColor(Look.soft) }
+            if reply.edited || changed != nil { Text("Edited").font(.caption).foregroundColor(Look.soft) }
+            if checking { Text("Being checked").font(.caption.italic()).foregroundColor(Look.soft) }
             if reply.translated { Text("Translated").font(.caption).foregroundColor(Look.soft) }
         }
         .lineLimit(1)
         .padding(.leading, 12)
+    }
+
+    private var words: String { changed ?? reply.text }
+    private var checking: Bool { reply.waiting || changed != nil }
+
+    // Your own words in a box, with Save and Cancel.
+    private var editBox: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Edit your comment").font(.caption.weight(.bold)).foregroundColor(Look.ink)
+            TextField("", text: $draft, axis: .vertical)
+                .lineLimit(1...8)
+                .focused($typing)
+                .padding(10)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Look.line, lineWidth: 1))
+                .accessibilityLabel("Edit your comment")
+            HStack(spacing: 8) {
+                Button { save() } label: { Text("Save").font(.footnote.weight(.bold)).foregroundColor(.white).padding(.horizontal, 16).padding(.vertical, 8).background(Look.green).clipShape(Capsule()) }
+                    .buttonStyle(PressStyle()).disabled(saving)
+                Button { editing = false; problem = "" } label: { Text("Cancel").font(.footnote.weight(.bold)).foregroundColor(Look.ink).padding(.horizontal, 16).padding(.vertical, 8).background(Look.grey).clipShape(Capsule()) }
+                    .buttonStyle(PressStyle())
+                if saving { ProgressView() }
+            }
+        }
+    }
+
+    private func save() {
+        let new = draft.trimmingCharacters(in: .whitespacesAndNewlines), item = story, aid = reply.id
+        if new == words { editing = false; return }
+        Haptic.tap()
+        saving = true
+        problem = ""
+        Task {
+            do {
+                try await Site.editMine(thread: try await item.thread(), comment: aid, text: new, key: Keychain.read("memberKey"))
+                changed = new
+                editing = false
+            } catch { problem = error.localizedDescription }
+            saving = false
+        }
     }
 
     private func word(_ words: LocalizedStringKey, _ color: Color) -> some View {
