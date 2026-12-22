@@ -110,6 +110,21 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
+                    // What the feed shows, at the top left like the website.
+                    if !bellMode {
+                        Button { Haptic.tap(); choosing = true } label: {
+                            HStack(spacing: 6) {
+                                Text("Showing:").foregroundColor(Look.soft)
+                                Text(chosen.isEmpty ? "Everything" : "\(chosen.count) of \(FeedItem.topics.count) topics").fontWeight(.semibold).foregroundColor(Look.ink)
+                                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundColor(Look.ink)
+                            }
+                            .font(.subheadline)
+                            .padding(.vertical, 10).padding(.horizontal, 16)
+                            .background(Look.grey)
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(PressStyle())
+                    }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     NewOnSiteCard()
                     OnThisDayCard()
@@ -128,20 +143,6 @@ struct HomeView: View {
                         .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.red.opacity(0.35), lineWidth: 1.5))
                         .id("feedhead")
-                    } else {
-                    Button { Haptic.tap(); choosing = true } label: {
-                        HStack(spacing: 6) {
-                            Text("Showing:").foregroundColor(Look.soft)
-                            Text(chosen.isEmpty ? "Everything" : "\(chosen.count) of \(FeedItem.topics.count) topics").fontWeight(.semibold).foregroundColor(Look.ink)
-                            Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundColor(Look.ink)
-                        }
-                        .font(.subheadline)
-                        .padding(.vertical, 10).padding(.horizontal, 16)
-                        .background(Look.grey)
-                        .clipShape(Capsule())
-                    }
-                    .buttonStyle(PressStyle())
-                    .id("feedhead")
                     }
                     if shown.isEmpty && !bellMode {
                         if store.loading { FeedLoader() }

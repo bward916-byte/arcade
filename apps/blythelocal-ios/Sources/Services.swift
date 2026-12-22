@@ -9,7 +9,7 @@ struct ServicesView: View {
     @State private var showPost = false
 
     private static let groupPhoto: [String: String] = ["Government and paperwork": "dir-gov", "Health": "dir-health", "Getting around": "dir-around", "Food and groceries": "dir-food",
-        "Places to eat": "dir-eat", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
+        "Places to eat": "dir-eat", "Places to stay": "era-freeway", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
         "Kids and school": "dir-kids", "Pets and vets": "dir-pets", "Churches": "dir-church", "Dump and recycling": "dir-dump", "Utilities": "dir-util"]
     private static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
@@ -17,6 +17,7 @@ struct ServicesView: View {
         "Getting around": ("car.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
         "Food and groceries": ("cart.fill", Color(red: 0.08, green: 0.50, blue: 0.24)),
         "Places to eat": ("fork.knife", Color(red: 0.76, green: 0.25, blue: 0.05)),
+        "Places to stay": ("bed.double.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
         "Auto and tires": ("steeringwheel", Color(red: 0.20, green: 0.25, blue: 0.33)),
         "Home and hardware": ("house.fill", Color(red: 0.71, green: 0.33, blue: 0.04)),
         "Licensed trades": ("wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
