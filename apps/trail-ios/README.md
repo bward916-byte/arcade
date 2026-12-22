@@ -11,6 +11,10 @@ data, track recording and waypoints.
 Parcels and layers: `build.js` (kept with the data, not in this repo) turns pulled files into `.pmtiles`. They live in the private
 `trail-data` repository and the app downloads them itself (Layers > downloads), using a read-only key added at build time.
 
+Wildfires are live: `Fires.swift` asks the National Interagency Fire Center's public services every 15 minutes while the layer is
+on, and keeps the last copy with its time. Hiking trails come from the USGS trails collection, one file per part of the country
+(`probe/trails.py`, then `probe/build_trails.py`); they are listed in `hike.json` in the store, not `index.json`, so 1.0 ignores them.
+
 Also in: downloads for offline use, Trips, trip replay, a 3D view, route planning and following, campsite finder,
 safety check-in, weather alerts, and an optional emailed-code account shared with the Campfire site.
 

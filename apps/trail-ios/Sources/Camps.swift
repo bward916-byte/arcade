@@ -10,13 +10,15 @@ final class CampPin: MLNPointAnnotation {}
 // signs, closures and fire orders on the ground still decide.
 enum CampFinder {
     static let roadLayers = ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_trails_motor"]
-    static let keepOut = ["wilderness", "military", "tribal_lands", "wildfires"]
+    static let keepOut = ["wilderness", "military", "tribal_lands"]
 
     @MainActor
     static func find(on model: MapModel) async -> (pins: [CampPin], note: String) {
         guard let view = model.view else { return ([], "") }
         guard view.zoomLevel >= 10.5 else { return ([], "Zoom in to about 15 miles across, then try again.") }
+        await model.checkFires(force: true)      // whether or not the layer is showing
         let b = view.visibleCoordinateBounds
+        let fires = model.fires.map { FireFeed.Zones($0, south: b.sw.latitude, west: b.sw.longitude, north: b.ne.latitude, east: b.ne.longitude) }
         let shown = Set(model.offlineLayers).subtracting(model.offlineHidden)
 
         // Roads on screen, from the road layers that are on.
@@ -54,6 +56,7 @@ enum CampFinder {
                 let p = view.convert(c, toPointTo: view)
                 let blocked = keepOut.filter { shown.contains($0) }.map { "off-\($0)-fill" }
                 if !blocked.isEmpty, !view.visibleFeatures(at: p, styleLayerIdentifiers: Set(blocked)).isEmpty { continue }
+                if let fires, fires.touch(c) { continue }
                 // Distance to the nearest road, in metres.
                 var road = Double.greatestFiniteMagnitude
                 if !segments.isEmpty {
@@ -103,6 +106,7 @@ enum CampFinder {
         var notes: [String] = []
         notes.append(kept.isEmpty ? "No likely campsites here." : "\(kept.count) possible campsite\(kept.count == 1 ? "" : "s").")
         if roadIDs.isEmpty { notes.append("Turn on Roads to check distance to a road.") }
+        if model.fires == nil { notes.append("Wildfires could not be checked.") } else if !model.firesFresh { notes.append("Wildfires last checked \(model.firesChecked).") }
         if !haveGround { notes.append("No signal for the slope check.") }
         if !kept.isEmpty { notes.append("Check signs, closures and fire rules on the ground.") }
         return (kept, notes.joined(separator: " "))

@@ -117,7 +117,8 @@ final class ParcelDownloads: ObservableObject {
     // Everything that helps offline where the map is now: every map layer (they cover the whole country), the parcel
     // files for the counties on screen, and the two look-up files.
     var areaPack: [OfferedFile] {
-        var pack = offered.filter { Areas.state($0.area) == nil }
+        let near = HikeRegions.near(lastView)
+        var pack = offered.filter { Areas.state($0.area) == nil && (!HikeRegions.files.contains($0.area) || near.contains($0.area)) }
         if let v = lastView {
             pack += offered.filter { item in
                 guard Areas.state(item.area) != nil, let b = item.bounds, b.count == 4 else { return false }
@@ -145,10 +146,13 @@ final class ParcelDownloads: ObservableObject {
                 note = key.isEmpty && ParcelDownloads.builtInKey.isEmpty ? "This store is private. Paste the access key above." : "The key was not accepted (answer \(code))."
                 return
             }
-            let listed = try JSONDecoder().decode([OfferedFile].self, from: data)
+            var listed = try JSONDecoder().decode([OfferedFile].self, from: data)
+            // The hiking trail files are in a list of their own, which versions before 1.1 do not read.
+            if let more = request("hike.json"), let (extra, answer) = try? await URLSession.shared.data(for: more), (answer as? HTTPURLResponse)?.statusCode == 200,
+               let found = try? JSONDecoder().decode([OfferedFile].self, from: extra) { listed += found }
             grid = listed.first { $0.file == LandGrid.fileName }
             supplies = listed.first { $0.file == Supplies.fileName }
-            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && Release.allows($0.area) }
+            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && !Offline.retired.contains($0.area) && Release.allows($0.area) }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
             offered = []
@@ -326,7 +330,7 @@ struct DownloadSection: View {
         } header: {
             Text("Download parcels and layers")
         } footer: {
-            Text(downloads.note.isEmpty ? "Files are kept on this phone and work offline. \"Everything for this area\" gets every map layer (they cover the whole country) and the parcels for the counties on screen. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
+            Text(downloads.note.isEmpty ? "Files are kept on this phone and work offline. \"Everything for this area\" gets every map layer, the hiking trails for this part of the country, and the parcels for the counties on screen. With the switch on, zooming in to a county fetches its parcels." : downloads.note)
         }
         if !layers.isEmpty {
             Section("Map layers") {

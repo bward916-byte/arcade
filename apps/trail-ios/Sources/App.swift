@@ -219,7 +219,11 @@ struct MainView: View {
         }
         .task {
             map.onMove = { w, s, e, n, z in
-                Task { await downloads.follow(west: w, south: s, east: e, north: n, zoom: z) { map.loadParcels() } }
+                Task {
+                    await downloads.follow(west: w, south: s, east: e, north: n, zoom: z) { map.loadParcels() }
+                    // Moving into another part of the country may need its hiking trails.
+                    await fetchLayers()
+                }
             }
         }
         // Coming back to the app picks up parcel files that were copied in while it was in the background.
@@ -380,7 +384,9 @@ struct MainView: View {
     }
 
     private func fetchLayers() async {
-        let wanted = Set(LayerList.all.filter { map.layersOn.contains($0.id) && $0.live.isEmpty && !map.onPhone($0) }.flatMap { $0.files })
+        // Hiking trails: only the file for the part of the country on screen.
+        var wanted = Set(LayerList.all.filter { map.layersOn.contains($0.id) && $0.id != "hike_trails" && $0.live.isEmpty && !map.onPhone($0) }.flatMap { $0.files })
+        if map.layersOn.contains("hike_trails") { wanted.formUnion(HikeRegions.near(downloads.lastView).subtracting(map.offlineLayers)) }
         guard !wanted.isEmpty, downloads.busy == nil, downloads.note.isEmpty else { return }
         if downloads.offered.isEmpty { await downloads.check() }
         guard downloads.note.isEmpty, let next = downloads.offered.first(where: { wanted.contains($0.area) && !downloads.have($0) }) else { return }
@@ -530,7 +536,7 @@ struct ParcelCard: View {
                 } else {
                     Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
-                    if !info.owner.isEmpty { Text(info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
+                    if !info.owner.isEmpty { Text(["Wildfire", "Hiking trail"].contains(info.layer) ? info.owner : info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if info.layer.isEmpty, stateTrust {
                     Label("State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")

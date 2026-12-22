@@ -177,6 +177,7 @@ struct OfflineLook {
 
 enum Offline {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
+    private static let hike = rgb(0.86, 0.13, 0.42)
     // Listed in drawing order: areas at the bottom, then routes, then places on top.
     static let looks: [(String, OfflineLook)] = [
         // Claims overlap each other a great deal, so their tint is faint.
@@ -189,7 +190,6 @@ enum Offline {
         ("blm_monuments", OfflineLook(title: "Monuments and conservation areas", shape: "area", color: rgb(0.45, 0.30, 0.70))),
         ("blm_wilderness_study", OfflineLook(title: "Wilderness study areas", shape: "area", color: rgb(0.85, 0.45, 0.10))),
         ("wilderness", OfflineLook(title: "Wilderness (no vehicles)", shape: "area", color: rgb(0.75, 0.20, 0.20))),
-        ("wildfires", OfflineLook(title: "Wildfires", shape: "area", color: rgb(0.95, 0.10, 0.10))),
         ("blm_roads_public", OfflineLook(title: "BLM roads, open", shape: "line", color: rgb(0.62, 0.30, 0.05))),
         ("blm_roads_limited", OfflineLook(title: "BLM roads, limited", shape: "line", color: rgb(0.62, 0.30, 0.05), dashed: true)),
         ("blm_trails_motor", OfflineLook(title: "BLM motor trails, open", shape: "line", color: rgb(0.05, 0.50, 0.20))),
@@ -199,6 +199,13 @@ enum Offline {
         ("fs_roads", OfflineLook(title: "Forest Service roads open to vehicles", shape: "line", color: rgb(0.45, 0.38, 0.05))),
         ("fs_trails", OfflineLook(title: "Forest Service motor trails", shape: "line", color: rgb(0.10, 0.42, 0.45))),
         ("imagery_tracks", OfflineLook(title: "Tracks seen in aerial imagery (not designated routes)", shape: "line", color: rgb(0.55, 0.20, 0.60), dashed: true)),
+        ("hike_southwest", OfflineLook(title: "Hiking trails, Southwest", shape: "line", color: hike, dashed: true)),
+        ("hike_mountain", OfflineLook(title: "Hiking trails, Rocky Mountains", shape: "line", color: hike, dashed: true)),
+        ("hike_northwest", OfflineLook(title: "Hiking trails, Northwest", shape: "line", color: hike, dashed: true)),
+        ("hike_central", OfflineLook(title: "Hiking trails, Central states", shape: "line", color: hike, dashed: true)),
+        ("hike_east", OfflineLook(title: "Hiking trails, East", shape: "line", color: hike, dashed: true)),
+        ("hike_alaska", OfflineLook(title: "Hiking trails, Alaska", shape: "line", color: hike, dashed: true)),
+        ("hike_hawaii", OfflineLook(title: "Hiking trails, Hawaii", shape: "line", color: hike, dashed: true)),
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
@@ -213,6 +220,9 @@ enum Offline {
         ("blm_camping", OfflineLook(title: "BLM camping", shape: "point", color: rgb(0.10, 0.55, 0.25))),
     ]
     static func look(_ name: String) -> OfflineLook? { looks.first { $0.0 == name }?.1 }
+    // Files older versions used. They are not offered any more, and a copy on the phone is removed.
+    static let retired: Set<String> = ["wildfires"]
+    static let fire = OfflineLook(title: "Wildfires", shape: "area", color: rgb(0.90, 0.12, 0.08))
 }
 
 // The quick switches along the top of the map. Each one turns a family of layers on or off together:
@@ -230,7 +240,7 @@ enum Quick {
     private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r, green: g, blue: b, alpha: 1) }
     static let groups: [QuickGroup] = [
         QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_access", "imagery_tracks"], live: ["blm_routes"]),
-        QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"], live: ["fs_routes"]),
+        QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"] + HikeRegions.files, live: ["fs_routes"]),
         QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments", "blm_acec"], live: ["blm_wild", "fs_wild", "tribal"]),
         QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims", "blm_fossils", "blm_rockhound"], live: []),
@@ -238,7 +248,7 @@ enum Quick {
         QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs"], live: []),
         QuickGroup(id: "fuel", title: "Fuel & water", symbol: "fuelpump.fill", color: rgb(0.85, 0.15, 0.15), offline: ["osm_fuel", "osm_water"], live: []),
         QuickGroup(id: "nature", title: "Wild", symbol: "leaf.fill", color: rgb(0.55, 0.35, 0.15), offline: ["blm_horse_areas", "blm_wild_rivers"], live: []),
-        QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: ["wildfires"], live: []),
+        QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: [], live: []),
     ]
 }
 
@@ -454,11 +464,15 @@ final class MapModel: ObservableObject {
     var pinnedOverlays: Set<String> = []        // set only by the build machine, for photos
     // The switches on the Layers screen, by layer id, and what the person said they are doing.
     @Published var layersOn: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "layersOn") ?? []) {
-        didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers() }
+        didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers(); drawFires(); Task { await checkFires() } }
     }
     @Published var activities: Set<Outing> = Set((UserDefaults.standard.stringArray(forKey: "activities") ?? []).compactMap { Outing(rawValue: $0) }) {
         didSet { UserDefaults.standard.set(activities.map { $0.rawValue }, forKey: "activities") }
     }
+    // Current wildfires: the copy on the phone, when it was last asked for, and whether it is being asked for now.
+    @Published var fires: FireFeed.Copy?
+    @Published var firesBusy = false
+    var firesTried = Date.distantPast
     @Published var pendingPin: CLLocationCoordinate2D?
     @Published var campNote = ""
     private var campPins: [CampPin] = []
@@ -514,7 +528,7 @@ final class MapModel: ObservableObject {
     }
 
     // Whether a quick switch is on, and flipping it. Each one stands for a few layers of the Layers screen.
-    private func items(_ group: QuickGroup) -> [LayerItem] { LayerList.all.filter { !Set($0.files).isDisjoint(with: group.offline) } }
+    private func items(_ group: QuickGroup) -> [LayerItem] { LayerList.all.filter { $0.id == group.id || !Set($0.files).isDisjoint(with: group.offline) } }
     func isOn(_ group: QuickGroup) -> Bool { items(group).contains { layersOn.contains($0.id) } }
     // With activities picked, the row on the map keeps to the switches those activities use.
     func suits(_ group: QuickGroup) -> Bool {
@@ -533,7 +547,7 @@ final class MapModel: ObservableObject {
         guard let style = view?.style else { return }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let files = ((try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)) ?? [])
-            .filter { $0.pathExtension.lowercased() == "pmtiles" }
+            .filter { $0.pathExtension.lowercased() == "pmtiles" && !Offline.retired.contains($0.deletingPathExtension().lastPathComponent) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         var areas: [String] = []
         var layers: [String] = []
@@ -573,12 +587,15 @@ final class MapModel: ObservableObject {
                 made.append(dot)
             }
             for layer in made {
-                if let tracks = style.layer(withIdentifier: "saved-halo") { style.insertLayer(layer, below: tracks) } else { style.addLayer(layer) }
+                if let above = style.layer(withIdentifier: "fires-fill1") ?? style.layer(withIdentifier: "saved-halo") { style.insertLayer(layer, below: above) } else { style.addLayer(layer) }
             }
         }
         offlineLayers = layers
         adoptOldSwitches()
+        for name in Offline.retired { try? FileManager.default.removeItem(at: docs.appendingPathComponent(name + ".pmtiles")) }
         resolveLayers()
+        drawFires()
+        Task { await checkFires() }
         // County parcel files are only noted here. They are put on the map when the view comes near them (showNearbyParcels),
         // so a phone holding hundreds of counties is not drawing from all of them at once.
         for file in files {
@@ -945,6 +962,7 @@ struct MapBox: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             model.reportPlace()
+            Task { await model.checkFires() }
             model.showNearbyParcels()
             model.labelOwners()
         }
@@ -1093,7 +1111,7 @@ struct MapBox: UIViewRepresentable {
                     let found = shape == "area" ? view.visibleFeatures(at: point, styleLayerIdentifiers: ids) : view.visibleFeatures(in: box, styleLayerIdentifiers: ids)
                     if let hit = found.first {
                         if shape == "area", let s = hit as? MLNShape { lit = [s] }
-                        return ParcelInfo(id: hit.attribute(forKey: "name") as? String ?? "", owner: hit.attribute(forKey: "info") as? String ?? "", layer: look.title)
+                        return ParcelInfo(id: hit.attribute(forKey: "name") as? String ?? "", owner: hit.attribute(forKey: "info") as? String ?? "", layer: name.hasPrefix("hike_") ? "Hiking trail" : look.title)
                     }
                 }
                 return nil
@@ -1112,6 +1130,7 @@ struct MapBox: UIViewRepresentable {
                 }
             }
             // Places win over routes, routes over parcels, parcels over the big areas underneath.
+            if let hit = model.fire(at: point, box: box) { show(hit); return }
             if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
             if model.showParcels {
                 // Each county file is asked in turn, so the card knows which county the parcel is in.

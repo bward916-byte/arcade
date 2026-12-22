@@ -38,6 +38,31 @@ struct LayerItem: Identifiable {
     var extra = false           // listed for its activities, but not switched on by picking one
 }
 
+// Hiking trails come in one file per part of the country, so a phone only holds the parts it has been to.
+enum HikeRegions {
+    // File, the name shown for it, and the box it covers: west, south, east, north.
+    static let all: [(file: String, title: String, box: [Double])] = [
+        ("hike_southwest", "Southwest", [-126, 24, -102, 37]),
+        ("hike_mountain", "Rocky Mountains", [-114, 37, -102, 50]),
+        ("hike_northwest", "Northwest", [-126, 37, -114, 50]),
+        ("hike_central", "Central states", [-102, 24, -83, 50]),
+        ("hike_east", "East", [-83, 24, -66, 50]),
+        ("hike_alaska", "Alaska", [-180, 50, -126, 72]),
+        ("hike_hawaii", "Hawaii", [-161, 18, -154, 23]),
+    ]
+    static let files = all.map { $0.file }
+
+    // The files for what is on screen. Zoomed far out, only the one under the middle of the map.
+    static func near(_ view: [Double]?) -> Set<String> {
+        guard var v = view, v.count == 4 else { return [] }
+        if v[2] - v[0] > 4 {
+            let x = (v[0] + v[2]) / 2, y = (v[1] + v[3]) / 2
+            v = [x, y, x, y]
+        }
+        return Set(all.filter { $0.box[0] <= v[2] && $0.box[2] >= v[0] && $0.box[1] <= v[3] && $0.box[3] >= v[1] }.map { $0.file })
+    }
+}
+
 enum LayerList {
     static let families = ["Roads and trails", "Camps and supplies", "Rocks and mines", "History", "Nature and terrain", "Stay out or special rules"]
 
@@ -52,6 +77,8 @@ enum LayerList {
                   uses: [.offroad], files: ["blm_trails_limited"], live: ["blm_routes"]),
         LayerItem(id: "forest_routes", title: "National forest roads and trails", why: "Where motor vehicles are allowed. A few forests are missing from the data.", family: families[0],
                   uses: [.offroad, .camping], files: ["fs_roads", "fs_trails"], live: ["fs_routes"]),
+        LayerItem(id: "hike_trails", title: "Hiking trails", why: "From federal and state agencies. City and county park trails are often missing. Check signs before you go.", family: families[0],
+                  uses: [.hiking], files: HikeRegions.files),
         LayerItem(id: "ohv", title: "OHV areas", why: "Places set aside for off-road riding.", family: families[0],
                   uses: [.offroad], files: ["blm_ohv_areas"], live: ["blm_rec"]),
         LayerItem(id: "access", title: "Public access across private land", why: "Legal ways through private land to public land.", family: families[0],
@@ -71,8 +98,8 @@ enum LayerList {
                   uses: [.offroad, .camping], files: ["osm_fuel"]),
         LayerItem(id: "water", title: "Drinking water and RV dumps", why: "Fill up and empty tanks.", family: families[1],
                   uses: [.camping], files: ["osm_water"]),
-        LayerItem(id: "fires", title: "Wildfires (not live)", why: "A saved copy, not current. Check for new fires and closures before you go.", family: families[1],
-                  uses: [.camping, .hiking, .offroad], files: ["wildfires"]),
+        LayerItem(id: "fires", title: "Wildfires", why: "Current fires in red, contained ones in grey. New fires can take hours to appear, and closures are not shown.", family: families[1],
+                  uses: [.camping, .hiking, .offroad]),
 
         LayerItem(id: "rockhound", title: "BLM rockhounding sites", why: "Places BLM lists for collecting rocks.", family: families[2],
                   uses: [.rocks], files: ["blm_rockhound"]),
@@ -147,6 +174,8 @@ extension MapModel {
     func adoptOldSwitches() {
         guard UserDefaults.standard.object(forKey: "layersOn") == nil else { return }
         layersOn = Set(LayerList.all.filter { item in item.files.contains { offlineLayers.contains($0) && !offlineHidden.contains($0) } }.map { $0.id })
+        let old = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("wildfires.pmtiles")
+        if FileManager.default.fileExists(atPath: old.path), !offlineHidden.contains("wildfires") { layersOn.insert("fires") }
     }
 
     func pick(_ activity: Outing) {
@@ -185,7 +214,10 @@ struct LayersSheet: View {
     // Files behind the listed layers that are not on the phone yet.
     private var missing: [OfferedFile] {
         let names = Set(listed.flatMap { $0.files })
-        return downloads.offered.filter { names.contains($0.area) && !downloads.have($0) }
+        let near = HikeRegions.near(downloads.lastView)
+        return downloads.offered.filter { f in
+            names.contains(f.area) && !downloads.have(f) && (!HikeRegions.files.contains(f.area) || near.contains(f.area))
+        }
     }
 
     var body: some View {
@@ -264,7 +296,7 @@ struct LayersSheet: View {
                         .buttonStyle(Filled(color: Theme.sage, wide: true))
                 } footer: {
                     Text((downloads.note.isEmpty ? "" : downloads.note + "\n\n")
-                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nFuel and water points are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
+                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails are from the U.S. Geological Survey. Fuel and water points are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
                 }
             }
             .navigationTitle("Layers")
@@ -297,14 +329,19 @@ struct LayerRow: View {
     let item: LayerItem
     let tags: Bool
 
-    private var file: OfferedFile? { downloads.offered.first { item.files.contains($0.area) } }
+    // The file behind this layer; for hiking trails, the one for the part of the country on screen.
+    private var file: OfferedFile? {
+        let near = HikeRegions.near(downloads.lastView)
+        return downloads.offered.first { item.files.contains($0.area) && (item.id != "hike_trails" || near.contains($0.area)) }
+    }
+    private var here: Bool { item.id == "hike_trails" ? file.map { downloads.have($0) } ?? map.onPhone(item) : map.onPhone(item) }
 
     var body: some View {
         Toggle(isOn: Binding(
             get: { map.layersOn.contains(item.id) },
             set: { on in if on { map.layersOn.insert(item.id) } else { map.layersOn.remove(item.id) } })) {
             HStack(alignment: .top, spacing: 12) {
-                if let look = item.files.compactMap({ Offline.look($0) }).first {
+                if let look = item.id == "fires" ? Offline.fire : item.files.compactMap({ Offline.look($0) }).first {
                     Swatch(look: look)
                 } else {
                     Image(systemName: "square.3.layers.3d").foregroundStyle(.secondary).frame(width: 28, height: 28)
@@ -322,7 +359,18 @@ struct LayerRow: View {
     }
 
     @ViewBuilder private var state: some View {
-        if map.onPhone(item) {
+        if item.id == "fires" {
+            // Fires are asked for again as long as the layer is on, so the row says how old they are.
+            if map.firesBusy {
+                note("Checking for fires…", "arrow.triangle.2.circlepath", .secondary)
+            } else if map.fires == nil {
+                note("Needs a signal the first time", "antenna.radiowaves.left.and.right", .secondary)
+            } else if map.firesFresh {
+                note("Checked \(map.firesChecked)", "checkmark.circle.fill", Theme.sage)
+            } else {
+                note("Out of date. Last checked \(map.firesChecked)", "exclamationmark.triangle.fill", Theme.rust)
+            }
+        } else if here {
             note("Works offline", "checkmark.circle.fill", Theme.sage)
         } else if let file, downloads.busy == file.file {
             ProgressView(value: downloads.progress).frame(maxWidth: 120)
