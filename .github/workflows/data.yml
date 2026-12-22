@@ -8,6 +8,7 @@ on:
       - 'probe/data.py'
       - 'probe/landgrid.py'
       - 'probe/fields.py'
+      - 'probe/trails.py'
       - '.github/workflows/data.yml'
 
 permissions:
@@ -19,11 +20,10 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - name: Which parcel services have street addresses
+      - name: Walking trails from USGS
         run: |
           mkdir "$RUNNER_TEMP/out"
-          python3 -u probe/fields.py > "$RUNNER_TEMP/out/fields.txt" 2>&1 || true
-          cat "$RUNNER_TEMP/out/fields.txt"
+          python3 -u probe/trails.py "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/log.txt"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
