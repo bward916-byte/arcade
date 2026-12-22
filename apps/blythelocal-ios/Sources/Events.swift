@@ -48,11 +48,11 @@ struct EventsView: View {
         .refreshable { await store.load(force: true) }
     }
 
-    // This month and the eleven after it, as yyyy-MM.
+    // This month and the eleven after it, as yyyy-MM. Counted from today's date in Blythe, so a phone on Arizona time does not open on last month.
     static func months() -> [String] {
-        let cal = Calendar(identifier: .gregorian)
-        let start = cal.date(from: cal.dateComponents([.year, .month], from: Date())) ?? Date()
-        return (0..<12).compactMap { cal.date(byAdding: .month, value: $0, to: start) }.map { String(Site.dayString($0).prefix(7)) }
+        let parts = Site.today().split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return [String(Site.today().prefix(7))] }
+        return (0..<12).map { n in let m = parts[1] - 1 + n; return String(format: "%04d-%02d", parts[0] + m / 12, m % 12 + 1) }
     }
     static func monthName(_ ym: String, year: Bool = false) -> String {
         guard let d = Site.date(ym + "-15") else { return "" }

@@ -8,7 +8,7 @@ enum Demo {
         guard let at = args.firstIndex(of: "-demo"), at + 1 < args.count else { return "" }
         return args[at + 1]
     }()
-    static let on = ["messages", "chat", "person", "profile"].contains(screen)
+    static let on = ["messages", "chat", "person", "profile", "msgpost", "msglisting"].contains(screen)
 
     static func inbox() -> [Conversation] {
         let now = Date().timeIntervalSince1970 * 1000, min = 60_000.0
