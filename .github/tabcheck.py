@@ -25,12 +25,12 @@ ed('Sources/Home.swift', ('.onChange(of: nav.tab) { _ in bellOpen = false }', '.
 ed('Sources/Look.swift', ('.onAppear { withAnimation(.linear(duration: 1.2).repeatForever', '.onAppear { if variant == "still" { return }; withAnimation(.linear(duration: 1.2).repeatForever'),
    ('.onAppear { withAnimation(.easeInOut(duration: 2.4)', '.onAppear { if variant == "still" { return }; withAnimation(.easeInOut(duration: 2.4)'))
 ed('Sources/App.swift',
-   ('{ TabBar(tab: 0).hidden() }', '{ if variant == "clear" { Color.clear.frame(height: 64) } else { TabBar(tab: 0).hidden() } }'),
-   ('            TabBar(tab: nav.tab)\n', '            if variant == "id" { TabBar(tab: nav.tab).id(nav.tab) } else { TabBar(tab: nav.tab) }\n'),
+   ('{ TabBar(tab: 0).hidden() }', '{ if ["clear", "all"].contains(variant) { Color.clear.frame(height: 64) } else { TabBar(tab: 0).hidden() } }'),
+   ('            TabBar(tab: nav.tab)\n', '            if ["id", "all"].contains(variant) { TabBar(tab: nav.tab).id(nav.tab) } else { TabBar(tab: nav.tab) }\n'),
    ('            VStack(spacing: 3) {\n                Image(systemName: symbol)', '            let _ = tlog("label \\(to) on=\\(on)")\n            VStack(spacing: 3) {\n                Image(systemName: symbol)'),
-   ('if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }', 'if variant == "nomatch" { Capsule().fill(Look.green.opacity(on ? 0.12 : 0)) } else if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }'),
+   ('if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }', 'if ["nomatch", "all"].contains(variant) { Capsule().fill(Look.green.opacity(on ? 0.12 : 0)) } else if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }'),
    ('        .buttonStyle(PressStyle())\n        .accessibilityAddTraits(on ? .isSelected : [])', '        .modifier(TryStyle())\n        .modifier(TryTraits(on: on))'),
-   ('// The plus button turns a little', """struct TryStyle: ViewModifier { func body(content: Content) -> some View { if variant == "plainstyle" { content.buttonStyle(.plain) } else { content.buttonStyle(PressStyle()) } } }
-struct TryTraits: ViewModifier { let on: Bool; func body(content: Content) -> some View { if variant == "notraits" { content } else { content.accessibilityAddTraits(on ? .isSelected : []) } } }
+   ('// The plus button turns a little', """struct TryStyle: ViewModifier { func body(content: Content) -> some View { if ["plainstyle", "all"].contains(variant) { content.buttonStyle(.plain) } else { content.buttonStyle(PressStyle()) } } }
+struct TryTraits: ViewModifier { let on: Bool; func body(content: Content) -> some View { if ["notraits", "all"].contains(variant) { content } else { content.accessibilityAddTraits(on ? .isSelected : []) } } }
 // The plus button turns a little"""),
 )
