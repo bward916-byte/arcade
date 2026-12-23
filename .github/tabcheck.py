@@ -16,7 +16,7 @@ func tlog(_ s: String) { print("TABCHECK " + s); fflush(stdout) }
     // A link to History"""),
    ('        case "news": tab = 1\n', """        case "news": tab = 1
         case "tabs":
-            for (n, t) in [3, 5, 6, 7, 0, 3].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 14 + Double(n) * 14) { self.go(t) } }
+            for (n, t) in [3].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 14 + Double(n) * 14) { self.go(t) } }
 """),
    ('        // A dock that floats above', '        let _ = tlog("bar body tab=\\(nav.tab)")\n        // A dock that floats above'),
 )
@@ -24,3 +24,13 @@ ed('Sources/Home.swift', ('.onChange(of: nav.tab) { _ in bellOpen = false }', '.
    ('        let items = feed()\n', '        let _ = tlog("home body tab=\\(nav.tab)")\n        let items = feed()\n'))
 ed('Sources/Look.swift', ('.onAppear { withAnimation(.linear(duration: 1.2).repeatForever', '.onAppear { if variant == "still" { return }; withAnimation(.linear(duration: 1.2).repeatForever'),
    ('.onAppear { withAnimation(.easeInOut(duration: 2.4)', '.onAppear { if variant == "still" { return }; withAnimation(.easeInOut(duration: 2.4)'))
+ed('Sources/App.swift',
+   ('{ TabBar(tab: 0).hidden() }', '{ if variant == "clear" { Color.clear.frame(height: 64) } else { TabBar(tab: 0).hidden() } }'),
+   ('            TabBar(tab: nav.tab)\n', '            if variant == "id" { TabBar(tab: nav.tab).id(nav.tab) } else { TabBar(tab: nav.tab) }\n'),
+   ('            VStack(spacing: 3) {\n                Image(systemName: symbol)', '            let _ = tlog("label \\(to) on=\\(on)")\n            VStack(spacing: 3) {\n                Image(systemName: symbol)'),
+   ('if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }', 'if variant == "nomatch" { Capsule().fill(Look.green.opacity(on ? 0.12 : 0)) } else if on { Capsule().fill(Look.green.opacity(0.12)).matchedGeometryEffect(id: "tab", in: glow) }'),
+   ('        .buttonStyle(PressStyle())\n        .accessibilityAddTraits(on ? .isSelected : [])', '        .modifier(TryStyle())\n        .modifier(TryTraits(on: on))'),
+   ('// The plus button turns a little', """struct TryStyle: ViewModifier { func body(content: Content) -> some View { if variant == "plainstyle" { content.buttonStyle(.plain) } else { content.buttonStyle(PressStyle()) } } }
+struct TryTraits: ViewModifier { let on: Bool; func body(content: Content) -> some View { if variant == "notraits" { content } else { content.accessibilityAddTraits(on ? .isSelected : []) } } }
+// The plus button turns a little"""),
+)

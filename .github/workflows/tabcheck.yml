@@ -23,15 +23,15 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/BlytheLocal.app"
           mkdir -p "$RUNNER_TEMP/shots"
-          for v in base; do
+          for v in base clear id nomatch plainstyle notraits; do
             xcrun simctl terminate "$UDID" com.brianward.blythelocal 2>/dev/null || true
             (xcrun simctl launch --console-pty "$UDID" com.brianward.blythelocal -demo tabs -variant $v > "$RUNNER_TEMP/shots/$v.txt" 2>&1 &)
-            for i in 1 2 3 4 5 6; do
+            for i in 1; do
               n=0; while [ "$(grep -c "TABCHECK go" "$RUNNER_TEMP/shots/$v.txt")" -lt $i ] && [ $n -lt 80 ]; do sleep 0.5; n=$((n+1)); done
-              sleep 3; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$v-$i.png"; sips -Z 1100 "$RUNNER_TEMP/shots/$v-$i.png" >/dev/null
+              sleep 5; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$v-$i.png"; sips -Z 1100 "$RUNNER_TEMP/shots/$v-$i.png" >/dev/null
             done
           done
-          for v in base; do grep -a TABCHECK "$RUNNER_TEMP/shots/$v.txt" | head -40 > "$RUNNER_TEMP/shots/$v.log"; rm "$RUNNER_TEMP/shots/$v.txt"; done
+          for v in base clear id nomatch plainstyle notraits; do grep -a TABCHECK "$RUNNER_TEMP/shots/$v.txt" | head -40 > "$RUNNER_TEMP/shots/$v.log"; rm "$RUNNER_TEMP/shots/$v.txt"; done
       - name: Publish the pictures
         if: always()
         env:
