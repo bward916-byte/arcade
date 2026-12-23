@@ -160,6 +160,7 @@ struct ListingView: View {
     @EnvironmentObject var account: Account
     @Environment(\.dismiss) private var dismiss
     @State private var report = ""
+    @State private var owner = false
     init(listing: Listing) { original = listing }
 
     // The newest copy of the listing, so an edit shows as soon as it is saved.
@@ -233,12 +234,22 @@ struct ListingView: View {
                     Card {
                         HStack(spacing: 2) {
                             ForEach(1...5, id: \.self) { n in Image(systemName: n <= review.stars ? "star.fill" : "star").font(.footnote).foregroundColor(Look.yellow) }
-                            Text((review.name.isEmpty ? "A neighbor" : review.name) + " · " + Site.ago(review.ts)).font(.footnote).foregroundColor(Look.soft).padding(.leading, 6)
+                            Text((review.name.isEmpty ? "A neighbor" : review.name) + " · " + Site.ago(review.first > 0 ? review.first : review.ts)).font(.footnote).foregroundColor(Look.soft).padding(.leading, 6)
                         }
                         if !review.text.isEmpty { Text(review.text).font(.subheadline).foregroundColor(Look.ink) }
+                        if review.first > 0 {
+                            HStack(spacing: 8) {
+                                Tag(words: "Updated", symbol: "pencil")
+                                Text(Site.ago(review.ts)).font(.footnote).foregroundColor(Look.soft)
+                                if review.was > 0 && review.was != review.stars { Text("Was \(review.was) of 5 stars").font(.footnote).foregroundColor(Look.soft) }
+                            }
+                        }
+                        if owner && !review.mine {
+                            OwnerRemove(words: "Remove review") { try await Site.remove("/api/reviews/" + review.id); store.reviews.removeAll { $0.id == review.id } }
+                        }
                     }
                 }
-                if own == nil { Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text("Write a review") } }.buttonStyle(SoftButton()) }
+                if own == nil { Button { showReview = true } label: { HStack { Image(systemName: "star.fill"); Text(mine.contains { $0.mine } ? "Update my review" : "Write a review") } }.buttonStyle(SoftButton()) }
             }
             HStack(spacing: 10) {
                 ShareLink(item: Site.link(item.id)) {
@@ -262,6 +273,9 @@ struct ListingView: View {
             if !account.signedIn {
                 Button { showSignIn = true } label: { HStack { Image(systemName: "pencil"); Text("Yours? Sign in to edit it") } }.buttonStyle(SoftButton())
             }
+            if owner && own == nil {
+                OwnerRemove(words: "Remove listing") { try await Site.remove("/api/docs/listings/" + item.id); store.listings.removeAll { $0.id == original.id }; dismiss() }
+            }
         }
         .navigationTitle(ListingLook.name(item.kind))
         .navigationBarTitleDisplayMode(.inline)
@@ -270,6 +284,7 @@ struct ListingView: View {
         .sheet(isPresented: $showSignIn) { AccountView() }
         .sheet(isPresented: $showEdit) { if let own = own { EditListingView(item: item, own: own) } }
         .task(id: account.key) { if account.signedIn && account.mine.isEmpty { await account.loadInbox() } }
+        .task(id: account.key) { owner = (try? await Site.owner(account.key)) ?? false }
     }
 
     // Marks it sold, opens it again, or takes it down.
@@ -309,6 +324,36 @@ struct Stars: View {
     }
 }
 
+// A button only the owner sees, right on what it acts on. The first tap asks, the second does it.
+struct OwnerRemove: View {
+    let words: String
+    let act: () async throws -> Void
+    @State private var sure = false
+    @State private var busy = false
+    @State private var problem = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                if !sure { Haptic.tap(); sure = true; return }
+                busy = true; problem = ""
+                Task {
+                    do { try await act(); Haptic.done() } catch { problem = error.localizedDescription }
+                    busy = false; sure = false
+                }
+            } label: {
+                HStack(spacing: 6) { Image(systemName: "trash.fill"); Text(busy ? "Removing…" : sure ? "Tap again to remove" : LocalizedStringKey(words)) }
+                    .font(.subheadline.weight(.semibold)).foregroundColor(.white)
+                    .padding(.vertical, 9).padding(.horizontal, 14)
+                    .background(Color(red: 0.73, green: 0.11, blue: 0.11)).clipShape(Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .disabled(busy)
+            if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
+        }
+    }
+}
+
 // A review of a service: stars, a few words, and a first name.
 struct WriteReviewView: View {
     let listing: Listing
@@ -322,7 +367,8 @@ struct WriteReviewView: View {
     @State private var hadName = !(UserDefaults.standard.string(forKey: "firstName") ?? "").isEmpty
     @State private var problem = ""
     @State private var busy = false
-    @State private var done = false
+    // Their own earlier review, when this is an update.
+    private var earlier: Review? { store.reviews(of: listing.id).first { $0.mine } }
 
     var body: some View {
         NavigationStack {
@@ -331,12 +377,10 @@ struct WriteReviewView: View {
                     if !account.signedIn {
                         Text("Sign in first, so each person reviews a service once. Your email is never shown.").font(.subheadline).foregroundColor(Look.soft)
                         SignInView()
-                    } else if done {
-                        ListNote(symbol: "checkmark.circle.fill", words: "Thank you. Your review is posted.")
-                        Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         Card {
                             Text(listing.title).font(.headline).foregroundColor(Look.ink)
+                            if earlier != nil { Text("Your review will be marked as updated.").font(.footnote).foregroundColor(Look.soft) }
                             Text("How many stars?").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                             HStack(spacing: 8) {
                                 ForEach(1...5, id: \.self) { n in
@@ -361,7 +405,7 @@ struct WriteReviewView: View {
                                 TextField("", text: $name).warmField().textContentType(.givenName).accessibilityLabel("First name, optional")
                             }
                             if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                            Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : "Post my review") }.frame(maxWidth: .infinity) }
+                            Button { send() } label: { HStack { Image(systemName: "star.fill"); Text(busy ? "Posting…" : earlier == nil ? "Post my review" : "Update my review") }.frame(maxWidth: .infinity) }
                                 .buttonStyle(MainButton()).disabled(busy)
                         }
                     }
@@ -371,6 +415,7 @@ struct WriteReviewView: View {
             .background(Look.page.ignoresSafeArea())
             .navigationTitle("Write a review")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { if stars == 0, let r = earlier { stars = r.stars; words = r.text } }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Cancel") { dismiss() }.buttonStyle(SoftButton()) }
             }
@@ -387,8 +432,9 @@ struct WriteReviewView: View {
         Task {
             do {
                 try await Site.postReview(account.key, listing: listing.id, stars: stars, text: text, name: first)
-                Haptic.done(); done = true
-                await store.load(force: true)
+                Haptic.done()
+                if let rows = try? await Site.reviews() { store.reviews = rows }
+                dismiss()
             } catch { problem = error.localizedDescription }
             busy = false
         }

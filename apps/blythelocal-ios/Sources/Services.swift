@@ -4,7 +4,8 @@ import SwiftUI
 struct ServicesView: View {
     var root = false
     @EnvironmentObject var store: Store
-    @State private var find = ""
+    @EnvironmentObject var account: Account
+    @State private var owner = false
     @State private var opened: Set<String> = []
     @State private var showPost = false
 
@@ -29,21 +30,14 @@ struct ServicesView: View {
     ]
 
     var body: some View {
-        let words = find.lowercased().split(separator: " ").map(String.init)
         let posted = (store.listings(of: "services") + store.listings(of: "needed")).filter { !$0.sold }
-        let shown = store.places.filter { place in
-            let hay = (place.name + " " + place.group + " " + place.note + " " + place.addr).lowercased()
-            return words.allSatisfy { hay.contains($0) }
-        }
         Page {
             Banner(title: "Businesses", line: "Neighbors for hire, and checked local businesses", symbol: "wrench.and.screwdriver.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "businesses")
-            if words.isEmpty {
-                Button { showPost = true } label: {
-                    HStack { Image(systemName: "plus.circle.fill"); Text("List your service, or ask for one") }.frame(maxWidth: .infinity)
-                }
-                .buttonStyle(MainButton())
+            Button { showPost = true } label: {
+                HStack { Image(systemName: "plus.circle.fill"); Text("List your service, or ask for one") }.frame(maxWidth: .infinity)
             }
-            if !posted.isEmpty && words.isEmpty {
+            .buttonStyle(MainButton())
+            if !posted.isEmpty {
                 SectionTitle(words: "Listed by neighbors")
                 ForEach(posted) { item in
                     NavigationLink(value: Route.listing(item)) { ListingCard(item: item) }.buttonStyle(PressStyle())
@@ -51,23 +45,15 @@ struct ServicesView: View {
             }
             SectionTitle(words: "Local businesses and offices")
             Text("Checked against their own website or Google. Hours change, so call before a long drive.").font(.footnote).foregroundColor(Look.soft)
-            Text("Find a business or office").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 2)
-            TextField("", text: $find)
-                .warmField()
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .accessibilityLabel("Find a business or office")
             if store.places.isEmpty {
                 if store.loading { LoadingCards() }
                 else { ListNote(symbol: "wifi.slash", words: "The directory could not be loaded. Check your signal.") { Task { await store.load(force: true) } } }
-            } else if shown.isEmpty {
-                ListNote(symbol: "magnifyingglass", words: "Nothing matches that.")
             }
             ForEach(store.groups, id: \.self) { group in
-                let rows = shown.filter { $0.group == group }
+                let rows = store.places.filter { $0.group == group }
                 if !rows.isEmpty {
                     let look = Self.groupLook[group] ?? ("building.2.fill", Look.green)
-                    let isOpen = !words.isEmpty || opened.contains(group)
+                    let isOpen = opened.contains(group)
                     Button {
                         Haptic.tap()
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -95,7 +81,7 @@ struct ServicesView: View {
                     .buttonStyle(PressStyle())
                     .accessibilityLabel("\(group), \(rows.count) places")
                     if isOpen {
-                        ForEach(rows) { place in PlaceCard(place: place).transition(.opacity.combined(with: .move(edge: .top))) }
+                        ForEach(rows) { place in PlaceCard(place: place, owner: owner).transition(.opacity.combined(with: .move(edge: .top))) }
                     }
                 }
             }
@@ -105,12 +91,15 @@ struct ServicesView: View {
         .toolbar(root ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $showPost) { PostListingView(kind: "services") }
         .task { await store.load() }
+        .task(id: account.key) { owner = (try? await Site.owner(account.key)) ?? false }
         .refreshable { await store.load(force: true) }
     }
 }
 
 struct PlaceCard: View {
     let place: Place
+    var owner = false
+    @EnvironmentObject var store: Store
     var body: some View {
         Card {
             HStack(alignment: .center, spacing: 10) {
@@ -137,6 +126,9 @@ struct PlaceCard: View {
                 if let url = mapLink {
                     Link(destination: url) { HStack { Image(systemName: "map.fill"); Text("Maps") } }.buttonStyle(SoftButton())
                 }
+            }
+            if owner {
+                OwnerRemove(words: "Remove") { _ = try await Site.post("/api/admin/biz", ["group": place.group, "name": place.name, "hide": true]); store.places.removeAll { $0.id == place.id } }
             }
         }
     }

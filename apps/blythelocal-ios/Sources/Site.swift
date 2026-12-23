@@ -195,6 +195,9 @@ struct Review: Identifiable, Hashable {
     let text: String
     let name: String
     let ts: Double
+    var first: Double = 0    // when it was first posted, for a review that was updated later
+    var was = 0              // how many stars it had before the update
+    var mine = false
 }
 
 // A place on the map: a park, a hike, a river spot and the like.
@@ -456,16 +459,27 @@ enum Site {
 
     static func reviews() async throws -> [Review] {
         var out: [Review] = []
-        for row in try await rows("/api/reviews") {
+        for row in try await postRows("/api/reviews/list", ["key": Keychain.read("memberKey")]) {
             guard let id = row["id"] as? String, let d = row["data"] as? [String: Any] else { continue }
             let stars = (d["stars"] as? NSNumber)?.intValue ?? 0
             if stars < 1 || text(d, "listing").isEmpty { continue }
-            out.append(Review(id: id, listing: text(d, "listing"), stars: min(stars, 5), text: text(d, "text"), name: text(d, "name"), ts: number(d, "ts")))
+            out.append(Review(id: id, listing: text(d, "listing"), stars: min(stars, 5), text: text(d, "text"), name: text(d, "name"), ts: number(d, "ts"),
+                              first: number(d, "first"), was: Int(number(d, "was")), mine: (row["mine"] as? Bool) ?? false))
         }
         return out
     }
 
-    // One review per person per service; sending again replaces the earlier one.
+    // The owner takes something down: a review, a listing. The server checks who is asking.
+    static func remove(_ path: String) async throws {
+        var req = URLRequest(url: URL(string: path, relativeTo: base)!)
+        req.httpMethod = "DELETE"
+        req.timeoutInterval = 20
+        let (_, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status < 200 || status >= 300 { throw SiteError(message: "That did not work. Please try again.") }
+    }
+
+    // One review per person per service; sending again updates it, and it then says so.
     static func postReview(_ key: String, listing: String, stars: Int, text: String, name: String) async throws {
         _ = try await post("/api/reviews", ["key": key, "listing": listing, "stars": stars, "text": text, "name": name])
     }
@@ -742,6 +756,16 @@ enum Site {
         for (n, f) in ((top["find"] as? [[String: Any]]) ?? []).enumerated() {
             places.append(Place(id: "p\(n)", group: text(f, "group"), name: text(f, "name"), town: text(f, "where"), addr: text(f, "addr"),
                                 hours: text(f, "hours"), phone: text(f, "phone"), note: text(f, "note"), logo: text(f, "logo")))
+        }
+        // What changed since: entries neighbors corrected or added, and ones the owner took off.
+        for f in (try? await rows("/api/biz")) ?? [] {
+            let name = text(f, "name"), at = places.firstIndex { $0.name.lowercased() == name.lowercased() }
+            if (f["hidden"] as? Bool) == true { if let at { places.remove(at: at) }; continue }
+            let old = at.map { places[$0] }
+            func now(_ key: String, _ before: String?) -> String { let v = text(f, key); return v.isEmpty ? (before ?? "") : v }
+            let place = Place(id: old?.id ?? "b" + name, group: now("group", old?.group), name: name, town: now("where", old?.town), addr: now("addr", old?.addr),
+                              hours: now("hours", old?.hours), phone: now("phone", old?.phone), note: now("note", old?.note), logo: old?.logo ?? "")
+            if let at { places[at] = place } else if !name.isEmpty { places.append(place) }
         }
         var sports: [SportLink] = []
         for s in (top["sports"] as? [[String: Any]]) ?? [] {
