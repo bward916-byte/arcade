@@ -1,0 +1,5 @@
+TABCHECK go 3 tab=3
+TABCHECK go 5 tab=5
+TABCHECK go 6 tab=6
+TABCHECK go 7 tab=7
+TABCHECK go 0 tab=0
