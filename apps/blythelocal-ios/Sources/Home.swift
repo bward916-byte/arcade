@@ -194,7 +194,8 @@ struct HomeView: View {
         }
         .onChange(of: nav.tab) { _ in bellOpen = false }
         .sheet(isPresented: $choosing) { FeedTopicsSheet(picked: $picked) }
-        .task { await store.load(); countNew(); if Demo.screen == "alerts" { try? await Task.sleep(nanoseconds: 3_000_000_000); showBell(true) } }
+        .task { await store.load(); countNew() }
+        .task { if Demo.screen == "alerts" { try? await Task.sleep(nanoseconds: 5_000_000_000); showBell(true) } }
         .task {
             async let a = NwsAlert.load()
             async let w = WindNow.load()
