@@ -637,6 +637,7 @@ struct FedJob: Identifiable, Hashable {
     let place: String
     let url: String
     let ts: Double
+    var school = false   // a Palo Verde Unified opening from EdJoin
 
     static func loadNew() async -> [FedJob] {
         guard let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] else { return [] }
@@ -649,7 +650,7 @@ struct FedJob: Identifiable, Hashable {
             let s: (String) -> String = { x[$0] as? String ?? "" }
             let at = (f.date(from: String(s("posted").prefix(10)) + " 09:00")?.timeIntervalSince1970 ?? 0) * 1000
             if s("title").isEmpty || at < week { return nil }
-            return FedJob(id: s("url").isEmpty ? s("title") + s("where") : s("url"), title: s("title"), org: s("org"), place: s("where"), url: s("url"), ts: at)
+            return FedJob(id: s("url").isEmpty ? s("title") + s("where") : s("url"), title: s("title"), org: s("org"), place: s("where"), url: s("url"), ts: at, school: s("src") == "edjoin")
         }
     }
 }
@@ -658,11 +659,11 @@ struct FedJobCard: View {
     let job: FedJob
     var body: some View {
         Card {
-            Tag(words: "New federal job", symbol: "building.columns.fill")
+            if job.school { Tag(words: "New school job", symbol: "graduationcap.fill") } else { Tag(words: "New federal job", symbol: "building.columns.fill") }
             Text(job.title).font(.headline).foregroundColor(Look.ink)
             Text(job.org).foregroundColor(Look.ink)
             Text(job.place).font(.footnote).foregroundColor(Look.soft)
-            if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { Text("See it on USAJOBS") }.buttonStyle(SoftButton()) }
+            if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { job.school ? Text("See it on EdJoin") : Text("See it on USAJOBS") }.buttonStyle(SoftButton()) }
         }
     }
 }
@@ -750,9 +751,22 @@ struct JobsView: View {
             Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
             Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             PostsOfKind(kind: "jobs", days: 45)
-            if !fed.isEmpty {
+            // Palo Verde Unified's openings from EdJoin come in the same list, marked src "edjoin".
+            let school = fed.filter { $0["src"] as? String == "edjoin" }, federal = fed.filter { $0["src"] as? String != "edjoin" }
+            if !school.isEmpty {
+                SectionTitle(words: "Palo Verde Unified School District openings")
+                ForEach(Array(school.enumerated()), id: \.offset) { _, x in
+                    Card {
+                        Tag(words: "School district", symbol: "graduationcap.fill")
+                        Text(x["title"] as? String ?? "").font(.headline).foregroundColor(Look.ink)
+                        Text([x["pay"] as? String ?? "", x["per"] as? String ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")).font(.footnote).foregroundColor(Look.soft)
+                        if let u = URL(string: x["url"] as? String ?? "") { Link(destination: u) { Text("See it on EdJoin") }.buttonStyle(SoftButton()) }
+                    }
+                }
+            }
+            if !federal.isEmpty {
                 SectionTitle(words: "Federal jobs near Blythe")
-                ForEach(Array(fed.prefix(15).enumerated()), id: \.offset) { _, x in
+                ForEach(Array(federal.prefix(15).enumerated()), id: \.offset) { _, x in
                     Card {
                         Tag(words: "Federal", symbol: "building.columns.fill")
                         Text(x["title"] as? String ?? "").font(.headline).foregroundColor(Look.ink)
