@@ -3,6 +3,10 @@ name: Blythe Local iOS
 # The native iPhone app: compiles on a GitHub Mac, takes simulator screenshots, uploads to TestFlight.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Screens to take pictures of, with spaces between (blank for all)
+        default: ''
   push:
     paths:
       - 'apps/blythelocal-ios/**'
@@ -89,6 +93,8 @@ jobs:
 
       # Pictures are slow, so they are taken only when asked for: put [shots] in the commit message, or start the build by hand.
       - name: Screenshots in the simulator
+        env:
+          ONLY: ${{ inputs.only }}
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
         continue-on-error: true
         timeout-minutes: 15
@@ -108,7 +114,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in home alerts news market services events messages chat msgpost msglisting person profile map search post; do
+          for shot in ${ONLY:-home alerts news market services events messages chat msgpost msglisting person profile map search post}; do
             xcrun simctl terminate "$UDID" com.brianward.blythelocal 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.blythelocal -demo "$shot"
             if [ "$shot" = alerts ]; then sleep 18; else sleep 10; fi
