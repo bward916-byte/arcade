@@ -688,6 +688,80 @@ struct FedJobCard: View {
     }
 }
 
+// A dog brought to the Blythe shelter in the last two weeks, as the site lists it.
+struct ShelterDog: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let breed: String
+    let sex: String
+    let age: String
+    let found: String
+    let day: String
+    let image: String
+    let url: String
+
+    // Nine in the morning, Blythe time, on the day it came in: where it sits in the feed.
+    var ts: Double {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "America/Los_Angeles")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return (f.date(from: day + " 09:00")?.timeIntervalSince1970 ?? 0) * 1000
+    }
+
+    static func load() async -> [ShelterDog] {
+        guard let rows = await Dash.json(Site.base.absoluteString + "/api/shelter") as? [[String: Any]] else { return [] }
+        return rows.compactMap { d in
+            let s: (String) -> String = { d[$0] as? String ?? "" }
+            if s("id").isEmpty { return nil }
+            return ShelterDog(id: s("id"), name: s("name"), breed: s("breed"), sex: s("sex"), age: s("age"), found: s("found"), day: s("day"), image: s("image"), url: s("url"))
+        }
+    }
+}
+
+struct ShelterDogCard: View {
+    let dog: ShelterDog
+    var body: some View {
+        Card {
+            Tag(words: "Found dog at the Blythe shelter", symbol: "pawprint.fill")
+            if let u = URL(string: dog.image), !dog.image.isEmpty { WebPhoto(url: u, height: 220) }
+            Text([dog.name, dog.breed].filter { !$0.isEmpty }.joined(separator: ", ")).font(.headline).foregroundColor(Look.ink)
+            Text([dog.sex, dog.age].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundColor(Look.ink)
+            if !dog.found.isEmpty { Text("Found near " + dog.found).font(.footnote).foregroundColor(Look.soft) }
+            Text("Came in " + Site.niceDay(dog.day) + " · Shelter number " + dog.id).font(.footnote).foregroundColor(Look.soft)
+            if let u = URL(string: dog.url), !dog.url.isEmpty { Link(destination: u) { Text("See the shelter listing") }.buttonStyle(SoftButton()) }
+        }
+    }
+}
+
+struct PetsView: View {
+    @EnvironmentObject var nav: Nav
+    @State private var dogs: [ShelterDog] = []
+    var body: some View {
+        Page {
+            Banner(title: "Lost and found pets", line: "Post a photo and where the pet was seen", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03), photo: "pets")
+            HStack(spacing: 10) {
+                Button { nav.posting = .petLost } label: { Text("I lost a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                Button { nav.posting = .petFound } label: { Text("I found a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+            }
+            PostsOfKind(kind: "pets", days: 30)
+            if !dogs.isEmpty {
+                SectionTitle(words: "Dogs brought to the shelter in the last two weeks")
+                ForEach(dogs) { d in ShelterDogCard(dog: d) }
+            }
+            Card {
+                Text("Also check the county animal shelter").font(.headline).foregroundColor(Look.ink)
+                Text("245 S. Carlton, Blythe. Monday to Friday, 10 am to 4 pm, closed noon to 1 pm.").foregroundColor(Look.ink)
+                Link(destination: URL(string: "tel:7609217857")!) { HStack { Image(systemName: "phone.fill"); Text("Call (760) 921-7857") } }.buttonStyle(SoftButton())
+                Text("Inside Blythe city limits, animal control goes through the police non-emergency line, (760) 922-6111.").font(.footnote).foregroundColor(Look.soft)
+            }
+        }
+        .navigationTitle("Lost pets").navigationBarTitleDisplayMode(.inline)
+        .task {
+            dogs = await ShelterDog.load()
+        }
+    }
+}
 
 struct JobsView: View {
     @EnvironmentObject var nav: Nav
