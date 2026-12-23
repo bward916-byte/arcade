@@ -24,15 +24,13 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/BlytheLocal.app"
           mkdir -p "$RUNNER_TEMP/shots"
-          for v in base clear id nomatch plainstyle notraits all; do
-            xcrun simctl terminate "$UDID" com.brianward.blythelocal >/dev/null 2>&1 || true
-            nohup xcrun simctl launch --console-pty "$UDID" com.brianward.blythelocal -demo tabs -variant $v > "$RUNNER_TEMP/$v.txt" 2>&1 < /dev/null &
-            n=0; while ! grep -aq "TABCHECK go" "$RUNNER_TEMP/$v.txt" && [ $n -lt 90 ]; do sleep 0.5; n=$((n+1)); done
-            sleep 6; perl -e 'alarm 40; exec @ARGV' xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$v.png" || true
-            sips -Z 1100 "$RUNNER_TEMP/shots/$v.png" >/dev/null || true
-            grep -a TABCHECK "$RUNNER_TEMP/$v.txt" | tail -25 > "$RUNNER_TEMP/shots/$v.log" || true
-            date
+          nohup xcrun simctl launch --console-pty "$UDID" com.brianward.blythelocal -demo tabs -variant id > "$RUNNER_TEMP/id.txt" 2>&1 < /dev/null &
+          for i in 1 2 3 4 5; do
+            n=0; while [ "$(grep -ac "TABCHECK go" "$RUNNER_TEMP/id.txt")" -lt $i ] && [ $n -lt 120 ]; do sleep 0.5; n=$((n+1)); done
+            sleep 5; perl -e 'alarm 20; exec @ARGV' xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$i.png" || true
           done
+          for i in 1 2 3 4 5; do sips -Z 1100 "$RUNNER_TEMP/shots/$i.png" >/dev/null || true; done
+          grep -a "TABCHECK go" "$RUNNER_TEMP/id.txt" > "$RUNNER_TEMP/shots/id.log" || true
           xcrun simctl shutdown "$UDID" || true
           pkill -f console-pty || true
       - name: Publish the pictures

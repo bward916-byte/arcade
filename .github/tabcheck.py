@@ -16,7 +16,7 @@ func tlog(_ s: String) { print("TABCHECK " + s); fflush(stdout) }
     // A link to History"""),
    ('        case "news": tab = 1\n', """        case "news": tab = 1
         case "tabs":
-            for (n, t) in [3].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 14 + Double(n) * 14) { self.go(t) } }
+            for (n, t) in [3, 5, 6, 7, 0].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 14 + Double(n) * 30) { self.go(t) } }
 """),
    ('        // A dock that floats above', '        let _ = tlog("bar body tab=\\(nav.tab)")\n        // A dock that floats above'),
 )
