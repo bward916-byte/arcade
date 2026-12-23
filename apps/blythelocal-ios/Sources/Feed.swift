@@ -108,6 +108,7 @@ struct NwsAlert: Identifiable {
     let event: String
     let sent: Double
     var ends: Double = 0
+    var starts: Double = 0       // when it begins, 0 when the alert does not say
     var rows: [AlertPart] = []   // what the Weather Service says is coming, sorted into rows
     var todo: [String] = []      // what it says to do about it
     var look = AlertLook.of("")
@@ -126,8 +127,9 @@ struct NwsAlert: Identifiable {
             guard let p = f["properties"] as? [String: Any] else { continue }
             let sent = (p["sent"] as? String).flatMap { iso.date(from: $0) } ?? Date()
             let ends = ((p["ends"] as? String) ?? (p["expires"] as? String)).flatMap { iso.date(from: $0) } ?? Date.distantPast
+            let starts = (p["onset"] as? String).flatMap { iso.date(from: $0) }
             let a = NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
-                             sent: sent.timeIntervalSince1970 * 1000, ends: ends == Date.distantPast ? 0 : ends.timeIntervalSince1970 * 1000)
+                             sent: sent.timeIntervalSince1970 * 1000, ends: ends == Date.distantPast ? 0 : ends.timeIntervalSince1970 * 1000, starts: (starts?.timeIntervalSince1970 ?? 0) * 1000)
                 .filled(p["description"] as? String ?? "", p["instruction"] as? String ?? "")
             if let had = best[a.event] { if ends > had.1 { best[a.event] = (a, ends) } } else { best[a.event] = (a, ends); order.append(a.event) }
         }
@@ -139,7 +141,7 @@ struct NwsAlert: Identifiable {
         var es: [String: String] = [:]
         for (n, w) in words.enumerated() where n < got.count { es[w] = got[n] }
         return list.map { a in
-            var out = NwsAlert(id: a.id, event: es[a.event] ?? a.event, sent: a.sent, ends: a.ends)
+            var out = NwsAlert(id: a.id, event: es[a.event] ?? a.event, sent: a.sent, ends: a.ends, starts: a.starts)
             out.rows = a.rows.map { r in AlertPart(label: r.label, symbol: r.symbol, lines: r.lines.map { es[$0] ?? $0 }) }
             out.todo = a.todo.map { es[$0] ?? $0 }
             out.look = a.look; out.big = a.big; out.bigWords = a.bigWords; out.arizona = a.arizona
@@ -171,16 +173,19 @@ struct NwsAlert: Identifiable {
         return [when, first].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    // When it ends, like "until Tue 9 AM".
+    // When it ends, like "until Tue 9 AM", or "Thu 11 PM to Fri 8 AM" when it has not started yet.
     var until: String {
         guard ends > 0 else { return "" }
         let f = DateFormatter()
-        let end = Date(timeIntervalSince1970: ends / 1000)
         f.locale = Locale(identifier: Spanish.on ? "es_MX" : "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "America/Los_Angeles")
         f.amSymbol = "AM"; f.pmSymbol = "PM"
-        f.dateFormat = Int(ends / 60000) % 60 == 0 ? "EEE h a" : "EEE h:mm a"
-        return (Spanish.on ? "hasta " : "until ") + f.string(from: end)
+        func say(_ ms: Double) -> String {
+            f.dateFormat = Int(ms / 60000) % 60 == 0 ? "EEE h a" : "EEE h:mm a"
+            return f.string(from: Date(timeIntervalSince1970: ms / 1000))
+        }
+        if starts > Date().timeIntervalSince1970 * 1000 { return say(starts) + (Spanish.on ? " a " : " to ") + say(ends) }
+        return (Spanish.on ? "hasta " : "until ") + say(ends)
     }
 }
 
