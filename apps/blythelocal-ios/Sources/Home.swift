@@ -174,7 +174,7 @@ struct HomeView: View {
             if bellOpen {
                 GeometryReader { room in
                     ZStack(alignment: .top) {
-                        Color.black.opacity(0.18).contentShape(Rectangle()).onTapGesture { showBell(false) }.accessibilityHidden(true)
+                        Color.black.opacity(0.18).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { showBell(false) }.accessibilityHidden(true)
                         AlertsPanel(items: bell, open: { item in showBell(false); openAlert(item) }, seeAll: { Haptic.tap(); showBell(false); bellMode = true }, close: { Haptic.tap(); showBell(false) })
                             .frame(maxWidth: 520)
                             .frame(maxHeight: max(280, room.size.height - 112 - 96), alignment: .top)
