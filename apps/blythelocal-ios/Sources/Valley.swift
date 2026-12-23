@@ -632,7 +632,7 @@ struct PostsOfKind: View {
 // Where an opening came from, as the site marks it (src): the section heading, the tag, its symbol and the button words. Unmarked ones are from USAJOBS.
 struct JobSource {
     let title: String, tag: String, symbol: String, button: String
-    static let order = ["city", "edjoin", "pvc", "riverside", "calcareers", "dol", "lapaz", "parker", "quartzsite", "usajobs"]
+    static let order = ["city", "edjoin", "pvc", "riverside", "calcareers", "dol", "lapaz", "parker", "quartzsite", "parkerchamber", "usajobs"]
     static let all: [String: JobSource] = [
         "city": JobSource(title: "City of Blythe", tag: "City", symbol: "building.2.fill", button: "See it on the city site"),
         "edjoin": JobSource(title: "Palo Verde Unified School District", tag: "School district", symbol: "graduationcap.fill", button: "See it on EdJoin"),
@@ -643,8 +643,20 @@ struct JobSource {
         "lapaz": JobSource(title: "La Paz County, Arizona", tag: "La Paz County", symbol: "building.columns.fill", button: "See it on the county site"),
         "parker": JobSource(title: "Town of Parker, Arizona", tag: "Parker", symbol: "building.2.fill", button: "Open the job posting"),
         "quartzsite": JobSource(title: "Town of Quartzsite, Arizona", tag: "Quartzsite", symbol: "building.2.fill", button: "Open the job posting"),
+        "parkerchamber": JobSource(title: "Parker businesses", tag: "Parker business", symbol: "storefront.fill", button: "See it on the chamber site"),
         "usajobs": JobSource(title: "Federal jobs near Blythe", tag: "Federal", symbol: "building.columns.fill", button: "See it on USAJOBS")
     ]
+    // About how long the drive is from Blythe by road, for openings in other towns, as on the website.
+    static let drives: [(String, Int, Int)] = [("Ripley", 10, 8), ("Ehrenberg", 10, 6), ("Palo Verde", 25, 20), ("Quartzsite", 25, 21), ("Cibola", 40, 30), ("Desert Center", 45, 48),
+        ("Poston", 50, 45), ("Bouse", 55, 50), ("Parker", 60, 55), ("Salome", 60, 60), ("Wenden", 70, 70), ("Lake Havasu", 90, 90), ("Indio", 90, 95), ("Coachella", 85, 90),
+        ("Yuma", 105, 100), ("El Centro", 110, 110), ("Brawley", 100, 100)]
+    static func drive(_ place: String) -> String {
+        let w = place.lowercased()
+        if w.contains("blythe") { return "" }
+        guard let d = drives.first(where: { w.contains($0.0.lowercased()) }) else { return "" }
+        let t = d.1 >= 60 ? (d.1 % 60 == 0 ? "\(d.1 / 60) hr" : "\(d.1 / 60) hr \(d.1 % 60) min") : "\(d.1) min"
+        return Spanish.say("about") + " " + t + " " + Spanish.say("drive") + " (\(d.2) mi)"
+    }
     static func key(_ src: String) -> String { all[src] != nil ? src : "usajobs" }
 }
 
@@ -767,29 +779,40 @@ struct JobsView: View {
     @EnvironmentObject var nav: Nav
     @State private var fed: [[String: Any]] = []
     @State private var opened: Set<String> = []
+    @State private var fairs: [[String: Any]] = []
     var body: some View {
         Page {
             Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
             Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             PostsOfKind(kind: "jobs", days: 45)
+            // Openings whose apply-by day is within the next week, soonest first.
+            let soon = closingSoon
+            if !soon.isEmpty {
+                SectionTitle(words: Spanish.say("Closing soon") + " (\(soon.count))")
+                ForEach(Array(soon.enumerated()), id: \.offset) { _, x in jobCard(x, key: JobSource.key(x["src"] as? String ?? "")) }
+            }
             // Openings from every job board the site reads, a section for each. Long sections show six until opened.
             ForEach(JobSource.order, id: \.self) { key in
                 let mine = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }
                 if !mine.isEmpty, let source = JobSource.all[key] {
                     SectionTitle(words: source.title + " (\(mine.count))")
-                    ForEach(Array(mine.prefix(opened.contains(key) ? 200 : 6).enumerated()), id: \.offset) { _, x in
-                        let s: (String) -> String = { x[$0] as? String ?? "" }
-                        let pay = key == "usajobs" ? "" : [s("pay"), s("per")].filter { !$0.isEmpty }.joined(separator: ", ")
-                        Card {
-                            Tag(words: Spanish.say(source.tag), symbol: source.symbol)
-                            Text(s("title")).font(.headline).foregroundColor(Look.ink)
-                            if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
-                            Text([s("where"), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
-                            if let u = URL(string: s("url")), !s("url").isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
-                        }
-                    }
+                    ForEach(Array(mine.prefix(opened.contains(key) ? 200 : 6).enumerated()), id: \.offset) { _, x in jobCard(x, key: key) }
                     if mine.count > 6 && !opened.contains(key) {
                         Button { opened.insert(key) } label: { Text("Show all \(mine.count)") }.buttonStyle(SoftButton())
+                    }
+                }
+            }
+            // Job fairs and hiring events coming up, from the city calendars and events the site found.
+            SectionTitle(words: "Job fairs and hiring events")
+            if fairs.isEmpty {
+                Text("None on the calendar right now.").foregroundColor(Look.soft)
+            } else {
+                ForEach(Array(fairs.enumerated()), id: \.offset) { _, e in
+                    Card {
+                        Tag(words: Spanish.say("Job fair"), symbol: "person.3.fill")
+                        Text(e["title"] as? String ?? "").font(.headline).foregroundColor(Look.ink)
+                        Text([e["day"] as? String ?? "", e["when"] as? String ?? "", e["where"] as? String ?? ""].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
+                        if let u = URL(string: e["url"] as? String ?? ""), !(e["url"] as? String ?? "").isEmpty { Link(destination: u) { Text("More about it") }.buttonStyle(SoftButton()) }
                     }
                 }
             }
@@ -804,6 +827,36 @@ struct JobsView: View {
         .navigationTitle("Jobs").navigationBarTitleDisplayMode(.inline)
         .task {
             if let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] { fed = rows }
+            if let ev = await Dash.json(Site.base.absoluteString + "/api/city-events") as? [[String: Any]] {
+                let today = String(ISO8601DateFormatter().string(from: Date()).prefix(10))
+                let re = try? NSRegularExpression(pattern: "job fair|career fair|hiring event|hiring fair|job expo|career expo|recruit(ing|ment) event|jobs fair|feria de empleo", options: .caseInsensitive)
+                fairs = ev.filter { e in
+                    let text = (e["title"] as? String ?? "") + " " + (e["text"] as? String ?? "")
+                    return (e["day"] as? String ?? "") >= today && re?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+                }.sorted { ($0["day"] as? String ?? "") < ($1["day"] as? String ?? "") }
+            }
+        }
+    }
+    private var closingSoon: [[String: Any]] {
+        let now = Date().timeIntervalSince1970
+        let f = ISO8601DateFormatter()
+        return fed.compactMap { x -> ([String: Any], Double)? in
+            let c = x["closes"] as? String ?? ""
+            guard c.count >= 10 else { return nil }
+            let at = (c.count == 10 ? f.date(from: c + "T23:59:00-08:00") : f.date(from: String(c.prefix(19)) + "Z"))?.timeIntervalSince1970 ?? 0
+            return at >= now && at - now <= 7 * 86400 ? (x, at) : nil
+        }.sorted { $0.1 < $1.1 }.map { $0.0 }
+    }
+    private func jobCard(_ x: [String: Any], key: String) -> some View {
+        let source = JobSource.all[key] ?? JobSource.all["usajobs"]!
+        let s: (String) -> String = { x[$0] as? String ?? "" }
+        let pay = key == "usajobs" ? "" : [s("pay"), s("per")].filter { !$0.isEmpty }.joined(separator: ", ")
+        return Card {
+            Tag(words: Spanish.say(source.tag), symbol: source.symbol)
+            Text(s("title")).font(.headline).foregroundColor(Look.ink)
+            if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
+            Text([s("where"), JobSource.drive(s("where")), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
+            if let u = URL(string: s("url")), !s("url").isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
         }
     }
     private func board(_ title: String, _ words: String, _ button: String, _ link: String) -> some View {
