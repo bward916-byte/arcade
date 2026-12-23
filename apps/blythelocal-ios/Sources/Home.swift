@@ -222,7 +222,7 @@ struct HomeView: View {
         out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
         out += dogs.map { FeedItem.dog($0) }
         out += fedJobs.map { FeedItem.fedJob($0) }
-        out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.headline, $0.sent) }
+        out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.line, $0.sent) }
         let windAlert = alerts.contains { $0.event.range(of: "wind|dust", options: [.regularExpression, .caseInsensitive]) != nil }
         if let w = wind, let n = w.next, WindNow.strong(n), !windAlert {
             let words = String(w.gustText.prefix(1)).uppercased() + String(w.gustText.dropFirst()) + ", from the Weather Service forecast for Blythe."

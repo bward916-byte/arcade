@@ -106,11 +106,14 @@ struct WindNow {
 struct NwsAlert: Identifiable {
     let id: String
     let event: String
-    let headline: String
     let sent: Double
-    var details = ""       // what the Weather Service says is coming
-    var todo = ""          // what it says to do about it
     var ends: Double = 0
+    var rows: [AlertPart] = []   // what the Weather Service says is coming, sorted into rows
+    var todo: [String] = []      // what it says to do about it
+    var look = AlertLook.of("")
+    var big = ""                 // the coldest or hottest number, when the alert gives one
+    var bigWords = ""
+    var arizona = false          // some times are still Arizona time
 
     static func load() async -> [NwsAlert] {
         guard let j = await Dash.json("https://api.weather.gov/alerts/active?point=33.61,-114.6") as? [String: Any],
@@ -124,34 +127,221 @@ struct NwsAlert: Identifiable {
             let sent = (p["sent"] as? String).flatMap { iso.date(from: $0) } ?? Date()
             let ends = ((p["ends"] as? String) ?? (p["expires"] as? String)).flatMap { iso.date(from: $0) } ?? Date.distantPast
             let a = NwsAlert(id: p["id"] as? String ?? UUID().uuidString, event: p["event"] as? String ?? "Weather alert",
-                             headline: p["headline"] as? String ?? "", sent: sent.timeIntervalSince1970 * 1000,
-                             details: NwsAlert.tidy(p["description"] as? String ?? ""), todo: NwsAlert.tidy(p["instruction"] as? String ?? ""),
-                             ends: ends == Date.distantPast ? 0 : ends.timeIntervalSince1970 * 1000)
+                             sent: sent.timeIntervalSince1970 * 1000, ends: ends == Date.distantPast ? 0 : ends.timeIntervalSince1970 * 1000)
+                .filled(p["description"] as? String ?? "", p["instruction"] as? String ?? "")
             if let had = best[a.event] { if ends > had.1 { best[a.event] = (a, ends) } } else { best[a.event] = (a, ends); order.append(a.event) }
         }
         let list = order.compactMap { best[$0]?.0 }
-        // The alert's name and its one line, in the site's stored Spanish when the app is in Spanish.
+        // Everything it says, in the site's stored Spanish when the app is in Spanish.
         guard Spanish.on, !list.isEmpty else { return list }
-        let es = await Spanish.stored(list.flatMap { [$0.event, $0.headline] })
-        return list.enumerated().map { n, a in NwsAlert(id: a.id, event: es[n * 2], headline: es[n * 2 + 1], sent: a.sent, details: a.details, todo: a.todo, ends: a.ends) }
+        let words = Array(Set(list.flatMap { a in [a.event] + a.rows.flatMap { $0.lines } + a.todo }))
+        let got = await Spanish.stored(words)
+        var es: [String: String] = [:]
+        for (n, w) in words.enumerated() where n < got.count { es[w] = got[n] }
+        return list.map { a in
+            var out = NwsAlert(id: a.id, event: es[a.event] ?? a.event, sent: a.sent, ends: a.ends)
+            out.rows = a.rows.map { r in AlertPart(label: r.label, symbol: r.symbol, lines: r.lines.map { es[$0] ?? $0 }) }
+            out.todo = a.todo.map { es[$0] ?? $0 }
+            out.look = a.look; out.big = a.big; out.bigWords = a.bigWords; out.arizona = a.arizona
+            return out
+        }
     }
 
-    // The Weather Service writes in short wrapped lines and labels like "* WHAT...". Joined into plain paragraphs.
-    static func tidy(_ raw: String) -> String {
-        raw.components(separatedBy: "\n\n").map { para in
-            para.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "* ", with: "")
-                .replacingOccurrences(of: "...", with: ": ").trimmingCharacters(in: .whitespaces)
-        }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    // The same alert with its typed blocks sorted into rows.
+    func filled(_ description: String, _ instruction: String) -> NwsAlert {
+        var a = self
+        a.look = AlertLook.of(event)
+        a.rows = AlertPart.sort(description, event: event)
+        a.todo = AlertPart.sort("* TO DO..." + instruction.replacingOccurrences(of: "\n\n", with: "\n- "), event: event).flatMap { $0.lines }
+        let all = a.rows.flatMap { $0.lines }.joined(separator: " ")
+        a.arizona = all.contains(" MST")
+        if event.range(of: "freez|frost|cold|heat", options: [.regularExpression, .caseInsensitive]) != nil,
+           let r = all.range(of: "\\bas (low|high) as \\d{2,3}°", options: .regularExpression) {
+            let found = String(all[r])
+            a.big = found.components(separatedBy: " ").last ?? ""
+            a.bigWords = found.contains("low") ? "As low as" : "As high as"
+        }
+        return a
+    }
+
+    // One line for the feed and the bell: when it ends and what is coming.
+    var line: String {
+        let first = rows.first(where: { $0.label == "What to expect" })?.lines.first ?? ""
+        let when: String = until.isEmpty ? "" : until.prefix(1).uppercased() + String(until.dropFirst()) + "."
+        return [when, first].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     // When it ends, like "until Tue 9 AM".
     var until: String {
         guard ends > 0 else { return "" }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        let end = Date(timeIntervalSince1970: ends / 1000)
+        f.locale = Locale(identifier: Spanish.on ? "es_MX" : "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "America/Los_Angeles")
-        f.dateFormat = "EEE h a"
-        return "until " + f.string(from: Date(timeIntervalSince1970: ends / 1000))
+        f.amSymbol = "AM"; f.pmSymbol = "PM"
+        f.dateFormat = Int(ends / 60000) % 60 == 0 ? "EEE h a" : "EEE h:mm a"
+        return (Spanish.on ? "hasta " : "until ") + f.string(from: end)
+    }
+}
+
+// The color and picture that go with a kind of alert.
+struct AlertLook {
+    let color: Color
+    let symbol: String
+
+    static func of(_ event: String) -> AlertLook {
+        func has(_ words: String) -> Bool { event.range(of: words, options: [.regularExpression, .caseInsensitive]) != nil }
+        if has("freez|frost|cold|chill|winter|snow|ice") { return AlertLook(color: Color(red: 0.114, green: 0.373, blue: 0.62), symbol: "snowflake") }
+        if has("heat|hot") { return AlertLook(color: Color(red: 0.72, green: 0.263, blue: 0.04), symbol: "sun.max.fill") }
+        if has("red flag|fire") { return AlertLook(color: Color(red: 0.725, green: 0.11, blue: 0.11), symbol: "flame.fill") }
+        if has("wind|dust|sand") { return AlertLook(color: Color(red: 0.502, green: 0.345, blue: 0.102), symbol: "wind") }
+        if has("flood|storm|thunder|tornado|rain") { return AlertLook(color: Color(red: 0.173, green: 0.31, blue: 0.486), symbol: "cloud.bolt.rain.fill") }
+        return AlertLook(color: Color(red: 0.725, green: 0.11, blue: 0.11), symbol: "exclamationmark.triangle.fill")
+    }
+}
+
+// One row of an alert. The Weather Service sends plain typed blocks like "* WHAT...". This sorts them and leaves every word of the message in.
+struct AlertPart: Identifiable {
+    let id = UUID()
+    let label: String
+    let symbol: String
+    var lines: [String] = []
+
+    private static func swap(_ text: String, _ pattern: String, _ with: String, _ options: String.CompareOptions = []) -> String {
+        text.replacingOccurrences(of: pattern, with: with, options: options.union(.regularExpression))
+    }
+
+    static func plain(_ raw: String) -> String {
+        var t = swap(raw, "\\b\\d{1,2}(?::\\d\\d)? ?[AP]M MST /(\\d{1,2}(?::\\d\\d)? ?[AP]M) P[SD]T/", "$1")
+        t = swap(t, "\\bfor\\.\\.\\.\\s*", "for: ")
+        t = swap(t, "\\s*\\.\\.\\.\\s*", ", ")
+        t = swap(t, " P[SD]T\\b", "")
+        // In summer Arizona and Blythe have the same time.
+        if TimeZone(identifier: "America/Los_Angeles")?.isDaylightSavingTime(for: Date()) == true { t = swap(t, " MST\\b", "") }
+        return swap(t, "\\b(as low as|as high as|down to|lows? (?:near|around|of)|highs? (?:near|around|of|up to)) (\\d{2,3})\\b(?!\\.\\d| ?(?:°|degrees|mph|percent|%|to |feet|miles|inches|AM|PM))", "$1 $2°", .caseInsensitive)
+    }
+
+    static func sentences(_ text: String) -> [String] {
+        swap(text, "(?<=[a-z0-9%)°]{2}[.!?])\\s+(?=[A-Z])", "\n").components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    static func sort(_ raw: String, event: String) -> [AlertPart] {
+        var out: [AlertPart] = []
+        for para in raw.replacingOccurrences(of: "\r", with: "").components(separatedBy: "\n\n") {
+            var flat = swap(para, "\n\\s*- ", "\u{2022}").components(separatedBy: "\u{2022}")
+                .map { swap($0, "\\s*\n\\s*", " ").trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            if flat.isEmpty { continue }
+            var labeled = false
+            if let r = flat[0].range(of: "^(\\* )?[A-Z][A-Z /&]{2,40}(\\.\\.\\.|: )", options: .regularExpression) {
+                labeled = true
+                let name = swap(String(flat[0][r]), "^\\* |\\.\\.\\.$|: $", "")
+                flat[0] = String(flat[0][r.upperBound...]).trimmingCharacters(in: .whitespaces)
+                out.append(row(name))
+            } else if out.isEmpty {
+                out.append(AlertPart(label: "Details", symbol: "text.alignleft"))
+            }
+            let at = out.count - 1
+            // A sentence the Weather Service broke across two blocks is put back together.
+            if !labeled, let last = out[at].lines.last, last.range(of: "[.!?]$", options: .regularExpression) == nil {
+                out[at].lines.removeLast()
+                flat[0] = last + " " + swap(flat[0], "^\\* ", "")
+            }
+            for bit in flat {
+                for var line in sentences(plain(swap(bit, "^[*-] ", ""))) {
+                    // "For the first Freeze Warning, from 11 PM" reads "From 11 PM".
+                    for n in ["first", "second", "third", "fourth"] {
+                        let start = "For the \(n) \(event), "
+                        if line.lowercased().hasPrefix(start.lowercased()) {
+                            line = String(line.dropFirst(start.count))
+                            line = line.prefix(1).uppercased() + String(line.dropFirst())
+                        }
+                    }
+                    out[at].lines.append(line)
+                }
+            }
+        }
+        return out.filter { !$0.lines.isEmpty }
+    }
+
+    private static func row(_ name: String) -> AlertPart {
+        switch name {
+        case "WHAT", "HAZARD": return AlertPart(label: "What to expect", symbol: "cloud.fill")
+        case "WHERE": return AlertPart(label: "Where", symbol: "mappin.and.ellipse")
+        case "WHEN": return AlertPart(label: "When", symbol: "clock.fill")
+        case "IMPACT", "IMPACTS": return AlertPart(label: "Why it matters", symbol: "hand.raised.fill")
+        case "ADDITIONAL DETAILS": return AlertPart(label: "More details", symbol: "text.alignleft")
+        default: return AlertPart(label: String(name.prefix(1)) + String(name.dropFirst()).lowercased(), symbol: "text.alignleft")
+        }
+    }
+}
+
+// One alert: a colored top with the name and end time, a row for each thing the Weather Service says, then what to do.
+struct AlertCard: View {
+    let alert: NwsAlert
+
+    var body: some View {
+        let color = alert.look.color
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: alert.look.symbol).font(.system(size: 22, weight: .semibold)).foregroundColor(.white)
+                    .frame(width: 46, height: 46).background(Color.white.opacity(0.2)).clipShape(Circle()).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(alert.event).font(.title3.weight(.heavy)).fixedSize(horizontal: false, vertical: true)
+                    if !alert.until.isEmpty { Text(alert.until.prefix(1).uppercased() + alert.until.dropFirst()).font(.subheadline.weight(.semibold)) }
+                }
+                Spacer(minLength: 0)
+                if !alert.big.isEmpty {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(LocalizedStringKey(alert.bigWords)).font(.caption.weight(.semibold))
+                        Text(alert.big).font(.system(size: 38, weight: .heavy, design: .rounded))
+                    }
+                    .fixedSize()
+                }
+            }
+            .foregroundColor(.white)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color)
+
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(alert.rows.enumerated()), id: \.element.id) { n, r in
+                    if n > 0 { Rectangle().fill(Look.line.opacity(0.6)).frame(height: 1) }
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: r.symbol).font(.system(size: 15, weight: .semibold)).foregroundColor(color)
+                            .frame(width: 34, height: 34).background(color.opacity(0.13)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(LocalizedStringKey(r.label)).font(.subheadline.weight(.bold)).foregroundColor(color)
+                            ForEach(Array(r.lines.enumerated()), id: \.offset) { _, l in
+                                Text(l).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 13)
+                }
+            }
+            .padding(.horizontal, 16)
+
+            if !alert.todo.isEmpty {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("What to do").font(.subheadline.weight(.bold)).foregroundColor(color)
+                    ForEach(Array(alert.todo.enumerated()), id: \.offset) { _, l in
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            Image(systemName: "checkmark.circle.fill").foregroundColor(color).accessibilityHidden(true)
+                            Text(l).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(color.opacity(0.09))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(12)
+            }
+        }
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 }
 
@@ -164,33 +354,17 @@ struct AlertSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    ForEach(alerts) { a in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.white).font(.system(size: 14, weight: .bold))
-                                    .frame(width: 30, height: 30).background(Color(red: 0.86, green: 0.15, blue: 0.15)).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                Text(a.event).font(.title3.weight(.heavy)).foregroundColor(Color(red: 0.73, green: 0.11, blue: 0.11))
-                            }
-                            if !a.until.isEmpty { Text(a.until.prefix(1).uppercased() + a.until.dropFirst()).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
-                            if !a.headline.isEmpty { Text(a.headline).font(.subheadline).foregroundColor(Look.soft) }
-                            if !a.details.isEmpty { Text(a.details).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true) }
-                            if !a.todo.isEmpty {
-                                Text("What to do").font(.headline).foregroundColor(Look.ink).padding(.top, 4)
-                                Text(a.todo).font(.body).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(14)
-                        .background(Look.card)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
-                    }
+                    ForEach(alerts) { AlertCard(alert: $0) }
                     Text("From the National Weather Service.").font(.footnote).foregroundColor(Look.soft)
+                    if alerts.contains(where: { $0.arizona }) { Text("Times marked MST are Arizona time, one hour ahead of Blythe.").font(.footnote).foregroundColor(Look.soft) }
                 }
                 .padding(16)
             }
             .background(Look.page.ignoresSafeArea())
             .navigationTitle("Weather alert")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Look.page, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() }.buttonStyle(SoftButton()) } }
         }
     }

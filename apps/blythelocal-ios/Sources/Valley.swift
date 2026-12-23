@@ -797,7 +797,7 @@ struct JobsView: View {
 }
 
 struct SafetyView: View {
-    @State private var alerts: [[String: Any]] = []
+    @State private var alerts: [NwsAlert] = []
     @State private var loaded = false
     private let cool: [[String]] = [
         ["Colorado River Senior Center", "1 Hidden Valley Road, Blythe", "Monday to Friday, 9 am to 1 pm", "7609226133", "(760) 922-6133"],
@@ -810,10 +810,7 @@ struct SafetyView: View {
                 Text("Weather alerts right now").font(.headline).foregroundColor(Look.ink)
                 if !loaded { ProgressView().tint(Look.green) }
                 else if alerts.isEmpty { Text("No heat, wind, dust or flood alerts for Blythe right now.").foregroundColor(Look.ink) }
-                ForEach(Array(alerts.enumerated()), id: \.offset) { _, a in
-                    Tag(words: a["event"] as? String ?? "Alert", symbol: "exclamationmark.triangle.fill")
-                    Text(a["headline"] as? String ?? "").foregroundColor(Look.ink)
-                }
+                ForEach(alerts) { AlertCard(alert: $0) }
                 Text("From the National Weather Service.").font(.caption).foregroundColor(Look.soft)
             }
             SectionTitle(words: "Heat: cool centers")
@@ -857,9 +854,7 @@ struct SafetyView: View {
         }
         .navigationTitle("Safety and schools").navigationBarTitleDisplayMode(.inline)
         .task {
-            if let j = await Dash.json("https://api.weather.gov/alerts/active?point=33.61,-114.6") as? [String: Any] {
-                alerts = ((j["features"] as? [[String: Any]]) ?? []).compactMap { $0["properties"] as? [String: Any] }
-            }
+            alerts = await NwsAlert.load()
             loaded = true
         }
     }
