@@ -108,7 +108,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in home news market services events messages chat msgpost msglisting person profile map search post; do
+          for shot in home alerts news market services events messages chat msgpost msglisting person profile map search post; do
             xcrun simctl terminate "$UDID" com.brianward.blythelocal 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.blythelocal -demo "$shot"
             sleep 10

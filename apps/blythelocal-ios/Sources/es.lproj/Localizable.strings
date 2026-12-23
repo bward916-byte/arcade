@@ -691,6 +691,14 @@
 "The person who posted this" = "La persona que publicó esto";
 "Continue" = "Continuar";
 "Alerts" = "Alertas";
+"Mark all as read" = "Marcar todo como leído";
+"All alerts" = "Todas";
+"Unread" = "No leídas";
+"New" = "Nuevas";
+"Earlier" = "Anteriores";
+"Active now" = "Activa ahora";
+"You have read them all." = "Ya las leíste todas.";
+"See all in the feed" = "Ver todas en el inicio";
 "new" = "nuevas";
 "Alerts: weather, roads and safety" = "Alertas: clima, caminos y seguridad";
 "Newest first." = "Lo más reciente primero.";

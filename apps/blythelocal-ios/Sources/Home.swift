@@ -15,17 +15,21 @@ struct HomeView: View {
     @State private var fedJobs: [FedJob] = []
     @State private var newCount: Int?
     @State private var lastLook = UserDefaults.standard.double(forKey: "bl_lastlook")
-    // The bell: weather, roads and safety items that came in since it was last opened. Seen ones are kept by id,
-    // since a wind heads-up gets a fresh time on every load.
-    @AppStorage("bl_bellseen") private var bellSeen: Double = 0
-    @AppStorage("bl_bellids") private var bellIds = ""
+    // The bell: a list of weather, roads and safety alerts that drops down, with what has been read.
+    @ObservedObject private var marks = BellMarks.shared
+    @ObservedObject private var own = Mine.shared
+    @State private var bellOpen = false
+    @State private var bellAlerts: [NwsAlert] = []
+    @State private var showBellAlert = false
+    @State private var bellHeads: FeedItem?
     @State private var bellMode = false
 
     var body: some View {
         let items = feed()
         let chosen = Set(picked.split(separator: ",").map(String.init)).intersection(FeedItem.topics.map { $0.0 })
         let shown = bellMode ? items.filter { $0.topic == "roads" } : chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
-        let ringing = bellNew(items).count
+        let bell = FeedItem.bell(items, mine: own.ids)
+        let ringing = bell.filter { marks.isNew($0) }.count
         ScrollView {
             ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
@@ -45,7 +49,7 @@ struct HomeView: View {
                     Spacer(minLength: 0)
                   HStack(spacing: 8) {
                     // Important news for the valley, apart from messages.
-                    Button { openBell(items, proxy) } label: {
+                    Button { Haptic.tap(); showBell(!bellOpen) } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "bell.fill")
                             if ringing > 0 { Text(verbatim: ringing > 9 ? "9+" : "\(ringing)").font(.subheadline.weight(.bold)) }
@@ -156,16 +160,41 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, Look.barRoom)
             }
+            .onChange(of: bellMode) { on in
+                if on { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("feedhead", anchor: .top) } } }
+            }
             .onChange(of: nav.feedTop) { _ in withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("top", anchor: .top) } }
             }
         }
         .background(Look.page.ignoresSafeArea())
         .ignoresSafeArea(edges: .top)
         .overlay(alignment: .top) { Color.clear.frame(maxWidth: .infinity).frame(height: 1).background(.ultraThinMaterial, ignoresSafeAreaEdges: .top) }
+        // The alerts drop down over the feed, under the top row. A tap anywhere else puts them away.
+        .overlay(alignment: .top) {
+            if bellOpen {
+                GeometryReader { room in
+                    ZStack(alignment: .top) {
+                        Color.black.opacity(0.18).contentShape(Rectangle()).onTapGesture { showBell(false) }.accessibilityHidden(true)
+                        AlertsPanel(items: bell, open: { item in showBell(false); openAlert(item) }, seeAll: { Haptic.tap(); showBell(false); bellMode = true }, close: { Haptic.tap(); showBell(false) })
+                            .frame(maxWidth: 520)
+                            .frame(maxHeight: max(280, room.size.height - 112 - 96), alignment: .top)
+                            .padding(.horizontal, 8).padding(.top, 108)
+                    }
+                }
+                .ignoresSafeArea(edges: .top)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .zIndex(5)
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAccount) { AccountView() }
+        .sheet(isPresented: $showBellAlert) { AlertSheet(alerts: bellAlerts) }
+        .sheet(item: $bellHeads) { item in
+            NavigationStack { ScrollView { row(item).padding(14) }.background(Look.page.ignoresSafeArea()) }.presentationDetents([.medium, .large])
+        }
+        .onChange(of: nav.tab) { _ in bellOpen = false }
         .sheet(isPresented: $choosing) { FeedTopicsSheet(picked: $picked) }
-        .task { await store.load(); countNew() }
+        .task { await store.load(); countNew(); if Demo.screen == "alerts" { try? await Task.sleep(nanoseconds: 3_000_000_000); showBell(true) } }
         .task {
             async let a = NwsAlert.load()
             async let w = WindNow.load()
@@ -174,12 +203,13 @@ struct HomeView: View {
             dogs = await ShelterDog.load()
             fedJobs = await FedJob.loadNew()
         }
-        .task(id: account.key) { await account.loadInbox() }
+        .task(id: account.key) { await marks.sync(); await own.load(); await account.loadInbox() }
         .refreshable {
             await store.load(force: true)
             alerts = await NwsAlert.load()
             dogs = await ShelterDog.load()
             fedJobs = await FedJob.loadNew()
+            await marks.sync()
             await account.loadInbox()
             if !account.key.isEmpty, let name = try? await Site.alias(account.key), !name.isEmpty { UserDefaults.standard.set(name, forKey: "firstName") }
         }
@@ -200,20 +230,16 @@ struct HomeView: View {
         return out.sorted { $0.ts > $1.ts }
     }
 
-    // Weather, roads and safety items from the last three days not yet seen through the bell.
-    // A first look counts only the last day, so the bell doesn't open on a pile of old reports.
-    private func bellNew(_ items: [FeedItem]) -> [FeedItem] {
-        let now = Date().timeIntervalSince1970 * 1000, since = bellSeen > 0 ? bellSeen : now - 86400000
-        let seen = Set(bellIds.split(separator: "\n").map(String.init))
-        return items.filter { $0.topic == "roads" && $0.ts > now - 3 * 86400000 && !seen.contains($0.id) && ($0.isHeadsUp || $0.ts > since) }
-    }
-    private func openBell(_ items: [FeedItem], _ proxy: ScrollViewProxy) {
-        Haptic.tap()
-        let ids = bellIds.split(separator: "\n").map(String.init) + bellNew(items).map { $0.id }
-        bellIds = ids.suffix(300).joined(separator: "\n")
-        bellSeen = Date().timeIntervalSince1970 * 1000
-        bellMode = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("feedhead", anchor: .top) } }
+    private func showBell(_ on: Bool) { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { bellOpen = on } }
+    // Opens what an alert is about: the Weather Service's own words, the wind card, or the story.
+    private func openAlert(_ item: FeedItem) {
+        switch item {
+        case .heads(let key, _, _, _):
+            let found = alerts.filter { HeadsKey.nws($0.id) == key }
+            if found.isEmpty { bellHeads = item } else { bellAlerts = found; showBellAlert = true }
+        case .story(let s): nav.homePath.append(Route.story(s))
+        default: break
+        }
     }
 
     // How many posts are new since Home was last opened on this phone.

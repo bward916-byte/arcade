@@ -25,6 +25,7 @@ enum Demo {
     static let person = Person(name: "Rosa", town: "Blythe", since: "1998", work: "Duck and chicken eggs", likes: "Gardening and the river at sunrise", bio: "Third generation in the valley. I keep ducks, chickens and one very loud goose.", canMessage: true, points: 12, top: true, counts: "3 posts · 2 reviews")
     static let mine = MyProfile(bio: "i raze duks and chikens on are farm sence 1998", work: "Egg stand", likes: "Fishing", town: "Ripley", since: "1998")
 #else
+    static let screen = ""
     static let on = false
 #endif
 }
