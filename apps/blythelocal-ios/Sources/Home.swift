@@ -6,9 +6,6 @@ struct HomeView: View {
     @EnvironmentObject var account: Account
     @EnvironmentObject var nav: Nav
     @State private var showAccount = false
-    // The topics picked for the feed, joined by commas. Empty means everything.
-    @AppStorage("bl_feed_topics") private var picked = ""
-    @State private var choosing = false
     @State private var alerts: [NwsAlert] = []
     @State private var wind: WindNow?
     @State private var dogs: [ShelterDog] = []
@@ -26,8 +23,7 @@ struct HomeView: View {
 
     var body: some View {
         let items = feed()
-        let chosen = Set(picked.split(separator: ",").map(String.init)).intersection(FeedItem.topics.map { $0.0 })
-        let shown = bellMode ? items.filter { $0.topic == "roads" } : chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
+        let shown = bellMode ? items.filter { $0.topic == "roads" } : items
         let bell = BellRow.all(items, mine: own.ids, own: marks.mine)
         let ringing = bell.filter { marks.isNew($0) }.count
         ScrollView {
@@ -114,21 +110,6 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
-                    // What the feed shows, at the top left like the website.
-                    if !bellMode {
-                        Button { Haptic.tap(); choosing = true } label: {
-                            HStack(spacing: 6) {
-                                Text("Showing:").foregroundColor(Look.soft)
-                                Text(chosen.isEmpty ? "Everything" : "\(chosen.count) of \(FeedItem.topics.count) topics").fontWeight(.semibold).foregroundColor(Look.ink)
-                                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundColor(Look.ink)
-                            }
-                            .font(.subheadline)
-                            .padding(.vertical, 10).padding(.horizontal, 16)
-                            .background(Look.grey)
-                            .clipShape(Capsule())
-                        }
-                        .buttonStyle(PressStyle())
-                    }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     NewOnSiteCard()
                     OnThisDayCard()
@@ -193,7 +174,6 @@ struct HomeView: View {
             NavigationStack { ScrollView { row(item).padding(14) }.background(Look.page.ignoresSafeArea()) }.presentationDetents([.medium, .large])
         }
         .onChange(of: nav.tab) { _ in bellOpen = false }
-        .sheet(isPresented: $choosing) { FeedTopicsSheet(picked: $picked) }
         .task { await store.load(); countNew() }
         .task { if Demo.screen == "alerts" { try? await Task.sleep(nanoseconds: 5_000_000_000); showBell(true) } }
         .task {

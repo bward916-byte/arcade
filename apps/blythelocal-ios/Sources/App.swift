@@ -100,26 +100,30 @@ struct RootView: View {
     @EnvironmentObject var nav: Nav
 
     var body: some View {
-        ZStack {
-            NavigationStack(path: $nav.homePath) { HomeView().routes() }
-                .shown(nav.tab == 0)
-            NavigationStack { NewsView(root: true).routes() }
-                .id(nav.resets[1, default: 0]).shown(nav.tab == 1)
-            NavigationStack { EventsView().routes() }
-                .id(nav.resets[2, default: 0]).shown(nav.tab == 2)
-            NavigationStack { MarketView(root: true).routes() }
-                .id(nav.resets[3, default: 0]).shown(nav.tab == 3)
-            NavigationStack { ServicesView(root: true).routes() }
-                .id(nav.resets[4, default: 0]).shown(nav.tab == 4)
-            // Directory, Explore and History are the website's own pages, so they always match it.
-            NavigationStack { WebTab(page: "services").routes() }
-                .id(nav.resets[5, default: 0]).shown(nav.tab == 5)
-            NavigationStack { WebTab(page: nav.explorePage).routes() }
-                .id(nav.resets[6, default: 0]).shown(nav.tab == 6)
-            NavigationStack { WebTab(page: nav.historyPage).routes() }
-                .id(nav.resets[7, default: 0]).shown(nav.tab == 7)
+        ZStack(alignment: .bottom) {
+            ZStack {
+                NavigationStack(path: $nav.homePath) { HomeView().routes() }
+                    .shown(nav.tab == 0)
+                NavigationStack { NewsView(root: true).routes() }
+                    .id(nav.resets[1, default: 0]).shown(nav.tab == 1)
+                NavigationStack { EventsView().routes() }
+                    .id(nav.resets[2, default: 0]).shown(nav.tab == 2)
+                NavigationStack { MarketView(root: true).routes() }
+                    .id(nav.resets[3, default: 0]).shown(nav.tab == 3)
+                NavigationStack { ServicesView(root: true).routes() }
+                    .id(nav.resets[4, default: 0]).shown(nav.tab == 4)
+                // Directory, Explore and History are the website's own pages, so they always match it.
+                NavigationStack { WebTab(page: "services").routes() }
+                    .id(nav.resets[5, default: 0]).shown(nav.tab == 5)
+                NavigationStack { WebTab(page: nav.explorePage).routes() }
+                    .id(nav.resets[6, default: 0]).shown(nav.tab == 6)
+                NavigationStack { WebTab(page: nav.historyPage).routes() }
+                    .id(nav.resets[7, default: 0]).shown(nav.tab == 7)
+            }
+            // Keeps room for the bar under every page. What sits in this slot is not drawn again when the tab changes, so the bar itself goes on top.
+            .safeAreaInset(edge: .bottom, spacing: 0) { TabBar(tab: 0).hidden() }
+            TabBar(tab: nav.tab)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .modifier(DemoScreens())
         .sheet(isPresented: $nav.more) { MoreSheet() }
@@ -172,6 +176,7 @@ extension View {
 
 // The bar along the bottom: the five sections, with the plus button beside them.
 struct TabBar: View {
+    let tab: Int
     @EnvironmentObject var nav: Nav
     @Namespace private var glow
 
@@ -208,9 +213,9 @@ struct TabBar: View {
         return scene?.windows.first?.safeAreaInsets.bottom ?? 0
     }
 
-    private func item(_ tab: Int, _ title: String, _ symbol: String) -> some View {
-        let on = nav.tab == tab
-        return Button { nav.go(tab) } label: {
+    private func item(_ to: Int, _ title: String, _ symbol: String) -> some View {
+        let on = tab == to
+        return Button { nav.go(to) } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 18, weight: .bold))
                     .foregroundColor(on ? Look.green : Look.soft)
