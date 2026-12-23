@@ -17,6 +17,8 @@ jobs:
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           brew install xcodegen
+          git fetch -q --depth 1 origin blythelocal-ios; git checkout FETCH_HEAD -- .
+          grep -c "TabBar(tab: nav.tab).id(nav.tab)" Sources/App.swift
           python3 ../../.github/tabcheck.py
           xcodegen generate
           xcodebuild build -project BlytheLocal.xcodeproj -scheme BlytheLocal -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD" | head
@@ -24,12 +26,12 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/BlytheLocal.app"
           mkdir -p "$RUNNER_TEMP/shots"
-          nohup xcrun simctl launch --console-pty "$UDID" com.brianward.blythelocal -demo tabs -variant id > "$RUNNER_TEMP/id.txt" 2>&1 < /dev/null &
-          for i in 1 2 3 4 5; do
+          nohup xcrun simctl launch --console-pty "$UDID" com.brianward.blythelocal -demo tabs > "$RUNNER_TEMP/id.txt" 2>&1 < /dev/null &
+          for i in 1 2 3 4; do
             n=0; while [ "$(grep -ac "TABCHECK go" "$RUNNER_TEMP/id.txt")" -lt $i ] && [ $n -lt 120 ]; do sleep 0.5; n=$((n+1)); done
-            sleep 5; perl -e 'alarm 20; exec @ARGV' xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$i.png" || true
+            sleep 5; perl -e 'alarm 25; exec @ARGV' xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$i.png" || true
           done
-          for i in 1 2 3 4 5; do sips -Z 1100 "$RUNNER_TEMP/shots/$i.png" >/dev/null || true; done
+          for i in 1 2 3 4; do sips -Z 1100 "$RUNNER_TEMP/shots/$i.png" >/dev/null || true; done
           grep -a "TABCHECK go" "$RUNNER_TEMP/id.txt" > "$RUNNER_TEMP/shots/id.log" || true
           xcrun simctl shutdown "$UDID" || true
           pkill -f console-pty || true
