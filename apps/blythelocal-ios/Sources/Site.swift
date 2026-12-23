@@ -218,6 +218,8 @@ struct AlertChoices {
     var roads = false
     var sales = false
     var replies = false
+    var jobs = false
+    var jobWords = ""   // only openings with these words, such as "teacher, CDL"; empty means every one
 }
 
 // Everything the app asks the website for.
@@ -776,11 +778,12 @@ enum Site {
         return key
     }
 
-    static func alerts(_ key: String, set: [String: Bool]? = nil) async throws -> AlertChoices {
+    static func alerts(_ key: String, set: [String: Any]? = nil) async throws -> AlertChoices {
         var body: [String: Any] = ["key": key]
         if let set = set { body["set"] = set }
         let a = try await post("/api/me/alerts", body)
-        return AlertChoices(roads: (a["roads"] as? Bool) ?? false, sales: (a["sales"] as? Bool) ?? false, replies: (a["replies"] as? Bool) ?? false)
+        return AlertChoices(roads: (a["roads"] as? Bool) ?? false, sales: (a["sales"] as? Bool) ?? false, replies: (a["replies"] as? Bool) ?? false,
+                            jobs: (a["jobs"] as? Bool) ?? false, jobWords: a["jobWords"] as? String ?? "")
     }
 
     // What is new on the site and worth a look, such as a new History page. The website keeps the list.

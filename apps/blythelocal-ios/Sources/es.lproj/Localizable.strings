@@ -732,3 +732,7 @@
 "Hospital jobs" = "Empleos del hospital";
 "CRIT Human Resources" = "Recursos Humanos de CRIT";
 "Show all %lld" = "Mostrar las %lld";
+"New job openings" = "Nuevas vacantes de empleo";
+"One email in the morning with the openings that came in. Leave the words empty for every one." = "Un correo por la mañana con las vacantes nuevas. Deje las palabras vacías para recibir todas.";
+"Only jobs with these words (separate with commas)" = "Solo empleos con estas palabras (separadas por comas)";
+"Only jobs with these words" = "Solo empleos con estas palabras";

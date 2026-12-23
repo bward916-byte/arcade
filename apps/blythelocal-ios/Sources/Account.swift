@@ -274,6 +274,12 @@ struct SignedInView: View {
             }
             AlertSwitch(title: "Road closures and safety alerts", words: "Crashes, closures, weather warnings. Four emails a day at most.", on: $choices.roads) { save("roads", $0) }
             AlertSwitch(title: "Messages and replies to my posts", words: "A short note by email. The message or reply itself stays on the site.", on: $choices.replies) { save("replies", $0) }
+            AlertSwitch(title: "New job openings", words: "One email in the morning with the openings that came in. Leave the words empty for every one.", on: $choices.jobs) { save("jobs", $0) }
+            Text("Only jobs with these words (separate with commas)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+            HStack(spacing: 8) {
+                TextField("", text: $choices.jobWords).warmField().autocorrectionDisabled().accessibilityLabel("Only jobs with these words")
+                Button("Save") { saveWords() }.buttonStyle(SoftButton())
+            }
             if !note.isEmpty { Text(note).font(.footnote).foregroundColor(Look.soft) }
         }
         .disabled(!loaded)
@@ -299,6 +305,13 @@ struct SignedInView: View {
         Task {
             do { choices = try await Site.alerts(account.key, set: [kind: value]); note = "" }
             catch { note = error.localizedDescription; await load() }
+        }
+    }
+
+    private func saveWords() {
+        Task {
+            do { choices = try await Site.alerts(account.key, set: ["jobWords": choices.jobWords]); note = "Saved."; Haptic.done() }
+            catch { note = error.localizedDescription }
         }
     }
 
