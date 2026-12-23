@@ -674,7 +674,7 @@ enum Site {
 
     // Mark a neighbor's post helpful. Returns how many have.
     static func thanks(_ id: String, aid: String = "", off: Bool = false) async throws -> Int {
-        let j = try await post("/api/questions/\(id)/thanks", ["aid": aid, "off": off])
+        let j = try await post("/api/questions/\(id)/thanks", ["aid": aid, "off": off, "mkey": Keychain.read("memberKey")])
         return (j["up"] as? NSNumber)?.intValue ?? 0
     }
 

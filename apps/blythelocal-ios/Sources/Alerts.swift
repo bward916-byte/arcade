@@ -7,6 +7,8 @@ final class BellMarks: ObservableObject {
     static let shared = BellMarks()
     @Published private(set) var read: [String]
     @Published private(set) var seen: [String]
+    // Comments and likes on this person's own posts, newest first.
+    @Published private(set) var mine: [BellRow] = []
     // Alerts older than this count as read, so a first look doesn't open on a pile of old reports.
     let from: Double
 
@@ -35,8 +37,8 @@ final class BellMarks: ObservableObject {
         return Array(out.suffix(400))
     }
 
-    func isRead(_ i: FeedItem) -> Bool { read.contains(i.bellId) || (!i.isHeadsUp && i.ts <= from) }
-    func isNew(_ i: FeedItem) -> Bool { !seen.contains(i.bellId) && !isRead(i) }
+    func isRead(_ i: BellRow) -> Bool { read.contains(i.id) || (!i.now && i.ts <= from) }
+    func isNew(_ i: BellRow) -> Bool { !seen.contains(i.id) && !isRead(i) }
 
     func keep(read r: [String] = [], seen s: [String] = []) {
         let a = Self.join(read, r), b = Self.join(seen, s + r)
@@ -48,8 +50,16 @@ final class BellMarks: ObservableObject {
     // Sends this phone's marks to the account and takes back what was read elsewhere.
     func sync() async {
         let key = Keychain.read("memberKey")
+        if Demo.screen == "alerts" {
+            let now = Date().timeIntervalSince1970 * 1000
+            mine = [BellRow(note: ["id": "re-demo", "kind": "reply", "name": "Marco", "text": "I can take two dozen Saturday morning.", "ts": now - 600_000]),
+                    BellRow(note: ["id": "li-demo-3", "kind": "like", "count": 3, "on": "Duck eggs this week, five dollars a dozen", "ts": now - 1_500_000])]
+            return
+        }
+        if key.isEmpty { mine = [] }
         if key.isEmpty || Demo.on { return }
         guard let got = try? await Site.post("/api/me/bell", ["key": key, "read": read, "seen": seen]) else { return }
+        mine = (got["mine"] as? [[String: Any]] ?? []).map { BellRow(note: $0) }
         keep(read: got["read"] as? [String] ?? [], seen: got["seen"] as? [String] ?? [])
     }
 }
@@ -62,19 +72,68 @@ extension FeedItem {
         return String(id.dropFirst())
     }
 
-    // Weather, roads and safety from the last week, with what is active now on top.
-    static func bell(_ items: [FeedItem], mine: Set<String>) -> [FeedItem] {
+}
+
+// One line in the bell's list: a weather, road or safety alert, or a comment or likes on one of this person's own posts.
+struct BellRow: Identifiable {
+    let id: String
+    let ts: Double
+    var now = false            // a Weather Service heads-up that is in effect
+    var symbol = "bell.fill"
+    var color = Look.clay
+    var title = ""
+    var line = ""
+    var item: FeedItem? = nil  // the alert it opens
+    var page = ""              // or the post it opens, as the website names it
+
+    init(item i: FeedItem) {
+        id = i.bellId; ts = i.ts; now = i.isHeadsUp; item = i
+        switch i {
+        case .heads(_, let t, let words, _):
+            symbol = "exclamationmark.triangle.fill"; color = Color(red: 0.86, green: 0.15, blue: 0.15); title = t; line = words
+        case .story(let s):
+            let body = s.body.replacingOccurrences(of: "\n", with: " ")
+            if !s.neighbor.isEmpty {
+                symbol = "shield.fill"; color = Color(red: 0.73, green: 0.11, blue: 0.11); title = s.neighbor; line = s.title.isEmpty ? body : s.title
+            } else {
+                let t = Topic.of(s)
+                symbol = t.symbol; color = t.color; line = body
+                title = s.title.replacingOccurrences(of: #"^CHP report\s*[·:-]?\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
+            }
+        default: break
+        }
+    }
+
+    init(note d: [String: Any]) {
+        func text(_ k: String) -> String { d[k] as? String ?? "" }
+        id = text("id"); ts = (d["ts"] as? NSNumber)?.doubleValue ?? 0; page = text("page")
+        if text("kind") == "like" {
+            let n = (d["count"] as? NSNumber)?.intValue ?? 1
+            symbol = "hand.thumbsup.fill"; color = Color(red: 0.09, green: 0.39, blue: 0.77); line = text("on")
+            title = Spanish.on ? (n == 1 ? "A alguien le gustó tu publicación" : "A \(n) personas les gustó tu publicación") : (n == 1 ? "Someone liked your post" : "\(n) people liked your post")
+        } else {
+            let who = text("name").isEmpty ? (Spanish.on ? "Un vecino" : "A neighbor") : text("name")
+            symbol = "bubble.left.fill"; color = Color(red: 0.06, green: 0.46, blue: 0.43)
+            title = who + (Spanish.on ? " comentó en tu publicación" : " commented on your post")
+            line = text("text").isEmpty ? (Spanish.on ? "Envió una foto" : "Sent a photo") : text("text")
+        }
+    }
+
+    // What is active now on top, then everything else from newest to oldest. Alerts go back a week.
+    static func all(_ items: [FeedItem], mine: Set<String>, own: [BellRow]) -> [BellRow] {
         let since = Date().timeIntervalSince1970 * 1000 - 7 * 86400000
         let list = items.filter { $0.topic == "roads" && ($0.isHeadsUp || $0.ts > since) && !mine.contains($0.bellId)
             && $0.bellId.range(of: "^wx[0-9a-f]{30}$", options: .regularExpression) == nil }   // the Weather Service card already says it
-        return Array((list.filter { $0.isHeadsUp } + list.filter { !$0.isHeadsUp }).prefix(40))
+            .map { BellRow(item: $0) }
+        let rest = (list.filter { !$0.now } + own).sorted { $0.ts > $1.ts }
+        return Array((list.filter { $0.now } + rest).prefix(40))
     }
 }
 
 // The list that drops down from the bell.
 struct AlertsPanel: View {
-    let items: [FeedItem]
-    let open: (FeedItem) -> Void
+    let items: [BellRow]
+    let open: (BellRow) -> Void
     let seeAll: () -> Void
     let close: () -> Void
     @ObservedObject private var marks = BellMarks.shared
@@ -85,13 +144,13 @@ struct AlertsPanel: View {
 
     var body: some View {
         let shown = items.filter { !onlyUnread || !marks.isRead($0) }
-        let new = shown.filter { fresh.contains($0.bellId) }, earlier = shown.filter { !fresh.contains($0.bellId) }
+        let new = shown.filter { fresh.contains($0.id) }, earlier = shown.filter { !fresh.contains($0.id) }
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Text("Alerts").font(.title2.weight(.heavy)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 if items.contains(where: { !marks.isRead($0) }) {
-                    Button { Haptic.tap(); marks.keep(read: items.map { $0.bellId }); send() } label: { pill("Mark all as read", on: false) }
+                    Button { Haptic.tap(); marks.keep(read: items.map { $0.id }); send() } label: { pill("Mark all as read", on: false) }
                 }
                 Button { close() } label: {
                     Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink)
@@ -134,13 +193,13 @@ struct AlertsPanel: View {
         .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
         .accessibilityAction(.escape) { close() }
         .onAppear { look() }
-        .onChange(of: items.map { $0.bellId }) { _ in look() }
+        .onChange(of: items.map { $0.id }) { _ in look() }
         .task { await marks.sync() }
     }
 
     // Opening the list clears the number on the bell; each alert keeps its blue dot until it is tapped.
     private func look() {
-        let came = items.filter { marks.isNew($0) }.map { $0.bellId }
+        let came = items.filter { marks.isNew($0) }.map { $0.id }
         if came.isEmpty { return }
         fresh.formUnion(came)
         marks.keep(seen: came)
@@ -157,16 +216,16 @@ struct AlertsPanel: View {
             .padding(.vertical, 8).padding(.horizontal, 13).background(on ? Look.green : Look.grey).clipShape(Capsule())
     }
 
-    private func row(_ item: FeedItem) -> some View {
-        let unread = !marks.isRead(item), it = Self.parts(item)
-        return Button { Haptic.tap(); marks.keep(read: [item.bellId]); send(); open(item) } label: {
+    private func row(_ item: BellRow) -> some View {
+        let unread = !marks.isRead(item)
+        return Button { Haptic.tap(); marks.keep(read: [item.id]); send(); open(item) } label: {
             HStack(alignment: .top, spacing: 11) {
-                Image(systemName: it.symbol).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                    .frame(width: 42, height: 42).background(it.color).clipShape(Circle())
+                Image(systemName: item.symbol).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                    .frame(width: 42, height: 42).background(item.color).clipShape(Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: it.title).font(.subheadline.weight(unread ? .bold : .medium)).foregroundColor(Look.ink).lineLimit(3)
-                    if !it.line.isEmpty { Text(verbatim: it.line).font(.footnote).foregroundColor(Look.soft).lineLimit(2) }
-                    (item.isHeadsUp ? Text("Active now") : Text(verbatim: Site.ago(item.ts)))
+                    Text(verbatim: item.title).font(.subheadline.weight(unread ? .bold : .medium)).foregroundColor(Look.ink).lineLimit(3)
+                    if !item.line.isEmpty { Text(verbatim: item.line).font(.footnote).foregroundColor(Look.soft).lineLimit(2) }
+                    (item.now ? Text("Active now") : Text(verbatim: Site.ago(item.ts)))
                         .font(.caption.weight(unread ? .bold : .regular)).foregroundColor(unread ? Self.blue : Look.soft)
                 }
                 .multilineTextAlignment(.leading)
@@ -178,20 +237,6 @@ struct AlertsPanel: View {
             .background(unread ? Color(red: 0.91, green: 0.945, blue: 0.985) : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             .contentShape(Rectangle())
-        }
-    }
-
-    private static func parts(_ item: FeedItem) -> (symbol: String, color: Color, title: String, line: String) {
-        switch item {
-        case .heads(_, let title, let words, _):
-            return ("exclamationmark.triangle.fill", Color(red: 0.86, green: 0.15, blue: 0.15), title, words)
-        case .story(let s):
-            let body = s.body.replacingOccurrences(of: "\n", with: " ")
-            if !s.neighbor.isEmpty { return ("shield.fill", Color(red: 0.73, green: 0.11, blue: 0.11), s.neighbor, s.title.isEmpty ? body : s.title) }
-            let t = Topic.of(s)
-            return (t.symbol, t.color, s.title.replacingOccurrences(of: #"^CHP report\s*[·:-]?\s*"#, with: "", options: [.regularExpression, .caseInsensitive]), body)
-        default:
-            return ("bell.fill", Look.clay, "", "")
         }
     }
 }

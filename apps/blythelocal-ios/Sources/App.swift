@@ -16,7 +16,7 @@ struct BlytheLocalApp: App {
             RootView()
                 .onAppear { nav.openDemoScreen() }
                 .onChange(of: phase) { now in
-                    if now == .active { Task { await account.loadInbox(); await store.load() } }
+                    if now == .active { Task { await account.loadInbox(); await store.load(); await BellMarks.shared.sync() } }
                 }
                 .tint(Look.green)
                 .environmentObject(store)

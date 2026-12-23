@@ -28,7 +28,7 @@ struct HomeView: View {
         let items = feed()
         let chosen = Set(picked.split(separator: ",").map(String.init)).intersection(FeedItem.topics.map { $0.0 })
         let shown = bellMode ? items.filter { $0.topic == "roads" } : chosen.isEmpty ? items : items.filter { FeedItem.always.contains($0.topic) || chosen.contains($0.topic) }
-        let bell = FeedItem.bell(items, mine: own.ids)
+        let bell = BellRow.all(items, mine: own.ids, own: marks.mine)
         let ringing = bell.filter { marks.isNew($0) }.count
         ScrollView {
             ScrollViewReader { proxy in
@@ -233,7 +233,13 @@ struct HomeView: View {
 
     private func showBell(_ on: Bool) { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { bellOpen = on } }
     // Opens what an alert is about: the Weather Service's own words, the wind card, or the story.
-    private func openAlert(_ item: FeedItem) {
+    private func openAlert(_ line: BellRow) {
+        guard let item = line.item else {
+            // A comment or likes on your own post: the post, with its comments.
+            if let s = store.news.first(where: { !$0.neighbor.isEmpty && $0.id.dropFirst() == line.page.dropFirst(2) }) { nav.homePath.append(Route.story(s)) }
+            else if !line.page.isEmpty { nav.homePath.append(Route.web(Spanish.say("Your post"), line.page)) }
+            return
+        }
         switch item {
         case .heads(let key, _, _, _):
             let found = alerts.filter { HeadsKey.nws($0.id) == key }
