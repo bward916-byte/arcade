@@ -629,7 +629,26 @@ struct PostsOfKind: View {
     }
 }
 
-// A federal opening near Blythe that USAJOBS posted in the last week, as the site lists it. It sits in the feed on the day it was posted.
+// Where an opening came from, as the site marks it (src): the section heading, the tag, its symbol and the button words. Unmarked ones are from USAJOBS.
+struct JobSource {
+    let title: String, tag: String, symbol: String, button: String
+    static let order = ["city", "edjoin", "pvc", "riverside", "calcareers", "dol", "lapaz", "parker", "quartzsite", "usajobs"]
+    static let all: [String: JobSource] = [
+        "city": JobSource(title: "City of Blythe", tag: "City", symbol: "building.2.fill", button: "See it on the city site"),
+        "edjoin": JobSource(title: "Palo Verde Unified School District", tag: "School district", symbol: "graduationcap.fill", button: "See it on EdJoin"),
+        "pvc": JobSource(title: "Palo Verde College", tag: "College", symbol: "books.vertical.fill", button: "See it on the college job site"),
+        "riverside": JobSource(title: "Riverside County jobs in Blythe", tag: "County", symbol: "building.columns.fill", button: "See it on the county job site"),
+        "calcareers": JobSource(title: "State jobs near Blythe", tag: "State", symbol: "building.columns.fill", button: "See it on CalCareers"),
+        "dol": JobSource(title: "Farm jobs within about 50 miles", tag: "Farm", symbol: "leaf.fill", button: "See it on SeasonalJobs"),
+        "lapaz": JobSource(title: "La Paz County, Arizona", tag: "La Paz County", symbol: "building.columns.fill", button: "See it on the county site"),
+        "parker": JobSource(title: "Town of Parker, Arizona", tag: "Parker", symbol: "building.2.fill", button: "Open the job posting"),
+        "quartzsite": JobSource(title: "Town of Quartzsite, Arizona", tag: "Quartzsite", symbol: "building.2.fill", button: "Open the job posting"),
+        "usajobs": JobSource(title: "Federal jobs near Blythe", tag: "Federal", symbol: "building.columns.fill", button: "See it on USAJOBS")
+    ]
+    static func key(_ src: String) -> String { all[src] != nil ? src : "usajobs" }
+}
+
+// An opening near Blythe posted in the last week, as the site lists it. It sits in the feed on the day it was posted.
 struct FedJob: Identifiable, Hashable {
     let id: String
     let title: String
@@ -637,7 +656,7 @@ struct FedJob: Identifiable, Hashable {
     let place: String
     let url: String
     let ts: Double
-    var school = false   // a Palo Verde Unified opening from EdJoin
+    var src = "usajobs"
 
     static func loadNew() async -> [FedJob] {
         guard let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] else { return [] }
@@ -650,7 +669,7 @@ struct FedJob: Identifiable, Hashable {
             let s: (String) -> String = { x[$0] as? String ?? "" }
             let at = (f.date(from: String(s("posted").prefix(10)) + " 09:00")?.timeIntervalSince1970 ?? 0) * 1000
             if s("title").isEmpty || at < week { return nil }
-            return FedJob(id: s("url").isEmpty ? s("title") + s("where") : s("url"), title: s("title"), org: s("org"), place: s("where"), url: s("url"), ts: at, school: s("src") == "edjoin")
+            return FedJob(id: s("url").isEmpty ? s("title") + s("where") : s("url"), title: s("title"), org: s("org"), place: s("where"), url: s("url"), ts: at, src: JobSource.key(s("src")))
         }
     }
 }
@@ -658,127 +677,53 @@ struct FedJob: Identifiable, Hashable {
 struct FedJobCard: View {
     let job: FedJob
     var body: some View {
+        let source = JobSource.all[job.src] ?? JobSource.all["usajobs"]!
         Card {
-            if job.school { Tag(words: "New school job", symbol: "graduationcap.fill") } else { Tag(words: "New federal job", symbol: "building.columns.fill") }
+            Tag(words: "New job: " + Spanish.say(source.tag), symbol: source.symbol)
             Text(job.title).font(.headline).foregroundColor(Look.ink)
-            Text(job.org).foregroundColor(Look.ink)
+            if !job.org.isEmpty { Text(job.org).foregroundColor(Look.ink) }
             Text(job.place).font(.footnote).foregroundColor(Look.soft)
-            if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { job.school ? Text("See it on EdJoin") : Text("See it on USAJOBS") }.buttonStyle(SoftButton()) }
+            if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
         }
     }
 }
 
-// A dog brought to the Blythe shelter in the last two weeks, as the site lists it.
-struct ShelterDog: Identifiable, Hashable {
-    let id: String
-    let name: String
-    let breed: String
-    let sex: String
-    let age: String
-    let found: String
-    let day: String
-    let image: String
-    let url: String
-
-    // Nine in the morning, Blythe time, on the day it came in: where it sits in the feed.
-    var ts: Double {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "America/Los_Angeles")
-        f.dateFormat = "yyyy-MM-dd HH:mm"
-        return (f.date(from: day + " 09:00")?.timeIntervalSince1970 ?? 0) * 1000
-    }
-
-    static func load() async -> [ShelterDog] {
-        guard let rows = await Dash.json(Site.base.absoluteString + "/api/shelter") as? [[String: Any]] else { return [] }
-        return rows.compactMap { d in
-            let s: (String) -> String = { d[$0] as? String ?? "" }
-            if s("id").isEmpty { return nil }
-            return ShelterDog(id: s("id"), name: s("name"), breed: s("breed"), sex: s("sex"), age: s("age"), found: s("found"), day: s("day"), image: s("image"), url: s("url"))
-        }
-    }
-}
-
-struct ShelterDogCard: View {
-    let dog: ShelterDog
-    var body: some View {
-        Card {
-            Tag(words: "Found dog at the Blythe shelter", symbol: "pawprint.fill")
-            if let u = URL(string: dog.image), !dog.image.isEmpty { WebPhoto(url: u, height: 220) }
-            Text([dog.name, dog.breed].filter { !$0.isEmpty }.joined(separator: ", ")).font(.headline).foregroundColor(Look.ink)
-            Text([dog.sex, dog.age].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundColor(Look.ink)
-            if !dog.found.isEmpty { Text("Found near " + dog.found).font(.footnote).foregroundColor(Look.soft) }
-            Text("Came in " + Site.niceDay(dog.day) + " · Shelter number " + dog.id).font(.footnote).foregroundColor(Look.soft)
-            if let u = URL(string: dog.url), !dog.url.isEmpty { Link(destination: u) { Text("See the shelter listing") }.buttonStyle(SoftButton()) }
-        }
-    }
-}
-
-struct PetsView: View {
-    @EnvironmentObject var nav: Nav
-    @State private var dogs: [ShelterDog] = []
-    var body: some View {
-        Page {
-            Banner(title: "Lost and found pets", line: "Post a photo and where the pet was seen", symbol: "pawprint.fill", color: Color(red: 0.63, green: 0.38, blue: 0.03), photo: "pets")
-            HStack(spacing: 10) {
-                Button { nav.posting = .petLost } label: { Text("I lost a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
-                Button { nav.posting = .petFound } label: { Text("I found a pet").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
-            }
-            PostsOfKind(kind: "pets", days: 30)
-            if !dogs.isEmpty {
-                SectionTitle(words: "Dogs brought to the shelter in the last two weeks")
-                ForEach(dogs) { d in ShelterDogCard(dog: d) }
-            }
-            Card {
-                Text("Also check the county animal shelter").font(.headline).foregroundColor(Look.ink)
-                Text("245 S. Carlton, Blythe. Monday to Friday, 10 am to 4 pm, closed noon to 1 pm.").foregroundColor(Look.ink)
-                Link(destination: URL(string: "tel:7609217857")!) { HStack { Image(systemName: "phone.fill"); Text("Call (760) 921-7857") } }.buttonStyle(SoftButton())
-                Text("Inside Blythe city limits, animal control goes through the police non-emergency line, (760) 922-6111.").font(.footnote).foregroundColor(Look.soft)
-            }
-        }
-        .navigationTitle("Lost pets").navigationBarTitleDisplayMode(.inline)
-        .task {
-            dogs = await ShelterDog.load()
-        }
-    }
-}
 
 struct JobsView: View {
     @EnvironmentObject var nav: Nav
     @State private var fed: [[String: Any]] = []
+    @State private var opened: Set<String> = []
     var body: some View {
         Page {
             Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
             Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
             PostsOfKind(kind: "jobs", days: 45)
-            // Palo Verde Unified's openings from EdJoin come in the same list, marked src "edjoin".
-            let school = fed.filter { $0["src"] as? String == "edjoin" }, federal = fed.filter { $0["src"] as? String != "edjoin" }
-            if !school.isEmpty {
-                SectionTitle(words: "Palo Verde Unified School District openings")
-                ForEach(Array(school.enumerated()), id: \.offset) { _, x in
-                    Card {
-                        Tag(words: "School district", symbol: "graduationcap.fill")
-                        Text(x["title"] as? String ?? "").font(.headline).foregroundColor(Look.ink)
-                        Text([x["pay"] as? String ?? "", x["per"] as? String ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")).font(.footnote).foregroundColor(Look.soft)
-                        if let u = URL(string: x["url"] as? String ?? "") { Link(destination: u) { Text("See it on EdJoin") }.buttonStyle(SoftButton()) }
+            // Openings from every job board the site reads, a section for each. Long sections show six until opened.
+            ForEach(JobSource.order, id: \.self) { key in
+                let mine = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }
+                if !mine.isEmpty, let source = JobSource.all[key] {
+                    SectionTitle(words: source.title + " (\(mine.count))")
+                    ForEach(Array(mine.prefix(opened.contains(key) ? 200 : 6).enumerated()), id: \.offset) { _, x in
+                        let s: (String) -> String = { x[$0] as? String ?? "" }
+                        let pay = key == "usajobs" ? "" : [s("pay"), s("per")].filter { !$0.isEmpty }.joined(separator: ", ")
+                        Card {
+                            Tag(words: Spanish.say(source.tag), symbol: source.symbol)
+                            Text(s("title")).font(.headline).foregroundColor(Look.ink)
+                            if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
+                            Text([s("where"), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
+                            if let u = URL(string: s("url")), !s("url").isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
+                        }
                     }
-                }
-            }
-            if !federal.isEmpty {
-                SectionTitle(words: "Federal jobs near Blythe")
-                ForEach(Array(federal.prefix(15).enumerated()), id: \.offset) { _, x in
-                    Card {
-                        Tag(words: "Federal", symbol: "building.columns.fill")
-                        Text(x["title"] as? String ?? "").font(.headline).foregroundColor(Look.ink)
-                        Text(x["org"] as? String ?? "").foregroundColor(Look.ink)
-                        Text(x["where"] as? String ?? "").font(.footnote).foregroundColor(Look.soft)
-                        if let u = URL(string: x["url"] as? String ?? "") { Link(destination: u) { Text("See it on USAJOBS") }.buttonStyle(SoftButton()) }
+                    if mine.count > 6 && !opened.contains(key) {
+                        Button { opened.insert(key) } label: { Text("Show all \(mine.count)") }.buttonStyle(SoftButton())
                     }
                 }
             }
             SectionTitle(words: "Official job boards")
             board("City of Blythe", "City jobs are posted only when a position is open. Police officer applications are taken all year.", "City job postings", "https://cityofblythe.ca.gov/Jobs.aspx")
             board("Palo Verde Unified School District", "Teaching and school jobs in Blythe are posted on EdJoin.", "School district jobs", "https://www.edjoin.org/paloverdeusd")
+            board("Palo Verde Hospital", "Nursing, clinic and hospital jobs. Its job site does not allow other sites to read it, so open it to see the openings.", "Hospital jobs", "https://www.paycomonline.net/v4/ats/web.php/jobs?clientkey=6FC9C01C65D06229F59C2EB52E3AFEB5")
+            board("Colorado River Indian Tribes", "Tribal jobs in Parker and Poston are posted on Indeed. CRIT members get preference.", "CRIT Human Resources", "https://www.crit-nsn.gov/crithumanresources/")
             board("State of California", "Ironwood State Prison, at 19005 Wiley's Well Road, hires through CalCareers.", "CalCareers", "https://calcareers.ca.gov/")
             board("County of Riverside", "County jobs, including the sheriff and social services, some based in Blythe.", "County careers", "https://rc-hr.com/node/2371")
         }
