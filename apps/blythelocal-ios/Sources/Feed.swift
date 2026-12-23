@@ -408,10 +408,6 @@ enum FeedItem: Identifiable {
         case .fedJob: return "jobs"
         }
     }
-    // The topics a person can hide. What neighbors post and ask, and requests for help, always show.
-    static let topics: [(String, String)] = [("news", "Local news"), ("pets", "Lost pets"),
-                                             ("jobs", "Jobs"), ("sale", "For sale"), ("roads", "Roads and safety")]
-    static let always: Set<String> = ["neighbors", "help"]
 }
 
 // The summary at the top of Home.
@@ -1272,45 +1268,6 @@ enum HeadsKey {
         let f = DateFormatter()
         f.calendar = cal; f.timeZone = cal.timeZone; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
         return "wind-" + f.string(from: now.addingTimeInterval(Double(off) * 86400)) + "-" + part
-    }
-}
-
-// The feed's topic checklist. Each switch saves as it is tapped.
-struct FeedTopicsSheet: View {
-    @Binding var picked: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        let all = FeedItem.topics.map { $0.0 }
-        let chosen = picked.isEmpty ? Set(all) : Set(picked.split(separator: ",").map(String.init))
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Your feed").font(.title3.weight(.heavy)).foregroundColor(Look.ink)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink).frame(width: 34, height: 34).background(Look.line).clipShape(Circle())
-                }
-                .accessibilityLabel("Close")
-            }
-            Text("Turn off a kind of post to hide it from your feed. Posts and questions from neighbors always show.").font(.subheadline).foregroundColor(Look.soft)
-            ForEach(FeedItem.topics, id: \.0) { t in
-                Toggle(isOn: Binding<Bool>(
-                    get: { chosen.contains(t.0) },
-                    set: { on in
-                        var next = chosen
-                        if on { next.insert(t.0) } else { next.remove(t.0) }
-                        picked = next.count == all.count ? "" : all.filter { next.contains($0) }.joined(separator: ",")
-                    })) {
-                    Text(t.1).font(.headline).foregroundColor(Look.ink)
-                }
-                .tint(Look.green)
-            }
-            Button("Show everything") { Haptic.tap(); picked = ""; dismiss() }.buttonStyle(SoftButton())
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Look.page.ignoresSafeArea())
-        .presentationDetents([.large])
     }
 }
 
