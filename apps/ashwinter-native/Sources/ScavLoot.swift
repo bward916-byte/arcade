@@ -66,6 +66,7 @@ extension GameScene {
       if let t = LOOT_PIC.1, t.size().width > 1 { let sz = t.size(), k = min((picW - 30) / sz.width, (ch - 16) / sz.height, 2.4), im = SKSpriteNode(texture: t); im.size = CGSize(width: sz.width * k, height: sz.height * k); im.position = CGPoint(x: px + 10 + (picW - 14) / 2, y: py + 56 + ch / 2); ui.addChild(im) }
       if sp.body { text("a body", px + 10 + (picW - 14) / 2, py + 64, 10, DIM, font: FONTR) }
       text("FOUND HERE", fx0 + 6, py + ph - 22, 15, INK, align: .left, font: FONTB); text(sp.items.isEmpty ? "nothing left" : "\(sp.items.count) " + (sp.items.count == 1 ? "thing" : "things"), fx0 + 6, py + ph - 38, 11, DIM, align: .left, font: FONTR)
+      if sp.owned { text("THEIRS · THEY LIVE HERE", px + 10 + (picW - 14) / 2, py + 56 + ch - 16, 9, RED, font: FONTB, width: picW - 20); text("a swap is a trade · taking it is not", px + 10 + (picW - 14) / 2, py + 76, 9, RED, font: FONTR, width: picW - 20) }
       let cols = max(1, Int((split - fx0 - 12 + gap) / (s + gap)))
       for (j, it) in sp.items.enumerated() { let c = j % cols, r = j / cols, x = fx0 + 4 + CGFloat(c) * (s + gap), y = py + ph - 52 - s - CGFloat(r) * (s + gap); if y < py + 56 { break }
         lootTile(it, x, y, s, sel: LOOT_SEL == j, need: need.contains(it)) { self.lootTake(sc, j, from: CGPoint(x: x + s / 2, y: y + s / 2)); self.lootRedraw() } } }

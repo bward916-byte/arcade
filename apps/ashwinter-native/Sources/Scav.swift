@@ -4,7 +4,8 @@ import UIKit
 // A night out, played: one building in cross-section, searched by hand.
 struct Played { var got: [String]; var health: Double; var kills: Int; var lines: [ReportLine]; var infected = false }
 var NOTE_WAIT: (String, String)? = nil   // a note found while searching, waiting until the backpack is shut
-final class ScavSpot { var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var locked = false; var node: SKNode? }
+final class ScavSpot { var owned = false; var ownedStart = 0   // owned: what the people living here keep; taking it weighs on everyone at home, a swap is fair
+  var x: CGFloat = 0; var floor = 0; var items: [String] = []; var hide = false; var body = false; var opened = false; var locked = false; var node: SKNode? }
 final class ScavNPC { var gave = false; var x: CGFloat = 0; var floor = 0; var hostile = false; var hp = 2; var alive = true; var dir: CGFloat = 1; var chase = false; var alert: CGFloat = 0; var cool: CGFloat = 0; var lost: CGFloat = 0; var stun: CGFloat = 0; var x0: CGFloat = 0; var x1: CGFloat = 0; var met = false; var mind = 1; var act = 0; var tail = false; var node: SKNode?
   var look = false; var lookX: CGFloat = 0; var lookF = 0; var lookT: CGFloat = 0; var climb: CGFloat = 0; var taken: CGFloat = -1; var kb: CGFloat = 0; var wpn = ""; var flee = false; var gone = false; var frz: CGFloat = 0; var scare = false; var glassT: CGFloat = 0; var scene = false; var dog = false; var armed = false; var aimT: CGFloat = 0; var climbUp = true }   // mind: 0 calm, 1 stunned, 2 come apart
 final class Scav {
@@ -47,6 +48,7 @@ extension GameScene {
     var n = dg + (sc.width > 1500 ? 1 : 0); if g.s.camp == "storm" { n = Int((CGFloat(n) * CGFloat(clamp(Double(g.s.day - 2) / 7, 0, 1))).rounded()) }
     for _ in 0..<n { let q = ScavNPC(); q.floor = Int(r() * CGFloat(sc.floors)) % sc.floors; q.x = 320 + (sc.width - 400) * r(); q.hostile = r() > peace; q.hp = dg >= 4 ? 3 : 2; let mh = Int(r() * 100); q.mind = mh < 12 ? 0 : (mh < 88 ? 1 : 2); q.act = Int(r() * 3) % 3; q.x0 = max(120, q.x - 160); q.x1 = min(sc.width - 40, q.x + 160); q.dir = r() < 0.5 ? -1 : 1; sc.npcs.append(q) }
     for q in sc.npcs where q.hostile { let w = r(); q.wpn = w < 0.35 ? "bat" : (w < 0.6 ? "knife" : "") }
+    for q in sc.npcs where !q.hostile && !q.dog { if let sp = sc.spots.filter({ !$0.hide && !$0.body && !$0.owned && $0.floor == q.floor && abs($0.x - q.x) < 300 }).min(by: { abs($0.x - q.x) < abs($1.x - q.x) }) { sp.owned = true; if sp.items.isEmpty { sp.items = ["canned", "water"] }; sp.ownedStart = sp.items.count } }   // people living here, and what is theirs
     makeSit(sc, p, g)
     setupThreats(sc, r)
     if preview == "stealth" { sc.sneak = true; for q in sc.npcs where q.floor == 0 && q.x < 700 { q.x = min(sc.width - 80, q.x + 460); q.x0 = max(560, q.x - 120); q.x1 = min(sc.width - 40, q.x + 160); q.dir = 1 } }
@@ -314,6 +316,8 @@ extension GameScene {
     var got = sc.pack; if collapsed { back += got; got = []; sc.health = 8; sc.lines.append(ReportLine(text: nm + " was beaten down at the " + sc.place.name + " and crawled home with nothing", tone: 2)) }
     g.s.left[sc.place.id] = back; g.s.flags["refill_" + sc.place.id] = nil; sitLeave(sc, g)
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
+    let stolen = sc.spots.filter { $0.owned }.reduce(0) { $0 + max(0, $1.ownedStart - $1.items.count) }   // a swap leaves the count as it was: only taking counts
+    if stolen > 0 && !collapsed { for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - (i == sc.who ? 14 : 8), 0, 100) }; sc.lines.append(ReportLine(text: nm + " took " + (stolen == 1 ? "something" : "\(stolen) things") + " from the people living at the " + sc.place.name + " · nobody at home says much about it", tone: 2)) }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected)
     titleCard(collapsed ? "CARRIED HOME" : "HOME", nm + (collapsed ? " crawled back from the " + sc.place.name + " with nothing" : " is back from the " + sc.place.name + "  ·  " + (got.isEmpty ? "empty-handed" : (got.count == 1 ? "one thing in the pack" : "\(got.count) things in the pack"))), collapsed ? hex("c9685c") : hex("e0c890"))
     scav = nil; NOTE_WAIT = nil; SCAV_ARM = -1; msgT = 0; g.endDay(played, live: true); afterNight() }

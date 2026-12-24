@@ -81,7 +81,7 @@ final class FigRig {
   var detail: ((FigRig, Float) -> Void)? = nil
   // how each one carries themselves: slouch is their own (age, a tired face, habit), droop is today's (worn out, losing heart);
   // heavy walks slower and rolls side to side; pace is their own step rate; swing how freely the arms go
-  var slouch: Float = 0, droop: Float = 0, heavy: Float = 0, pace: Float = 1, swing: Float = 1
+  var slouch: Float = 0, droop: Float = 0, heavy: Float = 0, pace: Float = 1, swing: Float = 1, limp: Float = 0   // limp: hurt, favouring one leg
   var turnLeft: Float = 0   // how far they still have to turn
   var stairW: Float = 0, ikW: Float = 0, pelv: Float = 0, lean: Float = 0, footG: [Float] = [0, 0], footA: [Float] = [0, 0], stairRun = false, gaitS = FigGait()
 
@@ -220,7 +220,8 @@ final class FigRig {
     let loose = fclamp(1 - swing + droop * 0.35, 0, 0.8) * mv; if loose > 0.01 { calm(["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"], loose) }
     if mv > 0.05, let c = D.clips["walk"] { let ph = tW / max(0.01, c.dur) * 6.2832
       U("Spine2", sin(ph) * 0.05 * mv); U("Neck", -sin(ph) * 0.035 * mv)   // the shoulders turn against the hips and the head stays on the way ahead
-      if heavy > 0.01 { F("Spine", sin(ph) * heavy * 0.07 * wW); F("Neck", -sin(ph) * heavy * 0.04 * wW) } } }
+      if heavy > 0.01 { F("Spine", sin(ph) * heavy * 0.07 * wW); F("Neck", -sin(ph) * heavy * 0.04 * wW) }
+      if limp > 0.01 { let dip = max(0, sin(ph)) * limp * wW; rootY -= dip * 0.04; F("Spine", dip * 0.12); R("Spine1", dip * 0.08) } } }   // a dip and a lean onto the good side every other step
   // Feet on the ground as it really is under each of them: on a slope or a tread the hips ride lower, the feet tip to the slope.
   func feet(_ dt: Float, _ ground: ((Float) -> Float)?, _ dir: Float, _ gait: FigGait?) { let w = ikW, S = ["Left", "Right"], sw: Float = gait != nil ? stairW : 0; var G: [Float] = [0, 0], A: [Float] = [0, 0]
     if let gr = ground { for i in 0..<2 { let fx = at(S[i] + "Foot").x; var g = gr(fx); let g2 = gr(fx + dir * 0.16 * fclamp(speed / 1.5, 0, 1)); if g2 - g > 0.2 { g = g2 }   // toe about to meet a riser: lift early

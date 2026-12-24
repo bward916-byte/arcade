@@ -113,7 +113,7 @@ final class GameScene: SKScene {
       for (k, id) in ["fridge", "boxes", "attic", "cupboard", "wardrobe"].enumerated() where k < g.s.survivors.count - 1 { guard let sp = SPOTS.first(where: { $0.id == id }) else { continue }
         if (g.s.house[id] ?? []).isEmpty { g.s.house[id] = ["canned", "water"] }; let x = standX(sp); g.s.survivors[k].floor = sp.floor; g.s.survivors[k].tfloor = sp.floor; g.s.survivors[k].x = x; g.s.survivors[k].tx = x
         g.s.survivors[k].spot = "!" + id; g.s.survivors[k].doing = "Searching"; g.s.survivors[k].busy = 3; workTotal[k] = 4 }
-      let l = g.s.survivors.count - 1; g.s.survivors[l].floor = 0; g.s.survivors[l].tfloor = 0; g.s.survivors[l].x = 0.5; g.s.survivors[l].tx = 0.5; g.s.survivors[l].morale = 10
+      let l = g.s.survivors.count - 1; g.s.survivors[l].floor = 0; g.s.survivors[l].tfloor = 0; g.s.survivors[l].x = 0.5; g.s.survivors[l].tx = 0.5; g.s.survivors[l].morale = 10; g.s.survivors[l].health = 45; if g.s.survivors.count > 2 { g.s.survivors[0].health = 25 }   // bandages to see
       sel = l; armed[l] = "shelves"; go(.home); for _ in 0..<8 { placeFigures(0) }; openTick(); armTick(); return }   // test shots do not run the day: turn them to their things and open them here
     if what != "home" { for _ in 0..<4 { g.botDay() } }
     g.s.hour = 13; if g.s.ended != "" { go(.end); return }
@@ -375,6 +375,7 @@ final class GameScene: SKScene {
       if v.busy > 0 { if workTotal[i] == nil || (workTotal[i] ?? 0) < v.busy { workTotal[i] = v.busy }; var p = 1 - v.busy / max(0.001, workTotal[i] ?? v.busy)   // the ring over their head fills as the job gets done
         if v.doing == "Digging" { let left = Double(g.rubbleLeft(String(v.spot.dropFirst()))); p = 1 - (left - p) / Double(RUBBLE_STAGES) }                          // for a heap: how much of the whole heap is gone
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
+      figOf(n)?.limp = v.health < 50 ? Float((50 - v.health) / 40) : 0; figOf(n)?.bandage = v.health < 30 ? 2 : (v.health < 55 ? 1 : 0)   // hurt: a limp and bandages
       figOf(n)?.droop = Float(max(0, (45 - v.fatigue) / 45) * 0.7 + (v.morale < 30 ? 0.35 : 0) + (v.health < 35 ? 0.25 : 0))   // worn out, low or hurt, and it shows in how they stand
       figOf(n)?.seat = v.busy > 0 && v.doing == "Resting" && v.spot == "!sofa" && !moving ? 23 : 0   // up on the sofa seat; anyone sat anywhere else sits on the floor
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
@@ -618,7 +619,7 @@ final class GameScene: SKScene {
       let want = (v.floor != v.tfloor || left > 0.004) && v.st == nil ? min(1, 0.35 + left / 0.035) : 0   // ease in from standing, ease off into the last steps
       let e0 = fx.ease[i] ?? 0, e = e0 + (want - e0) * min(1, dt * 6); fx.ease[i] = e
       let hv = Double((figs.childNode(withName: "f\(i)").flatMap { figOf($0) }?.body.rig.heavy) ?? 0)   // a heavy body gets there slower
-      let sp = 0.16 * dt * (fast ? 4 : 1) * (1 - hv * 0.22) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * (v.fatigue < 25 ? 0.8 : 1) * (v.hunger < 20 ? 0.85 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
+      let sp = 0.16 * dt * (fast ? 4 : 1) * (1 - hv * 0.22) * (v.health < 50 ? 0.75 : 1) * (v.trait == "runner" ? 1.25 : 1) * (v.health < 35 ? 0.75 : 1) * (v.fatigue < 25 ? 0.8 : 1) * (v.hunger < 20 ? 0.85 : 1) * max(0.25, e) * (fx.run[i] == true ? 1.9 : 1); var arrived = false; if left < 0.004 && v.floor == v.tfloor { fx.run[i] = false }
       let ph0 = fx.phase[i] ?? 0; fx.phase[i] = ph0 + dt * 11 * (fast ? 2 : 1) * max(0.4, e) * (fx.run[i] == true ? 1.45 : 1)
       if i == sel && e > 0.2 && Int(ph0 / Double.pi) != Int((fx.phase[i] ?? 0) / Double.pi) { Sound.shared.step() }   // footfalls on the boards, for the one you are following
       if let t = v.st, i == sel, !(g.link(v.floor, up: (v.sdir ?? 1) > 0).ladder), Int(t * Double(TREADS)) != Int(min(1, t + dt * 0.7) * Double(TREADS)), rnd() < 0.3 { Sound.shared.creak() }   // and a tread that gives

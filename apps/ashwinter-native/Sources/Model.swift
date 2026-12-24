@@ -168,7 +168,9 @@ final class Game {
   var places: [Place] { if let t = TOWNS[s.camp] { return PLACES.filter { t.pos[$0.id] != nil } }; return PLACES }
   var roads: [Road] { return TOWNS[s.camp]?.roads ?? ROADS_ASH }
   func pos(_ id: String) -> CGPoint { if id == "home" { return CGPoint(x: 0.06, y: 0.5) }; if let t = TOWNS[s.camp], let p = t.pos[id] { return p }; if let p = PLACES.first(where: { $0.id == id }) { return CGPoint(x: p.x, y: min(1.0, p.y)) }; return .zero }
-  func place(_ id: String) -> Place? { return PLACES.first { $0.id == id } }
+  func place(_ id: String) -> Place? { guard let p = PLACES.first(where: { $0.id == id }) else { return nil }
+    if s.flags["raiders_" + id] != nil { return Place(id: p.id, name: p.name, x: p.x, y: p.y, danger: min(5, p.danger + 2), floors: p.floors, loot: p.loot) }   // raiders moved in: two steps more dangerous while they stay
+    return p }
   func has(_ k: String) -> Bool { return (s.inv[k] ?? 0) > 0 }
   // The best gun the house has, if there is ammunition for it.
   func gun() -> String? { if !has("ammo") { return nil }; return has("rifle") ? "rifle" : (has("pistol") ? "pistol" : nil) }
@@ -177,7 +179,7 @@ final class Game {
   func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
   func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; if s.flags["need_atlas"] == 2 { return true }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
   func reachable(_ id: String) -> Bool {
-    if !known(id) { return false }
+    if !known(id) || s.flags["burnt_" + id] != nil { return false }   // burned down: nothing to go to
     var seen: Set<String> = ["home"]; var q = ["home"]
     while !q.isEmpty { let a = q.removeFirst(); for r in roads where blocked(r) == "" { let b = r.a == a ? r.b : (r.b == a ? r.a : ""); if b != "" && !seen.contains(b) && (b == id || s.visited.contains(b)) { seen.insert(b); q.append(b) } } }
     return seen.contains(id)
@@ -339,6 +341,7 @@ final class Game {
       s.left[p.id] = (s.left[p.id] ?? []) + more
       s.flags["refill_" + p.id] = s.day
       line(["Smoke from the " + p.name + " last night. Someone has been through there and left things", "Word is somebody holed up at the " + p.name + " and did not come out. Their things are still there", "Lights moving at the " + p.name + " last night, then gone. It may be worth another look"][s.day % 3], 1) }
+    townChanges()
     if s.built.contains("radio") && s.built.contains("aerial") && s.signal < SIGNAL_MAX && rnd() < 0.3 { s.signal += 1; line("The aerial pulled something in on its own in the night · signal \(s.signal) of \(SIGNAL_MAX)", 1) }   // a wire on the roof listens while you sleep
     if s.built.contains("radio") && s.signal < SIGNAL_MAX && s.flags["radio\(s.day)"] == nil && s.day > 2 && s.day % 2 == 0 { line("Nobody sat at the radio yesterday · the bearing only comes a little at a time", 0) }   // a nudge, every other morning
     for i in s.survivors.indices where s.survivors[i].gone == true { if let due = s.flags["back_\(i)"], due <= s.day { s.flags["back_\(i)"] = nil; s.survivors[i].alive = true; s.survivors[i].gone = nil; s.survivors[i].morale = 40; s.flags["came_\(i)"] = s.day; s.survivors[i].health = min(s.survivors[i].health, 60); s.survivors[i].hunger = 30; line(s.survivors[i].name + " came back in the night, thin and quiet. They do not say where they were. Nobody asks.", 1) } }   // some who walk out find there is nowhere else
@@ -347,6 +350,7 @@ final class Game {
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 && !(s.survivors[i].gear ?? []).isEmpty { for gd in s.survivors[i].gear ?? [] { add(gd) }; s.survivors[i].gear = []; line("What " + s.survivors[i].name + " wore went back in the cupboard · nobody wanted to be the one to do it", 0) }   // the clothes of the dead are kept for the living
     for i in s.survivors.indices where s.survivors[i].alive && s.survivors[i].health <= 0 { s.survivors[i].alive = false; s.lost += 1; s.flags["lost_\(i)"] = s.day + 1; deaths.append("day \(s.day) \(s.survivors[i].name): food \(Int(s.survivors[i].hunger)) rest \(Int(s.survivors[i].fatigue)) mood \(Int(s.survivors[i].morale)) rad \(Int(s.survivors[i].rad)) sick \(s.survivors[i].sick) indoors \(Int(indoorTemp(2))) stove \(s.built.contains("stove")) wood \(s.inv["wood"] ?? 0) stores \(food) water \(s.inv["water"] ?? 0) job \(s.survivors[i].job)"); let vd = s.survivors[i], why = vd.hunger <= 0 ? ", starved" : (vd.rad >= 60 ? ", sick from the ash" : (vd.sick ? ", the fever" : (indoorTemp(2) < 0 ? ", of the cold" : ", of their wounds"))); line(vd.name + " died in the night" + why, 2); s.flags["lastDeath"] = s.day + 1; let rem = ["handy": "fixed the front door latch the first night with a coat hanger", "runner": "could get to the corner and back before you finished a sentence", "medic": "never once complained about the blood", "quiet": "hummed while working, so quietly you only noticed when it stopped", "strong": "carried the water up the stairs two cans at a time"][s.survivors[i].trait] ?? "kept everyone going"; line("They will remember that " + s.survivors[i].name + " " + rem + ".", 0); for k in alive { s.survivors[k].morale = clamp(s.survivors[k].morale - 15, 0, 100) } }
     if alive.isEmpty { s.ended = "lose"; s.log = (s.log ?? []) + ["Night \(s.day) · nobody was left by morning"]; return }
+    bondsNight(scav)
     let ideas = RECIPES.filter { s.flags["idea_" + $0.id] == nil && !s.built.contains($0.id) && can($0.cost) }; for r in ideas { s.flags["idea_" + r.id] = 1 }
     if !ideas.isEmpty && s.day > 1 { line("New ideas for the workbench: " + ideas.prefix(3).map { $0.name.lowercased() }.joined(separator: ", "), 1) }
     for i in alive where s.survivors[i].health < 30 { line(s.survivors[i].name + " is badly hurt and will not last · TREAT with a bandage, then rest", 2) }

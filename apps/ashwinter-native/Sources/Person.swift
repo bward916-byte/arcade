@@ -68,6 +68,8 @@ extension GameScene {
     if g.s.camp == "ash" { itemPic("alert", bx + 10, by); text("Dose", bx + 28, by, 12.5, INK, align: .left); personBar(bx + 86, by - 6, bw - 86, min(100, v.rad), v.rad >= 40 ? "c8443a" : (v.rad >= 20 ? "e0b860" : "8ab06a")); text("\(Int(v.rad))", bx + bw + 6, by, 10.5, DIM, align: .left, font: FONTR); by -= 28 }   // radiation, in Ashwinter
     var notes: [String] = []
     if v.morale <= 8 { notes.append("close to giving up") }
+    let fr = g.friends(i).map { g.s.survivors[$0].name }, gr = g.grudges(i).map { g.s.survivors[$0].name }   // who they get on with
+    if !fr.isEmpty { notes.append("close to " + fr.joined(separator: ", ")) }; if !gr.isEmpty { notes.append("at odds with " + gr.joined(separator: ", ")) }
     if v.sick { notes.append("has a fever · medicine breaks it, a bed helps") }
     if g.s.camp != "heat" { let cd = g.coldOf(v, g.indoorTemp(g.s.hour)); if cd > 0.7 { notes.append("freezing indoors") } else if cd > 0.3 { notes.append("cold indoors") } }
     notes.append("warmth \(Int(g.warmth(v) * 100))%  ·  armour \(Int(g.armor(v) * 100))%" + (g.masked(v) ? "  ·  masked" : ""))

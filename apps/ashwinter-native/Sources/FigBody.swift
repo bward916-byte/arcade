@@ -95,6 +95,7 @@ final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()
   var bones: [SCNNode] = [], parts: [SCNNode] = [], skull: SCNNode? = nil, faceM: [SCNMaterial] = [], blinkT = Float.random(in: 2..<5), heldNode: SCNNode? = nil, heldName = "", look = FigLook(), shut = false
   var locks: [(n: SCNNode, q0: FQ, ph: Float, amp: Float)] = [], hairT: Float = Float.random(in: 0..<9)   // the hair: locks that hang from the head and swing
+  var headDim: [Float] = [8.3, 12.9, 10, 11.2, 1.2], bandaged = 0   // headDim: the skull the hair sits on (rx, ry, rz, cy, cz); bandaged: 0 none, 1 the forearm, 2 the head too
   var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0], lights: [(SCNLight, CGFloat)] = [], dimK: Float = 1
 
   init() { let D = RigData.shared
@@ -205,6 +206,7 @@ final class FigBody {
     let H = SCNNode(); H.simdScale = FV(L.headSize, L.headSize, L.headSize); add("Head", H); headG = H; trunk = [16.4 * bw, 13, 11.3 * fat, 0, 5, 0]
     var rx: Float = 8.3 * L.faceWidth * flerp(0.97, 1.07, L.jaw), ry: Float = 12.9 * L.faceLength * flerp(1.05, 0.9, L.jaw), rz: Float = 10.0, cy: Float = 11.2, cz: Float = 1.2
     if let m = mh, m.hair.count == 5 { let k = 1 / L.headSize; rx = m.hair[0] * k; ry = m.hair[1] * k; rz = m.hair[2] * k; cy = m.hair[3] * k; cz = m.hair[4] * k }   // hair sits on the made body's own skull
+    headDim = [rx, ry, rz, cy, cz]; bandaged = 0
     if mh == nil {
     for shutEyes in [false, true] { let m = SCNMaterial(); m.lightingModel = .blinn; m.diffuse.contents = hex(L.skin); paint(m, now) { figFaceImage(L, closed: shutEyes) }; m.diffuse.mipFilter = .linear; m.specular.contents = UIColor(white: 0.08, alpha: 1); m.shininess = 10; m.isDoubleSided = true; faceM.append(m) }
     let sk = SCNNode(geometry: figWith(figSphere(96, 64, shape: figHeadShape(L, plain: false)), faceM[0])); sk.simdScale = FV(rx, ry, rz); sk.simdPosition = FV(0, cy, cz); H.addChildNode(sk); skull = sk
@@ -329,4 +331,16 @@ final class FigBody {
     tube(shirt, topM, true, false)
     tube([R(at(s2, 11), 7 * limb, 6.4 * limb, 6.6 * limb, ["Spine2": 1]), R(nk, 5.7 * limb, 5.5 * limb, 5.7 * limb, ["Spine2": 0.5, "Neck": 0.5]), R(hd, 5.2 * limb, 5.3 * limb, 5.4 * limb, ["Neck": 0.5, "Head": 0.5]), R(at(hd, 5), 5 * limb, 5.2 * limb, 5.2 * limb, ["Head": 1])], skinM, false, false)
     return true }
+}
+
+extension FigBody {
+  // Hurt, and it shows: a bandage round the forearm, and when it is bad one round the head as well
+  func setBandage(_ k: Int) { if k == bandaged { return }; bandaged = k
+    for n in parts where n.name == "bandage" { n.removeFromParentNode() }; parts.removeAll { $0.name == "bandage" }
+    let m = figMat(hex("ece6d8"), shine: 4, spec: 0.02)
+    if k >= 1 { let t = SCNTube(innerRadius: 2.2, outerRadius: 3.3, height: 5.5); t.materials = [m]; let n = SCNNode(geometry: t); n.name = "bandage"; n.simdPosition = FV(0, 11, 0); add("LeftForeArm", n)
+      let s = SCNTube(innerRadius: 2.6, outerRadius: 3.0, height: 1.2); s.materials = [figMat(hex("b8a890"), shine: 2, spec: 0)]; let sn = SCNNode(geometry: s); sn.simdPosition = FV(0, 1.5, 0); n.addChildNode(sn) }
+    if k >= 2, let H = headG { let d = headDim, t = SCNTube(innerRadius: CGFloat(d[0] * 0.99), outerRadius: CGFloat(d[0] * 1.07), height: 2.6); t.materials = [m]
+      let n = SCNNode(geometry: t); n.name = "bandage"; n.simdScale = FV(1, 1, d[2] / d[0]); n.simdPosition = FV(0, d[3] + d[1] * 0.15, d[4]); n.simdOrientation = fqX(-0.12); H.addChildNode(n); parts.append(n)
+      let spot = SCNNode(geometry: SCNSphere(radius: 1.1)); spot.geometry?.materials = [figMat(hex("8a2a20"), shine: 2, spec: 0)]; spot.simdScale = FV(1, 0.8, 0.3); spot.simdPosition = FV(d[0] * 0.4, 0, d[0] * 1.08); n.addChildNode(spot) } }
 }
