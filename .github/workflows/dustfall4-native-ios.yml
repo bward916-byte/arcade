@@ -51,7 +51,7 @@ jobs:
       - name: Screenshots in the simulator
         if: steps.archive.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 12
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/shots"
@@ -65,7 +65,7 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          for shot in title start build town night raid hideout gallery pause; do
+          for shot in title town night hideout gallery; do
             xcrun simctl terminate "$UDID" com.brianward.dustfall4 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.dustfall4 "-demo-$shot" || true
             sleep 12
@@ -78,6 +78,7 @@ jobs:
         id: testflight
         if: steps.archive.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 15
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
