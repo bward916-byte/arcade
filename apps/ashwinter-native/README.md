@@ -161,3 +161,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Someone who goes out or stands guard under 35 health and is beaten down dies that night (`killed_<i>` flag; the night plan warns).
 - The Relay Station is a played night: `place("relay")` is two floors, risky, everyone in it hostile; the game is won by reaching the door at the far end upstairs (`ScavSpot.door`, `Played.reached`). Leaving by the street door or running out of night just goes home.
 - Noise sounds have a pitch (`Sound.swift`, wave 4); the engine restarts itself after an interruption.
+- `PropLife.swift`: small movements given to a picture as `prop()` places it (hanging lights and signs sway, a curtain or tarp stirs, the candle stand gutters, the fire drum throws sparks, flies over rubbish in the warm campaigns). Skipped in test pictures.
