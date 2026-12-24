@@ -317,7 +317,7 @@ struct LayersSheet: View {
                         .buttonStyle(Filled(color: Theme.sage, wide: true))
                 } footer: {
                     Text((downloads.note.isEmpty ? "" : downloads.note + "\n\n")
-                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails and stream gauges are from the U.S. Geological Survey. Geology is from Macrostrat (CC-BY 4.0). Historic places are from the National Park Service, past fires from the National Interagency Fire Center, and hot springs from a NOAA list. Propane and some rock art sites are from OpenStreetMap contributors. Fuel and water points are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
+                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails and stream gauges are from the U.S. Geological Survey. Geology is from Macrostrat (CC-BY 4.0). Historic places are from the National Park Service, past fires from the National Interagency Fire Center, and hot springs from a NOAA list. Fuel, water, propane and some rock art sites are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
                 }
             }
             .navigationTitle("Layers")
