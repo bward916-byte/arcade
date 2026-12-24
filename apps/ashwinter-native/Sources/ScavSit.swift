@@ -16,7 +16,7 @@ extension GameScene {
     var k = g.s.day * 131; for u in p.id.unicodeScalars { k = (k * 37 + Int(u.value)) % 99991 }
     if force == "" && seeded(k) > (p.danger >= 2 ? 0.5 : 0.3) { return }
     let r2 = seeded(k + 1); var kind = p.danger <= 1 ? "wounded" : (r2 < 0.42 ? "hostage" : (r2 < 0.6 ? "plotters" : "wounded"))
-    if g.s.camp == "storm" && g.s.day < 4 { kind = "wounded" }
+    if g.s.camp == "storm" && g.s.day < 5 { kind = "wounded" }
     if force != "" { kind = force }
     if kind == "wounded" && force == "" { if let last = g.s.flags["sitW"], g.s.day - last < 6 { return }; g.s.flags["sitW"] = g.s.day }   // the same hurt man is not behind every door
     let st = Sit(); st.kind = kind; st.floor = sc.floors - 1; st.door = sc.width; st.x = sc.width + 150; sc.width += 290

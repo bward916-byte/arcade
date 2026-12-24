@@ -243,6 +243,7 @@ final class Game {
       if v.hunger <= 0 { v.health = clamp(v.health - k * 8, 0, 100) }
       if v.hunger < 30 || v.health < 40 { v.morale = clamp(v.morale - k * 10, 0, 100) }
       v.fatigue = clamp(v.fatigue - k * 18, 0, 100)
+      if v.health < 1 { v.health = 1 }   // the day wears someone down to nothing; whether they last is settled in the night
       s.survivors[i] = v
     }
     s.hour += dh
@@ -448,7 +449,7 @@ final class Game {
   func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { return 0 }   // the first night is left alone: nobody knows the house is lived in yet
     return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0) + (s.flags["noisy"] == s.day ? 0.1 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) * (s.weather == "storm" ? 0.6 : (s.weather == "snow" || s.weather == "rain" ? 0.85 : 1)) * (1 - min(0.3, Double(s.kills) * 0.03)) }   // word gets round about a house that fights back   // bad weather keeps the gangs in too
   func raidStrength() -> Int {
-    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { s.flags["warned"] = nil; return 0 }
+    let day = Double(s.day); if s.camp == "storm" && s.day < 5 { s.flags["warned"] = nil; s.flags["horde"] = nil; return 0 }; if s.day <= 1 { s.flags["warned"] = nil; return 0 }
     if s.flags["noRaid"] == s.day { s.flags["warned"] = nil; return 0 }   // the ones who meant to come are dead in a locked room
     let warned = s.flags["warned"] == 1; s.flags["warned"] = nil
     let chance = warned ? 1 : raidChance(); s.flags["horde"] = nil   // a gang on the street lasts the one night

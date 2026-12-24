@@ -15,7 +15,7 @@ final class Sound {
   private var rng: UInt32 = 0x9E3779B9
   var on = true
   func start() {
-    if running { return }
+    if running { if !engine.isRunning { try? AVAudioSession.sharedInstance().setActive(true); try? engine.start() }; return }   // a call, an alarm or unplugged headphones stops the engine: the next sound starts it again
     let session = AVAudioSession.sharedInstance()
     try? session.setCategory(.ambient, options: [.mixWithOthers]); try? session.setActive(true)
     guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
