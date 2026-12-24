@@ -75,7 +75,8 @@ extension GameScene {
       box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7)
       let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt", "cold"].contains(st) { stc = GOLD }
       if tight { let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.6; ring.position = CGPoint(x: x + w / 2, y: 33); ui.addChild(ring)
-        let face = portrait(i, 30); face.position = CGPoint(x: x + w / 2, y: 33); ui.addChild(face); text(v.name, x + w / 2, 11, 9.5, INK, width: 0)
+        let face = portrait(i, 30); face.position = CGPoint(x: x + w / 2, y: 33); ui.addChild(face); text(v.name, x + w / 2, 13, 9.5, INK, width: 0)
+        box(x + 6, 7.5, w - 12, 3, fill: hex("0a0b0d"), r: 1.5); box(x + 6, 7.5, max(2, (w - 12) * CGFloat(v.health / 100)), 3, fill: hex(needCol(v.health)), r: 1.5)   // a close card still shows how hurt they are
         taps.append((CGRect(x: x, y: 0, width: w, height: 58), { if self.sel == i { self.go(.person) } else { self.sel = i; self.go(.home) } })); x += w + 6; continue }
       let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.2; ring.position = CGPoint(x: x + 20, y: 29); ui.addChild(ring)
       let face = portrait(i, 30); face.position = CGPoint(x: x + 20, y: 29); ui.addChild(face)
