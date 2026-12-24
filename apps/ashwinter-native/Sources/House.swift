@@ -447,7 +447,9 @@ extension GameScene {
         let clear = g.s.weather == "clear", day = hex(g.s.camp == "heat" ? "ffe0a0" : "f0f5ff")
         func lightAt(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ hh: CGFloat, _ a: CGFloat, _ rot: CGFloat = 0, top: Bool = false) { let s = SKSpriteNode(texture: softTex); s.size = CGSize(width: w, height: hh); s.color = day; s.colorBlendFactor = 1; s.blendMode = .add; s.alpha = a * (clear ? 1 : 0.5); if top { s.anchorPoint = CGPoint(x: 0.5, y: 1) }; s.position = CGPoint(x: x, y: y); s.zRotation = rot; pen.addChild(s) }
         for f in 1..<3 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = fy(f) + fh * 0.5 + 12
-            lightAt(cx, cy + 4, 76, 70, 0.6); lightAt(cx, cy, 54, fh * 1.15, 0.5, 0.3, top: true); lightAt(cx + 18, fy(f) + 3, 90, 10, 0.85) } } }   // the soft picture is only half bright at its middle, so these are set high
+            lightAt(cx, cy + 4, 76, 70, 0.6); lightAt(cx, cy, 58, fh * 1.15, 0.4, 0.3, top: true); lightAt(cx + 18, fy(f) + 4, 110, 14, 0.42)
+            for d in 0..<5 { let m = SKShapeNode(circleOfRadius: 0.7); m.fillColor = hex("ffffff", 0.75); m.strokeColor = .clear; m.blendMode = .add; let p0 = CGPoint(x: cx + CGFloat(d * 5) - 4, y: cy - CGFloat(8 + d * 8)); m.position = p0; m.alpha = 0; pen.addChild(m)   // dust turning in the beam
+              let dur = 3.2 + Double(d) * 0.7; m.run(.sequence([.wait(forDuration: Double(d) * 0.6), .repeatForever(.sequence([.fadeAlpha(to: 0.8, duration: 0.5), .moveBy(x: 5, y: -7, duration: dur), .fadeOut(withDuration: 0.5), .move(to: p0, duration: 0)]))])) } } } }   // the soft picture is only half bright at its middle, so these are set high
     }
     if g.s.built.contains("stove") && g.s.fire > 0, let sp = SPOTS.first(where: { $0.id == "stove" }) {
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: x0 + ww * sp.x, y: fy(sp.floor) + 20); pen.addChild(gl)
