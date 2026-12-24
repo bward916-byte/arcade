@@ -364,17 +364,28 @@ struct Figure: View {
                 g.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width * s, lineCap: .round))
             }
             // A limb segment that narrows from one end to the other, with rounded ends.
+            // Traced as a single outline, so the ends cannot cut holes in the middle.
             func taper(_ a: CGPoint, _ b: CGPoint, _ wa: Double, _ wb: Double) -> Path {
+                let dx = Double(b.x - a.x), dy = Double(b.y - a.y)
+                if dx * dx + dy * dy < 0.25 { return dot(a, max(wa, wb) / 2) }
                 let u = unit(a, b)
-                let n = CGPoint(x: -u.y, y: u.x)
+                let ux = Double(u.x), uy = Double(u.y)
+                let nx = -uy, ny = ux
+                let ra = wa / 2 * s, rb = wb / 2 * s
+                let steps = 12
                 var path = Path()
-                path.move(to: off(a, n, wa / 2))
-                path.addLine(to: off(b, n, wb / 2))
-                path.addLine(to: off(b, n, -wb / 2))
-                path.addLine(to: off(a, n, -wa / 2))
+                for i in 0...steps {
+                    let turn = Double.pi * Double(i) / Double(steps)
+                    let c = cos(turn), q = sin(turn)
+                    let p = CGPoint(x: Double(b.x) + (nx * c + ux * q) * rb, y: Double(b.y) + (ny * c + uy * q) * rb)
+                    if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                for i in 0...steps {
+                    let turn = Double.pi * Double(i) / Double(steps)
+                    let c = cos(turn), q = sin(turn)
+                    path.addLine(to: CGPoint(x: Double(a.x) - (nx * c + ux * q) * ra, y: Double(a.y) - (ny * c + uy * q) * ra))
+                }
                 path.closeSubpath()
-                path.addPath(dot(a, wa / 2))
-                path.addPath(dot(b, wb / 2))
                 return path
             }
 
