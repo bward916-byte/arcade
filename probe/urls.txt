@@ -1,4 +1,5 @@
-# Gauge names
-g_names https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items?bbox=-116%2C32%2C-112%2C36&site_type_code=ST&limit=2000&properties=monitoring_location_name%2Cstate_name&f=json
-g_names2 https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items?bbox=-116%2C32%2C-112%2C36&site_type_code=ST&limit=3&skipGeometry=true&properties=id%2Cmonitoring_location_name&f=json
-g_flow https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?bbox=-125%2C31%2C-102%2C49&parameter_code=00060&limit=10000&properties=monitoring_location_id%2Cvalue%2Ctime&f=json
+# Why the National Register pull stopped
+n1 https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/0/query?where=OBJECTID%3E-1&outFields=OBJECTID,RESNAME,ResType,City,State,Is_NHL,CertDate,STATUS,NRIS_Refnum&orderByFields=OBJECTID&resultRecordCount=5&outSR=4326&f=json
+n2 https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/0/query?where=1%3D1&outFields=RESNAME,ResType,City,State,Is_NHL,CertDate,STATUS&resultRecordCount=5&f=json
+n3 https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/0/query?where=OBJECTID%3E-1&outFields=*&orderByFields=OBJECTID&resultRecordCount=2000&outSR=4326&geometryPrecision=5&f=geojson
+n4 https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/0/query?where=1%3D1&returnIdsOnly=true&f=json
