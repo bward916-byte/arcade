@@ -19,3 +19,17 @@ extension GameScene {
     let rag = SKShapeNode(path: p); rag.fillColor = hex("b02a22"); rag.strokeColor = hex("5a1410"); rag.lineWidth = 0.5; rag.position = CGPoint(x: 0.6, y: 14); n.addChild(rag)
     rag.run(.repeatForever(.sequence([.scaleX(to: 0.82, duration: 0.7), .scaleX(to: 1, duration: 0.6)]))) }
 }
+
+// Someone lives by this: a folded blanket on the floor beside it, a mug, a candle burning. Seen before it is opened.
+extension GameScene {
+  func ownedMarks(_ n: SKNode, _ seed: Int) { let side: CGFloat = seed % 2 == 0 ? 1 : -1, m = SKNode(); m.position = CGPoint(x: side * 30, y: 0); m.zPosition = -0.5; n.addChild(m)
+    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: String, _ r: CGFloat = 1) { let s = SKShapeNode(rect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r); s.fillColor = hex(c); s.strokeColor = hex("14110e", 0.6); s.lineWidth = 0.5; m.addChild(s) }
+    let cols = ["5a4a6a", "4a5a48", "6a4a3a"], c = cols[seed % 3]
+    rect(-11, 0, 22, 3.2, c, 1.4); rect(-10, 3, 20, 3, c, 1.4); rect(-10, 4.2, 20, 0.6, "d8d0b8", 0)   // the blanket, folded in two, a stripe along it
+    rect(13, 0, 4, 4.5, "c8c4b8", 0.8); rect(17, 1.4, 1.6, 2, "c8c4b8", 0.6)   // a mug
+    rect(-17, 0, 2.6, 5, "e8e0c8", 0.6)   // a candle stub, lit
+    let fl = SKShapeNode(ellipseOf: CGSize(width: 2, height: 3.6)); fl.fillColor = hex("ffc860"); fl.strokeColor = .clear; fl.position = CGPoint(x: -15.7, y: 6.8); m.addChild(fl)
+    fl.run(.repeatForever(.sequence([.scaleY(to: 0.8, duration: 0.13), .scaleY(to: 1.1, duration: 0.17), .scaleY(to: 0.95, duration: 0.1)])))
+    let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 34, height: 34); gl.color = hex("ffb050"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.3; gl.position = CGPoint(x: -15.7, y: 7); m.addChild(gl)
+    gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 0.4), .fadeAlpha(to: 0.32, duration: 0.5)]))) }
+}
