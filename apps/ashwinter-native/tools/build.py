@@ -150,14 +150,26 @@ for vi in used:
     d[CH[k]]=d.get(CH[k],0)+ws*wk
     if up_: d[CH[k+1]]=d.get(CH[k+1],0)+ws*up_
     if dn: d[CH[k-1]]=d.get(CH[k-1],0)+ws*dn
-out=np.zeros((nV,3))
-for vi in used:
-    d=acc[vi]; tot=sum(d.values()) or 1; p=V2[vi]; acc_p=np.zeros(3)
-    if not d: d={'Hips':1}; tot=1
-    for o,w in d.items():
-        p0,q0,rm,u,s=XF[o]; dd=p-p0; al=dd.dot(u)*u; dd=al*s+(dd-al)
-        acc_p+=w/tot*(q0+rm@dd)
-    out[vi]=acc_p
+def place():
+    o_=np.zeros((nV,3))
+    for vi in used:
+        d=acc[vi]; tot=sum(d.values()) or 1; p=V2[vi]; acc_p=np.zeros(3)
+        if not d: d={'Hips':1}; tot=1
+        for o,w in d.items():
+            p0,q0,rm,u,s=XF[o]; dd=p-p0; al=dd.dot(u)*u; dd=al*s+(dd-al)
+            acc_p+=w/tot*(q0+rm@dd)
+        o_[vi]=acc_p
+    return o_
+out=place()
+# the feet stand flat as MakeHuman made them (this rig's foot bone slopes from the ankle to the ball, which had them on tiptoe),
+# lifted the thickness of a sole off where the toes touched the ground before
+for S in ('Left','Right'):
+    fv=[vi for vi in used if acc[vi].get(S+'Foot',0)+acc[vi].get(S+'ToeBase',0)>0.5]; g0=min(out[vi]@upF for vi in fv)
+    p0,q0,rm,u,s_=XF[S+'Foot']; XF[S+'Foot']=(p0,q0,np.eye(3),u,1.0)
+    pt=SEG[S+'ToeBase'][0]; XF[S+'ToeBase']=(pt,q0+(pt-p0),np.eye(3),XF[S+'ToeBase'][3],1.0)
+    o2=place(); lift=g0+1.0-min(o2[vi]@upF for vi in fv)
+    XF[S+'Foot']=(p0,q0+upF*lift,np.eye(3),u,1.0); XF[S+'ToeBase']=(pt,q0+(pt-p0)+upF*lift,np.eye(3),XF[S+'ToeBase'][3],1.0)
+out=place()
 import os
 np.save(os.environ.get('POS_OUT','/home/claude/mh/work/pos.npy'),out)
 json.dump({'faces':F,'acc':[acc[i] for i in range(nV)]},open('/home/claude/mh/work/mesh.json','w'))

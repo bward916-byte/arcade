@@ -1,10 +1,12 @@
 import SceneKit
+import UIKit
 
 // A realistic body made with MakeHuman (CC0): its mesh, already set into this rig's standing pose and weighted to its bones,
-// read from Art/<name>.bin. Materials: skin, top, bottom, shoes, white of the eye, iris. hair: where the cranium is, for the hair to sit on.
+// read from Art/<name>.bin (made by tools/build.py and tools/export.py). Materials: skin, top, bottom, shoes, white of the eye, iris, lips, eyebrows,
+// dark leather (soles). hair: where the cranium is, for the hair to sit on. eye: the middle of the eyes in the head's own space. shade: light and dark kept in the cloth.
 var FIG_MH = ""   // which body to use for the figures built while it is set; "" for the usual one
 final class MHBody {
-  let P: [FV], N: [FV], bi: [UInt16], bw: [Float], mats: [[Int32]], hair: [Float]; var morphs: [([Int], [FV])] = []   // morphs: for a woman, a larger and a smaller bust
+  let P: [FV], N: [FV], bi: [UInt16], bw: [Float], mats: [[Int32]], hair: [Float]; var morphs: [([Int], [FV])] = [], eye: [Float] = [0, 9, 8], shade: [Float] = []   // morphs: for a woman, a larger and a smaller bust
   init(_ P: [FV], _ N: [FV], _ bi: [UInt16], _ bw: [Float], _ mats: [[Int32]], _ hair: [Float]) { self.P = P; self.N = N; self.bi = bi; self.bw = bw; self.mats = mats; self.hair = hair }
   static var cache: [String: MHBody] = [:]
   static func load(_ name: String) -> MHBody? { if let c = cache[name] { return c }
@@ -12,14 +14,14 @@ final class MHBody {
     var o = 0
     func u32() -> Int { let v = d.subdata(in: o..<o + 4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }; o += 4; return Int(UInt32(littleEndian: v)) }
     func f32s(_ n: Int) -> [Float] { let a = d.subdata(in: o..<o + n * 4).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }; o += n * 4; return a }
-    guard d.subdata(in: 0..<4) == Data("MHB1".utf8) else { return nil }; o = 4
+    let v2 = d.subdata(in: 0..<4) == Data("MHB2".utf8); guard v2 || d.subdata(in: 0..<4) == Data("MHB1".utf8) else { return nil }; o = 4
     let nV = u32(), nM = u32(); var lens: [Int] = []; for _ in 0..<nM { lens.append(u32()) }
-    let hair = f32s(5), p = f32s(nV * 3), n = f32s(nV * 3)
+    let hair = f32s(5), eye = v2 ? f32s(3) : [0, 9, 8], p = f32s(nV * 3), n = f32s(nV * 3)
     let bi = d.subdata(in: o..<o + nV * 8).withUnsafeBytes { Array($0.bindMemory(to: UInt16.self)) }; o += nV * 8
-    let bw = f32s(nV * 4)
+    let bw = f32s(nV * 4), shade = v2 ? f32s(nV) : []
     var mats: [[Int32]] = []; for l in lens { mats.append(d.subdata(in: o..<o + l * 4).withUnsafeBytes { Array($0.bindMemory(to: UInt32.self)) }.map { Int32($0) }); o += l * 4 }
     let P = (0..<nV).map { FV(p[$0 * 3], p[$0 * 3 + 1], p[$0 * 3 + 2]) }, N = (0..<nV).map { FV(n[$0 * 3], n[$0 * 3 + 1], n[$0 * 3 + 2]) }
-    let b = MHBody(P, N, bi, bw, mats, hair)
+    let b = MHBody(P, N, bi, bw, mats, hair); b.eye = eye; b.shade = shade
     if o + 4 <= d.count { let nm = u32(); for _ in 0..<nm { let c = u32(); let ix = d.subdata(in: o..<o + c * 4).withUnsafeBytes { Array($0.bindMemory(to: UInt32.self)) }.map { Int($0) }; o += c * 4; let f = f32s(c * 3); b.morphs.append((ix, (0..<c).map { FV(f[$0 * 3], f[$0 * 3 + 1], f[$0 * 3 + 2]) })) } }
     cache[name] = b; return b }
 }
@@ -31,10 +33,13 @@ extension FigBody {
     let D = RigData.shared; var bind: [simd_float4x4] = []
     for i in 0..<D.names.count { var mm = simd_float4x4(D.rest[i]); let t = i == 0 ? D.restHips : D.pos[i]; mm.columns.3 = SIMD4<Float>(t.x, t.y, t.z, 1); let p = D.parent[i]; bind.append(p < 0 ? mm : bind[p] * mm) }
     let src = [SCNGeometrySource(vertices: P.map { SCNVector3($0) }), SCNGeometrySource(normals: m.N.map { SCNVector3($0) })]
-    let els = m.mats.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) }
-    let geo = SCNGeometry(sources: src, elements: els); geo.materials = Array(mats.prefix(m.mats.count))
+    let on = m.mats.indices.filter { !m.mats[$0].isEmpty }, els = on.map { SCNGeometryElement(indices: m.mats[$0], primitiveType: .triangles) }
+    let geo = SCNGeometry(sources: src, elements: els); geo.materials = on.map { mats[$0] }
     let wSrc = SCNGeometrySource(data: m.bw.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: m.P.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
     let iSrc = SCNGeometrySource(data: m.bi.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneIndices, vectorCount: m.P.count, usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
     let node = SCNNode(geometry: geo); node.skinner = SCNSkinner(baseGeometry: geo, bones: bones, boneInverseBindTransforms: bind.map { NSValue(scnMatrix4: SCNMatrix4($0.inverse)) }, boneWeights: wSrc, boneIndices: iSrc)
     chr.addChildNode(node); parts.append(node); return m }
 }
+
+func mixCol(_ a: UIColor, _ b: UIColor, _ t: CGFloat) -> UIColor { var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0, r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+  a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1); b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2); return UIColor(red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t, blue: b1 + (b2 - b1) * t, alpha: 1) }
