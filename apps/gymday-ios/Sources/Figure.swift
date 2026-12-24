@@ -394,19 +394,19 @@ struct Figure: View {
             func paint(_ path: Path, _ color: Color) {
                 g.fill(path, with: .color(color))
             }
-            // A lit edge and a shaded edge along a limb, to round it.
-            func model(_ a: CGPoint, _ b: CGPoint, _ wa: Double, _ wb: Double, far: Bool, shade: Color = .black, soft: Bool = false) {
-                let u = unit(a, b)
-                var n = CGPoint(x: -u.y, y: u.x)
-                if n.x * light.x + n.y * light.y < 0 { n = neg(n) }
-                // Kept clear of the joints, where they would pile up into a blob.
-                let a1 = along(a, b, 0.16), b1 = along(a, b, 0.86)
-                let w1 = wa + (wb - wa) * 0.16, w2 = wa + (wb - wa) * 0.86
-                g.fill(taper(off(a1, n, w1 * 0.2), off(b1, n, w2 * 0.2), w1 * 0.3, w2 * 0.3), with: .color(Color.white.opacity(far && !front ? 0.04 : (soft ? 0.09 : 0.14))))
-                g.fill(taper(off(a1, n, -w1 * 0.27), off(b1, n, -w2 * 0.27), w1 * 0.3, w2 * 0.3), with: .color(shade.opacity(soft ? 0.1 : 0.14)))
-            }
-            func leggings(_ path: Path, far: Bool) {
-                g.fill(path, with: .color(far ? legFar : legNear))
+            // Rounds a shape: a lit rim toward the light and a shaded rim away from it,
+            // both cut to the shape itself so nothing piles up at the joints.
+            func form(_ path: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
+                g.fill(path, with: .color(color))
+                let d = 0.012 * s * depth
+                var dark = g
+                dark.clip(to: path)
+                dark.clip(to: path.offsetBy(dx: light.x * d, dy: light.y * d), options: .inverse)
+                dark.fill(path, with: .color(color.mixed(with: shade, 0.2)))
+                var lit = g
+                lit.clip(to: path)
+                lit.clip(to: path.offsetBy(dx: -light.x * d * 0.6, dy: -light.y * d * 0.6), options: .inverse)
+                lit.fill(path, with: .color(color.mixed(with: .white, 0.14)))
             }
             func weight(_ hand: CGPoint, _ color: Color) {
                 let a = CGPoint(x: hand.x - 0.055 * s, y: hand.y), b = CGPoint(x: hand.x + 0.055 * s, y: hand.y)
@@ -418,12 +418,11 @@ struct Figure: View {
                 }
             }
             func leg(_ top: CGPoint, _ knee: CGPoint, _ foot: CGPoint, far: Bool) {
-                leggings(taper(top, knee, 0.084, 0.058), far: far)
-                // The calf swells below the knee and narrows to the ankle.
-                leggings(taper(knee, foot, 0.054, 0.036), far: far)
-                leggings(taper(along(knee, foot, 0.08), along(knee, foot, 0.55), 0.064, 0.044), far: far)
-                model(top, knee, 0.084, 0.058, far: far, soft: true)
-                model(along(knee, foot, 0.05), foot, 0.062, 0.036, far: far, soft: true)
+                // One shape for the whole leg. The calf swells below the knee and narrows to the ankle.
+                var shape = taper(top, knee, 0.084, 0.058)
+                shape.addPath(taper(knee, foot, 0.054, 0.036))
+                shape.addPath(taper(along(knee, foot, 0.08), along(knee, foot, 0.55), 0.064, 0.044))
+                form(shape, far ? legFar : legNear)
                 if rad {
                     // Leg warmers, bunched over the shoe.
                     paint(taper(along(knee, foot, 0.42), along(knee, foot, 0.96), 0.07, 0.066), far ? trimFar : trim)
@@ -459,19 +458,18 @@ struct Figure: View {
             func arm(_ shoulder: CGPoint, _ elbow: CGPoint, _ hand: CGPoint, far: Bool, holding: Bool) {
                 // Shoulder, upper arm, forearm.
                 let tone = far ? skinFar : skin
-                paint(dot(shoulder, 0.031), tone)
-                paint(taper(shoulder, elbow, 0.052, 0.04), tone)
-                paint(taper(elbow, hand, 0.04, 0.027), tone)
-                model(shoulder, elbow, 0.052, 0.04, far: far, shade: skinShade)
-                model(elbow, hand, 0.04, 0.027, far: far, shade: skinShade)
+                var shape = dot(shoulder, 0.031)
+                shape.addPath(taper(shoulder, elbow, 0.052, 0.04))
+                shape.addPath(taper(elbow, hand, 0.04, 0.027))
                 // A fist around a weight, or an open hand with a thumb.
                 let reach = unit(elbow, hand)
                 if holding {
-                    paint(dot(hand, 0.028), tone)
+                    shape.addPath(dot(hand, 0.028))
                 } else {
-                    paint(taper(hand, off(hand, reach, 0.03), 0.03, 0.02), tone)
-                    paint(dot(off(off(hand, reach, 0.008), CGPoint(x: -reach.y, y: reach.x), 0.015), 0.009), tone)
+                    shape.addPath(taper(hand, off(hand, reach, 0.03), 0.03, 0.02))
+                    shape.addPath(dot(off(off(hand, reach, 0.008), CGPoint(x: -reach.y, y: reach.x), 0.015), 0.009))
                 }
+                form(shape, tone, shade: skinShade)
                 if rad {
                     // Sweatband on the wrist.
                     paint(taper(along(elbow, hand, 0.68), along(elbow, hand, 0.84), 0.042, 0.038), far ? trimFar : trim)
@@ -517,9 +515,12 @@ struct Figure: View {
             if flip { chestWay = neg(chestWay) }
 
             // The side away from the viewer goes down first.
-            arm(farShoulder, pts[3], pts[4], far: true, holding: showWeights)
+            // From the front both arms lie over the body, and a leg goes under it unless the knee is lifted.
+            if !front { arm(farShoulder, pts[3], pts[4], far: true, holding: showWeights) }
             leg(farHip, pts[7], pts[8], far: true)
-            if showWeights { weight(pts[4], front ? bar : bar.opacity(0.7)) }
+            let nearLegUnder = front && pts[9].y > hip.y + 0.03 * s
+            if nearLegUnder { leg(nearHip, pts[9], pts[10], far: false) }
+            if showWeights && !front { weight(pts[4], bar.opacity(0.7)) }
 
             if front {
                 // Her ponytail falls behind one shoulder, so it is drawn before the body.
@@ -540,16 +541,8 @@ struct Figure: View {
                 torso.addQuadCurve(to: rim(0.62, -0.058), control: rim(0.86, -0.06))
                 torso.addQuadCurve(to: rim(0.05, -0.09), control: rim(0.36, -0.074))
                 torso.closeSubpath()
-                g.fill(torso, with: .color(shirt))
-                // Light on one side, shade on the other, and a soft line under the bust.
-                var lit = Path()
-                lit.move(to: rim(0.1, 0.07))
-                lit.addQuadCurve(to: rim(0.78, 0.045), control: rim(0.4, 0.056))
-                g.stroke(lit, with: .color(Color.white.opacity(0.18)), style: StrokeStyle(lineWidth: 0.022 * s, lineCap: .round))
-                var dark = Path()
-                dark.move(to: rim(0.14, -0.07))
-                dark.addQuadCurve(to: rim(0.78, -0.045), control: rim(0.4, -0.056))
-                g.stroke(dark, with: .color(Color.black.opacity(0.16)), style: StrokeStyle(lineWidth: 0.024 * s, lineCap: .round))
+                form(torso, shirt, depth: 1.5)
+                // A soft line under the bust.
                 var bust = Path()
                 bust.move(to: rim(0.36, 0.05))
                 bust.addQuadCurve(to: rim(0.36, -0.05), control: rim(0.44, 0))
@@ -569,16 +562,17 @@ struct Figure: View {
                 seat.addLine(to: rim(1.06, -0.078))
                 seat.addQuadCurve(to: rim(0.8, -0.063), control: rim(0.92, -0.066))
                 seat.closeSubpath()
-                leggings(seat, far: false)
+                form(seat, legNear, depth: 1.3)
                 stroke(rim(0.815, 0.058), rim(0.815, -0.058), 0.008, Color.white.opacity(0.14))
                 if rad { g.fill(taper(rim(0.78, 0.064), rim(0.78, -0.064), 0.026, 0.026), with: .color(trim)) }
             } else {
                 // From the side: chest forward, seat back, a dip at the waist.
-                paint(taper(off(neck, spine, 0.02), along(neck, hip, 0.78), 0.1, 0.082), shirt)
-                paint(dot(off(along(neck, hip, 0.3), chestWay, 0.026), 0.04), shirt)
-                model(off(neck, spine, 0.02), along(neck, hip, 0.78), 0.1, 0.082, far: false)
-                leggings(taper(along(neck, hip, 0.78), hip, 0.084, 0.094), far: false)
-                leggings(dot(off(hip, neg(chestWay), 0.024), 0.05), far: false)
+                var chest = taper(off(neck, spine, 0.02), along(neck, hip, 0.78), 0.1, 0.082)
+                chest.addPath(dot(off(along(neck, hip, 0.3), chestWay, 0.026), 0.04))
+                form(chest, shirt, depth: 1.4)
+                var seat = taper(along(neck, hip, 0.78), hip, 0.084, 0.094)
+                seat.addPath(dot(off(hip, neg(chestWay), 0.024), 0.05))
+                form(seat, legNear, depth: 1.3)
                 stroke(off(along(neck, hip, 0.78), chestWay, 0.04), off(along(neck, hip, 0.78), chestWay, -0.04), 0.008, Color.white.opacity(0.14))
                 if rad { g.fill(taper(along(neck, hip, 0.72), along(neck, hip, 0.78), 0.086, 0.086), with: .color(trim)) }
             }
@@ -607,7 +601,7 @@ struct Figure: View {
                 oval.addQuadCurve(to: off(off(head, wide, -(r - 0.008)), up, 0.012), control: off(off(head, wide, -(r - 0.008)), up, -(r + 0.004)))
                 oval.addQuadCurve(to: off(off(head, wide, r - 0.008), up, 0.012), control: off(head, up, r + 0.01))
                 oval.closeSubpath()
-                g.fill(oval, with: .color(skin))
+                form(oval, skin, shade: skinShade, depth: 0.9)
                 // Hair swept from a side part across the forehead.
                 var fringe = Path()
                 fringe.move(to: off(off(head, wide, r - 0.004), up, 0.006))
@@ -676,7 +670,7 @@ struct Figure: View {
             }
 
             // The side toward the viewer.
-            leg(nearHip, pts[9], pts[10], far: false)
+            if !nearLegUnder { leg(nearHip, pts[9], pts[10], far: false) }
             if prop == .band {
                 // A loop around both legs, just above the knees.
                 let a = along(pts[7], farHip, 0.18), b = along(pts[9], nearHip, 0.18)
@@ -689,6 +683,10 @@ struct Figure: View {
                 for foot in [pts[8], pts[10]] {
                     g.fill(Path(ellipseIn: CGRect(x: foot.x - 0.065 * s, y: foot.y + 0.03 * s, width: 0.13 * s, height: 0.028 * s)), with: .color(rad ? Era.yellow : Look.party))
                 }
+            }
+            if front {
+                arm(farShoulder, pts[3], pts[4], far: true, holding: showWeights)
+                if showWeights { weight(pts[4], bar) }
             }
             arm(nearShoulder, pts[5], pts[6], far: false, holding: showWeights)
             if showWeights { weight(pts[6], bar) }
