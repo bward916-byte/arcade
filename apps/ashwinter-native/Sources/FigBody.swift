@@ -342,9 +342,14 @@ extension FigBody {
   func setBandage(_ k: Int) { if k == bandaged { return }; bandaged = k
     for n in parts where n.name == "bandage" { n.removeFromParentNode() }; parts.removeAll { $0.name == "bandage" }
     let m = figMat(hex("ece6d8"), shine: 4, spec: 0.02)
-    if k >= 1 { let t = SCNTube(innerRadius: 2.2, outerRadius: 3.3, height: 5.5); t.materials = [m]; let n = SCNNode(geometry: t); n.name = "bandage"; n.simdPosition = FV(0, 11, 0); add("LeftForeArm", n)
-      let s = SCNTube(innerRadius: 2.6, outerRadius: 3.0, height: 1.2); s.materials = [figMat(hex("b8a890"), shine: 2, spec: 0)]; let sn = SCNNode(geometry: s); sn.simdPosition = FV(0, 1.5, 0); n.addChildNode(sn) }
+    let m2 = figMat(hex("d8d0be"), shine: 4, spec: 0.02), blood = figMat(hex("7a2018"), shine: 2, spec: 0)
+    if k >= 1 { let n = SCNNode(); n.name = "bandage"; n.simdPosition = FV(0, 11, 0); add("LeftForeArm", n)   // wound round in overlapping turns, not one clean sleeve
+      for j in 0..<4 { let t = SCNTube(innerRadius: 2.2, outerRadius: CGFloat(3.25 + Float(j % 2) * 0.12), height: 1.9); t.materials = [j % 2 == 0 ? m : m2]; let w = SCNNode(geometry: t); w.simdPosition = FV(0, Float(j) * 1.45 - 2.2, 0); w.simdOrientation = fqX(j % 2 == 0 ? 0.13 : -0.1) * fqZ(j % 2 == 0 ? -0.08 : 0.1); n.addChildNode(w) }
+      let sp = SCNNode(geometry: SCNSphere(radius: 1.25)); sp.geometry?.materials = [blood]; sp.simdScale = FV(1, 1.25, 0.35); sp.simdPosition = FV(0.6, 0.4, 3.2); n.addChildNode(sp)   // it has bled through
+      let tail = SCNNode(geometry: SCNBox(width: 0.9, height: 2.6, length: 0.25, chamferRadius: 0.1)); tail.geometry?.materials = [m2]; tail.simdPosition = FV(-2.6, -3.4, 1.9); tail.simdOrientation = fqZ(0.5); n.addChildNode(tail) }   // the loose end of the knot
     if k >= 2, let H = headG { let d = headDim, t = SCNTube(innerRadius: CGFloat(d[0] * 0.99), outerRadius: CGFloat(d[0] * 1.07), height: 2.6); t.materials = [m]
       let n = SCNNode(geometry: t); n.name = "bandage"; n.simdScale = FV(1, 1, d[2] / d[0]); n.simdPosition = FV(0, d[3] + d[1] * 0.42, d[4]); H.addChildNode(n); parts.append(n)
-      let spot = SCNNode(geometry: SCNSphere(radius: 1.1)); spot.geometry?.materials = [figMat(hex("8a2a20"), shine: 2, spec: 0)]; spot.simdScale = FV(1, 0.8, 0.3); spot.simdPosition = FV(d[0] * 0.4, 0, d[0] * 1.08); n.addChildNode(spot) } }
+      let spot = SCNNode(geometry: SCNSphere(radius: 1.1)); spot.geometry?.materials = [figMat(hex("8a2a20"), shine: 2, spec: 0)]; spot.simdScale = FV(1, 0.8, 0.3); spot.simdPosition = FV(d[0] * 0.4, 0, d[0] * 1.08); n.addChildNode(spot)
+      let t2 = SCNTube(innerRadius: CGFloat(d[0] * 1.0), outerRadius: CGFloat(d[0] * 1.085), height: 2.2); t2.materials = [m2]; let n2 = SCNNode(geometry: t2); n2.simdPosition = FV(0, 0.9, 0); n2.simdOrientation = fqZ(0.16); n.addChildNode(n2)   // a second turn, crossing the first
+      let kn = SCNNode(geometry: SCNSphere(radius: 1.3)); kn.geometry?.materials = [m2]; kn.simdScale = FV(1.2, 0.8, 0.6); kn.simdPosition = FV(0, 0.2, -d[0] * 1.08); n.addChildNode(kn) } }
 }
