@@ -424,6 +424,14 @@ enum Site {
                          open: !((j["nomsg"] as? Bool) ?? false), waiting: (j["waiting"] as? Bool) ?? false, flag: text(j, "flag"))
     }
 
+    // One count of which app screen was opened, kept with the website's own page counts. Nothing about the person is sent.
+    static func hit(_ page: String) {
+        #if !DEBUG
+        if page.isEmpty { return }
+        Task { _ = try? await post("/api/hit", ["page": "app-" + page, "from": "app"]) }
+        #endif
+    }
+
     // The words with their spelling and grammar corrected. The service that does it answers within a few seconds when it is running.
     static func polish(_ key: String, _ words: String) async throws -> String {
         let started = try await post("/api/polish", ["key": key, "text": words])
@@ -685,7 +693,18 @@ enum Site {
     // A neighbor's own news, question or request for help. It shows to everyone once it has been checked.
     static func postNews(text: String, town: String, name: String, key: String, kind: String = "news", pet: String = "", where place: String = "", photos: [String] = []) async throws {
         var body: [String: Any] = ["text": text, "town": town, "name": name, "kind": kind, "photos": photos, "mkey": key]
-        if kind == "pets" { body["pet"] = pet; body["where"] = place }
+        if kind == "pets" {
+            body["pet"] = pet; body["where"] = place
+            // The website looks the place up so the pet gets a pin on the lost pets map. The post still goes out when the lookup finds nothing.
+            let spot = place.trimmingCharacters(in: .whitespacesAndNewlines)
+            if spot.count >= 6 {
+                let state = ["Ehrenberg", "Cibola", "Quartzsite"].contains(town) ? ", AZ" : ", CA"
+                if let g = try? await post("/api/geocode", ["q": spot + ", " + (town.isEmpty ? "Blythe" : town) + state]),
+                   let lat = (g["lat"] as? NSNumber)?.doubleValue, let lon = (g["lon"] as? NSNumber)?.doubleValue {
+                    body["lat"] = lat; body["lon"] = lon
+                }
+            }
+        }
         _ = try await post("/api/questions", body)
     }
 

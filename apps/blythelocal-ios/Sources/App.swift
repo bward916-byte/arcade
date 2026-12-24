@@ -126,6 +126,8 @@ struct RootView: View {
             TabBar(tab: nav.tab).id(nav.tab)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onAppear { Site.hit("feed") }
+        .onChange(of: nav.tab) { now in Site.hit([0: "feed", 1: "news", 2: "events", 3: "market", 4: "services"][now] ?? "") }
         .modifier(DemoScreens())
         .sheet(isPresented: $nav.more) { MoreSheet() }
         .sheet(item: $nav.posting) { what in
@@ -153,6 +155,7 @@ extension View {
     // Where each kind of link leads, the same in every tab.
     func routes() -> some View {
         navigationDestination(for: Route.self) { route in
+            Group {
             switch route {
             case .news: NewsView()
             case .market: MarketView()
@@ -171,6 +174,8 @@ extension View {
                 WebPage(page: page).ignoresSafeArea(edges: .bottom).background(Look.page.ignoresSafeArea())
                     .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             }
+            }
+            .onAppear { Site.hit(route.counted) }
         }
     }
 }

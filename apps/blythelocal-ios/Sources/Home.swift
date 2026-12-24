@@ -393,6 +393,28 @@ enum Route: Hashable {
     case web(String, String)   // a part of the website shown inside the app: its title and its page
 }
 
+extension Route {
+    // The name a screen is counted under. Website pages shown inside the app count themselves.
+    var counted: String {
+        switch self {
+        case .news: return "news"
+        case .market: return "market"
+        case .services: return "services"
+        case .events: return "events"
+        case .messages: return "messages"
+        case .map: return "map"
+        case .search: return "search"
+        case .roads: return "roads"
+        case .pets: return "pets"
+        case .jobs: return "jobs"
+        case .safety: return "safety"
+        case .story: return "story"
+        case .listing: return "listing"
+        case .web: return ""
+        }
+    }
+}
+
 // A drawn sunset over the valley with the name on it: stars, a glowing sun, the mountains, tall eucalyptus, the river and egrets crossing.
 struct SunsetHeader: View {
     var height: CGFloat = 250
