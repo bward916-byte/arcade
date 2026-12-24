@@ -82,7 +82,7 @@ extension GameScene {
     let bx = cx + 10, full = sc.pack.count >= sc.cap
     text("BACKPACK", bx, py + ph - 22, 15, INK, align: .left, font: FONTB); text("\(sc.pack.count) of \(sc.cap)" + (full ? " · full" : ""), bx + 104, py + ph - 22, 12, full ? GOLD : DIM, align: .left, font: FONTR)
     let load = CGFloat(sc.pack.count) / CGFloat(max(1, sc.cap)), lw: CGFloat = 90, lx = px + pw - lw - 16   // how heavy it is: the fuller, the slower
-    text("load", lx - 6, py + ph - 22, 10, DIM, align: .right, font: FONTR); box(lx, py + ph - 26, lw, 8, fill: hex("0a0b0d"), r: 3); if load > 0 { box(lx, py + ph - 26, lw * load, 8, fill: hex(load > 0.85 ? "c8443a" : (load > 0.6 ? "e0b860" : "6aa86a")), r: 3) }
+    text("load", lx - 6, py + ph - 22, 10, DIM, align: .right, font: FONTR); scavBar(lx, py + ph - 27, lw, load, hex(load > 0.85 ? "c8443a" : (load > 0.6 ? "e0b860" : "6aa86a")), warn: load >= 1)   // the same trough as the gauges outside; a full pack beats
     let cols = max(1, Int((px + pw - bx - 18 + gap) / (s + gap)))
     for k in 0..<sc.cap { let c = k % cols, r = k / cols, x = bx + CGFloat(c) * (s + gap), y = py + ph - 58 - s - CGFloat(r) * (s + gap); if y < py + 58 { break }; spots.append(CGPoint(x: x + s / 2, y: y + s / 2))
       if k < sc.pack.count { lootTile(sc.pack[k], x, y, s, need: need.contains(sc.pack[k])) { self.lootPut(sc, k); self.lootRedraw() } }
