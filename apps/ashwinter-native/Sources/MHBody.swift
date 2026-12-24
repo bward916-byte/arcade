@@ -32,7 +32,10 @@ extension FigBody {
     var P = m.P; if m.morphs.count >= 2 && cup != 0 { let mo = cup > 0 ? m.morphs[0] : m.morphs[1], k = abs(cup); for (j, i) in mo.0.enumerated() { P[i] += mo.1[j] * k } }   // her own bust
     let D = RigData.shared; var bind: [simd_float4x4] = []
     for i in 0..<D.names.count { var mm = simd_float4x4(D.rest[i]); let t = i == 0 ? D.restHips : D.pos[i]; mm.columns.3 = SIMD4<Float>(t.x, t.y, t.z, 1); let p = D.parent[i]; bind.append(p < 0 ? mm : bind[p] * mm) }
-    let src = [SCNGeometrySource(vertices: P.map { SCNVector3($0) }), SCNGeometrySource(normals: m.N.map { SCNVector3($0) })]
+    var src = [SCNGeometrySource(vertices: P.map { SCNVector3($0) }), SCNGeometrySource(normals: m.N.map { SCNVector3($0) })]
+    if m.shade.count == P.count {   // light and dark kept in the cloth: the folds, the line of a hem
+      var col = [Float](repeating: 1, count: P.count * 3); for i in 0..<P.count { let s = min(1, m.shade[i] * 0.92); col[i * 3] = s; col[i * 3 + 1] = s; col[i * 3 + 2] = s }
+      src.append(SCNGeometrySource(data: col.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: P.count, usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)) }
     let on = m.mats.indices.filter { !m.mats[$0].isEmpty }, els = on.map { SCNGeometryElement(indices: m.mats[$0], primitiveType: .triangles) }
     let geo = SCNGeometry(sources: src, elements: els); geo.materials = on.map { mats[$0] }
     let wSrc = SCNGeometrySource(data: m.bw.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: m.P.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
