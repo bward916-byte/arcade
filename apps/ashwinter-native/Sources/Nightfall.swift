@@ -152,7 +152,7 @@ extension GameScene {
     let rep0 = rep1.isEmpty ? [ReportLine(text: "A quiet night.", tone: 0)] : rep1, loss = rep0.filter { $0.text.contains("died in the night") || $0.text.contains("was gone in the morning") }   // the worst news first
     let lines = Array((loss + rep0.filter { l in !loss.contains(where: { $0.text == l.text }) }).prefix(14)), wait0 = cardBusy ? 2.6 : 0.25
     // every line gets a row of its own, as tall as its words need; what was carried home is laid out under the line that says so
-    let fs0: CGFloat = 13, perLine = max(24, Int((listW - 46) / (fs0 * 0.47)))
+    let fs0: CGFloat = 14.5, perLine = max(24, Int((listW - 46) / (fs0 * 0.47)))
     var units: [CGFloat] = [], trays: [[(String, Int)]] = []
     for l in lines { var tray: [(String, Int)] = []
       if let rg = l.text.range(of: " brought back ") { for part in l.text[rg.upperBound...].components(separatedBy: ", ") { var nm = part, qn = 1
@@ -160,7 +160,7 @@ extension GameScene {
           if let id = ITEM_NAMES.first(where: { $0.value.lowercased() == nm })?.key { tray.append((id, qn)) } } }
       trays.append(tray); units.append(CGFloat(max(1, Int((Double(l.text.count) / Double(perLine)).rounded(.up)))) + (tray.isEmpty ? 0 : 1.5)) }
     var total: CGFloat = 0; for u in units { total += u }
-    let rowU = min(24, (top - r.minY - foot - 2) / max(1, total)), fs = min(fs0, rowU * 0.62); var y = top
+    let rowU = min(30, (top - r.minY - foot - 2) / max(1, total)), fs = min(fs0, rowU * 0.58); var y = top   // a short report is set large, a long one closes up
     for (k, l) in lines.enumerated() { let hgt = units[k] * rowU, tray = trays[k], textH = hgt - (tray.isEmpty ? 0 : 1.5 * rowU); y -= hgt
       let row = SKNode(); ui.addChild(row); let tone = [hex("8a857a"), GREEN, RED, GOLD][min(3, l.tone)]
       box(x0, y + 1, listW, hgt - 2, fill: hex(k % 2 == 0 ? "0c0e12" : "14171c", 0.74), r: 5, to: row); box(x0, y + 1, 3, hgt - 2, fill: tone, r: 1.5, to: row)
@@ -173,16 +173,19 @@ extension GameScene {
       if !shotMode { row.alpha = 0; row.position.x = -14; row.run(.sequence([.wait(forDuration: wait0 + Double(k) * 0.16), .group([.fadeIn(withDuration: 0.35), .moveTo(x: 0, duration: 0.35)])])) } }
     pen = ui
     // who is in the house this morning, and how each of them is
-    if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); barLegend(rx + 2, r.minY + 60); var ry = top - 18
+    if n > 0 { let rx = r.maxX - rollW - 12; text("THIS MORNING", rx + 2, top - 8, 10.5, DIM, align: .left, font: FONT); var ry = top - 18
       let roll = g.s.survivors.indices.filter { g.s.survivors[$0].alive || g.s.flags["lost_\($0)"] == g.s.day }   // and whoever was lost in the night, greyed, once
-      let cardH = min(46, (ry - r.minY - foot) / CGFloat(max(n, roll.count)))
-      for (j, i) in roll.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(32, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
-        box(rx, ry, rollW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 7, to: card)
-        let face = portrait(i, ps); face.position = CGPoint(x: rx + 6 + ps / 2, y: ry + ch / 2); card.addChild(face)
-        text(v.name, rx + ps + 13, ry + ch / 2 + 8, 13.5, INK, align: .left, to: card); text(st, rx + ps + 13, ry + ch / 2 - 6, 10, statusColor(st), align: .left, font: FONTR, to: card)
-        if v.alive { miniBars(v, rx + rollW - 42, ry + ch / 2 + 7, 34, to: card) } else { card.alpha = 0.55; face.alpha = 0.4; text(v.gone == true ? "walked out" : "died in the night", rx + rollW - 8, ry + ch / 2 - 6, 9.5, DIM, align: .right, font: FONTR, to: card) }
+      let cardH = min(58, (ry - r.minY - foot) / CGFloat(max(n, roll.count)))
+      for (j, i) in roll.enumerated() { let v = g.s.survivors[i]; ry -= cardH; let ch = cardH - 5, ps = min(44, ch - 6), st = g.status(v), card = SKNode(); ui.addChild(card)
+        box(rx, ry, rollW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 7, to: card); if v.alive { box(rx + 3, ry + 5, 3, ch - 10, fill: statusColor(st), r: 1.5, to: card) }   // the same plain card as on the night menu: a face, a name, how they are
+        let face = portrait(i, ps); face.position = CGPoint(x: rx + 10 + ps / 2, y: ry + ch / 2); card.addChild(face)
+        text(v.name, rx + ps + 18, ry + ch / 2 + 8, 14.5, INK, align: .left, to: card); text(st, rx + ps + 18, ry + ch / 2 - 7, 11, statusColor(st), align: .left, font: FONTR, to: card)
+        if !v.alive { card.alpha = 0.55; face.alpha = 0.4; text(v.gone == true ? "walked out" : "died in the night", rx + rollW - 8, ry + ch / 2 - 6, 9.5, DIM, align: .right, font: FONTR, to: card) }
         if !shotMode { card.alpha = 0; card.run(.sequence([.wait(forDuration: wait0 + 0.2 + Double(j) * 0.18), .fadeAlpha(to: v.alive ? 1 : 0.55, duration: 0.4)])) } } }
-    if let st = stores { text("STORES", x0 + 4, r.minY + 27, 10.5, DIM, align: .left, font: FONT); var sx = x0 + 56; for (k, part) in String(st.text.dropFirst(12)).components(separatedBy: " · ").enumerated() { let none = part.split(separator: " ").dropFirst().first == "0"; if k > 0 { text("·", sx + 7, r.minY + 27, 12, DIM, font: FONTR); sx += 14 }; let l = text(part, sx, r.minY + 27, 12, none ? RED : INK, align: .left, font: FONTR); sx += l.frame.width } }   // anything run out shows red
+    if let st = stores { text("STORES", x0 + 4, r.minY + 27, 10.5, DIM, align: .left, font: FONT); var sx = x0 + 64; let pics = ["food": "canned", "water": "water", "wood": "wood", "fuel": "fuel", "medicine": "meds", "bandages": "bandage"]
+      for part in String(st.text.dropFirst(12)).components(separatedBy: " · ") { let w = part.split(separator: " ").map(String.init), none = w.dropFirst().first == "0"   // each store as its picture, its number, and what the night did to it
+        let pc = SKNode(); pc.position = CGPoint(x: sx, y: r.minY + 28); pc.setScale(0.72); ui.addChild(pc); pen = pc; itemPic(pics[w.first ?? ""] ?? "canned", 0, 0); pen = ui
+        let l = text(w.dropFirst().joined(separator: " "), sx + 13, r.minY + 27, 13, none ? RED : INK, align: .left, font: FONTB); sx += 13 + l.frame.width + 22 } }   // anything run out shows red
     button(r.maxX - 168, r.minY + 8, 154, 38, g.s.ended == "" ? "START THE DAY" : "GO ON", primary: true) { if g.s.ended != "" { self.go(.end); return }; self.event = self.shotMode ? nil : g.rollEvent(); self.go(self.event == nil ? .home : .event) } }
 
   // ----- night falling: the house goes dark, the moon climbs, and only then does the plan for the night come in
