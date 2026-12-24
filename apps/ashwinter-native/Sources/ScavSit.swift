@@ -79,9 +79,10 @@ extension GameScene {
     let top = SKSpriteNode(texture: softTex); top.size = CGSize(width: rx * 3, height: ry * 1.2); top.color = .black; top.colorBlendFactor = 1; top.alpha = 0.55; top.position = CGPoint(x: 0, y: ry); hold.addChild(top)   // the dark that gathers under the ceiling
     let lampX: CGFloat = st.kind == "wounded" ? 46 : 4; q(lampX - 3, fy, 6, 9, "8a6a3a"); flame(lampX, fy + 9, 5, 10, "ffc860", 3, to: hold)
     let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: rx * 2.2, height: rx * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: lampX, y: fy + 30); hold.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.75, duration: 0.33), .fadeAlpha(to: 1, duration: 0.41)])))
+    let people = SKNode(); people.position = crop.position; people.zPosition = 1; ui.addChild(people)   // live figures do not draw from inside a cropped node, and they stand well within the opening, so they go over it
     func fig(_ coat: String, _ x: CGFloat, _ face: CGFloat, _ seed: Int, _ low: Bool) { let n = person(coat, SKINS[seed % 6], "", seed); n.position = CGPoint(x: x, y: fy + 2); n.setScale(2.1); if heroOf(n) != nil { stride(n, 0, face) } else { n.xScale = 2.1 * face }   // a captured or live person turns by their own rig, never by being mirrored whole
       if low { sitPose(n); n.position = CGPoint(x: x, y: fy + 2 - 23 * 2.1) }   // on the floor, legs out in front
-      hold.addChild(n) }
+      people.addChild(n) }
     if st.kind == "hostage" { fig("3a2420", -96, 1, 11, false); fig("6a5a6a", 12, -1, 8, true); fig("2c2a30", 122, -1, 13, false) }
     else if st.kind == "plotters" { fig("3a2420", -60, 1, 11, false); fig("2c2a30", 60, -1, 13, false) }
     else { fig("4a5248", 0, -1, 9, true) }
