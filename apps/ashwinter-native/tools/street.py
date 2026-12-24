@@ -206,7 +206,82 @@ def bench(rnd):
     return s
 
 
+def dumpster(rnd):
+    W, H, cx, gy = 297, 203, 148.0, 195.0
+    s, c = new(W, H); shadow(c, cx, gy, 140, 0.55)
+    for wx in (cx - 100, cx + 100):                                                                    # casters under it
+        c.set_source_rgb(0.16, 0.16, 0.17); c.rectangle(wx - 3, gy - 22, 6, 12); c.fill()
+        c.set_source_rgb(0.05, 0.05, 0.05); c.arc(wx, gy - 8, 8, 0, TAU); c.fill(); c.set_source_rgb(0.26, 0.26, 0.27); c.arc(wx, gy - 8, 3, 0, TAU); c.fill()
+    # bags heaped over the rim, behind the front wall
+    for bx, by, br, tone in ((cx - 52, gy - 150, 26, 0.085), (cx - 6, gy - 158, 30, 0.11), (cx + 44, gy - 148, 24, 0.07)):
+        g = cairo.RadialGradient(bx - br * 0.35, by - br * 0.4, 2, bx, by, br * 1.2); g.add_color_stop_rgb(0, tone * 2.6, tone * 2.6, tone * 2.8); g.add_color_stop_rgb(1, tone * 0.6, tone * 0.6, tone * 0.7)
+        c.save(); c.translate(bx, by); c.scale(1.25, 1); c.arc(0, 0, br, 0, TAU); c.restore(); c.set_source(g); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.10); c.set_line_width(1)
+        for _ in range(5): a0 = rnd.random() * TAU; c.move_to(bx, by - br * 0.7); c.line_to(bx + math.cos(a0) * br * 0.9, by + math.sin(a0) * br * 0.5); c.stroke()
+        c.set_source_rgb(tone * 1.8, tone * 1.8, tone * 1.9); c.move_to(bx - 4, by - br + 2); c.line_to(bx + 5, by - br + 2); c.line_to(bx + 8, by - br - 9); c.line_to(bx - 6, by - br - 7); c.close_path(); c.fill()   # the knot
+    # the lid thrown back, seen edge on
+    c.move_to(cx + 96, gy - 132); c.line_to(cx + 136, gy - 186); c.line_to(cx + 141, gy - 182); c.line_to(cx + 104, gy - 130); c.close_path(); c.set_source_rgb(0.10, 0.10, 0.11); c.fill()
+    blue = (0.20, 0.27, 0.36)
+    def wall():
+        c.move_to(cx - 128, gy - 132); c.line_to(cx + 128, gy - 132); c.line_to(cx + 114, gy - 20); c.line_to(cx - 114, gy - 20); c.close_path()
+    wall(); g = cairo.LinearGradient(0, gy - 132, 0, gy - 20); g.add_color_stop_rgb(0, blue[0] * 1.35, blue[1] * 1.35, blue[2] * 1.35); g.add_color_stop_rgb(0.5, *blue); g.add_color_stop_rgb(1, blue[0] * 0.45, blue[1] * 0.45, blue[2] * 0.45)
+    c.set_source(g); c.fill_preserve(); c.save(); c.clip()
+    for k in range(-3, 4):                                                                              # pressed channels down the wall
+        x = cx + k * 34
+        c.set_source_rgba(0, 0, 0, 0.30); c.rectangle(x - 5, gy - 122, 10, 96); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.10); c.rectangle(x - 7, gy - 122, 2, 96); c.fill(); c.set_source_rgba(0, 0, 0, 0.22); c.rectangle(x + 5, gy - 122, 2, 96); c.fill()
+    g = cairo.LinearGradient(cx - 128, 0, cx + 128, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.07); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.3); c.set_source(g); c.paint()
+    c.set_source_rgba(0.80, 0.78, 0.70, 0.5); c.set_line_width(2.6); c.set_line_cap(cairo.LINE_CAP_ROUND)   # paint somebody left: a cross in a ring
+    c.arc(cx + 60, gy - 74, 17, 0.3, TAU - 0.2); c.stroke(); c.move_to(cx + 49, gy - 85); c.line_to(cx + 71, gy - 63); c.stroke(); c.move_to(cx + 71, gy - 85); c.line_to(cx + 49, gy - 63); c.stroke()
+    for dx, dy, dr in ((cx - 70, gy - 60, 13), (cx + 8, gy - 96, 9)):                                   # dents: a dark hollow with a lit lower lip
+        g = cairo.RadialGradient(dx, dy, 1, dx, dy, dr); g.add_color_stop_rgba(0, 0, 0, 0, 0.4); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.arc(dx, dy, dr, 0, TAU); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.10); c.set_line_width(1.2); c.arc(dx, dy, dr * 0.8, 0.5, 2.2); c.stroke()
+    c.restore(); c.new_path()
+    c.rectangle(cx - 132, gy - 139, 264, 8); g = cairo.LinearGradient(0, gy - 139, 0, gy - 131); g.add_color_stop_rgb(0, 0.36, 0.44, 0.54); g.add_color_stop_rgb(1, 0.10, 0.13, 0.18); c.set_source(g); c.fill()   # the rolled rim
+    c.rectangle(cx - 116, gy - 24, 232, 5); c.set_source_rgb(0.07, 0.09, 0.12); c.fill()
+    for sx in (-1, 1):                                                                                  # the pockets the truck's forks take
+        x = cx + sx * 124
+        c.rectangle(x - 9, gy - 100, 18, 30); c.set_source_rgb(0.13, 0.17, 0.23); c.fill(); c.rectangle(x - 5, gy - 95, 10, 20); c.set_source_rgb(0.03, 0.03, 0.04); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.14); c.rectangle(x - 9, gy - 100, 18, 1.5); c.fill()
+    grime(c, rnd, W, H, gy, rust=20, dirt=0.55)
+    c.set_operator(cairo.OPERATOR_ATOP)                                                                 # long runs of rust and wet from the rim
+    for _ in range(12):
+        x = cx - 120 + rnd.random() * 240; ln = 20 + rnd.random() * 60
+        g = cairo.LinearGradient(0, gy - 131, 0, gy - 131 + ln); g.add_color_stop_rgba(0, 0.30, 0.15, 0.06, 0.5); g.add_color_stop_rgba(1, 0.30, 0.15, 0.06, 0); c.set_source(g); c.rectangle(x, gy - 131, 1.5 + rnd.random() * 3, ln); c.fill()
+    return s
+
+
+def barrier(rnd):
+    W, H, cx, gy = 268, 130, 138.0, 122.0
+    s, c = new(W, H); shadow(c, cx, gy, 120, 0.45)
+    for sx in (-1, 1):                                                                                  # two trestles, the far leg darker than the near
+        x = cx + sx * 96
+        for dx, tone in ((-13, 0.12), (13, 0.24)):
+            c.move_to(x - 3, gy - 84); c.line_to(x + 3, gy - 84); c.line_to(x + dx + 3.5, gy); c.line_to(x + dx - 3.5, gy); c.close_path()
+            g = cairo.LinearGradient(x + dx - 4, 0, x + dx + 4, 0); g.add_color_stop_rgb(0, tone * 1.5, tone * 1.5, tone * 1.55); g.add_color_stop_rgb(1, tone * 0.6, tone * 0.6, tone * 0.65); c.set_source(g); c.fill()
+        c.set_source_rgb(0.15, 0.15, 0.16); c.rectangle(x - 9, gy - 40, 18, 3); c.fill()               # the tie between the legs
+    # the board: a plank with a face, a lit top edge and thickness, striped
+    bx, by, bw, bh = 6.0, gy - 104, 256.0, 30.0
+    c.rectangle(bx, by + bh, bw, 4); c.set_source_rgb(0.20, 0.19, 0.17); c.fill()
+    c.rectangle(bx, by, bw, bh); c.set_source_rgb(0.80, 0.78, 0.72); c.fill_preserve(); c.save(); c.clip()
+    x = bx - 40
+    while x < bx + bw + 10:
+        c.move_to(x, by + bh); c.line_to(x + 18, by + bh); c.line_to(x + 18 + bh * 0.9, by); c.line_to(x + bh * 0.9, by); c.close_path(); c.set_source_rgb(0.60, 0.13, 0.10); c.fill(); x += 38
+    g = cairo.LinearGradient(0, by, 0, by + bh); g.add_color_stop_rgba(0, 1, 1, 1, 0.20); g.add_color_stop_rgba(0.25, 1, 1, 1, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.35); c.set_source(g); c.paint()
+    for _ in range(16):                                                                                 # paint chipped back to wood, and a split along the grain
+        px, py = bx + rnd.random() * bw, by + rnd.random() * bh
+        c.set_source_rgba(0.36, 0.28, 0.19, 0.85); c.save(); c.translate(px, py); c.scale(1 + rnd.random() * 2.5, 1); c.arc(0, 0, 1 + rnd.random() * 2, 0, TAU); c.restore(); c.fill()
+    c.set_source_rgba(0.10, 0.08, 0.06, 0.7); c.set_line_width(1); c.move_to(bx + 150, by + 12); c.curve_to(bx + 180, by + 10, bx + 215, by + 15, bx + bw, by + 13); c.stroke()
+    c.restore(); c.new_path()
+    for px in (cx - 96, cx + 96):
+        c.set_source_rgb(0.30, 0.30, 0.30); c.arc(px, by + bh / 2, 2.4, 0, TAU); c.fill()
+    c.rectangle(cx - 106, by - 6, 12, 6); c.set_source_rgb(0.14, 0.14, 0.15); c.fill()                  # a dead warning lamp on one end
+    g = cairo.RadialGradient(cx - 102, by - 15, 1, cx - 100, by - 13, 9); g.add_color_stop_rgb(0, 0.62, 0.42, 0.12); g.add_color_stop_rgb(1, 0.26, 0.15, 0.04); c.set_source(g); c.arc(cx - 100, by - 13, 8, 0, TAU); c.fill()
+    grime(c, rnd, W, H, gy, rust=8, dirt=0.4)
+    return s
+
+
 if __name__ == "__main__":
     art = sys.argv[1].rstrip("/")
-    for name, fn, seed in (("street_hydrant", hydrant, 3), ("street_mailbox", mailbox, 5), ("street_sign", sign, 8), ("street_bins", bins, 13), ("street_bench", bench, 21)):
+    for name, fn, seed in (("street_hydrant", hydrant, 3), ("street_mailbox", mailbox, 5), ("street_sign", sign, 8), ("street_bins", bins, 13), ("street_bench", bench, 21), ("street_dumpster", dumpster, 34), ("street_barrier", barrier, 55)):
         fn(random.Random(seed)).write_to_png(art + "/" + name + "@3x.png")
