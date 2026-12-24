@@ -5,7 +5,7 @@ import UIKit
 // Tap a find to take it, tap something in the pack to put it back (or, with the pack on its own, to leave it here).
 // With the pack full, a tap on a find picks it out, and a tap on something in the pack swaps the two.
 let PACK_ORDER = ["meal", "canned", "raw", "water", "bandage", "meds", "ammo", "pistol", "rifle", "knife", "bat", "scope", "silencer", "lockpick", "crowbar", "cutters", "shovel", "fuel", "wood", "scrap", "parts", "cloth", "books"]
-var LOOT_SEL = -1; var LOOT_INFO = ""; var LOOT_FLY: (CGPoint, String)? = nil; var LOOT_PIC: (Int, SKTexture?) = (-9, nil)   // LOOT_PIC: a picture of what it is being taken from
+var LOOT_FLY_N = 0; var LOOT_SEL = -1; var LOOT_INFO = ""; var LOOT_FLY: (CGPoint, String)? = nil; var LOOT_PIC: (Int, SKTexture?) = (-9, nil)   // LOOT_PIC: a picture of what it is being taken from
 
 extension GameScene {
   func lootRedraw() { ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
@@ -87,12 +87,17 @@ extension GameScene {
     for k in 0..<sc.cap { let c = k % cols, r = k / cols, x = bx + CGFloat(c) * (s + gap), y = py + ph - 58 - s - CGFloat(r) * (s + gap); if y < py + 58 { break }; spots.append(CGPoint(x: x + s / 2, y: y + s / 2))
       if k < sc.pack.count { lootTile(sc.pack[k], x, y, s, need: need.contains(sc.pack[k])) { self.lootPut(sc, k); self.lootRedraw() } }
       else { let e = box(x, y, s, s, fill: hex("1c1c16", 0.75), stroke: hex("5a5644", 0.8), r: 7); e.lineWidth = 1 } }
+    // taken all at once, each thing flies to its own slot, one after another
+    if LOOT_FLY_N > 0 { let n = min(LOOT_FLY_N, sc.pack.count); LOOT_FLY_N = 0; let from = CGPoint(x: bx - 110, y: py + ph * 0.55)
+      for j in 0..<n { let k = sc.pack.count - n + j; guard k >= 0, k < spots.count else { continue }; let fly = SKNode(); fly.position = from; fly.zPosition = 5; fly.alpha = 0; ui.addChild(fly); let old = pen; pen = fly; itemPic(sc.pack[k], 0, 0); pen = old
+        let mv = SKAction.move(to: spots[k], duration: 0.26); mv.timingMode = .easeOut
+        fly.run(.sequence([.wait(forDuration: Double(j) * 0.07), .fadeIn(withDuration: 0.04), .group([mv, .sequence([.scale(to: 1.4, duration: 0.13), .scale(to: 1, duration: 0.13)])]), .fadeOut(withDuration: 0.08), .removeFromParent()])) } }
     // the last thing taken flies into its slot
     if let (from, it) = LOOT_FLY, sc.pack.count > 0, sc.pack.count - 1 < spots.count { LOOT_FLY = nil; let to = spots[sc.pack.count - 1], fly = SKNode(); fly.position = from; fly.zPosition = 5; ui.addChild(fly); let old = pen; pen = fly; itemPic(it, 0, 0); pen = old
       fly.run(.sequence([.group([.move(to: to, duration: 0.22), .sequence([.scale(to: 1.35, duration: 0.11), .scale(to: 1, duration: 0.11)])]), .fadeOut(withDuration: 0.08), .removeFromParent()])) } else { LOOT_FLY = nil }
     // what to do with it all
     var bxx = px + 14
-    if let sp = here, !sp.items.isEmpty { button(bxx, py + 10, 132, 38, "Take all", primary: true, icon: "pack", size: 13) { self.lootAll(sc); self.lootRedraw() }; bxx += 140 }
+    if let sp = here, !sp.items.isEmpty { button(bxx, py + 10, 132, 38, "Take all", primary: true, icon: "pack", size: 13) { let had = sc.pack.count; self.lootAll(sc); LOOT_FLY_N = sc.pack.count - had; self.lootRedraw() }; bxx += 140 }
     if sc.pack.count > 1 { button(bxx, py + 10, 118, 38, "Arrange", icon: "sort", size: 13) { self.lootArrange(sc); self.lootRedraw() }; bxx += 126 }
     button(px + pw - 124, py + 10, 110, 38, "Done", primary: here == nil || here!.items.isEmpty, icon: "tick", size: 13) { sc.loot = -1; LOOT_SEL = -1; LOOT_INFO = ""; self.msgT = 0; self.lootRedraw() }
     let mid = (bxx + px + pw - 130) / 2, mw = px + pw - 140 - bxx
