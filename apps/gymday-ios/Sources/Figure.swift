@@ -397,16 +397,15 @@ struct Figure: View {
             // Rounds a shape: a lit rim toward the light and a shaded rim away from it,
             // both cut to the shape itself so nothing piles up at the joints.
             func form(_ path: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
-                g.fill(path, with: .color(color))
+                // Shade first, then the lit part, then the plain middle, each cut a little further in.
                 let d = 0.012 * s * depth
-                var dark = g
-                dark.clip(to: path)
-                dark.clip(to: path.offsetBy(dx: light.x * d, dy: light.y * d), options: .inverse)
-                dark.fill(path, with: .color(color.mixed(with: shade, 0.2)))
-                var lit = g
-                lit.clip(to: path)
-                lit.clip(to: path.offsetBy(dx: -light.x * d * 0.6, dy: -light.y * d * 0.6), options: .inverse)
-                lit.fill(path, with: .color(color.mixed(with: .white, 0.14)))
+                g.fill(path, with: .color(color.mixed(with: shade, 0.2)))
+                var inner = g
+                inner.clip(to: path)
+                inner.clip(to: path.offsetBy(dx: light.x * d, dy: light.y * d))
+                inner.fill(path, with: .color(color.mixed(with: .white, 0.14)))
+                inner.clip(to: path.offsetBy(dx: -light.x * d * 0.6, dy: -light.y * d * 0.6))
+                inner.fill(path, with: .color(color))
             }
             func weight(_ hand: CGPoint, _ color: Color) {
                 let a = CGPoint(x: hand.x - 0.055 * s, y: hand.y), b = CGPoint(x: hand.x + 0.055 * s, y: hand.y)
