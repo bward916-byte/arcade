@@ -177,6 +177,6 @@ def render(name, art):
 
 
 if __name__ == "__main__":
-    import dress2  # noqa: F401  (later rounds register their pieces here)
+    import dress2, dress3  # noqa: F401  (later rounds register their pieces here)
     art = sys.argv[1].rstrip("/")
     for name in (sys.argv[2:] or sorted(PIECES)): render(name, art)
