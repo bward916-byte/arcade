@@ -367,11 +367,12 @@ struct Figure: View {
             // Traced as a single outline, so the ends cannot cut holes in the middle.
             func taper(_ a: CGPoint, _ b: CGPoint, _ wa: Double, _ wb: Double) -> Path {
                 let dx = Double(b.x - a.x), dy = Double(b.y - a.y)
-                if dx * dx + dy * dy < 0.25 { return dot(a, max(wa, wb) / 2) }
+                // A piece with no length is a disc, traced the same way round as the rest.
+                let flat = dx * dx + dy * dy < 0.25
                 let u = unit(a, b)
-                let ux = Double(u.x), uy = Double(u.y)
+                let ux = flat ? 1 : Double(u.x), uy = flat ? 0 : Double(u.y)
                 let nx = -uy, ny = ux
-                let ra = wa / 2 * s, rb = wb / 2 * s
+                let ra = (flat ? max(wa, wb) : wa) / 2 * s, rb = (flat ? max(wa, wb) : wb) / 2 * s
                 let steps = 12
                 var path = Path()
                 for i in 0...steps {
@@ -585,7 +586,7 @@ struct Figure: View {
                 seat.addLine(to: rim(1.06, -0.078))
                 seat.addQuadCurve(to: rim(0.8, -0.063), control: rim(0.92, -0.066))
                 seat.closeSubpath()
-                form(seat, legNear, depth: 1.3)
+                g.fill(seat, with: .color(legNear))
                 stroke(rim(0.815, 0.058), rim(0.815, -0.058), 0.008, Color.white.opacity(0.14))
                 if rad { g.fill(taper(rim(0.78, 0.064), rim(0.78, -0.064), 0.026, 0.026), with: .color(trim)) }
             } else {
