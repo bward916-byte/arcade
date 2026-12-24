@@ -41,9 +41,9 @@ extension FigBody {
       if let hi = D.names.firstIndex(of: "Head"), !m.mats[0].isEmpty {   // winter on the skin: the nose, cheeks, ears and knuckles go red in the cold
         var skin = Set<Int>(); for v in m.mats[0] { skin.insert(Int(v)) }
         func main(_ i: Int) -> Int { var b = 0; for k in 1..<4 where m.bw[i * 4 + k] > m.bw[i * 4 + b] { b = k }; return Int(m.bi[i * 4 + b]) }
-        var nose = -1, earL = -1, earR = -1, hands: [Int] = []
-        for i in skin { let b = main(i); if b == hi { if nose < 0 || P[i].z > P[nose].z { nose = i }; if earL < 0 || P[i].x < P[earL].x { earL = i }; if earR < 0 || P[i].x > P[earR].x { earR = i } } else if D.names[b].hasSuffix("Hand") { hands.append(i) } }
-        if nose >= 0 { let n = P[nose]; let spots: [(FV, Float, Float)] = [(n, 2.2, 0.17), (n + FV(4.3, -0.6, -3.3), 3.0, 0.12), (n + FV(-4.3, -0.6, -3.3), 3.0, 0.12), (P[earL], 2.6, 0.14), (P[earR], 2.6, 0.14)]
+        var nose = -1, earL = -1, earR = -1, hands: [Int] = []   // the mesh stands with z up and faces along y
+        for i in skin { let b = main(i); if b == hi { if nose < 0 || P[i].y > P[nose].y { nose = i }; if earL < 0 || P[i].x < P[earL].x { earL = i }; if earR < 0 || P[i].x > P[earR].x { earR = i } } else if D.names[b].hasSuffix("Hand") { hands.append(i) } }
+        if nose >= 0 { let n = P[nose]; let spots: [(FV, Float, Float)] = [(n, 2.2, 0.17), (n + FV(4.3, -3.3, -0.6), 3.0, 0.12), (n + FV(-4.3, -3.3, -0.6), 3.0, 0.12), (P[earL], 2.6, 0.14), (P[earR], 2.6, 0.14)]
           for i in skin where main(i) == hi { for s in spots { let q = simd_length_squared(P[i] - s.0) / (s.1 * s.1); if q < 5 { let e = s.2 * exp(-q); col[i * 3 + 1] *= 1 - e * 0.9; col[i * 3 + 2] *= 1 - e * 0.75 } } } }
         for i in hands { col[i * 3 + 1] *= 0.94; col[i * 3 + 2] *= 0.94 } }
       src.append(SCNGeometrySource(data: col.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: P.count, usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)) }
