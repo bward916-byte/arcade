@@ -68,7 +68,7 @@ extension GameScene {
       let tw = CGFloat(t.count) * 5.6 + 24; box(L - 2, 62, tw, 18, fill: hex("1a1610", 0.85), stroke: hex("8a6a2a"), r: 6); dot(L + 8, 71, 2.6, "e0b860"); text(t, L + 15, 71, 10, GOLD, align: .left, font: FONTR) }   // low on the left, clear of the room labels and of what is said at the top
     q(0, 0, W, 58, "000000", 0.6); q(0, 57, W, 1, "c8b898", 0.12)
     var x = L
-    // the cards share what room the counts and the buttons leave: with a full house they close up to a face and a name
+    // the cards share the room the counts and the buttons leave: with a full house they close up to a face and a name
     var cntW: CGFloat = 28; for n in [g.food, s.inv["water"] ?? 0, s.inv["wood"] ?? 0, s.inv["scrap"] ?? 0, s.inv["parts"] ?? 0, s.inv["meds"] ?? 0] { cntW += CGFloat("\(n)".count) * 8 + 26 }
     let nAlive = max(1, g.alive.count), room = R - L - cntW - 62 - (g.has("bandage") || g.has("meds") ? 64 : 0), cardW = min(98, max(44, (room / CGFloat(nAlive)).rounded(.down) - 6)), tight = cardW < 80
     for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = cardW
