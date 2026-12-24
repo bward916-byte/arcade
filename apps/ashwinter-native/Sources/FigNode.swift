@@ -92,7 +92,7 @@ final class FigNode: SKNode {
       if (pose == "swing" || pose == "stab" || pose == "punch") && (lastPose != pose || ph < lastPh - 0.2) { rig.action = nil; rig.play(pose == "swing" ? "slash" : (pose == "stab" ? "thrust" : "punch"), speed: 1.3) } }
     rig.setWork(lying ? "" : work, still); lastPose = pose; lastPh = ph
     rig.droop += (droop - rig.droop) * min(1, Float(dt) * 1.5)   // worn out or low: it comes on slowly
-    rig.limp = limp; body.setBandage(bandage)
+    rig.hurtLimp = limp; body.setBandage(bandage)
     rig.pose(Float(dt), m); body.apply(); body.tick(Float(dt))
     let y = baseY + (seat ?? (pose == "sit" ? 23 : 0)) + lift; d3?.position.y = y; spr?.position.y = y
     if ren != nil { snapT += dt; if snapT >= 1.0 / 30 { snapT = 0; snap() } } }
