@@ -24,6 +24,8 @@ final class Session: ObservableObject {
     // The heaviest she went on each weighted move this workout, and the ones that set a new best.
     private var lifted: [String: Int] = [:]
     @Published var records: [String] = []
+    // True once her watch says it is recording this workout, so the phone does not save a second copy to Health.
+    var watchRecording = false
     private var saidHalf = false
     private var saidLast = false
 
@@ -42,6 +44,7 @@ final class Session: ObservableObject {
         WatchLink.shared.onCommand = { [weak self] what in
             guard let self, !self.finished else { return }
             switch what {
+            case "tracking": self.watchRecording = true
             case "next": self.advance()
             case "back": self.back()
             case "pause": if self.step.seconds > 0 { self.paused.toggle() }
@@ -136,6 +139,7 @@ final class Session: ObservableObject {
             "title": step.title, "amount": step.amount, "label": step.label,
             "next": next.map { $0.rest ? "Rest" : $0.title } ?? "",
             "rest": step.rest, "paused": paused,
+            "kind": workout.kind.isFlow ? "yoga" : (workout.kind.isCardio ? "cardio" : "strength"),
             "left": step.seconds > 0 ? left : 0,
             "ends": Date().addingTimeInterval(Double(left)).timeIntervalSince1970,
         ])
@@ -235,6 +239,7 @@ struct PlayerView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             session.stop()
+            if demoStep == nil { WatchLink.shared.send(["on": false]) }
         }
         .onChange(of: session.finished) { finished in
             if finished && !saved && demoStep == nil {
@@ -243,7 +248,7 @@ struct PlayerView: View {
                 log.add(session.workout, minutes: session.minutes)
                 if let day = session.workout.challengeDay { Challenge.complete(day) }
                 fresh = log.badges(designs: shelf.list.count).filter { $0.earned && !had.contains($0.id) }
-                Health.save(session.workout, start: Date().addingTimeInterval(-Double(session.elapsed)), end: Date())
+                if !session.watchRecording { Health.save(session.workout, start: Date().addingTimeInterval(-Double(session.elapsed)), end: Date()) }
             }
         }
         .confirmationDialog("End this workout?", isPresented: $asking, titleVisibility: .visible) {

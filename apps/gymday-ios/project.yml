@@ -56,6 +56,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.brianward.gymday
+        WKBackgroundModes:
+          - workout-processing
+        NSHealthShareUsageDescription: Gym Day shows your heart rate on the watch while you work out.
+        NSHealthUpdateUsageDescription: Gym Day saves the workouts you finish, with heart rate and calories, to Apple Health.
+    entitlements:
+      path: GymDayWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday.watchkitapp
