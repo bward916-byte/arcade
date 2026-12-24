@@ -1,5 +1,4 @@
 import WatchConnectivity
-import WidgetKit
 import AVFoundation
 import Foundation
 import HealthKit
@@ -191,17 +190,5 @@ final class Coach: NSObject, AVSpeechSynthesizerDelegate {
 
     private func release() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-}
-
-// What the Home Screen widget shows. Written whenever the app is put away or a workout is finished.
-enum WidgetFeed {
-    static func write(streak: Int, lastDone: Date?) {
-        guard let shared = UserDefaults(suiteName: "group.com.brianward.gymday") else { return }
-        shared.set(Kind.week.map { $0.title }, forKey: "widget.titles")
-        shared.set(Kind.week.map { $0.symbol }, forKey: "widget.symbols")
-        shared.set(streak, forKey: "widget.streak")
-        shared.set(lastDone?.timeIntervalSince1970 ?? 0, forKey: "widget.lastDone")
-        WidgetCenter.shared.reloadAllTimelines()
     }
 }

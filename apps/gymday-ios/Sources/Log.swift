@@ -40,7 +40,6 @@ final class Log: ObservableObject {
     func add(_ workout: Workout, minutes: Int) {
         entries.insert(Entry(date: Date(), kind: workout.kind, minutes: minutes, name: workout.isCustom ? workout.title : nil), at: 0)
         save()
-        WidgetFeed.write(streak: streak, lastDone: Date())
     }
 
     func remove(_ entry: Entry) {

@@ -1,35 +1,29 @@
 import SwiftUI
 import WidgetKit
 
-// What the app last wrote for the widget: the week's workouts, her streak, and the day she last finished one.
+// What today is for. The week runs the same way it does in the app, Sunday first.
 struct Glance: TimelineEntry {
     let date: Date
     var title = "Gym Day"
     var symbol = "figure.strengthtraining.traditional"
-    var streak = 0
-    var doneToday = false
+
+    private static let week: [(String, String)] = [
+        ("Yoga", "figure.yoga"), ("Total Body", "figure.cross.training"), ("Booty", "figure.step.training"),
+        ("Cardio Core", "figure.highintensity.intervaltraining"), ("Arms, Abs & Booty", "figure.mixed.cardio"),
+        ("Leg Day", "figure.strengthtraining.functional"), ("Cardio Flow", "figure.dance"),
+    ]
 
     static func read(at date: Date) -> Glance {
-        var out = Glance(date: date)
-        guard let shared = UserDefaults(suiteName: "group.com.brianward.gymday") else { return out }
-        let cal = Calendar.current
-        let weekday = cal.component(.weekday, from: date) - 1
-        if let titles = shared.stringArray(forKey: "widget.titles"), weekday < titles.count { out.title = titles[weekday] }
-        if let symbols = shared.stringArray(forKey: "widget.symbols"), weekday < symbols.count { out.symbol = symbols[weekday] }
-        let last = Date(timeIntervalSince1970: shared.double(forKey: "widget.lastDone"))
-        out.doneToday = cal.isDate(last, inSameDayAs: date)
-        // A streak only stands if she worked out today or yesterday.
-        let gap = cal.dateComponents([.day], from: cal.startOfDay(for: last), to: cal.startOfDay(for: date)).day ?? 99
-        out.streak = gap <= 1 ? shared.integer(forKey: "widget.streak") : 0
-        return out
+        let day = week[(Calendar.current.component(.weekday, from: date) - 1) % week.count]
+        return Glance(date: date, title: day.0, symbol: day.1)
     }
 }
 
 struct GlanceSource: TimelineProvider {
-    func placeholder(in context: Context) -> Glance { Glance(date: Date(), title: "Legs", streak: 3) }
+    func placeholder(in context: Context) -> Glance { Glance.read(at: Date()) }
 
     func getSnapshot(in context: Context, completion: @escaping (Glance) -> Void) {
-        completion(context.isPreview ? Glance(date: Date(), title: "Legs", streak: 3) : Glance.read(at: Date()))
+        completion(context.isPreview ? Glance.read(at: Date()) : Glance.read(at: Date()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Glance>) -> Void) {
@@ -60,18 +54,13 @@ struct GlanceView: View {
         if family == .systemSmall {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Image(systemName: entry.doneToday ? "checkmark.circle.fill" : entry.symbol)
-                        .font(.system(size: 26, weight: .bold))
+                    Image(systemName: entry.symbol)
+                        .font(.system(size: 30, weight: .bold))
                         .foregroundColor(accent)
                     Spacer()
-                    if entry.streak > 0 {
-                        Label("\(entry.streak)", systemImage: "flame.fill")
-                            .font(.system(size: 15, weight: .heavy, design: .rounded))
-                            .foregroundColor(.white)
-                    }
                 }
                 Spacer(minLength: 0)
-                Text(entry.doneToday ? "DONE TODAY" : "TODAY")
+                Text("TODAY")
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .foregroundColor(accent)
                 Text(entry.title)
@@ -84,10 +73,10 @@ struct GlanceView: View {
         } else {
             // The Lock Screen strip.
             HStack(spacing: 8) {
-                Image(systemName: entry.doneToday ? "checkmark.circle.fill" : entry.symbol).font(.system(size: 22, weight: .bold))
+                Image(systemName: entry.symbol).font(.system(size: 22, weight: .bold))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(entry.title).font(.system(size: 16, weight: .heavy, design: .rounded)).lineLimit(1)
-                    Text(entry.doneToday ? "Done today" : (entry.streak > 0 ? "\(entry.streak) day streak" : "Today's workout"))
+                    Text("Today's workout")
                         .font(.system(size: 12, weight: .semibold))
                 }
                 Spacer(minLength: 0)
@@ -103,7 +92,7 @@ struct GymWidget: Widget {
             GlanceView(entry: entry)
         }
         .configurationDisplayName("Today's workout")
-        .description("What today is for, and your streak.")
+        .description("What today is for.")
         .supportedFamilies([.systemSmall, .accessoryRectangular])
     }
 }

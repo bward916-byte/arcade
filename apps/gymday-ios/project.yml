@@ -32,8 +32,6 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
-        com.apple.security.application-groups:
-          - group.com.brianward.gymday
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday
@@ -91,11 +89,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    entitlements:
-      path: GymDayWidget.entitlements
-      properties:
-        com.apple.security.application-groups:
-          - group.com.brianward.gymday
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday.widget
