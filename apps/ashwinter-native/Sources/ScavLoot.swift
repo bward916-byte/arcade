@@ -11,7 +11,7 @@ extension GameScene {
   func lootRedraw() { ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
   // What the house is short of tonight, by the house's own counts: these get a gold NEEDED tag in the backpack.
   func lootNeeded() -> Set<String> { guard let g = game else { return [] }; var n: Set<String> = []; let al = g.alive.count
-    let drink = g.s.camp == "heat" ? Int((Double(al) * 0.5 + 0.5).rounded(.up)) : (al + 1) / 2
+    let drink = g.s.camp == "heat" ? Int((Double(al) * 0.5 + (g.s.day > 8 ? 0.5 : 0)).rounded(.up)) : (al + 1) / 2
     if (g.s.inv["water"] ?? 0) <= drink { n.insert("water") }
     if g.food <= al { n.formUnion(["canned", "meal", "raw"]) }
     if g.alive.contains(where: { g.s.survivors[$0].health < 60 }) && !g.has("bandage") { n.insert("bandage") }

@@ -84,7 +84,7 @@ extension GameScene {
       if same && !sc.hidden { q.lost = 0; q.dir = dx > 0 ? 1 : -1
         if dist < 26 { q.aimT = 0; q.cool -= d; if q.cool <= 0 { q.cool = 1.1; sc.health = clamp(sc.health - Double(8 + sc.place.danger * 2) * (1 - sc.armor), 0, 100); Sound.shared.thud(); scavBlood(sc, sc.px, sc.pfloor, false); say("Clubbed with the rifle"); hudT = 1 } }
         else if dist < 430 { q.aimT += d
-          if q.aimT >= 1.0 { q.aimT = -0.25; let vest = (g.s.survivors[sc.who].gear ?? []).contains("vest")
+          if q.aimT >= 1.0 { q.aimT = -0.25; let vest = (g.s.survivors[sc.who].gear ?? []).contains(where: { $0 == "vest" || $0 == "plate" })
             var hit: Double = moving ? 0.38 : 0.6; if sc.sneak { hit -= 0.1 }; if dist > 300 { hit -= 0.12 }
             Sound.shared.shot(); scavNoise(sc, q.x, q.floor, 900, "shot")
             if let b = world.childNode(withName: "bld") { let y = scavY(q.floor) + 44; gunFlash(b, CGPoint(x: q.x + q.dir * 30, y: y), CGPoint(x: sc.px, y: y - 4)) }

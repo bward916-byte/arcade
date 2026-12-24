@@ -53,7 +53,7 @@ let GEAR: [Gear] = [
   Gear(id: "hardhat", name: "Hard hat", slot: "head", warm: 0, armor: 0.12, quiet: false, mask: false, note: "takes a little off every blow", tier: 2, col: "d8b23a"),
   Gear(id: "ushanka", name: "Fur hat", slot: "head", warm: 0.25, armor: 0, quiet: false, mask: false, note: "ear flaps down, the storm is someone else's", tier: 3, col: "5a4030"),
   Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "takes a quarter off every blow", tier: 3, col: "22262c"),
-  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a"),
+  Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "stops most of the ash, and most of the ways a fever is caught", tier: 2, col: "2a2c2a"),
   Gear(id: "ragmask", name: "Cloth mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "a wet cloth: keeps out some of the ash", tier: 1, col: "c8c0b0")
 ]
 let KIT_AT: [String: [String]] = ["scope": ["gunshop", "military"], "silencer": ["gunshop", "bunker"], "rucksack": ["depot", "boathouse", "gym", "station"], "medbag": ["hospital", "firehouse", "vet"]]   // the four kits: a scope, a suppressor, a framed rucksack, a medic's bag
@@ -166,7 +166,7 @@ final class Game {
 
   // ----- the town
   var townName: String { return TOWNS[s.camp]?.name ?? "The District" }
-  var places: [Place] { if let t = TOWNS[s.camp] { return PLACES.filter { t.pos[$0.id] != nil } }; return PLACES }
+  var places: [Place] { let all = PLACES.map { $0.id == "relay" ? (place("relay") ?? $0) : $0 }; if let t = TOWNS[s.camp] { return all.filter { t.pos[$0.id] != nil } }; return all }   // the relay as it is played, so the map and the walk agree
   var roads: [Road] { return TOWNS[s.camp]?.roads ?? ROADS_ASH }
   func pos(_ id: String) -> CGPoint { if id == "home" { return CGPoint(x: 0.06, y: 0.5) }; if let t = TOWNS[s.camp], let p = t.pos[id] { return p }; if let p = PLACES.first(where: { $0.id == id }) { return CGPoint(x: p.x, y: min(1.0, p.y)) }; return .zero }
   func place(_ id: String) -> Place? { guard let p = PLACES.first(where: { $0.id == id }) else { return nil }
@@ -195,7 +195,7 @@ final class Game {
   func armNext(_ i: Int) { let now = armOf(i), all = ["knife", "bat", "pistol", "rifle"], others = alive.filter { $0 != i }.compactMap { s.survivors[$0].arm }   // what the others were told to carry is spoken for
     let can = all.filter { w in (s.inv[w] ?? 0) > others.filter { $0 == w }.count }
     if let k = can.firstIndex(of: now) { s.survivors[i].arm = k + 1 < can.count ? can[k + 1] : "none" } else { s.survivors[i].arm = can.first ?? "none" } }
-  func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
+  func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) && !s.built.contains(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
   func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; if s.flags["need_atlas"] == 2 { return true }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
   func reachable(_ id: String) -> Bool {
     if !known(id) || s.flags["burnt_" + id] != nil { return false }   // burned down: nothing to go to
@@ -343,7 +343,7 @@ final class Game {
       if (s.flags[k] ?? 0) >= 3 { s.survivors[i].alive = false; s.survivors[i].gone = true; s.flags[k] = nil; if rnd() < 0.4 { s.flags["back_\(i)"] = s.day + 3 + Int(rnd() * 4) }; s.flags["lost_\(i)"] = s.day + 1; line(s.survivors[i].name + " was gone in the morning. They took nothing. Nobody had seen it coming, and everybody had", 2); break }
       else if s.survivors[i].morale < 15 && s.day % 2 == 0 { line(s.survivors[i].name + " has stopped talking · a fire, a book, a good night would help", 2) } }
     let st = raidStrength()
-    if st > 0 && guards.isEmpty, let ls = alive.first(where: { s.survivors[$0].quirk == "lightsleeper" && $0 != scav }) { guards.append(ls); line(s.survivors[ls].name + " sleeps light and woke at the first sound outside", 1) }   // a light sleeper is up before the boards are tried
+    if st > 0 && guards.isEmpty, let ls = alive.first(where: { s.survivors[$0].quirk == "lightsleeper" && $0 != scav && s.survivors[$0].health >= 35 }) { guards.append(ls); line(s.survivors[ls].name + " sleeps light and woke at the first sound outside", 1) }   // a light sleeper is up before the boards are tried
     if st > 0 && live && !guards.isEmpty { pendingRaid = (st, guards); return }
     if st > 0 { raid(st, guards) }
     finishNight()
