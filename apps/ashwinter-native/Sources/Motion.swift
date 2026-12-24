@@ -48,3 +48,6 @@ extension GameScene {
 
 // How long each bar on the people's cards was when last drawn (person and bar), so a change can be shown as one.
 var CARD_BARS: [String: Double] = [:]
+
+// Who has just eaten (their place among the survivors), so the food can be shown going to them; -1 when nobody.
+var HUD_FLY = -1
