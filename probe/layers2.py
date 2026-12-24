@@ -77,26 +77,29 @@ with gzip.open(f"{out}/gnis_names.jsonl.gz", "wt", encoding="utf-8") as f:
 print("gnis_names records", n, flush=True)
 
 # OpenStreetMap (ODbL: credit "OpenStreetMap contributors").
-API = "https://overpass-api.de/api/interpreter"
-def ask(q):
-    for attempt in range(7):
+APIS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+START, missed = time.time(), []
+def ask(q, box):
+    # The public servers are often busy, so each box is tried on each of them, and the whole pull stops at 40 minutes.
+    for attempt in range(6):
+        if time.time() - START > 2400: break
         try:
-            req = urllib.request.Request(API, data=urllib.parse.urlencode({"data": q}).encode(), headers=AGENT)
-            return json.load(urllib.request.urlopen(req, timeout=300))
+            req = urllib.request.Request(APIS[attempt % len(APIS)], data=urllib.parse.urlencode({"data": q}).encode(), headers=AGENT)
+            return json.load(urllib.request.urlopen(req, timeout=200))
         except Exception as e:
-            print("  retry", attempt, str(e)[:100], flush=True); time.sleep(30 + attempt * 30)
-    print("  GAVE UP on a box", flush=True)
+            print("  retry", attempt, str(e)[:100], flush=True); time.sleep(8 + attempt * 6)
+    missed.append(box)
     return {"elements": []}
 seen, n = set(), 0
 with gzip.open(f"{out}/osm_more.jsonl.gz", "wt", encoding="utf-8") as f:
-    for lat in range(24, 50, 4):
-        for lon in range(-126, -66, 6):
+    for lon in range(-126, -66, 6):
+        for lat in range(24, 50, 4):
             box = f"({lat},{lon},{lat + 4},{lon + 6})"
-            q = (f'[out:json][timeout:240];(nwr["fuel:lpg"="yes"]{box};nwr["fuel:propane"="yes"]{box};nwr["shop"="gas"]{box};'
+            q = (f'[out:json][timeout:180];(nwr["fuel:lpg"="yes"]{box};nwr["fuel:propane"="yes"]{box};nwr["shop"="gas"]{box};'
                  f'nwr["natural"="hot_spring"]{box};nwr["site_type"~"rock_art|petroglyph|pictograph"]{box};'
                  f'nwr["archaeological_site"~"rock_art|petroglyph|pictograph"]{box};nwr["historic"="rock_art"]{box};'
                  f'nwr["name"~"[Pp]etroglyph|[Pp]ictograph|Rock Art"]["historic"]{box};nwr["name"~"[Pp]etroglyph|[Pp]ictograph"]["tourism"]{box};);out center tags;')
-            for e in ask(q).get("elements", []):
+            for e in ask(q, box).get("elements", []):
                 key = (e["type"], e["id"])
                 if key in seen: continue
                 seen.add(key)
@@ -105,4 +108,4 @@ with gzip.open(f"{out}/osm_more.jsonl.gz", "wt", encoding="utf-8") as f:
                 f.write(json.dumps({"t": e["type"], "id": e["id"], "lat": at["lat"], "lon": at["lon"], "tags": e.get("tags", {})}, separators=(",", ":")) + "\n"); n += 1
             print("  osm", box, n, flush=True)
             time.sleep(2)
-print("osm_more records", n, flush=True)
+print("osm_more records", n, "| boxes missed:", missed, flush=True)

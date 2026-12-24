@@ -26,6 +26,7 @@ jobs:
           mkdir "$RUNNER_TEMP/out"
           python3 -u probe/layers2.py "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/log.txt"
       - name: Publish
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
