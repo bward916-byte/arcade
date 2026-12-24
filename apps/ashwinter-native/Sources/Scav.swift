@@ -96,7 +96,17 @@ extension GameScene {
       if sp.locked { let lk = SKNode(); lk.name = "lock"; lk.position = CGPoint(x: 0, y: 46); n.addChild(lk); let sh = SKShapeNode(rectOf: CGSize(width: 9, height: 7), cornerRadius: 1.5); sh.fillColor = hex("b89a58"); sh.strokeColor = hex("4a3a1a"); lk.addChild(sh)
         let arc = SKShapeNode(path: { let p = CGMutablePath(); p.addArc(center: CGPoint(x: 0, y: 3.5), radius: 3, startAngle: 0, endAngle: .pi, clockwise: false); return p }()); arc.strokeColor = hex("b89a58"); arc.lineWidth = 1.6; lk.addChild(arc) }
       if sp.body { let d = bead(); d.position = CGPoint(x: 0, y: 26); d.isHidden = sp.items.isEmpty; n.addChild(d) }
-      else if sp.door { let keep = pen; pen = n; q(-6, 0, 12, 70, "5a3f2a"); q(-6, 0, 2.5, 70, "3a2a1c"); dot(3.5, 34, 1.6, "c8a860"); pen = keep; let d = bead(); d.position = CGPoint(x: 0, y: 78); n.addChild(d); text("knock", 0, 90, 9.5, GOLD, font: FONTR, to: n) }
+      else if sp.door { let keep = pen; pen = n   // a steel door in its frame: a wired window with someone's light behind it, light under the foot, rivets, hinges, a lever
+        q(-17, 0, 34, 74, "17181b"); q(-17, 72, 34, 2, "3a3c40"); q(-14, 0, 28, 71, "3b464d"); q(-14, 69.5, 28, 1.5, "7a8890", 0.5); q(-14, 0, 1.6, 71, "66747c", 0.5); q(12.4, 0, 1.6, 71, "000000", 0.4)
+        q(-14, 0, 28, 9, "2a3036"); q(-14, 9, 28, 0.8, "000000", 0.4); q(-11, 37.5, 22, 0.8, "000000", 0.35); q(-11, 36.7, 22, 0.8, "8a98a0", 0.25)
+        for ry in [4, 14, 26, 44, 56, 67] { dot(-11.6, CGFloat(ry), 0.7, "8a9298"); dot(11.2, CGFloat(ry), 0.7, "5a6268") }
+        q(-17.5, 13, 3.4, 6, "55595e"); q(-17.5, 53, 3.4, 6, "55595e"); q(-17.5, 13, 1, 6, "9aa0a6", 0.6); q(-17.5, 53, 1, 6, "9aa0a6", 0.6)
+        q(-7, 45, 14, 18, "0b0c0e"); q(-6, 46, 12, 16, "e8b060", 0.9); for wx in 0..<4 { q(-6 + CGFloat(wx) * 3.6, 46, 0.5, 16, "000000", 0.4) }; for wy in 0..<4 { q(-6, 46.5 + CGFloat(wy) * 4.6, 12, 0.5, "000000", 0.4) }
+        q(-6, 46, 12, 3, "000000", 0.3); q(6.6, 29, 3, 9, "9aa0a6"); q(6.6, 29, 1, 9, "d8dce0", 0.7); q(4, 36, 5.6, 2, "b0b6bc"); q(-10, 18, 14, 7, "c8a030", 0.85); q(-9, 20, 9, 0.8, "1a1a1a", 0.8); q(-9, 22, 6, 0.8, "1a1a1a", 0.8)
+        let wl = SKSpriteNode(texture: glowTex); wl.size = CGSize(width: 64, height: 64); wl.blendMode = .add; wl.alpha = 0.45; wl.position = CGPoint(x: 0, y: 54); n.addChild(wl)
+        wl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.36, duration: 0.9), .fadeAlpha(to: 0.48, duration: 1.3)])))
+        let ul = SKSpriteNode(texture: softTex); ul.size = CGSize(width: 52, height: 7); ul.color = hex("ffb860"); ul.colorBlendFactor = 1; ul.blendMode = .add; ul.alpha = 0.5; ul.position = CGPoint(x: 0, y: 1); n.addChild(ul)
+        pen = keep; let d = bead(); d.position = CGPoint(x: 0, y: 78); n.addChild(d) }
       else if sp.hide { hideSpot(si + dk, in: n, place: sc.place.id) }
       else { let top = container((si + dk) % 4, in: n, place: sc.place.id); if !sp.items.isEmpty { glint(n, top) }; let d = bead(); d.position = CGPoint(x: 0, y: top); d.isHidden = sp.items.isEmpty; n.addChild(d) } }
     pen = b
@@ -188,13 +198,14 @@ extension GameScene {
       if !q.alive, let ds = n.childNode(withName: ".//dogspr") { ds.isPaused = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = 0; n.yScale = -1; n.position = CGPoint(x: q.x, y: scavY(q.floor) + 30); n.alpha = q.floor == sc.pfloor ? 0.85 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // on its back, legs up
       if !q.alive, heroOf(n) != nil { n.childNode(withName: "shadow")?.isHidden = true; n.childNode(withName: ".//gun")?.isHidden = true; n.zRotation = 0; heroSet(n, "dead"); n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5); n.alpha = q.floor == sc.pfloor ? 0.9 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }   // down where they fell
       if !q.alive { if let hw = n.childNode(withName: ".//held"), hw.zRotation != 1.5 { hw.zRotation = 1.5; hw.position = CGPoint(x: 2, y: 40) }; n.childNode(withName: ".//gun")?.isHidden = true; n.childNode(withName: "shadow")?.isHidden = true; n.zRotation = .pi / 2; n.position = CGPoint(x: q.x + 30, y: scavY(q.floor) + 13); n.alpha = q.floor == sc.pfloor ? 0.8 : 0.3; (n.childNode(withName: "tag") as? SKLabelNode)?.text = ""; continue }
-      let jit: CGFloat = (!q.hostile && q.mind == 1 && !q.tail) ? CGFloat(sin(t * 38 + Double(q.x0))) * 1.1 : 0; n.position = CGPoint(x: q.x + jit, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
+      n.position = CGPoint(x: q.x, y: scavY(q.floor) + 5 + scavNpcRise(sc, q)); n.alpha = q.floor == sc.pfloor ? 1 : 0.3
       let sw = q.stun > 0 ? 0 : CGFloat(sin(t * (q.chase ? 12 : 5) + Double(q.x0))) * (q.hostile ? 0.45 : (q.mind == 2 || q.flee || q.tail ? 0.4 : 0)); stride(n, sw, q.chase ? (sc.px > q.x ? 1 : -1) : q.dir)
       if q.armed { n.childNode(withName: ".//gun")?.zRotation = q.aimT > 0 ? 0 : 0.35; if q.aimT > 0 { heroSet(n, "rifle") } }
       if q.hostile && !q.dog && !q.armed && q.chase && q.floor == sc.pfloor && abs(q.x - sc.px) < 30 && q.stun <= 0 { heroSet(n, q.wpn == "knife" ? "stab" : (q.wpn == "bat" ? "swing" : "punch"), Double(1 - max(0, min(1.2, q.cool)) / 1.2)) }   // the blow coming
       if false {}; if q.dog { n.childNode(withName: ".//dogspr")?.speed = q.stun > 0 ? 0 : (q.chase ? 2 : 0.8); n.childNode(withName: ".//tail")?.zRotation = q.chase ? 1.5 : 1.1 + CGFloat(sin(t * 3 + Double(q.x0))) * 0.15 }
       if !q.hostile && !q.scene && !q.flee && !q.tail && !q.scare && !q.dog && sw == 0 {   // people sheltering here, each in their own way
-        if heroOf(n) != nil { n.zRotation = q.act == 1 ? CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.03 : 0; n.yScale = 1; heroSet(n, q.act == 0 ? "warm" : (q.act == 1 ? "cold" : (figOf(n) != nil ? "kneel" : "sit"))) } else {
+        if heroOf(n) != nil && q.mind == 1 { n.zRotation = 0; n.yScale = 1; scaredPose(n, Int(abs(q.x0))) }   // the frightened: crouched and crying, sat round their knees, or stood holding themselves
+        else if heroOf(n) != nil { n.zRotation = q.act == 1 ? CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.03 : 0; n.yScale = 1; heroSet(n, q.act == 0 ? "warm" : (q.act == 1 ? "cold" : (figOf(n) != nil ? "kneel" : "sit"))) } else {
         switch q.act { case 0: limb(n, "armR")?.zRotation = 1.25; limb(n, "foreR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 1.1; limb(n, "foreL")?.zRotation = 0.6   // hands out to the candle
         case 1: n.zRotation = CGFloat(sin(clock * 1.6 + Double(q.x0))) * 0.06; limb(n, "armR")?.zRotation = 0.5; limb(n, "armL")?.zRotation = 0.5; limb(n, "foreR")?.zRotation = 1.9; limb(n, "foreL")?.zRotation = 1.9   // arms wrapped round, rocking
         default: n.yScale = 0.82; limb(n, "legR")?.zRotation = -1.3; limb(n, "shinR")?.zRotation = -1.5; limb(n, "legL")?.zRotation = -1.3; limb(n, "shinL")?.zRotation = -1.5; limb(n, "armR")?.zRotation = 0.9; limb(n, "foreR")?.zRotation = 1.6; limb(n, "armL")?.zRotation = 0.9; limb(n, "foreL")?.zRotation = 1.6 } } }   // on their knees, hands together

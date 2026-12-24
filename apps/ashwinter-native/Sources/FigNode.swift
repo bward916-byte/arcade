@@ -9,7 +9,7 @@ let FIG_UNIT: CGFloat = 80 / 1.75 * HERO_K   // points to a metre of figure: the
 var FIG_MODE = 0                              // 0: drawn straight into the scene; 1: drawn to a picture first, then shown
 let FIG_ALL = NSHashTable<FigNode>.weakObjects()
 // the poses the live figure can do; anything else falls back to the captured frames
-let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel", "searchhigh", "dighand", "opendoor", "openlow", "rail", "lid", "cushion", "shelflow"]
+let FIG_LIVE: Set<String> = ["idle", "walk", "run", "sneak", "sneakidle", "search", "searchlow", "dig", "hammer", "cook", "sit", "warm", "sleep", "climb", "bat", "knife", "pistol", "rifle", "swing", "stab", "punch", "dead", "cold", "kneel", "searchhigh", "dighand", "opendoor", "openlow", "rail", "lid", "cushion", "shelflow", "cry", "huddle", "hug"]
 
 final class FigNode: SKNode {
   let body = FigBody()
@@ -61,6 +61,9 @@ final class FigNode: SKNode {
     case "sit": work = "sit"
     case "warm": work = "warm"
     case "cold": work = "cold"
+    case "cry": work = "cry"
+    case "huddle": work = "huddle"
+    case "hug": work = "hug"
     case "kneel": work = "kneel"
     case "opendoor": work = "openDoor"
     case "openlow": work = "openLow"

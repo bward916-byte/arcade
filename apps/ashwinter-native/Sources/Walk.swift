@@ -71,13 +71,14 @@ extension GameScene {
           s.run(.sequence([.wait(forDuration: Double(j) * 0.7), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 26, y: p0.y + 90), duration: 2.8), .fadeOut(withDuration: 2.8), .scale(to: 2.2, duration: 2.8)]), .group([.move(to: p0, duration: 0), .fadeAlpha(to: 0.5, duration: 0), .scale(to: 1, duration: 0)])]))])) } } }
     for k in 0..<7 { let n = person(["5a5448", "476a66", "6a4b5c", "4d5d78"][k % 4], SKINS[(k * 5 + 2) % 6], "", k + 1); let px = 420 + CGFloat(k) * 300 + CGFloat(seeded(k + 70)) * 80; n.position = CGPoint(x: px, y: gy); road.addChild(n)
       switch k % 4 {
-      case 0: n.run(.repeatForever(.sequence([.moveBy(x: 1.6, y: 0, duration: 0.05), .moveBy(x: -1.6, y: 0, duration: 0.05)])))   // shaking
+      case 0: scaredPose(n, k == 0 ? 0 : 2)   // too frightened to go anywhere: one down on their haunches crying into their hands, one stood hugging themselves and rocking
       case 1:   // pacing, turning at each end
         let step = SKAction.customAction(withDuration: 1.6, actionBlock: { node, t in self.stride(node, sin(t * 9) * 0.4) })
         let right = SKAction.run({ self.stride(n, 0, 1) }), left = SKAction.run({ self.stride(n, 0, -1) }), halt = SKAction.run({ self.stride(n, 0) })
         let there = SKAction.group([.moveBy(x: 46, y: 0, duration: 1.6), step]), back = SKAction.group([.moveBy(x: -46, y: 0, duration: 1.6), step])
         n.run(.repeatForever(.sequence([right, there, halt, .wait(forDuration: 0.5), left, back, halt, .wait(forDuration: 0.8)])))
-      case 2: n.position = CGPoint(x: px, y: gy - 12); limb(n, "legL")?.zRotation = 1.25; limb(n, "legR")?.zRotation = 1.1; limb(n, "shinL")?.zRotation = -1.4; limb(n, "shinR")?.zRotation = -1.25
+      case 2: if heroOf(n) != nil { scaredPose(n, k == 2 ? 1 : 0); break }   // sat on the kerb hunched round their knees, or crouched and crying
+        n.position = CGPoint(x: px, y: gy - 12); limb(n, "legL")?.zRotation = 1.25; limb(n, "legR")?.zRotation = 1.1; limb(n, "shinL")?.zRotation = -1.4; limb(n, "shinR")?.zRotation = -1.25
         limb(n, "armL")?.zRotation = 1.5; limb(n, "armR")?.zRotation = 1.3; limb(n, "foreL")?.zRotation = 1.5; limb(n, "foreR")?.zRotation = 1.6; n.zRotation = -0.12   // sat on the kerb, head in hands
       default: limb(n, "armR")?.zRotation = 2.5; limb(n, "foreR")?.zRotation = 0.3; n.run(.repeatForever(.sequence([.rotate(toAngle: 0.04, duration: 0.6), .rotate(toAngle: -0.04, duration: 0.6)]))) } }   // holding a phone up to the sky
     pen = road; walkHome(WALK_LEN - 60, gy)
