@@ -21,6 +21,9 @@ final class Session: ObservableObject {
     private var ticker: Timer?
     private let speaker = AVSpeechSynthesizer()
     private var quiet = false
+    // The heaviest she went on each weighted move this workout, and the ones that set a new best.
+    private var lifted: [String: Int] = [:]
+    @Published var records: [String] = []
     private var saidHalf = false
     private var saidLast = false
 
@@ -86,7 +89,13 @@ final class Session: ObservableObject {
         if step.fun && !quiet {
             UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "sillyDone") + 1, forKey: "sillyDone")
         }
+        let weighted = !step.rest && !step.fun && step.seconds == 0 && workout.usesWeights
+            && Moves.motion(for: step.title).weights && Moves.prop(for: step.title) == .none
+        if weighted && !quiet && !UserDefaults.standard.bool(forKey: "simple") {
+            lifted[step.title] = max(lifted[step.title] ?? 0, weight)
+        }
         if index + 1 >= workout.steps.count {
+            records = lifted.keys.sorted().filter { Lifts.add($0, lifted[$0] ?? 0) }.map { "\($0)  ·  \(lifted[$0] ?? 0) lb" }
             finished = true
             stop()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -433,6 +442,23 @@ struct PlayerView: View {
                 .foregroundColor(color)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
+            ForEach(session.records, id: \.self) { line in
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.up.right").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(color)
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(era("New best", "New high score")).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundColor(color)
+                        Text(line).font(.system(size: 17, weight: .heavy, design: .rounded))
+                    }
+                    Spacer()
+                }
+                .padding(12)
+                .background(Look.card)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.horizontal, 24)
+            }
             ForEach(fresh) { badge in
                 HStack(spacing: 10) {
                     Image(systemName: badge.symbol).font(.system(size: 18, weight: .bold)).foregroundColor(.white)

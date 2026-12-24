@@ -4,6 +4,9 @@ import SwiftUI
 struct GymDayApp: App {
     @StateObject private var log = Log()
     @StateObject private var shelf = Shelf()
+    @Environment(\.scenePhase) private var phase
+
+    init() { Backup.start() }
 
     var body: some Scene {
         WindowGroup {
@@ -11,6 +14,9 @@ struct GymDayApp: App {
                 .environmentObject(log)
                 .environmentObject(shelf)
                 .preferredColorScheme(.dark)
+        }
+        .onChange(of: phase) { now in
+            if now != .active { Backup.save() }
         }
     }
 }
@@ -159,6 +165,7 @@ struct Root: View {
             UserDefaults.standard.set(true, forKey: "sliders")
             UserDefaults.standard.set(true, forKey: "challengeOn")
             UserDefaults.standard.set(11, forKey: "challengeDone")
+            UserDefaults.standard.set(["Banded Squat": [10, 10, 15, 15, 20, 15, 20, 25]], forKey: "lifts")
         }
     }
 
@@ -847,6 +854,28 @@ struct MoveSheet: View {
                         .multilineTextAlignment(.center)
                         .foregroundColor(.white.opacity(0.9))
                 }
+                let lifts = Lifts.history(target.name)
+                if let top = lifts.max(), let last = lifts.last {
+                    // What she has lifted on this move, oldest to newest.
+                    VStack(spacing: 8) {
+                        HStack {
+                            Text("Best \(top) lb").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundColor(color)
+                            Spacer()
+                            Text("Last \(last) lb").font(.system(size: 16, weight: .heavy, design: .rounded))
+                        }
+                        HStack(alignment: .bottom, spacing: 5) {
+                            ForEach(Array(lifts.enumerated()), id: \.offset) { _, pounds in
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(pounds == top ? color : Color.white.opacity(0.3))
+                                    .frame(height: max(6, 44 * CGFloat(pounds) / CGFloat(max(1, top))))
+                            }
+                        }
+                        .frame(height: 44, alignment: .bottom)
+                    }
+                    .padding(14)
+                    .background(Look.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
                 if target.editable {
                     if canSwap {
                         Button { swap(); dismiss() } label: { Label("Swap for another move", systemImage: "arrow.triangle.2.circlepath") }
@@ -1277,6 +1306,16 @@ struct SettingsView: View {
                 }
                 row("Apple Health", "Saves each finished workout to the Health app.",
                     ["On", "Off"], health ? 0 : 1) { setHealth($0 == 0) }
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("iCloud backup", systemImage: "checkmark.icloud.fill").font(.system(size: 18, weight: .heavy, design: .rounded))
+                    Text("History, streak, weights and your own workouts are saved to iCloud on their own, and come back on a new phone or after a reinstall.")
+                        .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Look.card)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .plate(18)
                 if !note.isEmpty {
                     Text(note)
                         .font(.system(size: 15, weight: .semibold))

@@ -28,6 +28,7 @@ targets:
       path: GymDay.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday

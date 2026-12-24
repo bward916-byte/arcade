@@ -26,6 +26,11 @@ final class Log: ObservableObject {
     private let key = "log.entries"
 
     init() {
+        load()
+        NotificationCenter.default.addObserver(forName: Backup.restored, object: nil, queue: .main) { [weak self] _ in self?.load() }
+    }
+
+    private func load() {
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode([Entry].self, from: data) {
             entries = saved
@@ -140,6 +145,11 @@ final class Shelf: ObservableObject {
     private let key = "custom.workouts"
 
     init() {
+        load()
+        NotificationCenter.default.addObserver(forName: Backup.restored, object: nil, queue: .main) { [weak self] _ in self?.load() }
+    }
+
+    private func load() {
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode([CustomWorkout].self, from: data) {
             list = saved

@@ -607,6 +607,28 @@ enum Weights {
     }
 }
 
+// What she has lifted on each move, one entry a workout, oldest first. The last twelve are kept.
+enum Lifts {
+    private static let key = "lifts"
+
+    static func history(_ move: String) -> [Int] {
+        (UserDefaults.standard.dictionary(forKey: key)?[move] as? [Int]) ?? []
+    }
+
+    // Adds an entry and says whether it beat every one before it.
+    @discardableResult
+    static func add(_ move: String, _ pounds: Int) -> Bool {
+        guard pounds > 0 else { return false }
+        var all = UserDefaults.standard.dictionary(forKey: key) ?? [:]
+        var list = (all[move] as? [Int]) ?? []
+        let record = !list.isEmpty && pounds > (list.max() ?? 0)
+        list.append(pounds)
+        all[move] = Array(list.suffix(12))
+        UserDefaults.standard.set(all, forKey: key)
+        return record
+    }
+}
+
 enum Builder {
     // The moves to deal from. Standard leaves the tough ones out; Advanced leads with them.
     static func picks(_ kind: Kind, _ options: Options) -> [Move] {

@@ -80,3 +80,48 @@ enum Reminders {
         }
     }
 }
+
+// A copy of her history, workouts and settings in her iCloud, so a new phone or a reinstall starts where she left off.
+enum Backup {
+    static let restored = Notification.Name("backup.restored")
+    private static let slot = "backup"
+    // Left to be turned on again by hand, since each needs her permission on the phone in use.
+    private static let skipped: Set<String> = ["remind", "health"]
+    private static var watching = false
+    // Opened only to have its picture taken: nothing is copied either way.
+    private static var posing: Bool { UserDefaults.standard.string(forKey: "demo") != nil }
+
+    // Called once at launch. Brings the copy back only when this phone has no history of its own.
+    static func start() {
+        guard !posing else { return }
+        let cloud = NSUbiquitousKeyValueStore.default
+        if !watching {
+            watching = true
+            NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud, queue: .main) { _ in
+                if restore() { NotificationCenter.default.post(name: restored, object: nil) }
+            }
+        }
+        cloud.synchronize()
+        restore()
+    }
+
+    @discardableResult
+    private static func restore() -> Bool {
+        let local = UserDefaults.standard
+        guard local.data(forKey: "log.entries") == nil,
+              let copy = NSUbiquitousKeyValueStore.default.dictionary(forKey: slot), !copy.isEmpty else { return false }
+        for (name, value) in copy where !skipped.contains(name) { local.set(value, forKey: name) }
+        return true
+    }
+
+    // Called whenever the app is put away.
+    static func save() {
+        guard !posing, let name = Bundle.main.bundleIdentifier,
+              let all = UserDefaults.standard.persistentDomain(forName: name) else { return }
+        let cloud = NSUbiquitousKeyValueStore.default
+        // An empty phone never overwrites a copy that has history in it.
+        if all["log.entries"] == nil, cloud.dictionary(forKey: slot)?["log.entries"] != nil { return }
+        cloud.set(all, forKey: slot)
+        cloud.synchronize()
+    }
+}
