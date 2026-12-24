@@ -422,3 +422,91 @@ def mattress(c, rnd, W, H, cx, gy):
     c.set_source_rgba(0.75, 0.70, 0.52, 0.5); c.rectangle(34, gy - 6.4, 60, 0.6); c.fill()
     c.restore(); c.new_path()
     wear(c, rnd, W, H, gy, rust=0, dirt=0.4)
+
+
+# ---------------------------------------------------------------- round 5: lamps, the television, candles
+
+@piece("lamp", 30, 91, 15, 85)
+def lamp(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 13)
+    brass = (0.50, 0.40, 0.20)
+    ell(c, cx, gy - 1.2, 9.5, 2.0); c.set_source_rgb(0.10, 0.09, 0.07); c.fill()                            # a weighted foot, domed
+    c.move_to(cx - 9, gy - 1.6); c.curve_to(cx - 8, gy - 5, cx - 2, gy - 6, cx - 1.2, gy - 7); c.line_to(cx + 1.2, gy - 7); c.curve_to(cx + 2, gy - 6, cx + 8, gy - 5, cx + 9, gy - 1.6); c.close_path(); roundx(c, cx - 9, cx + 9, brass)
+    c.rectangle(cx - 0.9, 24, 1.8, gy - 31); roundx(c, cx - 0.9, cx + 0.9, brass, hi=1.9)                   # the stem, a turned knop half way, the switch and its chain
+    for ky in (gy - 34, gy - 58): ell(c, cx, ky, 1.9, 1.2); c.set_source_rgb(*mul(brass, 1.2)); c.fill()
+    c.rectangle(cx - 1.6, 20.5, 3.2, 4); roundx(c, cx - 1.6, cx + 1.6, (0.16, 0.15, 0.14), hi=2)
+    c.set_source_rgba(0.75, 0.70, 0.5, 0.9); c.set_line_width(0.3); c.set_dash([0.5, 0.4]); c.move_to(cx + 2, 23); c.line_to(cx + 2.4, 31); c.stroke(); c.set_dash([])
+    # the shade, knocked crooked: pleated cloth, the hoop at its foot, a burn where the bulb touched it
+    c.save(); c.translate(cx, 13); c.rotate(-0.16)
+    c.move_to(-6.4, -9); c.line_to(6.4, -9); c.line_to(11.6, 9); c.line_to(-11.6, 9); c.close_path(); lin(c, -12, 0, 12, 0, [(0, (0.52, 0.47, 0.36)), (0.3, (0.82, 0.76, 0.60)), (0.65, (0.62, 0.56, 0.43)), (1, (0.28, 0.25, 0.18))]); c.fill_preserve(); c.save(); c.clip()
+    for k in range(15):
+        t = k / 14; c.set_source_rgba(0, 0, 0, 0.13); c.set_line_width(0.35); c.move_to(-6.4 + t * 12.8, -9); c.line_to(-11.6 + t * 23.2, 9); c.stroke()
+    g = cairo.RadialGradient(3.4, 1, 0.3, 3.4, 1, 4.4); g.add_color_stop_rgba(0, 0.10, 0.07, 0.03, 0.75); g.add_color_stop_rgba(1, 0.3, 0.2, 0.08, 0); c.set_source(g); c.paint()
+    lin(c, 0, 4, 0, 9, [(0, (0.3, 0.24, 0.12, 0)), (1, (0.3, 0.24, 0.12, 0.35))]); c.paint()
+    c.restore(); c.new_path()
+    c.rectangle(-6.6, -9.6, 13.2, 1); c.set_source_rgb(0.36, 0.31, 0.22); c.fill(); c.rectangle(-11.8, 8.4, 23.6, 1.1); c.set_source_rgb(0.30, 0.26, 0.18); c.fill()
+    c.restore()
+    c.set_source_rgb(0.05, 0.05, 0.05); c.set_line_width(0.6); c.move_to(cx + 6, gy - 2); c.curve_to(cx + 12, gy - 1, cx + 10, gy + 0.6, cx + 14.6, gy - 0.4); c.stroke()   # the flex across the floor
+    wear(c, rnd, W, H, gy, rust=4, dirt=0.4)
+
+
+@piece("tv", 40, 68, 20, 64)
+def tv(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 21)
+    wood = (0.32, 0.22, 0.13)
+    c.rectangle(5, gy - 22, 30, 22); lin(c, 5, 0, 35, 0, [(0, mul(wood, 1.3)), (0.5, wood), (1, mul(wood, 0.5))]); c.fill()   # the stand: a cupboard with a door hanging, tapes in it
+    c.rectangle(7, gy - 20, 26, 17); c.set_source_rgb(0.04, 0.035, 0.03); c.fill()
+    for k in range(5): c.rectangle(9 + k * 2.6, gy - 12.4, 2.2, 9.4); c.set_source_rgb(*[(0.14, 0.14, 0.15), (0.40, 0.14, 0.12), (0.16, 0.24, 0.36), (0.14, 0.14, 0.15), (0.60, 0.56, 0.42)][k]); c.fill(); c.set_source_rgba(1, 1, 1, 0.5); c.rectangle(9.4 + k * 2.6, gy - 10, 1.4, 3); c.fill()
+    c.move_to(33, gy - 20); c.line_to(37.4, gy - 18.4); c.line_to(37.4, gy - 2.4); c.line_to(33, gy - 3); c.close_path(); lin(c, 33, 0, 37.4, 0, [(0, mul(wood, 1.1)), (1, mul(wood, 0.55))]); c.fill()
+    for fx in (6, 31): c.rectangle(fx, gy - 2, 3, 2); c.set_source_rgb(0.08, 0.06, 0.04); c.fill()
+    # the set: a moulded case, the tube bulging in it, cracked from one corner, knobs and a speaker grille
+    T = gy - 49.0
+    rrect(c, 3, T, 34, 27, 2.6); lin(c, 3, T, 37, T + 27, [(0, (0.32, 0.31, 0.30)), (0.5, (0.17, 0.165, 0.16)), (1, (0.07, 0.07, 0.07))]); c.fill()
+    rrect(c, 5.4, T + 2.6, 22.4, 20.6, 3.4); c.set_source_rgb(0.03, 0.03, 0.035); c.fill()
+    rrect(c, 6.2, T + 3.4, 20.8, 19, 3); g = cairo.RadialGradient(12, T + 8, 1, 16.6, T + 13, 16); g.add_color_stop_rgb(0, 0.30, 0.36, 0.36); g.add_color_stop_rgb(0.6, 0.11, 0.14, 0.15); g.add_color_stop_rgb(1, 0.04, 0.05, 0.06); c.set_source(g); c.fill_preserve(); c.save(); c.clip()
+    c.set_source_rgba(1, 1, 1, 0.16); c.move_to(7, T + 14); c.curve_to(7.4, T + 7, 11, T + 4.4, 18, T + 4.2); c.curve_to(12, T + 6, 9, T + 9, 7, T + 14); c.fill()
+    c.set_source_rgba(0.85, 0.92, 0.92, 0.75); c.set_line_width(0.3); sx, sy = 22.4, T + 17.4
+    for k in range(8):
+        a = 2.4 + k * 0.42 + rnd.random() * 0.2; ln = 5 + rnd.random() * 10; c.move_to(sx, sy); c.line_to(sx + math.cos(a) * ln * 0.5 + rnd.random() - 0.5, sy + math.sin(a) * ln * 0.5); c.line_to(sx + math.cos(a) * ln, sy + math.sin(a) * ln); c.stroke()
+    for r_ in (2.6, 5.4): c.arc(sx, sy, r_, 2.6, 5.2); c.stroke()
+    c.arc(sx, sy, 1.1, 0, TAU); c.set_source_rgb(0.0, 0.0, 0.0); c.fill()
+    c.restore(); c.new_path()
+    for ky in (T + 6, T + 12):                                                                              # two knobs, each with its pointer
+        g = cairo.RadialGradient(31.4, ky - 0.6, 0.2, 32, ky, 2.2); g.add_color_stop_rgb(0, 0.62, 0.62, 0.60); g.add_color_stop_rgb(1, 0.14, 0.14, 0.14); c.arc(32, ky, 2.1, 0, TAU); c.set_source(g); c.fill()
+        c.set_source_rgb(0.9, 0.9, 0.86); c.set_line_width(0.35); c.move_to(32, ky); c.line_to(32 + (0.9 if ky < T + 9 else -1.2), ky - 1.6); c.stroke()
+    for k in range(5): c.set_source_rgba(0, 0, 0, 0.6); c.rectangle(29.6, T + 16.4 + k * 1.3, 5, 0.6); c.fill()
+    c.set_source_rgb(0.50, 0.51, 0.52); c.set_line_width(0.5); c.set_line_cap(cairo.LINE_CAP_ROUND)        # rabbit ears, one bent, foil on the other
+    c.move_to(19, T); c.line_to(9, T - 13); c.stroke(); c.move_to(21, T); c.line_to(29, T - 8); c.line_to(33.4, T - 8.6); c.stroke()
+    c.rectangle(17.6, T - 1.2, 5, 1.4); c.set_source_rgb(0.12, 0.12, 0.12); c.fill()
+    c.save(); c.translate(9.6, T - 12); c.rotate(0.6); c.rectangle(-1.4, -1.6, 2.8, 3.2); c.set_source_rgb(0.74, 0.75, 0.76); c.fill(); c.restore()
+    ell(c, 20, T + 0.6, 15, 0.8); c.set_source_rgba(0.7, 0.68, 0.6, 0.18); c.fill()                         # dust lying on the top
+    wear(c, rnd, W, H, gy, rust=0, dirt=0.4)
+
+
+@piece("candles", 36, 59, 18, 53)
+def candles(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 13)
+    iron = (0.12, 0.12, 0.13)
+    for sx in (-1, 0, 1):                                                                                   # a wrought stand: three feet, a twisted stem, a tray
+        c.set_source_rgb(*iron); c.set_line_width(1.1); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(cx, gy - 8); c.curve_to(cx + sx * 3, gy - 6, cx + sx * 8, gy - 4, cx + sx * 9.4, gy - 0.5); c.stroke()
+    c.rectangle(cx - 0.9, 23, 1.8, gy - 31); roundx(c, cx - 0.9, cx + 0.9, (0.20, 0.20, 0.21), hi=2.2)
+    for k in range(9): c.set_source_rgba(1, 1, 1, 0.16); c.set_line_width(0.3); c.move_to(cx - 0.9, 25 + k * 2.6); c.line_to(cx + 0.9, 26.2 + k * 2.6); c.stroke()
+    c.rectangle(3, 21.4, 30, 2); roundy(c, 21.4, 23.4, (0.22, 0.22, 0.23), hi=1.9); c.rectangle(2.4, 20.6, 31.2, 1); c.set_source_rgb(0.30, 0.30, 0.31); c.fill()
+    glow = cairo.RadialGradient(cx, 12, 1, cx, 12, 19); glow.add_color_stop_rgba(0, 1.0, 0.72, 0.30, 0.30); glow.add_color_stop_rgba(1, 1.0, 0.55, 0.15, 0); c.set_source(glow); c.rectangle(0, 0, W, 34); c.fill()
+    hs = [9.0, 5.5, 11.0, 3.2, 7.4, 10.0, 4.4]
+    for i, hh in enumerate(hs):                                                                             # seven candles burned to different heights, wax run down each and pooled on the tray
+        x = 5.4 + i * 4.2; lit = i not in (3,)
+        c.rectangle(x - 1.3, 20.6 - hh, 2.6, hh); roundx(c, x - 1.3, x + 1.3, (0.86, 0.82, 0.68), hi=1.12, lo=0.6)
+        c.set_source_rgb(0.90, 0.86, 0.72)
+        rrect(c, x - 1.6 + (i % 2) * 2.2, 20.6 - hh, 0.9, hh * (0.4 + rnd.random() * 0.5), 0.45); c.fill(); ell(c, x, 20.8, 2.0, 0.6); c.fill()
+        if lit:
+            lin(c, 0, 20.6 - hh, 0, 20.6 - hh + 3, [(0, (1.0, 0.80, 0.40, 0.55)), (1, (1.0, 0.80, 0.40, 0))]); c.rectangle(x - 1.3, 20.6 - hh, 2.6, 3); c.fill()   # the wax lit from inside near the flame
+        c.set_source_rgb(0.08, 0.07, 0.06); c.rectangle(x - 0.15, 19.6 - hh, 0.3, 1.1); c.fill()
+        if lit:
+            fy = 19.4 - hh
+            g = cairo.RadialGradient(x, fy - 1.4, 0.2, x, fy - 1.4, 3.6); g.add_color_stop_rgba(0, 1.0, 0.85, 0.5, 0.6); g.add_color_stop_rgba(1, 1.0, 0.6, 0.2, 0); c.set_source(g); c.arc(x, fy - 1.4, 3.6, 0, TAU); c.fill()
+            c.move_to(x, fy - 4.2); c.curve_to(x + 1.2, fy - 2, x + 1.0, fy, x, fy); c.curve_to(x - 1.0, fy, x - 1.2, fy - 2, x, fy - 4.2); c.close_path(); lin(c, 0, fy - 4.2, 0, fy, [(0, (1.0, 0.62, 0.16)), (0.5, (1.0, 0.86, 0.46)), (1, (1.0, 0.97, 0.82))]); c.fill()
+            ell(c, x, fy - 0.5, 0.35, 0.6); c.set_source_rgba(0.30, 0.42, 0.9, 0.6); c.fill()
+    for dx, dl in ((6, 5), (19, 8), (28, 4)):                                                               # wax hanging off the tray in fingers
+        rrect(c, dx, 23.2, 1.1, dl, 0.55); c.set_source_rgb(0.84, 0.80, 0.66); c.fill()
+    ell(c, cx + 3, gy - 0.2, 5, 0.8); c.set_source_rgba(0.84, 0.80, 0.66, 0.7); c.fill()
