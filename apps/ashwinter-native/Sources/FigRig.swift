@@ -73,7 +73,7 @@ final class FigRig {
   var q: [FQ], hips: FV, wq: [FQ], wp: [FV], dirty = true
   var heading: Float = .pi / 2, yaw: Float = 0, spinX: Float = 0, spinY: Float = 1, rootY: Float = 0, height: Float = 1
   var wI: Float = 1, wW: Float = 0, wR: Float = 0, tW: Float = 0, tR: Float = 0, sW: Float = 1, sR: Float = 1
-  var speed: Float = 0, crouchDrop: Float = 0, lifeT = Float.random(in: 0..<9), lifeW: Float = 0, cw: Float = 0, phase: Float = 0, crouchW: Float = 0, holdW: Float = 0
+  var speed: Float = 0, crouchDrop: Float = 0, lifeT = Float.random(in: 0..<9), gestIn = Float.random(in: 4..<16), gest = -1, gestU: Float = 0, gestSide = false, lifeW: Float = 0, cw: Float = 0, phase: Float = 0, crouchW: Float = 0, holdW: Float = 0
   var work: FigWork? = nil, ko: FigKO? = nil, action: (name: String, def: FigMove, t: Float, dur: Float, zone: String)? = nil, side = false
   var held: (hand: String, pose: String)? = nil
   var lastQ: [FQ], snapQ: [FQ], prevQ: [FQ], blendW: Float = 0, smoothT: Float = 0
@@ -182,7 +182,18 @@ final class FigRig {
     // standing still: breathing and small shifts of weight, so the stance never looks frozen
     let lf = ease(&lifeW, !special && !m.crouch && s < 0.3, 4, dt)
     if lf > 0.02 { lifeT += dt; let t = lifeT, br = sin(t * 1.7), sw = sin(t * 0.55); R("Spine2", -br * 0.022 * lf); R("Spine1", -br * 0.01 * lf); F("LeftArm", -br * 0.02 * lf); F("RightArm", br * 0.02 * lf)
-      R("LeftForeArm", -(0.05 + 0.04 * sw) * lf); R("RightForeArm", -(0.05 - 0.04 * sw) * lf); F("Spine", sw * 0.02 * lf); U("Spine1", sin(t * 0.31) * 0.04 * lf); U("Neck", sin(t * 0.37) * 0.12 * lf); R("Neck", sin(t * 0.23) * 0.035 * lf); rootY -= (br + 1) * 0.004 * lf }
+      R("LeftForeArm", -(0.05 + 0.04 * sw) * lf); R("RightForeArm", -(0.05 - 0.04 * sw) * lf); F("Spine", sw * 0.02 * lf); U("Spine1", sin(t * 0.31) * 0.04 * lf); U("Neck", sin(t * 0.37) * 0.12 * lf); R("Neck", sin(t * 0.23) * 0.035 * lf); rootY -= (br + 1) * 0.004 * lf
+      // now and then, something a person standing about does: a look over the shoulder, a stretch of the back, a hand to the back of the neck, a shift onto the other foot
+      if gest < 0 { gestIn -= dt; if gestIn <= 0 { gest = Int.random(in: 0..<4); gestU = 0; gestSide = Bool.random() } }
+      else { let dur: Float = [2.6, 3.0, 2.4, 3.4][gest]; gestU += dt / dur; let u = min(1, gestU), e = fkf([0, 0.25, 0.7, 1], [0, 1, 1, 0], u) * lf, sg: Float = gestSide ? 1 : -1, A = gestSide ? "Left" : "Right"
+        switch gest {
+        case 0: U("Neck", sg * 0.6 * e); U("Spine2", sg * 0.18 * e); U("Spine1", sg * 0.08 * e)
+        case 1: R("Spine2", 0.14 * e); R("Spine1", 0.08 * e); R("Neck", 0.12 * e); for Z in ["Left", "Right"] { R(Z + "Arm", 0.25 * e); F(Z + "Arm", (Z == "Left" ? -1 : 1) * 0.18 * e) }
+        case 2: R(A + "Arm", -0.5 * e); F(A + "Arm", sg * -0.35 * e); R(A + "ForeArm", -2.0 * e); R("Neck", -0.14 * e); U("Neck", sg * (0.12 + sin(t * 6) * 0.05) * e)
+        default: F("Spine", sg * 0.05 * e); F("Hips", sg * -0.04 * e); R(A + "UpLeg", -0.1 * e); R(A + "Leg", 0.16 * e)
+        }
+        if gestU >= 1 { gest = -1; gestIn = Float.random(in: 7..<20) } } }
+    else if gest >= 0 { gest = -1; gestIn = Float.random(in: 5..<12) }   // moving or working: whatever they were at is dropped
     if var act = action { act.t += dt / act.dur; action = act; let u = min(1, act.t); act.def.pose(self, u); let df = act.def
       if df.strike || df.guardUp {   // every blow is thrown from the legs: sink, set the feet apart, lean in
         let e = df.strike ? fkf([0, 0.22, 0.5, 0.8, 1], [0, 0.55, 1, 0.4, 0], u) : fstep(0, 0.25, u) * fstep(1, 0.75, u); crouch(e * (df.leg ? 0.3 : 0.5))
