@@ -592,7 +592,8 @@ struct Figure: View {
             if front {
                 let wide = CGPoint(x: -up.y, y: up.x)
                 // Hair behind the head, then the face.
-                g.fill(dot(off(head, up, 0.014), r + 0.01), with: .color(hair))
+                // Kept high, so none of it shows below the jaw.
+                g.fill(dot(off(head, up, 0.03), r + 0.006), with: .color(hair))
                 if rad { g.fill(dot(off(off(head, wide, -0.066), up, 0.02), 0.046), with: .color(hair)) }
                 // The neck again, over the hair behind it, so no hair shows under the jaw.
                 g.fill(taper(neck, off(head, up, -0.03), 0.04, 0.035), with: .color(skin))
