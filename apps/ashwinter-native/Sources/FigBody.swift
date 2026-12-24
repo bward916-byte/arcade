@@ -341,6 +341,6 @@ extension FigBody {
     if k >= 1 { let t = SCNTube(innerRadius: 2.2, outerRadius: 3.3, height: 5.5); t.materials = [m]; let n = SCNNode(geometry: t); n.name = "bandage"; n.simdPosition = FV(0, 11, 0); add("LeftForeArm", n)
       let s = SCNTube(innerRadius: 2.6, outerRadius: 3.0, height: 1.2); s.materials = [figMat(hex("b8a890"), shine: 2, spec: 0)]; let sn = SCNNode(geometry: s); sn.simdPosition = FV(0, 1.5, 0); n.addChildNode(sn) }
     if k >= 2, let H = headG { let d = headDim, t = SCNTube(innerRadius: CGFloat(d[0] * 0.99), outerRadius: CGFloat(d[0] * 1.07), height: 2.6); t.materials = [m]
-      let n = SCNNode(geometry: t); n.name = "bandage"; n.simdScale = FV(1, 1, d[2] / d[0]); n.simdPosition = FV(0, d[3] + d[1] * 0.15, d[4]); n.simdOrientation = fqX(-0.12); H.addChildNode(n); parts.append(n)
+      let n = SCNNode(geometry: t); n.name = "bandage"; n.simdScale = FV(1, 1, d[2] / d[0]); n.simdPosition = FV(0, d[3] + d[1] * 0.42, d[4]); H.addChildNode(n); parts.append(n)
       let spot = SCNNode(geometry: SCNSphere(radius: 1.1)); spot.geometry?.materials = [figMat(hex("8a2a20"), shine: 2, spec: 0)]; spot.simdScale = FV(1, 0.8, 0.3); spot.simdPosition = FV(d[0] * 0.4, 0, d[0] * 1.08); n.addChildNode(spot) } }
 }
