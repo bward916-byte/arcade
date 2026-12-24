@@ -4,6 +4,7 @@ import CoreLocation
 
 @main
 struct TrailApp: App {
+    init() { FireWatch.start() }
     var body: some Scene {
         WindowGroup { MainView() }
     }
@@ -22,6 +23,8 @@ struct MainView: View {
     @State private var terrain: TerrainPlace?
     @State private var finding = false
     @State private var tools = false
+    @State private var nearMe = false
+    @State private var legend = false
     @State private var checkingIn = false
     @ObservedObject private var follower = Follower.shared
     @ObservedObject private var planner = Planner.shared
@@ -76,6 +79,8 @@ struct MainView: View {
         }
         .onChange(of: tracker.points.count) { _ in
             map.drawLive(tracker.points.map { $0.coordinate })
+            // While a track records, fires are looked for again every so often, for the alert.
+            if FireWatch.on, tracker.points.count % 60 == 0 { Task { await map.checkFires() } }
             // (The build machine's photo of the recording panel keeps its sample warning.)
             if let here = tracker.points.last?.coordinate, UserDefaults.standard.string(forKey: "overlays") != "recording" { map.checkLand(at: here) }
         }
@@ -233,12 +238,16 @@ struct MainView: View {
         .sheet(isPresented: $tools) {
             ToolsSheet(find: { finding = true }, plan: {
                 planner.begin()
+            }, measure: {
+                planner.begin(measuring: true)
             }, camps: {
                 Task { await map.findCamps() }
             }, checkIn: { checkingIn = true }, full: { withAnimation(.spring(response: 0.35)) { fullScreen = true } })
-            .presentationDetents([.height(460)])
+            .presentationDetents([.height(540)])
         }
         .sheet(isPresented: $checkingIn) { CheckInSheet(here: map.here?.coordinate) }
+        .sheet(isPresented: $nearMe) { NearMeSheet(map: map, downloads: downloads).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $legend) { LegendSheet(map: map).presentationDetents([.medium, .large]) }
         .onChange(of: planner.on) { on in map.planTap = on ? { planner.add($0) } : nil; if !on { map.drawPlan([]) } }
         .onReceive(planner.$points) { map.drawPlan($0) }
         .sheet(isPresented: $finding) {
@@ -312,7 +321,7 @@ struct MainView: View {
                     CampLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
-                        ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
+                        ParcelCard(info: parcel, also: map.alsoHere, pick: { map.choose($0) }, go: { map.target = $0; map.picked = nil }) { map.picked = nil; map.highlight([]) }.padding(.horizontal, 12)
                     }
                     Color.clear.frame(height: 8)
                 }
@@ -320,7 +329,7 @@ struct MainView: View {
                 .transition(.opacity)
             } else {
                 VStack(spacing: 10) {
-                    QuickBar(map: map) { showLayers = true }
+                    QuickBar(map: map, near: { nearMe = true }, legend: { legend = true }) { showLayers = true }
                         // The status line floats below the switches without pushing the buttons down, so nothing jumps when it comes and goes.
                         .overlay(alignment: .bottom) {
                             StatusBanner(downloads: downloads, map: map)
@@ -349,9 +358,11 @@ struct MainView: View {
                     CampLine(map: map).padding(.horizontal, 12)
                     if tracker.recording, let land = map.under { LandBanner(info: land).padding(.horizontal, 12) }
                     if let parcel = map.picked {
-                        ParcelCard(info: parcel, go: { map.target = $0; map.picked = nil }) { map.picked = nil }.padding(.horizontal, 12)
+                        ParcelCard(info: parcel, also: map.alsoHere, pick: { map.choose($0) }, go: { map.target = $0; map.picked = nil }) { map.picked = nil; map.highlight([]) }.padding(.horizontal, 12)
                     }
-                    if planner.on {
+                    if planner.on, planner.measuring {
+                        MeasureBar(planner: planner).padding(.horizontal, 12).padding(.bottom, 8)
+                    } else if planner.on {
                         PlanBar(planner: planner) { route, follow in
                             store.add(track: route)
                             if follow {
@@ -400,12 +411,16 @@ struct MainView: View {
 // The row of quick switches across the top of the map. It scrolls sideways; "Layers" opens the full list.
 struct QuickBar: View {
     @ObservedObject var map: MapModel
+    let near: () -> Void
+    let legend: () -> Void
     let more: () -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 Chip(title: "Layers", symbol: "square.3.layers.3d", color: Theme.rust, on: true, action: more)
+                Chip(title: "Near me", symbol: "location.magnifyingglass", color: Theme.sage, on: true, action: near)
+                Chip(title: "Legend", symbol: "list.bullet.rectangle.fill", color: Theme.night, on: true, action: legend)
                 Chip(title: "Parcels", symbol: "square.grid.2x2.fill", color: Theme.parcel, on: map.showParcels) { map.showParcels.toggle() }
                 Chip(title: "Satellite", symbol: "globe.americas.fill", color: Color(red: 0.15, green: 0.35, blue: 0.75), on: map.basemap == "imagery") {
                     map.basemap = map.basemap == "imagery" ? "topo" : "imagery"
@@ -464,6 +479,8 @@ struct Chip: View {
 // Shown above the record bar after a tap on a parcel or a map feature.
 struct ParcelCard: View {
     let info: ParcelInfo
+    var also: [ParcelInfo] = []                    // what else the same tap found
+    var pick: (ParcelInfo) -> Void = { _ in }
     let go: (CLLocationCoordinate2D) -> Void
     let close: () -> Void
     // Arizona State Trust land is not open public land: a permit is needed. The assessor lists it under the state's
@@ -554,13 +571,38 @@ struct ParcelCard: View {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 if let spot = info.spot {
-                    Button { go(spot) } label: {
-                        Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Theme.sage, in: Capsule())
+                    HStack(spacing: 8) {
+                        Button { go(spot) } label: {
+                            Label("Go here", systemImage: "location.north.fill").font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Theme.sage, in: Capsule())
+                        }
+                        // Road directions in Apple Maps, which needs a signal.
+                        Button { Places.drive(to: spot, name: info.id.isEmpty || info.layer.isEmpty ? "Spot from Field Guide" : info.id) } label: {
+                            Label("Drive", systemImage: "car.fill").font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Theme.rust, in: Capsule())
+                        }
                     }
                     .foregroundStyle(.white)
                     .padding(.top, 2)
+                }
+                if !also.isEmpty {
+                    Text("Also here").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 2)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(also.indices, id: \.self) { i in
+                                let other = also[i]
+                                Button { pick(other) } label: {
+                                    Text(other.layer.isEmpty ? "Parcel" : other.id.isEmpty ? other.layer : other.id)
+                                        .font(.caption.weight(.semibold)).lineLimit(1)
+                                        .padding(.horizontal, 10).padding(.vertical, 6)
+                                        .background(Theme.night, in: Capsule())
+                                }
+                                .foregroundStyle(.white)
+                            }
+                        }
+                    }
                 }
                 if info.layer.isEmpty {
                     Text("Lines are approximate, not legal boundaries").font(.caption2).foregroundStyle(.tertiary)
@@ -575,7 +617,7 @@ struct ParcelCard: View {
         .padding(14)
         .glass()
         .transition(.move(edge: .bottom).combined(with: .opacity))
-        .task(id: "\(info.spot?.latitude ?? 0),\(info.spot?.longitude ?? 0)") {
+        .task(id: "\(info.spot?.latitude ?? 0),\(info.spot?.longitude ?? 0),\(info.id),\(info.layer)") {
             details = nil
             if info.layer.isEmpty, !info.id.isEmpty, let spot = info.spot {
                 details = await ParcelLookup.details(area: info.area, id: info.id, at: spot)

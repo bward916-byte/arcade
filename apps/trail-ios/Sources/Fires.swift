@@ -136,7 +136,7 @@ enum FireFeed {
 extension MapModel {
     // Fetches the fires when the layer is on and the copy on the phone is more than a quarter hour old.
     func checkFires(force: Bool = false) async {
-        guard force || layersOn.contains("fires"), !firesBusy else { return }
+        guard force || FireWatch.on || layersOn.contains("fires"), !firesBusy else { return }
         if fires == nil { fires = FireFeed.saved(); drawFires() }
         if let fires, Date().timeIntervalSince(fires.asOf) < 900 { return }
         if Date().timeIntervalSince(firesTried) < 60 { return }     // no signal: not asked again on every move of the map
@@ -144,7 +144,17 @@ extension MapModel {
         firesBusy = true
         let data = await FireFeed.fetch()
         firesBusy = false
-        if let data, let fresh = FireFeed.read(data) { fires = fresh; drawFires() }
+        if let data, let fresh = FireFeed.read(data) {
+            fires = fresh
+            drawFires()
+            FireWatch.check(fresh, here: here?.coordinate, all: false)
+        }
+    }
+
+    // Right after alerts are switched on: every fire in range now is told about once.
+    func announceFires() async {
+        await checkFires(force: true)
+        if let fires { FireWatch.check(fires, here: here?.coordinate, all: true) }
     }
 
     // "Checked 12:14 PM", with the day when it was not today.

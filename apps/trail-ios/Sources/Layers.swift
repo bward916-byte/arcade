@@ -204,11 +204,11 @@ extension MapModel {
         if now.contains(activity) {
             now.remove(activity)
             // Only switches off what nothing else that is picked still needs.
-            layersOn.subtract(LayerList.all.filter { $0.uses.contains(activity) && now.isDisjoint(with: $0.uses) }.map { $0.id })
+            layersOn.subtract(LayerList.all.filter { $0.uses.contains(activity) && now.isDisjoint(with: $0.uses) && !myLayers.contains($0.id) }.map { $0.id })
             if activity == .owners { showParcels = false }
         } else {
             now.insert(activity)
-            layersOn.formUnion(LayerList.main([activity]))
+            layersOn.formUnion(LayerList.main([activity]).union(myLayers))
             showLand = true
             if activity == .owners { showParcels = true }
         }
@@ -230,7 +230,7 @@ struct LayersSheet: View {
     @State private var files = false
 
     private var listed: [LayerItem] {
-        everything || map.activities.isEmpty ? LayerList.all : LayerList.all.filter { !map.activities.isDisjoint(with: $0.uses) }
+        everything || map.activities.isEmpty ? LayerList.all : LayerList.all.filter { !map.activities.isDisjoint(with: $0.uses) || map.myLayers.contains($0.id) }
     }
     // Files behind the listed layers that are not on the phone yet.
     private var missing: [OfferedFile] {
@@ -299,7 +299,10 @@ struct LayersSheet: View {
                     let rows = listed.filter { $0.family == family }
                     if !rows.isEmpty {
                         Section {
-                            ForEach(rows) { LayerRow(map: map, downloads: downloads, item: $0, tags: everything || map.activities.isEmpty) }
+                            ForEach(rows) { item in
+                                LayerRow(map: map, downloads: downloads, item: item, tags: everything || map.activities.isEmpty)
+                                if item.id == "fires" { FireAlertRow(map: map) }
+                            }
                         } header: {
                             Text("\(family)  ·  \(rows.filter { map.layersOn.contains($0.id) }.count) of \(rows.count) on")
                         }
@@ -317,7 +320,7 @@ struct LayersSheet: View {
                         .buttonStyle(Filled(color: Theme.sage, wide: true))
                 } footer: {
                     Text((downloads.note.isEmpty ? "" : downloads.note + "\n\n")
-                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails and stream gauges are from the U.S. Geological Survey. Geology is from Macrostrat (CC-BY 4.0). Historic places are from the National Park Service, past fires from the National Interagency Fire Center, and hot springs from a NOAA list. Fuel, water, propane and some rock art sites are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
+                         + "Star a layer to keep it on whatever you pick above. A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails and stream gauges are from the U.S. Geological Survey. Geology is from Macrostrat (CC-BY 4.0). Historic places are from the National Park Service, past fires from the National Interagency Fire Center, and hot springs from a NOAA list. Fuel, water, propane and some rock art sites are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
                 }
             }
             .navigationTitle("Layers")
@@ -358,9 +361,21 @@ struct LayerRow: View {
     private var here: Bool { item.id == "hike_trails" ? file.map { downloads.have($0) } ?? map.onPhone(item) : map.onPhone(item) }
 
     var body: some View {
+        let starred = map.myLayers.contains(item.id)
+        HStack(alignment: .top, spacing: 10) {
+        // A starred layer stays on whatever activity is picked.
+        Button {
+            if starred { map.myLayers.remove(item.id) } else { map.myLayers.insert(item.id); map.layersOn.insert(item.id) }
+        } label: {
+            Image(systemName: starred ? "star.fill" : "star").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(starred ? Theme.rust : Color.gray.opacity(0.45), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(starred ? "Starred: stays on. Tap to unstar \(item.title)" : "Star \(item.title) to keep it on")
         Toggle(isOn: Binding(
             get: { map.layersOn.contains(item.id) },
-            set: { on in if on { map.layersOn.insert(item.id) } else { map.layersOn.remove(item.id) } })) {
+            set: { on in if on { map.layersOn.insert(item.id) } else { map.layersOn.remove(item.id); map.myLayers.remove(item.id) } })) {
             HStack(alignment: .top, spacing: 12) {
                 if let look = item.id == "fires" ? Offline.fire : item.files.compactMap({ Offline.look($0) }).first {
                     Swatch(look: look)
@@ -376,6 +391,7 @@ struct LayerRow: View {
                     state
                 }
             }
+        }
         }
     }
 
@@ -410,5 +426,36 @@ struct LayerRow: View {
     private func note(_ text: String, _ symbol: String, _ color: Color) -> some View {
         HStack(spacing: 5) { Image(systemName: symbol); Text(text) }
             .font(.caption).foregroundStyle(color).padding(.top, 1)
+    }
+}
+
+// Under the Wildfires row: a notice when a new fire starts nearby.
+struct FireAlertRow: View {
+    @ObservedObject var map: MapModel
+    @State private var on = FireWatch.on
+    @State private var refused = false
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { want in
+            if want {
+                Task {
+                    let ok = await FireWatch.enable()
+                    on = ok
+                    refused = !ok
+                    if ok { await map.announceFires() }
+                }
+            } else {
+                FireWatch.on = false
+                on = false
+            }
+        })) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "bell.badge.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 28, height: 28).background(Theme.rust, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                LayerText(title: "Alert me to fires nearby",
+                          why: refused ? "Notifications are switched off for Field Guide. Turn them on in the Settings app, then switch this on again."
+                                       : "A notification when a fire that is not contained is within 25 miles of you or one of your waypoints. The phone decides how often to check, so it can run an hour or more behind.")
+            }
+        }
     }
 }

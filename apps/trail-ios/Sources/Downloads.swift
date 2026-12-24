@@ -50,6 +50,8 @@ final class ParcelDownloads: ObservableObject {
     @Published var offered: [OfferedFile] = []
     @Published var grid: OfferedFile?       // the "who manages the land" look-up file, when the store has one
     @Published var supplies: OfferedFile?   // nearest fuel and water, searched on the phone
+    @Published var places: OfferedFile?     // names and positions for Near me and finding by name
+    private var placesMore: OfferedFile?
     @Published var lastView: [Double]?      // west, south, east, north of the map when it last stopped moving
     @Published var busy: String?            // the file being downloaded
     @Published var progress = 0.0           // how much of it has arrived, 0 to 1
@@ -99,6 +101,8 @@ final class ParcelDownloads: ObservableObject {
             // Fetched once, wherever the map is: they let "You are on" and nearest fuel and water work offline.
             if let grid, !have(grid) { await download(grid, then: {}) }
             if let supplies, !have(supplies) { await download(supplies, then: {}) }
+            if let places, !have(places) { await download(places, then: {}) }
+            if let placesMore, !have(placesMore) { await download(placesMore, then: {}) }
         }
         guard zoom >= 9 else { return }
         let wanted = offered.filter { item in
@@ -127,6 +131,7 @@ final class ParcelDownloads: ObservableObject {
         }
         if let grid { pack.append(grid) }
         if let supplies { pack.append(supplies) }
+        if let places { pack.append(places) }
         return pack.filter { !have($0) }
     }
 
@@ -152,6 +157,8 @@ final class ParcelDownloads: ObservableObject {
                let found = try? JSONDecoder().decode([OfferedFile].self, from: extra) { listed += found }
             grid = listed.first { $0.file == LandGrid.fileName }
             supplies = listed.first { $0.file == Supplies.fileName }
+            places = listed.first { $0.file == Places.fileName }
+            placesMore = Release.isStore ? nil : listed.first { $0.file == Places.moreName }
             offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && !Offline.retired.contains($0.area) && Release.allows($0.area) && !(Release.isStore && Release.personal.contains($0.area)) }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
@@ -204,6 +211,7 @@ final class ParcelDownloads: ObservableObject {
             try FileManager.default.moveItem(at: temp, to: target)
             if item.file == LandGrid.fileName { LandGrid.reload() }
             if item.file == Supplies.fileName { Supplies.reload() }
+            if item.file == Places.fileName || item.file == Places.moreName { Places.reload() }
             done()
         } catch {
             note = "Download failed: " + error.localizedDescription
@@ -408,7 +416,7 @@ struct StatusBanner: View {
                 pill(Text("Zoom in closer to see parcel lines"), spinning: false)
             } else if map.loading {
                 pill(Text("Loading map…"), spinning: true)
-            } else if map.offlineLayers.contains(where: { !map.offlineHidden.contains($0) }), map.zoom >= 6, map.zoom < 10 {
+            } else if map.offlineLayers.contains(where: { !map.offlineHidden.contains($0) && !Offline.early.contains($0) }), map.zoom >= 6, map.zoom < 10 {
                 pill(Text("Zoom in to see downloaded layers"), spinning: false)
             }
         }

@@ -121,6 +121,7 @@ final class Planner: ObservableObject {
     @Published private(set) var points: [CLLocationCoordinate2D] = []
     @Published private(set) var feet: [Double] = []      // ground height along the route, evenly spaced
     @Published private(set) var loadingHeights = false
+    @Published private(set) var measuring = false       // the same tapping, used as a ruler: no heights, nothing saved
     private var heightJob: Task<Void, Never>?
 
     var miles: Double {
@@ -129,7 +130,18 @@ final class Planner: ObservableObject {
     }
     var climb: Double { zip(feet, feet.dropFirst()).reduce(0) { $0 + max(0, $1.1 - $1.0) } }
 
-    func begin() { points = []; feet = []; on = true }
+    func begin(measuring: Bool = false) { points = []; feet = []; self.measuring = measuring; on = true }
+    // The ground inside the line when its ends are joined, in acres.
+    var acres: Double {
+        guard points.count > 2 else { return 0 }
+        let o = points[0], kx = cos(o.latitude * .pi / 180) * 111_320.0, ky = 110_574.0
+        var sum = 0.0
+        for i in points.indices {
+            let a = points[i], b = points[(i + 1) % points.count]
+            sum += (a.longitude - o.longitude) * kx * (b.latitude - o.latitude) * ky - (b.longitude - o.longitude) * kx * (a.latitude - o.latitude) * ky
+        }
+        return abs(sum) / 2 / 4046.8564
+    }
     func add(_ c: CLLocationCoordinate2D) { points.append(c); heights() }
     func undo() { if !points.isEmpty { points.removeLast(); heights() } }
     func clear() { points = []; feet = [] }
@@ -138,7 +150,7 @@ final class Planner: ObservableObject {
     // Up to 40 evenly spaced heights, fetched a moment after the last tap.
     private func heights() {
         heightJob?.cancel()
-        guard points.count > 1 else { feet = []; return }
+        guard points.count > 1, !measuring else { feet = []; return }
         let pts = points
         heightJob = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 700_000_000)
@@ -332,6 +344,7 @@ struct TextComposer: UIViewControllerRepresentable {
 struct ToolsSheet: View {
     let find: () -> Void
     let plan: () -> Void
+    let measure: () -> Void
     let camps: () -> Void
     let checkIn: () -> Void
     let full: () -> Void
@@ -340,8 +353,9 @@ struct ToolsSheet: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("Tools").font(.headline).padding(.top, 18)
-            tool("Find a place", "magnifyingglass", "Towns, addresses, trailheads. Needs a signal.", find)
+            tool("Find a place", "magnifyingglass", "Trails, springs and old sites by name with no signal. Towns and addresses need one.", find)
             tool("Plan a route", "scribble.variable", "Tap the map to draw it, then follow it.", plan)
+            tool("Measure", "ruler.fill", "Tap points for distance, and the acres inside.", measure)
             tool("Find campsites here", "tent.fill", "BLM and forest land near a road, on gentle ground.", camps)
             tool("Safety check-in", "message.fill", "Text someone where you are and when you'll be back.", checkIn)
             tool("Full-screen map", "arrow.up.left.and.arrow.down.right", "Hide the buttons and bars. One button brings them back.", full)

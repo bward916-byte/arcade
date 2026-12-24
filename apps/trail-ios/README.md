@@ -19,6 +19,10 @@ Second set of layers: propane, long-term visitor areas, historic places, rock ar
 (`probe/layers2.py` pulls, `probe/build_layers2.py` builds; listed in `hike.json`). Geology is drawn from Macrostrat's tiles and
 stream gauges are read live from the USGS water data service (`Gauges.swift`). `rock_art_more` is left out of App Store copies.
 
+`places.bin` (made by `probe/build_places.py`, listed in `hike.json`) holds the names and positions of every point layer and the
+hiking trails; `Places.swift` reads it for Near me and for finding by name with no signal. A tap lists everything under the finger
+(`MapModel.present`). Starred layers stay on across activities. `Alerts.swift` posts a notice for an uncontained fire within 25 miles.
+
 Also in: downloads for offline use, Trips, trip replay, a 3D view, route planning and following, campsite finder,
 safety check-in, weather alerts, and an optional emailed-code account shared with the Campfire site.
 

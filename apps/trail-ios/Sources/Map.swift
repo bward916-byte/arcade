@@ -92,6 +92,8 @@ struct ParcelInfo: Equatable {
     var spot: CLLocationCoordinate2D? = nil
     var area = ""          // which county file the parcel came from, e.g. az_la_paz
     var acres = ""         // rough size worked out from the drawn outline
+    // The same find, whatever has been filled in on the card since.
+    func sameThing(_ o: ParcelInfo) -> Bool { id == o.id && layer == o.layer && owner == o.owner && area == o.area && spot?.latitude == o.spot?.latitude }
     static func == (a: ParcelInfo, b: ParcelInfo) -> Bool {
         a.rock == b.rock && a.area == b.area && a.acres == b.acres && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
     }
@@ -232,6 +234,8 @@ enum Offline {
     static func look(_ name: String) -> OfflineLook? { looks.first { $0.0 == name }?.1 }
     // Files older versions used. They are not offered any more, and a copy on the phone is removed.
     static let retired: Set<String> = ["wildfires"]
+    // Files that draw from further out than the rest, which wait for about a county's width.
+    static let early: Set<String> = Set(HikeRegions.files + ["burn_scars", "hot_springs", "rock_art", "rock_art_more", "blm_ltva", "nrhp", "osm_propane"])
     static let fire = OfflineLook(title: "Wildfires", shape: "area", color: rgb(0.90, 0.12, 0.08))
 }
 
@@ -466,6 +470,40 @@ final class MapModel: ObservableObject {
     }
 
     // Outlines the tapped parcel or area in bright blue so it is clear which one the card is about.
+    // Shows what a tap found. Every card also gets the ground height there, and the rock while Geology is on,
+    // each filled in when it arrives.
+    func present(_ found: [ParcelInfo], shapes: [[MLNShape]], at spot: CLLocationCoordinate2D) {
+        pickedAll = found.map { var info = $0; info.spot = spot; return info }
+        pickedShapes = shapes
+        choose(0)
+    }
+
+    func choose(_ index: Int) {
+        guard pickedAll.indices.contains(index), let spot = pickedAll[index].spot else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { picked = pickedAll[index] }
+        highlight(pickedShapes.indices.contains(index) ? pickedShapes[index] : [])
+        Task { @MainActor in
+            guard let feet = await Elevation.feet(at: spot), self.picked?.spot?.latitude == spot.latitude else { return }
+            self.picked?.elevation = String(format: "%@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
+        }
+        if layersOn.contains("geology") {
+            Task { @MainActor in
+                guard let rock = await Geology.unit(at: spot), self.picked?.spot?.latitude == spot.latitude else { return }
+                self.picked?.rock = rock
+            }
+        }
+    }
+
+    // The other things found by the tap that put up the card now showing.
+    var alsoHere: [ParcelInfo] {
+        guard let now = picked, pickedAll.count > 1, pickedAll.contains(where: { now.sameThing($0) }) else { return [] }
+        return pickedAll.filter { !now.sameThing($0) }
+    }
+    func choose(_ info: ParcelInfo) {
+        if let i = pickedAll.firstIndex(where: { info.sameThing($0) }) { choose(i) }
+    }
+
     func highlight(_ shapes: [MLNShape]) {
         guard let source = view?.style?.source(withIdentifier: "picked") as? MLNShapeSource else { return }
         source.shape = shapes.isEmpty ? nil : MLNShapeCollection(shapes: shapes)
@@ -489,6 +527,13 @@ final class MapModel: ObservableObject {
     var gaugesAt = Date.distantPast
     var gaugesTried = Date.distantPast
     @Published var gaugesBusy = false
+    // Everything the last tap found, and the outline to light for each.
+    @Published var pickedAll: [ParcelInfo] = []
+    var pickedShapes: [[MLNShape]] = []
+    // Layers starred to stay on whatever activity is picked.
+    @Published var myLayers: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "myLayers") ?? []) {
+        didSet { UserDefaults.standard.set(Array(myLayers), forKey: "myLayers") }
+    }
     @Published var pendingPin: CLLocationCoordinate2D?
     @Published var campNote = ""
     private var campPins: [CampPin] = []
@@ -834,6 +879,7 @@ final class MapModel: ObservableObject {
         guard let view else { return }
         let b = view.visibleCoordinateBounds
         zoom = view.zoomLevel
+        if let here { FireWatch.remember(here.coordinate) }
         // Remembered so the map opens where it was left.
         UserDefaults.standard.set([view.centerCoordinate.latitude, view.centerCoordinate.longitude, view.zoomLevel], forKey: "lastView")
         onMove?(b.sw.longitude, b.sw.latitude, b.ne.longitude, b.ne.latitude, view.zoomLevel)
@@ -1125,40 +1171,28 @@ struct MapBox: UIViewRepresentable {
             // A finger is wider than a line or a dot, so those are looked for in a small box around the tap.
             let box = CGRect(x: point.x - 14, y: point.y - 14, width: 28, height: 28)
             let shown = Offline.looks.filter { model.offlineLayers.contains($0.0) && !model.offlineHidden.contains($0.0) }
-            var lit: [MLNShape] = []
-            func layerHit(_ shape: String) -> ParcelInfo? {
+            // Everything under the finger: the first is shown, and the card offers the rest.
+            var hits: [ParcelInfo] = []
+            var shapes: [[MLNShape]] = []
+            if let fire = model.fire(at: point, box: box) { hits.append(fire); shapes.append([]) }
+            if let gauge = model.gauge(in: box) { hits.append(gauge); shapes.append([]) }
+            func layerHits(_ shape: String) {
                 for (name, look) in shown.reversed() where look.shape == shape {
                     let ids: Set<String> = ["off-\(name)-" + (shape == "point" ? "dot" : shape == "line" ? "line" : "fill")]
                     let found = shape == "area" ? view.visibleFeatures(at: point, styleLayerIdentifiers: ids) : view.visibleFeatures(in: box, styleLayerIdentifiers: ids)
-                    if let hit = found.first {
-                        if shape == "area", let s = hit as? MLNShape { lit = [s] }
-                        return ParcelInfo(id: hit.attribute(forKey: "name") as? String ?? "", owner: hit.attribute(forKey: "info") as? String ?? "", layer: name.hasPrefix("hike_") ? "Hiking trail" : look.title)
-                    }
-                }
-                return nil
-            }
-            // Every card also shows the ground height where you tapped, filled in once it arrives.
-            let spot = view.convert(point, toCoordinateFrom: view)
-            func show(_ info: ParcelInfo) {
-                var info = info
-                info.spot = spot
-                UISelectionFeedbackGenerator().selectionChanged()
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { model.picked = info }
-                model.highlight(lit)
-                Task { @MainActor in
-                    guard let feet = await Elevation.feet(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
-                    self.model.picked?.elevation = String(format: "%@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
-                }
-                if model.layersOn.contains("geology") {
-                    Task { @MainActor in
-                        guard let rock = await Geology.unit(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
-                        self.model.picked?.rock = rock
+                    var seen = Set<String>()
+                    for hit in found {
+                        let id = hit.attribute(forKey: "name") as? String ?? ""
+                        // One trail or area comes as many pieces; each name is listed once, and at most three from a layer.
+                        guard seen.count < 3, seen.insert(id).inserted else { continue }
+                        hits.append(ParcelInfo(id: id, owner: hit.attribute(forKey: "info") as? String ?? "", layer: name.hasPrefix("hike_") ? "Hiking trail" : look.title))
+                        shapes.append(shape == "area" ? [hit as? MLNShape].compactMap { $0 } : [])
                     }
                 }
             }
-            // Places win over routes, routes over parcels, parcels over the big areas underneath.
-            if let hit = model.fire(at: point, box: box) ?? model.gauge(in: box) { show(hit); return }
-            if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
+            // Places come before routes, routes before parcels, parcels before the big areas underneath.
+            layerHits("point")
+            layerHits("line")
             if model.showParcels {
                 // Each county file is asked in turn, so the card knows which county the parcel is in.
                 for area in model.shownAreas {
@@ -1168,22 +1202,25 @@ struct MapBox: UIViewRepresentable {
                         let pieces = view.visibleFeatures(in: view.bounds, styleLayerIdentifiers: ["parcels-\(area)-fill"])
                             .filter { id != nil && !(id!.isEmpty) && $0.attribute(forKey: "id") as? String == id }
                         var seen = Set<String>()
-                        lit = (pieces.isEmpty ? [hit] : pieces).compactMap { piece -> MLNShape? in
+                        let lit = (pieces.isEmpty ? [hit] : pieces).compactMap { piece -> MLNShape? in
                             // Stacked copies of one lot would pile the tint up, so each outline is kept once.
                             let key = "\(piece.coordinate.latitude),\(piece.coordinate.longitude)"
                             return seen.insert(key).inserted ? piece as? MLNShape : nil
                         }
                         var info = ParcelInfo(id: hit.attribute(forKey: "id") as? String ?? "", owner: Release.owner(hit.attribute(forKey: "owner") as? String ?? "", in: area), area: area)
                         info.acres = Self.acresText(lit)
-                        show(info)
-                        return
+                        hits.append(info)
+                        shapes.append(lit)
+                        break
                     }
                 }
             }
-            if let area = layerHit("area") { show(area); return }
+            layerHits("area")
+            let spot = view.convert(point, toCoordinateFrom: view)
+            if !hits.isEmpty { model.present(Array(hits.prefix(9)), shapes: Array(shapes.prefix(9)), at: spot); return }
             // A tap on open ground closes a card that is showing; with none showing, it gives the spot's position and height.
-            if model.picked != nil { withAnimation(.spring(response: 0.3)) { model.picked = nil }; return }
-            show(ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot"))
+            if model.picked != nil { withAnimation(.spring(response: 0.3)) { model.picked = nil }; model.highlight([]); return }
+            model.present([ParcelInfo(id: "", owner: String(format: "%.5f, %.5f", spot.latitude, spot.longitude), layer: "This spot")], shapes: [[]], at: spot)
         }
 
         @objc func pressed(_ press: UILongPressGestureRecognizer) {

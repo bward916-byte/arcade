@@ -10,6 +10,7 @@ struct FindPlaceSheet: View {
     @State private var found: [MKMapItem] = []
     @State private var note = ""
     @State private var busy = false
+    @State private var local: [Places.Found] = []      // matches from the layers on this phone
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -30,10 +31,28 @@ struct FindPlaceSheet: View {
                     .buttonStyle(Filled(color: Theme.sage, wide: true))
                     .disabled(busy || words.trimmingCharacters(in: .whitespaces).isEmpty)
                 } footer: {
-                    Text(note.isEmpty ? "Places nearest the map come first. Searching needs a signal." : note)
+                    Text(note.isEmpty ? "Trails, springs, historic places and the like show as you type, from the list on this phone. The Search button also asks Apple for towns, addresses and businesses, which needs a signal." : note)
+                }
+                if !local.isEmpty {
+                    Section("On this phone") {
+                        ForEach(local) { item in
+                            Button {
+                                pick(item.spot, item.name)
+                                dismiss()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    if let look = Places.look(item.layer) { Swatch(look: look) }
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.name).foregroundStyle(.primary)
+                                        Text(Places.title(item.layer) + (near == nil ? "" : "  ·  " + item.distance)).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 if !found.isEmpty {
-                    Section("Results") {
+                    Section("From Apple") {
                         ForEach(found, id: \.self) { item in
                             Button {
                                 pick(item.placemark.coordinate, item.name ?? words)
@@ -55,6 +74,13 @@ struct FindPlaceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close") } }
             .onAppear { typing = true }
+            .onChange(of: words) { text in
+                let near = near
+                Task {
+                    let got = await Task.detached { Places.search(text, near: near) }.value
+                    if text == words { local = got }
+                }
+            }
         }
     }
 
