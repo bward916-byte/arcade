@@ -285,8 +285,8 @@ struct HomeView: View {
                                 .foregroundColor(.white.opacity(0.85))
                         }
                         Spacer()
-                        Figure(motion: Moves.named(pick.signature), weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
-                            .frame(width: 112, height: 112)
+                        Figure(motion: Moves.named(pick.signature), weights: true, bar: Color(white: 0.16), top: .white, pants: Color(white: 0.15))
+                            .frame(width: 138, height: 138)
                     }
                     NavigationLink(value: Route.kind(pick)) {
                         Label(era("Start today's workout", "Let's jam!"), systemImage: "play.fill")
@@ -336,7 +336,7 @@ struct HomeView: View {
                 ForEach(shelf.list) { custom in
                     NavigationLink(value: Route.custom(custom.id)) {
                         HStack(spacing: 14) {
-                            Figure(motion: Moves.motion(for: custom.moves.first ?? ""), weights: true, bar: .black.opacity(0.55))
+                            Figure(motion: Moves.motion(for: custom.moves.first ?? ""), weights: true, bar: Color(white: 0.16), top: .white, pants: Color(white: 0.15))
                                 .frame(width: 58, height: 58)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(custom.name)
@@ -530,8 +530,8 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Spacer()
-                Figure(motion: Moves.named(kind.signature), weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
-                    .frame(width: 78, height: 78)
+                Figure(motion: Moves.named(kind.signature), weights: true, bar: Color(white: 0.16), top: .white, pants: Color(white: 0.15))
+                    .frame(width: 96, height: 96)
             }
             Text(kind.title)
                 .font(.system(size: 20, weight: .heavy, design: .rounded))
@@ -592,7 +592,7 @@ struct PlanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
-                    Figure(motion: badge, weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
+                    Figure(motion: badge, weights: true, bar: Color(white: 0.16), top: .white, pants: Color(white: 0.15))
                         .padding(6)
                         .frame(width: 76, height: 76)
                         .background(LinearGradient(colors: [color, color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -833,9 +833,9 @@ struct MoveSheet: View {
                 ZStack {
                     Circle().fill(RadialGradient(colors: [color.opacity(0.35), Color.white.opacity(0.04)], center: .center, startRadius: 4, endRadius: 100))
                     Figure(motion: Moves.motion(for: target.name), weights: weights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: target.name))
-                        .padding(24)
+                        .padding(6)
                 }
-                .frame(width: 190, height: 190)
+                .frame(width: 230, height: 230)
                 Text(target.name)
                     .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .multilineTextAlignment(.center)
@@ -1134,6 +1134,8 @@ struct SettingsView: View {
     @AppStorage("challengeOn") private var challengeOn = false
     @AppStorage("challengeDone") private var challengeDone = 0
     @State private var resetting = false
+    @AppStorage("skin") private var skin = 0
+    @AppStorage("hair") private var hair = 0
 
     // The reminder time as a clock time today.
     private var remindTime: Binding<Date> {
@@ -1178,6 +1180,41 @@ struct SettingsView: View {
                     eighties = on == 0
                     if remind { Reminders.schedule(minutes: remindAt, rad: on == 0) }
                 }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Her look").font(.system(size: 18, weight: .heavy, design: .rounded))
+                    HStack(spacing: 14) {
+                        Figure(motion: Moves.named("curl"), weights: true, bar: Color(white: 0.78))
+                            .frame(width: 96, height: 120)
+                            .id(skin * 10 + hair)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Skin").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(Look.dim)
+                            HStack(spacing: 8) {
+                                ForEach(Array(Avatar.skins.enumerated()), id: \.offset) { i, color in
+                                    Button { Avatar.skin = i; skin = i } label: {
+                                        Circle().fill(color).frame(width: 38, height: 38)
+                                            .overlay(Circle().stroke(Color.white, lineWidth: i == skin ? 3 : 0))
+                                    }
+                                    .accessibilityLabel("Skin tone \(i + 1)")
+                                }
+                            }
+                            Text("Hair").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(Look.dim)
+                            HStack(spacing: 8) {
+                                ForEach(Array(Avatar.hairs.enumerated()), id: \.offset) { i, color in
+                                    Button { Avatar.hair = i; hair = i } label: {
+                                        Circle().fill(color).frame(width: 32, height: 32)
+                                            .overlay(Circle().stroke(Color.white, lineWidth: i == hair ? 3 : 0))
+                                    }
+                                    .accessibilityLabel("Hair color \(i + 1)")
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Look.card)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .plate(18)
                 row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
                     ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
                 row("Voice coach", "Calls out each move and counts you in.",

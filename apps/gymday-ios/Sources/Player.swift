@@ -158,6 +158,8 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var asking = false
     @State private var saved = false
+    @State private var breathe = false
+    @State private var pop = false
     @State private var fresh: [Badge] = []
     @EnvironmentObject var shelf: Shelf
     @AppStorage("simple") private var simple = false
@@ -195,6 +197,7 @@ struct PlayerView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            if Stage.still { pop = true } else { breathe = true }
             if let demoStep { session.freeze(at: demoStep) } else { session.start() }
         }
         .onDisappear {
@@ -223,7 +226,8 @@ struct PlayerView: View {
         // During a rest the picture shows what is coming.
         let shown = step.rest ? (session.next?.title ?? step.title) : step.title
         let lifts = !simple && !timed && !step.rest && session.workout.usesWeights && Moves.motion(for: step.title).weights && Moves.prop(for: step.title) == .none
-        let ring = min(280.0, Double(UIScreen.main.bounds.height) * (lifts ? 0.28 : 0.31))
+        let ring = min(Double(UIScreen.main.bounds.width) - 28, Double(UIScreen.main.bounds.height) * (lifts ? 0.36 : 0.40))
+        let punch = (timed && !step.rest && session.left <= 3) ? 1.1 : (step.rest ? 0.82 : 1.0)
         let slide = AnyTransition.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
         return VStack(spacing: 0) {
             // Top row: close, progress, voice.
@@ -263,7 +267,7 @@ struct PlayerView: View {
                 .padding(.horizontal, 20)
 
             Text(Lingo.title(step))
-                .font(Era.on ? .system(size: 38, weight: .black).italic() : .system(size: 38, weight: .heavy, design: .rounded))
+                .font(Era.on ? .system(size: 32, weight: .black).italic() : .system(size: 32, weight: .heavy, design: .rounded))
                 .neon(color)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
@@ -295,10 +299,17 @@ struct PlayerView: View {
                         .animation(.linear(duration: 1), value: session.left)
                 }
                 Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: shown))
-                    .padding(ring * 0.13)
-                    .opacity(step.rest ? 0.4 : 1)
+                    .padding(ring * 0.01)
+                    // A slow drift in and out while she works.
+                    .scaleEffect(breathe ? 1.07 : 1.0)
+                    .animation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true), value: breathe)
+                    // Push in for the last three seconds, pull back for a rest.
+                    .scaleEffect(punch)
+                    .animation(.spring(response: 0.45, dampingFraction: 0.6), value: punch)
+                    .opacity(step.rest ? 0.45 : 1)
                     .id(shown)
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    // Each new move zooms in from small.
+                    .transition(.scale(scale: 0.35).combined(with: .opacity))
             }
             .frame(width: ring, height: ring)
             // A little throb on the last three seconds.
@@ -312,11 +323,15 @@ struct PlayerView: View {
                     Text("\(session.left)")
                         .font(.system(size: 62, weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        // The last five seconds each drop in large.
+                        .id(session.left <= 5 ? session.left : -1)
+                        .transition(.scale(scale: 1.6).combined(with: .opacity))
                     Text(step.amount.isEmpty ? "sec" : "sec  ·  \(step.amount)")
                         .font(.system(size: 18, weight: .bold, design: .rounded))
                         .foregroundColor(Look.dim)
                 }
                 .frame(height: 70)
+                .animation(.easeOut(duration: 0.28), value: session.left)
             } else {
                 Text(step.amount)
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
@@ -399,10 +414,14 @@ struct PlayerView: View {
         VStack(spacing: 18) {
             Spacer()
             ZStack {
-                Circle().fill(color.opacity(0.25)).frame(width: 190, height: 190)
-                Circle().fill(color).frame(width: 150, height: 150).shadow(color: color.opacity(0.6), radius: 22)
-                Figure(motion: Moves.named("jack"), bar: .white, top: Color.black.opacity(0.45)).frame(width: 110, height: 110)
+                Circle().fill(color.opacity(0.25)).frame(width: 230, height: 230)
+                Circle().fill(color).frame(width: 186, height: 186).shadow(color: color.opacity(0.6), radius: 22)
+                Figure(motion: Moves.named("jack"), bar: .white, top: .white, pants: Color(white: 0.15)).frame(width: 176, height: 176)
             }
+            // She zooms in to celebrate.
+            .scaleEffect(pop ? 1 : 0.2)
+            .animation(.spring(response: 0.6, dampingFraction: 0.55), value: pop)
+            .onAppear { pop = true }
             Text(era("Workout complete", "TOTALLY AWESOME!"))
                 .font(Era.on ? .system(size: 34, weight: .black).italic() : .system(size: 34, weight: .heavy, design: .rounded))
                 .neon(color)
