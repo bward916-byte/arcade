@@ -139,6 +139,7 @@ enum Route: Hashable {
     case custom(UUID)
     case design(UUID?)
     case settings
+    case challenge
 }
 
 struct Root: View {
@@ -156,6 +157,8 @@ struct Root: View {
         if !demo.isEmpty {
             UserDefaults.standard.set(true, forKey: "bands")
             UserDefaults.standard.set(true, forKey: "sliders")
+            UserDefaults.standard.set(true, forKey: "challengeOn")
+            UserDefaults.standard.set(11, forKey: "challengeDone")
         }
     }
 
@@ -172,6 +175,10 @@ struct Root: View {
                 NavigationStack { PlanView(kind: .booty, customID: nil) }
             case "flow":
                 NavigationStack { PlanView(kind: .flow, customID: nil) }
+            case "challenge":
+                NavigationStack { PlanView(kind: .total, customID: nil, challenge: true) }
+            case "move":
+                MoveSheet(target: Target(block: UUID(), index: 0, name: "Banded Squat"), color: Kind.booty.color, weights: true, canSwap: true, swap: {}, remove: {}, hide: {})
             case "player":
                 PlayerView(workout: Builder.make(.legs, .short), demoStep: -2)
             case "timed":
@@ -193,6 +200,7 @@ struct Root: View {
                             case .custom(let id): PlanView(kind: .total, customID: id)
                             case .design(let id): DesignView(editing: shelf.find(id))
                             case .settings: SettingsView()
+                            case .challenge: PlanView(kind: Challenge.plan(Challenge.next).kind ?? .roll, customID: nil, challenge: true)
                             }
                         }
                 }
@@ -213,6 +221,9 @@ struct HomeView: View {
     @EnvironmentObject var log: Log
     @EnvironmentObject var shelf: Shelf
     @AppStorage("simple") private var simple = false
+    @AppStorage("challengeOn") private var challengeOn = false
+    @AppStorage("challengeDone") private var challengeDone = 0
+    @State private var lucky = [Kind.total, .booty, .aaa, .legs, .arms, .upper, .core, .cardioCore, .flow, .cardio].randomElement() ?? .total
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
@@ -295,8 +306,15 @@ struct HomeView: View {
                 .plate(24)
                 .shadow(color: pick.color.opacity(0.35), radius: 18, y: 8)
 
+                challengeCard
+
                 Text(era("Pick a workout", "Pick your jam"))
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
+
+                NavigationLink(value: Route.kind(lucky)) {
+                    Label(era("Surprise me", "Spin the wheel"), systemImage: "dice.fill")
+                }
+                .buttonStyle(Filled(color: Look.raised, tall: true))
 
                 ForEach(Array(Kind.groups.enumerated()), id: \.offset) { _, group in
                     VStack(alignment: .leading, spacing: 10) {
@@ -397,6 +415,67 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
+    // The 80-day challenge: where she is in it and what is up next.
+    private var challengeCard: some View {
+        let day = min(Challenge.days, challengeDone + 1)
+        let plan = Challenge.plan(day)
+        let finished = challengeDone >= Challenge.days
+        let tint = Era.on ? Era.cyan : Look.party
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.14), lineWidth: 8)
+                    Circle().trim(from: 0, to: CGFloat(challengeOn ? challengeDone : 0) / CGFloat(Challenge.days))
+                        .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: -2) {
+                        Text("\(challengeOn ? challengeDone : 0)").font(.system(size: 22, weight: .heavy, design: .rounded))
+                        Text("of 80").font(.system(size: 11, weight: .bold)).foregroundColor(Look.dim)
+                    }
+                }
+                .frame(width: 74, height: 74)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(era("80-DAY CHALLENGE", "80 DAYS TO THE MAX"))
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundColor(tint)
+                    if !challengeOn {
+                        Text("Six workouts a week, three phases")
+                            .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        Text("Each phase gets a little harder.")
+                            .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                    } else if finished {
+                        Text(era("All 80 days done!", "80 days. Totally legendary."))
+                            .font(.system(size: 21, weight: .heavy, design: .rounded))
+                    } else {
+                        Text("Day \(day): \(plan.kind?.title ?? "Rest day")")
+                            .font(.system(size: 21, weight: .heavy, design: .rounded))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Text(plan.kind == nil ? "Phase \(plan.phase)  ·  Stretch or foam roll if you like" : "Phase \(plan.phase)  ·  \(plan.advanced ? "Advanced" : "Standard"), \(plan.length.title.lowercased())")
+                            .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            if !challengeOn {
+                Button { challengeDone = 0; challengeOn = true } label: { Label("Start the challenge", systemImage: "flag.fill") }
+                    .buttonStyle(Filled(color: Look.accent, tall: true))
+            } else if finished {
+                Button { challengeDone = 0 } label: { Label("Go again", systemImage: "arrow.counterclockwise") }
+                    .buttonStyle(Filled(color: Look.accent, tall: true))
+            } else if plan.kind == nil {
+                Button { challengeDone = day } label: { Label("Rest day done", systemImage: "checkmark") }
+                    .buttonStyle(Filled(color: Look.accent, tall: true))
+            } else {
+                NavigationLink(value: Route.challenge) { Label("Start day \(day)", systemImage: "play.fill") }
+                    .buttonStyle(Filled(color: Look.accent, tall: true))
+            }
+        }
+        .padding(18)
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .plate(24)
+    }
+
     // This week at a glance: what each day is for, and which days are done.
     private var week: some View {
         let cal = Calendar.current
@@ -482,6 +561,7 @@ struct HomeView: View {
 struct PlanView: View {
     let kind: Kind
     let customID: UUID?
+    var challenge = false
     @AppStorage("length") private var lengthRaw = Length.medium.rawValue
     @AppStorage("funny") private var funny = true
     @AppStorage("advanced") private var advanced = false
@@ -493,7 +573,13 @@ struct PlanView: View {
     @EnvironmentObject var shelf: Shelf
     @Environment(\.dismiss) private var dismiss
 
-    private var length: Length { Length(rawValue: lengthRaw) ?? .medium }
+    private var length: Length { challenge ? Challenge.plan(Challenge.next).length : (Length(rawValue: lengthRaw) ?? .medium) }
+    // The saved choices, with the level set by the challenge when this is a challenge day.
+    private var opts: Options {
+        var o = Options.saved
+        if challenge { o.advanced = Challenge.plan(Challenge.next).advanced }
+        return o
+    }
     private var custom: CustomWorkout? { shelf.find(customID) }
     private var color: Color { customID == nil ? kind.color : Look.custom }
     private var canSurprise: Bool { customID != nil || !kind.isFlow }
@@ -528,7 +614,20 @@ struct PlanView: View {
                     }
                 }
 
-                if customID == nil {
+                if challenge {
+                    HStack(spacing: 10) {
+                        Image(systemName: "flag.fill").foregroundColor(Look.party)
+                        Text("Day \(Challenge.next) of \(Challenge.days)  ·  Phase \(Challenge.phase(Challenge.next))")
+                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background(Look.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .plate(16)
+                }
+
+                if customID == nil && !challenge {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Length")
                             .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -542,7 +641,7 @@ struct PlanView: View {
                     }
                 }
 
-                if !simple && customID == nil && !kind.isFlow {
+                if !simple && customID == nil && !kind.isFlow && !challenge {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Level")
                             .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -597,12 +696,11 @@ struct PlanView: View {
                                     }
                                     Spacer()
                                     Text(move.amount).font(.system(size: 15)).foregroundColor(Look.dim)
-                                    if !simple && customID == nil && kind != .flow && !block.flow && block.title != "Warm-Up" {
-                                        RoundIcon(symbol: "ellipsis", fill: Look.raised, size: 34) {
-                                            target = Target(block: block.id, index: i, name: move.name)
-                                        }
-                                        .accessibilityLabel("Swap or remove \(move.name)")
+                                    RoundIcon(symbol: "ellipsis", fill: Look.raised, size: 34) {
+                                        let editable = !simple && customID == nil && kind != .flow && !block.flow && block.title != "Warm-Up"
+                                        target = Target(block: block.id, index: i, name: move.name, editable: editable)
                                     }
+                                    .accessibilityLabel("More about \(move.name)")
                                 }
                                 .padding(.vertical, 5)
                             }
@@ -638,7 +736,11 @@ struct PlanView: View {
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(maxWidth: 150)
                 }
-                Button { playing = workout } label: { Label(era("Start", "Hit it!"), systemImage: "play.fill") }
+                Button {
+                    var w = workout
+                    w?.challengeDay = challenge ? Challenge.next : nil
+                    playing = w
+                } label: { Label(era("Start", "Hit it!"), systemImage: "play.fill") }
                     .buttonStyle(Filled(color: color, tall: true))
             }
             .padding(.horizontal, 18)
@@ -657,16 +759,16 @@ struct PlanView: View {
         .fullScreenCover(item: $playing) { item in
             PlayerView(workout: item).environmentObject(log).environmentObject(shelf)
         }
-        .confirmationDialog(target?.name ?? "", isPresented: Binding(get: { target != nil }, set: { if !$0 { target = nil } }), titleVisibility: .visible, presenting: target) { t in
-            if !kind.isFlow {
-                Button("Swap for another move") { change { Builder.swap($0, block: t.block, move: t.index, length) } }
-            }
-            Button("Remove from this workout") { change { Builder.remove($0, block: t.block, move: t.index, length) } }
-            Button("Never show this move again", role: .destructive) {
-                Hidden.add(t.name)
-                change { kind.isFlow ? Builder.remove($0, block: t.block, move: t.index, length) : Builder.swap($0, block: t.block, move: t.index, length) }
-            }
-            Button("Cancel", role: .cancel) {}
+        .sheet(item: $target) { t in
+            MoveSheet(
+                target: t, color: color, weights: workout?.usesWeights ?? true, canSwap: !kind.isFlow,
+                swap: { change { Builder.swap($0, block: t.block, move: t.index, length, opts) } },
+                remove: { change { Builder.remove($0, block: t.block, move: t.index, length, opts) } },
+                hide: {
+                    Hidden.add(t.name)
+                    change { kind.isFlow ? Builder.remove($0, block: t.block, move: t.index, length, opts) : Builder.swap($0, block: t.block, move: t.index, length, opts) }
+                }
+            )
         }
     }
 
@@ -678,7 +780,7 @@ struct PlanView: View {
     // Same moves, with the surprises put in or taken out.
     private func refresh() {
         if customID == nil, let w = workout {
-            workout = Builder.assemble(kind, w.blocks, length)
+            workout = Builder.assemble(kind, w.blocks, length, opts)
         } else {
             build()
         }
@@ -699,7 +801,7 @@ struct PlanView: View {
         if let custom {
             workout = Builder.make(custom)
         } else if customID == nil {
-            workout = Builder.make(kind, length)
+            workout = Builder.make(kind, length, options: opts)
         }
     }
 }
@@ -710,6 +812,60 @@ struct Target: Identifiable {
     let block: UUID
     let index: Int
     let name: String
+    var editable = true
+}
+
+// A closer look at one move: how to do it, and buttons to swap, remove or hide it.
+struct MoveSheet: View {
+    let target: Target
+    let color: Color
+    let weights: Bool
+    let canSwap: Bool
+    let swap: () -> Void
+    let remove: () -> Void
+    let hide: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let move = Library.find(target.name) ?? Library.warmup.first { $0.name == target.name }
+        ScrollView {
+            VStack(spacing: 14) {
+                ZStack {
+                    Circle().fill(RadialGradient(colors: [color.opacity(0.35), Color.white.opacity(0.04)], center: .center, startRadius: 4, endRadius: 100))
+                    Figure(motion: Moves.motion(for: target.name), weights: weights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: target.name))
+                        .padding(24)
+                }
+                .frame(width: 190, height: 190)
+                Text(target.name)
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .multilineTextAlignment(.center)
+                if let move {
+                    Text(move.hard ? "\(move.amount)  ·  advanced" : move.amount)
+                        .font(.system(size: 16, weight: .bold, design: .rounded)).foregroundColor(color)
+                    Text(move.cue)
+                        .font(.system(size: 17, weight: .medium))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white.opacity(0.9))
+                }
+                if target.editable {
+                    if canSwap {
+                        Button { swap(); dismiss() } label: { Label("Swap for another move", systemImage: "arrow.triangle.2.circlepath") }
+                            .buttonStyle(Filled(color: color))
+                    }
+                    Button { remove(); dismiss() } label: { Label("Remove from this workout", systemImage: "minus.circle.fill") }
+                        .buttonStyle(Filled(color: Look.raised))
+                    Button { hide(); dismiss() } label: { Label("Never show this move again", systemImage: "eye.slash.fill") }
+                        .buttonStyle(Filled(color: Look.danger))
+                }
+                Button { dismiss() } label: { Text("Close") }
+                    .buttonStyle(Filled(color: Look.raised))
+            }
+            .padding(20)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark)
+    }
 }
 
 // Putting together a workout of your own: a name, rounds, and moves picked from the lists.
@@ -975,6 +1131,9 @@ struct SettingsView: View {
     @AppStorage("sliders") private var sliders = false
     @State private var note = ""
     @State private var hiddenCount = Hidden.names.count
+    @AppStorage("challengeOn") private var challengeOn = false
+    @AppStorage("challengeDone") private var challengeDone = 0
+    @State private var resetting = false
 
     // The reminder time as a clock time today.
     private var remindTime: Binding<Date> {
@@ -1047,6 +1206,24 @@ struct SettingsView: View {
                 .background(Look.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .plate(18)
+                if challengeOn {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("80-Day Challenge").font(.system(size: 18, weight: .heavy, design: .rounded))
+                        Text("\(challengeDone) of 80 days done.")
+                            .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                        Button { resetting = true } label: { Label("Stop and reset the challenge", systemImage: "arrow.counterclockwise") }
+                            .buttonStyle(Filled(color: Look.danger))
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Look.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .plate(18)
+                    .confirmationDialog("Reset the 80-day challenge?", isPresented: $resetting, titleVisibility: .visible) {
+                        Button("Reset", role: .destructive) { challengeDone = 0; challengeOn = false }
+                        Button("Keep going", role: .cancel) {}
+                    }
+                }
                 row("Daily reminder", "A nudge each day that names the day's workout.",
                     ["On", "Off"], remind ? 0 : 1) { setReminder($0 == 0) }
                 if remind {

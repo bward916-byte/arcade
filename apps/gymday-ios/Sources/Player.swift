@@ -206,6 +206,7 @@ struct PlayerView: View {
                 saved = true
                 let had = Set(log.badges(designs: shelf.list.count).filter { $0.earned }.map { $0.id })
                 log.add(session.workout, minutes: session.minutes)
+                if let day = session.workout.challengeDay { Challenge.complete(day) }
                 fresh = log.badges(designs: shelf.list.count).filter { $0.earned && !had.contains($0.id) }
                 Health.save(session.workout, start: Date().addingTimeInterval(-Double(session.elapsed)), end: Date())
             }
@@ -221,7 +222,7 @@ struct PlayerView: View {
         let timed = step.seconds > 0
         // During a rest the picture shows what is coming.
         let shown = step.rest ? (session.next?.title ?? step.title) : step.title
-        let lifts = !simple && !timed && !step.rest && session.workout.usesWeights && Moves.motion(for: step.title).weights
+        let lifts = !simple && !timed && !step.rest && session.workout.usesWeights && Moves.motion(for: step.title).weights && Moves.prop(for: step.title) == .none
         let ring = min(280.0, Double(UIScreen.main.bounds.height) * (lifts ? 0.28 : 0.31))
         let slide = AnyTransition.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
         return VStack(spacing: 0) {
@@ -405,7 +406,7 @@ struct PlayerView: View {
             Text(era("Workout complete", "TOTALLY AWESOME!"))
                 .font(Era.on ? .system(size: 34, weight: .black).italic() : .system(size: 34, weight: .heavy, design: .rounded))
                 .neon(color)
-            Text(session.workout.title)
+            Text(session.workout.challengeDay.map { "Day \($0) of \(Challenge.days)  ·  \(session.workout.title)" } ?? session.workout.title)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(Look.dim)
             Text(praise)

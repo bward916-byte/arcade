@@ -506,6 +506,8 @@ struct Workout: Identifiable {
     let isCustom: Bool
     let blocks: [Block]
     let steps: [Step]
+    // Set when this is the day's workout in the 80-day challenge.
+    var challengeDay: Int? = nil
 
     var minutes: Int {
         let total = steps.reduce(0) { $0 + ($1.seconds > 0 ? $1.seconds : ($1.amount.contains("each") ? 70 : 40)) }
@@ -516,6 +518,29 @@ struct Workout: Identifiable {
     var surprises: Int { steps.filter { $0.fun }.count }
     // Dumbbells are drawn only on days that use them.
     var usesWeights: Bool { isCustom || kind.needs == "Dumbbells" }
+}
+
+// Eighty days, six workouts a week and a rest day, in three phases that get harder.
+enum Challenge {
+    static let days = 80
+    private static let rotation: [Kind?] = [.total, .booty, .cardioCore, .aaa, .legs, .flow, nil]
+
+    static var done: Int { UserDefaults.standard.integer(forKey: "challengeDone") }
+    // The day that is up next, 1 to 80.
+    static var next: Int { min(days, done + 1) }
+    static var finished: Bool { done >= days }
+
+    static func phase(_ day: Int) -> Int { day <= 26 ? 1 : (day <= 52 ? 2 : 3) }
+
+    // What a given day calls for. No kind means a rest day.
+    static func plan(_ day: Int) -> (kind: Kind?, phase: Int, length: Length, advanced: Bool) {
+        let p = phase(day)
+        return (rotation[(max(1, day) - 1) % 7], p, p == 3 ? .long : .medium, p >= 2)
+    }
+
+    static func complete(_ day: Int) {
+        if day == done + 1 { UserDefaults.standard.set(day, forKey: "challengeDone") }
+    }
 }
 
 // The choices that shape a workout, as set on the phone.

@@ -122,6 +122,8 @@ final class Log: ObservableObject {
             Badge(id: "allround", title: "All-Rounder", detail: "Try 8 kinds of day", symbol: "circle.grid.3x3.fill", earned: kinds >= 8),
             Badge(id: "silly", title: "Lawn Care", detail: "Do 5 surprise moves", symbol: "party.popper.fill", earned: silly >= 5),
             Badge(id: "design", title: "Designer", detail: "Save your own workout", symbol: "pencil.and.ruler.fill", earned: designs >= 1),
+            Badge(id: "phase1", title: "Phase One", detail: "Reach day 26 of 80", symbol: "flag.fill", earned: Challenge.done >= 26),
+            Badge(id: "finisher", title: "80-Day Finisher", detail: "Finish the challenge", symbol: "trophy.fill", earned: Challenge.done >= 80),
         ]
     }
 
