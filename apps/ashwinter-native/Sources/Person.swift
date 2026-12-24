@@ -133,14 +133,15 @@ extension GameScene {
     groups.append(("FOUND FOR THE HOUSE", found))
     let built = g.s.built.map { b in (b, RECIPES.first(where: { $0.id == b })?.name ?? b.capitalized, 1) }
     groups.append(("BUILT", built))
-    let cols = 4, cw = (r.width - 20) / CGFloat(cols), rh: CGFloat = 21; var colH = [CGFloat](repeating: 0, count: cols)
+    var units: CGFloat = 0; for gr in groups { units += CGFloat(max(1, gr.1.count)) + 1.7 }   // rows as tall as the shelves allow: roomy early on, closing up as the house fills
+    let cols = 4, cw = (r.width - 20) / CGFloat(cols), rh: CGFloat = min(26, max(19, (r.height - 84) / (units / CGFloat(cols) * 1.3))); var colH = [CGFloat](repeating: 0, count: cols)
     for (nm, items) in groups { let c = colH.indices.min(by: { colH[$0] < colH[$1] }) ?? 0, x = r.minX + 10 + CGFloat(c) * cw; var y = r.maxY - 14 - colH[c]
       text(nm, x + 4, y, 10.5, GOLD, align: .left, font: FONTB); q(x + 4, y - 9, cw - 16, 1, "c8b898", 0.18); y -= 22; let y0 = y
       if items.isEmpty { text(nm == "BUILT" ? "nothing yet" : (nm.hasPrefix("FOUND") ? "nothing yet" : "none"), x + 8, y, 10.5, DIM, align: .left, font: FONTR); y -= rh }
       for it in items { let none = it.2 == 0 && !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT"), on = supplyPick == it.0
-        if on { box(x + 2, y - rh / 2 + 1, cw - 10, rh - 2, fill: hex("3a3320", 0.8), stroke: GOLD, r: 5) }
+        if on { box(x + 2, y - rh / 2 + 1, cw - 10, rh - 2, fill: hex("3a3320", 0.8), stroke: GOLD, r: 5) } else { box(x + 2, y - rh / 2 + 1, cw - 10, rh - 2, fill: hex("ffffff", 0.035), r: 5) }   // each thing on its own faint tile
         itemPic(it.0, x + 14, y); if none { box(x + 2, y - 10, 24, 20, fill: hex("15171a", 0.6), r: 4) }
-        text(it.1, x + 32, y, 11.5, none ? RED : INK, align: .left, font: FONTR, width: cw - 70); if !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT") { text("\(it.2)", x + cw - 14, y, 12.5, none ? RED : INK, align: .right, font: FONTB) }
+        text(it.1, x + 34, y, rh > 23 ? 13 : 11.5, none ? RED : INK, align: .left, font: FONTR, width: cw - 70); if !(nm == "FOUND FOR THE HOUSE" || nm == "BUILT") { text("\(it.2)", x + cw - 14, y, 12.5, none ? RED : INK, align: .right, font: FONTB) }
         let id = it.0; if itemInfo(id) != "" { taps.append((CGRect(x: x, y: y - rh / 2, width: cw - 6, height: rh), { self.supplyPick = self.supplyPick == id ? "" : id; Sound.shared.tap(); self.go(.supplies) })) }; y -= rh }
       if !items.isEmpty { let sh = SKSpriteNode(texture: softTex); sh.size = CGSize(width: cw - 4, height: 14); sh.color = .black; sh.colorBlendFactor = 1; sh.alpha = 0.35; sh.position = CGPoint(x: x + cw / 2 - 4, y: y + rh / 2 - 6); ui.addChild(sh)
         let plank = box(x + 2, y + rh / 2 - 4, cw - 10, 4, fill: hex("5a4630"), stroke: hex("2a2018"), r: 1.5); plank.lineWidth = 0.6; _ = y0 }   // a shelf under each kind
