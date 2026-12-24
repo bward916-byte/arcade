@@ -21,7 +21,8 @@ extension GameScene {
     let at = sc.searching > 0 && sc.goal >= 0 && sc.spots.indices.contains(sc.goal) ? sc.goal : -1
     for (i, sp) in sc.spots.enumerated() { guard let n = sp.node, !sp.body, !sp.hide else { continue }
       let o = n.childNode(withName: "opn")
-      if i == at || sc.loot == i { if o == nil { scavOpenMake(n, sp.items) } }   // it stays open while what was in it is being chosen from
+      if i == at || sc.loot == i { if o == nil { scavOpenMake(n, sp.items)   // it stays open while what was in it is being chosen from
+          if sc.loot == i { n.run(.sequence([.wait(forDuration: 0.6), .run { [weak self] in LOOT_PIC = (-9, nil); self?.lootRedraw() }])) } } }   // opened while its picture was already up: take the picture again, open
       else if let o = o, o.userData?["shut"] == nil { o.userData = ["shut": true]; scavOpenShut(o) } } }
 
   func scavOpenMake(_ n: SKNode, _ items: [String]) {
