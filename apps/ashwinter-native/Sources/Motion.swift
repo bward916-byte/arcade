@@ -51,3 +51,4 @@ var CARD_BARS: [String: Double] = [:]
 
 // Who has just eaten (their place among the survivors), so the food can be shown going to them; -1 when nobody.
 var HUD_FLY = -1
+var HUD_FLY_ITEM = "canned"   // and what it was
