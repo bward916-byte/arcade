@@ -9,3 +9,17 @@ extension GameScene {
     s.position = CGPoint(x: r.midX, y: r.midY); s.zPosition = 60; s.setScale(0.96); addChild(s)
     s.run(.sequence([.group([.scale(to: 1.04, duration: 0.2), .fadeOut(withDuration: 0.2)]), .removeFromParent()])) }
 }
+
+// What the house holds, as last shown: a count that has changed since jumps, and the change floats up from it
+var HUD_LAST: [String: Int] = [:], HUD_GAME: ObjectIdentifier? = nil
+extension GameScene {
+  func countPop(_ key: String, _ n: Int, _ l: SKLabelNode) { guard let g = game else { return }
+    if HUD_GAME != ObjectIdentifier(g) { HUD_GAME = ObjectIdentifier(g); HUD_LAST = [:] }   // another game: nothing to compare with yet
+    defer { HUD_LAST[key] = n }
+    guard !shotMode, let old = HUD_LAST[key], old != n else { return }
+    let up = n > old; l.setScale(1.5); l.fontColor = up ? GREEN : RED; let back = SKAction.scale(to: 1, duration: 0.35); back.timingMode = .easeOut
+    l.run(.sequence([back, .run { l.fontColor = n > 0 ? INK : DIM }]))
+    let f = SKLabelNode(text: (up ? "+" : "−") + "\(abs(n - old))"); f.fontName = FONTB; f.fontSize = 13; f.fontColor = up ? GREEN : RED; f.verticalAlignmentMode = .center; f.horizontalAlignmentMode = .left
+    f.position = CGPoint(x: l.position.x, y: l.position.y + 14); f.zPosition = 60; addChild(f)
+    f.run(.sequence([.group([.moveBy(x: 0, y: 16, duration: 0.9), .sequence([.wait(forDuration: 0.5), .fadeOut(withDuration: 0.4)])]), .removeFromParent()])) }
+}
