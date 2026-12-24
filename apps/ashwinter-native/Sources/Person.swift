@@ -117,7 +117,8 @@ extension GameScene {
   // A bar in ten steps, lit from above, with the step it has fallen into a little brighter.
   func personBar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ val: Double, _ col: String) {
     box(x - 1, y - 1, w + 2, 14, fill: hex("0a0b0d"), stroke: hex("2a2c30"), r: 3); let seg = (w - 9 * 2) / 10, lit = Int((val / 10).rounded(.up))
-    for k in 0..<10 { let sx = x + CGFloat(k) * (seg + 2); if k < lit { q(sx, y + 1, seg, 10, col, k == lit - 1 ? 1 : 0.82); q(sx, y + 7, seg, 3, "ffffff", 0.22) } else { q(sx, y + 1, seg, 10, "1a1c20") } } }
+    for k in 0..<10 { let sx = x + CGFloat(k) * (seg + 2); q(sx, y + 1, seg, 10, "1a1c20"); if k < lit { let a: CGFloat = k == lit - 1 ? 1 : 0.82, s1 = q(sx, y + 1, seg, 10, col, a), s2 = q(sx, y + 7, seg, 3, "ffffff", 0.22)
+        if SCREEN_FRESH { s1.alpha = 0; s2.alpha = 0; let w8 = SKAction.wait(forDuration: 0.15 + Double(k) * 0.045); s1.run(.sequence([w8, .fadeAlpha(to: a, duration: 0.08)])); s2.run(.sequence([w8, .fadeAlpha(to: 0.22, duration: 0.08)])) } } } }   // on opening the screen each bar fills, piece by piece
 
   // ----- everything in the house, by kind
   func drawSupplies() { guard let g = game else { go(.home); return }; let r = panel("SUPPLIES", g.townName); pen = ui

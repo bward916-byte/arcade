@@ -212,7 +212,7 @@ final class GameScene: SKScene {
   func go(_ m: Mode) {
     FIG_SHADE = m == .scav ? 0.8 : 1   // how much light reaches the people; the house sets its own by the hour
     if m != .title { confirmNew = false }; if m == .pick || m == .areas { msg = ""; msgT = 0 }
-    let from = mode
+    let from = mode; SCREEN_FRESH = from != m && !shotMode
     mode = m; liveFace = nil; ui.removeAllChildren(); light.removeAllChildren(); taps.removeAll(); childNode(withName: "pulse")?.isHidden = true; childNode(withName: "fg")?.removeFromParent(); childNode(withName: "bokeh")?.removeFromParent()
     if [Mode.title, .areas, .pick, .intro, .end, .scav, .walk, .raid].contains(m) { camZ = 1; for n in [world, figs, light] { n.setScale(1); n.position = .zero } }
     switch m {

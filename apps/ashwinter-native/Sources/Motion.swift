@@ -24,3 +24,24 @@ extension GameScene {
     f.position = CGPoint(x: l.position.x, y: l.position.y + 14); f.zPosition = 60; addChild(f)
     f.run(.sequence([.group([.moveBy(x: 0, y: 16, duration: 0.9), .sequence([.wait(forDuration: 0.5), .fadeOut(withDuration: 0.4)])]), .removeFromParent()])) }
 }
+
+// True while a screen is being drawn for the first time since another one was up (not when it is only drawn again after a tap):
+// the moment for things on it to arrive.
+var SCREEN_FRESH = false
+// The choice last made on the night menu, so the button that took it can answer.
+var PLAN_POP = ""
+
+extension GameScene {
+  // What was added to a panel since `idx` comes in from the top down, each row a moment after the one above it.
+  func cascade(from idx: Int, top: CGFloat, span: CGFloat) { guard SCREEN_FRESH, idx < ui.children.count else { return }
+    for n in ui.children[idx...] { let fr = n.calculateAccumulatedFrame(); guard fr.height < span * 0.8 else { continue }   // the big backings stay put
+      let a = n.alpha, d = Double(max(0, min(1, (top - fr.midY) / max(1, span)))) * 0.4; n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.08 + d), .fadeAlpha(to: a, duration: 0.2)])) } }
+  // The same, spreading outward from a point: the places on the map come up nearest first.
+  func cascade(from idx: Int, around c: CGPoint, reach: CGFloat) { guard SCREEN_FRESH, idx < ui.children.count else { return }
+    for n in ui.children[idx...] { let fr = n.calculateAccumulatedFrame(), a = n.alpha, d = Double(min(1, hypot(fr.midX - c.x, fr.midY - c.y) / max(1, reach))) * 0.55
+      n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.1 + d), .fadeAlpha(to: a, duration: 0.22)])) } }
+  // Taking a blow out in a place: the edges of the sight go red for a moment.
+  func hitFlash(_ big: Bool) { guard !shotMode else { return }; childNode(withName: "hitfl")?.removeFromParent()
+    let v = SKSpriteNode(texture: vignetteTex()); v.name = "hitfl"; v.size = CGSize(width: W, height: H); v.anchorPoint = .zero; v.position = .zero; v.color = hex("c81e14"); v.colorBlendFactor = 1; v.zPosition = 900; v.alpha = big ? 0.85 : 0.6; addChild(v)
+    v.run(.sequence([.fadeOut(withDuration: big ? 0.7 : 0.45), .removeFromParent()])) }
+}
