@@ -19,3 +19,4 @@ Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, ne
 - `dress8.py`, `dress9.py` — further room pieces (fairground, museum, church, diner, boatyard; the big pieces: docks, scrapyard, site, lighthouse, hospital, bank, post office).
 - `aircraft.py` — paints the aircraft (`air_*@3x.png`): `python3 aircraft.py ../Art`. Sizes must match `Sources/Aircraft.swift`.
 - `dress10.py` — the last of the room pieces.
+- 24 Dec: on the Xcode 27 build machine a `[figs]` build compiled, then sat in the simulator pictures step for over 35 minutes without finishing. Not looked into yet; plain and `[wip]` builds are fine.
