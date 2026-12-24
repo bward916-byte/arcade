@@ -54,7 +54,8 @@ extension GameScene {
       for n in [l as SKNode, bb, tail] { n.run(.sequence([.wait(forDuration: 4.4), .fadeOut(withDuration: 0.5)])) } }   // the speech bubble, then it fades
     if let (gid, from) = personFly { personFly = nil; let fly = SKNode(); fly.position = from; fly.zPosition = 7; ui.addChild(fly); let old = pen; pen = fly; itemPic(gid, 0, 0); pen = old   // what was given goes to them
       fly.run(.sequence([.group([.move(to: CGPoint(x: fx + fs / 2, y: fy + fs / 2 - 20), duration: 0.35), .sequence([.scale(to: 1.5, duration: 0.17), .scale(to: 0.6, duration: 0.18)])]), .fadeOut(withDuration: 0.12), .removeFromParent()])); Sound.shared.buzz(false) }
-    let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(1.35); pv.position = CGPoint(x: r.minX + 128, y: r.minY + 46); q(r.minX + 104, r.minY + 42, 48, 4, "000000", 0.35); ui.addChild(pv)
+    let pv = figure(i); for nm in ["ring", "name", "bar"] { pv.childNode(withName: nm)?.isHidden = true }; pv.setScale(1.8); pv.position = CGPoint(x: r.minX + 124, y: r.minY + 30)   // standing in a pool of lamp light, large enough to see what they wear
+    soft(r.minX + 124, r.minY + 92, 84, 150, hex("ffd9a0"), 0.10); soft(r.minX + 124, r.minY + 31, 72, 16, hex("ffe2b0"), 0.16); soft(r.minX + 124, r.minY + 30, 46, 9, .black, 0.5); ui.addChild(pv)
     var ty = fy - 16
     let badge = { (t: String, c: UIColor, fill: String) in let l = self.text(t, r.minX + 14, ty, 11, c, align: .left, font: FONTB); self.box(r.minX + 8, ty - 10, l.frame.width + 12, 20, fill: hex(fill), stroke: c.withAlphaComponent(0.6), r: 6); l.zPosition = 1; ty -= 24 }
     badge(v.trait.uppercased(), GOLD, "3a3320"); text(TRAIT_DESC[v.trait] ?? "", r.minX + 10, ty + 4, 10, DIM, align: .left, font: FONTR, width: 90).verticalAlignmentMode = .top; ty -= 40
