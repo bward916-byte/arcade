@@ -282,3 +282,118 @@ def rug(c, rnd, W, H, cx, gy):
     c.set_source_rgba(0, 0, 0, 0.35); c.move_to(58, gy - 3); c.line_to(72.6, gy - 3); c.set_line_width(0.4); c.stroke()
     for ex, d in ((4, -1), (75, 1)):
         for k in range(7): c.set_source_rgb(0.80, 0.74, 0.58); c.set_line_width(0.3); c.move_to(ex - d * 0.4, gy - k * 0.42); c.line_to(ex + d * (2 + rnd.random() * 1.2), gy - k * 0.42 + (rnd.random() - 0.3) * 0.6); c.stroke()
+
+
+# ---------------------------------------------------------------- round 8: beds
+
+def bar(c, x0, y0, x1, y1, wd, col, hi=0.3):
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgb(*mul(col, 0.4)); c.set_line_width(wd + 0.5); c.move_to(x0, y0); c.line_to(x1, y1); c.stroke()
+    c.set_source_rgb(*col); c.set_line_width(wd); c.move_to(x0, y0); c.line_to(x1, y1); c.stroke()
+    c.set_source_rgba(1, 1, 1, hi); c.set_line_width(max(0.25, wd * 0.28)); c.move_to(x0 - wd * 0.22, y0 - wd * 0.22); c.line_to(x1 - wd * 0.22, y1 - wd * 0.22); c.stroke()
+
+
+def bedding(c, rnd, x, y, w, th, tick, blanket, bx0, bx1, pillow=True, stain=None):
+    # a thin mattress edge on, a pillow at the head, a blanket over part of it with its folds
+    rrect(c, x, y - th, w, th, th * 0.4); lin(c, 0, y - th, 0, y, [(0, mul(tick, 1.25)), (0.5, tick), (1, mul(tick, 0.5))]); c.fill_preserve(); c.save(); c.clip()
+    sx = x
+    while sx < x + w: c.set_source_rgba(0.28, 0.34, 0.48, 0.35); c.rectangle(sx, y - th, 0.5, th); c.fill(); sx += 2.6
+    if stain: ell(c, stain, y - th * 0.5, 6, th * 0.5); c.set_source_rgba(0.36, 0.24, 0.12, 0.4); c.fill()
+    c.restore(); c.new_path()
+    if pillow:
+        rrect(c, x + 1.5, y - th - 3.6, 13, 4.4, 2); lin(c, 0, y - th - 3.6, 0, y - th + 0.8, [(0, (0.80, 0.78, 0.70)), (1, (0.42, 0.40, 0.34))]); c.fill()
+        c.set_source_rgba(0, 0, 0, 0.2); c.set_line_width(0.3); c.move_to(x + 4, y - th - 2.6); c.curve_to(x + 7, y - th - 1.4, x + 10, y - th - 2.6, x + 13, y - th - 1.6); c.stroke()
+    if blanket:
+        c.move_to(bx0, y - th + 0.4); c.curve_to(bx0 + 4, y - th - 3, (bx0 + bx1) / 2, y - th - 1, bx1, y - th - 1.6); c.line_to(bx1 + 0.6, y + 3.4); c.curve_to((bx0 + bx1) / 2, y + 2.2, bx0 + 5, y + 4.6, bx0 + 1, y + 1.6); c.close_path()
+        lin(c, 0, y - th - 3, 0, y + 4, [(0, mul(blanket, 1.35)), (0.5, blanket), (1, mul(blanket, 0.42))]); c.fill_preserve(); c.save(); c.clip()
+        fx = bx0 + 3
+        while fx < bx1:
+            c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(0.45); c.move_to(fx, y - th - 3); c.curve_to(fx + 1.6, y - th + 1, fx - 1, y + 1, fx + 1, y + 5); c.stroke()
+            c.set_source_rgba(1, 1, 1, 0.09); c.move_to(fx - 1, y - th - 3); c.curve_to(fx + 0.6, y - th + 1, fx - 2, y + 1, fx, y + 5); c.stroke(); fx += 5 + rnd.random() * 3
+        c.set_source_rgba(0.85, 0.80, 0.62, 0.4); c.rectangle(bx0, y + 1.2, bx1 - bx0 + 2, 0.5); c.fill()
+        c.restore(); c.new_path()
+
+
+@piece("bunk", 95, 88, 47.4, 84)
+def bunk(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 48)
+    steel = (0.30, 0.33, 0.36)
+    for px in (6, 89): bar(c, px, 5, px, gy, 2.4, steel)                                                    # four posts (two seen), rails, a ladder at the foot
+    for y in (gy - 22, gy - 60):
+        bar(c, 6, y, 89, y, 2.0, steel); bar(c, 6, y + 4, 89, y + 4, 1.0, mul(steel, 0.8))
+        for k in range(12): c.set_source_rgba(0.5, 0.52, 0.55, 0.5); c.set_line_width(0.3); c.move_to(9 + k * 6.8, y + 0.5); c.line_to(12.4 + k * 6.8, y + 4); c.line_to(15.8 + k * 6.8, y + 0.5); c.stroke()   # the spring mesh under each
+    bar(c, 6, gy - 72, 89, gy - 72, 1.2, steel); bar(c, 6, gy - 34, 30, gy - 34, 1.2, steel)
+    bedding(c, rnd, 8, gy - 23, 79, 5, (0.62, 0.60, 0.52), (0.22, 0.28, 0.40), 30, 84, stain=24)
+    bedding(c, rnd, 8, gy - 61, 79, 5, (0.60, 0.58, 0.50), (0.30, 0.34, 0.24), 44, 86)
+    c.move_to(60, gy - 56); c.curve_to(62, gy - 48, 66, gy - 46, 68, gy - 36); c.line_to(74, gy - 36); c.curve_to(74, gy - 46, 72, gy - 50, 72, gy - 56); c.close_path(); lin(c, 0, gy - 56, 0, gy - 36, [(0, (0.30, 0.34, 0.24)), (1, (0.12, 0.14, 0.10))]); c.fill()   # the top blanket hanging down over the side
+    for lx in (76, 84): bar(c, lx, gy - 62, lx, gy - 1, 1.3, mul(steel, 1.2))
+    for k in range(5): bar(c, 76, gy - 10 - k * 11, 84, gy - 10 - k * 11, 1.1, mul(steel, 1.2))
+    rrect(c, 12, gy - 6, 16, 6, 1.2); lin(c, 0, gy - 6, 0, gy, [(0, (0.24, 0.20, 0.15)), (1, (0.09, 0.08, 0.06))]); c.fill()   # boots and a kit bag pushed underneath
+    for bx in (34, 40): rrect(c, bx, gy - 6.5, 5, 6.5, 1); lin(c, bx, 0, bx + 5, 0, [(0, (0.22, 0.17, 0.11)), (1, (0.08, 0.06, 0.04))]); c.fill(); c.rectangle(bx, gy - 1.2, 7, 1.2); c.set_source_rgb(0.06, 0.05, 0.04); c.fill()
+    wear(c, rnd, W, H, gy, rust=14, dirt=0.35)
+
+
+@piece("cellcot", 73, 60, 28, 56)
+def cellcot(c, rnd, W, H, cx, gy):
+    contact(c, 34, gy, 36)
+    steel = (0.26, 0.27, 0.29)
+    for hx in (4, 12):                                                                                      # the day count scratched into the wall above: fives, crossed through
+        for k in range(4): c.set_source_rgba(0.82, 0.80, 0.74, 0.55); c.set_line_width(0.4); c.move_to(hx + k * 1.6, 6 + rnd.random() * 0.6); c.line_to(hx + k * 1.6 + (rnd.random() - 0.5) * 0.5, 12); c.stroke()
+        c.move_to(hx - 0.8, 11); c.line_to(hx + 6, 7); c.stroke()
+    for k in range(3): c.move_to(21 + k * 1.6, 6.4); c.line_to(21 + k * 1.6, 12); c.stroke()
+    c.set_source_rgba(0.4, 0.4, 0.4, 0.9); c.set_line_width(0.5); c.set_dash([0.9, 0.6]); c.move_to(4, gy - 20); c.line_to(1, gy - 36); c.move_to(50, gy - 20); c.line_to(53, gy - 36); c.stroke(); c.set_dash([])   # a shelf bed hung off the wall on two chains
+    c.rectangle(2, gy - 20, 50, 2.2); lin(c, 0, gy - 20, 0, gy - 17.8, [(0, mul(steel, 1.6)), (1, mul(steel, 0.5))]); c.fill()
+    bedding(c, rnd, 3, gy - 20, 48, 4, (0.56, 0.54, 0.46), (0.36, 0.34, 0.30), 22, 50, stain=16)
+    # the steel toilet and basin in one piece, bolted down
+    tx = 62.0
+    c.rectangle(tx - 6, gy - 30, 12, 14); roundx(c, tx - 6, tx + 6, (0.56, 0.57, 0.58))
+    ell(c, tx, gy - 30, 6, 1.4); c.set_source_rgb(0.70, 0.71, 0.72); c.fill(); ell(c, tx, gy - 30, 4.4, 0.9); c.set_source_rgb(0.12, 0.13, 0.14); c.fill()
+    c.set_source_rgb(0.5, 0.5, 0.5); c.rectangle(tx - 0.5, gy - 34, 1, 3.4); c.fill(); c.rectangle(tx - 0.5, gy - 34.4, 3, 0.9); c.fill()
+    c.move_to(tx - 7.4, gy - 16); c.line_to(tx + 7.4, gy - 16); c.line_to(tx + 5, gy); c.line_to(tx - 5, gy); c.close_path(); roundx(c, tx - 7.4, tx + 7.4, (0.52, 0.53, 0.54))
+    ell(c, tx, gy - 16, 7.6, 1.8); c.set_source_rgb(0.66, 0.67, 0.68); c.fill(); ell(c, tx, gy - 16, 5.6, 1.1); c.set_source_rgb(0.07, 0.08, 0.08); c.fill()
+    c.save(); c.set_operator(cairo.OPERATOR_ATOP); lin(c, 0, gy - 16, 0, gy, [(0, (0.4, 0.3, 0.1, 0)), (1, (0.4, 0.3, 0.1, 0.35))]); c.rectangle(tx - 8, gy - 16, 16, 16); c.fill(); c.restore()
+    ell(c, 30, gy - 0.6, 3.6, 0.9); c.set_source_rgb(0.50, 0.51, 0.52); c.fill(); ell(c, 30, gy - 0.9, 2.6, 0.5); c.set_source_rgb(0.2, 0.2, 0.2); c.fill()   # a tin plate on the floor
+    wear(c, rnd, W, H, gy, rust=10, dirt=0.35)
+
+
+@piece("wardbed", 66, 79, 30, 74)
+def wardbed(c, rnd, W, H, cx, gy):
+    contact(c, 30, gy, 32)
+    white = (0.74, 0.76, 0.76)
+    bar(c, 56, 6, 56, gy - 1, 1.1, (0.62, 0.63, 0.64))                                                      # a drip stand: hooks, an empty bag, its line hanging
+    c.set_source_rgb(0.62, 0.63, 0.64); c.set_line_width(0.6); c.move_to(52, 8); c.curve_to(52, 5, 60, 5, 60, 8); c.stroke()
+    rrect(c, 49.6, 8.4, 5, 9, 1.4); c.set_source_rgba(0.80, 0.86, 0.88, 0.55); c.fill(); c.set_source_rgba(0.7, 0.66, 0.4, 0.5); c.rectangle(49.6, 15, 5, 2.4); c.fill()
+    c.set_source_rgba(0.82, 0.86, 0.86, 0.8); c.set_line_width(0.3); c.move_to(52, 17.4); c.curve_to(52, 34, 46, 40, 44, gy - 30); c.stroke()
+    for fx in (52, 60): c.set_source_rgb(0.3, 0.3, 0.3); c.set_line_width(0.8); c.move_to(56, gy - 1.6); c.line_to(fx, gy - 0.4); c.stroke()
+    for px, top in ((4, gy - 46), (48, gy - 36)):                                                           # head and foot ends in round tube, with their upright bars
+        bar(c, px, top, px, gy - 2.4, 2.0, white); bar(c, px + 7, top, px + 7, gy - 2.4, 2.0, white); bar(c, px, top, px + 7, top, 2.0, white)
+        for k in range(1, 3): bar(c, px + k * 2.33, top + 1, px + k * 2.33, gy - 26, 0.8, white, 0.2)
+        for wx in (px, px + 7): c.arc(wx, gy - 1.6, 1.6, 0, TAU); c.set_source_rgb(0.06, 0.06, 0.06); c.fill()
+    bar(c, 6, gy - 22, 54, gy - 22, 2.2, white)
+    bedding(c, rnd, 8, gy - 24, 44, 5.4, (0.82, 0.82, 0.78), (0.52, 0.66, 0.66), 24, 50, stain=20)
+    c.rectangle(11, gy - 36, 12, 7); c.set_source_rgb(0.80, 0.78, 0.70); c.fill()                           # the chart clipped on the head end
+    for j in range(3): c.set_source_rgba(0.15, 0.15, 0.2, 0.6); c.rectangle(12, gy - 34.6 + j * 1.8, 9 - j * 2, 0.4); c.fill()
+    c.set_source_rgba(0.7, 0.15, 0.12, 0.7); c.set_line_width(0.35); c.move_to(12, gy - 30.4); c.line_to(15, gy - 31.6); c.line_to(17, gy - 30); c.line_to(21, gy - 32); c.stroke()
+    wear(c, rnd, W, H, gy, rust=8, dirt=0.3)
+
+
+@piece("gurney", 92, 54, 45.9, 50)
+def gurney(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 46)
+    steel = (0.62, 0.64, 0.66)
+    for a, b in (((16, gy - 20), (70, gy - 3)), ((76, gy - 20), (22, gy - 3))): bar(c, a[0], a[1], b[0], b[1], 1.5, steel)   # crossed legs that fold, a tie bar, four castors (one turned)
+    bar(c, 22, gy - 4, 70, gy - 4, 1.2, steel)
+    for wx, tw in ((20, 0), (72, 1)):
+        c.rectangle(wx - 0.8, gy - 5.4, 1.6, 2.2); c.set_source_rgb(0.3, 0.3, 0.3); c.fill(); ell(c, wx + tw, gy - 2, 2.2 - tw * 0.9, 2.2); c.set_source_rgb(0.05, 0.05, 0.05); c.fill(); c.arc(wx + tw, gy - 2, 0.7, 0, TAU); c.set_source_rgb(0.5, 0.5, 0.5); c.fill()
+    bar(c, 4, gy - 22, 88, gy - 22, 2.0, steel)                                                             # the frame, a head end raised, a side rail folded down
+    bar(c, 4, gy - 22, 2, gy - 25, 1.6, steel); bar(c, 88, gy - 22, 90.4, gy - 25, 1.6, steel)
+    c.move_to(6, gy - 24); c.line_to(26, gy - 33); c.line_to(27.4, gy - 30); c.line_to(86, gy - 26.4); c.line_to(86, gy - 22.6); c.line_to(6, gy - 22.6); c.close_path()
+    lin(c, 0, gy - 33, 0, gy - 22, [(0, (0.20, 0.22, 0.26)), (1, (0.08, 0.09, 0.11))]); c.fill()             # a black pad, split, the foam showing
+    c.set_source_rgb(0.74, 0.66, 0.42); c.move_to(48, gy - 27.4); c.line_to(55, gy - 26.8); c.line_to(52, gy - 25.4); c.close_path(); c.fill()
+    c.move_to(8, gy - 25.4); c.line_to(25, gy - 33.4); c.line_to(26, gy - 31.6); c.line_to(9, gy - 23.6); c.close_path(); lin(c, 0, gy - 33, 0, gy - 24, [(0, (0.82, 0.82, 0.78)), (1, (0.46, 0.46, 0.43))]); c.fill()   # a flat pillow
+    for sx in (36, 64):                                                                                     # two straps, buckles undone, hanging
+        c.rectangle(sx, gy - 28.4, 2.6, 5.6); c.set_source_rgb(0.46, 0.40, 0.24); c.fill()
+        c.move_to(sx, gy - 22.6); c.curve_to(sx - 1, gy - 16, sx + 2, gy - 12, sx + 0.6, gy - 8); c.line_to(sx + 3, gy - 8); c.curve_to(sx + 4.4, gy - 12, sx + 1.6, gy - 16, sx + 2.6, gy - 22.6); c.close_path(); c.set_source_rgb(0.38, 0.33, 0.19); c.fill()
+        c.rectangle(sx + 0.2, gy - 8.6, 3.2, 2.2); c.set_source_rgb(0.66, 0.67, 0.68); c.fill()
+    c.set_source_rgba(0.30, 0.06, 0.05, 0.55); ell(c, 60, gy - 25.4, 7, 1.2); c.fill()                      # a dark stain dried into the pad
+    bar(c, 30, gy - 18, 80, gy - 18, 1.0, steel); bar(c, 30, gy - 18, 30, gy - 22, 1.0, steel); bar(c, 80, gy - 18, 80, gy - 22, 1.0, steel)
+    wear(c, rnd, W, H, gy, rust=9, dirt=0.3)
