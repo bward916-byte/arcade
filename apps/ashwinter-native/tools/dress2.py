@@ -159,3 +159,161 @@ def brickpallet(c, rnd, W, H, cx, gy):
         c.save(); c.translate(x, y); c.rotate(a); c.rectangle(-3, -1.5, 6, 3); lin(c, 0, -1.5, 0, 1.5, [(0, (0.62, 0.30, 0.21)), (1, (0.28, 0.12, 0.08))]); c.fill(); c.restore()
     for _ in range(16): c.set_source_rgba(0.55, 0.28, 0.20, 0.7); c.arc(58 + rnd.random() * 16, gy - 0.3 + rnd.random() * 1.2, 0.3 + rnd.random() * 0.5, 0, TAU); c.fill()
     wear(c, rnd, W, H, gy, rust=0, dirt=0.4)
+
+
+# ---------------------------------------------------------------- round 3: steel and enamel
+
+def panel(c, x, y, w, h, col, inset=0.5):
+    # a pressed steel door: its face, a lit top and left edge, a dark right and foot, the gap round it
+    c.rectangle(x, y, w, h); c.set_source_rgb(0.04, 0.04, 0.05); c.fill()
+    c.rectangle(x + inset, y + inset, w - 2 * inset, h - 2 * inset); lin(c, x, y, x + w, y + h, [(0, mul(col, 1.3)), (0.5, col), (1, mul(col, 0.6))]); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.22); c.rectangle(x + inset, y + inset, w - 2 * inset, 0.4); c.fill(); c.rectangle(x + inset, y + inset, 0.4, h - 2 * inset); c.fill()
+    c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(x + inset, y + h - inset - 0.5, w - 2 * inset, 0.5); c.fill(); c.rectangle(x + w - inset - 0.5, y + inset, 0.5, h - 2 * inset); c.fill()
+
+
+@piece("lockers", 61, 88, 31, 84)
+def lockers(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 32)
+    c.rectangle(1.5, 2, 58, gy - 2); c.set_source_rgb(0.10, 0.10, 0.11); c.fill()
+    cols = [(0.30, 0.33, 0.36), (0.42, 0.30, 0.20), (0.22, 0.34, 0.46)]
+    for i, col in enumerate(cols):
+        x = 2.5 + i * 19; ajar = i == 1
+        if ajar:                                                                                            # this one hangs open: the dark inside, a shelf, a coat hook, something left on the floor of it
+            c.rectangle(x, 3.5, 18, gy - 6.5); c.set_source_rgb(0.035, 0.035, 0.04); c.fill()
+            c.rectangle(x, 16, 18, 0.9); c.set_source_rgb(0.20, 0.20, 0.21); c.fill(); c.set_source_rgb(0.3, 0.3, 0.3); c.arc(x + 9, 19.5, 0.7, 0, TAU); c.fill()
+            rrect(c, x + 3, gy - 12, 9, 8.6, 1.5); lin(c, 0, gy - 12, 0, gy - 3, [(0, (0.30, 0.26, 0.18)), (1, (0.12, 0.10, 0.07))]); c.fill()
+            c.move_to(x + 18, 3.5); c.line_to(x + 23.5, 5); c.line_to(x + 23.5, gy - 1.5); c.line_to(x + 18, gy - 3); c.close_path(); lin(c, x + 18, 0, x + 24, 0, [(0, mul(col, 0.95)), (1, mul(col, 0.5))]); c.fill()   # its door, edge toward us
+            continue
+        panel(c, x, 3.5, 18, gy - 6.5, col)
+        for k in range(5):                                                                                  # louvres top and bottom
+            for yy in (8 + k * 1.9, gy - 16 + k * 1.9):
+                c.set_source_rgba(0, 0, 0, 0.45); c.rectangle(x + 4, yy, 10, 0.7); c.fill(); c.set_source_rgba(1, 1, 1, 0.14); c.rectangle(x + 4, yy + 0.7, 10, 0.3); c.fill()
+        c.rectangle(x + 5.5, 21, 7, 4); c.set_source_rgb(0.78, 0.76, 0.68); c.fill(); c.set_source_rgba(0.1, 0.1, 0.1, 0.6); c.rectangle(x + 6.5, 22.4, 4 + i, 0.4); c.fill()   # a name card
+        c.rectangle(x + 14, 38, 1.8, 7); roundx(c, x + 14, x + 15.8, (0.62, 0.63, 0.64))                    # the handle; a padlock on the last
+        if i == 2:
+            c.set_source_rgb(0.5, 0.5, 0.5); c.set_line_width(0.6); ell(c, x + 14.9, 47.4, 1.5, 1.8, TAU / 2, TAU); c.stroke(); rrect(c, x + 12.6, 47.2, 4.6, 4, 0.6); lin(c, x + 12.6, 0, x + 17.2, 0, [(0, (0.74, 0.60, 0.22)), (1, (0.36, 0.28, 0.09))]); c.fill()
+        if i == 0:                                                                                          # kicked in low down
+            g = cairo.RadialGradient(x + 8, gy - 26, 0.5, x + 8, gy - 26, 7); g.add_color_stop_rgba(0, 0, 0, 0, 0.45); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.arc(x + 8, gy - 26, 7, 0, TAU); c.fill()
+            c.set_source_rgba(1, 1, 1, 0.14); c.set_line_width(0.5); c.arc(x + 8, gy - 26, 5, 0.4, 2.3); c.stroke()
+    c.rectangle(1, 1, 59, 2.4); lin(c, 0, 1, 0, 3.4, [(0, (0.40, 0.41, 0.42)), (1, (0.14, 0.14, 0.15))]); c.fill()
+    c.rectangle(1.5, gy - 2.4, 58, 2.4); c.set_source_rgb(0.07, 0.07, 0.08); c.fill()
+    wear(c, rnd, W, H, gy, rust=12, dirt=0.4); scuffs(c, rnd, 3, 30, 17, 50, 9); scuffs(c, rnd, 41, 30, 17, 50, 9)
+
+
+@piece("filing", 39, 68, 16, 64)
+def filing(c, rnd, W, H, cx, gy):
+    contact(c, 17, gy, 19)
+    grey = (0.38, 0.42, 0.40)
+    L, w = 2.0, 29.0
+    c.rectangle(L, 4, w, gy - 4); roundx(c, L, L + w, mul(grey, 0.8), hi=1.2, lo=0.6)
+    for i in range(4):
+        y = 5.2 + i * 14.6; out = 7.0 if i == 1 else 0.0
+        if out:                                                                                             # the second drawer pulled out: its side running back, the files standing in it
+            c.rectangle(L + 1, y, w - 2, 13.6); c.set_source_rgb(0.03, 0.03, 0.04); c.fill()
+            c.move_to(L + w - 1, y + 1); c.line_to(L + w - 1 + out, y + 2.4); c.line_to(L + w - 1 + out, y + 14.6); c.line_to(L + w - 1, y + 13.2); c.close_path(); c.set_source_rgb(*mul(grey, 0.5)); c.fill()
+            for k in range(8):
+                fx = L + 3 + k * 3.1; c.rectangle(fx, y - 2.4 + (k % 3) * 0.6, 2.6, 4); c.set_source_rgb(*[(0.78, 0.70, 0.46), (0.74, 0.72, 0.62), (0.62, 0.66, 0.50)][k % 3]); c.fill()
+                c.set_source_rgba(0, 0, 0, 0.25); c.rectangle(fx + 2.3, y - 2.4, 0.3, 4); c.fill()
+            panel(c, L + 1 + out * 0.2, y + 1.4, w - 2, 13.6, mul(grey, 1.1))
+            hx, hy = L + 1 + out * 0.2, y + 1.4
+        else:
+            panel(c, L + 1, y, w - 2, 13.6, grey); hx, hy = L + 1, y
+        rrect(c, hx + 9.5, hy + 6.8, 8, 2.2, 1); c.set_source_rgb(0.08, 0.08, 0.09); c.fill(); c.rectangle(hx + 9.5, hy + 6.6, 8, 0.9); roundy(c, hy + 6.6, hy + 7.5, (0.66, 0.67, 0.68))   # the pull
+        c.rectangle(hx + 9, hy + 2.2, 9, 3); c.set_source_rgb(0.80, 0.78, 0.70); c.fill(); c.set_source_rgba(0.1, 0.1, 0.1, 0.55); c.rectangle(hx + 10, hy + 3.3, 4 + i, 0.4); c.fill()   # the label in its holder
+    c.set_source_rgb(0.5, 0.5, 0.5); c.arc(L + w - 3.4, 7.2, 0.8, 0, TAU); c.fill()                         # the lock, top right
+    for k, (px, py, a) in enumerate(((25, gy - 0.6, 0.2), (31, gy - 0.4, -0.3), (35, gy - 0.8, 0.9))):      # papers gone to the floor
+        c.save(); c.translate(px, py); c.rotate(a); c.rectangle(-3, -0.6, 6, 1.2); c.set_source_rgb(0.78, 0.76, 0.68); c.fill(); c.restore()
+    wear(c, rnd, W, H, gy, rust=10, dirt=0.4); scuffs(c, rnd, 3, 10, 27, 50, 12)
+
+
+@piece("safe", 45, 61, 22.2, 57)
+def safe(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 24)
+    iron = (0.13, 0.15, 0.18)
+    rrect(c, 2, 4, 41, gy - 5.5, 1.6); lin(c, 2, 4, 43, gy, [(0, mul(iron, 1.7)), (0.5, iron), (1, mul(iron, 0.5))]); c.fill()
+    for fx in (4, 36): c.rectangle(fx, gy - 2, 5, 2); c.set_source_rgb(0.05, 0.05, 0.06); c.fill()
+    panel(c, 5, 7, 35, gy - 12, mul(iron, 1.25), inset=0.7)
+    for hy in (13, gy - 15):                                                                                # two hinges down the left
+        c.rectangle(3.2, hy, 3, 6); roundx(c, 3.2, 6.2, (0.34, 0.35, 0.37))
+    dx, dy = 20.0, 24.0                                                                                     # the dial: a knurled ring, its numbers as ticks, the mark above it
+    c.arc(dx, dy, 6.6, 0, TAU); c.set_source_rgb(0.05, 0.05, 0.06); c.fill()
+    g = cairo.RadialGradient(dx - 2, dy - 2.5, 0.5, dx, dy, 6); g.add_color_stop_rgb(0, 0.86, 0.87, 0.88); g.add_color_stop_rgb(1, 0.36, 0.37, 0.39); c.arc(dx, dy, 6, 0, TAU); c.set_source(g); c.fill()
+    for k in range(40):
+        a = k * TAU / 40; r0 = 4.4 if k % 5 == 0 else 5.0; c.set_source_rgba(0.06, 0.06, 0.07, 0.85); c.set_line_width(0.28); c.move_to(dx + math.cos(a) * r0, dy + math.sin(a) * r0); c.line_to(dx + math.cos(a) * 5.7, dy + math.sin(a) * 5.7); c.stroke()
+    g = cairo.RadialGradient(dx - 0.8, dy - 1, 0.3, dx, dy, 2.6); g.add_color_stop_rgb(0, 0.60, 0.61, 0.62); g.add_color_stop_rgb(1, 0.16, 0.16, 0.17); c.arc(dx, dy, 2.6, 0, TAU); c.set_source(g); c.fill()
+    c.set_source_rgb(0.85, 0.2, 0.15); c.move_to(dx - 0.8, dy - 8.6); c.line_to(dx + 0.8, dy - 8.6); c.line_to(dx, dy - 7.2); c.close_path(); c.fill()
+    hx, hy = 31.0, 30.0                                                                                     # the lever handle
+    c.arc(hx, hy, 2.2, 0, TAU); c.set_source_rgb(0.50, 0.51, 0.52); c.fill(); c.save(); c.translate(hx, hy); c.rotate(0.5); c.rectangle(-0.9, 0, 1.8, 9); roundx(c, -0.9, 0.9, (0.72, 0.62, 0.26)); c.restore()
+    rrect(c, 11, 40, 22, 6, 0.6); lin(c, 0, 40, 0, 46, [(0, (0.66, 0.54, 0.22)), (1, (0.34, 0.26, 0.08))]); c.fill()   # the maker's plate
+    for j in range(2): c.set_source_rgba(0.08, 0.06, 0.02, 0.7); c.rectangle(13, 41.6 + j * 1.8, 18 - j * 6, 0.5); c.fill()
+    c.save(); c.set_operator(cairo.OPERATOR_ATOP)                                                           # somebody has been at the door edge with a bar: bright gouges
+    for _ in range(9):
+        c.set_source_rgba(0.75, 0.76, 0.78, 0.7); c.save(); c.translate(37.5 + rnd.random() * 2, 16 + rnd.random() * 22); c.rotate((rnd.random() - 0.5) * 1.2); c.rectangle(-2, 0, 4 + rnd.random() * 2, 0.35); c.fill(); c.restore()
+    c.restore()
+    wear(c, rnd, W, H, gy, rust=6, dirt=0.4)
+
+
+@piece("cooler", 28, 95, 13.75, 91)
+def cooler(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 14)
+    L, R = cx - 10.0, cx + 10.0
+    # the bottle, upside down on top: empty but for a finger of green water, light through it
+    rrect(c, cx - 8.6, 3, 17.2, 28, 4.2); lin(c, cx - 8.6, 0, cx + 8.6, 0, [(0, (0.42, 0.58, 0.70, 0.55)), (0.3, (0.74, 0.86, 0.94, 0.42)), (0.7, (0.42, 0.58, 0.70, 0.40)), (1, (0.20, 0.32, 0.42, 0.7))]); c.fill()
+    for yy in (10, 16, 22): c.set_source_rgba(1, 1, 1, 0.16); c.rectangle(cx - 8.6, yy, 17.2, 0.5); c.fill(); c.set_source_rgba(0, 0, 0, 0.12); c.rectangle(cx - 8.6, yy + 0.5, 17.2, 0.4); c.fill()
+    c.rectangle(cx - 8, 26.5, 16, 4); c.set_source_rgba(0.30, 0.44, 0.30, 0.55); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.5); c.rectangle(cx - 6.4, 6, 1.1, 18); c.fill()
+    c.rectangle(cx - 4, 30.5, 8, 4); roundx(c, cx - 4, cx + 4, (0.44, 0.58, 0.68))
+    white = (0.80, 0.80, 0.77)
+    rrect(c, L, 33.5, 20, gy - 33.5, 1.6); roundx(c, L, R, white, hi=1.15, lo=0.5)
+    c.rectangle(L, 33.5, 20, 2.2); roundx(c, L, R, (0.50, 0.51, 0.52))
+    rrect(c, L + 3, 46, 14, 13, 1); c.set_source_rgb(0.16, 0.17, 0.18); c.fill()                            # the recess, two taps, the drip tray
+    for tx, col in ((cx - 3.2, (0.22, 0.36, 0.62)), (cx + 3.2, (0.66, 0.18, 0.14))):
+        c.rectangle(tx - 1.4, 47.5, 2.8, 3); roundx(c, tx - 1.4, tx + 1.4, col); c.rectangle(tx - 0.6, 50.5, 1.2, 2.4); c.set_source_rgb(0.75, 0.75, 0.74); c.fill()
+    c.rectangle(L + 2.4, 58.6, 15.2, 1.6); roundy(c, 58.6, 60.2, (0.50, 0.51, 0.52))
+    for k in range(6): c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(L + 4, gy - 14 + k * 1.7, 12, 0.6); c.fill()   # the vent at the foot
+    c.save(); c.set_operator(cairo.OPERATOR_ATOP)                                                           # yellowed with age, a tide mark where it leaked
+    lin(c, 0, 60, 0, gy, [(0, (0.6, 0.5, 0.2, 0)), (1, (0.6, 0.5, 0.2, 0.22))]); c.paint()
+    c.set_source_rgba(0.45, 0.38, 0.22, 0.35); c.move_to(cx - 2, 60.5); c.curve_to(cx - 4, 70, cx + 1, 78, cx - 1, gy); c.line_to(cx + 2, gy); c.curve_to(cx + 3, 76, cx, 70, cx + 1.4, 60.5); c.close_path(); c.fill()
+    c.restore()
+    wear(c, rnd, W, H, gy, rust=7, dirt=0.4)
+
+
+@piece("radiator", 56, 40, 27, 35)
+def radiator(c, rnd, W, H, cx, gy):
+    contact(c, 24, gy, 26)
+    iron = (0.70, 0.69, 0.64)
+    c.rectangle(44, 9, 2, gy - 9); roundx(c, 44, 46, (0.46, 0.34, 0.22))                                    # the feed pipe up the wall, and the valve
+    c.rectangle(41, 12.4, 6, 1.6); roundy(c, 12.4, 14, (0.46, 0.34, 0.22))
+    c.rectangle(39.6, 8.4, 3.2, 4.4); roundx(c, 39.6, 42.8, (0.16, 0.16, 0.17)); ell(c, 41.2, 8.2, 2.6, 0.9); c.set_source_rgb(0.26, 0.26, 0.27); c.fill()
+    for i in range(8):                                                                                      # eight columns, each a round loop with a waist
+        x = 3 + i * 4.7
+        rrect(c, x, 6, 4.3, gy - 9, 2.1); roundx(c, x, x + 4.3, iron, hi=1.28, lo=0.42)
+        c.set_source_rgba(0, 0, 0, 0.16); rrect(c, x + 1.5, 10, 1.3, gy - 17, 0.6); c.fill()
+        c.set_source_rgba(0, 0, 0, 0.35); c.rectangle(x + 4.1, 7, 0.5, gy - 11); c.fill()
+    for fx in (3.6, 36.4): c.rectangle(fx, gy - 3.4, 3, 3.4); roundx(c, fx, fx + 3, mul(iron, 0.7))
+    c.save(); c.set_operator(cairo.OPERATOR_ATOP)                                                           # paint flaked to black iron and rust along the foot
+    for _ in range(10):
+        x, y = 3 + rnd.random() * 37, 8 + rnd.random() * (gy - 12)
+        c.set_source_rgba(0.14, 0.12, 0.11, 0.7); ell(c, x, y, 0.25 + rnd.random() * 0.45, 0.4 + rnd.random() * 0.9); c.fill()
+    lin(c, 0, gy - 12, 0, gy, [(0, (0.4, 0.2, 0.08, 0)), (1, (0.4, 0.2, 0.08, 0.45))]); c.paint()
+    c.restore()
+    ell(c, 22, gy + 0.3, 9, 0.9); c.set_source_rgba(0.25, 0.16, 0.08, 0.5); c.fill()                        # a brown stain under where it wept
+    wear(c, rnd, W, H, gy, rust=6, dirt=0.3)
+
+
+@piece("extinguisher", 21, 33, 10, 74)
+def extinguisher(c, rnd, W, H, cx, gy):
+    cx = 10.5
+    c.rectangle(cx - 6.5, 9, 13, 1.6); c.set_source_rgb(0.20, 0.20, 0.21); c.fill()                         # the wall bracket and its strap
+    g = cairo.RadialGradient(cx + 2, 21, 1, cx + 2, 21, 12); g.add_color_stop_rgba(0, 0, 0, 0, 0.3); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.rectangle(0, 6, W, 27); c.fill()
+    rrect(c, cx - 4.6, 9, 9.2, 22, 2.6); roundx(c, cx - 4.6, cx + 4.6, (0.60, 0.11, 0.09), hi=1.5, lo=0.35)
+    c.rectangle(cx - 4.6, 15, 9.2, 7.5); roundx(c, cx - 4.6, cx + 4.6, (0.82, 0.80, 0.74), hi=1.1, lo=0.5)   # the instruction band
+    for j in range(3): c.set_source_rgba(0.1, 0.1, 0.1, 0.6); c.rectangle(cx - 3, 16.4 + j * 1.8, 6 - j * 1.4, 0.4); c.fill()
+    c.rectangle(cx - 5, 24.6, 10, 1.1); roundx(c, cx - 5, cx + 5, (0.22, 0.22, 0.23), hi=1.8)
+    c.rectangle(cx - 1.8, 5.6, 3.6, 3.6); roundx(c, cx - 1.8, cx + 1.8, (0.50, 0.51, 0.52))                 # the head: lever, grip, gauge, pin
+    c.set_source_rgb(0.12, 0.12, 0.13); c.set_line_width(1.1); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(cx - 1, 5); c.line_to(cx + 5.6, 2.6); c.stroke(); c.move_to(cx - 1, 6.6); c.line_to(cx + 5, 6.2); c.stroke()
+    c.arc(cx - 2.6, 7.4, 1.5, 0, TAU); c.set_source_rgb(0.86, 0.86, 0.82); c.fill(); c.set_source_rgb(0.2, 0.6, 0.25); c.arc(cx - 2.6, 7.4, 1.5, 3.6, 4.6); c.line_to(cx - 2.6, 7.4); c.fill()
+    c.set_source_rgb(0.80, 0.68, 0.16); c.arc(cx + 1.4, 4.4, 0.9, 0, TAU); c.set_line_width(0.35); c.stroke()
+    c.set_source_rgb(0.06, 0.06, 0.06); c.set_line_width(1.2); c.move_to(cx + 1.6, 8.4); c.curve_to(cx + 8.6, 9, cx + 8.6, 20, cx + 6.2, 26); c.stroke()   # the hose down the side, clipped, its horn
+    c.save(); c.translate(cx + 6.0, 27.5); c.rotate(0.2); c.rectangle(-1.1, -1.6, 2.2, 4.4); roundx(c, -1.1, 1.1, (0.10, 0.10, 0.11), hi=2.2); c.restore()
+    wear(c, rnd, W, H, 33, rust=5, dirt=0.0)
