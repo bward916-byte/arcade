@@ -45,3 +45,6 @@ extension GameScene {
     let v = SKSpriteNode(texture: vignetteTex()); v.name = "hitfl"; v.size = CGSize(width: W, height: H); v.anchorPoint = .zero; v.position = .zero; v.color = hex("c81e14"); v.colorBlendFactor = 1; v.zPosition = 900; v.alpha = big ? 0.85 : 0.6; addChild(v)
     v.run(.sequence([.fadeOut(withDuration: big ? 0.7 : 0.45), .removeFromParent()])) }
 }
+
+// How long each bar on the people's cards was when last drawn (person and bar), so a change can be shown as one.
+var CARD_BARS: [String: Double] = [:]
