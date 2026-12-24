@@ -128,7 +128,7 @@ final class FigBody {
       for l in locks { let sx = (0.2 * mv + sin(hairT * w + l.ph) * (0.05 + 0.09 * mv)) * l.amp, sz = sin(hairT * 1.6 + l.ph * 1.7) * (0.04 + 0.08 * mv) * l.amp; l.n.simdOrientation = fqX(sx) * fqZ(sz) * l.q0 } }
     blinkT -= dt; if blinkT < -0.11 { blinkT = Float.random(in: 2..<6) }
     let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count >= 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] }
-    else if want != shut, mhEyeM.count == 2 { shut = want; for (k, mm) in mhEyeM.enumerated() { mm.diffuse.contents = want ? mhLid : mhEyeC[k] } } }   // a made body blinks by its lids coming down over the eyes
+    else if want != shut, mhEyeM.count >= 2 { shut = want; for (k, mm) in mhEyeM.enumerated() { mm.diffuse.contents = want ? mhLid : mhEyeC[k] } } }   // a made body blinks by its lids coming down over the eyes
 
   func hold(_ name: String, pose: String = "low") { if name == heldName { return }; heldName = name; heldNode?.removeFromParentNode(); heldNode = nil; rig.held = nil
     if name == "wood" || name == "plank" { guard let chest = bone("Spine2") else { return }; let g = SCNNode(); g.simdPosition = FV(0, -8, 27)   // an armful, carried in front in both arms
@@ -176,9 +176,9 @@ final class FigBody {
       skinM = figMat(hex(L.skin), shine: 12, spec: 0.08); let wr = L.wear, sk = L.skin; paint(skinM, now) { figSkinImage(sk, sd, wr) }; skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
     let b = fclamp(L.build, 0, 1.3), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
     let mhName = FIG_MH.isEmpty ? (made && extraOn("madeBody") ? "mh_" + (L.female ? "f" : "m") + (L.build > 0.95 ? "_heavy" : (L.build < 0.32 ? "_slim" : "")) : "") : (FIG_MH == "-" ? "" : FIG_MH)   // the made body: by sex and build
-    let eyeW = figMat(hex("eeeae2"), shine: 40, spec: 0.3), eyeI = figMat(hex(L.eyeColor), shine: 60, spec: 0.5); mhEyeM = []; mhEye = nil
-    let mh = mhName.isEmpty ? nil : mhBody(mhName, [figMat(hex(L.skin), shine: 12, spec: 0.08), figMat(hex(L.top), shine: 3, spec: 0.03), figMat(mixCol(hex(L.bottom), .black, 0.06), shine: 7, spec: 0.07), figMat(hex(L.shoes), shine: 30, spec: 0.22), eyeW, eyeI, figMat(mixCol(hex(L.skin), hex("9a3a36"), 0.42), shine: 34, spec: 0.2), figMat(mixCol(hex(L.hairColor), hex(L.skin), 0.25), shine: 3, spec: 0.02), figMat(mixCol(hex(L.shoes), .black, 0.6), shine: 6, spec: 0.04)], cup: L.female ? Float(figSeed(L.skin + L.top + L.hairColor + "cup") % 1000) / 1000 * 1.7 - 0.75 : 0, grime: Int(figSeed(L.skin + L.top + L.bottom + L.hair + "grime") % 100000))
-    if let m = mh { mhEye = m.eye; mhEyeM = [eyeW, eyeI]; mhEyeC = [hex("eeeae2"), hex(L.eyeColor)]; mhLid = mixCol(hex(L.skin), .black, 0.12) }
+    let eyeW = figMat(hex("eeeae2"), shine: 40, spec: 0.3), eyeI = figMat(hex(L.eyeColor), shine: 60, spec: 0.5); mhEyeM = []; mhEye = nil; let eyeP = figMat(hex("0a0806"), shine: 80, spec: 0.7)   // the dark of the eye, wet
+    let mh = mhName.isEmpty ? nil : mhBody(mhName, [figMat(hex(L.skin), shine: 12, spec: 0.08), figMat(hex(L.top), shine: 3, spec: 0.03), figMat(mixCol(hex(L.bottom), .black, 0.06), shine: 7, spec: 0.07), figMat(hex(L.shoes), shine: 30, spec: 0.22), eyeW, eyeI, figMat(mixCol(hex(L.skin), hex("9a3a36"), 0.42), shine: 34, spec: 0.2), figMat(mixCol(hex(L.hairColor), hex(L.skin), 0.25), shine: 3, spec: 0.02), figMat(mixCol(hex(L.shoes), .black, 0.6), shine: 6, spec: 0.04), eyeP], cup: L.female ? Float(figSeed(L.skin + L.top + L.hairColor + "cup") % 1000) / 1000 * 1.7 - 0.75 : 0, grime: Int(figSeed(L.skin + L.top + L.bottom + L.hair + "grime") % 100000))
+    if let m = mh { mhEye = m.eye; mhEyeM = [eyeW, eyeI, eyeP]; mhEyeC = [hex("eeeae2"), hex(L.eyeColor), hex("0a0806")]; mhLid = mixCol(hex(L.skin), .black, 0.12) }
     if mh == nil && !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
       add("Spine", figEll(topM, 14.6 * fat * flerp(1, 1.12, b), 17, 10 * fat * flerp(1, 1.2, b), 0, 5, 0.5))

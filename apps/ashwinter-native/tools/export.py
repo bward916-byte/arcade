@@ -4,7 +4,7 @@ exec(open('build.py').read().split("for ob,(p0,q0,rm,u,s) in XF.items(): print")
 OUTF = sys.argv[2] if len(sys.argv) > 2 else 'mh_body.bin'
 CLS = {'Spine': 1, 'Spine1': 1, 'Spine2': 1, 'LeftShoulder': 1, 'RightShoulder': 1, 'LeftArm': 1, 'RightArm': 1, 'LeftForeArm': 1, 'RightForeArm': 1, 'Hips': 2, 'LeftUpLeg': 2, 'RightUpLeg': 2, 'LeftLeg': 2, 'RightLeg': 2, 'LeftFoot': 3, 'RightFoot': 3, 'LeftToeBase': 3, 'RightToeBase': 3}
 def dom(d): return max(d.items(), key=lambda t: t[1])[0] if d else 'Hips'
-ON = set((os.environ.get('LAYERS', 'shoes,trousers,top,rim,face,eyes,folds,drape')).split(','))   # which parts of the clothing are made
+ON = set((os.environ.get('LAYERS', 'shoes,trousers,top,rim,face,eyes,folds,drape,pupil')).split(','))   # which parts of the clothing are made
 def xf(p, o):
     p0, q0, rm, u, s = XF[o]; dd = p - p0; al = dd.dot(u) * u; dd = al * s + (dd - al); return q0 + rm @ dd
 
@@ -70,7 +70,7 @@ for r, d in enumerate(REC):
 RM = sp.csr_matrix((vals, (rows, cols)), shape=(nrec, nb))
 
 # ---------- each layer gets vertices of its own, pushed out from the skin: loose where cloth hangs loose
-fin_rec = []; fin_layer = []; fin_th = []; tris_by_mat = [[] for _ in range(9)]; LT = {}; rim_of = {}
+fin_rec = []; fin_layer = []; fin_th = []; tris_by_mat = [[] for _ in range(10)]; LT = {}; rim_of = {}
 def thick(name, f):
     tF, tL, y, ar = f[4], f[5], f[6], f[7]
     if name == 'top': return (0.8 + 0.5 * tF) if ar > 0.5 else 0.9 + 2.3 * np.clip((neckY - 14 - y) / max(1, neckY - 14 - hemY), 0, 1)   # close on the shoulders, hanging free by the hem
@@ -187,7 +187,7 @@ if 'shoes' in ON:
         add_mesh(V, T, lambda p, s=s, ft=ft, ank=ank, fwd=fwd: {s + 'ToeBase': 1.0} if (p - ank) @ fwd > ft else {s + 'Foot': 1.0}, 8)
 EYE = 1.6 if 'eyes' in ON else 1.25
 for s_ in ['L', 'R']:
-    c = xf(ghd('eye.' + s_), 'Head') + (fwF * 0.15 if 'eyes' in ON else 0); base = len(P); n1, n2 = 10, 14
+    c = xf(ghd('eye.' + s_), 'Head') + (fwF * 0.15 if 'eyes' in ON else 0); base = len(P); n1, n2 = (16, 24) if 'pupil' in ON else (10, 14)
     for i in range(n1 + 1):
         th = np.pi * i / n1
         for j in range(n2):
@@ -195,7 +195,9 @@ for s_ in ['L', 'R']:
     for i in range(n1):
         for j in range(n2):
             a = base + i * n2 + j; b = base + i * n2 + (j + 1) % n2; cc = a + n2; dd = b + n2; mid = (P[a] + P[dd]) / 2 - c; fwdness = (mid / np.linalg.norm(mid)).dot(fwF)
-            m = 5 if fwdness > (0.80 if 'eyes' in ON else 0.82) else 4; tris_by_mat[m].extend((a, cc, b)); tris_by_mat[m].extend((b, cc, dd))
+            m = 5 if fwdness > (0.80 if 'eyes' in ON else 0.82) else 4
+            if 'pupil' in ON and fwdness > 0.955: m = 9   # the dark of the eye, in the middle of the colour
+            tris_by_mat[m].extend((a, cc, b)); tris_by_mat[m].extend((b, cc, dd))
 P = np.array(P); N = np.array(N)
 
 # ---------- the face: lips and eyebrows as colours of their own, found from the muscles MakeHuman hangs them on
