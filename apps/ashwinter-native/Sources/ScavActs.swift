@@ -63,6 +63,7 @@ extension GameScene {
     hudT = 1 }
   // ----- a blow lands: a few drops, and a stain that stays for the rest of the visit
   func scavBlood(_ sc: Scav, _ x: CGFloat, _ f: Int, _ big: Bool) { guard let b = world.childNode(withName: "bld") else { return }
+    if f == sc.pfloor && abs(x - sc.px) < 0.5 { hitFlash(big) }   // it was us
     let who: SKNode? = (f == sc.pfloor && abs(x - sc.px) < 0.5) ? b.childNode(withName: "me") : sc.npcs.first(where: { $0.floor == f && abs($0.x - x) < 0.5 && !$0.dog })?.node
     if let n = who { figOf(n)?.struck(big) }   // whoever was hit shows it
     let gy = scavY(f) + 5
