@@ -124,8 +124,8 @@ extension GameScene {
   }
   func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); text(sc.place.name.uppercased(), L, H - 20, 16, INK, align: .left, font: FONTB)
-    text("dawn", L + 190, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 222, H - 25, 110, max(0, sc.time / 150), sc.time < 30 ? RED : hex("6a9ad0"))
-    text("health", L + 350, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 390, H - 25, 90, CGFloat(sc.health / 100), hex("d8644e"))
+    text("dawn", L + 190, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 222, H - 25, 110, max(0, sc.time / 150), sc.time < 30 ? RED : hex("6a9ad0"), warn: sc.time < 30)
+    text("health", L + 350, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 390, H - 25, 90, CGFloat(sc.health / 100), hex("d8644e"), warn: sc.health < 30)
     text("pack \(sc.pack.count)/\(sc.cap)", R, H - 20, 14, sc.pack.count >= sc.cap ? GOLD : INK, align: .right)
     box(0, 0, W, 56, fill: UIColor(white: 0, alpha: 0.6))
     pen = ui; let lit = hex("dff0d8")

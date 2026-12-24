@@ -52,7 +52,10 @@ extension GameScene {
 
 extension GameScene {
   // The two gauges at the top of a place: a rounded trough, the fill with a light along its top, a dark lip under it
-  func scavBar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ f: CGFloat, _ col: UIColor) {
+  func scavBar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ f: CGFloat, _ col: UIColor, warn: Bool = false) {
     box(x - 1, y - 1, w + 2, 11, fill: hex("06070a"), stroke: hex("ffffff", 0.14), r: 5.5)
-    let fw = max(0, min(1, f)) * w; if fw > 5 { box(x, y, fw, 9, fill: col, r: 4.5); q(x + 3, y + 5.6, fw - 6, 1.6, "ffffff", 0.3); q(x + 3, y + 1, fw - 6, 1.6, "000000", 0.22) } }
+    let fw = max(0, min(1, f)) * w; if fw > 5 { let fill = box(x, y, fw, 9, fill: col, r: 4.5); q(x + 3, y + 5.6, fw - 6, 1.6, "ffffff", 0.3); q(x + 3, y + 1, fw - 6, 1.6, "000000", 0.22)
+      if warn && !shotMode { fill.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.4), .fadeAlpha(to: 1, duration: 0.4)]))) } }   // running out: it beats
+    if warn && !shotMode { let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: w + 40, height: 34); gl.color = col; gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0; gl.position = CGPoint(x: x + w / 2, y: y + 4.5); ui.addChild(gl)
+      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.4), .fadeAlpha(to: 0, duration: 0.4)]))) } }
 }
