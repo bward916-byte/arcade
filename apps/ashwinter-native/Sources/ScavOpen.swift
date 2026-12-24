@@ -26,6 +26,7 @@ extension GameScene {
       else if let o = o, o.userData?["shut"] == nil { o.userData = ["shut": true]; scavOpenShut(o) } } }
 
   func scavOpenMake(_ n: SKNode, _ items: [String]) {
+    if let nm0 = n.userData?["pic"] as? String, stateOpenMake(n, nm0, items) { return }   // the ones with a picture of themselves open
     guard let nm = n.userData?["pic"] as? String, let d = SCAV_OPEN[nm], let info = PROPS[nm] ?? LIBPROPS[nm], let tex = propTex(nm) else { return }
     let ks = FH / 150, L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
     let o = SKNode(); o.name = "opn"; o.zPosition = 0.6; n.addChild(o)
@@ -43,7 +44,7 @@ extension GameScene {
  }
 
   func scavOpenShut(_ o: SKNode) {
-    o.childNode(withName: "items")?.run(.fadeOut(withDuration: 0.15))
+    o.childNode(withName: "items")?.run(.fadeOut(withDuration: 0.15)); o.childNode(withName: "state")?.run(.fadeOut(withDuration: 0.25))
     for c in o.children { guard let s = c as? SKSpriteNode, let nmn = s.name, nmn.hasPrefix("part") else { continue }; s.removeAllActions()
       if let hx = s.userData?["x"] as? CGFloat, let hy = s.userData?["y"] as? CGFloat { s.run(.move(to: CGPoint(x: hx, y: hy), duration: 0.3)) }
       s.run(.group([.scaleX(to: 1, duration: 0.3), .scaleY(to: 1, duration: 0.3), .rotate(toAngle: 0, duration: 0.3, shortestUnitArc: true), .colorize(withColorBlendFactor: 0, duration: 0.3)])) }

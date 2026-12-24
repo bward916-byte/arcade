@@ -20,3 +20,4 @@ Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, ne
 - `aircraft.py` — paints the aircraft (`air_*@3x.png`): `python3 aircraft.py ../Art`. Sizes must match `Sources/Aircraft.swift`.
 - `dress10.py` — the last of the room pieces.
 - 24 Dec: on the Xcode 27 build machine a `[figs]` build compiled, then sat in the simulator pictures step for over 35 minutes without finishing. Not looked into yet; plain and `[wip]` builds are fine.
+- `more1.py`, `more2.py` — new room objects for `dress.py` (not repaints). `more2.py` paints each thing twice, shut and open (`<name>` and `<name>_open`). Sizes must match `Sources/MoreProps.swift`.

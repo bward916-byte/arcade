@@ -51,8 +51,8 @@ extension GameScene {
     if f > 0 { q(0, y - 3, w, 1, "000000", 0.4) } }
 
   // Something from the web game's dressing for this kind of place (DRESS_SETS), standing on the floor, or hung from the ceiling
-  func dressItem(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { let set = DRESS_SETS[id] ?? DRESS_SETS["flats"] ?? []; guard !set.isEmpty else { return false }
-    let nm = "dress_" + set[Int(seeded(k * 7 + 3) * Double(set.count)) % set.count], ks = FH / 150; guard let info = PROPS[nm] else { return false }
+  func dressItem(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { let set = (DRESS_SETS[id] ?? DRESS_SETS["flats"] ?? []) + (MORE_DRESS[id] ?? []); guard !set.isEmpty else { return false }
+    let nm = "dress_" + set[Int(seeded(k * 7 + 3) * Double(set.count)) % set.count], ks = FH / 150; guard let info = PROPS[nm] ?? MORE_PROPS[nm] else { return false }
     if info.kind == 2 { return prop(nm, x, b + 136 * ks, ks) != nil && junkAlso(id, x, b, k) }
     return prop(nm, x, b, ks, flip: k % 3 == 0) != nil }
   func junkAlso(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { if !themed(id, x - 30, b, k) { junk(Int(seeded(k) * 12), x - 30, b, k) }; return true }   // a lamp or a web overhead, and something on the floor under it
@@ -238,15 +238,15 @@ extension GameScene {
   // What there is to search, by the kind of place: counters and coolers in the shops, filing cabinets and lockers in offices, shelving and
   // workbenches in the trades, dressers, cabinets and fridges in homes
   func searchPics(_ id: String) -> [String] {
-    if ["market", "cannery", "coldstore", "toyshop", "pawn", "bakery", "diner", "tavern", "arcade"].contains(id) { return ["prop_counter", "prop_storeshelf", "dress_cooler", "prop_crates"] }
-    if ["police", "bank", "exchange", "postoffice", "station", "jail", "school", "library", "museum", "radiostation", "church"].contains(id) { return ["dress_filing", "prop_desk", "dress_lockers", "prop_cabinet"] }
-    if ["hospital", "vet", "dentist", "pharmacy"].contains(id) { return ["dress_filing", "prop_cabinet", "dress_cooler", "prop_dresser"] }
-    if ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter", "brewery", "dairy", "boathouse", "military", "bunker", "gunshop"].contains(id) { return ["prop_garshelf", "prop_crates", "prop_bench", "dress_lockers"] }
-    return ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk", "prop_fridge"] }
+    if ["market", "cannery", "coldstore", "toyshop", "pawn", "bakery", "diner", "tavern", "arcade"].contains(id) { return ["prop_counter", "prop_storeshelf", "dress_cooler", "prop_crates", "dress_freezer"] }
+    if ["police", "bank", "exchange", "postoffice", "station", "jail", "school", "library", "museum", "radiostation", "church"].contains(id) { return ["dress_filing", "prop_desk", "dress_lockers", "prop_cabinet", "dress_strongbox"] }
+    if ["hospital", "vet", "dentist", "pharmacy"].contains(id) { return ["dress_filing", "prop_cabinet", "dress_cooler", "prop_dresser", "dress_medcab"] }
+    if ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter", "brewery", "dairy", "boathouse", "military", "bunker", "gunshop"].contains(id) { return ["prop_garshelf", "prop_crates", "prop_bench", "dress_lockers", "dress_toolchest", "dress_footlocker"] }
+    return ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk", "prop_fridge", "dress_wardrobe", "dress_footlocker"] }
   func container(_ kind: Int, in n: SKNode, place: String = "") -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
     let ks = FH / 150, pics = searchPics(place), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
-    if prop(nm, 0, 0, ks, to: n) != nil { n.userData = ["pic": nm]; n.addChild(o); _ = prop(nm, 0, 0, ks, dim: 0.5, to: o)
+    if prop(nm, 0, 0, ks, to: n) != nil { n.userData = ["pic": nm]; n.addChild(o); let stood = propTex(nm + "_open") != nil; _ = prop(stood ? nm + "_open" : nm, 0, 0, ks, dim: stood ? 0.3 : 0.5, to: o)   // emptied: left standing open if it has an open picture, else a darker copy
       for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
       return propTop(nm, ks) + 4 }
     pen = o; for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; tilt(sx + (sx > 0 ? 14 : -14), 1, 3 + CGFloat(seeded(j + kind)) * 5, 1.4 + CGFloat(seeded(j * 3)) * 1.6, c, CGFloat(seeded(j * 5 + kind)) * 3, 0.85) }; pen = n   // what was turned out of it onto the floor

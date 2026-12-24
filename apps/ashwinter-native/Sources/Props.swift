@@ -451,11 +451,11 @@ func propTex(_ n: String) -> SKTexture? { if let t = PROPTEX[n] { return t }; gu
 extension GameScene {
   // One piece standing on the floor at (x, y), k times web size. Returns nil if the picture is missing, so the old drawing can stand in.
   @discardableResult func prop(_ name: String, _ x: CGFloat, _ y: CGFloat, _ k: CGFloat, flip: Bool = false, dim: CGFloat = 0, to parent: SKNode? = nil) -> SKSpriteNode? {
-    guard let info = PROPS[name] ?? LIBPROPS[name], let t = propTex(name) else { return nil }
+    guard let info = PROPS[name] ?? LIBPROPS[name] ?? MORE_PROPS[name], let t = propTex(name) else { return nil }
     let indoor = ["prop_", "st_", "hide_", "dress_"].contains { name.hasPrefix($0) } && info.kind != 3 && name != "hide_shadow" && name != "hide_curtain"
     if indoor { let top = info.h * k * (1 - (1 - info.ay / info.h)), wid = info.w * k; standShadow(x + (info.w / 2 - info.ax) * k * (flip ? -1 : 1), y, wid * 0.92, top, to: parent ?? pen) }   // the shadow it leaves on the wall and the floor
     let s = SKSpriteNode(texture: t); s.size = CGSize(width: info.w * k, height: info.h * k); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h)
     s.position = CGPoint(x: x, y: y); if flip { s.xScale = -1 }; if indoor && extraOn("propLight") { s.shader = PROP_SHADE }; if dim > 0 { s.color = .black; s.colorBlendFactor = dim }; (parent ?? pen).addChild(s); if !shotMode { propLife(name, s, info, k) }; return s }
-  func propTop(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.ay ?? 0) * k }
-  func propW(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.w ?? 0) * k }
+  func propTop(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name] ?? MORE_PROPS[name])?.ay ?? 0) * k }
+  func propW(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name] ?? MORE_PROPS[name])?.w ?? 0) * k }
 }
