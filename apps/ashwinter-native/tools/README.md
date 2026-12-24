@@ -16,3 +16,4 @@ Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, ne
 - `dress.py` (with `dress2.py`) — repaints room dressing in points at the size the code uses and saves it as `dress_<name>@3x.png`, removing the old `@2x` file. `python3 dress.py ../Art` does every piece it knows; `python3 dress.py ../Art barrel tv` only those. Add a piece with `@piece(name, w, h, ax, ay)` using the numbers from its `PropInfo`.
 - `dress5.py` — more room pieces for `dress.py` (gym, garage, bar room, gun shop, arcade, pet shop, barber).
 - `dress6.py`, `dress7.py` — further room pieces for `dress.py` (clinic, lab, cinema, toy shop, observatory; plant and machinery).
+- `dress8.py`, `dress9.py` — further room pieces (fairground, museum, church, diner, boatyard; the big pieces: docks, scrapyard, site, lighthouse, hospital, bank, post office).
