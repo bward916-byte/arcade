@@ -246,7 +246,7 @@ extension GameScene {
   func container(_ kind: Int, in n: SKNode, place: String = "") -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
     let ks = FH / 150, pics = searchPics(place), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
-    if prop(nm, 0, 0, ks, to: n) != nil { n.addChild(o); _ = prop(nm, 0, 0, ks, dim: 0.5, to: o)
+    if prop(nm, 0, 0, ks, to: n) != nil { n.userData = ["pic": nm]; n.addChild(o); _ = prop(nm, 0, 0, ks, dim: 0.5, to: o)
       for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
       return propTop(nm, ks) + 4 }
     pen = o; for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; tilt(sx + (sx > 0 ? 14 : -14), 1, 3 + CGFloat(seeded(j + kind)) * 5, 1.4 + CGFloat(seeded(j * 3)) * 1.6, c, CGFloat(seeded(j * 5 + kind)) * 3, 0.85) }; pen = n   // what was turned out of it onto the floor

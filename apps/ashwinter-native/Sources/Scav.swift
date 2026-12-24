@@ -251,7 +251,7 @@ extension GameScene {
     else { sc.rest.append(it); Sound.shared.tap(); say("Left the " + nm + " here") }
     hudT = 1 }
   func updateScav(_ dt: Double) { guard let sc = scav, let g = game else { return }; let d = CGFloat(dt)
-    scavArmGlow(sc); footstepsTick(sc)
+    scavArmGlow(sc); footstepsTick(sc); scavOpenTick(sc)
     if let nw = NOTE_WAIT, sc.loot == -1, !sc.peek, sc.card.count < 2 { NOTE_WAIT = nil; showNote(nw.0, nw.1) }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
     powerTick(dt, sc); if preview == "areas" { sc.health = 100; sc.time = max(sc.time, 120) }

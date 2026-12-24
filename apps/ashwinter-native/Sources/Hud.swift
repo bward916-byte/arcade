@@ -68,9 +68,15 @@ extension GameScene {
       let tw = CGFloat(t.count) * 5.6 + 24; box(L - 2, 62, tw, 18, fill: hex("1a1610", 0.85), stroke: hex("8a6a2a"), r: 6); dot(L + 8, 71, 2.6, "e0b860"); text(t, L + 15, 71, 10, GOLD, align: .left, font: FONTR) }   // low on the left, clear of the room labels and of what is said at the top
     q(0, 0, W, 58, "000000", 0.6); q(0, 57, W, 1, "c8b898", 0.12)
     var x = L
-    for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = 98
+    // the cards share what room the counts and the buttons leave: with a full house they close up to a face and a name
+    var cntW: CGFloat = 28; for n in [g.food, s.inv["water"] ?? 0, s.inv["wood"] ?? 0, s.inv["scrap"] ?? 0, s.inv["parts"] ?? 0, s.inv["meds"] ?? 0] { cntW += CGFloat("\(n)".count) * 8 + 26 }
+    let nAlive = max(1, g.alive.count), room = R - L - cntW - 62 - (g.has("bandage") || g.has("meds") ? 64 : 0), cardW = min(98, max(44, (room / CGFloat(nAlive)).rounded(.down) - 6)), tight = cardW < 80
+    for i in s.survivors.indices where s.survivors[i].alive { let v = s.survivors[i], w: CGFloat = cardW
       box(x, 5, w, 48, fill: hex("202327"), stroke: i == sel ? GOLD : LINE, r: 7)
       let st = g.status(v); var stc = RED; if st == "fine" { stc = GREEN } else if ["tired", "hungry", "low", "hurt", "cold"].contains(st) { stc = GOLD }
+      if tight { let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.6; ring.position = CGPoint(x: x + w / 2, y: 33); ui.addChild(ring)
+        let face = portrait(i, 30); face.position = CGPoint(x: x + w / 2, y: 33); ui.addChild(face); text(v.name, x + w / 2, 11, 9.5, INK, width: 0)
+        taps.append((CGRect(x: x, y: 0, width: w, height: 58), { if self.sel == i { self.go(.person) } else { self.sel = i; self.go(.home) } })); x += w + 6; continue }
       let ring = SKShapeNode(circleOfRadius: 15); ring.fillColor = hex("14161a"); ring.strokeColor = stc; ring.lineWidth = 1.2; ring.position = CGPoint(x: x + 20, y: 29); ui.addChild(ring)
       let face = portrait(i, 30); face.position = CGPoint(x: x + 20, y: 29); ui.addChild(face)
       text(v.name, x + 40, 43, 13, INK, align: .left); text(st, x + 40, 12, 10, stc, align: .left, font: FONTR); if g.s.camp == "ash" && v.rad >= 10 && st != "radiation" { text("dose \(Int(v.rad))", x + w - 8, 12, 9, v.rad >= 30 ? GOLD : DIM, align: .right, font: FONTR) }   // in Ashwinter, the dose they carry
