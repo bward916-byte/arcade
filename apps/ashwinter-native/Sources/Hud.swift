@@ -133,6 +133,10 @@ extension GameScene {
     let edge = box(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, fill: .clear, stroke: hex("3a3c40"), r: 6); edge.lineWidth = 1
     let cpx = r.maxX - 30, cpy = r.maxY - 22; poly([(cpx, cpy + 12), (cpx - 3, cpy), (cpx + 3, cpy)], "c8b898", 0.7); poly([(cpx, cpy - 12), (cpx - 3, cpy), (cpx + 3, cpy)], "5a5448", 0.7); text("N", cpx, cpy + 18, 8, hex("c8b898", 0.7), font: FONTB)
     func pt(_ id: String) -> CGPoint { let p = g.pos(id); return CGPoint(x: mx + p.x * mw, y: my + (1 - min(1, p.y)) * mh) }
+    // The town nobody has walked yet lies in the dark; what is known stands out of it.
+    do { let lit = [pt("home")] + g.places.filter { g.known($0.id) }.map { pt($0.id) }, cell: CGFloat = 26, bx0 = mapBg.position.x, by0 = mapBg.position.y, nx = Int(mapBg.size.width / cell), ny = Int(mapBg.size.height / cell)
+      for ix in 0...nx { for iy in 0...ny { let c = CGPoint(x: bx0 + (CGFloat(ix) + 0.5) * cell, y: by0 + (CGFloat(iy) + 0.5) * cell); var near = CGFloat(9999); for p in lit { near = min(near, hypot(p.x - c.x, p.y - c.y)) }
+          if near > 70, c.x < bx0 + mapBg.size.width - 8, c.y < by0 + mapBg.size.height - 8 { let f = SKSpriteNode(texture: softTex); f.color = hex("06080c"); f.colorBlendFactor = 1; f.size = CGSize(width: cell * 2.6, height: cell * 2.6); f.alpha = min(0.5, (near - 70) / 120 * 0.5 + 0.12); f.position = c; ui.addChild(f) } } } }
     // Roads follow the streets: along one, round the corner, up the next. The same corner whichever way it is walked.
     for p in g.places where g.known(p.id) && p.danger >= 4 && !(g.s.visited.contains(p.id) && (g.s.left[p.id] ?? []).isEmpty) { let c = pt(p.id)   // the bad ground round a dangerous place: fallen buildings, scorch, a fire still going
       soft(c.x, c.y + 4, 90, 60, .black, 0.4); let fg = SKSpriteNode(texture: glowTex); fg.size = CGSize(width: 60, height: 40); fg.color = hex("c84a20"); fg.colorBlendFactor = 1; fg.blendMode = .add; fg.alpha = 0.22; fg.position = CGPoint(x: c.x + 18, y: c.y + 14); ui.addChild(fg)
