@@ -108,13 +108,15 @@ func figTake(_ key: String, _ look: @autoclosure () -> FigLook) -> FigNode { let
   if n > 28 { for (kk, v) in FIG_POOL { FIG_POOL[kk] = v.filter { $0.parent != nil && $0.scene != nil } } }   // more than a house and a place's worth: let go of whoever is not standing anywhere
   let f = FigNode(look(), mode: FIG_MODE); FIG_POOL[k, default: []].append(f); return f }
 
+// Where a close picture of the face is centred, from the head bone: a made body's face is where its eyes are
+func figFaceAim(_ b: FigBody) -> (x: Float, y: Float) { if let e = b.mhEye { return (0.5 * e[2] * 0.01 * 0.45 + 0.012, (e[1] + 1.4) * 0.01) }; return (0.03, 0.115) }
 // A face for a card: the live figure turned a little toward us, the picture taken close on the head.
 // The face in the person panel, alive: a head drawn live that breathes, turns a little, blinks and now and then winks.
 final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var t: Double = 0; var winkIn = Double.random(in: 4..<8), winkT = 0.0; var glad = true, low = false, tired = false
   init?(_ look: FigLook, _ px: CGFloat, morale: Double = 70, tired tir: Bool = false) { glad = morale >= 50; low = morale < 30; tired = tir; guard RigData.shared.ok else { return nil }
-    let b = FigBody(); b.setLook(look, now: true, made: false); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
-    r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
-    b.cam.camera?.orthographicScale = 0.215; let c = FV(hp.x + 0.03, hp.y + 0.115, 12); b.cam.simdPosition = c; b.scene.background.contents = hex("3e4046")
+    let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+    r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head"), aim = figFaceAim(b)
+    b.cam.camera?.orthographicScale = 0.215; let c = FV(hp.x + aim.x, hp.y + aim.y, 12); b.cam.simdPosition = c; b.scene.background.contents = hex("3e4046")
     let w = SCNMaterial(); w.lightingModel = .blinn; w.diffuse.contents = hex(look.skin); w.diffuse.contents = figFaceImage(look, closed: false, wink: true); w.diffuse.mipFilter = .linear; w.specular.contents = UIColor(white: 0.08, alpha: 1); w.shininess = 10; w.isDoubleSided = true; b.faceM.append(w)
     let d = SK3DNode(viewportSize: CGSize(width: px, height: px)); d.scnScene = b.scene; d.pointOfView = b.cam; d.autoenablesDefaultLighting = false
     body = b; node = d; cam0 = c }
@@ -127,9 +129,9 @@ final class LiveFace { let body: FigBody; let node: SK3DNode; let cam0: FV; var 
 }
 
 func figPortrait(_ look: FigLook, _ px: CGFloat) -> SKTexture? { guard RigData.shared.ok else { return nil }
-  let b = FigBody(); b.setLook(look, now: true, made: false); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
-  r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head")
-  b.cam.camera?.orthographicScale = 0.215; b.cam.simdPosition = FV(hp.x + 0.03, hp.y + 0.115, 12); b.scene.background.contents = hex("3e4046")
+  let b = FigBody(); b.setLook(look, now: true); let r = b.rig; r.heading = 0; var m = FigMotion(); m.facing = 0; for _ in 0..<5 { r.pose(1 / 30, m) }
+  r.yaw = 0.52; r.dirty = true; b.apply(); let hp = r.at("Head"), aim = figFaceAim(b)
+  b.cam.camera?.orthographicScale = 0.215; b.cam.simdPosition = FV(hp.x + aim.x, hp.y + aim.y, 12); b.scene.background.contents = hex("3e4046")
   let ren = SCNRenderer(device: nil, options: nil); ren.scene = b.scene; ren.pointOfView = b.cam; ren.autoenablesDefaultLighting = false
   return SKTexture(image: ren.snapshot(atTime: 0, with: CGSize(width: px, height: px), antialiasingMode: .multisampling4X)) }
 
