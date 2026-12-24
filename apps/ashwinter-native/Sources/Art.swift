@@ -68,8 +68,22 @@ extension GameScene {
       if k % 3 == 0 { q(x + 10, gy, bw - 24, 30, "0c0d10"); q(x + 16, gy + 4, bw - 60, 22, "151c22", 0.9); tilt(x + 30, gy + 15, 1, 20, "8aa0b0", 0.5, 0.25); box3(x + 8, gy + 30, bw - 20, 5, 6, ["4a2a26", "26343a", "3a3626"][k % 3]); q(x + 10, gy + 25, bw - 24, 5, "000000", 0.45)   // the shop window and its fascia, the shade under it
         for s in 0..<Int((bw - 24) / 12) where s % 2 == 0 { poly([(x + 10 + CGFloat(s) * 12, gy + 30), (x + 22 + CGFloat(s) * 12, gy + 30), (x + 21 + CGFloat(s) * 12, gy + 24 - CGFloat(seeded(k + s)) * 4), (x + 11 + CGFloat(s) * 12, gy + 25)], "8a8478", 0.35) } }   // what is left of a striped awning
       else { q(x + bw * 0.4, gy, 16, 30, "0b0b0d"); q(x + bw * 0.4 + 2, gy + 2, 12, 26, "1a1612", 0.9); q(x + bw * 0.4 + 2, gy + 15, 12, 0.8, "0b0b0d"); dot(x + bw * 0.4 + 11.5, gy + 14, 0.9, "8a7a5a"); box3(x + bw * 0.4 - 2, gy + 30, 20, 2, 4, "23232a"); box3(x + bw * 0.4 - 3, gy, 22, 2.5, 5, "2a2a2e"); q(x + bw * 0.4, gy + 26, 16, 4, "000000", 0.5) }   // a door set back in its frame, a step before it
+      // what a front carries: a drainpipe down one side, a fire escape on some, and whatever stands on the roof against the sky
+      let dpx: CGFloat = k % 2 == 0 ? x + 5 : x + bw - 8
+      q(dpx, gy + 3, 3, bh - 12, "1a1b1f"); q(dpx, gy + 3, 1, bh - 12, "4a4c52", 0.5); q(dpx - 1, gy + bh - 11, 6, 5, "202126")
+      var dpy: CGFloat = gy + 30; while dpy < gy + bh - 20 { q(dpx - 1, dpy, 5, 2, "0c0c0e"); dpy += 46 }   // the brackets that hold it
+      if k % 4 == 1 && bh > 150 { let fx: CGFloat = x + bw * 0.5 - 28; var fl: CGFloat = gy + 74; var fn = 0
+        while fl < gy + bh - 34 { q(fx, fl - 3, 56, 3, "000000", 0.3); q(fx, fl, 56, 2, "0a0a0c"); q(fx, fl + 12, 56, 1.2, "2a2b30"); for b in 0..<8 { q(fx + CGFloat(b) * 8, fl + 2, 1, 10, "1c1d22") }   // a landing, its rail and bars, the shade it throws
+          if fl + 34 < gy + bh - 34 { for st in 0..<6 { let ft = CGFloat(st) / 5; let stx: CGFloat = fn % 2 == 0 ? fx + 6 + ft * 40 : fx + 46 - ft * 40; q(stx, fl + 2 + ft * 32, 6, 1.2, "17181c") } }   // the flight up to the next
+          fl += 34; fn += 1 }
+        q(fx + 24, gy + 44, 1, 30, "17181c"); q(fx + 31, gy + 44, 1, 30, "17181c"); for st in 0..<5 { q(fx + 24, gy + 46 + CGFloat(st) * 6, 8, 1, "17181c") } }   // the drop ladder, hanging short of the pavement
+      let rtop: CGFloat = gy + bh, wtx: CGFloat = x + bw * 0.62, chx: CGFloat = x + bw * 0.3, aex: CGFloat = x + bw * 0.82
+      if k % 3 == 1 { q(wtx, rtop, 3, 4, "0c0c0e"); q(wtx + 19, rtop, 3, 4, "0c0c0e"); q(wtx - 2, rtop + 4, 26, 20, "1a1612"); for st in 0..<6 { q(wtx - 2 + CGFloat(st) * 4.4, rtop + 4, 0.8, 20, "0c0a08") }
+        q(wtx - 2, rtop + 9, 26, 1.2, "2a2a2e"); q(wtx - 2, rtop + 18, 26, 1.2, "2a2a2e"); poly([(wtx - 4, rtop + 24), (wtx + 26, rtop + 24), (wtx + 11, rtop + 32)], "14120f") }   // a wooden water tank on its legs, hooped, under a cone of a lid
+      else if k % 3 == 2 { q(chx, rtop, 12, 16, "1c1614"); q(chx - 1, rtop + 16, 14, 2.5, "100e0c"); q(chx + 2, rtop + 18.5, 3, 5, "141210"); q(chx + 7, rtop + 18.5, 3, 4, "141210") }   // a chimney stack and its pots
+      q(aex, rtop, 1, 22, "14151a"); q(aex - 6, rtop + 17, 13, 0.8, "14151a"); q(aex - 4, rtop + 13, 9, 0.8, "14151a")   // an aerial
       // each frontage is baked into one picture, so a street is a dozen sprites and not a thousand; what glows or burns stays live on top
-      pen = host; let rect = CGRect(x: x - 4, y: gy, width: bw + 8, height: bh + 2)
+      pen = host; let rect = CGRect(x: x - 4, y: gy, width: bw + 8, height: bh + 36)
       if let v = view, let t = v.texture(from: flat, crop: rect) { let sp = SKSpriteNode(texture: t); sp.anchorPoint = .zero; sp.size = rect.size; sp.position = rect.origin; host.addChild(sp) } else { host.addChild(flat) }
       host.addChild(live)
       x += bw + 6 + CGFloat(seeded(k + 60)) * 30; k += 1 }
