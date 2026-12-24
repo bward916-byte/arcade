@@ -594,6 +594,9 @@ struct Figure: View {
                 // Hair behind the head, then the face.
                 g.fill(dot(off(head, up, 0.014), r + 0.01), with: .color(hair))
                 if rad { g.fill(dot(off(off(head, wide, -0.066), up, 0.02), 0.046), with: .color(hair)) }
+                // The neck again, over the hair behind it, so no hair shows under the jaw.
+                g.fill(taper(neck, off(head, up, -0.03), 0.04, 0.035), with: .color(skin))
+                g.fill(taper(off(neck, up, 0.012), off(head, up, -0.04), 0.036, 0.03), with: .color(skinShade.opacity(0.16)))
                 // Ears, then an oval face with a chin.
                 g.fill(dot(off(head, wide, r - 0.006), 0.012), with: .color(skin))
                 g.fill(dot(off(head, wide, -(r - 0.006)), 0.012), with: .color(skin))
