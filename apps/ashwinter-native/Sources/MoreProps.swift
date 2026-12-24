@@ -19,7 +19,13 @@ let MORE_PROPS: [String: PropInfo] = [
   "dress_footlocker": PropInfo(w: 64, h: 54, ax: 32, ay: 50, kind: 0), "dress_footlocker_open": PropInfo(w: 64, h: 54, ax: 32, ay: 50, kind: 0),
   "dress_freezer": PropInfo(w: 80, h: 66, ax: 40, ay: 62, kind: 0), "dress_freezer_open": PropInfo(w: 80, h: 66, ax: 40, ay: 62, kind: 0),
   "dress_wardrobe": PropInfo(w: 90, h: 116, ax: 45, ay: 112, kind: 1), "dress_wardrobe_open": PropInfo(w: 90, h: 116, ax: 45, ay: 112, kind: 1),
-  "dress_strongbox": PropInfo(w: 64, h: 74, ax: 32, ay: 70, kind: 0), "dress_strongbox_open": PropInfo(w: 64, h: 74, ax: 32, ay: 70, kind: 0)
+  "dress_strongbox": PropInfo(w: 64, h: 74, ax: 32, ay: 70, kind: 0), "dress_strongbox_open": PropInfo(w: 64, h: 74, ax: 32, ay: 70, kind: 0),
+  "dress_suitcase": PropInfo(w: 62, h: 60, ax: 31, ay: 56, kind: 0), "dress_suitcase_open": PropInfo(w: 62, h: 60, ax: 31, ay: 56, kind: 0),
+  "dress_cashtill": PropInfo(w: 58, h: 74, ax: 29, ay: 70, kind: 0), "dress_cashtill_open": PropInfo(w: 58, h: 74, ax: 29, ay: 70, kind: 0),
+  "dress_bureau": PropInfo(w: 72, h: 96, ax: 36, ay: 92, kind: 1), "dress_bureau_open": PropInfo(w: 72, h: 96, ax: 36, ay: 92, kind: 1),
+  "dress_gunlocker": PropInfo(w: 62, h: 112, ax: 24, ay: 108, kind: 1), "dress_gunlocker_open": PropInfo(w: 62, h: 112, ax: 24, ay: 108, kind: 1),
+  "dress_larder": PropInfo(w: 88, h: 110, ax: 44, ay: 106, kind: 1), "dress_larder_open": PropInfo(w: 88, h: 110, ax: 44, ay: 106, kind: 1),
+  "dress_carboot": PropInfo(w: 100, h: 66, ax: 50, ay: 62, kind: 0), "dress_carboot_open": PropInfo(w: 100, h: 66, ax: 50, ay: 62, kind: 0)
 ]
 
 // Which places the new dressing stands in, on top of DRESS_SETS
@@ -34,8 +40,23 @@ let MORE_DRESS: [String: [String]] = [
 // For the things with an open picture: where what is in them lies when they are open, in the picture (x from the left, y from the top, 0 to 1; the last y is what they rest on)
 let STATE_OPEN: [String: (CGFloat, CGFloat, CGFloat, CGFloat)] = [
   "dress_medcab": (0.2, 0.1, 0.8, 0.62), "dress_toolchest": (0.18, 0.18, 0.82, 0.25), "dress_footlocker": (0.1, 0.47, 0.9, 0.56),
-  "dress_freezer": (0.08, 0.38, 0.92, 0.47), "dress_wardrobe": (0.45, 0.2, 0.78, 0.71), "dress_strongbox": (0.2, 0.42, 0.64, 0.66)
+  "dress_freezer": (0.08, 0.38, 0.92, 0.47), "dress_wardrobe": (0.45, 0.2, 0.78, 0.71), "dress_strongbox": (0.2, 0.42, 0.64, 0.66),
+  "dress_suitcase": (0.14, 0.42, 0.86, 0.5), "dress_cashtill": (0.2, 0.36, 0.8, 0.45), "dress_bureau": (0.14, 0.3, 0.86, 0.46),
+  "dress_gunlocker": (0.15, 0.25, 0.63, 0.73), "dress_larder": (0.22, 0.1, 0.78, 0.54), "dress_carboot": (0.6, 0.4, 0.9, 0.5)
 ]
+
+// Things to search that belong to particular places, on top of what searchPics gives that kind of place
+let MORE_SEARCH: [String: [String]] = {
+  var m: [String: [String]] = [:]
+  let put: [(String, [String])] = [
+    ("dress_suitcase", ["motel", "depot", "flats", "tower", "farm"]),
+    ("dress_cashtill", ["market", "bakery", "diner", "tavern", "toyshop", "pawn", "pharmacy", "barber", "arcade", "hardware", "station", "gunshop"]),
+    ("dress_bureau", ["bank", "postoffice", "library", "museum", "exchange", "lighthouse", "observatory", "radiostation", "printworks", "police"]),
+    ("dress_gunlocker", ["police", "military", "bunker", "gunshop", "jail"]),
+    ("dress_larder", ["farm", "flats", "tower", "bakery", "diner", "motel"]),
+    ("dress_carboot", ["garage", "scrapyard", "station"])]
+  for (pic, places) in put { for p in places { m[p, default: []].append(pic) } }
+  return m }()
 
 extension GameScene {
   // Searching one of these: its open picture comes up over the shut one, and what is in it is laid where it would lie. true if this thing has an open picture.

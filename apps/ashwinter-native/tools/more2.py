@@ -165,13 +165,10 @@ def wardrobe(c, rnd, W, H, cx, gy, opened):
     DT, DB = T + 3, gy - 21
     if opened:
         dark(c, L + 2, DT, R - L - 4, DB - DT, tint=(0.16, 0.10, 0.07))
-        bar(c, L + 3, DT + 8, R - 3, DT + 8, 1.1, BRASS)                                                                                                  # the rail and what hangs on it still: bare hangers, one coat
+        bar(c, L + 3, DT + 8, R - 3, DT + 8, 1.1, BRASS)                                                                                                  # the rail and the bare hangers on it
         for k, hx in enumerate((L + 10, L + 18, L + 31, L + 40, L + 47)):
             c.set_source_rgb(0.60, 0.62, 0.64); c.set_line_width(0.4); c.arc(hx, DT + 7, 1.2, TAU * 0.3, TAU * 1.05); c.stroke(); c.move_to(hx, DT + 8.2); c.line_to(hx - 5, DT + 12.4); c.line_to(hx + 5, DT + 12.4); c.close_path(); c.stroke()
-        c.move_to(L + 26, DT + 12); c.line_to(L + 37, DT + 12); c.line_to(L + 40, DT + 52); c.line_to(L + 23, DT + 52); c.close_path(); lin(c, L + 23, 0, L + 40, 0, [(0, (0.22, 0.24, 0.30)), (0.4, (0.34, 0.37, 0.44)), (1, (0.10, 0.11, 0.14))]); c.fill()
-        c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(L + 31.4, DT + 12, 0.4, 40); c.fill()
-        c.rectangle(L + 2, DB - 9, R - L - 4, 1.2); c.set_source_rgb(*mul(wood, 1.3)); c.fill()                                                             # a shelf low down, shoes under it
-        for sx in (L + 8, L + 16): rrect(c, sx, DB - 3.4, 6.4, 3.4, 1.2); roundy(c, DB - 3.4, DB, (0.20, 0.13, 0.08), hi=1.8)
+        c.rectangle(L + 2, DB - 9, R - L - 4, 1.2); c.set_source_rgb(*mul(wood, 1.3)); c.fill()                                                             # a shelf low down
         leaf(c, L + 1, DT - 1, 15, DB - DT + 2, wood, -1); leaf(c, R - 1, DT - 1, 15, DB - DT + 2, wood, 1, inner=(0.50, 0.56, 0.58))                         # the doors wide; the mirror is on the inside face of one now turned to us
         c.set_source_rgba(0.86, 0.92, 0.94, 0.28); poly(c, [(R + 3, DT + 6), (R + 12, DT + 9), (R + 12, DB - 4), (R + 3, DB - 7)]); c.fill()
     else:
