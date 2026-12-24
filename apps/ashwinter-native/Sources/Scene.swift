@@ -235,7 +235,9 @@ final class GameScene: SKScene {
     case .person: drawWorld(); drawPerson()
     case .supplies: drawWorld(); drawSupplies()
     }
-    ui.removeAction(forKey: "in"); ui.alpha = 1   // the night's plan and the morning's report come in, they do not snap on
+    ui.removeAction(forKey: "in"); ui.removeAction(forKey: "rise"); ui.alpha = 1; ui.position = .zero   // the night's plan and the morning's report come in, they do not snap on
+    if !shotMode && from != m && [Mode.map, .event, .pause, .help, .journal, .person, .supplies].contains(m) { ui.alpha = 0; ui.position = CGPoint(x: 0, y: -10)   // every other panel rises into place, quickly
+      ui.run(.fadeIn(withDuration: 0.16), withKey: "in"); let up = SKAction.moveTo(y: 0, duration: 0.2); up.timingMode = .easeOut; ui.run(up, withKey: "rise") }
     if !shotMode && (m == .plan || m == .dawn) && from != m && !(m == .plan && from == .map) { ui.alpha = 0; ui.run(.fadeIn(withDuration: m == .dawn ? 0.8 : 0.55), withKey: "in") }
   }
 
