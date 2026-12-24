@@ -1,0 +1,24 @@
+run 90  commit bed68788d74d13d42bf319ca3b823b9f748c013e
+compile: success   testflight: success
+built with: Xcode 27.3 Build version 27C47 
+parcel store key check: 200
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://7d5a85cc53b672f13b98c2666fc5b31edda52bf8"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+Running altool at path '/Applications/Xcode_27.3_Release_Candidate.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-24 19:36:58.340 ERROR: [ContentDelivery.Uploader.7612C65380] Failed to create URL for 'CDUploaderStateInfoResumeFilePath'. The file doesn’t exist. (4) The file doesn’t exist.
+2026-12-24 19:36:58.344  INFO: [ContentDelivery.Uploader.7612C65380] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: cab4e74d-3005-44c7-88c3-9221fffbf1bb
+Transferred 5636546 bytes in 3.655 seconds (1.5MB/s, 12.336Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/TrailApp.ipa'.
