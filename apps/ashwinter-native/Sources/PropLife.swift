@@ -23,5 +23,14 @@ extension GameScene {
       let lean = SKAction.sequence([eased(.rotate(byAngle: 0.008, duration: d * 1.3)), eased(.rotate(byAngle: -0.008, duration: d * 1.3))])
       s.run(.sequence([.wait(forDuration: Double(r1) * 2), .repeatForever(.group([breathe, lean]))]))
     }
+    // Candles gutter: the stand's light on the wall behind it jumps and settles, never twice the same
+    if name == "dress_candles" {
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 90 * k, height: 80 * k); gl.blendMode = .add; gl.alpha = 0.3; gl.zPosition = 0.01
+      gl.position = CGPoint(x: (info.w / 2 - info.ax) * k, y: (info.ay - 12) * k); s.addChild(gl)
+      var steps: [SKAction] = []
+      for j in 0..<6 { let a: CGFloat = 0.2 + CGFloat(seeded(sd + j * 3)) * 0.22; let t: Double = 0.07 + seeded(sd + j) * 0.22; steps.append(.fadeAlpha(to: a, duration: t)) }
+      gl.run(.repeatForever(.sequence(steps)))
+      gl.run(.repeatForever(.sequence([.scale(to: 1.06, duration: 0.31), .scale(to: 0.97, duration: 0.23), .scale(to: 1.0, duration: 0.4)])))
+    }
   }
 }
