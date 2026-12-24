@@ -8,6 +8,10 @@ let WALLS: [(String, String, Int)] = [("3a3540", "stripes", 0), ("46403a", "plas
 extension GameScene {
   func scavShell(_ sc: Scav) { let w = sc.width, base = scavY(0), top = scavY(sc.floors)
     q(-400, base - 300, w + 800, 300, "0d0c0b")
+    // over the roof, the night: a sky that pales a little toward the rooftops, stars, the dark shapes of the next streets
+    q(-400, top, w + 800, 420, "070a12"); for (j, c) in ["0b101c", "0e1422", "121a2a"].enumerated() { q(-400, top, w + 800, CGFloat(90 - j * 28), c, 0.8) }
+    for k in 0..<Int(w / 14) { let sx = -380 + CGFloat(seeded(k * 13 + 1)) * (w + 760), sy = top + 34 + CGFloat(seeded(k * 13 + 2)) * 340; dot(sx, sy, 0.5 + CGFloat(seeded(k * 13 + 3)) * 0.7, "dfe6ff", 0.25 + CGFloat(seeded(k * 13 + 4)) * 0.55) }
+    var bx: CGFloat = -380; var bk = Int(w) % 53; while bx < w + 380 { bk += 1; let bw = 50 + CGFloat(seeded(bk * 5 + 1)) * 90, bh = 14 + CGFloat(seeded(bk * 5 + 2)) * 46; q(bx, top, bw, bh, "05070c"); if seeded(bk * 5 + 3) < 0.3 { q(bx + bw * 0.3, top + bh * 0.5, 2.5, 3, "e8b860", 0.5) }; bx += bw + 2 + CGFloat(seeded(bk * 5 + 4)) * 30 }   // here and there a lit window far off
     wall(-10, base, 10, top - base, "brick", "2e2420", 61, edges: 0, ao: 0.3); wall(w, base, 10, top - base, "brick", "2e2420", 62, edges: 0, ao: 0.3)
     box3(-14, top, w + 28, 6, 8, "1e1a18")
     var px: CGFloat = 20; var k = Int(w) % 97; while px < w - 20 { k += 1; if seeded(k) < 0.4 { box3(px, top + 6, 10 + CGFloat(seeded(k + 3)) * 20, 3 + CGFloat(seeded(k + 5)) * 5, 6, "1e1a18") }; px += 40 + CGFloat(seeded(k + 9)) * 60 } }   // the broken parapet along the roof
