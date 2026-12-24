@@ -317,3 +317,108 @@ def extinguisher(c, rnd, W, H, cx, gy):
     c.set_source_rgb(0.06, 0.06, 0.06); c.set_line_width(1.2); c.move_to(cx + 1.6, 8.4); c.curve_to(cx + 8.6, 9, cx + 8.6, 20, cx + 6.2, 26); c.stroke()   # the hose down the side, clipped, its horn
     c.save(); c.translate(cx + 6.0, 27.5); c.rotate(0.2); c.rectangle(-1.1, -1.6, 2.2, 4.4); roundx(c, -1.1, 1.1, (0.10, 0.10, 0.11), hi=2.2); c.restore()
     wear(c, rnd, W, H, 33, rust=5, dirt=0.0)
+
+
+# ---------------------------------------------------------------- round 4: cloth
+
+def drape(c, rnd, x, y, w, h, col, folds, hem=None, sway=1.0):
+    # hanging cloth: vertical folds as light ridges and dark valleys, wider toward the foot; hem is a list of y offsets along the bottom
+    n = 24
+    c.move_to(x, y); c.line_to(x + w, y)
+    pts = [(x + w - w * i / n, y + h + (hem(i / n) if hem else 0)) for i in range(n + 1)]
+    for p in pts: c.line_to(*p)
+    c.close_path(); c.set_source_rgb(*col); c.fill_preserve(); c.save(); c.clip()
+    fx = x
+    for i in range(folds):
+        fw = w / folds * (0.7 + rnd.random() * 0.6); bend = (rnd.random() - 0.5) * 3 * sway
+        for dx, col2, a in ((0.0, (1, 1, 1), 0.13), (0.45, (0, 0, 0), 0.30)):
+            g = cairo.LinearGradient(fx + fw * dx, 0, fx + fw * (dx + 0.5), 0); g.add_color_stop_rgba(0, col2[0], col2[1], col2[2], 0); g.add_color_stop_rgba(0.5, col2[0], col2[1], col2[2], a); g.add_color_stop_rgba(1, col2[0], col2[1], col2[2], 0)
+            c.set_source(g); c.move_to(fx + fw * dx, y); c.line_to(fx + fw * (dx + 0.5), y); c.line_to(fx + fw * (dx + 0.5) + bend + 0.6, y + h + 8); c.line_to(fx + fw * dx + bend - 0.6, y + h + 8); c.close_path(); c.fill()
+        fx += fw
+    lin(c, 0, y, 0, y + h, [(0, (0, 0, 0, 0.28)), (0.12, (0, 0, 0, 0)), (0.7, (0, 0, 0, 0)), (1, (0, 0, 0, 0.3))]); c.paint()
+    for _ in range(int(w * h * 0.5)):                                                                       # the weave
+        v = rnd.random(); c.set_source_rgba(v, v, v, 0.035); c.rectangle(x + rnd.random() * w, y + rnd.random() * (h + 6), 0.3, 0.9); c.fill()
+    return pts                                                                                              # still clipped: caller adds stains, then restores
+
+
+@piece("curtain", 72, 109, 36, 1)
+def curtain(c, rnd, W, H, cx, gy):
+    c.rectangle(1, 1.2, 70, 1.6); roundy(c, 1.2, 2.8, (0.50, 0.51, 0.52))                                   # the rail, the hooks it runs on
+    for i in range(12): c.set_source_rgb(0.74, 0.74, 0.72); c.arc(6 + i * 5.2, 3.4, 0.8, 0, TAU); c.set_line_width(0.3); c.stroke()
+    def hem(t): return (-11 * math.sin((t - 0.3) / 0.22 * 3.1416) if 0.3 < t < 0.52 else 0) + math.sin(t * 19) * 1.2                                 # torn away along part of the foot
+    drape(c, rnd, 4, 4, 52, 96, (0.34, 0.44, 0.46), 9, hem)
+    c.set_source_rgba(0.42, 0.14, 0.12, 0.42); ell(c, 28, 68, 5.5, 8); c.fill(); c.set_source_rgba(0.36, 0.11, 0.10, 0.3); ell(c, 29, 80, 2, 9); c.fill()   # an old stain, and where it ran
+    lin(c, 0, 80, 0, 104, [(0, (0.2, 0.2, 0.12, 0)), (1, (0.2, 0.2, 0.12, 0.4))]); c.paint()                 # mildew along the bottom
+    for k in range(5): c.set_source_rgba(1, 1, 1, 0.10); c.rectangle(4, 18 + k * 17, 52, 0.4); c.fill()     # the stripe woven in
+    c.restore(); c.new_path()
+
+
+@piece("tarp", 64, 87, 32, 4)
+def tarp(c, rnd, W, H, cx, gy):
+    blue = (0.14, 0.26, 0.42)
+    c.set_source_rgb(0.62, 0.56, 0.40); c.set_line_width(0.5)                                               # roped to whatever is above at three eyelets
+    for ex in (5, 32, 59): c.move_to(ex, 0); c.line_to(ex + (0.6 if ex != 32 else 0), 5.4); c.stroke()
+    def hem(t): return -4 + abs(math.sin(t * 9.4)) * 9                                                       # the foot hangs in points between its tie-downs
+    drape(c, rnd, 2, 4.5, 60, 68, blue, 7, hem, sway=1.6)
+    for yy in (24, 46):                                                                                     # creases from being folded, paler where the coating has cracked
+        c.set_source_rgba(1, 1, 1, 0.16); c.rectangle(2, yy, 60, 0.5); c.fill(); c.set_source_rgba(0, 0, 0, 0.18); c.rectangle(2, yy + 0.5, 60, 0.5); c.fill()
+    for _ in range(26): c.set_source_rgba(0.80, 0.84, 0.88, 0.35); c.rectangle(2 + rnd.random() * 60, 6 + rnd.random() * 64, 0.4 + rnd.random() * 1.6, 0.3); c.fill()
+    c.set_source_rgba(0.05, 0.05, 0.06, 0.8); c.move_to(40, 52); c.line_to(44, 54); c.line_to(42.4, 62); c.line_to(39.4, 58); c.close_path(); c.fill()   # a rip, the dark behind it
+    c.set_source_rgba(0.32, 0.26, 0.16, 0.28); ell(c, 18, 60, 9, 6); c.fill()
+    c.restore(); c.new_path()
+    for ex in (5, 32, 59):                                                                                  # brass eyelets along the top hem
+        c.arc(ex, 6.4, 1.2, 0, TAU); c.set_source_rgb(0.72, 0.60, 0.26); c.fill(); c.arc(ex, 6.4, 0.5, 0, TAU); c.set_source_rgb(0.05, 0.05, 0.06); c.fill()
+
+
+@piece("coats", 42, 52, 21, 100)
+def coats(c, rnd, W, H, cx, gy):
+    c.rectangle(1.5, 2, 39, 2.6); lin(c, 0, 2, 0, 4.6, [(0, (0.46, 0.33, 0.19)), (1, (0.22, 0.15, 0.08))]); c.fill()   # a board on the wall with pegs
+    c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(2.5, 4.6, 38, 1); c.fill()
+    def coat(x, col, w, ln, hood):
+        c.set_source_rgb(0.30, 0.30, 0.31); c.rectangle(x - 0.5, 3, 1, 2.6); c.fill()                       # the peg
+        c.move_to(x, 5.6); c.curve_to(x - w * 0.5, 6.6, x - w * 0.62, 9.6, x - w * 0.56, 14); c.line_to(x - w * 0.5, 5 + ln); c.line_to(x + w * 0.5, 5 + ln); c.line_to(x + w * 0.56, 14); c.curve_to(x + w * 0.62, 9.6, x + w * 0.5, 6.6, x, 5.6); c.close_path()
+        lin(c, x - w * 0.6, 0, x + w * 0.6, 0, [(0, mul(col, 0.8)), (0.3, mul(col, 1.3)), (0.62, col), (1, mul(col, 0.45))]); c.fill_preserve(); c.save(); c.clip()
+        c.set_source_rgba(0, 0, 0, 0.4); c.rectangle(x - 0.25, 9, 0.5, ln); c.fill()                        # the front opening, buttons down it
+        for k in range(4): c.set_source_rgba(0.75, 0.72, 0.62, 0.8); c.arc(x + 1.3, 13 + k * (ln - 12) / 4, 0.55, 0, TAU); c.fill()
+        for sx in (-1, 1):                                                                                  # folds falling from the shoulders, a pocket flap
+            c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(0.5); c.move_to(x + sx * w * 0.34, 9); c.curve_to(x + sx * w * 0.3, 20, x + sx * w * 0.36, 30, x + sx * w * 0.32, 5 + ln); c.stroke()
+            c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(x + sx * w * 0.3 - 2.2, 5 + ln * 0.62, 4.4, 0.6); c.fill()
+        lin(c, 0, 5 + ln - 7, 0, 5 + ln, [(0, (0.1, 0.08, 0.05, 0)), (1, (0.1, 0.08, 0.05, 0.4))]); c.paint()
+        c.restore(); c.new_path()
+        if hood:                                                                                            # a hood lying back over the collar
+            c.move_to(x - w * 0.34, 8); c.curve_to(x - w * 0.3, 3.4, x + w * 0.3, 3.4, x + w * 0.34, 8); c.curve_to(x + w * 0.2, 11, x - w * 0.2, 11, x - w * 0.34, 8); c.close_path(); lin(c, 0, 4, 0, 11, [(0, mul(col, 1.2)), (1, mul(col, 0.55))]); c.fill()
+        else:
+            c.move_to(x - 3.6, 6.4); c.line_to(x, 10.4); c.line_to(x + 3.6, 6.4); c.line_to(x + 2.4, 5.6); c.line_to(x, 8); c.line_to(x - 2.4, 5.6); c.close_path(); c.set_source_rgb(*mul(col, 0.6)); c.fill()
+    coat(10, (0.24, 0.32, 0.24), 15, 40, True); coat(25, (0.44, 0.24, 0.22), 13.5, 33, False)
+    c.set_source_rgb(0.30, 0.30, 0.31); c.rectangle(36, 3, 1, 2.6); c.fill()                                # a scarf on the last peg
+    c.move_to(35, 5.4); c.curve_to(34, 16, 35.4, 26, 34.4, 36); c.line_to(37.4, 36); c.curve_to(38.4, 26, 37, 16, 38.2, 5.4); c.close_path(); lin(c, 34, 0, 38.4, 0, [(0, (0.62, 0.52, 0.26)), (1, (0.30, 0.24, 0.10))]); c.fill()
+    for k in range(6): c.set_source_rgba(0.36, 0.12, 0.10, 0.6); c.rectangle(34.2, 9 + k * 4.6, 3.8, 1); c.fill()
+    for k in range(4): c.set_source_rgb(0.62, 0.52, 0.26); c.rectangle(34.5 + k * 0.8, 36, 0.3, 2.2); c.fill()
+    wear(c, rnd, W, H, 52, rust=0, dirt=0.0)
+
+
+@piece("mattress", 96, 23, 47.5, 19)
+def mattress(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 48)
+    rrect(c, 2, gy - 9, 92, 9, 2.6); lin(c, 0, gy - 9, 0, gy, [(0, (0.74, 0.71, 0.63)), (0.5, (0.58, 0.55, 0.48)), (1, (0.26, 0.24, 0.20))]); c.fill_preserve(); c.save(); c.clip()
+    x = 2.0
+    while x < 94:                                                                                           # ticking: blue stripes, and buttons pulling the top into hollows
+        c.set_source_rgba(0.30, 0.38, 0.52, 0.45); c.rectangle(x, gy - 9, 0.7, 9); c.fill(); x += 3.4
+    c.set_source_rgba(0, 0, 0, 0.35); c.rectangle(2, gy - 4.6, 92, 0.5); c.fill(); c.set_source_rgba(1, 1, 1, 0.2); c.rectangle(2, gy - 5.1, 92, 0.4); c.fill()   # the piped seam round the side
+    for sx, sw, col in ((26, 15, (0.40, 0.30, 0.16)), (58, 10, (0.34, 0.26, 0.14)), (74, 7, (0.42, 0.16, 0.12))):
+        ell(c, sx, gy - 6.6, sw, 3.4); c.set_source_rgba(col[0], col[1], col[2], 0.35); c.fill()            # stains, ringed darker at their edges
+        ell(c, sx, gy - 6.6, sw, 3.4); c.set_source_rgba(col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0.35); c.set_line_width(0.4); c.stroke()
+    c.restore(); c.new_path()
+    c.set_source_rgba(0.5, 0.5, 0.5, 0.9); c.set_line_width(0.4)                                            # a spring through the end
+    for k in range(4): ell(c, 91.5, gy - 8.6 - k * 1.2, 1.5, 0.6); c.stroke()
+    # a rolled blanket for a pillow and a blanket thrown back
+    rrect(c, 4, gy - 15, 15, 7, 3.4); lin(c, 0, gy - 15, 0, gy - 8, [(0, (0.62, 0.58, 0.48)), (1, (0.26, 0.24, 0.19))]); c.fill()
+    c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(0.4); ell(c, 17.4, gy - 11.5, 1.6, 3); c.stroke(); ell(c, 17.4, gy - 11.5, 0.7, 1.4); c.stroke()
+    c.move_to(34, gy - 9); c.curve_to(40, gy - 13.5, 52, gy - 10, 62, gy - 12.6); c.curve_to(72, gy - 14, 84, gy - 11, 92, gy - 9.4); c.line_to(93, gy - 3); c.curve_to(80, gy - 4.4, 60, gy - 2.6, 36, gy - 4); c.close_path()
+    lin(c, 0, gy - 14, 0, gy - 2, [(0, (0.32, 0.40, 0.30)), (0.5, (0.22, 0.29, 0.21)), (1, (0.09, 0.13, 0.09))]); c.fill_preserve(); c.save(); c.clip()
+    for k in range(6):
+        fx = 40 + k * 9; c.set_source_rgba(0, 0, 0, 0.25); c.set_line_width(0.5); c.move_to(fx, gy - 14); c.curve_to(fx + 2, gy - 9, fx - 1, gy - 6, fx + 1.4, gy - 2); c.stroke()
+        c.set_source_rgba(1, 1, 1, 0.10); c.move_to(fx - 1.2, gy - 14); c.curve_to(fx + 0.8, gy - 9, fx - 2.2, gy - 6, fx + 0.2, gy - 2); c.stroke()
+    c.set_source_rgba(0.75, 0.70, 0.52, 0.5); c.rectangle(34, gy - 6.4, 60, 0.6); c.fill()
+    c.restore(); c.new_path()
+    wear(c, rnd, W, H, gy, rust=0, dirt=0.4)
