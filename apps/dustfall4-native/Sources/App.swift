@@ -70,17 +70,36 @@ final class GameViewController: UIViewController {
     private func col(_ hex: UInt32, _ a: CGFloat = 1) -> UIColor {
         return UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a)
     }
-    /// One of the game's own little pictures, drawn by the game, as a button face.
-    private func iconImage(_ name: String, _ size: CGFloat, _ ink: Double) -> UIImage? {
-        let px = Double(size) * 3
-        let cv = Cv(px, px)
-        let c = cv.getContext()
-        c.setTransform(3, 0, 0, 3, 0, 0)
-        icon(c, name, Double(size) / 2, Double(size) / 2, Double(size) * 0.36, ink)
-        guard let im = cv.image() else { return nil }
-        return UIImage(cgImage: im, scale: 3, orientation: .up)
+    /// The face of a round button: a dollar in a ring for the coin, a revolver for the gun.
+    private func face(_ name: String, _ d: CGFloat) -> UIImage {
+        let r = UIGraphicsImageRenderer(size: CGSize(width: d, height: d))
+        return r.image { ctx in
+            let g = ctx.cgContext
+            if name == "coin" {
+                let ink = col(0x8a5a10)
+                g.setStrokeColor(ink.cgColor); g.setLineWidth(d * 0.045)
+                g.strokeEllipse(in: CGRect(x: d * 0.27, y: d * 0.27, width: d * 0.46, height: d * 0.46))
+                let font = UIFont.systemFont(ofSize: d * 0.36, weight: .heavy)
+                let str = NSAttributedString(string: "$", attributes: [.font: font, .foregroundColor: ink])
+                let sz = str.size()
+                str.draw(at: CGPoint(x: (d - sz.width) / 2, y: (d - sz.height) / 2))
+            } else {
+                let u = d / 62
+                g.translateBy(x: d / 2, y: d / 2)
+                g.setFillColor(col(0x2a1e18).cgColor)
+                g.fill(CGRect(x: -13 * u, y: -7 * u, width: 27 * u, height: 6.5 * u))
+                g.fill(CGRect(x: 12 * u, y: -9 * u, width: 2.5 * u, height: 3 * u))
+                let grip = UIBezierPath()
+                grip.move(to: CGPoint(x: -13 * u, y: -2 * u)); grip.addLine(to: CGPoint(x: -5 * u, y: -2 * u))
+                grip.addLine(to: CGPoint(x: -8 * u, y: 10 * u)); grip.addLine(to: CGPoint(x: -15 * u, y: 10 * u)); grip.close()
+                g.addPath(grip.cgPath); g.fillPath()
+                g.setStrokeColor(col(0x2a1e18).cgColor); g.setLineWidth(1.6 * u)
+                g.addArc(center: CGPoint(x: -1 * u, y: 0), radius: 4 * u, startAngle: 0, endAngle: .pi, clockwise: false)
+                g.strokePath()
+            }
+        }
     }
-    private func round(_ b: UIButton, _ d: CGFloat, _ a: UInt32, _ z: UInt32, _ iconName: String, _ ink: Double) {
+    private func round(_ b: UIButton, _ d: CGFloat, _ a: UInt32, _ z: UInt32, _ iconName: String) {
         b.frame = CGRect(x: 0, y: 0, width: d, height: d)
         let g = CAGradientLayer()
         g.type = .radial
@@ -91,8 +110,9 @@ final class GameViewController: UIViewController {
         b.layer.cornerRadius = d / 2
         b.layer.shadowColor = UIColor.black.cgColor; b.layer.shadowOpacity = 0.45; b.layer.shadowRadius = 6; b.layer.shadowOffset = CGSize(width: 0, height: 4)
         b.layer.borderColor = col(0x2a1408, 0.55).cgColor; b.layer.borderWidth = 2
-        b.setImage(iconImage(iconName, d * 0.74, ink), for: .normal)
-        b.adjustsImageWhenHighlighted = false
+        let iv = UIImageView(image: face(iconName, d))
+        iv.frame = b.bounds; iv.isUserInteractionEnabled = false
+        b.addSubview(iv)
     }
 
     override func viewDidLoad() {
@@ -108,8 +128,8 @@ final class GameViewController: UIViewController {
         stage.layer.magnificationFilter = .linear
         view.addSubview(stage)
 
-        round(coinBtn, 76, 0xffe48a, 0xc88a22, "coin", RGBA(74, 40, 12, 1))
-        round(gunBtn, 62, 0xe9e2d2, 0x8a8478, "gun", RGBA(42, 30, 24, 1))
+        round(coinBtn, 76, 0xffe48a, 0xc88a22, "coin")
+        round(gunBtn, 62, 0xe9e2d2, 0x8a8478, "gun")
         coinBtn.accessibilityLabel = "Toss a coin"; gunBtn.accessibilityLabel = "Fire"
         coinBtn.down = { [weak self] in self?.press(true) }
         coinBtn.up = { HOLD.coinB = false }
@@ -285,7 +305,7 @@ final class GameViewController: UIViewController {
             let has = readSave()
             let total = has ? bw * 2 + gap : bw
             var x = (b.width - total) / 2
-            let y = min(b.height - bh - 34, b.height * 0.62)
+            let y = min(b.height - bh - 30, b.height * 0.72)
             if has { put(button("Continue", #selector(contTapped)), titleBox, CGRect(x: x, y: y, width: bw, height: bh)); x += bw + gap }
             put(button("New game", #selector(newTapped)), titleBox, CGRect(x: x, y: y, width: bw, height: bh))
         } else if s == "pause" {

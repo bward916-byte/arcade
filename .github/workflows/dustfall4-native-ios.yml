@@ -71,7 +71,7 @@ jobs:
             sleep 12
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png" || true
           done
-          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "DustfallIV"' --style compact 2>/dev/null | tail -n 40 > "$RUNNER_TEMP/applog.txt" || true
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "DustfallIV"' --style compact 2>/dev/null | grep -iE "fatal|crash|error" | tail -n 15 > "$RUNNER_TEMP/applog.txt" || true
           xcrun simctl shutdown "$UDID" || true
 
       - name: Sign and upload to TestFlight
