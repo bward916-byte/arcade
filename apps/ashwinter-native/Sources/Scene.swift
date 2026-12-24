@@ -554,7 +554,7 @@ final class GameScene: SKScene {
         f.run(.sequence([.wait(forDuration: seeded(i + 3) * 3), .repeatForever(.sequence([.move(to: CGPoint(x: hx0 + 60, y: gy + 4), duration: 2 + seeded(i) * 1.5), .move(to: CGPoint(x: hx0 + 200, y: y0), duration: 0)]))])) } }
     let veilE = SKSpriteNode(texture: softTex); veilE.color = .black; veilE.colorBlendFactor = 1; veilE.alpha = 0.6; veilE.size = CGSize(width: W * 0.95, height: H * 0.75); veilE.position = CGPoint(x: W / 2, y: H * 0.54); ui.addChild(veilE)   // a soft dark behind the words, so the lit windows do not run through them
     text(won ? "THE LIGHTS STAY ON" : "NO ONE IS LEFT", W / 2, H * 0.74, min(44, W / 14), won ? GOLD : RED, font: FONTB)
-    text(won ? c.epi[0] + "\n" + c.epi[1] : "The house on the row stands open. Snow, or dust, or ash, comes in at the door.", W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
+    text(won ? c.epi[0] + "\n" + c.epi[1] : (LOST[g.s.camp] ?? "The house on the row stands open."), W / 2, H * 0.56, 15, INK, font: FONTR, width: W * 0.7)
     let best = UserDefaults.standard.integer(forKey: "ashwinter_best_" + g.s.camp)
     text("\(c.name.capitalized) · day \(g.s.day) · \(g.s.visited.count) places · \(g.alive.count) alive · \(g.s.lost) lost" + (!won && best > g.s.day ? " · your longest here: day \(best)" : (!won && best == g.s.day && best > 1 ? " · your longest yet" : "")), W / 2, H * 0.42, 13, DIM, font: FONTR)
     if won { let names = g.alive.map { g.s.survivors[$0].name }, list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")   // who made it, by name
