@@ -52,3 +52,18 @@ var CARD_BARS: [String: Double] = [:]
 // Who has just eaten (their place among the survivors), so the food can be shown going to them; -1 when nobody.
 var HUD_FLY = -1
 var HUD_FLY_ITEM = "canned"   // and what it was
+
+// What has just been built in the house, until its arrival has been shown.
+var BUILT_FX = ""
+
+extension GameScene {
+  // Something newly built: dust rolls out from its foot and settles, and a few bright flecks jump from the last blows of the hammer.
+  func builtFx() { let id = BUILT_FX; BUILT_FX = ""; guard !shotMode, let sp = SPOTS.first(where: { $0.id == id }) else { return }
+    let c = CGPoint(x: hx + hw * sp.x, y: fy(sp.floor) + 6)
+    for k in 0..<9 { let d = SKSpriteNode(texture: softTex); d.color = hex("b8a890"); d.colorBlendFactor = 1; d.size = CGSize(width: 16, height: 12); d.alpha = 0; d.position = CGPoint(x: c.x + CGFloat(k - 4) * 3, y: c.y + CGFloat(k % 3) * 3); d.zPosition = 30; world.addChild(d)
+      let dx = CGFloat(k - 4) * 9, mv = SKAction.moveBy(x: dx, y: 10 + CGFloat(k % 4) * 5, duration: 1.1); mv.timingMode = .easeOut
+      d.run(.sequence([.wait(forDuration: Double(k % 3) * 0.05), .group([mv, .scale(to: 2.6, duration: 1.1), .sequence([.fadeAlpha(to: 0.5, duration: 0.15), .fadeOut(withDuration: 0.95)])]), .removeFromParent()])) }
+    for k in 0..<7 { let s = SKSpriteNode(color: hex("ffd890"), size: CGSize(width: 1.6, height: 1.6)); s.blendMode = .add; s.position = CGPoint(x: c.x, y: c.y + 14); s.zPosition = 31; world.addChild(s)
+      let a = Double(k) / 7 * Double.pi, up = SKAction.moveBy(x: CGFloat(cos(a)) * 26, y: CGFloat(sin(a)) * 22 + 6, duration: 0.3), down = SKAction.moveBy(x: CGFloat(cos(a)) * 8, y: -26, duration: 0.35); up.timingMode = .easeOut; down.timingMode = .easeIn
+      s.run(.sequence([up, .group([down, .fadeOut(withDuration: 0.35)]), .removeFromParent()])) } }
+}
