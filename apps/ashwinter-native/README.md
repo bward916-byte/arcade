@@ -151,3 +151,13 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Build 341: first tap lights the thing up; loot shows the source; painted item pictures; footsteps; legs out when dead; rarer weapons.
 - Build 343: painted pictures for all 47 items, clothing included, with a lighting and grime finish.
 - Build 346: friendships and grudges; owned stashes (swap is trade, taking hurts spirits); the hurt limp, walk slower and wear bandages; places burn, get raiders, or get stripped.
+
+## Rules added Dec 24 (gameplay)
+
+- Weapons belong to people: `Survivor.arm` is what someone was told to carry (nil: the best thing free, whoever goes out choosing first, then guards; `"none"`: nothing). `arms()`, `armOf`, `armPower`, `armGun`, `armNext` in `Model.swift`; the Carries button on the person card cycles it. `bestWeapon()` and `gun()` are left for the bot's unplayed night out only.
+- A bat (or a gun swung empty) is heard nearby when it lands; fists and the knife are silent.
+- In a played raid a guard with a gun fires through the boards from the door or the window (six in ten); the door trap takes two off the first raider through the door; a dog gives three more seconds.
+- Fuel burns by hand at the stove when there is no wood.
+- Someone who goes out or stands guard under 35 health and is beaten down dies that night (`killed_<i>` flag; the night plan warns).
+- The Relay Station is a played night: `place("relay")` is two floors, risky, everyone in it hostile; the game is won by reaching the door at the far end upstairs (`ScavSpot.door`, `Played.reached`). Leaving by the street door or running out of night just goes home.
+- Noise sounds have a pitch (`Sound.swift`, wave 4); the engine restarts itself after an interruption.

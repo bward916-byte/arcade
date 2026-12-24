@@ -129,7 +129,7 @@ extension GameScene {
     else if warn == "" { barLegend(lx + 24, r.minY + 26) }
     if msgT > 0 && msg.hasPrefix("As last night") { let l = text(msg, (lx + rx) / 2, r.minY + 58, 12.5, INK, font: FONTR); l.zPosition = 2; let bb = box(l.position.x - l.frame.width / 2 - 12, r.minY + 46, l.frame.width + 24, 24, fill: UIColor(white: 0, alpha: 0.85), stroke: hex("c8a860", 0.5), r: 8); bb.zPosition = 1 }   // a word in answer to a tap, over the list
     if !late { button(r.minX + 14, r.minY + 8, 110, 36, "Back to day") { self.go(.home) } }
-    button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" && g.s.survivors[$0].dest != "relay" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
+    button(r.maxX - 176, r.minY + 8, 162, 38, "BEGIN NIGHT", primary: true) { if let i = g.alive.first(where: { g.s.survivors[$0].job == "scav" && g.s.survivors[$0].dest != "" }) { self.startWalkOut(i); return }; self.nightCard(); g.endDay(nil, live: true); self.afterNight() } }
 
   // One of the three things a person can do with the night: a picture of it, its name, and where to if they are going out.
   func jobButton(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ kind: String, _ title: String, _ sub: String, _ on: Bool, _ act: @escaping () -> Void) {

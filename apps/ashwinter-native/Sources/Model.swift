@@ -170,6 +170,7 @@ final class Game {
   var roads: [Road] { return TOWNS[s.camp]?.roads ?? ROADS_ASH }
   func pos(_ id: String) -> CGPoint { if id == "home" { return CGPoint(x: 0.06, y: 0.5) }; if let t = TOWNS[s.camp], let p = t.pos[id] { return p }; if let p = PLACES.first(where: { $0.id == id }) { return CGPoint(x: p.x, y: min(1.0, p.y)) }; return .zero }
   func place(_ id: String) -> Place? { guard let p = PLACES.first(where: { $0.id == id }) else { return nil }
+    if id == "relay" { return Place(id: p.id, name: p.name, x: p.x, y: p.y, danger: 3, floors: 2, loot: ["canned", "water", "bandage", "scrap"]) }   // the way in is watched: the last night is played like any other
     if s.flags["raiders_" + id] != nil { return Place(id: p.id, name: p.name, x: p.x, y: p.y, danger: min(5, p.danger + 2), floors: p.floors, loot: p.loot) }   // raiders moved in: two steps more dangerous while they stay
     return p }
   func has(_ k: String) -> Bool { return (s.inv[k] ?? 0) > 0 }
@@ -285,10 +286,10 @@ final class Game {
     // out in the town
     if let i = scav, let p = place(s.survivors[i].dest) {
       let v = s.survivors[i]
-      if p.id == "relay" { s.ended = "win"; line(v.name + " reached the Relay Station", 3); s.log = (s.log ?? []) + ["Night \(s.day) · " + v.name + " reached the Relay Station"]; return }
+      if p.id == "relay" && (played == nil || played?.reached == true) { s.ended = "win"; line(v.name + " reached the Relay Station", 3); s.log = (s.log ?? []) + ["Night \(s.day) · " + v.name + " reached the Relay Station"]; return }
       if (s.survivors[i].gear ?? []).contains("ragmask") { let mu = (s.flags["mask_\(i)"] ?? 0) + 1; s.flags["mask_\(i)"] = mu; if mu >= 5 { s.flags["mask_\(i)"] = 0; s.survivors[i].gear?.removeAll { $0 == "ragmask" }; line(v.name + "'s cloth mask is worn through · the bench can make another", 0) } }   // a wet cloth lasts five nights out
       let outs = (s.flags["outs_\(i)"] ?? 0) + 1; s.flags["outs_\(i)"] = outs; if outs == 6 { line(v.name + " has been out six nights now · packs tighter, carries one more", 1) }
-      if !s.visited.contains(p.id) { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
+      if !s.visited.contains(p.id) && p.id != "relay" { s.visited.append(p.id); if s.signal >= SIGNAL_MAX && roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) { line(v.name + " saw the relay mast from the " + p.name + " · the way there is open now", 3) } }
       if played == nil || (played?.health ?? 0) > 8 { needFound(p.id, v.name); shelterFound(p.id, v.name) }
       if let pl = played {
         s.survivors[i].health = pl.health; s.kills += pl.kills; for l in pl.lines { s.report.append(l) }
