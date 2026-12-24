@@ -41,6 +41,7 @@ extension GameScene {
     if rare { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: s * 1.5, height: s * 1.5); gl.color = GOLD; gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.16; gl.position = CGPoint(x: x + s / 2, y: y + s / 2); ui.addChild(gl) }   // a rare find glows
     box(x, y, s, s, fill: hex(rare ? "2a2414" : "202327"), stroke: sel ? hex("ffe08a") : (rare ? GOLD : hex("4a4e54")), r: 7).lineWidth = sel ? 2.4 : 1
     q(x + 3, y + s - 14, s - 6, 11, "ffffff", 0.04); q(x + 3, y + 3, s - 6, 8, "000000", 0.18)   // lit from above, a little shadow in the bottom of the slot
+    q(x + 5, y + s - 2.2, s - 10, 1, "ffffff", 0.16); q(x + 5, y + 1.2, s - 10, 1, "000000", 0.4); soft(x + s / 2, y + s / 2 + 5, s * 0.95, s * 0.8, hex(rare ? "ffd680" : "cfd6e0"), 0.07)   // a pressed-in tray: a bright lip above, a dark one below, a little light pooled in the middle
     let pc = SKNode(); pc.position = CGPoint(x: x + s / 2, y: y + s / 2 + 6); pc.setScale(1.45); pen.addChild(pc); let op = pen; pen = pc; itemPic(id, 0, 0); pen = op   // the picture large in its tile
     text(ITEM_NAMES[id] ?? id.capitalized, x + s / 2, y + 7, 8, rare ? GOLD : INK, font: FONTR, width: s - 2)
     if need { box(x + 3, y + s - 12, 40, 10, fill: hex("6a4a14"), stroke: GOLD, r: 3); text("NEEDED", x + 23, y + s - 7, 6.5, hex("ffe08a"), font: FONTB) }

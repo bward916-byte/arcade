@@ -170,7 +170,8 @@ extension GameScene {
     // the web game's own icon for it, where it has one
     let alias = ["fancycoat": "g_leather", "woolhat": "g_beanie", "gasmask": "g_helmet"]
     // ic2_: painted for this game (tools/icons/paint.py)
-    for nm in ["ic2_" + id, "ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy); pen.addChild(s)
+    for nm in ["ic2_" + id, "ic_g_" + id, "ic_" + (alias[id] ?? id)] { if let t = propTex(nm) { let s = SKSpriteNode(texture: t); s.size = CGSize(width: 25, height: 25); s.position = CGPoint(x: cx, y: cy)
+        if nm.hasPrefix("ic2_") { soft(cx + 0.8, cy - 10.5, 20, 5.5, .black, 0.5) }; pen.addChild(s)   // a painted thing rests on something: its shadow under it
       if nm.hasPrefix("ic2_"), ["scrap", "knife"].contains(id) { let sp = SKSpriteNode(texture: glowTex); sp.size = CGSize(width: 9, height: 9); sp.color = hex("fffbe8"); sp.colorBlendFactor = 1; sp.blendMode = .add; sp.position = CGPoint(x: id == "scrap" ? 2 : 5, y: id == "scrap" ? 5 : -6); sp.alpha = 0; s.addChild(sp)   // a glint that comes and goes on bright metal
         sp.run(.repeatForever(.sequence([.wait(forDuration: Double.random(in: 0.6...2.2)), .group([.fadeAlpha(to: 0.95, duration: 0.12), .scale(to: 1.6, duration: 0.12)]), .group([.fadeAlpha(to: 0, duration: 0.35), .scale(to: 0.6, duration: 0.35)])]))) }
       return } }
