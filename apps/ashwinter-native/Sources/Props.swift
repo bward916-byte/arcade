@@ -455,7 +455,7 @@ extension GameScene {
     let indoor = ["prop_", "st_", "hide_", "dress_"].contains { name.hasPrefix($0) } && info.kind != 3 && name != "hide_shadow" && name != "hide_curtain"
     if indoor { let top = info.h * k * (1 - (1 - info.ay / info.h)), wid = info.w * k; standShadow(x + (info.w / 2 - info.ax) * k * (flip ? -1 : 1), y, wid * 0.92, top, to: parent ?? pen) }   // the shadow it leaves on the wall and the floor
     let s = SKSpriteNode(texture: t); s.size = CGSize(width: info.w * k, height: info.h * k); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h)
-    s.position = CGPoint(x: x, y: y); if flip { s.xScale = -1 }; if indoor && extraOn("propLight") { s.shader = PROP_SHADE }; if dim > 0 { s.color = .black; s.colorBlendFactor = dim }; (parent ?? pen).addChild(s); return s }
+    s.position = CGPoint(x: x, y: y); if flip { s.xScale = -1 }; if indoor && extraOn("propLight") { s.shader = PROP_SHADE }; if dim > 0 { s.color = .black; s.colorBlendFactor = dim }; (parent ?? pen).addChild(s); if !shotMode { propLife(name, s, info, k) }; return s }
   func propTop(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.ay ?? 0) * k }
   func propW(_ name: String, _ k: CGFloat) -> CGFloat { return ((PROPS[name] ?? LIBPROPS[name])?.w ?? 0) * k }
 }
