@@ -28,7 +28,7 @@ extension GameScene {
 // True while a screen is being drawn for the first time since another one was up (not when it is only drawn again after a tap):
 // the moment for things on it to arrive.
 var SCREEN_FRESH = false
-// The choice last made on the night menu, so the button that took it can answer.
+// The choice last made on the night menu (its row and which of the three), so the button that took it can answer.
 var PLAN_POP = ""
 
 extension GameScene {
