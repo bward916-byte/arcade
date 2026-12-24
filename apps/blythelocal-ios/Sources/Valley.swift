@@ -820,6 +820,7 @@ struct JobsView: View {
             board("City of Blythe", "City jobs are posted only when a position is open. Police officer applications are taken all year.", "City job postings", "https://cityofblythe.ca.gov/Jobs.aspx")
             board("Palo Verde Unified School District", "Teaching and school jobs in Blythe are posted on EdJoin.", "School district jobs", "https://www.edjoin.org/paloverdeusd")
             board("Palo Verde Hospital", "Nursing, clinic and hospital jobs. Its job site does not allow other sites to read it, so open it to see the openings.", "Hospital jobs", "https://www.paycomonline.net/v4/ats/web.php/jobs?clientkey=6FC9C01C65D06229F59C2EB52E3AFEB5")
+            board("Parker businesses", "Openings at member businesses of the Parker Area Chamber of Commerce. Its job board does not let other sites read it, so open it to see the openings.", "Parker Chamber jobs", "https://business.parkeraz.org/jobs")
             board("Colorado River Indian Tribes", "Tribal jobs in Parker and Poston are posted on Indeed. CRIT members get preference.", "CRIT Human Resources", "https://www.crit-nsn.gov/crithumanresources/")
             board("State of California", "Ironwood State Prison, at 19005 Wiley's Well Road, hires through CalCareers.", "CalCareers", "https://calcareers.ca.gov/")
             board("County of Riverside", "County jobs, including the sheriff and social services, some based in Blythe.", "County careers", "https://rc-hr.com/node/2371")
