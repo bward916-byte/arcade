@@ -3,7 +3,7 @@ import UIKit
 
 // A raid, played: they come at the door and the window; whoever is on guard has to be in the right place.
 final class Raider { var x = 0.0; var side = -1.0; var hp = 3; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
-final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false; var hold0: [Double] = [0, 0]; var sprung = false }
+final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false; var hold0: [Double] = [0, 0]; var sprung = false; var h0: [Int: Double] = [:] }
 
 extension GameScene {
   func afterNight() { guard let g = game else { return }
@@ -12,7 +12,7 @@ extension GameScene {
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
     let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [3 + Double(g.s.boards[0]) * 3.5, 3 + Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold   // even an unboarded door and window take a few seconds to force: time to send someone to them
     for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4 + (g.s.flags["dog"] == 1 ? 3 : 0); r.raiders.append(q) }   // the dog hears them first: three more seconds to get to the boards   // the first seconds are only sounds
-    for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
+    for (k, gi) in r.guards.enumerated() { r.h0[gi] = g.s.survivors[gi].health; g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); if g.s.flags["dog"] == 1 { say("The dog heard them first"); Sound.shared.bark() } else { say("Someone is outside") }; Sound.shared.seen()
     raidDread()
     if !shotMode && g.s.flags["raidCoach"] == nil { g.s.flags["raidCoach"] = 1; run(.sequence([.wait(forDuration: 2.2), .run { [weak self] in if self?.mode == .raid { self?.say("Pick a guard below, then send them to the DOOR or the WINDOW", 5) } }])) }   // the first raid, a word on what to do
@@ -122,7 +122,8 @@ extension GameScene {
       var spoil: [String] = []; for k in 0..<r.downed { let it = ["knife", "canned", "scrap", "ammo", "bandage", "wood"][(g.s.day + k * 3) % 6]; if it == "knife" && g.has("knife") { spoil.append("scrap"); g.add("scrap") } else { spoil.append(it); g.add(it) } }
       g.line("In their pockets: " + spoil.map { (ITEM_NAMES[$0] ?? $0).lowercased() }.joined(separator: ", "), 1) }
     for o in 0..<2 where g.s.boards[o] > 0 && (r.broke[o] || r.hold[o] < 3 + Double(g.s.boards[o]) * 3.5 - 2) { g.s.boards[o] -= 1 }
-    for gi in r.guards where g.s.survivors[gi].health <= 10 { g.line(g.s.survivors[gi].name + " was beaten badly at the door", 2) }
+    for gi in r.guards where g.s.survivors[gi].health <= 10 { let fatal = (r.h0[gi] ?? 100) < 35; if fatal { g.s.survivors[gi].health = 0; g.s.flags["killed_\(gi)"] = 1 }   // already badly hurt when they came: this beating is the last
+      g.line(g.s.survivors[gi].name + (fatal ? " stood guard badly hurt and was beaten down at the door" : " was beaten badly at the door"), 2) }
     raidS = nil; g.pendingRaid = nil; msgT = 0; g.finishNight(); sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2
     if !over { titleCard(took > 0 ? "THEY GOT IN" : "THE HOUSE HELD", took > 0 ? "\(took) things gone · the boards to mend" : (r.downed > 0 ? "\(r.downed) of them still lying in the street" : "they ran when the door did not give"), took > 0 ? hex("e07a5a") : hex("9ccc8c")); dawnCards() }; go(over ? .end : .dawn)
   }

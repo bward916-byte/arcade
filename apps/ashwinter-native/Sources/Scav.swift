@@ -14,7 +14,7 @@ final class Scav {
   var armedSpot = -1; var armedAt = CGPoint.zero; var searchTot: CGFloat = 1   // armedSpot: the thing you were sent to stand at (a second tap on it uses it); searchTot: how long this search takes in all
   var px: CGFloat = 50; var pfloor = 0; var tx: CGFloat = 50; var tfloor = 0; var goal = -1; var searching: CGFloat = 0; var climb: CGFloat = 0
   var hidden = false; var sneak = false; var facing: CGFloat = 1; var hitCool: CGFloat = 0
-  var pack: [String] = []; var cap = 7; var health = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
+  var pack: [String] = []; var cap = 7; var health = 100.0; var health0 = 100.0; var kills = 0; var time: CGFloat = 150; var rest: [String] = []
   var lines: [ReportLine] = []; var seen = false; var quiet = false; var armor = 0.0
   var noiseT: CGFloat = 0; var throwCd: CGFloat = 0; var projT: CGFloat = -1; var projX1: CGFloat = 0; var projF = 0; var glass: [(CGFloat, Int)] = []; var glassCd: CGFloat = 0; var rubX: CGFloat = -1; var rubF = 0; var rubLeft: CGFloat = 0; var digT: CGFloat = 0
   var speed: CGFloat = 0; var run = false; var pickT: CGFloat = 0; var rats: [Rat] = []; var creakT: CGFloat = 2
@@ -31,7 +31,7 @@ extension GameScene {
   func startScav(_ i: Int) { guard let g = game, let p = g.place(g.s.survivors[i].dest) else { return }; SCAV_ARM = -1; STEP_LAST = [:]
     let sc = Scav(place: p, who: i), v = g.s.survivors[i]; var k = g.s.day * 31; for u in p.id.unicodeScalars { k = (k * 33 + Int(u.value)) % 99991 }
     func r() -> CGFloat { k += 1; return CGFloat(seeded(k)) }
-    sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health
+    sc.floors = max(1, min(6, p.floors)); sc.width = min(1900, 760 + CGFloat(p.loot.count) * 70); sc.health = v.health; sc.health0 = v.health
     sc.quiet = g.quiet(v); sc.armor = g.armor(v); sc.speed = CGFloat(g.worn(v).reduce(0) { $0 + $1.speed }) - (v.fatigue < 20 ? 0.15 : 0)   // good boots are quicker; a plate carrier slows you
     sc.cap = 7 + (g.has("backpack") ? 3 : 0) + (g.has("rucksack") ? 3 : 0) + (v.trait == "runner" ? 1 : 0) + (v.trait == "strong" ? 2 : 0) + (g.seasoned(i) ? 1 : 0); sc.soft = v.trait == "quiet"
     for f in 0..<(sc.floors - 1) { sc.ladders.append(sc.width * (f % 2 == 0 ? 0.62 + 0.2 * r() : 0.2 + 0.2 * r())) }
@@ -314,7 +314,8 @@ extension GameScene {
   func finishScav(_ collapsed: Bool) { guard let sc = scav, let g = game else { return }; let nm = g.s.survivors[sc.who].name
     if preview != "" { endPreview(sc, collapsed); return }
     var back: [String] = sc.rest; for sp in sc.spots where !sp.body { var its = sp.items; for t in sp.theirs { if let k = its.firstIndex(of: t) { its.remove(at: k) } }; back += its }   // what the people living here brought with them is not the place's stock
-    var got = sc.pack; if collapsed { back += got; got = []; sc.health = 8; sc.lines.append(ReportLine(text: nm + " was beaten down at the " + sc.place.name + " and crawled home with nothing", tone: 2)) }
+    var got = sc.pack; if collapsed { back += got; got = []; let fatal = sc.health0 < 35; sc.health = fatal ? 0 : 8; if fatal { g.s.flags["killed_\(sc.who)"] = 1 }   // beaten down a second time, already badly hurt: they do not live through the night
+      sc.lines.append(ReportLine(text: nm + (fatal ? " went out badly hurt, was beaten down at the " + sc.place.name + " and only just reached the door" : " was beaten down at the " + sc.place.name + " and crawled home with nothing"), tone: 2)) }
     g.s.left[sc.place.id] = back; g.s.flags["refill_" + sc.place.id] = nil; sitLeave(sc, g)
     if !collapsed && sc.npcs.contains(where: { $0.tail && $0.alive && !$0.hostile }) { sc.lines.append(ReportLine(text: "Someone followed " + nm + " home and is waiting outside", tone: 3)); g.s.flags["follower"] = 1 }
     let stolen = sc.spots.filter { $0.owned }.reduce(0) { $0 + max(0, $1.ownedStart - $1.items.count) }   // a swap leaves the count as it was: only taking counts
