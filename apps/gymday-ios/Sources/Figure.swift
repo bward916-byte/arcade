@@ -396,9 +396,7 @@ struct Figure: View {
             }
             // Rounds a shape: a lit rim toward the light and a shaded rim away from it,
             // both cut to the shape itself so nothing piles up at the joints.
-            func form(_ parts: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
-                // Melted into one outline first, so the pieces it is built from leave no lines inside.
-                let path = Path(parts.cgPath.normalized(using: .winding))
+            func form(_ path: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
                 // Shade first, then the lit part, then the plain middle, each cut a little further in.
                 let d = 0.012 * s * depth
                 g.fill(path, with: .color(color.mixed(with: shade, 0.2)))
@@ -408,6 +406,22 @@ struct Figure: View {
                 inner.fill(path, with: .color(color.mixed(with: .white, 0.14)))
                 inner.clip(to: path.offsetBy(dx: -light.x * d * 0.6, dy: -light.y * d * 0.6))
                 inner.fill(path, with: .color(color))
+            }
+            // The same rounding for a limb built from several pieces. Each layer is every piece drawn a little
+            // thinner and nudged toward the light, so the layers nest and no piece shows a line inside another.
+            func limb(_ bones: [(CGPoint, CGPoint, Double, Double)], _ color: Color, shade: Color = .black, depth: Double = 1) {
+                func layer(_ thin: Double, _ nudge: Double) -> Path {
+                    var path = Path()
+                    for (a, b, wa, wb) in bones {
+                        let scale = min(1, min(wa, wb) / 0.05)
+                        path.addPath(taper(off(a, light, nudge * scale), off(b, light, nudge * scale), wa - thin * scale, wb - thin * scale))
+                    }
+                    return path
+                }
+                let e = 0.012 * depth, e2 = e * 0.6
+                g.fill(layer(0, 0), with: .color(color.mixed(with: shade, 0.2)))
+                g.fill(layer(e, e / 2), with: .color(color.mixed(with: .white, 0.14)))
+                g.fill(layer(e + e2, (e - e2) / 2), with: .color(color))
             }
             func weight(_ hand: CGPoint, _ color: Color) {
                 let a = CGPoint(x: hand.x - 0.055 * s, y: hand.y), b = CGPoint(x: hand.x + 0.055 * s, y: hand.y)
@@ -420,10 +434,8 @@ struct Figure: View {
             }
             func leg(_ top: CGPoint, _ knee: CGPoint, _ foot: CGPoint, far: Bool) {
                 // One shape for the whole leg. The calf swells below the knee and narrows to the ankle.
-                var shape = taper(top, knee, 0.084, 0.058)
-                shape.addPath(taper(knee, foot, 0.054, 0.036))
-                shape.addPath(taper(along(knee, foot, 0.08), along(knee, foot, 0.55), 0.064, 0.044))
-                form(shape, far ? legFar : legNear)
+                limb([(top, knee, 0.084, 0.058), (knee, foot, 0.054, 0.036),
+                      (along(knee, foot, 0.08), along(knee, foot, 0.55), 0.064, 0.044)], far ? legFar : legNear)
                 if rad {
                     // Leg warmers, bunched over the shoe.
                     paint(taper(along(knee, foot, 0.42), along(knee, foot, 0.96), 0.07, 0.066), far ? trimFar : trim)
@@ -459,18 +471,17 @@ struct Figure: View {
             func arm(_ shoulder: CGPoint, _ elbow: CGPoint, _ hand: CGPoint, far: Bool, holding: Bool) {
                 // Shoulder, upper arm, forearm.
                 let tone = far ? skinFar : skin
-                var shape = dot(shoulder, 0.031)
-                shape.addPath(taper(shoulder, elbow, 0.052, 0.04))
-                shape.addPath(taper(elbow, hand, 0.04, 0.027))
+                var bones = [(shoulder, shoulder, 0.062, 0.062), (shoulder, elbow, 0.052, 0.04), (elbow, hand, 0.04, 0.027)]
                 // A fist around a weight, or an open hand with a thumb.
                 let reach = unit(elbow, hand)
                 if holding {
-                    shape.addPath(dot(hand, 0.028))
+                    bones.append((hand, hand, 0.056, 0.056))
                 } else {
-                    shape.addPath(taper(hand, off(hand, reach, 0.03), 0.03, 0.02))
-                    shape.addPath(dot(off(off(hand, reach, 0.008), CGPoint(x: -reach.y, y: reach.x), 0.015), 0.009))
+                    let thumb = off(off(hand, reach, 0.008), CGPoint(x: -reach.y, y: reach.x), 0.015)
+                    bones.append((hand, off(hand, reach, 0.03), 0.03, 0.02))
+                    bones.append((thumb, thumb, 0.018, 0.018))
                 }
-                form(shape, tone, shade: skinShade)
+                limb(bones, tone, shade: skinShade)
                 if rad {
                     // Sweatband on the wrist.
                     paint(taper(along(elbow, hand, 0.68), along(elbow, hand, 0.84), 0.042, 0.038), far ? trimFar : trim)
@@ -568,12 +579,10 @@ struct Figure: View {
                 if rad { g.fill(taper(rim(0.78, 0.064), rim(0.78, -0.064), 0.026, 0.026), with: .color(trim)) }
             } else {
                 // From the side: chest forward, seat back, a dip at the waist.
-                var chest = taper(off(neck, spine, 0.02), along(neck, hip, 0.78), 0.1, 0.082)
-                chest.addPath(dot(off(along(neck, hip, 0.3), chestWay, 0.026), 0.04))
-                form(chest, shirt, depth: 1.4)
-                var seat = taper(along(neck, hip, 0.78), hip, 0.084, 0.094)
-                seat.addPath(dot(off(hip, neg(chestWay), 0.024), 0.05))
-                form(seat, legNear, depth: 1.3)
+                let bust = off(along(neck, hip, 0.3), chestWay, 0.026)
+                limb([(off(neck, spine, 0.02), along(neck, hip, 0.78), 0.1, 0.082), (bust, bust, 0.08, 0.08)], shirt, depth: 1.4)
+                let rear = off(hip, neg(chestWay), 0.024)
+                limb([(along(neck, hip, 0.78), hip, 0.084, 0.094), (rear, rear, 0.1, 0.1)], legNear, depth: 1.3)
                 stroke(off(along(neck, hip, 0.78), chestWay, 0.04), off(along(neck, hip, 0.78), chestWay, -0.04), 0.008, Color.white.opacity(0.14))
                 if rad { g.fill(taper(along(neck, hip, 0.72), along(neck, hip, 0.78), 0.086, 0.086), with: .color(trim)) }
             }
