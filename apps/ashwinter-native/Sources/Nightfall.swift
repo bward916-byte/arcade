@@ -90,29 +90,27 @@ extension GameScene {
         let out = g.alive.filter { g.s.survivors[$0].job == "scav" }.compactMap { i in g.place(g.s.survivors[i].dest).map { g.s.survivors[i].name + " to the " + $0.name } }, gd = g.alive.filter { g.s.survivors[$0].job == "guard" }.map { g.s.survivors[$0].name }
         self.say("As last night" + (out.isEmpty ? "" : ": " + out.joined(separator: ", ")) + (gd.isEmpty ? "" : " · " + gd.joined(separator: " and ") + " on guard"), 3.5); self.go(.plan) } }
     let cd = SKShapeNode(circleOfRadius: 3); cd.fillColor = mc; cd.strokeColor = .clear; cd.position = CGPoint(x: mr - mw - 12, y: 13); band.addChild(cd)
-    let foot: CGFloat = 52, top = r.maxY - 8, picW = min(190, r.width * 0.27), x0 = r.minX + 14, listW = r.width - picW - 42, n = g.alive.count
+    let foot: CGFloat = 52, top = r.maxY - 8, x0 = r.minX + 14, listW = r.width - 28, n = g.alive.count   // one plain list, the full width: a name, how they are, three choices
     let rowH = min(56, (top - r.minY - foot - 2) / CGFloat(max(1, n))); var y = top
     for i in g.alive { let v = g.s.survivors[i]; y -= rowH; let ch = rowH - 6, ps = min(40, ch - 8), st = g.status(v)
       box(x0, y, listW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 8)
       let face = portrait(i, ps); face.position = CGPoint(x: x0 + 8 + ps / 2, y: y + ch / 2); ui.addChild(face)
-      let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); let sl = text(st, tx, y + ch / 2 - 6, 10.5, statusColor(st), align: .left, font: FONTR); let tl = text("· " + v.trait, tx + sl.frame.width + 4, y + ch / 2 - 6, 10, DIM, align: .left, font: FONTR); if g.seasoned(i) { dot(tl.position.x + tl.frame.width + 5, y + ch / 2 - 6, 2.4, "e0b860") }   // and what they are good at
-      miniBars(v, tx + 58, y + ch / 2 + 9, 30, to: ui)
+      let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); text(st, tx, y + ch / 2 - 7, 11, statusColor(st), align: .left, font: FONTR)
       let bx = tx + 100, bw = (x0 + listW - 8 - bx - 12) / 3, bh = min(40, ch - 8), by = y + (ch - bh) / 2
       var dest = ""; if v.job == "scav", let p = g.place(v.dest) { dest = p.name + (p.id == "relay" ? "" : " · " + ["safe", "quiet", "some risk", "risky", "dangerous", "deadly"][min(5, p.danger)]) }
-      jobButton(bx, by, bw, bh, "sleep", "Sleep", "", v.job == "sleep") { g.s.survivors[i].job = "sleep"; self.go(.plan) }
-      jobButton(bx + bw + 6, by, bw, bh, "guard", "Guard", "", v.job == "guard") { g.s.survivors[i].job = "guard"; self.go(.plan) }
-      jobButton(bx + (bw + 6) * 2, by, bw, bh, "out", "Go out", dest, v.job == "scav") { self.planFor = i; self.go(.map) } }
+      jobButton(bx, by, bw, bh, "sleep", "Sleep", "rest", v.job == "sleep") { g.s.survivors[i].job = "sleep"; self.go(.plan) }
+      jobButton(bx + bw + 6, by, bw, bh, "guard", "Guard", "watch the house", v.job == "guard") { g.s.survivors[i].job = "guard"; self.go(.plan) }
+      jobButton(bx + (bw + 6) * 2, by, bw, bh, "out", "Go out", dest == "" ? "pick a place" : dest, v.job == "scav") { self.planFor = i; self.go(.map) } }
     // what the house has, and how long it lasts, under the people when there is room
     if y - (r.minY + foot) >= 24 { let n0 = max(1, n), fd = g.food, wt = g.s.inv["water"] ?? 0, wd = g.s.inv["wood"] ?? 0, days = fd / n0
       let sy = y - 14; text("STORES", x0 + 4, sy, 10.5, DIM, align: .left, font: FONT)
       let line = "food \(fd)  ·  water \(wt)  ·  wood \(wd)" + ((g.s.inv["fuel"] ?? 0) > 0 ? "  ·  fuel \(g.s.inv["fuel"] ?? 0)" : "") + (g.alive.contains(where: { g.s.survivors[$0].sick }) ? "  ·  medicine \(g.s.inv["meds"] ?? 0)" : ""), warmNeed = g.indoorTemp(2, noFire: true) < 6
-      var lx0 = x0 + 56; for (k, part) in line.components(separatedBy: "  ·  ").enumerated() { let none = part.hasSuffix(" 0"); if k > 0 { text("·", lx0 + 7, sy, 12, DIM, font: FONTR); lx0 += 14 }; let l = text(part, lx0, sy, 12, none ? RED : INK, align: .left, font: FONTR); lx0 += l.frame.width }   // anything run out shows red
+      let pics = ["food": "canned", "water": "water", "wood": "wood", "fuel": "fuel", "medicine": "meds"]   // each store as its picture and a number
+      var lx0 = x0 + 62; for part in line.components(separatedBy: "  ·  ") { let w = part.components(separatedBy: " "), none = part.hasSuffix(" 0"); let pc = SKNode(); pc.position = CGPoint(x: lx0, y: sy + 1); pc.setScale(0.72); ui.addChild(pc); pen = pc; itemPic(pics[w.first ?? ""] ?? "canned", 0, 0); pen = ui
+        let l = text(w.last ?? "", lx0 + 13, sy, 13, none ? RED : INK, align: .left, font: FONTB); lx0 += 13 + l.frame.width + 22 }   // anything run out shows red
       let last = fd == 0 ? "no food in the house" : (days <= 1 ? "food for a day" : "food for \(days) days"), lc = days <= 1 ? RED : (days <= 3 ? GOLD : DIM)
       let nights = wd / 4 + (g.s.inv["fuel"] ?? 0) / 2, burn = !warmNeed ? "" : (wd < 2 && !g.has("fuel") ? "  ·  nothing to burn" : (nights <= 1 ? "  ·  wood for one night" : "  ·  wood for \(nights) nights"))   // a night by the stove takes about four pieces of wood
       let bl = text(burn, x0 + listW - 6, sy, 11.5, (warmNeed && nights <= 1) ? RED : DIM, align: .right, font: FONT); text(last, x0 + listW - 6 - bl.frame.width, sy, 11.5, lc, align: .right, font: FONT) }   // the food and the wood each in their own colour
-    // the street tonight, as it will look
-    let px = r.maxX - picW - 14, py = r.minY + foot + 2, ph = top - py
-    planPicture(g, CGRect(x: px, y: py, width: picW, height: ph)); box(px, py, picW, ph, fill: .clear, stroke: hex("ffffff", 0.16), r: 2)
     // what to know before choosing
     let wx = g.s.weather, tn = Int(g.indoorTemp(2, noFire: true).rounded()), wtr = g.s.inv["water"] ?? 0; var warn = ""
     if let w = g.alive.first(where: { g.s.survivors[$0].job == "scav" && (g.s.survivors[$0].health < 35 || g.s.survivors[$0].sick) }) { warn = g.s.survivors[w].name + " is in no state to go out tonight" }
@@ -141,7 +139,7 @@ extension GameScene {
     else { q(cx - 6, cy - 6.5, 9, 13, ink); q(cx - 4.5, cy - 5, 6, 11.5, bg); q(cx + 1, cy - 1, 7, 2, ink); poly([(cx + 6, cy - 4), (cx + 10, cy), (cx + 6, cy + 4)], ink) }   // a door, and the way out of it
     let tx = x + 28 + (w - 30) / 2
     if sub == "" { text(title, tx, cy, min(14, w / 6.2), on ? hex("dff0d8") : INK) }
-    else { text(title, tx, cy + 7, 11.5, hex("dff0d8")); text(sub, tx, cy - 7, min(10.5, (w - 34) * 1.9 / CGFloat(max(6, sub.count))), GOLD, font: FONTR) }
+    else { text(title, tx, cy + 7, 13, on ? hex("dff0d8") : INK); text(sub, tx, cy - 8, min(10.5, (w - 34) * 1.9 / CGFloat(max(6, sub.count))), on ? GOLD : DIM, font: FONTR) }
     taps.append((CGRect(x: x - 3, y: y - 3, width: w + 6, height: h + 6), act)) }
 
   // ----- the morning after
