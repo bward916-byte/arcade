@@ -74,6 +74,23 @@ extension FeedItem {
 
 }
 
+// Only news that someone may need to act on rings the bell: crashes, closures, fires, evacuations, outages and warnings.
+// The daily forecast, records, meetings and court stories stay in the feed. The website has the same list, by the name RING.
+enum Rings {
+    private static let sure = #"\b(crash(es)?|collision|rollover|wreck|evacuat\w+|evacuaci\w+|choque|accidente|wildfire|(brush|grass) fire|incendio|shelter in place|boil[- ]water|amber alert|power outage|apag[oó]n|shooting|tiroteo|hazmat|road ?work|lane closures?|cierres?|(flood|freeze|wind|heat|storm|tornado|fire weather|red flag|dust) (watch|warning|advisory))\b"#
+    private static let shut = #"\b(roads?|lanes?|ramps?|bridge|highway|freeway|hwy|i-?10|us[- ]?95|exit|street|avenue|schools?)\b.*\b(clos(ed|es|ing|ures?)|shut|blocked|detour)\b|\b(clos(ed|es|ing|ures?)|shut|blocked|detour)\b.*\b(roads?|lanes?|ramps?|bridge|highway|freeway|hwy|i-?10|us[- ]?95|exit|street|avenue|schools?)\b"#
+    private static let maybe = #"\b(fires?|emergency|missing|scams?|estafa|warning|advertencia)\b"#
+    private static let routine = #"\b(department|departamento|chief|station|budget|presupuesto|awards?|audit|study|training|meeting|reuni[oó]n|committee|hiring|plans?)\b"#
+    private static let never = #"\b(sentenced|convicted|trial|pleads?|statistics|anniversary|records?|registros|forecast|pron[oó]stico|lawsuit|grants?)\b"#
+
+    static func on(_ item: FeedItem) -> Bool {
+        guard case .story(let s) = item, s.neighbor.isEmpty else { return item.topic == "roads" }
+        func has(_ rx: String) -> Bool { s.title.range(of: rx, options: [.regularExpression, .caseInsensitive]) != nil }
+        if has("^CHP report\\b") { return true }
+        return !has(never) && (has(sure) || has(shut) || (has(maybe) && !has(routine)))
+    }
+}
+
 // One line in the bell's list: a weather, road or safety alert, or a comment or likes on one of this person's own posts.
 struct BellRow: Identifiable {
     let id: String
@@ -122,7 +139,7 @@ struct BellRow: Identifiable {
     // What is active now on top, then everything else from newest to oldest. Alerts go back a week.
     static func all(_ items: [FeedItem], mine: Set<String>, own: [BellRow]) -> [BellRow] {
         let since = Date().timeIntervalSince1970 * 1000 - 7 * 86400000
-        let list = items.filter { $0.topic == "roads" && ($0.isHeadsUp || $0.ts > since) && !mine.contains($0.bellId)
+        let list = items.filter { Rings.on($0) && ($0.isHeadsUp || $0.ts > since) && !mine.contains($0.bellId)
             && $0.bellId.range(of: "^wx[0-9a-f]{30}$", options: .regularExpression) == nil }   // the Weather Service card already says it
             .map { BellRow(item: $0) }
         let rest = (list.filter { !$0.now } + own).sorted { $0.ts > $1.ts }

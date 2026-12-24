@@ -10,9 +10,9 @@ struct ServicesView: View {
     @State private var showPost = false
 
     private static let groupPhoto: [String: String] = ["Government and paperwork": "dir-gov", "Health": "dir-health", "Getting around": "dir-around", "Food and groceries": "dir-food",
-        "Places to eat": "dir-eat", "Places to stay": "era-freeway", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
+        "Places to eat": "dir-eat", "Places to stay": "era-freeway", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Shops": "bn-stores", "Haircuts and gyms": "ad-services", "Laundry and storage": "nav-services", "Insurance, real estate and legal": "bn-town", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
         "Kids and school": "dir-kids", "Pets and vets": "dir-pets", "Churches": "dir-church", "Dump and recycling": "dir-dump", "Utilities": "dir-util"]
-    private static let groupLook: [String: (String, Color)] = [
+    static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
         "Health": ("cross.fill", Color(red: 0.75, green: 0.07, blue: 0.24)),
         "Getting around": ("car.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
@@ -20,6 +20,12 @@ struct ServicesView: View {
         "Places to eat": ("fork.knife", Color(red: 0.76, green: 0.25, blue: 0.05)),
         "Places to stay": ("bed.double.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
         "Auto and tires": ("steeringwheel", Color(red: 0.20, green: 0.25, blue: 0.33)),
+        "Banks, mail and shipping": ("envelope.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
+        "Shops": ("tag.fill", Color(red: 0.76, green: 0.25, blue: 0.05)),
+        "Haircuts and gyms": ("person.fill", Color(red: 0.49, green: 0.23, blue: 0.93)),
+        "Laundry and storage": ("drop.fill", Color(red: 0.01, green: 0.41, blue: 0.63)),
+        "Insurance, real estate and legal": ("shield.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
+        "Churches": ("building.columns.fill", Color(red: 0.49, green: 0.23, blue: 0.93)),
         "Home and hardware": ("house.fill", Color(red: 0.71, green: 0.33, blue: 0.04)),
         "Licensed trades": ("wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
         "Farm and feed": ("leaf.fill", Color(red: 0.30, green: 0.49, blue: 0.06)),
@@ -96,51 +102,146 @@ struct ServicesView: View {
     }
 }
 
+// A place in the Directory, in the same look as the website's cards: logo and name, hours, one Call button for each number, then directions and the website.
 struct PlaceCard: View {
     let place: Place
     var owner = false
     @EnvironmentObject var store: Store
     var body: some View {
-        Card {
-            HStack(alignment: .center, spacing: 10) {
-                if let url = URL(string: place.logo), !place.logo.isEmpty {
-                    AsyncImage(url: url) { shown in
-                        if let image = shown.image { image.resizable().scaledToFit() } else { Color.clear }
+        let look = ServicesView.groupLook[place.group] ?? ("building.2.fill", Look.green)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    if let url = URL(string: place.logo), !place.logo.isEmpty {
+                        Color.white
+                        AsyncImage(url: url) { shown in
+                            if let image = shown.image { image.resizable().scaledToFit() } else { Color.clear }
+                        }
+                        .padding(8)
+                    } else {
+                        look.1
+                        Image(systemName: look.0).font(.title3.weight(.bold)).foregroundColor(.white)
                     }
-                    .frame(width: 36, height: 36).padding(4).background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Look.ink.opacity(0.12)))
-                    .accessibilityHidden(true)
                 }
-                Text(place.name).font(.headline).foregroundColor(Look.ink)
-                Spacer(minLength: 6)
-                if !place.town.isEmpty { Tag(words: place.town, color: Look.clay) }
+                .frame(width: 54, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: .black.opacity(0.16), radius: 4, y: 3)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: place.name).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    if !place.addr.isEmpty { line("mappin.and.ellipse", place.addr, look.1) }
+                    HStack(spacing: 6) {
+                        if let open = OpenHours.now(place.hours) {
+                            Text(open ? "Open now" : "Closed now").font(.caption.weight(.bold)).foregroundColor(open ? .white : Look.ink)
+                                .padding(.vertical, 3).padding(.horizontal, 8).background(open ? Look.green : Look.grey).clipShape(Capsule())
+                        }
+                        if !place.town.isEmpty && place.town != "Blythe" { Tag(words: place.town, color: Look.clay) }
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            if !place.hours.isEmpty { Text(place.hours).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink) }
-            if !place.addr.isEmpty { Text(place.addr).font(.subheadline).foregroundColor(Look.ink) }
-            if !place.note.isEmpty { Text(place.note).font(.footnote).foregroundColor(Look.soft) }
-            HStack(spacing: 10) {
-                if let url = phoneLink {
-                    Link(destination: url) { HStack { Image(systemName: "phone.fill"); Text(place.phone) } }.buttonStyle(SoftButton())
+            if !place.hours.isEmpty { line("clock.fill", place.hours, look.1) }
+            if !place.note.isEmpty { Text(place.note).font(.subheadline).foregroundColor(Look.soft).fixedSize(horizontal: false, vertical: true) }
+            ForEach(phones, id: \.0) { number, url in
+                Link(destination: url) {
+                    HStack { Image(systemName: "phone.fill"); Text("Call \(number)") }.frame(maxWidth: .infinity)
                 }
-                if let url = mapLink {
-                    Link(destination: url) { HStack { Image(systemName: "map.fill"); Text("Maps") } }.buttonStyle(SoftButton())
+                .buttonStyle(MainButton(color: look.1))
+            }
+            if mapLink != nil || siteLink != nil {
+                HStack(spacing: 8) {
+                    if let url = mapLink {
+                        Link(destination: url) { HStack { Image(systemName: "arrow.triangle.turn.up.right.diamond.fill"); Text("Directions") }.frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                    }
+                    if let url = siteLink {
+                        Link(destination: url) { HStack { Image(systemName: "globe"); Text("Website") }.frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
+                    }
                 }
             }
             if owner {
                 OwnerRemove(words: "Remove") { _ = try await Site.post("/api/admin/biz", ["group": place.group, "name": place.name, "hide": true]); store.places.removeAll { $0.id == place.id } }
             }
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(colors: [look.1.opacity(0.12), .clear], startPoint: .top, endPoint: .center))
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Look.line.opacity(0.9), lineWidth: 1))
+        .shadow(color: .black.opacity(0.07), radius: 6, y: 3)
     }
 
-    private var phoneLink: URL? {
-        let digits = place.phone.filter { $0.isNumber }
-        return digits.count >= 10 ? URL(string: "tel:" + digits) : nil
+    private func line(_ symbol: String, _ words: String, _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol).font(.footnote).foregroundColor(color)
+            Text(verbatim: words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // Some places list two numbers with a dot between them. Each gets its own button.
+    private var phones: [(String, URL)] {
+        place.phone.components(separatedBy: " \u{00B7} ").compactMap { number in
+            let digits = number.filter { $0.isNumber }
+            guard digits.count >= 10, let url = URL(string: "tel:" + digits) else { return nil }
+            return (number, url)
+        }
+    }
+    private var siteLink: URL? {
+        guard let url = URL(string: place.site), url.scheme == "https" || url.scheme == "http" else { return nil }
+        return url
     }
     private var mapLink: URL? {
         if place.addr.isEmpty { return nil }
         var parts = URLComponents(string: "https://maps.apple.com/")
-        parts?.queryItems = [URLQueryItem(name: "q", value: place.addr + ", " + (place.town.isEmpty ? "Blythe" : place.town) + ", CA")]
+        parts?.queryItems = [URLQueryItem(name: "q", value: place.name + ", " + place.addr + ", " + (place.town.isEmpty ? "Blythe" : place.town) + ", CA")]
         return parts?.url
+    }
+}
+
+// Works out from the written hours whether a place is open at this moment in Blythe. Nil when the wording can't be read for sure. The same rules as the website's openNow.
+enum OpenHours {
+    private static let days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+
+    static func now(_ hours: String, at date: Date = Date()) -> Bool? {
+        if hours.isEmpty { return nil }
+        var t = hours.lowercased()
+        if t.hasPrefix("every day,") { t = "sunday to saturday," + t.dropFirst(10) }
+        if t.range(of: "first|second|third|last|every other|appointment|season|summer|winter|holiday", options: .regularExpression) != nil { return nil }
+        if t == "open 24 hours" { return true }
+        let D = "(?:sun|mon|tues|wednes|thurs|fri|satur)day", T = #"(?:\d{1,2}(?::\d\d)?\s*[ap]m|noon)"#
+        let spans = groups(t, "(" + D + #"(?:(?:\s*,\s*|\s+and\s+|\s+to\s+)"# + D + #")*)(?:\s+only)?[,\s]+("# + T + #")\s+to\s+("# + T + ")")
+        var open: [Int: [(Int, Int)]] = [:]
+        for m in spans {
+            let list = m[1].replacingOccurrences(of: #"\s*,\s*|\s+and\s+"#, with: "|", options: .regularExpression)
+            guard let a = minutes(m[2]), let b = minutes(m[3]), b > a else { return nil }
+            for part in list.components(separatedBy: "|") {
+                let ends = part.components(separatedBy: " to ").compactMap { days.firstIndex(of: $0.trimmingCharacters(in: .whitespaces)) }
+                guard let first = ends.first, let last = ends.last else { return nil }
+                var d = first
+                while true { open[d, default: []].append((a, b)); if d == last { break }; d = (d + 1) % 7 }
+            }
+        }
+        if open.isEmpty { return nil }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .current
+        let c = cal.dateComponents([.weekday, .hour, .minute], from: date)
+        let day = (c.weekday ?? 1) - 1, at = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        if let shut = groups(t, #"closed\s+("# + T + #")\s+to\s+("# + T + ")").first, let a = minutes(shut[1]), let b = minutes(shut[2]), at >= a, at < b { return false }
+        return (open[day] ?? []).contains { at >= $0.0 && at < $0.1 }
+    }
+
+    private static func minutes(_ x: String) -> Int? {
+        if x == "noon" { return 720 }
+        guard let m = groups(x, #"(\d{1,2})(?::(\d\d))?\s*([ap])m"#).first, let h = Int(m[1]) else { return nil }
+        return (h % 12 + (m[3] == "p" ? 12 : 0)) * 60 + (Int(m[2]) ?? 0)
+    }
+
+    // Every match, with each part in brackets. A part that isn't there is empty.
+    private static func groups(_ text: String, _ pattern: String) -> [[String]] {
+        guard let rx = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let ns = text as NSString
+        return rx.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { m in
+            (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : ns.substring(with: m.range(at: $0)) }
+        }
     }
 }

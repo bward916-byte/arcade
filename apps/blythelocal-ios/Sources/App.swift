@@ -84,7 +84,7 @@ final class Nav: ObservableObject {
         switch args[at + 1] {
         case "news": tab = 1
         case "market": tab = 3
-        case "services": tab = 4
+        case "services": tab = 5
         case "events": homePath.append(Route.events)
         case "messages": homePath.append(Route.messages)
         case "map": homePath.append(Route.map)
@@ -257,6 +257,7 @@ final class Store: ObservableObject {
     @Published var sports: [SportLink] = []
     @Published var spots: [Spot] = []
     @Published var spotKinds: [String: String] = [:]
+    @Published var asks: [AskLocal] = []
     @Published var valley = ValleyNow()
     @Published var reviews: [Review] = []
     @Published var savedCopy = false
@@ -334,7 +335,7 @@ final class Store: ObservableObject {
         if let rows = try? await Site.reviews() { reviews = rows }
         var found: [EventItem] = []
         if let data = try? await Site.appData() {
-            found = data.events; groups = data.groups; places = data.places; sports = data.sports; spots = data.spots; spotKinds = data.spotKinds; anyWorked = true
+            found = data.events; groups = data.groups; places = data.places; sports = data.sports; spots = data.spots; spotKinds = data.spotKinds; asks = data.asks; anyWorked = true
         }
         if let rows = try? await Site.postedEvents() { found += rows }
         for e in await Site.cityEvents() {
