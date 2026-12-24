@@ -122,6 +122,7 @@ extension GameScene {
 
   // ----- everything in the house, by kind
   func drawSupplies() { guard let g = game else { go(.home); return }; let r = panel("SUPPLIES", g.townName); pen = ui
+    let c0 = ui.children.count; defer { cascade(from: c0, top: r.maxY - 40, span: r.height - 50) }   // the shelves fill from the top down as the screen opens
     var groups: [(String, [(String, String, Int)])] = []
     let always: Set<String> = ["meal", "canned", "water", "bandage", "meds", "wood"]   // the things a house cannot do without show even when there are none, in red
     for (nm, ids) in SUPPLY_GROUPS { groups.append((nm, ids.map { ($0, ITEM_NAMES[$0] ?? $0, g.s.inv[$0] ?? 0) }.filter { $0.2 > 0 || always.contains($0.0) })) }

@@ -54,6 +54,7 @@ extension GameScene {
 var JOURNAL_BACK: Mode = .pause   // where Back goes: the pause screen, or the ending
 extension GameScene {
   func drawJournal() { guard let g = game else { go(.home); return }; let r = panel("THE DAYS SO FAR", campaign(g.s.camp).name.capitalized + "  ·  day \(g.s.day)"); pen = ui
+    let c0 = ui.children.count; defer { cascade(from: c0, top: r.maxY - 40, span: r.height - 50) }   // the days come up one after another, the earliest first
     let lines = Array((g.s.log ?? []).reversed())
     if lines.isEmpty { text("Nothing written yet. Each morning adds a line.", r.midX, r.midY, 14, DIM, font: FONTR) }
     var y = r.maxY - 16; let few = lines.count <= 8, fs: CGFloat = few ? 14.5 : 12, pad: CGFloat = few ? 16 : 8   // a short journal is set large; a long one closes up
