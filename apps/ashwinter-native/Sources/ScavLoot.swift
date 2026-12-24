@@ -40,6 +40,9 @@ extension GameScene {
     let rare = RARE_FINDS.contains(id) || gearDef(id) != nil
     if rare { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: s * 1.5, height: s * 1.5); gl.color = GOLD; gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.16; gl.position = CGPoint(x: x + s / 2, y: y + s / 2); ui.addChild(gl) }   // a rare find glows
     box(x, y, s, s, fill: hex(rare ? "2a2414" : "202327"), stroke: sel ? hex("ffe08a") : (rare ? GOLD : hex("4a4e54")), r: 7).lineWidth = sel ? 2.4 : 1
+    if rare && !shotMode { let cr = SKCropNode(); cr.maskNode = SKSpriteNode(color: .white, size: CGSize(width: s - 4, height: s - 4)); cr.position = CGPoint(x: x + s / 2, y: y + s / 2); cr.zPosition = 2; ui.addChild(cr)   // now and then a gleam crosses a rare find
+      let bar = SKSpriteNode(color: hex("fff0c0"), size: CGSize(width: s * 0.22, height: s * 1.8)); bar.zRotation = -0.5; bar.alpha = 0.22; bar.blendMode = .add; bar.position = CGPoint(x: -s, y: 0); cr.addChild(bar)
+      bar.run(.repeatForever(.sequence([.wait(forDuration: 1.2 + Double(Int(x) % 7) * 0.2), .moveTo(x: s, duration: 0.55), .moveTo(x: -s, duration: 0), .wait(forDuration: 2.2)]))) }
     q(x + 3, y + s - 14, s - 6, 11, "ffffff", 0.04); q(x + 3, y + 3, s - 6, 8, "000000", 0.18)   // lit from above, a little shadow in the bottom of the slot
     q(x + 5, y + s - 2.2, s - 10, 1, "ffffff", 0.16); q(x + 5, y + 1.2, s - 10, 1, "000000", 0.4); soft(x + s / 2, y + s / 2 + 5, s * 0.95, s * 0.8, hex(rare ? "ffd680" : "cfd6e0"), 0.07)   // a pressed-in tray: a bright lip above, a dark one below, a little light pooled in the middle
     let pc = SKNode(); pc.position = CGPoint(x: x + s / 2, y: y + s / 2 + 6); pc.setScale(1.45); pen.addChild(pc); let op = pen; pen = pc; itemPic(id, 0, 0); pen = op   // the picture large in its tile
