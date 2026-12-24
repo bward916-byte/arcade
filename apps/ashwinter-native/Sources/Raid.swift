@@ -3,7 +3,7 @@ import UIKit
 
 // A raid, played: they come at the door and the window; whoever is on guard has to be in the right place.
 final class Raider { var x = 0.0; var side = -1.0; var hp = 3; var state = 0; var cool = 0.0; var steal = 0.0; var delay = 0.0; var knock = 0.0; var node: SKNode? }   // state: 0 coming, 1 at the boards, 2 inside, 3 leaving, 4 down
-final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false; var hold0: [Double] = [0, 0] }
+final class Raid { var raiders: [Raider] = []; var guards: [Int] = []; var hold: [Double] = [0, 0]; var broke = [false, false]; var t = 0.0; var took = 0; var sel = 0; var gcool: [Int: Double] = [:]; var downed = 0; var over = false; var hold0: [Double] = [0, 0]; var sprung = false }
 
 extension GameScene {
   func afterNight() { guard let g = game else { return }
@@ -11,7 +11,7 @@ extension GameScene {
     sel = g.alive.first ?? 0; Sound.shared.dawn(); let over = g.s.ended != "" && g.s.report.count < 2; if !over { dawnCards() }; go(over ? .end : .dawn) }
   func startRaid() { guard let g = game, let pr = g.pendingRaid else { return }
     let r = Raid(); r.guards = pr.1; r.sel = pr.1.first ?? 0; r.hold = [3 + Double(g.s.boards[0]) * 3.5, 3 + Double(g.s.boards[1]) * 3.5]; r.hold0 = r.hold   // even an unboarded door and window take a few seconds to force: time to send someone to them
-    for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4; r.raiders.append(q) }   // the first seconds are only sounds
+    for k in 0..<pr.0 { let q = Raider(); q.side = (k + g.s.day) % 2 == 0 ? -1 : 1; q.x = q.side < 0 ? -0.16 : 1.16; q.delay = Double(k) * 1.7 + 3.4 + (g.s.flags["dog"] == 1 ? 3 : 0); r.raiders.append(q) }   // the dog hears them first: three more seconds to get to the boards   // the first seconds are only sounds
     for (k, gi) in r.guards.enumerated() { g.s.survivors[gi].floor = 1; g.s.survivors[gi].tfloor = 1; g.s.survivors[gi].x = 0.4 + 0.12 * Double(k); g.s.survivors[gi].tx = g.s.survivors[gi].x; g.s.survivors[gi].busy = 0; g.s.survivors[gi].doing = "" }
     g.s.hour = 2; raidS = r; msg = ""; go(.raid); if g.s.flags["dog"] == 1 { say("The dog heard them first"); Sound.shared.bark() } else { say("Someone is outside") }; Sound.shared.seen()
     raidDread()
@@ -102,7 +102,7 @@ extension GameScene {
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {
       case 0: q.x += (door > q.x ? 1 : -1) * 0.13 * dt; if abs(q.x - door) < 0.01 { q.state = 1; Sound.shared.knock() }
-      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); raidSplinters(o); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1 }; q.steal = 0; q.state = 2 }
+      case 1: q.steal += dt; if q.steal > 9 && r.hold[o] > 0 { q.steal = 0; q.state = 3; say("The boards held. One gives up"); hudT = 1 } else if r.hold[o] > 0 { r.hold[o] -= dt; q.knock -= dt; if q.knock <= 0 { q.knock = 0.9; Sound.shared.knock(); raidSplinters(o); if rnd() < 0.3 { plasterDust(1, 3) } } } else { if !r.broke[o] { r.broke[o] = true; say(o == 0 ? "They are through the door" : "They are through the window"); Sound.shared.bad(); hudT = 1; if o == 0 && g.s.built.contains("trap") && !r.sprung { r.sprung = true; q.hp -= 2; Sound.shared.thud(); say("They are through the door · the trap caught the first of them") } }; q.steal = 0; q.state = 2 }   // the door trap: once a raid, it hurts whoever forces the door
       case 2:
         var near = -1; var nd = 9.0; for gi in r.guards where g.s.survivors[gi].alive && g.s.survivors[gi].health > 10 { let d = abs(g.s.survivors[gi].x - q.x); if d < nd { nd = d; near = gi } }
         if near >= 0 && nd < 0.3 { let gx = g.s.survivors[near].x; if nd > 0.045 { q.x += (gx > q.x ? 1 : -1) * 0.11 * dt } else { q.cool -= dt; if q.cool <= 0 { q.cool = 1.0; g.s.survivors[near].health = clamp(g.s.survivors[near].health - 10 * (1 - g.armor(g.s.survivors[near])), 0, 100); Sound.shared.thud(); swing(q.node); hudT = 1 } } }
