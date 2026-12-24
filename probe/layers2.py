@@ -20,7 +20,8 @@ def get(url, tries=6):
 def walk(base, oid, where, fields, page, extra=None):
     last = -1
     while True:
-        q = {"where": f"({where}) AND {oid} > {last}", "outFields": ",".join([oid] + [f for f in fields if f != oid]), "orderByFields": oid,
+        # One server refuses a query that carries "1=1 AND", so the plain case asks by object id alone.
+        q = {"where": f"{oid} > {last}" if where == "1=1" else f"({where}) AND {oid} > {last}", "outFields": ",".join([oid] + [f for f in fields if f != oid]), "orderByFields": oid,
              "resultRecordCount": page, "outSR": 4326, "f": "geojson"}
         q.update(extra or {})
         got = get(base + "/query?" + urllib.parse.urlencode(q)).get("features", [])
@@ -52,6 +53,7 @@ NPS = "https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_
 KEEP = ["RESNAME", "ResType", "City", "County", "State", "Is_NHL", "CertDate", "STATUS", "IS_EXTANT", "NARA_URL", "NRIS_Refnum"]
 pull("nrhp_points", NPS + "0", page=2000, fields=KEEP)
 pull("nrhp_areas", NPS + "1", page=300, loose=0.003, fields=KEEP)
+if len(sys.argv) > 2: raise SystemExit
 pull("burn_scars", "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0",
      where="FIRE_YEAR_INT >= 2000 AND GIS_ACRES >= 300", page=150, loose=0.0006, fields=["INCIDENT", "GIS_ACRES", "FIRE_YEAR_INT", "FEATURE_CA", "AGENCY"])
 pull("thermal_springs", "https://services4.arcgis.com/3Gy6zyvWSR2Q8akX/arcgis/rest/services/thermal_springs_50_states/FeatureServer/0")
