@@ -22,6 +22,10 @@ struct PostListingView: View {
     @State private var wrong = ""
     @State private var busy = false
     @State private var done = false
+    @State private var rough = ""
+    @State private var helping = false
+    @State private var helpNote = ""
+    @State private var helpFailed = false
     @State private var beds = ""
     @State private var baths = ""
     @State private var size = ""
@@ -122,8 +126,35 @@ struct PostListingView: View {
         }
     }
 
+    // Writes the title and details from a few rough words. The person can change anything it fills in.
+    private func helpWrite() {
+        let words = rough.trimmingCharacters(in: .whitespacesAndNewlines)
+        if words.count < 2 { helpFailed = true; helpNote = "Type a few words first."; return }
+        helping = true; helpFailed = false; helpNote = "Writing it for you…"
+        Task {
+            do {
+                let got = try await Site.adHelp(words)
+                if !got.title.isEmpty { title = String(got.title.prefix(80)) }
+                if !got.text.isEmpty { details = String(got.text.prefix(600)) }
+                helpNote = "Filled in the title and the details. Change anything you like."
+            } catch {
+                helpFailed = true; helpNote = (error as? SiteError)?.message ?? "That did not work. Please try again."
+            }
+            helping = false
+        }
+    }
+
     private var whatStep: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if kind != "homes" {
+                Text("A few rough words (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+                TextField("", text: $rough).warmField().accessibilityLabel("A few rough words, optional")
+                Text("Like: mow lawns haul junk weekends cheap").font(.footnote).foregroundColor(Look.soft)
+                Button { helpWrite() } label: { HStack { Image(systemName: "sparkles"); Text(helping ? "Writing…" : "Help me write it") } }
+                    .buttonStyle(MainButton()).disabled(helping)
+                if !helpNote.isEmpty { Text(helpNote).font(.footnote).foregroundColor(helpFailed ? .red : Look.soft) }
+                Divider().padding(.vertical, 6)
+            }
             Text(titleLabel).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $title).warmField().accessibilityLabel(titleLabel)
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "title" ? Color.red : Color.clear, lineWidth: 2))

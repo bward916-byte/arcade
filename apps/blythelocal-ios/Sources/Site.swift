@@ -424,6 +424,18 @@ enum Site {
                          open: !((j["nomsg"] as? Bool) ?? false), waiting: (j["waiting"] as? Bool) ?? false, flag: text(j, "flag"))
     }
 
+    // A title and details written from a few rough words, the same helper the website's ad form uses.
+    static func adHelp(_ words: String) async throws -> (title: String, text: String) {
+        let started = try await post("/api/adhelp", ["words": words])
+        guard let id = started["id"] as? String, let url = URL(string: base.absoluteString + "/api/adhelp/" + id) else { throw SiteError(message: "That did not work. Please try again.") }
+        for _ in 0..<20 {
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let (data, _) = try? await URLSession.shared.data(from: url), let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+            if (j["ready"] as? Bool) == true { return (text(j, "title"), text(j, "text")) }
+        }
+        throw SiteError(message: "The writing helper is busy. Please write this one yourself.")
+    }
+
     // One count of which app screen was opened, kept with the website's own page counts. Nothing about the person is sent.
     static func hit(_ page: String) {
         #if !DEBUG
