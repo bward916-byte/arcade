@@ -4,7 +4,7 @@ exec(open('build.py').read().split("for ob,(p0,q0,rm,u,s) in XF.items(): print")
 OUTF = sys.argv[2] if len(sys.argv) > 2 else 'mh_body.bin'
 CLS = {'Spine': 1, 'Spine1': 1, 'Spine2': 1, 'LeftShoulder': 1, 'RightShoulder': 1, 'LeftArm': 1, 'RightArm': 1, 'LeftForeArm': 1, 'RightForeArm': 1, 'Hips': 2, 'LeftUpLeg': 2, 'RightUpLeg': 2, 'LeftLeg': 2, 'RightLeg': 2, 'LeftFoot': 3, 'RightFoot': 3, 'LeftToeBase': 3, 'RightToeBase': 3}
 def dom(d): return max(d.items(), key=lambda t: t[1])[0] if d else 'Hips'
-ON = set((os.environ.get('LAYERS', 'shoes,trousers,top,rim,face,eyes,folds')).split(','))   # which parts of the clothing are made
+ON = set((os.environ.get('LAYERS', 'shoes,trousers,top,rim,face,eyes,folds,drape')).split(','))   # which parts of the clothing are made
 def xf(p, o):
     p0, q0, rm, u, s = XF[o]; dd = p - p0; al = dd.dot(u) * u; dd = al * s + (dd - al); return q0 + rm @ dd
 
@@ -133,7 +133,10 @@ def geom(basePos):
         m = lay == name
         for _ in range(ITER[name]): P2 = A @ P; P[m] = 0.5 * P[m] + 0.5 * P2[m]
     alltris = np.concatenate([LT[n] for n in LT if len(LT[n])]); N = normals(P, alltris)
-    P = P + N * (fin_th + folds(P))[:, None]
+    drape = 0.0
+    if 'drape' in ON:   # a shirt hangs from the fullest part of the chest or belly: it does not follow the body back in underneath
+        drape = (lay == 'top') * (FVA[fin_rec][:, 7] < 0.5) * 3.8 * np.clip(-(N @ upF) - 0.04, 0, 0.8)
+    P = P + N * (fin_th + folds(P) + drape)[:, None]
     for v, r in rim_of.items(): P[r] = (RM @ basePos)[fin_rec[r]] + N[v] * 0.05
     N = normals(P, alltris)
     for v, r in rim_of.items(): N[r] = N[v]
