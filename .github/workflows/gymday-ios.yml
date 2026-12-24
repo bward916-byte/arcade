@@ -105,7 +105,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots"
           xcodebuild build \
             -project GymDay.xcodeproj -scheme GymDay -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 5
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/GymDay.app"
           LINE=$(xcrun simctl list devices available | grep -E "iPhone.*Pro Max" | head -1)

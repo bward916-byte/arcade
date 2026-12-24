@@ -6,7 +6,10 @@ struct GymDayApp: App {
     @StateObject private var shelf = Shelf()
     @Environment(\.scenePhase) private var phase
 
-    init() { Backup.start() }
+    init() {
+        Backup.start()
+        WatchLink.shared.start()
+    }
 
     var body: some Scene {
         WindowGroup {

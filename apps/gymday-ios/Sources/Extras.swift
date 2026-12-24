@@ -1,3 +1,5 @@
+import WatchConnectivity
+import AVFoundation
 import Foundation
 import HealthKit
 import UserNotifications
@@ -123,5 +125,67 @@ enum Backup {
         if all["log.entries"] == nil, cloud.dictionary(forKey: slot)?["log.entries"] != nil { return }
         cloud.set(all, forKey: slot)
         cloud.synchronize()
+    }
+}
+
+// The line to her watch. The phone says which move is up; the watch can say Done, Back or Pause.
+final class WatchLink: NSObject, WCSessionDelegate {
+    static let shared = WatchLink()
+    // Set by the workout that is running.
+    var onCommand: ((String) -> Void)?
+
+    func start() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    func send(_ state: [String: Any]) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
+        // Kept for when the watch app is next opened, and sent straight over when it is already open.
+        try? WCSession.default.updateApplicationContext(state)
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(state, replyHandler: nil, errorHandler: nil)
+        }
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let what = message["do"] as? String else { return }
+        DispatchQueue.main.async { self.onCommand?(what) }
+    }
+}
+
+// Speaks the coach's lines. Her music dips while a line is spoken and comes back up after.
+final class Coach: NSObject, AVSpeechSynthesizerDelegate {
+    private let speaker = AVSpeechSynthesizer()
+
+    override init() {
+        super.init()
+        speaker.delegate = self
+    }
+
+    func say(_ line: AVSpeechUtterance) {
+        speaker.stopSpeaking(at: .immediate)
+        let audio = AVAudioSession.sharedInstance()
+        try? audio.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try? audio.setActive(true)
+        speaker.speak(line)
+    }
+
+    func stop() {
+        speaker.stopSpeaking(at: .immediate)
+        release()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        release()
+    }
+
+    private func release() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

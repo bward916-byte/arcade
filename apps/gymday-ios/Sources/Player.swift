@@ -7,7 +7,7 @@ final class Session: ObservableObject {
     let workout: Workout
     @Published var index = 0
     @Published var left = 0
-    @Published var paused = false
+    @Published var paused = false { didSet { if paused != oldValue { tellWatch() } } }
     @Published var elapsed = 0
     @Published var finished = false
     // Seconds added to the current rest.
@@ -19,7 +19,7 @@ final class Session: ObservableObject {
     }
 
     private var ticker: Timer?
-    private let speaker = AVSpeechSynthesizer()
+    private let coach = Coach()
     private var quiet = false
     // The heaviest she went on each weighted move this workout, and the ones that set a new best.
     private var lifted: [String: Int] = [:]
@@ -39,9 +39,15 @@ final class Session: ObservableObject {
 
     func start() {
         guard ticker == nil else { return }
-        // Lets the voice play over music and with the ring switch off.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        WatchLink.shared.onCommand = { [weak self] what in
+            guard let self, !self.finished else { return }
+            switch what {
+            case "next": self.advance()
+            case "back": self.back()
+            case "pause": if self.step.seconds > 0 { self.paused.toggle() }
+            default: break
+            }
+        }
         enter(0)
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -69,7 +75,11 @@ final class Session: ObservableObject {
     func stop() {
         ticker?.invalidate()
         ticker = nil
-        speaker.stopSpeaking(at: .immediate)
+        coach.stop()
+        if !quiet {
+            WatchLink.shared.onCommand = nil
+            WatchLink.shared.send(finished ? ["on": true, "finished": true] : ["on": false])
+        }
     }
 
     private func tick() {
@@ -118,12 +128,26 @@ final class Session: ObservableObject {
         Weights.set(step.title, weight)
     }
 
+    // Tells the watch what is up now. Called on every change it would show.
+    func tellWatch() {
+        guard !quiet, !finished, ticker != nil || index == 0 else { return }
+        WatchLink.shared.send([
+            "on": true, "finished": false, "step": index,
+            "title": step.title, "amount": step.amount, "label": step.label,
+            "next": next.map { $0.rest ? "Rest" : $0.title } ?? "",
+            "rest": step.rest, "paused": paused,
+            "left": step.seconds > 0 ? left : 0,
+            "ends": Date().addingTimeInterval(Double(left)).timeIntervalSince1970,
+        ])
+    }
+
     private func enter(_ i: Int) {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { index = i }
         left = step.seconds
         bonus = 0
         weight = Weights.get(step.title)
         paused = false
+        tellWatch()
         if step.fun {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             say(era("Surprise! \(step.title)!", "Party time! \(step.title)!"))
@@ -153,11 +177,10 @@ final class Session: ObservableObject {
 
     private func say(_ text: String) {
         guard voice, !quiet else { return }
-        speaker.stopSpeaking(at: .immediate)
         let line = AVSpeechUtterance(string: text.replacingOccurrences(of: " sec", with: " seconds"))
         line.rate = Era.on ? 0.53 : 0.5
         line.pitchMultiplier = Era.on ? 1.18 : 1.0
-        speaker.speak(line)
+        coach.say(line)
     }
 }
 
@@ -398,7 +421,7 @@ struct PlayerView: View {
                     .frame(width: 72)
                     .accessibilityLabel("Back")
                 if step.rest {
-                    Button { session.left += 15; session.bonus += 15 } label: { Text("+15s") }
+                    Button { session.left += 15; session.bonus += 15; session.tellWatch() } label: { Text("+15s") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(width: 84)
                         .accessibilityLabel("Add 15 seconds of rest")
