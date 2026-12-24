@@ -13,7 +13,8 @@ extension GameScene {
       s.run(.sequence([.wait(forDuration: Double(k) * 1.2), .repeatForever(.sequence([.run { s.position = from; s.setScale(1) }, up]))])) } }
   // raiders moved in: their red rag on a pole over the roof, stirring
   func mapFlag(_ c: CGPoint, _ bh: CGFloat) {
-    let n = SKNode(); n.position = CGPoint(x: c.x + 7, y: c.y + bh); n.zPosition = 0.45; ui.addChild(n)
+    let n = SKNode(); n.position = CGPoint(x: c.x + 7, y: c.y + bh); n.zPosition = 0.45; n.setScale(1.5); ui.addChild(n)
+    let rg = SKSpriteNode(texture: glowTex); rg.size = CGSize(width: 30, height: 30); rg.color = hex("ff3a2a"); rg.colorBlendFactor = 1; rg.blendMode = .add; rg.alpha = 0.28; rg.position = CGPoint(x: c.x, y: c.y + bh / 2); rg.zPosition = 0.2; ui.addChild(rg)   // a red cast over the place they hold
     let pole = SKSpriteNode(color: hex("2a2420"), size: CGSize(width: 1.2, height: 14)); pole.anchorPoint = CGPoint(x: 0.5, y: 0); n.addChild(pole)
     let p = CGMutablePath(); p.move(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 9, y: -1.5)); p.addLine(to: CGPoint(x: 6.5, y: -3.5)); p.addLine(to: CGPoint(x: 9.5, y: -6)); p.addLine(to: CGPoint(x: 0, y: -6.5)); p.closeSubpath()
     let rag = SKShapeNode(path: p); rag.fillColor = hex("b02a22"); rag.strokeColor = hex("5a1410"); rag.lineWidth = 0.5; rag.position = CGPoint(x: 0.6, y: 14); n.addChild(rag)
