@@ -17,18 +17,30 @@ struct GymDayApp: App {
 
 // Colors and shared pieces.
 enum Look {
-    static let page = Color(red: 0.06, green: 0.06, blue: 0.08)
-    static let card = Color(red: 0.12, green: 0.12, blue: 0.15)
-    static let raised = Color(red: 0.19, green: 0.19, blue: 0.23)
-    static let accent = Color(red: 1.0, green: 0.42, blue: 0.21)
-    static let custom = Color(red: 0.90, green: 0.30, blue: 0.62)
-    static let party = Color(red: 0.98, green: 0.78, blue: 0.16)
+    static var page: Color { Era.on ? Era.night : Color(red: 0.06, green: 0.06, blue: 0.08) }
+    static var card: Color { Era.on ? Color(red: 0.14, green: 0.07, blue: 0.24) : Color(red: 0.12, green: 0.12, blue: 0.15) }
+    static var raised: Color { Era.on ? Color(red: 0.24, green: 0.13, blue: 0.40) : Color(red: 0.19, green: 0.19, blue: 0.23) }
+    static var accent: Color { Era.on ? Era.pink : Color(red: 1.0, green: 0.42, blue: 0.21) }
+    static var custom: Color { Era.on ? Era.purple : Color(red: 0.90, green: 0.30, blue: 0.62) }
+    static var party: Color { Era.on ? Era.yellow : Color(red: 0.98, green: 0.78, blue: 0.16) }
     static let danger = Color(red: 0.80, green: 0.20, blue: 0.22)
     static let dim = Color.white.opacity(0.62)
 }
 
 extension Kind {
     var color: Color {
+        if Era.on {
+            switch self {
+            case .arms: return Color(red: 1.0, green: 0.18, blue: 0.58)
+            case .legs: return Color(red: 0.56, green: 0.24, blue: 1.0)
+            case .upper: return Color(red: 1.0, green: 0.42, blue: 0.10)
+            case .total: return Color(red: 0.0, green: 0.66, blue: 0.82)
+            case .core: return Color(red: 0.08, green: 0.68, blue: 0.42)
+            case .cardio: return Color(red: 1.0, green: 0.14, blue: 0.30)
+            case .yoga: return Color(red: 0.26, green: 0.38, blue: 1.0)
+            case .stretch: return Color(red: 0.90, green: 0.52, blue: 0.0)
+            }
+        }
         switch self {
         case .arms: return Color(red: 1.0, green: 0.42, blue: 0.21)
         case .legs: return Color(red: 0.91, green: 0.25, blue: 0.42)
@@ -43,7 +55,7 @@ extension Kind {
 
     // A two-tone wash of the day's color.
     var wash: LinearGradient {
-        LinearGradient(colors: [color, color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [color, Era.on ? Era.purple : color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
@@ -103,7 +115,7 @@ struct Thumb: View {
     var weights = true
 
     var body: some View {
-        Figure(motion: Moves.motion(for: name), weights: weights, phase: 1)
+        Figure(motion: Moves.motion(for: name), weights: weights, phase: 1, top: Look.accent)
             .padding(3)
             .frame(width: 40, height: 40)
             .background(Look.raised)
@@ -124,14 +136,20 @@ struct Root: View {
     @EnvironmentObject var shelf: Shelf
     // Set by the build machine to open straight onto one screen for a picture.
     private let demo = UserDefaults.standard.string(forKey: "demo") ?? ""
+    @AppStorage("eighties") private var eighties = false
 
     init() {
-        Stage.still = !(UserDefaults.standard.string(forKey: "demo") ?? "").isEmpty
+        let demo = UserDefaults.standard.string(forKey: "demo") ?? ""
+        Stage.still = !demo.isEmpty
+        // Picture names that start with "rad" are taken in the 80s.
+        if demo.hasPrefix("rad") { Era.on = true }
     }
+
+    private var shot: String { demo.hasPrefix("rad") ? String(demo.dropFirst(3)) : demo }
 
     var body: some View {
         Group {
-            switch demo {
+            switch shot {
             case "settings":
                 NavigationStack { SettingsView() }
             case "progress":
@@ -165,6 +183,7 @@ struct Root: View {
             }
         }
         .tint(Look.accent)
+        .id(eighties)
         .onAppear {
             if !demo.isEmpty {
                 log.fillForDemo()
@@ -189,8 +208,19 @@ struct HomeView: View {
                         Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                             .foregroundColor(Look.dim)
-                        Text("Gym Day")
-                            .font(.system(size: 38, weight: .heavy, design: .rounded))
+                        if Era.on {
+                            Text("GYM DAY")
+                                .font(.system(size: 42, weight: .black).italic())
+                                .foregroundColor(.white)
+                                .neon(Era.pink)
+                            Text("TOTALLY TUBULAR EDITION")
+                                .font(.system(size: 12, weight: .heavy).italic())
+                                .foregroundColor(Era.cyan)
+                                .neon(Era.cyan)
+                        } else {
+                            Text("Gym Day")
+                                .font(.system(size: 38, weight: .heavy, design: .rounded))
+                        }
                     }
                     Spacer()
                     NavigationLink(value: Route.settings) {
@@ -218,7 +248,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("TODAY")
+                            Text(era("TODAY", "TODAY'S JAM"))
                                 .font(.system(size: 13, weight: .heavy, design: .rounded))
                                 .foregroundColor(.white.opacity(0.8))
                             Text(pick.title)
@@ -232,7 +262,7 @@ struct HomeView: View {
                             .frame(width: 112, height: 112)
                     }
                     NavigationLink(value: Route.kind(pick)) {
-                        Label("Start today's workout", systemImage: "play.fill")
+                        Label(era("Start today's workout", "Let's jam!"), systemImage: "play.fill")
                     }
                     .buttonStyle(Filled(color: .black.opacity(0.35), tall: true))
                 }
@@ -242,12 +272,14 @@ struct HomeView: View {
                         pick.wash
                         Circle().fill(Color.white.opacity(0.10)).frame(width: 240, height: 240).offset(x: 120, y: -70)
                         Circle().fill(Color.black.opacity(0.10)).frame(width: 200, height: 200).offset(x: -150, y: 90)
+                        if Era.on { Memphis(seed: 7) }
                     }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .plate(24)
                 .shadow(color: pick.color.opacity(0.35), radius: 18, y: 8)
 
-                Text("Pick a workout")
+                Text(era("Pick a workout", "Pick your jam"))
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
 
                 LazyVGrid(columns: columns, spacing: 12) {
@@ -257,7 +289,7 @@ struct HomeView: View {
                     }
                 }
 
-                Text("My workouts")
+                Text(era("My workouts", "My mixtapes"))
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
 
                 ForEach(shelf.list) { custom in
@@ -284,14 +316,14 @@ struct HomeView: View {
                 }
 
                 NavigationLink(value: Route.design(nil)) {
-                    Label("Design a workout", systemImage: "plus")
+                    Label(era("Design a workout", "Make a mixtape"), systemImage: "plus")
                 }
                 .buttonStyle(Filled(color: Look.raised, tall: true))
 
                 if !simple { ProgressSection() }
 
                 if !simple && !log.entries.isEmpty {
-                    Text("Done lately")
+                    Text(era("Done lately", "Recently rocked"))
                         .font(.system(size: 22, weight: .heavy, design: .rounded))
                     VStack(spacing: 0) {
                         ForEach(Array(log.entries.prefix(14).enumerated()), id: \.element.id) { i, entry in
@@ -318,6 +350,7 @@ struct HomeView: View {
                     }
                     .background(Look.card)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .plate(18)
                 }
             }
             .padding(.horizontal, 18)
@@ -327,7 +360,14 @@ struct HomeView: View {
         .background(
             ZStack(alignment: .top) {
                 Look.page
-                LinearGradient(colors: [pick.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 320)
+                if Era.on {
+                    Synthwave(horizon: 0.6)
+                        .frame(height: 300)
+                        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                        .opacity(0.85)
+                } else {
+                    LinearGradient(colors: [pick.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 320)
+                }
             }
             .ignoresSafeArea()
         )
@@ -366,6 +406,7 @@ struct HomeView: View {
         .padding(.horizontal, 8)
         .background(Look.card.opacity(0.9))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .plate(18)
     }
 
     private func stat(_ value: String, _ label: String, _ symbol: String) -> some View {
@@ -380,6 +421,7 @@ struct HomeView: View {
         .padding(14)
         .background(Look.card.opacity(0.9))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .plate(18)
     }
 
     private func tile(_ kind: Kind) -> some View {
@@ -404,9 +446,12 @@ struct HomeView: View {
             ZStack {
                 kind.wash
                 Circle().fill(Color.white.opacity(0.12)).frame(width: 130, height: 130).offset(x: 50, y: -45)
+                if Era.on { Memphis(seed: kind.rawValue.count + kind.title.count * 3) }
             }
         )
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plate(20)
+        .shadow(color: kind.color.opacity(Era.on ? 0.55 : 0.25), radius: Era.on ? 12 : 8, y: 4)
     }
 }
 
@@ -483,7 +528,7 @@ struct PlanView: View {
 
                 if canSurprise && !simple {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Surprise moves")
+                        Text(era("Surprise moves", "Bonus party moves"))
                             .font(.system(size: 15, weight: .bold, design: .rounded))
                             .foregroundColor(Look.dim)
                         HStack(spacing: 8) {
@@ -533,7 +578,9 @@ struct PlanView: View {
                             }
                         }
                         .padding(16)
+                        .padding(.leading, 4)
                         .background(Look.card)
+                        .overlay(alignment: .leading) { Rectangle().fill(block.flow || block.title == "Warm-Up" ? Color.white.opacity(0.25) : color).frame(width: 5) }
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
@@ -557,11 +604,11 @@ struct PlanView: View {
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(maxWidth: 130)
                 } else if !kind.isFlow {
-                    Button { build() } label: { Label("Shuffle", systemImage: "shuffle") }
+                    Button { build() } label: { Label(era("Shuffle", "Remix"), systemImage: "shuffle") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(maxWidth: 150)
                 }
-                Button { playing = workout } label: { Label("Start", systemImage: "play.fill") }
+                Button { playing = workout } label: { Label(era("Start", "Hit it!"), systemImage: "play.fill") }
                     .buttonStyle(Filled(color: color, tall: true))
             }
             .padding(.horizontal, 18)
@@ -626,6 +673,7 @@ struct DesignView: View {
                         .padding(14)
                         .background(Look.card)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .plate(14)
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
                         .submitLabel(.done)
                         .accessibilityLabel("Name")
@@ -655,6 +703,7 @@ struct DesignView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Look.card)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .plate(16)
                     } else {
                         VStack(spacing: 0) {
                             ForEach(Array(picked.enumerated()), id: \.offset) { i, move in
@@ -674,6 +723,7 @@ struct DesignView: View {
                         }
                         .background(Look.card)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .plate(16)
                     }
                 }
 
@@ -710,6 +760,7 @@ struct DesignView: View {
                     }
                     .background(Look.card)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .plate(16)
                 }
             }
             .padding(.horizontal, 18)
@@ -798,6 +849,7 @@ struct ProgressSection: View {
                             .padding(.vertical, 12)
                             .background(Look.card)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .plate(16)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("\(badge.title), \(badge.detail), \(badge.earned ? "earned" : "not yet earned")")
                         }
@@ -829,6 +881,7 @@ struct ProgressSection: View {
                 .padding(14)
                 .background(Look.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .plate(18)
             }
         }
     }
@@ -841,6 +894,42 @@ struct SettingsView: View {
     @AppStorage("funny") private var funny = true
     @AppStorage("cooldown") private var cooldown = false
     @AppStorage("rest") private var rest = 1
+    @AppStorage("eighties") private var eighties = false
+    @AppStorage("remind") private var remind = false
+    @AppStorage("remindAt") private var remindAt = 8 * 60
+    @AppStorage("health") private var health = false
+    @State private var note = ""
+
+    // The reminder time as a clock time today.
+    private var remindTime: Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(bySettingHour: remindAt / 60, minute: remindAt % 60, second: 0, of: Date()) ?? Date() },
+            set: { new in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: new)
+                remindAt = (parts.hour ?? 8) * 60 + (parts.minute ?? 0)
+                if remind { Reminders.schedule(minutes: remindAt, rad: eighties) }
+            }
+        )
+    }
+
+    private func setReminder(_ on: Bool) {
+        note = ""
+        guard on else { remind = false; Reminders.cancel(); return }
+        Reminders.ask { ok in
+            remind = ok
+            if ok { Reminders.schedule(minutes: remindAt, rad: eighties) } else { note = "Notifications are turned off for Gym Day. Turn them on in the iPhone's Settings app, then try again." }
+        }
+    }
+
+    private func setHealth(_ on: Bool) {
+        note = ""
+        guard on else { health = false; return }
+        guard Health.available else { note = "Apple Health is not available on this device."; return }
+        Health.ask { ok in
+            health = ok
+            if !ok { note = "Gym Day could not get permission to save to Apple Health." }
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -848,6 +937,12 @@ struct SettingsView: View {
                 Text("Settings")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
 
+                row(era("80s mode", "80s mode. Like, totally."), "Leg warmers, neon, a headband and the lingo to match.",
+                    ["On", "Off"], eighties ? 0 : 1) { on in
+                    Era.on = on == 0
+                    eighties = on == 0
+                    if remind { Reminders.schedule(minutes: remindAt, rad: on == 0) }
+                }
                 row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
                     ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
                 row("Voice coach", "Calls out each move and counts you in.",
@@ -858,6 +953,28 @@ struct SettingsView: View {
                     ["On", "Off"], cooldown ? 0 : 1) { cooldown = $0 == 0 }
                 row("Rest between moves", "How long to catch your breath.",
                     ["Short", "Normal", "Long"], rest) { rest = $0 }
+                row("Daily reminder", "A nudge each day that names the day's workout.",
+                    ["On", "Off"], remind ? 0 : 1) { setReminder($0 == 0) }
+                if remind {
+                    HStack {
+                        Text("Reminder time").font(.system(size: 18, weight: .heavy, design: .rounded))
+                        Spacer()
+                        DatePicker("Reminder time", selection: remindTime, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                    }
+                    .padding(16)
+                    .background(Look.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .plate(18)
+                }
+                row("Apple Health", "Saves each finished workout to the Health app.",
+                    ["On", "Off"], health ? 0 : 1) { setHealth($0 == 0) }
+                if !note.isEmpty {
+                    Text(note)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Look.party)
+                        .padding(.horizontal, 4)
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)
@@ -882,5 +999,6 @@ struct SettingsView: View {
         .padding(16)
         .background(Look.card)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .plate(18)
     }
 }

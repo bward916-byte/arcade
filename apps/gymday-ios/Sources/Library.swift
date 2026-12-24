@@ -307,10 +307,23 @@ enum Library {
         .t("Fishing Reel", "Cast the line, reel in the big one. It is a fighter.", 20),
     ]
 
+    // Extra silly ones that only turn up in the 80s.
+    static let radFunny: [Move] = [
+        .t("The Grapevine", "Step, cross behind, step, clap. Big aerobics smile.", 20),
+        .t("Step Touch and Clap", "Side to side, clap on every touch. Class is in session.", 20),
+        .t("The Moonwalk", "Slide backward like the floor is glass.", 20),
+        .t("The Worm", "Or just think about it very hard while wiggling.", 20),
+        .t("Big Hair Flip", "Whip it side to side. Hairspray will hold.", 20),
+        .t("Boombox Strut", "Boombox on the shoulder, strut like you own the block.", 20),
+    ]
+
+    // The silly moves in play right now.
+    static var sillies: [Move] { Era.on ? funny + radFunny : funny }
+
     // The lists as shown when designing a workout.
     static let categories: [(String, [Move])] = [
         ("Arms", arms), ("Upper Body", upper), ("Legs", legs), ("Core", core), ("Full Body", compound),
-        ("Cardio", cardio), ("Yoga", yoga), ("Stretch", stretch), ("Just for Fun", funny),
+        ("Cardio", cardio), ("Yoga", yoga), ("Stretch", stretch), ("Just for Fun", funny + radFunny),
     ]
 
     static func find(_ name: String) -> Move? {
@@ -525,7 +538,7 @@ enum Builder {
         // Slip the silly moves in at random spots after the warm-up.
         if surprises > 0 && work.count > 5 {
             let spots = (4..<work.count).filter { !work[$0 - 1].flows }.shuffled().prefix(surprises).sorted(by: >)
-            var silly = Library.funny.shuffled()
+            var silly = Library.sillies.shuffled()
             for spot in spots {
                 let move = silly.removeFirst()
                 work.insert(Step(title: move.name, amount: "", cue: move.cue, label: "Surprise move!", seconds: move.seconds, rest: false, block: work[spot - 1].block, fun: true), at: spot)

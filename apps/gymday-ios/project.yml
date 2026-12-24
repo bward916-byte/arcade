@@ -21,13 +21,19 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSHealthUpdateUsageDescription: Gym Day saves the workouts you finish to Apple Health when you turn that on in Settings.
+        NSHealthShareUsageDescription: Gym Day does not read anything from Apple Health. It only saves the workouts you finish.
+    entitlements:
+      path: GymDay.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday
         DEVELOPMENT_TEAM: 55NAZA6UKE
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1"
+        MARKETING_VERSION: "0.2"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

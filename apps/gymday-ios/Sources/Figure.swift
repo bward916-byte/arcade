@@ -101,7 +101,9 @@ enum Moves {
     private static let words: [(String, [String])] = [
         ("sprinkler", ["sprinkler"]),
         ("disco", ["disco", "roof", "lawnmower", "guitar", "shopping", "victory"]),
-        ("twist", ["the twist", "chicken", "robot", "cabbage", "swim", "hula", "t-rex"]),
+        ("twist", ["the twist", "chicken", "robot", "cabbage", "swim", "hula", "t-rex", "moonwalk", "worm", "hair flip"]),
+        ("jack", ["step touch"]),
+        ("disco", ["grapevine", "boombox"]),
         ("disco", ["bus driver", "fishing"]),
         ("run", ["running man", "slow-motion"]),
         ("climb", ["mountain climber", "plank jack", "bear crawl", "renegade", "shoulder tap"]),
@@ -186,13 +188,20 @@ struct Figure: View {
         }
     }
 
-    private func drawing(_ t: Double) -> some View {
+    private func drawing(_ raw: Double) -> some View {
+        // Ease in and out a little harder so each end of the move reads.
+        let t = raw * raw * (3 - 2 * raw)
         let pose = motion.a.mix(motion.b, t)
         let showWeights = weights && motion.weights
         let front = motion.front
-        let tint = self.tint
+        let rad = Era.on
+        let skin = self.tint
         let bar = self.bar
-        let shirt = self.top ?? self.tint
+        // With no top given, and outside the 80s, the figure is one plain color.
+        let dressed = rad || self.top != nil
+        let shirt: Color = rad ? Era.pink : (self.top ?? self.tint)
+        let legs: Color = rad ? Era.cyan : skin
+        let trim: Color = rad ? Era.yellow : shirt
         return Canvas { context, size in
             let g = context
             let s = min(size.width, size.height)
@@ -213,10 +222,37 @@ struct Figure: View {
             func dot(_ c: CGPoint, _ r: Double) -> Path {
                 Path(ellipseIn: CGRect(x: c.x - r * s, y: c.y - r * s, width: r * 2 * s, height: r * 2 * s))
             }
+            func along(_ a: CGPoint, _ b: CGPoint, _ f: Double) -> CGPoint {
+                CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
+            }
             func weight(_ hand: CGPoint, _ color: Color) {
                 g.stroke(line([CGPoint(x: hand.x - 0.055 * s, y: hand.y), CGPoint(x: hand.x + 0.055 * s, y: hand.y)]), with: .color(color), style: stroke(0.05))
                 g.fill(dot(CGPoint(x: hand.x - 0.055 * s, y: hand.y), 0.036), with: .color(color))
                 g.fill(dot(CGPoint(x: hand.x + 0.055 * s, y: hand.y), 0.036), with: .color(color))
+            }
+            // One leg, from the hip down, with whatever it is wearing.
+            func leg(_ top: CGPoint, _ knee: CGPoint, _ foot: CGPoint, _ width: Double, _ fade: Double) {
+                g.stroke(line([top, knee, foot]), with: .color(legs.opacity(fade)), style: stroke(width))
+                guard dressed else { return }
+                if rad {
+                    // Leg warmers, bunched over the shoe.
+                    g.stroke(line([along(knee, foot, 0.38), along(knee, foot, 0.94)]), with: .color(trim.opacity(fade)), style: stroke(width + 0.03))
+                    g.fill(dot(foot, 0.04), with: .color(Color.white.opacity(fade)))
+                } else {
+                    // Shorts, a shade darker than the top, and a shoe.
+                    let hem = along(top, knee, 0.5)
+                    g.stroke(line([top, hem]), with: .color(shirt.opacity(fade)), style: stroke(width + 0.008))
+                    g.stroke(line([top, hem]), with: .color(Color.black.opacity(0.3 * fade)), style: stroke(width + 0.008))
+                    g.fill(dot(foot, 0.04), with: .color(shirt.opacity(fade)))
+                }
+            }
+            func arm(_ shoulder: CGPoint, _ elbow: CGPoint, _ hand: CGPoint, _ width: Double, _ fade: Double) {
+                g.stroke(line([shoulder, elbow, hand]), with: .color(skin.opacity(fade)), style: stroke(width))
+                g.fill(dot(hand, 0.036), with: .color(skin.opacity(fade)))
+                if rad {
+                    // Sweatband on the wrist.
+                    g.stroke(line([along(elbow, hand, 0.66), along(elbow, hand, 0.8)]), with: .color(trim.opacity(fade)), style: stroke(width + 0.014))
+                }
             }
 
             // Shadow on the floor.
@@ -232,12 +268,11 @@ struct Figure: View {
             let nearShoulder = CGPoint(x: neck.x + sw, y: neck.y + 0.02 * s)
             let farHip = CGPoint(x: hip.x - hw, y: hip.y)
             let nearHip = CGPoint(x: hip.x + hw, y: hip.y)
-            let far = tint.opacity(front ? 0.86 : 0.5)
+            let fade = front ? 0.88 : 0.5
 
             // The side away from the viewer goes down first.
-            g.stroke(line([farShoulder, pts[3], pts[4]]), with: .color(far), style: stroke(0.056))
-            g.fill(dot(pts[4], 0.036), with: .color(far))
-            g.stroke(line([farHip, pts[7], pts[8]]), with: .color(far), style: stroke(0.07))
+            arm(farShoulder, pts[3], pts[4], 0.056, fade)
+            leg(farHip, pts[7], pts[8], 0.07, fade)
             if showWeights { weight(pts[4], bar.opacity(front ? 1 : 0.6)) }
 
             // Body.
@@ -250,21 +285,35 @@ struct Figure: View {
                 torso.closeSubpath()
                 g.fill(torso, with: .color(shirt))
                 g.stroke(torso, with: .color(shirt), style: stroke(0.06))
+                if rad { g.stroke(line([along(farShoulder, farHip, 0.78), along(nearShoulder, nearHip, 0.78)]), with: .color(trim), style: stroke(0.03)) }
             } else {
                 g.stroke(line([neck, hip]), with: .color(shirt), style: stroke(0.12))
+                if rad { g.stroke(line([along(neck, hip, 0.74), along(neck, hip, 0.8)]), with: .color(trim), style: stroke(0.12)) }
             }
 
-            // Head, with a bun on top.
+            // Head and hair.
             let dx = head.x - neck.x, dy = head.y - neck.y
             let len = max(0.001, (dx * dx + dy * dy).squareRoot())
-            let bun = CGPoint(x: head.x + dx / len * 0.078 * s, y: head.y + dy / len * 0.078 * s)
-            g.fill(dot(bun, 0.034), with: .color(tint))
-            g.fill(dot(head, 0.066), with: .color(tint))
+            let ux = dx / len, uy = dy / len
+            if rad {
+                // Big hair in a side ponytail, held by a scrunchie, under a headband.
+                let tail = CGPoint(x: head.x + (ux * 0.045 - uy * 0.085) * s, y: head.y + (uy * 0.045 + ux * 0.085) * s)
+                g.fill(dot(tail, 0.05), with: .color(skin))
+                g.fill(dot(CGPoint(x: tail.x + (-uy * 0.04) * s, y: tail.y + (ux * 0.04 + 0.03) * s), 0.036), with: .color(skin))
+                g.fill(dot(along(head, tail, 0.62), 0.024), with: .color(Era.pink))
+                g.fill(dot(head, 0.07), with: .color(skin))
+                let mid = CGPoint(x: head.x + ux * 0.022 * s, y: head.y + uy * 0.022 * s)
+                g.stroke(line([CGPoint(x: mid.x - (-uy) * 0.064 * s, y: mid.y - ux * 0.064 * s), CGPoint(x: mid.x + (-uy) * 0.064 * s, y: mid.y + ux * 0.064 * s)]),
+                         with: .color(trim), style: StrokeStyle(lineWidth: 0.028 * s, lineCap: .butt))
+            } else {
+                let bun = CGPoint(x: head.x + ux * 0.078 * s, y: head.y + uy * 0.078 * s)
+                g.fill(dot(bun, 0.034), with: .color(skin))
+                g.fill(dot(head, 0.066), with: .color(skin))
+            }
 
             // The side toward the viewer.
-            g.stroke(line([nearHip, pts[9], pts[10]]), with: .color(tint), style: stroke(0.072))
-            g.stroke(line([nearShoulder, pts[5], pts[6]]), with: .color(tint), style: stroke(0.058))
-            g.fill(dot(pts[6], 0.037), with: .color(tint))
+            leg(nearHip, pts[9], pts[10], 0.072, 1)
+            arm(nearShoulder, pts[5], pts[6], 0.058, 1)
             if showWeights { weight(pts[6], bar) }
         }
     }
@@ -293,8 +342,19 @@ struct Confetti: View {
                     piece.translateBy(x: x, y: y)
                     piece.rotate(by: .radians(t * (1 + rnd(i, 4) * 3) + Double(i)))
                     let w = 7 + rnd(i, 5) * 7
-                    piece.fill(Path(roundedRect: CGRect(x: -w / 2, y: -w / 4, width: w, height: w / 2), cornerRadius: 1.5),
-                               with: .color(colors[i % colors.count].opacity(0.9)))
+                    let color = (Era.on ? [Era.pink, Era.cyan, Era.yellow, Color.white][i % 4] : colors[i % colors.count]).opacity(0.9)
+                    if Era.on && i % 3 == 0 {
+                        var tri = Path()
+                        tri.move(to: CGPoint(x: 0, y: -w * 0.7))
+                        tri.addLine(to: CGPoint(x: w * 0.7, y: w * 0.5))
+                        tri.addLine(to: CGPoint(x: -w * 0.7, y: w * 0.5))
+                        tri.closeSubpath()
+                        piece.stroke(tri, with: .color(color), lineWidth: 2)
+                    } else if Era.on && i % 3 == 1 {
+                        piece.fill(Path(ellipseIn: CGRect(x: -w / 3, y: -w / 3, width: w / 1.5, height: w / 1.5)), with: .color(color))
+                    } else {
+                        piece.fill(Path(roundedRect: CGRect(x: -w / 2, y: -w / 4, width: w, height: w / 2), cornerRadius: 1.5), with: .color(color))
+                    }
                 }
             }
         }

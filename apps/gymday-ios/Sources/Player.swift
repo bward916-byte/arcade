@@ -90,7 +90,7 @@ final class Session: ObservableObject {
             finished = true
             stop()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            say("Workout complete. Nice work.")
+            say(era("Workout complete. Nice work.", "Workout complete. That was totally awesome!"))
         } else {
             enter(index + 1)
         }
@@ -117,11 +117,11 @@ final class Session: ObservableObject {
         paused = false
         if step.fun {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            say("Surprise! \(step.title)!")
+            say(era("Surprise! \(step.title)!", "Party time! \(step.title)!"))
         } else {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if step.rest {
-                say(step.title == "Get Ready" ? "Get ready. \(step.cue)" : "Rest. \(step.cue)")
+                say(step.title == "Get Ready" ? era("Get ready. ", "Get pumped! ") + step.cue : era("Rest. ", "Take a chill pill. ") + step.cue)
             } else {
                 say(cheer() + (step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)"))
             }
@@ -133,11 +133,11 @@ final class Session: ObservableObject {
         let steps = workout.steps
         if !saidLast, index == (steps.lastIndex { !$0.rest } ?? -1), steps.count > 6 {
             saidLast = true
-            return (["Last one. ", "Final move. Finish strong. ", "This is the last one. Make it count. "].randomElement() ?? "")
+            return (Era.on ? Lingo.radLast : Lingo.last).randomElement() ?? ""
         }
         if !saidHalf, index >= steps.count / 2, steps.count > 10 {
             saidHalf = true
-            return (["Halfway there. ", "That's half. Keep it up. ", "Over the hump. "].randomElement() ?? "")
+            return (Era.on ? Lingo.radHalf : Lingo.half).randomElement() ?? ""
         }
         return ""
     }
@@ -146,7 +146,8 @@ final class Session: ObservableObject {
         guard voice, !quiet else { return }
         speaker.stopSpeaking(at: .immediate)
         let line = AVSpeechUtterance(string: text.replacingOccurrences(of: " sec", with: " seconds"))
-        line.rate = 0.5
+        line.rate = Era.on ? 0.53 : 0.5
+        line.pitchMultiplier = Era.on ? 1.18 : 1.0
         speaker.speak(line)
     }
 }
@@ -159,11 +160,12 @@ struct PlayerView: View {
     @State private var saved = false
     @AppStorage("simple") private var simple = false
     private let demoStep: Int?
-    private let praise = [
+    private let oldPraise = [
         "You crushed it.", "Sweat looks good on you.", "The couch can wait a little longer.",
         "That's how it's done.", "Strong today, stronger tomorrow.", "Somebody get this woman a trophy.",
         "Nothing can stop you now. Except maybe stairs tomorrow.",
     ].randomElement() ?? ""
+    private let praise = (Era.on ? Lingo.radPraise : Lingo.praise).randomElement() ?? ""
 
     init(workout: Workout, demoStep: Int? = nil) {
         _session = StateObject(wrappedValue: Session(workout))
@@ -175,6 +177,9 @@ struct PlayerView: View {
     var body: some View {
         ZStack {
             Look.page.ignoresSafeArea()
+            if Era.on {
+                Synthwave(horizon: 0.64).opacity(0.5).ignoresSafeArea()
+            }
             LinearGradient(colors: [color.opacity(session.step.rest && !session.finished ? 0.14 : 0.42), .clear], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
                 .animation(.easeInOut(duration: 0.5), value: session.index)
@@ -198,6 +203,7 @@ struct PlayerView: View {
             if finished && !saved && demoStep == nil {
                 saved = true
                 log.add(session.workout, minutes: session.minutes)
+                Health.save(session.workout, start: Date().addingTimeInterval(-Double(session.elapsed)), end: Date())
             }
         }
         .confirmationDialog("End this workout?", isPresented: $asking, titleVisibility: .visible) {
@@ -245,14 +251,15 @@ struct PlayerView: View {
 
             Spacer(minLength: 10)
 
-            Text(step.label.uppercased())
+            Text(Lingo.label(step).uppercased())
                 .font(.system(size: 14, weight: .heavy, design: .rounded))
                 .foregroundColor(step.rest ? Look.dim : color)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
-            Text(step.title)
-                .font(.system(size: 38, weight: .heavy, design: .rounded))
+            Text(Lingo.title(step))
+                .font(Era.on ? .system(size: 38, weight: .black).italic() : .system(size: 38, weight: .heavy, design: .rounded))
+                .neon(color)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
                 .lineLimit(2)
@@ -269,10 +276,15 @@ struct PlayerView: View {
                     RadialGradient(colors: [color.opacity(step.rest ? 0.10 : 0.30), Color.white.opacity(0.04)], center: .center, startRadius: 4, endRadius: ring / 2)
                 )
                 Circle().stroke(Color.white.opacity(0.10), lineWidth: 12)
+                Ticks().padding(14)
                 if timed {
                     Circle()
                         .trim(from: 0, to: CGFloat(session.left) / CGFloat(max(1, step.seconds + session.bonus)))
-                        .stroke(step.rest ? Color.white.opacity(0.6) : color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .stroke(
+                            step.rest
+                                ? AngularGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0.6)], center: .center)
+                                : AngularGradient(colors: [color, Era.on ? Era.cyan : Look.party, color], center: .center),
+                            style: StrokeStyle(lineWidth: 12, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .shadow(color: color.opacity(step.rest ? 0 : 0.7), radius: 8)
                         .animation(.linear(duration: 1), value: session.left)
@@ -334,7 +346,7 @@ struct PlayerView: View {
                 .frame(minHeight: 48)
 
             if !step.rest, let next = session.next {
-                Text(next.rest ? "Then rest" : (next.fun ? "Then: a surprise" : "Then: \(next.title)"))
+                Text(next.rest ? era("Then rest", "Then chill") : (next.fun ? era("Then: a surprise", "Then: party time") : "Then: \(next.title)"))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundColor(Look.dim)
                     .padding(.top, 6)
@@ -361,7 +373,7 @@ struct PlayerView: View {
                         .accessibilityLabel(session.paused ? "Resume" : "Pause")
                 }
                 Button { session.advance() } label: {
-                    Label(timed ? "Skip" : "Done", systemImage: timed ? "forward.fill" : "checkmark")
+                    Label(timed ? era("Skip", "Bail") : era("Done", "Rad!"), systemImage: timed ? "forward.fill" : "checkmark")
                 }
                 .buttonStyle(Filled(color: timed ? Look.raised : color, tall: true))
             }
@@ -376,10 +388,11 @@ struct PlayerView: View {
             ZStack {
                 Circle().fill(color.opacity(0.25)).frame(width: 190, height: 190)
                 Circle().fill(color).frame(width: 150, height: 150).shadow(color: color.opacity(0.6), radius: 22)
-                Figure(motion: Moves.named("jack"), bar: .white).frame(width: 110, height: 110)
+                Figure(motion: Moves.named("jack"), bar: .white, top: Color.black.opacity(0.45)).frame(width: 110, height: 110)
             }
-            Text("Workout complete")
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
+            Text(era("Workout complete", "TOTALLY AWESOME!"))
+                .font(Era.on ? .system(size: 34, weight: .black).italic() : .system(size: 34, weight: .heavy, design: .rounded))
+                .neon(color)
             Text(session.workout.title)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(Look.dim)
@@ -396,7 +409,7 @@ struct PlayerView: View {
             .padding(.horizontal, 18)
             .padding(.top, 8)
             Spacer()
-            Button { dismiss() } label: { Label("Finish", systemImage: "checkmark") }
+            Button { dismiss() } label: { Label(era("Finish", "Later, dude"), systemImage: "checkmark") }
                 .buttonStyle(Filled(color: color, tall: true))
                 .padding(.horizontal, 18)
                 .padding(.bottom, 10)
