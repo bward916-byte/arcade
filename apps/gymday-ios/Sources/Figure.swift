@@ -396,7 +396,9 @@ struct Figure: View {
             }
             // Rounds a shape: a lit rim toward the light and a shaded rim away from it,
             // both cut to the shape itself so nothing piles up at the joints.
-            func form(_ path: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
+            func form(_ parts: Path, _ color: Color, shade: Color = .black, depth: Double = 1) {
+                // Melted into one outline first, so the pieces it is built from leave no lines inside.
+                let path = Path(parts.cgPath.normalized(using: .winding))
                 // Shade first, then the lit part, then the plain middle, each cut a little further in.
                 let d = 0.012 * s * depth
                 g.fill(path, with: .color(color.mixed(with: shade, 0.2)))
