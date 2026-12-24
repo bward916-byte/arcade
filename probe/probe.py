@@ -35,6 +35,7 @@ def probe(name, url):
         if "resultCount" in d: out.append("  apps: " + " | ".join(f"{r.get('trackName')} ({r.get('sellerName')})" for r in d.get("results", [])[:8])[:900])
         if d.get("features") is not None:
             if any("geometry" in f for f in d["features"]) or "geometryType" in d: out.append(f"  without a shape: {sum(1 for f in d['features'] if not (f.get('geometry') or {}).get('paths'))} of {len(d['features'])}")
+            if d["features"]: out.append("  first geometry: " + json.dumps(d["features"][0].get("geometry"))[:200] + " | keys " + str(list(d.keys()))[:200] + " | next " + str([l.get("href") for l in d.get("links", []) if l.get("rel") == "next"])[:300])
             out.append(f"  {len(d['features'])} features: " + json.dumps([f.get("attributes") or f.get("properties") for f in d["features"][:40]])[:3500])
         if "services" in d or "folders" in d:
             out.append("  folders: " + ", ".join(d.get("folders", [])[:60]))
