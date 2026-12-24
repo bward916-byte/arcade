@@ -149,18 +149,6 @@ struct Place: Identifiable, Hashable {
     var site = ""         // its own website
 }
 
-// Blythe wants to know: a question only a local can answer.
-struct AskLocal: Hashable {
-    let about: String
-    let question: String
-    let spanish: String
-    // The same id the website gives it.
-    var item: String {
-        let s = ("open " + about).lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
-        return String(s.trimmingCharacters(in: CharacterSet(charactersIn: "-")).prefix(60))
-    }
-}
-
 struct Message: Identifiable, Hashable {
     let id: String
     let thread: String
@@ -741,17 +729,6 @@ enum Site {
         return (try await post("/api/me/alias", body))["alias"] as? String ?? ""
     }
 
-    // The questions that already have an answer showing, and the ones this person has sent an answer to.
-    static func answered(_ key: String) async throws -> Set<String> {
-        let notes = (try JSONSerialization.jsonObject(with: try await fetch("/api/checks/notes")) as? [String: Any]) ?? [:]
-        let mine = key.isEmpty ? [] : ((try? await postRows("/api/checks/mine", ["key": key])) ?? [])
-        return Set(notes.keys).union(mine.map { text($0, "item") })
-    }
-
-    static func answer(_ key: String, _ ask: AskLocal, text: String, asTyped: Bool) async throws {
-        _ = try await post("/api/checks/fix", ["key": key, "item": ask.item, "question": ask.about + ": " + ask.question, "text": text, "asis": asTyped])
-    }
-
     static func listings() async throws -> [Listing] {
         var out: [Listing] = []
         for row in try await rows("/api/docs/listings") {
@@ -769,9 +746,9 @@ enum Site {
     }
 
     // The lists kept with the website: events we found ourselves and the business directory.
-    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink], spots: [Spot], spotKinds: [String: String], asks: [AskLocal]) {
+    static func appData() async throws -> (events: [EventItem], groups: [String], places: [Place], sports: [SportLink], spots: [Spot], spotKinds: [String: String]) {
         let data = try await fetch("/app-data.json")
-        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], [], [], [:], []) }
+        guard let top = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], [], [], [], [], [:]) }
         var events: [EventItem] = []
         for (n, e) in ((top["events"] as? [[String: Any]]) ?? []).enumerated() {
             events.append(EventItem(id: "ours\(n)", day: text(e, "day"), title: text(e, "title"), when: text(e, "when"), place: text(e, "where"), text: text(e, "text"), tag: "Event", link: text(e, "url")))
@@ -801,8 +778,7 @@ enum Site {
             if lat == 0 || lon == 0 || text(p, "name").isEmpty { continue }
             spots.append(Spot(id: "s\(n)", name: text(p, "name"), lat: lat, lon: lon, kind: text(p, "cat"), text: text(p, "text")))
         }
-        return (events, (top["groups"] as? [String]) ?? [], places, sports, spots, (top["spotCats"] as? [String: String]) ?? [:],
-                ((top["asks"] as? [[String]]) ?? []).filter { $0.count > 1 }.map { AskLocal(about: $0[0], question: $0[1], spanish: $0.count > 2 ? $0[2] : "") })
+        return (events, (top["groups"] as? [String]) ?? [], places, sports, spots, (top["spotCats"] as? [String: String]) ?? [:])
     }
 
     // Events people posted on the site.

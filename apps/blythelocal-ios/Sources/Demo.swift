@@ -37,8 +37,7 @@ struct DemoScreens: ViewModifier {
     @State private var profile = false
     @State private var aboutPost = false
     @State private var aboutListing = false
-    @State private var asking = false
-    @State private var answering = false
+    @State private var showCards = false
     @EnvironmentObject var store: Store
     func body(content: Content) -> some View {
         content
@@ -47,14 +46,13 @@ struct DemoScreens: ViewModifier {
             .fullScreenCover(isPresented: $profile) { NavigationStack { ProfileForm() } }
             .fullScreenCover(isPresented: $aboutPost) { MessageCover(title: "Does the light look even prettier this time of year?", name: "Josh", who: true, post: "demo") }
             .fullScreenCover(isPresented: $aboutListing) { MessageCover(title: "Duck eggs, a dozen", listing: "demo") }
-            .fullScreenCover(isPresented: $asking) {
-                ScrollView { VStack(spacing: 12) { AskCard(); NewOnSiteCard(); OnThisDayCard(); HundredYearsCard(); ForEach(["Places to eat", "Health", "Shops"], id: \.self) { g in if let p = store.places.first(where: { $0.group == g && !$0.phone.isEmpty }) { PlaceCard(place: p) } } }.padding(14) }.background(Look.page.ignoresSafeArea())
+            .fullScreenCover(isPresented: $showCards) {
+                ScrollView { VStack(spacing: 12) { NewOnSiteCard(); OnThisDayCard(); HundredYearsCard(); ForEach(["Places to eat", "Health", "Shops"], id: \.self) { g in if let p = store.places.first(where: { $0.group == g && !$0.phone.isEmpty }) { PlaceCard(place: p) } } }.padding(14) }.background(Look.page.ignoresSafeArea())
             }
-            .fullScreenCover(isPresented: $answering) { if let a = store.asks.first { AskForm(ask: a) {} } }
             .task {
-                if ["ask", "askform"].contains(Demo.screen) {
+                if Demo.screen == "cards" {
                     try? await Task.sleep(nanoseconds: 6_000_000_000)
-                    if Demo.screen == "ask" { asking = true } else { answering = true }
+                    showCards = true
                 }
                 if !Demo.on { return }
                 UserDefaults.standard.set("Brian", forKey: "firstName")

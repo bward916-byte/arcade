@@ -112,7 +112,6 @@ struct HomeView: View {
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     NewOnSiteCard()
-                    AskCard()
                     OnThisDayCard()
                     HundredYearsCard()
                     if bellMode {
