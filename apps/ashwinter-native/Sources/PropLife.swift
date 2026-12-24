@@ -16,5 +16,12 @@ extension GameScene {
       s.zRotation = -amp
       s.run(.sequence([.wait(forDuration: Double(r1) * 1.5), .repeatForever(swing)]))
     }
+    // Cloth stirs: a curtain or a tarp hung from above breathes in the draught and leans a hair one way, then back
+    if (name == "dress_curtain" || name == "dress_tarp") && info.ay < info.h * 0.25 {
+      let d: Double = 2.4 + Double(r2) * 1.4
+      let breathe = SKAction.sequence([eased(.scaleX(by: 1.014, y: 1.0, duration: d)), eased(.scaleX(by: 1 / 1.014, y: 1.0, duration: d))])
+      let lean = SKAction.sequence([eased(.rotate(byAngle: 0.008, duration: d * 1.3)), eased(.rotate(byAngle: -0.008, duration: d * 1.3))])
+      s.run(.sequence([.wait(forDuration: Double(r1) * 2), .repeatForever(.group([breathe, lean]))]))
+    }
   }
 }
