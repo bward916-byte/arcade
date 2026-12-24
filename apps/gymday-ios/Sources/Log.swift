@@ -1,5 +1,14 @@
 import Foundation
 
+// Something earned along the way.
+struct Badge: Identifiable {
+    let id: String
+    let title: String
+    let detail: String
+    let symbol: String
+    let earned: Bool
+}
+
 // One finished workout.
 struct Entry: Codable, Identifiable {
     var id = UUID()
@@ -72,6 +81,49 @@ final class Log: ObservableObject {
     }
 
     var totalMinutes: Int { entries.reduce(0) { $0 + $1.minutes } }
+
+    // The longest run of days in a row, ever.
+    var bestStreak: Int {
+        let cal = Calendar.current
+        let days = Set(entries.map { cal.startOfDay(for: $0.date) }).sorted()
+        var best = 0, run = 0
+        var last: Date?
+        for day in days {
+            if let l = last, let next = cal.date(byAdding: .day, value: 1, to: l), cal.isDate(next, inSameDayAs: day) { run += 1 } else { run = 1 }
+            best = max(best, run)
+            last = day
+        }
+        return best
+    }
+
+    // Minutes for each of the last weeks, oldest first, ending with this week.
+    func weekly(_ count: Int) -> [Int] {
+        let cal = Calendar.current
+        guard let this = cal.dateInterval(of: .weekOfYear, for: Date()) else { return [] }
+        return (0..<count).reversed().map { back in
+            guard let start = cal.date(byAdding: .weekOfYear, value: -back, to: this.start),
+                  let end = cal.date(byAdding: .weekOfYear, value: 1, to: start) else { return 0 }
+            return entries.filter { $0.date >= start && $0.date < end }.reduce(0) { $0 + $1.minutes }
+        }
+    }
+
+    func badges(designs: Int) -> [Badge] {
+        let kinds = Set(entries.filter { $0.name == nil }.map { $0.kind }).count
+        let silly = UserDefaults.standard.integer(forKey: "sillyDone")
+        let best = bestStreak
+        return [
+            Badge(id: "first", title: "First Sweat", detail: "Finish a workout", symbol: "figure.walk", earned: entries.count >= 1),
+            Badge(id: "streak3", title: "On a Roll", detail: "3 days in a row", symbol: "flame.fill", earned: best >= 3),
+            Badge(id: "streak7", title: "Week Warrior", detail: "7 days in a row", symbol: "calendar", earned: best >= 7),
+            Badge(id: "ten", title: "Ten Down", detail: "Finish 10 workouts", symbol: "10.circle.fill", earned: entries.count >= 10),
+            Badge(id: "twentyfive", title: "Regular", detail: "Finish 25 workouts", symbol: "star.fill", earned: entries.count >= 25),
+            Badge(id: "hour", title: "Hour of Power", detail: "60 minutes in all", symbol: "clock.fill", earned: totalMinutes >= 60),
+            Badge(id: "fivehundred", title: "500 Club", detail: "500 minutes in all", symbol: "bolt.fill", earned: totalMinutes >= 500),
+            Badge(id: "allround", title: "All-Rounder", detail: "Try all 8 kinds", symbol: "circle.grid.3x3.fill", earned: kinds >= 8),
+            Badge(id: "silly", title: "Lawn Care", detail: "Do 5 surprise moves", symbol: "party.popper.fill", earned: silly >= 5),
+            Badge(id: "design", title: "Designer", detail: "Save your own workout", symbol: "pencil.and.ruler.fill", earned: designs >= 1),
+        ]
+    }
 
     // Whether a workout was finished on that day.
     func did(on day: Date) -> Bool {

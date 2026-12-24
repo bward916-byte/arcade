@@ -68,6 +68,16 @@ struct Filled: ButtonStyle {
     }
 }
 
+// For big cards that act as buttons: they sink a little when pressed.
+struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
 // A solid round button holding one symbol.
 struct RoundIcon: View {
     let symbol: String
@@ -106,6 +116,7 @@ enum Route: Hashable {
     case kind(Kind)
     case custom(UUID)
     case design(UUID?)
+    case settings
 }
 
 struct Root: View {
@@ -114,9 +125,17 @@ struct Root: View {
     // Set by the build machine to open straight onto one screen for a picture.
     private let demo = UserDefaults.standard.string(forKey: "demo") ?? ""
 
+    init() {
+        Stage.still = !(UserDefaults.standard.string(forKey: "demo") ?? "").isEmpty
+    }
+
     var body: some View {
         Group {
             switch demo {
+            case "settings":
+                NavigationStack { SettingsView() }
+            case "progress":
+                ScrollView { ProgressSection().padding(18) }.background(Look.page.ignoresSafeArea())
             case "plan":
                 NavigationStack { PlanView(kind: .legs, customID: nil) }
             case "player":
@@ -124,7 +143,7 @@ struct Root: View {
             case "timed":
                 PlayerView(workout: Builder.make(.cardio, .short), demoStep: -3)
             case "fun":
-                PlayerView(workout: Builder.make(.arms, .short, funny: true), demoStep: -4)
+                PlayerView(workout: Builder.make(.arms, .short, options: Options(funny: true)), demoStep: -4)
             case "done":
                 PlayerView(workout: Builder.make(.arms, .medium), demoStep: -1)
             case "figures":
@@ -139,6 +158,7 @@ struct Root: View {
                             case .kind(let kind): PlanView(kind: kind, customID: nil)
                             case .custom(let id): PlanView(kind: .total, customID: id)
                             case .design(let id): DesignView(editing: shelf.find(id))
+                            case .settings: SettingsView()
                             }
                         }
                 }
@@ -157,27 +177,42 @@ struct Root: View {
 struct HomeView: View {
     @EnvironmentObject var log: Log
     @EnvironmentObject var shelf: Shelf
+    @AppStorage("simple") private var simple = false
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         let pick = Kind.today()
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundColor(Look.dim)
-                    Text("Gym Day")
-                        .font(.system(size: 38, weight: .heavy, design: .rounded))
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundColor(Look.dim)
+                        Text("Gym Day")
+                            .font(.system(size: 38, weight: .heavy, design: .rounded))
+                    }
+                    Spacer()
+                    NavigationLink(value: Route.settings) {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(width: 48, height: 48)
+                            .background(Look.raised)
+                            .clipShape(Circle())
+                    }
+                    .accessibilityLabel("Settings")
                 }
 
-                HStack(spacing: 12) {
-                    stat("\(log.streak)", "day streak", "flame.fill")
-                    stat("\(log.thisWeek)", "this week", "calendar")
-                    stat("\(log.totalMinutes)", "minutes", "clock.fill")
-                }
+                if !simple {
+                    HStack(spacing: 12) {
+                        stat("\(log.streak)", "day streak", "flame.fill")
+                        stat("\(log.thisWeek)", "this week", "calendar")
+                        stat("\(log.totalMinutes)", "minutes", "clock.fill")
+                    }
 
-                week
+                    week
+                }
 
                 // Today's pick.
                 VStack(alignment: .leading, spacing: 14) {
@@ -193,7 +228,7 @@ struct HomeView: View {
                                 .foregroundColor(.white.opacity(0.85))
                         }
                         Spacer()
-                        Figure(motion: Moves.named(pick.signature), weights: true, bar: .black.opacity(0.55))
+                        Figure(motion: Moves.named(pick.signature), weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
                             .frame(width: 112, height: 112)
                     }
                     NavigationLink(value: Route.kind(pick)) {
@@ -218,7 +253,7 @@ struct HomeView: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(Kind.allCases) { kind in
                         NavigationLink(value: Route.kind(kind)) { tile(kind) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(Press())
                     }
                 }
 
@@ -245,7 +280,7 @@ struct HomeView: View {
                         .background(LinearGradient(colors: [Look.custom, Look.custom.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Press())
                 }
 
                 NavigationLink(value: Route.design(nil)) {
@@ -253,7 +288,9 @@ struct HomeView: View {
                 }
                 .buttonStyle(Filled(color: Look.raised, tall: true))
 
-                if !log.entries.isEmpty {
+                if !simple { ProgressSection() }
+
+                if !simple && !log.entries.isEmpty {
                     Text("Done lately")
                         .font(.system(size: 22, weight: .heavy, design: .rounded))
                     VStack(spacing: 0) {
@@ -349,7 +386,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Spacer()
-                Figure(motion: Moves.named(kind.signature), weights: true, bar: .black.opacity(0.55))
+                Figure(motion: Moves.named(kind.signature), weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
                     .frame(width: 78, height: 78)
             }
             Text(kind.title)
@@ -379,6 +416,8 @@ struct PlanView: View {
     let customID: UUID?
     @AppStorage("length") private var lengthRaw = Length.medium.rawValue
     @AppStorage("funny") private var funny = true
+    @AppStorage("advanced") private var advanced = false
+    @AppStorage("simple") private var simple = false
     @State private var workout: Workout?
     @State private var playing: Workout?
     @EnvironmentObject var log: Log
@@ -398,7 +437,7 @@ struct PlanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
-                    Figure(motion: badge, weights: true, bar: .black.opacity(0.55))
+                    Figure(motion: badge, weights: true, bar: .black.opacity(0.55), top: .black.opacity(0.45))
                         .padding(6)
                         .frame(width: 76, height: 76)
                         .background(LinearGradient(colors: [color, color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -428,7 +467,21 @@ struct PlanView: View {
                     }
                 }
 
-                if canSurprise {
+                if !simple && customID == nil && !kind.isFlow {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Level")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundColor(Look.dim)
+                        HStack(spacing: 8) {
+                            Button { advanced = false; build() } label: { Text("Standard") }
+                                .buttonStyle(Filled(color: advanced ? Look.raised : color))
+                            Button { advanced = true; build() } label: { Label("Advanced", systemImage: "flame.fill") }
+                                .buttonStyle(Filled(color: advanced ? color : Look.raised))
+                        }
+                    }
+                }
+
+                if canSurprise && !simple {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Surprise moves")
                             .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -463,11 +516,15 @@ struct PlanView: View {
                                 HStack(spacing: 12) {
                                     Thumb(name: move.name, weights: w.usesWeights)
                                     Text(move.name).font(.system(size: 16, weight: .medium))
+                                    if move.hard {
+                                        Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundColor(Look.accent)
+                                            .accessibilityLabel("Advanced move")
+                                    }
                                     Spacer()
                                     Text(move.amount).font(.system(size: 15)).foregroundColor(Look.dim)
-                                    if customID == nil && !kind.isFlow && block.title != "Warm-Up" {
+                                    if !simple && customID == nil && !kind.isFlow && !block.flow && block.title != "Warm-Up" {
                                         RoundIcon(symbol: "arrow.triangle.2.circlepath", fill: Look.raised, size: 34) {
-                                            workout = Builder.swap(w, block: block.id, move: i, length, funny: funny)
+                                            withAnimation(.easeInOut(duration: 0.2)) { workout = Builder.swap(w, block: block.id, move: i, length) }
                                         }
                                         .accessibilityLabel("Swap \(move.name) for another move")
                                     }
@@ -528,7 +585,7 @@ struct PlanView: View {
     // Same moves, with the surprises put in or taken out.
     private func refresh() {
         if customID == nil, let w = workout {
-            workout = Builder.assemble(kind, w.blocks, length, funny: funny)
+            workout = Builder.assemble(kind, w.blocks, length)
         } else {
             build()
         }
@@ -536,9 +593,9 @@ struct PlanView: View {
 
     private func build() {
         if let custom {
-            workout = Builder.make(custom, funny: funny)
+            workout = Builder.make(custom)
         } else if customID == nil {
-            workout = Builder.make(kind, length, funny: funny)
+            workout = Builder.make(kind, length)
         }
     }
 }
@@ -642,7 +699,7 @@ struct DesignView: View {
                                 Thumb(name: move.name)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(move.name).font(.system(size: 16, weight: .semibold))
-                                    Text(move.amount).font(.system(size: 13)).foregroundColor(Look.dim)
+                                    Text(move.hard ? "\(move.amount)  ·  advanced" : move.amount).font(.system(size: 13)).foregroundColor(move.hard ? Look.accent : Look.dim)
                                 }
                                 Spacer()
                                 RoundIcon(symbol: "plus", fill: Look.custom, size: 38) { picked.append(move.name) }
@@ -695,5 +752,135 @@ struct DesignView: View {
         Text(text)
             .font(.system(size: 15, weight: .bold, design: .rounded))
             .foregroundColor(Look.dim)
+    }
+}
+
+// Badges earned and minutes per week.
+struct ProgressSection: View {
+    @EnvironmentObject var log: Log
+    @EnvironmentObject var shelf: Shelf
+
+    var body: some View {
+        let badges = log.badges(designs: shelf.list.count)
+        let weeks = log.weekly(8)
+        let top = max(1, weeks.max() ?? 1)
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Badges").font(.system(size: 22, weight: .heavy, design: .rounded))
+                    Spacer()
+                    Text("\(badges.filter { $0.earned }.count) of \(badges.count)")
+                        .font(.system(size: 15, weight: .bold, design: .rounded)).foregroundColor(Look.dim)
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(badges) { badge in
+                            VStack(spacing: 6) {
+                                Image(systemName: badge.earned ? badge.symbol : "lock.fill")
+                                    .font(.system(size: 24, weight: .bold))
+                                    .foregroundColor(.white.opacity(badge.earned ? 1 : 0.4))
+                                    .frame(width: 62, height: 62)
+                                    .background(
+                                        badge.earned
+                                            ? LinearGradient(colors: [Look.party, Look.accent], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                            : LinearGradient(colors: [Look.raised, Look.raised], startPoint: .top, endPoint: .bottom)
+                                    )
+                                    .clipShape(Circle())
+                                    .shadow(color: badge.earned ? Look.party.opacity(0.45) : .clear, radius: 8)
+                                Text(badge.title)
+                                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                                    .foregroundColor(badge.earned ? .white : Look.dim)
+                                Text(badge.detail)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Look.dim)
+                            }
+                            .frame(width: 104)
+                            .padding(.vertical, 12)
+                            .background(Look.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(badge.title), \(badge.detail), \(badge.earned ? "earned" : "not yet earned")")
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Minutes per week").font(.system(size: 22, weight: .heavy, design: .rounded))
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(Array(weeks.enumerated()), id: \.offset) { i, minutes in
+                        VStack(spacing: 5) {
+                            Text(minutes > 0 ? "\(minutes)" : " ")
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundColor(Look.dim)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(i == weeks.count - 1
+                                      ? LinearGradient(colors: [Look.party, Look.accent], startPoint: .top, endPoint: .bottom)
+                                      : LinearGradient(colors: [Look.accent.opacity(0.75), Look.accent.opacity(0.4)], startPoint: .top, endPoint: .bottom))
+                                .frame(height: max(4, 96 * CGFloat(minutes) / CGFloat(top)))
+                            Text(i == weeks.count - 1 ? "Now" : "-\(weeks.count - 1 - i)w")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Look.dim)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 140, alignment: .bottom)
+                .padding(14)
+                .background(Look.card)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+        }
+    }
+}
+
+// The few switches the app has, all in one place.
+struct SettingsView: View {
+    @AppStorage("simple") private var simple = false
+    @AppStorage("voice") private var voice = true
+    @AppStorage("funny") private var funny = true
+    @AppStorage("cooldown") private var cooldown = false
+    @AppStorage("rest") private var rest = 1
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                Text("Settings")
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+
+                row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
+                    ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
+                row("Voice coach", "Calls out each move and counts you in.",
+                    ["On", "Off"], voice ? 0 : 1) { voice = $0 == 0 }
+                row("Surprise moves", "A few silly ones hidden in each workout.",
+                    ["On", "Off"], funny ? 0 : 1) { funny = $0 == 0 }
+                row("Cool-down stretch", "Two minutes of easy stretches at the end.",
+                    ["On", "Off"], cooldown ? 0 : 1) { cooldown = $0 == 0 }
+                row("Rest between moves", "How long to catch your breath.",
+                    ["Short", "Normal", "Long"], rest) { rest = $0 }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 6)
+            .padding(.bottom, 30)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ title: String, _ detail: String, _ options: [String], _ selected: Int, pick: @escaping (Int) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 18, weight: .heavy, design: .rounded))
+            Text(detail).font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+            HStack(spacing: 8) {
+                ForEach(Array(options.enumerated()), id: \.offset) { i, name in
+                    Button(name) { pick(i) }
+                        .buttonStyle(Filled(color: i == selected ? Look.accent : Look.raised))
+                        .accessibilityLabel("\(title): \(name)")
+                }
+            }
+        }
+        .padding(16)
+        .background(Look.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

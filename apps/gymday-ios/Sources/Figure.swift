@@ -105,29 +105,31 @@ enum Moves {
         ("disco", ["bus driver", "fishing"]),
         ("run", ["running man", "slow-motion"]),
         ("climb", ["mountain climber", "plank jack", "bear crawl", "renegade", "shoulder tap"]),
+        ("pushup", ["up-down", "to side plank"]),
         ("plank", ["plank"]),
-        ("pushup", ["push-up", "man maker", "burpee", "dip"]),
-        ("warrior", ["warrior", "triangle", "side lunge"]),
-        ("lunge", ["lunge", "split squat", "hip flexor"]),
-        ("squat", ["squat", "thruster", "wall sit", "chair pose", "frog"]),
-        ("hinge", ["deadlift", "good morning", "forward fold", "halfway"]),
+        ("pushup", ["push-up", "man maker", "burpee", "dip", "sprawl", "devil"]),
+        ("warrior", ["warrior", "triangle", "side lunge", "side angle", "cossack"]),
+        ("lunge", ["lunge", "split squat", "hip flexor", "step-up"]),
+        ("squat", ["squat", "thruster", "wall sit", "chair pose", "frog", "broad jump"]),
+        ("hinge", ["deadlift", "good morning", "forward fold", "halfway", "swing", "clean and"]),
         ("kick", ["kickback"]),
         ("curl", ["upright row"]),
         ("row", ["row", "reverse fly", "rear delt"]),
-        ("bridge", ["bridge"]),
-        ("floor", ["skull", "chest press", "chest fly", "pullover"]),
-        ("legs", ["leg raise", "v-up", "flutter", "reverse crunch", "happy baby", "figure four"]),
-        ("crunch", ["crunch", "russian", "dead bug", "heel taps"]),
+        ("bridge", ["bridge", "hip thrust"]),
+        ("floor", ["skull", "chest press", "chest fly", "pullover", "get-up"]),
+        ("legs", ["leg raise", "v-up", "flutter", "reverse crunch", "happy baby", "figure four", "hollow", "windshield", "boat", "toe touch"]),
+        ("crunch", ["crunch", "russian", "dead bug", "heel taps", "sit-up"]),
         ("lying", ["savasana", "supine", "full-body", "quad stretch"]),
-        ("press", ["press", "overhead"]),
+        ("press", ["press", "overhead", "snatch"]),
         ("curl", ["curl"]),
         ("jack", ["jack", "star jump"]),
+        ("run", ["hops"]),
         ("run", ["knees", "butt kick", "fast feet", "jump rope", "boxer", "march", "skater", "shuffle", "tuck", "switch"]),
         ("dog", ["downward"]),
         ("cobra", ["cobra", "superman"]),
         ("tree", ["tree"]),
-        ("child", ["child", "cat and cow", "thread the needle", "pigeon"]),
-        ("fours", ["hydrant", "donkey", "bird dog"]),
+        ("child", ["child", "cat and cow", "thread the needle", "pigeon", "crow"]),
+        ("fours", ["hydrant", "donkey", "bird dog", "bear hold"]),
         ("seated", ["butterfly", "seated", "hamstring"]),
         ("raise", ["raise", "arm circle", "cross-body", "triceps stretch", "chest opener"]),
     ]
@@ -158,6 +160,11 @@ extension Kind {
     }
 }
 
+// Set when the app is opened only to have its picture taken, so nothing moves.
+enum Stage {
+    static var still = false
+}
+
 // Draws the figure. With no phase given it moves on its own.
 struct Figure: View {
     let motion: Motion
@@ -165,12 +172,14 @@ struct Figure: View {
     var phase: Double? = nil
     var tint: Color = .white
     var bar: Color = Look.accent
+    // The color of the top she is wearing. Leave out for a plain figure.
+    var top: Color? = nil
 
     var body: some View {
         if let phase {
             drawing(phase)
         } else {
-            TimelineView(.animation) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: Stage.still)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate * motion.speed * 2.6
                 drawing((1 - cos(t)) / 2)
             }
@@ -183,6 +192,7 @@ struct Figure: View {
         let front = motion.front
         let tint = self.tint
         let bar = self.bar
+        let shirt = self.top ?? self.tint
         return Canvas { context, size in
             let g = context
             let s = min(size.width, size.height)
@@ -238,10 +248,10 @@ struct Figure: View {
                 torso.addLine(to: nearHip)
                 torso.addLine(to: farHip)
                 torso.closeSubpath()
-                g.fill(torso, with: .color(tint))
-                g.stroke(torso, with: .color(tint), style: stroke(0.06))
+                g.fill(torso, with: .color(shirt))
+                g.stroke(torso, with: .color(shirt), style: stroke(0.06))
             } else {
-                g.stroke(line([neck, hip]), with: .color(tint), style: stroke(0.12))
+                g.stroke(line([neck, hip]), with: .color(shirt), style: stroke(0.12))
             }
 
             // Head, with a bun on top.
@@ -271,7 +281,7 @@ struct Confetti: View {
     }
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: Stage.still)) { timeline in
             let t = timeline.date.timeIntervalSince(start) + 3
             Canvas { context, size in
                 for i in 0..<80 {

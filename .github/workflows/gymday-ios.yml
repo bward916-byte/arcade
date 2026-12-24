@@ -116,13 +116,16 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in ${ONLY:-home plan player timed fun done figures design}; do
+          for shot in ${ONLY:-home plan player timed fun done figures design settings progress}; do
             xcrun simctl terminate "$UDID" com.brianward.gymday 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.gymday -demo "$shot"
-            sleep 8
+            sleep 5
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$shot.png"
             sips -Z 1300 "$RUNNER_TEMP/shots/$shot.png" >/dev/null 2>&1 || true
           done
+          # Leave nothing running: an app left open in the simulator slows every later step.
+          xcrun simctl terminate "$UDID" com.brianward.gymday 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" || true
 
       - name: Keep the screenshots
         if: always()

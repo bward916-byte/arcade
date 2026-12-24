@@ -10,6 +10,10 @@ final class Session: ObservableObject {
     @Published var paused = false
     @Published var elapsed = 0
     @Published var finished = false
+    // Seconds added to the current rest.
+    @Published var bonus = 0
+    // Pounds on the current move.
+    @Published var weight = 10
     @Published var voice: Bool {
         didSet { UserDefaults.standard.set(voice, forKey: "voice") }
     }
@@ -55,6 +59,7 @@ final class Session: ObservableObject {
         default: index = min(max(0, code), steps.count - 1)
         }
         left = max(1, step.seconds * 2 / 3)
+        weight = Weights.get(step.title)
         elapsed = 312
     }
 
@@ -78,6 +83,9 @@ final class Session: ObservableObject {
     }
 
     func advance() {
+        if step.fun && !quiet {
+            UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "sillyDone") + 1, forKey: "sillyDone")
+        }
         if index + 1 >= workout.steps.count {
             finished = true
             stop()
@@ -96,9 +104,16 @@ final class Session: ObservableObject {
         enter(to)
     }
 
+    func setWeight(_ pounds: Int) {
+        weight = min(200, max(0, pounds))
+        Weights.set(step.title, weight)
+    }
+
     private func enter(_ i: Int) {
-        index = i
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { index = i }
         left = step.seconds
+        bonus = 0
+        weight = Weights.get(step.title)
         paused = false
         if step.fun {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -106,7 +121,7 @@ final class Session: ObservableObject {
         } else {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if step.rest {
-                say("Rest. \(step.cue)")
+                say(step.title == "Get Ready" ? "Get ready. \(step.cue)" : "Rest. \(step.cue)")
             } else {
                 say(cheer() + (step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)"))
             }
@@ -142,6 +157,7 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var asking = false
     @State private var saved = false
+    @AppStorage("simple") private var simple = false
     private let demoStep: Int?
     private let praise = [
         "You crushed it.", "Sweat looks good on you.", "The couch can wait a little longer.",
@@ -195,7 +211,9 @@ struct PlayerView: View {
         let timed = step.seconds > 0
         // During a rest the picture shows what is coming.
         let shown = step.rest ? (session.next?.title ?? step.title) : step.title
-        let ring = min(280.0, Double(UIScreen.main.bounds.height) * 0.31)
+        let lifts = !simple && !timed && !step.rest && session.workout.usesWeights && Moves.motion(for: step.title).weights
+        let ring = min(280.0, Double(UIScreen.main.bounds.height) * (lifts ? 0.28 : 0.31))
+        let slide = AnyTransition.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
         return VStack(spacing: 0) {
             // Top row: close, progress, voice.
             HStack(spacing: 12) {
@@ -240,6 +258,8 @@ struct PlayerView: View {
                 .lineLimit(2)
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
+                .id(session.index)
+                .transition(slide)
 
             Spacer(minLength: 10)
 
@@ -251,18 +271,22 @@ struct PlayerView: View {
                 Circle().stroke(Color.white.opacity(0.10), lineWidth: 12)
                 if timed {
                     Circle()
-                        .trim(from: 0, to: CGFloat(session.left) / CGFloat(max(1, step.seconds)))
+                        .trim(from: 0, to: CGFloat(session.left) / CGFloat(max(1, step.seconds + session.bonus)))
                         .stroke(step.rest ? Color.white.opacity(0.6) : color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .shadow(color: color.opacity(step.rest ? 0 : 0.7), radius: 8)
                         .animation(.linear(duration: 1), value: session.left)
                 }
-                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: color)
+                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color)
                     .padding(ring * 0.13)
                     .opacity(step.rest ? 0.4 : 1)
                     .id(shown)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
             .frame(width: ring, height: ring)
+            // A little throb on the last three seconds.
+            .scaleEffect(timed && !step.rest && session.left <= 3 && session.left % 2 == 1 ? 1.05 : 1)
+            .animation(.easeInOut(duration: 0.35), value: session.left)
 
             Spacer(minLength: 8)
 
@@ -283,7 +307,23 @@ struct PlayerView: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .padding(.horizontal, 24)
-                    .frame(height: 70)
+                    .frame(height: lifts ? 56 : 70)
+                if lifts {
+                    HStack(spacing: 14) {
+                        Text("Weight")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundColor(Look.dim)
+                        RoundIcon(symbol: "minus", fill: Look.raised, size: 40) { session.setWeight(session.weight - 5) }
+                            .accessibilityLabel("Less weight")
+                        Text(session.weight == 0 ? "None" : "\(session.weight) lb")
+                            .font(.system(size: 22, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .frame(minWidth: 74)
+                        RoundIcon(symbol: "plus", fill: color, size: 40) { session.setWeight(session.weight + 5) }
+                            .accessibilityLabel("More weight")
+                    }
+                    .padding(.bottom, 6)
+                }
             }
 
             Text(step.cue)
@@ -308,6 +348,12 @@ struct PlayerView: View {
                     .buttonStyle(Filled(color: Look.raised, tall: true))
                     .frame(width: 72)
                     .accessibilityLabel("Back")
+                if step.rest {
+                    Button { session.left += 15; session.bonus += 15 } label: { Text("+15s") }
+                        .buttonStyle(Filled(color: Look.raised, tall: true))
+                        .frame(width: 84)
+                        .accessibilityLabel("Add 15 seconds of rest")
+                }
                 if timed {
                     Button { session.paused.toggle() } label: { Image(systemName: session.paused ? "play.fill" : "pause.fill") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
