@@ -131,10 +131,10 @@ extension GameScene {
     pen = ui; let lit = hex("dff0d8")
     button(L, 8, 84, 40, "", on: sc.sneak) { sc.sneak.toggle(); self.hudT = 1 }; actIcon("sneak", L + 19, 28, sc.sneak ? "dff0d8" : "c8c2b6"); text(sc.sneak ? "QUIET" : "SNEAK", L + 56, 28, 12, sc.sneak ? lit : INK)
     let take = scavCanTake(sc) != nil, rounds = sc.pack.filter { $0 == "ammo" }.count + (g.s.inv["ammo"] ?? 0)
-    let gunNow = rounds > 0 ? (g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : "")) : ""
+    let mine = g.armOf(sc.who), gunNow = rounds > 0 && GUNS[mine] != nil ? mine : ""
     let aim = gunNow != "" && !take && sc.npcs.contains(where: { $0.alive && $0.hostile && !$0.gone && $0.taken < 0 && $0.floor == sc.pfloor && abs($0.x - sc.px) < (GUNS[gunNow]?.range ?? 0) })
     let near = aim || sc.npcs.contains(where: { $0.alive && $0.hostile && $0.floor == sc.pfloor && abs($0.x - sc.px) < 50 })
-    button(L + 92, 8, 90, 40, "", primary: near || take) { self.scavHit() }; let held = aim ? gunNow : (["bat", "knife"].first(where: { g.has($0) }) ?? "")
+    button(L + 92, 8, 90, 40, "", primary: near || take) { self.scavHit() }; let held = aim ? gunNow : mine
     if held != "" { itemPic(held, L + 110, 28) } else { actIcon("fist", L + 110, 28, "c8a888") }; text(take ? "TAKE DOWN" : (aim ? "SHOOT" : "HIT"), L + 149, 28, take ? 10.5 : 13, near || take ? lit : INK)
     if gunNow != "" { text("\(rounds)", L + 122, 14, 10, rounds <= 2 ? RED : DIM) }   // rounds left, under the gun
     let ready = sc.throwCd <= 0 && !sc.hidden
@@ -173,7 +173,7 @@ extension GameScene {
           if sc.digT > 0 { heroSet(me, figOf(me) != nil && game?.has("shovel") != true ? "dighand" : "dig") }
           else if sc.searching > 0 { let sp = sc.goal >= 0 ? sc.spots[sc.goal] : nil, lv = sp == nil || sp!.body ? 0 : (sc.goal * 7 + Int(sp!.x / 10)) % 3   // what is searched sits on the floor, at the waist or overhead, and is gone through that way
             heroSet(me, lv == 0 ? "searchlow" : (lv == 1 || figOf(me) == nil ? "search" : "searchhigh")) }
-          else if sc.hitCool > 0.42 && sc.hitCool <= 0.8 { let w = game?.has("bat") == true ? "swing" : (game?.has("knife") == true ? "stab" : "punch"); heroSet(me, w, Double((0.8 - sc.hitCool) / 0.38)) }
+          else if sc.hitCool > 0.42 && sc.hitCool <= 0.8 { let wm = game?.armOf(sc.who) ?? "", w = wm == "knife" ? "stab" : (wm == "" ? "punch" : "swing"); heroSet(me, w, Double((0.8 - sc.hitCool) / 0.38)) }
           else if sc.hidden { heroSet(me, "sneakidle") } else if sc.sneak { heroSet(me, moving ? "sneak" : "sneakidle") } } }
       if let l = me.childNode(withName: "tag") as? SKLabelNode { l.text = "" }
       let prog: CGFloat? = sc.searching > 0 ? 1 - sc.searching / max(0.01, sc.searchTot) : (sc.digT > 0 ? 1 - sc.rubLeft : nil); progRing(me, CGPoint(x: 0, y: 88), prog) }   // the ring over your head: how far through the search, or the heap
@@ -221,7 +221,7 @@ extension GameScene {
     if scavShoot(sc, g) { return }
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
-    let w = g.bestWeapon(); var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
+    let w = g.armPower(sc.who); var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
     q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.look = false; q.kb = (q.x >= sc.px ? 1 : -1) * (w >= 3 ? 42 : 28); scavBlood(sc, q.x, q.floor, false)
     if q.hp <= 0 { scavDown(sc, q, false); say(w >= 3 ? "One blow. They are down" : "They are down") } else { say("Hit") }
     hudT = 1 }
@@ -229,7 +229,7 @@ extension GameScene {
   // Rounds found tonight go first, then the ones brought from home. The whole building hears it.
   func scavShoot(_ sc: Scav, _ g: Game) -> Bool {
     let rounds = sc.pack.filter { $0 == "ammo" }.count + (g.s.inv["ammo"] ?? 0); guard rounds > 0 else { return false }
-    let gn = g.has("rifle") ? "rifle" : (g.has("pistol") ? "pistol" : ""); guard let gd = GUNS[gn] else { return false }
+    let gn = g.armOf(sc.who); guard let gd = GUNS[gn] else { return false }
     var t: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && !q.gone && q.taken < 0 && q.floor == sc.pfloor && abs(q.x - sc.px) < gd.range { if t == nil || abs(q.x - sc.px) < abs(t!.x - sc.px) { t = q } }
     if t == nil, sc.npcs.contains(where: { $0.alive && $0.hostile && !$0.gone && $0.floor == sc.pfloor && abs($0.x - sc.px) >= gd.range && abs($0.x - sc.px) < gd.range * 1.8 && abs($0.x - sc.px) > 60 }) { say("Too far for the " + gn + " · get closer"); return true }
     guard let q = t else { return false }

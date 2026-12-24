@@ -93,6 +93,7 @@ extension GameScene {
     let worn = g.worn(v); if worn.isEmpty { text("nothing but their own clothes", rx, r.maxY - 38, 11, DIM, align: .left, font: FONTR) }
     for (k, gd) in worn.prefix(6).enumerated() { let wx = rx + CGFloat(k % 3) * (rw / 3), wy = r.maxY - 42 - CGFloat(k / 3) * 34; itemPic(gd.id, wx + 12, wy); text(gd.name, wx + 28, wy, 9.5, INK, align: .left, font: FONTR, width: rw / 3 - 30) }
     button(rx, r.maxY - 128, 140, 32, "Wardrobe", icon: "coat", size: 12) { self.go(.wardrobe) }
+    let wn = g.armOf(i); button(rx + 148, r.maxY - 128, min(170, rw - 148), 32, "Carries: " + (wn == "" ? "nothing" : (ITEM_NAMES[wn] ?? wn).lowercased()), size: 12) { g.armNext(i); Sound.shared.tap(); self.go(.person) }   // one weapon each: a tap gives them the next one free
     // what can be given to them, each with how many there are
     text("GIVE", rx, r.maxY - 150, 11, GOLD, align: .left, font: FONTB)
     let acts: [(String, String, () -> Void)] = [("meal", "Hot meal", { self.personEat(i, "meal") }), ("canned", "Tin", { self.personEat(i, "canned") }), ("raw", "Raw food", { self.personEat(i, "raw") }),

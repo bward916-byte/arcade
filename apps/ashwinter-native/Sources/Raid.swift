@@ -87,17 +87,17 @@ extension GameScene {
       let sw = q.state == 4 ? 0 : CGFloat(sin(t * (q.state == 1 ? 14 : 9) + q.side)) * 0.45; stride(n, sw, (q.x < 0.5) == (q.state != 3) ? 1 : -1); if q.state == 4 { heroSet(n, "dead") } } }
   func updateRaid(_ dt: Double) { guard let r = raidS, let g = game else { return }
     if msgT > 0 { msgT -= dt; if msgT <= 0 { hudT = 1 } }
-    r.t += dt; let best = g.bestWeapon()
+    r.t += dt
     for gi in r.guards where g.s.survivors[gi].alive { var v = g.s.survivors[gi]; if abs(v.x - v.tx) > 0.004 { v.x += (v.tx > v.x ? 1 : -1) * min(0.2 * dt, abs(v.tx - v.x)) }; g.s.survivors[gi] = v
       if v.health <= 10 { continue }
-      var target: Raider? = nil; let reach = g.gun() != nil ? 0.3 : 0.08   // with a gun and rounds left, a guard fires across the room
+      var target: Raider? = nil; let reach = g.armGun(gi) != nil ? 0.3 : 0.08   // with a gun and rounds left, a guard fires across the room
       for q in r.raiders where q.state == 2 && q.delay <= 0 && abs(q.x - v.x) < reach { if target == nil || abs(q.x - v.x) < abs(target!.x - v.x) { target = q } }
       guard let q = target else { continue }
       let c = (r.gcool[gi] ?? 0) - dt; r.gcool[gi] = c; if c > 0 { continue }
-      if let gn = g.gun() { r.gcool[gi] = 1.5; g.add("ammo", -1); Sound.shared.shot(); raidShot(v.x, q.x)
+      if let gn = g.armGun(gi) { r.gcool[gi] = 1.5; g.add("ammo", -1); Sound.shared.shot(); raidShot(v.x, q.x)
         if rnd() < 0.8 { q.hp -= GUNS[gn]?.dmg ?? 3 } else { say("Missed · \(g.s.inv["ammo"] ?? 0) rounds left") }
         if g.s.inv["ammo"] == nil { say("Out of ammunition") } }
-      else { r.gcool[gi] = 0.95; q.hp -= best >= 3 ? 2 : 1; Sound.shared.thud(); swing(figs.childNode(withName: "f\(gi)")); if let qn = q.node { qn.run(.sequence([.moveBy(x: (q.x > v.x ? 1 : -1) * 8, y: 0, duration: 0.08), .moveBy(x: (q.x > v.x ? -1 : 1) * 8, y: 0, duration: 0.2)])) } }
+      else { r.gcool[gi] = 0.95; q.hp -= g.armPower(gi) >= 3 ? 2 : 1; Sound.shared.thud(); swing(figs.childNode(withName: "f\(gi)")); if let qn = q.node { qn.run(.sequence([.moveBy(x: (q.x > v.x ? 1 : -1) * 8, y: 0, duration: 0.08), .moveBy(x: (q.x > v.x ? -1 : 1) * 8, y: 0, duration: 0.2)])) } }
       if q.hp <= 0 { q.state = 4; r.downed += 1; say(v.name + " put one down") } else if q.hp == 1 && rnd() < 0.25 { q.state = 3; say("One of them runs") } ; hudT = 1 }
     for q in r.raiders { if q.delay > 0 { q.delay -= dt; continue }; let o = q.side < 0 ? 0 : 1, door = q.side < 0 ? 0.0 : 1.0
       switch q.state {

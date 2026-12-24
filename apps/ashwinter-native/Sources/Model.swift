@@ -126,6 +126,7 @@ struct Survivor: Codable {
   var alive = true; var sick = false; var rad = 0.0
   var job = "sleep"; var dest = ""; var gear: [String]? = nil; var gone: Bool? = nil   // gone: walked out, not dead
   var x = 0.5; var floor = 1; var tx = 0.5; var tfloor = 1; var busy = 0.0; var doing = ""; var spot = ""
+  var arm: String? = nil   // the weapon they were told to carry; nil: whatever is best and free, "none": nothing
   var st: Double? = nil; var sdir: Int? = nil   // part way up or down the stairs or the ladder: 0 where they got on, 1 where they get off
 }
 struct ReportLine: Codable { var text: String; var tone: Int }   // 0 plain, 1 good, 2 bad, 3 gold
@@ -176,6 +177,23 @@ final class Game {
   func gun() -> String? { if !has("ammo") { return nil }; return has("rifle") ? "rifle" : (has("pistol") ? "pistol" : nil) }
   // How good the house's best weapon is; an empty gun counts as a club.
   func bestWeapon() -> Double { return WEAPON.filter { has($0.key) }.map { GUNS[$0.key] != nil && !has("ammo") ? 3 : $0.value }.max() ?? 0 }
+  // One weapon, one pair of hands. Each person carries what they were given; anyone not told takes the best thing nobody else has, whoever goes out choosing first, then the guards.
+  func armRank(_ w: String) -> Double { return GUNS[w] != nil && !has("ammo") ? 3 : (WEAPON[w] ?? 0) }
+  func arms() -> [Int: String] {
+    var free: [String: Int] = [:]; for w in WEAPON.keys { free[w] = s.inv[w] ?? 0 }
+    var out: [Int: String] = [:]
+    for i in alive { if let a = s.survivors[i].arm, (free[a] ?? 0) > 0 { out[i] = a; free[a] = (free[a] ?? 0) - 1 } }
+    func turn(_ i: Int) -> Int { let j = s.survivors[i].job; return (j == "scav" ? 0 : (j == "guard" ? 100 : 200)) + i }
+    for i in alive.filter({ out[$0] == nil && s.survivors[$0].arm != "none" }).sorted(by: { turn($0) < turn($1) }) {
+      if let w = WEAPON.keys.sorted().filter({ (free[$0] ?? 0) > 0 }).max(by: { armRank($0) < armRank($1) }) { out[i] = w; free[w] = (free[w] ?? 0) - 1 } }
+    return out }
+  func armOf(_ i: Int) -> String { return arms()[i] ?? "" }
+  func armPower(_ i: Int) -> Double { let w = armOf(i); return w == "" ? 0 : armRank(w) }
+  func armGun(_ i: Int) -> String? { let w = armOf(i); return GUNS[w] != nil && has("ammo") ? w : nil }
+  // The next thing this person could carry instead: each free weapon in turn, then nothing.
+  func armNext(_ i: Int) { let now = armOf(i), all = ["knife", "bat", "pistol", "rifle"], others = alive.filter { $0 != i }.compactMap { s.survivors[$0].arm }   // what the others were told to carry is spoken for
+    let can = all.filter { w in (s.inv[w] ?? 0) > others.filter { $0 == w }.count }
+    if let k = can.firstIndex(of: now) { s.survivors[i].arm = k + 1 < can.count ? can[k + 1] : "none" } else { s.survivors[i].arm = can.first ?? "none" } }
   func blocked(_ r: Road) -> String { if r.need != "" && !has(r.need) { return r.why + " · needs " + (ITEM_NAMES[r.need] ?? r.need).lowercased() }; if r.odd && s.day % 2 == 1 { return r.why + " · try tomorrow" }; if r.flag == "relay" && s.signal < SIGNAL_MAX { return r.why }; return "" }
   func known(_ id: String) -> Bool { if id == "home" || s.visited.contains(id) { return true }; if id == "relay" { return s.signal >= SIGNAL_MAX }; if s.flags["need_atlas"] == 2 { return true }; return roads.contains { ($0.a == id && ($0.b == "home" || s.visited.contains($0.b))) || ($0.b == id && ($0.a == "home" || s.visited.contains($0.a))) } }
   func reachable(_ id: String) -> Bool {
@@ -461,9 +479,8 @@ final class Game {
   func raid(_ st: Int, _ guards: [Int]) {
     let strength = Double(st)
     var def = Double(s.boards.reduce(0, +)) * 0.45 + (s.built.contains("trap") ? 1 : 0) + (s.flags["dog"] == 1 ? 0.6 : 0)   // a dog hears them first
-    let best = bestWeapon()
-    for _ in guards { def += 1.3 + best * 0.2 }
-    if !guards.isEmpty && gun() != nil { let n = min(s.inv["ammo"] ?? 0, 1 + Int(strength) / 3); add("ammo", -n); line("Shots in the night · \(n) round" + (n == 1 ? "" : "s") + " spent", 1) }
+    for gi in guards { def += 1.3 + armPower(gi) * 0.2 }
+    if guards.contains(where: { armGun($0) != nil }) { let n = min(s.inv["ammo"] ?? 0, 1 + Int(strength) / 3); add("ammo", -n); line("Shots in the night · \(n) round" + (n == 1 ? "" : "s") + " spent", 1) }
     if def >= strength { line("They tried the house in the night and were driven off", 1); if let g = guards.randomElement(), rnd() < 0.3 { s.survivors[g].health = clamp(s.survivors[g].health - 10, 0, 100); line(s.survivors[g].name + " was hurt holding the door", 2) }; if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement(), rnd() < 0.5 { s.boards[b] -= 1 } }
     else { let took = raidLoss(Int(((strength - def) * 3).rounded(.up)))
       line("Raiders got into the house" + (took > 0 ? " · \(took) things taken" : " and found nothing"), 2)

@@ -194,7 +194,7 @@ extension GameScene {
     if d < 200 { stride(foe ?? SKNode(), 0, walkX < walkFoe ? -1 : 1) }
     let warn = "Someone in the road ahead · he has seen you"; if d < 170 && d >= 30 && msg != warn { msg = warn; msgT = 3; hudT = 1 }
     guard d < 30 else { return }; walkFoeDone = true
-    if g.bestWeapon() >= 3 { msg = "He sees what you are carrying and steps back"; msgT = 4 }
+    if g.armPower(walkOut) >= 3 { msg = "He sees what you are carrying and steps back"; msgT = 4 }
     else { let v = g.s.survivors[walkOut]; g.s.survivors[walkOut].health = clamp(v.health - 10 * (1 - g.armor(v)), 0, 100); Sound.shared.thud(); msg = "He swung at you as you pushed past"; msgT = 4 }
     foe?.run(.sequence([.moveBy(x: 90, y: 0, duration: 1.2), .fadeOut(withDuration: 0.5), .removeFromParent()])); hudT = 1 }
 }
