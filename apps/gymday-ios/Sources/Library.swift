@@ -3,6 +3,7 @@ import Foundation
 // The kinds of day to pick from.
 enum Kind: String, CaseIterable, Codable, Identifiable, Hashable {
     case arms, legs, upper, total, core, cardio, yoga, stretch
+    case booty, aaa, cardioCore, flow, roll
 
     var id: String { rawValue }
 
@@ -16,6 +17,11 @@ enum Kind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .cardio: return "Cardio"
         case .yoga: return "Yoga"
         case .stretch: return "Stretch"
+        case .booty: return "Booty"
+        case .aaa: return "Arms, Abs & Booty"
+        case .cardioCore: return "Cardio Core"
+        case .flow: return "Cardio Flow"
+        case .roll: return "Foam Roll"
         }
     }
 
@@ -29,6 +35,11 @@ enum Kind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .cardio: return "figure.run"
         case .yoga: return "figure.yoga"
         case .stretch: return "figure.flexibility"
+        case .booty: return "figure.step.training"
+        case .aaa: return "figure.mixed.cardio"
+        case .cardioCore: return "figure.highintensity.intervaltraining"
+        case .flow: return "figure.dance"
+        case .roll: return "figure.rolling"
         }
     }
 
@@ -42,26 +53,46 @@ enum Kind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .cardio: return "Intervals, no equipment"
         case .yoga: return "A steady flow"
         case .stretch: return "Loosen up and recover"
+        case .booty: return "Glutes and hamstrings"
+        case .aaa: return "Three in one"
+        case .cardioCore: return "Sweat, then abs, repeat"
+        case .flow: return "One move, then two, then three"
+        case .roll: return "Work out the knots"
         }
     }
 
     var needs: String {
         switch self {
-        case .arms, .legs, .upper, .total: return "Dumbbells"
-        case .core, .yoga, .stretch: return "A mat"
-        case .cardio: return "Nothing"
+        case .arms, .legs, .upper, .total, .booty, .aaa: return "Dumbbells"
+        case .core, .yoga, .stretch, .cardioCore: return "A mat"
+        case .cardio, .flow: return "Nothing"
+        case .roll: return "A foam roller"
         }
     }
 
-    // Worked in blocks of sets, as opposed to on the clock or as one long flow.
-    var isStrength: Bool { self == .arms || self == .legs || self == .upper || self == .total || self == .core }
-    var isFlow: Bool { self == .yoga || self == .stretch }
+    // Held poses done one after another, as opposed to sets or intervals.
+    var isFlow: Bool { self == .yoga || self == .stretch || self == .roll }
+    // Interval days, which get a little more rest between moves.
+    var isCardio: Bool { self == .cardio || self == .cardioCore || self == .flow }
 
-    // The pick for each day of the week, Sunday first.
+    // What each day of the week is for, Sunday first.
+    static let week: [Kind] = [.yoga, .total, .booty, .cardioCore, .aaa, .legs, .flow]
+
     static func today(_ date: Date = Date()) -> Kind {
-        let week: [Kind] = [.yoga, .total, .legs, .cardio, .arms, .upper, .core]
-        return week[(Calendar.current.component(.weekday, from: date) - 1) % 7]
+        week[(Calendar.current.component(.weekday, from: date) - 1) % 7]
     }
+
+    // How the kinds are grouped on the home screen.
+    static let groups: [(String, [Kind])] = [
+        ("Strength", [.total, .booty, .aaa, .legs, .arms, .upper, .core]),
+        ("Cardio", [.cardioCore, .flow, .cardio]),
+        ("Recover", [.yoga, .stretch, .roll]),
+    ]
+}
+
+// Extra kit a move may call for. Dumbbells are not listed; they are the default on strength days.
+enum Gear: String {
+    case none, band, slider, roller
 }
 
 enum Length: Int, CaseIterable, Identifiable {
@@ -79,13 +110,14 @@ struct Move {
     var sides = false
     // A tougher move, only dealt out at the Advanced level.
     var hard = false
+    var gear = Gear.none
 
-    static func r(_ name: String, _ cue: String, reps: Int = 15, sides: Bool = false, hard: Bool = false) -> Move {
-        Move(name: name, cue: cue, reps: reps, seconds: 0, sides: sides, hard: hard)
+    static func r(_ name: String, _ cue: String, reps: Int = 15, sides: Bool = false, hard: Bool = false, gear: Gear = .none) -> Move {
+        Move(name: name, cue: cue, reps: reps, seconds: 0, sides: sides, hard: hard, gear: gear)
     }
 
-    static func t(_ name: String, _ cue: String, _ seconds: Int = 40, sides: Bool = false, hard: Bool = false) -> Move {
-        Move(name: name, cue: cue, reps: 0, seconds: seconds, sides: sides, hard: hard)
+    static func t(_ name: String, _ cue: String, _ seconds: Int = 40, sides: Bool = false, hard: Bool = false, gear: Gear = .none) -> Move {
+        Move(name: name, cue: cue, reps: 0, seconds: seconds, sides: sides, hard: hard, gear: gear)
     }
 
     var amount: String {
@@ -124,6 +156,14 @@ enum Library {
         .r("Diamond Push-Up", "Thumbs and fingers make a diamond under your chest.", reps: 8, hard: true),
         .r("Slow Curl", "Three counts up, three counts down. No rushing.", reps: 10, hard: true),
         .r("Bent-Over Lateral Raise", "Hinge forward, lift out to the sides, pause at the top.", reps: 12, hard: true),
+        .r("Cross-Body Hammer Curl", "Curl each weight across toward the opposite shoulder.", reps: 12),
+        .r("Drag Curl", "Drag the weights up your sides, elbows going back."),
+        .r("Tate Press", "On your back, elbows wide. Lower the weights to your chest and press.", reps: 12),
+        .r("Front-to-Side Raise", "Raise to the front, open to the sides, lower. Light weights.", reps: 10),
+        .r("Around the World", "Sweep the weights in a big circle from hips to overhead.", reps: 10),
+        .r("Scaption Raise", "Thumbs up, arms out at a slight angle. Lift to shoulder height.", reps: 12),
+        .r("Banded Pull-Apart", "Loop in both hands, arms straight out. Pull it wide.", gear: .band),
+        .r("Banded Triceps Press-Down", "One hand pins the loop at your chest, the other presses down.", reps: 12, sides: true, gear: .band),
     ]
 
     static let upper: [Move] = [
@@ -147,6 +187,11 @@ enum Library {
         .r("Decline Push-Up", "Feet up on a chair, hands on the floor.", reps: 8, hard: true),
         .r("Push-Up to Side Plank", "Push up, then turn and reach one arm to the ceiling.", reps: 6, sides: true, hard: true),
         .r("Dumbbell Snatch", "From the floor to overhead in one pull. Hips drive it.", reps: 8, sides: true, hard: true),
+        .r("Chest Squeeze Press", "Press the weights together the whole way up and down.", reps: 12),
+        .r("Single-Arm Chest Press", "One side at a time. Keep the hips flat on the floor.", reps: 12, sides: true),
+        .r("Wide Row", "Hinge forward, elbows flare out to the sides as you pull.", reps: 12),
+        .r("Reverse-Grip Row", "Palms forward, pull the weights to your waist."),
+        .r("Slider Push-Up Reach", "Slide one hand forward as you lower, pull it back as you press.", reps: 6, sides: true, hard: true, gear: .slider),
     ]
 
     static let legs: [Move] = [
@@ -174,6 +219,18 @@ enum Library {
         .r("Jump Lunge", "Lunge, jump, land in the other lunge. Soft knees.", reps: 8, sides: true, hard: true),
         .r("Pistol Squat", "One leg out front, sit down on the other. Hold a chair if you need to.", reps: 5, sides: true, hard: true),
         .r("Cossack Squat", "Wide stance. Sink onto one heel, other leg long with toes up.", reps: 8, sides: true, hard: true),
+        .r("Dumbbell Front Squat", "Weights racked on the shoulders, elbows up. Sit straight down.", reps: 12),
+        .r("Suitcase Squat", "Weights at your sides like luggage. Chest tall."),
+        .r("Heel-Elevated Squat", "Heels on a book or plate. Knees travel forward."),
+        .r("Stiff-Leg Deadlift", "Legs nearly straight, weights slide down the shins."),
+        .r("Staggered Deadlift", "One foot back on its toes. Hinge over the front leg.", reps: 12, sides: true),
+        .r("Goblet Side Lunge", "Weight at the chest. Step wide and sit into the hip.", reps: 10, sides: true),
+        .r("Weighted Step-Up", "A weight in each hand. Drive through the whole foot.", reps: 10, sides: true),
+        .r("Weighted Calf Raise", "Weights at your sides. Pause at the top.", reps: 20),
+        .r("Banded Squat", "Loop above the knees. Press them out all the way down.", gear: .band),
+        .t("Banded Side Step", "Loop at the ankles, low stance. Step wide, follow slowly.", 40, gear: .band),
+        .r("Slider Reverse Lunge", "Slide the back foot away and pull it home.", reps: 12, sides: true, gear: .slider),
+        .r("Slider Side Lunge", "Slide one foot out to the side as you sit back.", reps: 12, sides: true, gear: .slider),
     ]
 
     static let core: [Move] = [
@@ -197,6 +254,17 @@ enum Library {
         .r("Plank Up-Down", "From elbows up to hands and back. Hips quiet.", reps: 8, sides: true, hard: true),
         .r("Side Plank Dip", "Side plank. Drop the hip to the floor and lift.", reps: 10, sides: true, hard: true),
         .r("Windshield Wipers", "Legs up, lower them side to side under control.", reps: 8, sides: true, hard: true),
+        .r("Weighted Sit-Up", "One weight hugged to the chest. All the way up.", reps: 12),
+        .r("Weighted Russian Twist", "One weight in both hands, tap it beside each hip.", reps: 12, sides: true),
+        .r("Weighted Toe Touch", "Legs up, reach one weight to your toes.", reps: 12),
+        .r("Dumbbell Side Bend", "One weight at your side. Slide it down the leg and back up.", reps: 15, sides: true),
+        .r("Wood Chop", "One weight, from outside the knee up across to the far shoulder.", reps: 12, sides: true),
+        .r("Halo", "Circle one weight around your head. Ribs stay down.", reps: 8, sides: true),
+        .r("Plank Pull-Through", "In a plank, drag the weight across under your chest.", reps: 8, sides: true, hard: true),
+        .t("Slider Mountain Climbers", "Feet on the sliders, glide the knees in and out.", 30, gear: .slider),
+        .r("Slider Knee Tuck", "Plank on the sliders. Pull both knees to your chest.", reps: 12, gear: .slider),
+        .r("Slider Pike", "Plank on the sliders. Hips to the ceiling, legs straight.", reps: 10, hard: true, gear: .slider),
+        .t("Banded Mountain Climbers", "Loop around both feet. Drive the knees against it.", 30, gear: .band),
     ]
 
     static let compound: [Move] = [
@@ -211,6 +279,10 @@ enum Library {
         .r("Clean and Press", "Pull from the floor to the shoulders, then press overhead.", reps: 10, hard: true),
         .r("Devil Press", "Burpee on the weights, then swing them overhead in one go.", reps: 6, hard: true),
         .r("Turkish Get-Up", "From lying to standing with one weight held overhead. Slow.", reps: 3, sides: true, hard: true),
+        .r("Squat, Curl and Press", "Squat, stand and curl, then press overhead.", reps: 10),
+        .r("Reverse Lunge to Press", "Step back, and press overhead as you stand.", reps: 10, sides: true),
+        .r("Curtsy Lunge to Curl", "Curtsy down, curl at the bottom.", reps: 10, sides: true),
+        .t("Farmer Carry", "Heavy weights at your sides. Walk tall, shoulders back.", 40),
     ]
 
     static let cardio: [Move] = [
@@ -238,6 +310,8 @@ enum Library {
         .t("Sprawls", "Hands down, kick back, chest low, pop up.", hard: true),
         .t("Broad Jumps", "Jump forward as far as you can, shuffle back.", hard: true),
         .t("Burpee Tuck Jumps", "A burpee with the knees pulled up on the jump.", hard: true),
+        .t("Banded Jacks", "Loop at the ankles. Jacks get a lot harder.", 40, gear: .band),
+        .t("Slider Skaters", "One foot on a slider. Glide it back and across, then switch.", 40, gear: .slider),
     ]
 
     // Flows run top to bottom, in this order.
@@ -285,6 +359,40 @@ enum Library {
         .t("Full-Body Reach", "On your back. Fingers and toes as far apart as they go."),
     ]
 
+    // Glute work that only turns up on booty days.
+    static let bootyOnly: [Move] = [
+        .r("Butterfly Bridge", "On your back, soles together, knees wide. Lift and squeeze.", reps: 20),
+        .r("Donkey Kick Pulse", "Heel at the ceiling. Tiny pulses at the top.", reps: 20, sides: true),
+        .r("Rainbow Kick", "On all fours, sweep a straight leg in an arc from side to side.", reps: 12, sides: true),
+        .r("Sumo Squat Pulse", "Wide stance, stay low, small pulses.", reps: 20),
+        .r("Single-Leg Hip Thrust", "Shoulders on a couch, one foot down. Drive up.", reps: 10, sides: true, hard: true),
+        .r("Banded Glute Bridge", "Loop above the knees. Press out as you lift.", reps: 20, gear: .band),
+        .r("Banded Clamshell", "On your side, knees bent, feet together. Open the top knee.", reps: 15, sides: true, gear: .band),
+        .r("Banded Donkey Kick", "Loop around both feet. Press one heel to the ceiling.", reps: 15, sides: true, gear: .band),
+        .r("Banded Fire Hydrant", "Loop above the knees. Lift the bent knee out to the side.", reps: 15, sides: true, gear: .band),
+        .t("Banded Monster Walk", "Loop above the knees. Wide steps forward and back.", 40, gear: .band),
+        .r("Slider Hamstring Curl", "On your back, heels on sliders. Lift the hips and pull the heels in.", reps: 12, hard: true, gear: .slider),
+    ]
+
+    static var booty: [Move] {
+        let borrowed = ["Glute Bridge", "Single-Leg Bridge", "Curtsy Lunge", "Fire Hydrant", "Donkey Kick", "Hip Thrust", "Romanian Deadlift",
+                        "Sumo Squat", "Good Morning", "Step-Up", "Sumo Deadlift", "Single-Leg Deadlift", "Bulgarian Split Squat",
+                        "Banded Squat", "Banded Side Step", "Slider Reverse Lunge", "Staggered Deadlift"]
+        return bootyOnly + legs.filter { borrowed.contains($0.name) }
+    }
+
+    // Slow passes over a foam roller, top to bottom.
+    static let roll: [Move] = [
+        .t("Roll the Calves", "Sit with the roller under your calves. Lift the hips and glide.", 45, gear: .roller),
+        .t("Roll the Hamstrings", "Roller under the backs of your thighs. Small slow passes.", 45, gear: .roller),
+        .t("Roll the Glutes", "Sit on the roller, cross one ankle over the knee, lean into that side.", 40, sides: true, gear: .roller),
+        .t("Roll the Outer Thigh", "On your side, roller under the outer thigh. Hip to knee.", 40, sides: true, gear: .roller),
+        .t("Roll the Quads", "Face down on your elbows, roller under the thighs.", 45, gear: .roller),
+        .t("Roll the Hip Flexors", "Face down, roller just under one hip bone. Breathe into it.", 30, sides: true, gear: .roller),
+        .t("Roll the Upper Back", "Roller across the shoulder blades, hands behind your head.", 45, gear: .roller),
+        .t("Roll the Lats", "On your side, arm overhead, roller under the armpit.", 30, sides: true, gear: .roller),
+    ]
+
     // Silly ones, dropped into a workout as a surprise.
     static let funny: [Move] = [
         .t("The Sprinkler", "One hand behind your head, the other arm out. Tick, tick, tick across the lawn.", 20),
@@ -322,8 +430,8 @@ enum Library {
 
     // The lists as shown when designing a workout.
     static let categories: [(String, [Move])] = [
-        ("Arms", arms), ("Upper Body", upper), ("Legs", legs), ("Core", core), ("Full Body", compound),
-        ("Cardio", cardio), ("Yoga", yoga), ("Stretch", stretch), ("Just for Fun", funny + radFunny),
+        ("Arms", arms), ("Upper Body", upper), ("Legs", legs), ("Booty", bootyOnly), ("Core", core), ("Full Body", compound),
+        ("Cardio", cardio), ("Yoga", yoga), ("Stretch", stretch), ("Foam Roll", roll), ("Just for Fun", funny + radFunny),
     ]
 
     static func find(_ name: String) -> Move? {
@@ -342,6 +450,13 @@ enum Library {
         case .cardio: return cardio
         case .yoga: return yoga
         case .stretch: return stretch
+        case .booty: return booty
+        case .roll: return roll
+        case .flow: return cardio
+        case .aaa:
+            return Array(arms.shuffled().prefix(6)) + Array(core.shuffled().prefix(6)) + Array(booty.shuffled().prefix(6))
+        case .cardioCore:
+            return Array(cardio.shuffled().prefix(9)) + Array(core.shuffled().prefix(9))
         case .total:
             // Some of everything, with the big compound moves always in the mix.
             return Array(arms.shuffled().prefix(3)) + Array(upper.shuffled().prefix(3))
@@ -410,16 +525,46 @@ struct Options {
     var cooldown = false
     // 0 short, 1 normal, 2 long.
     var rest = 1
+    var bands = false
+    var sliders = false
 
     static var saved: Options {
         let d = UserDefaults.standard
         return Options(funny: d.object(forKey: "funny") as? Bool ?? true,
                        advanced: d.bool(forKey: "advanced"),
                        cooldown: d.bool(forKey: "cooldown"),
-                       rest: d.object(forKey: "rest") as? Int ?? 1)
+                       rest: d.object(forKey: "rest") as? Int ?? 1,
+                       bands: d.bool(forKey: "bands"),
+                       sliders: d.bool(forKey: "sliders"))
     }
 
     var restSeconds: Int { [8, 15, 25][min(2, max(0, rest))] }
+
+    // Whether a move may be dealt, given the kit she has and the moves she has hidden.
+    func allows(_ move: Move) -> Bool {
+        if move.gear == .band && !bands { return false }
+        if move.gear == .slider && !sliders { return false }
+        return !Hidden.names.contains(move.name)
+    }
+}
+
+// Moves she never wants to see again.
+enum Hidden {
+    private static let key = "hiddenMoves"
+
+    static var names: Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+    }
+
+    static func add(_ name: String) {
+        var all = names
+        all.insert(name)
+        UserDefaults.standard.set(Array(all).sorted(), forKey: key)
+    }
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
 }
 
 // The weight last used for each move, in pounds.
@@ -439,10 +584,10 @@ enum Weights {
 
 enum Builder {
     // The moves to deal from. Standard leaves the tough ones out; Advanced leads with them.
-    static func picks(_ kind: Kind, advanced: Bool) -> [Move] {
-        let all = Library.pool(kind)
+    static func picks(_ kind: Kind, _ options: Options) -> [Move] {
+        let all = Library.pool(kind).filter { options.allows($0) }
         let easy = all.filter { !$0.hard }.shuffled()
-        guard advanced else { return easy }
+        guard options.advanced else { return easy }
         let hard = all.filter { $0.hard }.shuffled()
         var out: [Move] = []
         for i in 0..<max(easy.count, hard.count) {
@@ -458,18 +603,32 @@ enum Builder {
 
         if kind.isFlow {
             // The whole flow, top to bottom. Length sets how long each one is held.
-            let hold = kind == .yoga ? [30, 45, 60][n] : [20, 30, 45][n]
-            let moves = Library.pool(kind).filter { options.advanced || !$0.hard }
-                .map { Move(name: $0.name, cue: $0.cue, reps: 0, seconds: hold, sides: $0.sides, hard: $0.hard) }
-            blocks = [Block(title: kind == .yoga ? "Flow" : "Stretch", rounds: 1, moves: moves)]
+            let scale: Double = [0.7, 1.0, 1.4][n]
+            func hold(_ move: Move) -> Int {
+                let base: Int = kind == .yoga ? 45 : (kind == .stretch ? 30 : move.seconds)
+                return Int(Double(base) * scale)
+            }
+            let kept = Library.pool(kind).filter { options.allows($0) && (options.advanced || !$0.hard) }
+            let moves = kept.map { Move(name: $0.name, cue: $0.cue, reps: 0, seconds: hold($0), sides: $0.sides, hard: $0.hard, gear: $0.gear) }
+            blocks = [Block(title: kind == .yoga ? "Flow" : (kind == .roll ? "Roll" : "Stretch"), rounds: 1, moves: moves)]
+        } else if kind == .flow {
+            // One move, then that move and the next, and so on up the ladder.
+            blocks.append(Block(title: "Warm-Up", rounds: 1, moves: Library.warmup))
+            let count = [5, 7, 9][n]
+            let ladder = Array(picks(kind, options).prefix(count)).map { Move(name: $0.name, cue: $0.cue, reps: 0, seconds: 30, sides: false, hard: $0.hard, gear: $0.gear) }
+            for k in 1...max(1, ladder.count) {
+                blocks.append(Block(title: "Build \(k) of \(ladder.count)", rounds: 1, moves: Array(ladder.prefix(k)), flow: true))
+            }
+            if options.cooldown { blocks.append(cooldown) }
         } else {
             blocks.append(Block(title: "Warm-Up", rounds: 1, moves: Library.warmup))
-            var pool = picks(kind, advanced: options.advanced)
+            var pool = picks(kind, options)
             let count = [2, 3, 4][n]
-            let size = kind == .cardio ? 4 : 3
-            let rounds = kind == .cardio ? 2 : [2, 3, 3][n]
+            let size = kind.isCardio ? 4 : 3
+            let rounds = kind.isCardio ? 2 : [2, 3, 3][n]
             for i in 0..<count {
-                if pool.count < size { pool += picks(kind, advanced: options.advanced) }
+                if pool.count < size { pool += picks(kind, options) }
+                guard pool.count >= size else { break }
                 blocks.append(Block(title: "Block \(i + 1)", rounds: rounds, moves: Array(pool.prefix(size))))
                 pool.removeFirst(size)
             }
@@ -487,20 +646,32 @@ enum Builder {
 
     // Turns a set of blocks into a workout. Also used to rebuild one after a change.
     static func assemble(_ kind: Kind, _ blocks: [Block], _ length: Length, _ options: Options = .saved) -> Workout {
-        let rest = kind.isFlow ? 0 : (kind == .cardio ? options.restSeconds + 5 : options.restSeconds)
-        let steps = layout(blocks, restShort: rest, surprises: options.funny && !kind.isFlow ? length.rawValue + 1 : 0)
+        let rest = kind.isFlow ? 0 : (kind.isCardio ? options.restSeconds + 5 : options.restSeconds)
+        let canSurprise = options.funny && !kind.isFlow && kind != .flow
+        let steps = layout(blocks, restShort: rest, restLong: kind == .flow ? 25 : 40, surprises: canSurprise ? length.rawValue + 1 : 0)
         return Workout(kind: kind, title: kind.title, isCustom: false, blocks: blocks, steps: steps)
     }
 
     // The same workout with one move traded for another of its kind that is not already in it.
     static func swap(_ workout: Workout, block: UUID, move index: Int, _ length: Length, _ options: Options = .saved) -> Workout {
         let used = Set(workout.blocks.flatMap { $0.moves.map { $0.name } })
-        guard let fresh = picks(workout.kind, advanced: options.advanced).first(where: { !used.contains($0.name) }) else { return workout }
+        guard let fresh = picks(workout.kind, options).first(where: { !used.contains($0.name) }) else { return workout }
         let blocks = workout.blocks.map { b -> Block in
             guard b.id == block, index < b.moves.count else { return b }
             var moves = b.moves
             moves[index] = fresh
             return Block(title: b.title, rounds: b.rounds, moves: moves, flow: b.flow)
+        }
+        return assemble(workout.kind, blocks, length, options)
+    }
+
+    // The same workout with one move taken out. A block left empty goes too.
+    static func remove(_ workout: Workout, block: UUID, move index: Int, _ length: Length, _ options: Options = .saved) -> Workout {
+        let blocks = workout.blocks.compactMap { b -> Block? in
+            guard b.id == block, index < b.moves.count else { return b }
+            var moves = b.moves
+            moves.remove(at: index)
+            return moves.isEmpty ? nil : Block(title: b.title, rounds: b.rounds, moves: moves, flow: b.flow)
         }
         return assemble(workout.kind, blocks, length, options)
     }
@@ -512,12 +683,11 @@ enum Builder {
             Block(title: custom.name, rounds: max(1, custom.rounds), moves: moves),
         ]
         if options.cooldown { blocks.append(cooldown) }
-        let steps = layout(blocks, restShort: options.restSeconds, surprises: options.funny ? min(3, max(1, moves.count * custom.rounds / 5)) : 0)
+        let steps = layout(blocks, restShort: options.restSeconds, restLong: 40, surprises: options.funny ? min(3, max(1, moves.count * custom.rounds / 5)) : 0)
         return Workout(kind: .total, title: custom.name, isCustom: true, blocks: blocks, steps: steps)
     }
 
-    private static func layout(_ blocks: [Block], restShort: Int, surprises: Int) -> [Step] {
-        let restLong = 40
+    private static func layout(_ blocks: [Block], restShort: Int, restLong: Int, surprises: Int) -> [Step] {
         // Lay the blocks out as one list of moves.
         var work: [Step] = []
         for (b, block) in blocks.enumerated() {
@@ -534,6 +704,10 @@ enum Builder {
             }
         }
         guard !work.isEmpty else { return [] }
+        // The last move of a run-through block is followed by a rest like any other.
+        for i in work.indices where work[i].flows && (i == work.count - 1 || work[i + 1].block != work[i].block) {
+            work[i].flows = false
+        }
 
         // Slip the silly moves in at random spots after the warm-up.
         if surprises > 0 && work.count > 5 {

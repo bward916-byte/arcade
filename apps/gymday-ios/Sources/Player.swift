@@ -158,6 +158,8 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var asking = false
     @State private var saved = false
+    @State private var fresh: [Badge] = []
+    @EnvironmentObject var shelf: Shelf
     @AppStorage("simple") private var simple = false
     private let demoStep: Int?
     private let oldPraise = [
@@ -178,7 +180,7 @@ struct PlayerView: View {
         ZStack {
             Look.page.ignoresSafeArea()
             if Era.on {
-                Synthwave(horizon: 0.64).opacity(0.5).ignoresSafeArea()
+                Synthwave(horizon: session.finished ? 0.86 : 0.64).opacity(session.finished ? 0.7 : 0.5).ignoresSafeArea()
             }
             LinearGradient(colors: [color.opacity(session.step.rest && !session.finished ? 0.14 : 0.42), .clear], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
@@ -202,7 +204,9 @@ struct PlayerView: View {
         .onChange(of: session.finished) { finished in
             if finished && !saved && demoStep == nil {
                 saved = true
+                let had = Set(log.badges(designs: shelf.list.count).filter { $0.earned }.map { $0.id })
                 log.add(session.workout, minutes: session.minutes)
+                fresh = log.badges(designs: shelf.list.count).filter { $0.earned && !had.contains($0.id) }
                 Health.save(session.workout, start: Date().addingTimeInterval(-Double(session.elapsed)), end: Date())
             }
         }
@@ -289,7 +293,7 @@ struct PlayerView: View {
                         .shadow(color: color.opacity(step.rest ? 0 : 0.7), radius: 8)
                         .animation(.linear(duration: 1), value: session.left)
                 }
-                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color)
+                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: shown))
                     .padding(ring * 0.13)
                     .opacity(step.rest ? 0.4 : 1)
                     .id(shown)
@@ -345,7 +349,15 @@ struct PlayerView: View {
                 .padding(.horizontal, 28)
                 .frame(minHeight: 48)
 
-            if !step.rest, let next = session.next {
+            if !step.rest, let next = session.next, !next.rest, !next.fun {
+                HStack(spacing: 10) {
+                    Thumb(name: next.title, weights: session.workout.usesWeights)
+                    Text("Then: \(next.title)")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(Look.dim)
+                }
+                .padding(.top, 6)
+            } else if !step.rest, let next = session.next {
                 Text(next.rest ? era("Then rest", "Then chill") : (next.fun ? era("Then: a surprise", "Then: party time") : "Then: \(next.title)"))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundColor(Look.dim)
@@ -401,6 +413,24 @@ struct PlayerView: View {
                 .foregroundColor(color)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
+            ForEach(fresh) { badge in
+                HStack(spacing: 10) {
+                    Image(systemName: badge.symbol).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(LinearGradient(colors: [Look.party, Look.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(era("New badge", "Fresh badge, dude")).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundColor(Look.party)
+                        Text(badge.title).font(.system(size: 17, weight: .heavy, design: .rounded))
+                    }
+                    Spacer()
+                }
+                .padding(12)
+                .background(Look.card)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .plate(16)
+                .padding(.horizontal, 18)
+            }
             HStack(spacing: 12) {
                 tally("\(session.minutes)", "minutes")
                 tally("\(session.workout.moveCount)", "sets")

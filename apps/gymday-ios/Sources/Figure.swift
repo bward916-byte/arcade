@@ -99,6 +99,18 @@ enum Moves {
 
     // Picks the closest picture for a move from words in its name. First match wins.
     private static let words: [(String, [String])] = [
+        ("bridge", ["hamstring curl", "roll the", "butterfly bridge"]),
+        ("fours", ["rainbow"]),
+        ("lying", ["clamshell"]),
+        ("squat", ["side step", "monster walk"]),
+        ("dog", ["slider pike"]),
+        ("climb", ["knee tuck"]),
+        ("floor", ["tate", "squeeze press"]),
+        ("raise", ["pull-apart", "around the world"]),
+        ("curl", ["press-down"]),
+        ("disco", ["wood chop"]),
+        ("press", ["halo"]),
+        ("run", ["carry"]),
         ("sprinkler", ["sprinkler"]),
         ("disco", ["disco", "roof", "lawnmower", "guitar", "shopping", "victory"]),
         ("twist", ["the twist", "chicken", "robot", "cabbage", "swim", "hula", "t-rex", "moonwalk", "worm", "hair flip"]),
@@ -136,6 +148,15 @@ enum Moves {
         ("raise", ["raise", "arm circle", "cross-body", "triceps stretch", "chest opener"]),
     ]
 
+    // The kit to draw with a move, read from its name.
+    static func prop(for title: String) -> Gear {
+        let name = title.lowercased()
+        if name.contains("banded") { return .band }
+        if name.contains("slider") { return .slider }
+        if name.contains("roll the") { return .roller }
+        return .none
+    }
+
     static func motion(for title: String) -> Motion {
         let name = title.lowercased()
         if name.contains("calf") { return named("stand") }
@@ -158,6 +179,11 @@ extension Kind {
         case .cardio: return "jack"
         case .yoga: return "tree"
         case .stretch: return "seated"
+        case .booty: return "bridge"
+        case .aaa: return "kick"
+        case .cardioCore: return "climb"
+        case .flow: return "run"
+        case .roll: return "bridge"
         }
     }
 }
@@ -176,6 +202,8 @@ struct Figure: View {
     var bar: Color = Look.accent
     // The color of the top she is wearing. Leave out for a plain figure.
     var top: Color? = nil
+    // A loop, sliders or a roller to draw along with her.
+    var prop = Gear.none
 
     var body: some View {
         if let phase {
@@ -202,6 +230,9 @@ struct Figure: View {
         let shirt: Color = rad ? Era.pink : (self.top ?? self.tint)
         let legs: Color = rad ? Era.cyan : skin
         let trim: Color = rad ? Era.yellow : shirt
+        let prop = self.prop
+        // Down on the floor, she gets a mat.
+        let onFloor = dressed && pose.p[2].y > 0.74 && pose.p[0].y > 0.5
         return Canvas { context, size in
             let g = context
             let s = min(size.width, size.height)
@@ -260,6 +291,14 @@ struct Figure: View {
             let left = (xs.min() ?? 0) - 0.04 * s
             let right = (xs.max() ?? s) + 0.04 * s
             g.fill(Path(ellipseIn: CGRect(x: left, y: oy + 0.915 * s, width: right - left, height: 0.05 * s)), with: .color(.black.opacity(0.28)))
+            if onFloor {
+                let mat = CGRect(x: ox + 0.04 * s, y: oy + 0.905 * s, width: 0.92 * s, height: 0.034 * s)
+                g.fill(Path(roundedRect: mat, cornerRadius: 0.017 * s), with: .color((rad ? Era.purple : shirt).opacity(0.5)))
+            }
+            if prop == .roller {
+                g.fill(dot(CGPoint(x: hip.x, y: oy + 0.865 * s), 0.055), with: .color(trim.opacity(0.9)))
+                g.fill(dot(CGPoint(x: hip.x, y: oy + 0.865 * s), 0.022), with: .color(Color.black.opacity(0.35)))
+            }
 
             // Seen from the front the shoulders and hips have width; from the side they sit on the spine.
             let sw = front ? 0.082 * s : 0
@@ -313,6 +352,19 @@ struct Figure: View {
 
             // The side toward the viewer.
             leg(nearHip, pts[9], pts[10], 0.072, 1)
+            if prop == .band {
+                // A loop around both legs, just above the knees.
+                let a = along(pts[7], farHip, 0.18), b = along(pts[9], nearHip, 0.18)
+                let mid = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+                let half = max(0.06 * s, ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot() / 2 + 0.045 * s)
+                g.stroke(Path(ellipseIn: CGRect(x: mid.x - half, y: mid.y - 0.03 * s, width: half * 2, height: 0.06 * s)),
+                         with: .color(rad ? Era.yellow : Look.party), lineWidth: 0.024 * s)
+            }
+            if prop == .slider {
+                for foot in [pts[8], pts[10]] {
+                    g.fill(Path(ellipseIn: CGRect(x: foot.x - 0.06 * s, y: foot.y + 0.022 * s, width: 0.12 * s, height: 0.03 * s)), with: .color(rad ? Era.yellow : Look.party))
+                }
+            }
             arm(nearShoulder, pts[5], pts[6], 0.058, 1)
             if showWeights { weight(pts[6], bar) }
         }

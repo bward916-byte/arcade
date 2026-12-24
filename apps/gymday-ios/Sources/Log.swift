@@ -119,7 +119,7 @@ final class Log: ObservableObject {
             Badge(id: "twentyfive", title: "Regular", detail: "Finish 25 workouts", symbol: "star.fill", earned: entries.count >= 25),
             Badge(id: "hour", title: "Hour of Power", detail: "60 minutes in all", symbol: "clock.fill", earned: totalMinutes >= 60),
             Badge(id: "fivehundred", title: "500 Club", detail: "500 minutes in all", symbol: "bolt.fill", earned: totalMinutes >= 500),
-            Badge(id: "allround", title: "All-Rounder", detail: "Try all 8 kinds", symbol: "circle.grid.3x3.fill", earned: kinds >= 8),
+            Badge(id: "allround", title: "All-Rounder", detail: "Try 8 kinds of day", symbol: "circle.grid.3x3.fill", earned: kinds >= 8),
             Badge(id: "silly", title: "Lawn Care", detail: "Do 5 surprise moves", symbol: "party.popper.fill", earned: silly >= 5),
             Badge(id: "design", title: "Designer", detail: "Save your own workout", symbol: "pencil.and.ruler.fill", earned: designs >= 1),
         ]

@@ -19,12 +19,12 @@ enum Health {
     private static func activity(_ workout: Workout) -> HKWorkoutActivityType {
         if workout.isCustom { return .functionalStrengthTraining }
         switch workout.kind {
-        case .arms, .legs, .upper: return .traditionalStrengthTraining
-        case .total: return .functionalStrengthTraining
+        case .arms, .legs, .upper, .booty: return .traditionalStrengthTraining
+        case .total, .aaa: return .functionalStrengthTraining
         case .core: return .coreTraining
-        case .cardio: return .highIntensityIntervalTraining
+        case .cardio, .cardioCore, .flow: return .highIntensityIntervalTraining
         case .yoga: return .yoga
-        case .stretch: return .flexibility
+        case .stretch, .roll: return .flexibility
         }
     }
 
@@ -62,7 +62,7 @@ enum Reminders {
     static func schedule(minutes: Int, rad: Bool) {
         cancel()
         let center = UNUserNotificationCenter.current()
-        let week: [Kind] = [.yoga, .total, .legs, .cardio, .arms, .upper, .core]
+        let week = Kind.week
         for weekday in 1...7 {
             let kind = week[weekday - 1]
             let content = UNMutableNotificationContent()
