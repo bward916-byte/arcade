@@ -38,6 +38,14 @@ extension FigBody {
       if grime != 0 {   // lived in: a few stains and patches of dirt, each person's their own and never the same on both sides
         for k in 0..<6 { let c = P[Int(seeded(grime &+ k &* 7919) * Double(P.count - 1))], r = Float(3.5 + seeded(grime &+ k &* 131 &+ 5) * 6), d = Float(0.16 + seeded(grime &+ k &* 17 &+ 9) * 0.22)
           for i in 0..<P.count { let q = simd_length_squared(P[i] - c) / (r * r); if q < 6 { let e = d * exp(-q); col[i * 3] *= 1 - e * 0.8; col[i * 3 + 1] *= 1 - e * 0.95; col[i * 3 + 2] *= 1 - e * 1.1 } } } }
+      if let hi = D.names.firstIndex(of: "Head"), !m.mats[0].isEmpty {   // winter on the skin: the nose, cheeks, ears and knuckles go red in the cold
+        var skin = Set<Int>(); for v in m.mats[0] { skin.insert(Int(v)) }
+        func main(_ i: Int) -> Int { var b = 0; for k in 1..<4 where m.bw[i * 4 + k] > m.bw[i * 4 + b] { b = k }; return Int(m.bi[i * 4 + b]) }
+        var nose = -1, earL = -1, earR = -1, hands: [Int] = []
+        for i in skin { let b = main(i); if b == hi { if nose < 0 || P[i].z > P[nose].z { nose = i }; if earL < 0 || P[i].x < P[earL].x { earL = i }; if earR < 0 || P[i].x > P[earR].x { earR = i } } else if D.names[b].hasSuffix("Hand") { hands.append(i) } }
+        if nose >= 0 { let n = P[nose]; let spots: [(FV, Float, Float)] = [(n, 2.2, 0.17), (n + FV(4.3, -0.6, -3.3), 3.0, 0.12), (n + FV(-4.3, -0.6, -3.3), 3.0, 0.12), (P[earL], 2.6, 0.14), (P[earR], 2.6, 0.14)]
+          for i in skin where main(i) == hi { for s in spots { let q = simd_length_squared(P[i] - s.0) / (s.1 * s.1); if q < 5 { let e = s.2 * exp(-q); col[i * 3 + 1] *= 1 - e * 0.9; col[i * 3 + 2] *= 1 - e * 0.75 } } } }
+        for i in hands { col[i * 3 + 1] *= 0.94; col[i * 3 + 2] *= 0.94 } }
       src.append(SCNGeometrySource(data: col.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: P.count, usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)) }
     let on = m.mats.indices.filter { !m.mats[$0].isEmpty }, els = on.map { SCNGeometryElement(indices: m.mats[$0], primitiveType: .triangles) }
     let geo = SCNGeometry(sources: src, elements: els); geo.materials = on.map { mats[$0] }
