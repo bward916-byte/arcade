@@ -42,5 +42,14 @@ extension GameScene {
         let loop = SKAction.sequence([.fadeAlpha(to: 0.95, duration: 0.05), rise, .moveBy(x: -dx, y: -up, duration: 0), .wait(forDuration: gap)])
         e.run(.sequence([.wait(forDuration: first), .repeatForever(loop)])) }
     }
+    // Where it is warm (Runaway Heat, Outbreak), flies circle over the bins and the dumpster
+    if name == "street_bins" || name == "street_dumpster", let camp = game?.s.camp, camp == "heat" || camp == "outbreak" {
+      for j in 0..<4 { let f = SKSpriteNode(color: hex("0a0a0a"), size: CGSize(width: 1.1, height: 1.1)); f.zPosition = 0.01
+        let cxp: CGFloat = (info.w / 2 - info.ax) * k + (CGFloat(seeded(sd + j * 3)) - 0.5) * info.w * k * 0.5, cyp: CGFloat = info.ay * k + 3 + CGFloat(seeded(sd + j * 5)) * 10
+        let fw: CGFloat = 8 + CGFloat(seeded(sd + j * 7)) * 14, fh: CGFloat = 4 + CGFloat(seeded(sd + j * 9)) * 8
+        let path = CGPath(ellipseIn: CGRect(x: cxp - fw / 2, y: cyp - fh / 2, width: fw, height: fh), transform: nil)
+        let t: Double = 0.9 + seeded(sd + j * 11) * 1.1
+        s.addChild(f); f.run(.repeatForever(.follow(path, asOffset: false, orientToPath: false, duration: t))) }
+    }
   }
 }
