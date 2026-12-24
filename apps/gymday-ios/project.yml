@@ -26,11 +26,14 @@ targets:
         NSHealthShareUsageDescription: Gym Day does not read anything from Apple Health. It only saves the workouts you finish.
     dependencies:
       - target: GymDayWatch
+      - target: GymDayWidget
     entitlements:
       path: GymDay.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        com.apple.security.application-groups:
+          - group.com.brianward.gymday
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday
@@ -73,6 +76,34 @@ targets:
         MARKETING_VERSION: "0.2"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+  GymDayWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Gym Day
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: GymDayWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.brianward.gymday
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brianward.gymday.widget
+        DEVELOPMENT_TEAM: 55NAZA6UKE
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.2"
+        CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
 schemes:

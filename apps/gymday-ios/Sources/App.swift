@@ -19,7 +19,10 @@ struct GymDayApp: App {
                 .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { now in
-            if now != .active { Backup.save() }
+            if now != .active {
+                Backup.save()
+                WidgetFeed.write(streak: log.streak, lastDone: log.entries.first?.date)
+            }
         }
     }
 }
