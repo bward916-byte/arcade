@@ -17,7 +17,7 @@ let SCAV_OPEN: [String: (kind: String, parts: [(CGFloat, CGFloat, CGFloat, CGFlo
 
 extension GameScene {
   // Each frame out there: open what is being gone through, shut what is not
-  func scavOpenTick(_ sc: Scav) {
+  func scavOpenTick(_ sc: Scav) { if shotOpenAll { return }
     let at = sc.searching > 0 && sc.goal >= 0 && sc.spots.indices.contains(sc.goal) ? sc.goal : -1
     for (i, sp) in sc.spots.enumerated() { guard let n = sp.node, !sp.body, !sp.hide else { continue }
       let o = n.childNode(withName: "opn")

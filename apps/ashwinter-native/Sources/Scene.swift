@@ -76,6 +76,7 @@ final class GameScene: SKScene {
     return SKTexture(image: img) }()
   let wxNode = SKNode()
   var wxKey = ""
+  var shotOpenAll = false   // test pictures only: leave everything that was opened standing open
   var arriving = false, arriveHold: Double = -9   // the walk home is ending at the door; then how long the house is still held seen whole before the view settles on the person
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
   var fx = FXState()
@@ -126,6 +127,9 @@ final class GameScene: SKScene {
     if what == "areas" { game = nil; go(.areas); return }
     if what == "scav_hospital" { if let p = PLACES.first(where: { $0.id == "hospital" }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 330; sc.tx = 330; layoutScav(0) } }; return }   // the strip lights where the power is on
     if what.hasPrefix("place_") { if let p = PLACES.first(where: { $0.id == String(what.dropFirst(6)) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 330; sc.tx = 330; layoutScav(0) } }; return }   // any place by its id, for a look inside
+    if what.hasPrefix("opened_") { if let p = PLACES.first(where: { $0.id == String(what.dropFirst(7)) }), let i = g.alive.first { g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id; g.s.day = 9; startScav(i); if let sc = scav { sc.px = 330; sc.tx = 330; layoutScav(0); shotOpenAll = true
+        for sp in sc.spots { if let n = sp.node, !sp.body, !sp.hide, n.childNode(withName: "opn") == nil { scavOpenMake(n, sp.items) } } } }; return }   // the same place with everything that opens standing open, to check the open pictures
+    if what.hasPrefix("yard_") { if let p = PLACES.first(where: { $0.id == String(what.dropFirst(5)) }), let i = g.alive.first { g.s.survivors[i].dest = p.id; g.s.day = 9; startWalkOut(i); walkX = walkLen - 470; walkTX = walkX; layoutWalk(0) }; return }   // the street outside a place, stood where its yard is
     if what == "walkout_rain" { g.s.weather = "rain" }
     if what == "walkout" || what == "walkout_rain" { if let p = g.places.filter({ g.reachable($0.id) && $0.id != "relay" }).max(by: { $0.danger < $1.danger }), let i = g.alive.first { g.s.survivors[i].dest = p.id; g.s.day = 9; startWalkOut(i); walkX = walkLen * 0.45; walkTX = walkX; layoutWalk(0) }; return }
     if what == "stairs" { let g2 = Game.fresh(camp); game = g2; g2.s.flags["stairsOut"] = nil; g2.s.hour = 13   // one halfway up the flight, one halfway up the cellar ladder

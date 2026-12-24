@@ -47,11 +47,12 @@ jobs:
 
       # Slow (most of the run). Only when the commit message asks for it with [shots]; every other build stops at the compile.
       - name: Screenshots and bot in the simulator
-        if: steps.archive.outcome == 'success' && (contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[figs]') || contains(github.event.head_commit.message, '[bot]'))
+        if: steps.archive.outcome == 'success' && (contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[figs]') || contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[bot]'))
         continue-on-error: true
         timeout-minutes: 26
         env:
           FIGS_ONLY: ${{ contains(github.event.head_commit.message, '[figs]') }}
+          LOOK_ONLY: ${{ contains(github.event.head_commit.message, '[look]') }}
           BOT_ONLY: ${{ contains(github.event.head_commit.message, '[bot]') }}
         run: |
           set -o pipefail
@@ -63,17 +64,33 @@ jobs:
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Ashwinter.app"
           UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] |iPhone 1[5-7] Pro |iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
           echo "simulator $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
+          # every step that can wait on the simulator is given a limit, and says when it started, so a hang shows where it was
+          STEPS="$RUNNER_TEMP/shots/steps.txt"
+          say() { echo "$(date +%H:%M:%S) $*" | tee -a "$STEPS"; }
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun simctl list devices available | grep -i iphone | head -8 >> "$STEPS" || true
+          say "boot $UDID"; lim 240 xcrun simctl boot "$UDID" || say "boot: gave up or failed"
+          say "bootstatus"; lim 420 xcrun simctl bootstatus "$UDID" -b || say "bootstatus: gave up or failed"
+          say "install"; lim 180 xcrun simctl install "$UDID" "$APP" || say "install: gave up or failed"
+          say "installed"
           BID=com.brianward.ashwinter
           N=0
           shoot() {
             N=$((N + 1))
             xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
-            xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/shots/out$N.txt" --stderr="$RUNNER_TEMP/shots/err$N.txt" "$UDID" $BID "$@"
+            say "shot $N $*"
+            lim 60 xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/shots/out$N.txt" --stderr="$RUNNER_TEMP/shots/err$N.txt" "$UDID" $BID "$@" || say "launch: gave up or failed"
             sleep 7
           }
+          if [ "$LOOK_ONLY" = "true" ]; then
+            # [look]: a short list of pictures of whatever is being worked on now
+            shoot -shot fire storm; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk_fire.png" || true
+            for K in yard_military yard_diner yard_general place_market place_farm place_pharmacy place_school opened_market opened_police opened_farm opened_garage opened_pharmacy opened_motel opened_military; do
+              shoot -shot $K ash; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png" || true
+            done
+            say "done"
+            exit 0
+          fi
           if [ "$BOT_ONLY" = "true" ]; then
             # [bot]: only the bot's games, no pictures
             xcrun simctl launch "$UDID" $BID -bot-report -bot-many
@@ -204,6 +221,7 @@ jobs:
           cp "$RUNNER_TEMP/shots/bot.txt" "$OUT/bot.txt" 2>/dev/null || true
           cp "$RUNNER_TEMP/shots/auto.txt" "$OUT/auto.txt" 2>/dev/null || true
           cp "$RUNNER_TEMP/shots/applog.txt" "$OUT/applog.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP/shots/steps.txt" "$OUT/steps.txt" 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/err*.txt "$RUNNER_TEMP"/shots/out*.txt; do if [ -s "$f" ]; then tail -c 6000 "$f" > "$OUT/$(basename "$f")"; fi; done
           k=0
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/Ashwinter* 2>/dev/null | head -3); do k=$((k + 1)); head -c 40000 "$f" > "$OUT/crash$k.ips"; done
