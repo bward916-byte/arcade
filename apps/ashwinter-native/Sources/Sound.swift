@@ -5,7 +5,7 @@ import UIKit
 // Every sound is made in code: short voices mixed on the audio thread.
 final class Sound {
   static let shared = Sound()
-  private struct Voice { var wave: Int; var f: Double; var f2: Double; var dur: Double; var vol: Double; var t = 0.0; var phase = 0.0 }
+  private struct Voice { var wave: Int; var f: Double; var f2: Double; var dur: Double; var vol: Double; var t = 0.0; var phase = 0.0; var np = 1.0; var hold = 0.0 }
   private let engine = AVAudioEngine()
   private var node: AVAudioSourceNode?
   private var voices: [Voice] = []
@@ -43,7 +43,7 @@ final class Sound {
         case 1: w = 4 * abs(p - 0.5) - 1
         case 2: w = p < 0.5 ? 0.6 : -0.6
         case 3: w = 2 * p - 1
-        case 4: rng = rng &* 1664525 &+ 1013904223; w = Double(rng >> 8) / 8388608.0 - 1.0
+        case 4: vs[k].np += f * 4 * dt; if vs[k].np >= 1 { vs[k].np -= floor(vs[k].np); rng = rng &* 1664525 &+ 1013904223; vs[k].hold = Double(rng >> 8) / 8388608.0 - 1.0 }; w = vs[k].hold   // noise with a pitch: a new value four times per cycle of f, held between, so thunder is low and rain is high
         default: w = sin(p * 2 * Double.pi)
         }
         let env = min(1, vs[k].t / 0.008) * (1 - u) * (1 - u)
