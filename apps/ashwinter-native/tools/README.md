@@ -12,3 +12,4 @@ Kept here so another workspace can pick the work up. Paths inside the scripts po
 - `weather/weather.py K name...` — the worn-in pass for prop pictures (reads each from git HEAD, so it does not stack); `weather/sheet.py OUT.png name...` makes a before/after sheet.
 
 Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, neither `[wip]` nor a failed build: upload to TestFlight.
+- `pine.py`, `cones.py`, `street.py`, `street2.py`, `walls.py` — cairo painters for the street pines and cones, the street furniture (hydrant, mailbox, sign, bins, bench, dumpster, barrier, fire drum, tyres, woodpile, bus shelter) and what hangs on walls (clocks, frames, first-aid plates, pin boards, chalkboards, notices, town maps). Each takes the `Art` folder and rewrites its pictures at the same sizes: `python3 street.py ../Art`.

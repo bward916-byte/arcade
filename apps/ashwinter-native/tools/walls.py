@@ -199,8 +199,87 @@ def chalk(rnd, k):
     return s
 
 
+def poster(rnd, k, size):
+    W, H = size; s, c = new(W, H)
+    c.translate(W / 2, H / 2); c.rotate([-0.04, 0.03, -0.015][k]); c.translate(-W / 2, -H / 2)
+    x, y, w, h = 7.0, 6.0, W - 14.0, H - 13.0
+    c.set_source_rgba(0, 0, 0, 0.35); c.rectangle(x + 2, y + 3, w, h); c.fill()
+    paper = [(0.80, 0.76, 0.64), (0.78, 0.74, 0.60), (0.84, 0.82, 0.74)][k]
+    c.move_to(x, y); c.line_to(x + w, y); c.line_to(x + w, y + h - (12 if k != 1 else 0)); c.line_to(x + w - (10 if k != 1 else 0), y + h); c.line_to(x + (14 if k == 1 else 0), y + h); c.line_to(x, y + h - (9 if k == 1 else 0)); c.close_path()
+    c.set_source_rgb(*paper); c.fill_preserve(); c.save(); c.clip()
+    band = [(0.60, 0.12, 0.10), (0.12, 0.14, 0.18), (0.78, 0.62, 0.12)][k]
+    c.rectangle(x, y + 6, w, 22); c.set_source_rgb(*band); c.fill()
+    c.select_font_face("Liberation Sans Narrow", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    head = ["CURFEW", "EVACUATE", "WATER"][k]; c.set_font_size(15 if k != 1 else 13.5)
+    ext = c.text_extents(head); c.set_source_rgb(*([(0.93, 0.90, 0.82), (0.93, 0.90, 0.82), (0.10, 0.10, 0.10)][k])); c.move_to(x + (w - ext[2]) / 2 - ext[0], y + 23); c.show_text(head); c.new_path()
+    ink = (0.13, 0.12, 0.11)
+    if k == 0:                                                                          # a clock face with the dark hours blocked in
+        c.set_source_rgb(*ink); c.set_line_width(1.6); c.arc(x + w / 2, y + 52, 15, 0, TAU); c.stroke(); c.move_to(x + w / 2, y + 52); c.arc(x + w / 2, y + 52, 15, -TAU / 4, TAU / 6); c.close_path(); c.fill()
+        c.set_font_size(8.5); e2 = c.text_extents("DUSK TO DAWN"); c.move_to(x + (w - e2[2]) / 2 - e2[0], y + 83); c.show_text("DUSK TO DAWN"); c.new_path()
+    elif k == 1:                                                                        # an arrow, and the road to take
+        c.set_source_rgb(*ink); c.move_to(x + 10, y + 46); c.line_to(x + w - 28, y + 46); c.line_to(x + w - 28, y + 38); c.line_to(x + w - 8, y + 52); c.line_to(x + w - 28, y + 66); c.line_to(x + w - 28, y + 58); c.line_to(x + 10, y + 58); c.close_path(); c.fill()
+        c.set_font_size(8.5); e2 = c.text_extents("ROUTE 9 NORTH"); c.move_to(x + (w - e2[2]) / 2 - e2[0], y + 83); c.show_text("ROUTE 9 NORTH"); c.new_path()
+    else:                                                                               # a tap and a drop, and the ration
+        c.set_source_rgb(0.18, 0.34, 0.50); c.move_to(x + w / 2, y + 36); c.curve_to(x + w / 2 + 16, y + 56, x + w / 2 + 12, y + 70, x + w / 2, y + 70); c.curve_to(x + w / 2 - 12, y + 70, x + w / 2 - 16, y + 56, x + w / 2, y + 36); c.fill()
+        c.set_source_rgb(*ink); c.set_font_size(8.5); e2 = c.text_extents("2 LITRES A HEAD"); c.move_to(x + (w - e2[2]) / 2 - e2[0], y + 83); c.show_text("2 LITRES A HEAD"); c.new_path()
+    for j in range(3): c.set_source_rgba(ink[0], ink[1], ink[2], 0.55); c.rectangle(x + 8, y + 89 + j * 4.2, (w - 16) * (0.95 - j * 0.2), 1.3); c.fill()
+    g = cairo.LinearGradient(0, y + h * 0.45, 0, y + h); g.add_color_stop_rgba(0, 0.4, 0.3, 0.15, 0); g.add_color_stop_rgba(1, 0.4, 0.3, 0.15, 0.30); c.set_source(g); c.paint()   # damp from below
+    c.set_source_rgba(0, 0, 0, 0.10); c.rectangle(x, y + h * 0.5, w, 0.8); c.fill(); c.set_source_rgba(1, 1, 1, 0.14); c.rectangle(x, y + h * 0.5 + 0.8, w, 0.8); c.fill()   # where it was folded
+    if k == 1:                                                                          # somebody's answer, in paint
+        c.set_source_rgba(0.62, 0.10, 0.08, 0.85); c.set_line_width(2.4); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(x + 8, y + 34); c.line_to(x + w - 8, y + 74); c.move_to(x + w - 8, y + 34); c.line_to(x + 8, y + 74); c.stroke()
+    c.restore()
+    for tx, ty in ((x + 2, y - 2), (x + w - 14, y - 2)):                                # tape at the top corners
+        c.save(); c.translate(tx + 6, ty + 4); c.rotate(-0.5 if tx < W / 2 else 0.5); c.rectangle(-8, -3, 16, 6); c.set_source_rgba(0.86, 0.82, 0.62, 0.75); c.fill(); c.restore()
+    speck(c, rnd, W, H, 260)
+    return s
+
+
+def townmap(rnd, k):
+    W, H = 204, 144; s, c = new(W, H)
+    c.set_source_rgba(0, 0, 0, 0.4); c.rectangle(6, 8, 196, 134); c.fill()
+    c.rectangle(2, 2, 198, 138); g = cairo.LinearGradient(0, 2, 0, 140); g.add_color_stop_rgb(0, 0.34, 0.23, 0.13); g.add_color_stop_rgb(1, 0.17, 0.11, 0.06); c.set_source(g); c.fill()
+    px, py, pw, ph = 10.0, 10.0, 182.0, 122.0
+    c.rectangle(px, py, pw, ph); c.set_source_rgb(0.78, 0.74, 0.62); c.fill(); c.save(); c.rectangle(px, py, pw, ph); c.clip()
+    c.translate(px + pw / 2, py + ph / 2); c.rotate([0.12, -0.3, 0.45][k]); c.translate(-px - pw / 2, -py - ph / 2)
+    for bx in range(-4, 14):                                                            # blocks between the streets, a park here and there
+        for by in range(-4, 12):
+            x, y = px + bx * 19 + (by % 2) * 3, py + by * 15
+            r = rnd.random()
+            col = (0.62, 0.68, 0.50) if r < 0.08 else ((0.70, 0.65, 0.54) if r < 0.7 else (0.66, 0.61, 0.52))
+            c.rectangle(x + 1.5, y + 1.5, 16, 12); c.set_source_rgb(*col); c.fill()
+            if r > 0.3:
+                for _ in range(3): c.set_source_rgba(0.45, 0.40, 0.34, 0.8); c.rectangle(x + 3 + rnd.random() * 10, y + 3 + rnd.random() * 7, 3 + rnd.random() * 3, 2 + rnd.random() * 2); c.fill()
+    c.set_source_rgb(0.88, 0.84, 0.70); c.set_line_width(5); c.move_to(px - 60, py + 46); c.line_to(px + pw + 60, py + 52); c.stroke(); c.move_to(px + 74, py - 60); c.line_to(px + 80, py + ph + 60); c.stroke()   # the two main roads
+    c.set_source_rgb(0.46, 0.58, 0.66); c.set_line_width(8); c.move_to(px - 60, py + 100); c.curve_to(px + 40, py + 70, px + 110, py + 130, px + pw + 60, py + 84); c.stroke()   # the river, and the bridges over it
+    c.set_source_rgb(0.88, 0.84, 0.70); c.set_line_width(3)
+    for bx2, by2 in ((px + 77, py + 96), (px + 140, py + 104)): c.move_to(bx2, by2 - 8); c.line_to(bx2 + 1, by2 + 8); c.stroke()
+    c.restore()
+    c.save(); c.rectangle(px, py, pw, ph); c.clip()
+    red = (0.66, 0.10, 0.08)                                                            # marked up by whoever was here: places ringed, crossed off, a way through
+    marks = [((60, 40), (130, 70), (96, 104)), ((40, 80), (150, 36), (110, 60)), ((70, 30), (50, 96), (150, 90))][k]
+    c.set_source_rgba(red[0], red[1], red[2], 0.85); c.set_line_width(1.8); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    (ax, ay), (bx3, by3), (cx3, cy3) = marks
+    c.arc(px + ax, py + ay, 8, 0.3, TAU + 0.1); c.stroke()
+    c.move_to(px + bx3 - 6, py + by3 - 6); c.line_to(px + bx3 + 6, py + by3 + 6); c.move_to(px + bx3 + 6, py + by3 - 6); c.line_to(px + bx3 - 6, py + by3 + 6); c.stroke()
+    c.set_dash([4, 3]); c.move_to(px + ax, py + ay + 8); c.curve_to(px + ax + 10, py + ay + 40, px + cx3 - 30, py + cy3 - 10, px + cx3, py + cy3); c.stroke(); c.set_dash([])
+    c.arc(px + cx3, py + cy3, 3, 0, TAU); c.fill()
+    c.select_font_face("Comic Relief"); c.set_font_size(9); c.move_to(px + bx3 + 9, py + by3 + 3); c.show_text(["no", "gone", "dogs"][k]); c.move_to(px + ax + 10, py + ay - 4); c.show_text(["water", "food?", "safe"][k])
+    for fx in (px + pw / 3, px + 2 * pw / 3):                                           # the folds it was carried in
+        c.set_source_rgba(0, 0, 0, 0.14); c.rectangle(fx, py, 1, ph); c.fill(); c.set_source_rgba(1, 1, 1, 0.18); c.rectangle(fx + 1, py, 1, ph); c.fill()
+    c.set_source_rgba(0, 0, 0, 0.14); c.rectangle(px, py + ph / 2, pw, 1); c.fill(); c.set_source_rgba(1, 1, 1, 0.18); c.rectangle(px, py + ph / 2 + 1, pw, 1); c.fill()
+    g = cairo.RadialGradient(px + pw / 2, py + ph / 2, 30, px + pw / 2, py + ph / 2, 120); g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.3, 0.2, 0.1, 0.35); c.set_source(g); c.paint()
+    c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(px, py, pw, 3); c.fill(); c.rectangle(px, py, 3, ph); c.fill()
+    c.restore(); speck(c, rnd, W, H, 500, 0.04)
+    return s
+
+
 if __name__ == "__main__":
     art = sys.argv[1].rstrip("/")
     for name, fn in (("clock", clock), ("frame", frame), ("cross", cross), ("board", board), ("chalk", chalk)):
         for k in range(3):
             fn(random.Random(100 + k * 7 + len(name)), k).write_to_png("%s/deco_%s%d@3x.png" % (art, name, k))
+    from PIL import Image
+    for k in range(3):
+        size = Image.open("%s/deco_poster%d@3x.png" % (art, k)).size
+        poster(random.Random(40 + k), k, size).write_to_png("%s/deco_poster%d@3x.png" % (art, k))
+        townmap(random.Random(60 + k), k).write_to_png("%s/deco_map%d@3x.png" % (art, k))
