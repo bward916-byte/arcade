@@ -1,9 +1,4 @@
-# Round 3
-sb_usmin https://www.sciencebase.gov/catalog/items?q=Prospect-+and+mine-related+features+from+U.S.+Geological+Survey+7.5-+and+15-minute+topographic+quadrangle+maps&format=json&max=5&fields=title%2Cfiles%2CwebLinks%2Csummary
-hot_layer https://services4.arcgis.com/3Gy6zyvWSR2Q8akX/arcgis/rest/services/thermal_springs_50_states/FeatureServer/0
-hot_rows https://services4.arcgis.com/3Gy6zyvWSR2Q8akX/arcgis/rest/services/thermal_springs_50_states/FeatureServer/0/query?where=1%3D1&outFields=%2A&returnGeometry=false&resultRecordCount=3&f=json
-gauge_raw https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?bbox=-114.8%2C33.2%2C-114.0%2C34.4&parameter_code=00060&limit=2&f=json&x=1
-gauge_big https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?bbox=-116%2C32%2C-112%2C36&parameter_code=00060&limit=1000&properties=monitoring_location_id%2Cvalue%2Cunit_of_measure%2Ctime&f=json
-recs_poly_ltva https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recs_poly/MapServer/0/query?where=FET_NAME+LIKE+%27%25LTVA%25%27+OR+FET_NAME+LIKE+%27%25Long+Term%25%27+OR+FET_NAME+LIKE+%27%25La+Posa%25%27&outFields=FET_NAME%2CFET_TYPE%2CFET_SUBTYPE%2CADMIN_ST%2CGIS_ACRES&returnGeometry=false&f=json
-recs_poly_kinds https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recs_poly/MapServer/0/query?where=1%3D1&groupByFieldsForStatistics=FET_TYPE%2CFET_SUBTYPE&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22n%22%7D%5D&f=json
-sites_posa https://gis.blm.gov/natl/rest/services/recreation/BLM_Natl_Recreation_Sites_Facilities/MapServer/1/query?where=RecAreaName+LIKE+%27%25La+Posa%25%27+OR+RecAreaName+LIKE+%27%25Midland%25%27+OR+RecAreaName+LIKE+%27%25Mule+Mountain%25%27+OR+RecAreaName+LIKE+%27%25Visitor+Area%25%27&outFields=RecAreaName%2CStayLimit%2CState&returnGeometry=false&f=json
+# Gauge names
+g_names https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items?bbox=-116%2C32%2C-112%2C36&site_type_code=ST&limit=2000&properties=monitoring_location_name%2Cstate_name&f=json
+g_names2 https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items?bbox=-116%2C32%2C-112%2C36&site_type_code=ST&limit=3&skipGeometry=true&properties=id%2Cmonitoring_location_name&f=json
+g_flow https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?bbox=-125%2C31%2C-102%2C49&parameter_code=00060&limit=10000&properties=monitoring_location_id%2Cvalue%2Ctime&f=json
