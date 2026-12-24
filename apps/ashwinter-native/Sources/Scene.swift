@@ -167,6 +167,8 @@ final class GameScene: SKScene {
     let n = SKShapeNode(rect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r); n.fillColor = fill; n.strokeColor = stroke ?? .clear; n.lineWidth = stroke == nil ? 0 : 1.5; (parent ?? ui).addChild(n); return n
   }
   func button(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ title: String, primary: Bool = false, on: Bool = false, icon: String? = nil, size sz: CGFloat = 15, _ act: @escaping () -> Void) {
+    if primary && !shotMode && title != "" { let gl = SKSpriteNode(texture: softTex); gl.size = CGSize(width: w + 34, height: h + 30); gl.color = hex("6ac880"); gl.colorBlendFactor = 1; gl.blendMode = .add; gl.alpha = 0.05; gl.position = CGPoint(x: x + w / 2, y: y + h / 2); ui.addChild(gl)   // the one thing to press next breathes, slowly
+      gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.34, duration: 1.1), .fadeAlpha(to: 0.05, duration: 1.3)]))) }
     box(x, y, w, h, fill: on ? hex("3a5a40") : (primary ? hex("2f4a34") : hex("24272b")), stroke: on ? GREEN : LINE, r: 7)
     let col = primary || on ? hex("dff0d8") : INK
     if let ic = icon ?? btnIconFor(title) { let ic2 = primary || on ? "dff0d8" : "c8c0aa"   // a picture beside the words: above them on a narrow button, to their left on a wide one
