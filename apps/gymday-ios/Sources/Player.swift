@@ -37,17 +37,23 @@ final class Session: ObservableObject {
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
 
-    // Opens on a given step with the clock stopped, for pictures. A negative step shows the finish.
-    func freeze(at step: Int) {
+    // Opens on one step with the clock stopped, for pictures.
+    // -1 the finish, -2 a counted move, -3 a timed move, -4 a surprise move.
+    func freeze(at code: Int) {
         quiet = true
-        if step < 0 {
+        let steps = workout.steps
+        switch code {
+        case -1:
             elapsed = workout.minutes * 60
             finished = true
-        } else {
-            index = min(step, workout.steps.count - 1)
-            left = max(1, self.step.seconds * 2 / 3)
-            elapsed = 312
+            return
+        case -2: index = steps.firstIndex { !$0.rest && $0.seconds == 0 } ?? 0
+        case -3: index = steps.lastIndex { !$0.rest && $0.seconds > 0 } ?? 0
+        case -4: index = steps.firstIndex { $0.fun } ?? 0
+        default: index = min(max(0, code), steps.count - 1)
         }
+        left = max(1, step.seconds * 2 / 3)
+        elapsed = 312
     }
 
     func stop() {
@@ -92,20 +98,23 @@ final class Session: ObservableObject {
         index = i
         left = step.seconds
         paused = false
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if step.rest {
-            say("Rest. \(step.cue)")
-        } else if step.seconds > 0 {
-            say(step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)")
+        if step.fun {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            say("Surprise! \(step.title)!")
         } else {
-            say("\(step.title). \(step.amount)")
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if step.rest {
+                say("Rest. \(step.cue)")
+            } else {
+                say(step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)")
+            }
         }
     }
 
     private func say(_ text: String) {
         guard voice, !quiet else { return }
         speaker.stopSpeaking(at: .immediate)
-        let line = AVSpeechUtterance(string: text.replacingOccurrences(of: "sec", with: "seconds"))
+        let line = AVSpeechUtterance(string: text.replacingOccurrences(of: " sec", with: " seconds"))
         line.rate = 0.5
         speaker.speak(line)
     }
@@ -124,12 +133,21 @@ struct PlayerView: View {
         self.demoStep = demoStep
     }
 
-    private var color: Color { session.workout.kind.color }
+    private var color: Color { session.step.fun && !session.finished ? Look.party : session.workout.color }
 
     var body: some View {
         ZStack {
             Look.page.ignoresSafeArea()
-            if session.finished { done } else { running }
+            LinearGradient(colors: [color.opacity(session.step.rest && !session.finished ? 0.14 : 0.42), .clear], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.5), value: session.index)
+            if session.finished {
+                Confetti(colors: [color, .white, Look.party, Look.custom, Color(red: 0.27, green: 0.55, blue: 0.95)])
+                done
+            } else {
+                if session.step.fun { Confetti(colors: [Look.party, .white, Look.custom]).opacity(0.55) }
+                running
+            }
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -142,7 +160,7 @@ struct PlayerView: View {
         .onChange(of: session.finished) { finished in
             if finished && !saved && demoStep == nil {
                 saved = true
-                log.add(session.workout.kind, minutes: session.minutes)
+                log.add(session.workout, minutes: session.minutes)
             }
         }
         .confirmationDialog("End this workout?", isPresented: $asking, titleVisibility: .visible) {
@@ -153,15 +171,19 @@ struct PlayerView: View {
 
     private var running: some View {
         let step = session.step
+        let timed = step.seconds > 0
+        // During a rest the picture shows what is coming.
+        let shown = step.rest ? (session.next?.title ?? step.title) : step.title
+        let ring = min(280.0, Double(UIScreen.main.bounds.height) * 0.31)
         return VStack(spacing: 0) {
             // Top row: close, progress, voice.
             HStack(spacing: 12) {
-                chip("xmark", Look.raised) { asking = true }
+                RoundIcon(symbol: "xmark", fill: Look.raised) { asking = true }
                     .accessibilityLabel("End workout")
                 VStack(spacing: 6) {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Look.raised)
+                            Capsule().fill(Color.white.opacity(0.14))
                             Capsule().fill(color).frame(width: max(8, geo.size.width * session.progress))
                         }
                     }
@@ -174,7 +196,7 @@ struct PlayerView: View {
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundColor(Look.dim)
                 }
-                chip(session.voice ? "speaker.wave.2.fill" : "speaker.slash.fill", session.voice ? color : Look.raised) {
+                RoundIcon(symbol: session.voice ? "speaker.wave.2.fill" : "speaker.slash.fill", fill: session.voice ? color : Look.raised) {
                     session.voice.toggle()
                 }
                 .accessibilityLabel(session.voice ? "Turn voice off" : "Turn voice on")
@@ -182,7 +204,7 @@ struct PlayerView: View {
             .padding(.horizontal, 18)
             .padding(.top, 10)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 10)
 
             Text(step.label.uppercased())
                 .font(.system(size: 14, weight: .heavy, design: .rounded))
@@ -191,63 +213,73 @@ struct PlayerView: View {
                 .padding(.horizontal, 20)
 
             Text(step.title)
-                .font(.system(size: 40, weight: .heavy, design: .rounded))
+                .font(.system(size: 38, weight: .heavy, design: .rounded))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
                 .lineLimit(2)
                 .padding(.horizontal, 20)
-                .padding(.top, 6)
+                .padding(.top, 4)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 10)
 
-            if step.seconds > 0 {
-                ZStack {
-                    Circle().stroke(Look.raised, lineWidth: 16)
+            // The move itself, inside the clock when there is one.
+            ZStack {
+                Circle().fill(
+                    RadialGradient(colors: [color.opacity(step.rest ? 0.10 : 0.30), Color.white.opacity(0.04)], center: .center, startRadius: 4, endRadius: ring / 2)
+                )
+                Circle().stroke(Color.white.opacity(0.10), lineWidth: 12)
+                if timed {
                     Circle()
                         .trim(from: 0, to: CGFloat(session.left) / CGFloat(max(1, step.seconds)))
-                        .stroke(step.rest ? Color.white.opacity(0.55) : color, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                        .stroke(step.rest ? Color.white.opacity(0.6) : color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                        .shadow(color: color.opacity(step.rest ? 0 : 0.7), radius: 8)
                         .animation(.linear(duration: 1), value: session.left)
-                    VStack(spacing: 2) {
-                        Text("\(session.left)")
-                            .font(.system(size: 84, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                        if !step.amount.isEmpty {
-                            Text(step.amount)
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                                .foregroundColor(Look.dim)
-                        }
-                    }
                 }
-                .frame(width: 240, height: 240)
+                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: color)
+                    .padding(ring * 0.13)
+                    .opacity(step.rest ? 0.4 : 1)
+                    .id(shown)
+            }
+            .frame(width: ring, height: ring)
+
+            Spacer(minLength: 8)
+
+            if timed {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(session.left)")
+                        .font(.system(size: 62, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                    Text(step.amount.isEmpty ? "sec" : "sec  ·  \(step.amount)")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundColor(Look.dim)
+                }
+                .frame(height: 70)
             } else {
                 Text(step.amount)
-                    .font(.system(size: 54, weight: .heavy, design: .rounded))
+                    .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .foregroundColor(color)
-                    .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .padding(.horizontal, 24)
-                    .frame(height: 240)
+                    .frame(height: 70)
             }
 
-            Spacer(minLength: 12)
-
             Text(step.cue)
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: 18, weight: .medium))
                 .foregroundColor(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
-                .frame(minHeight: 52)
+                .frame(minHeight: 48)
 
             if !step.rest, let next = session.next {
-                Text(next.rest ? "Then rest" : "Then: \(next.title)")
+                Text(next.rest ? "Then rest" : (next.fun ? "Then: a surprise" : "Then: \(next.title)"))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundColor(Look.dim)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 10)
 
             // Bottom row: back, pause, on to the next.
             HStack(spacing: 10) {
@@ -255,16 +287,16 @@ struct PlayerView: View {
                     .buttonStyle(Filled(color: Look.raised, tall: true))
                     .frame(width: 72)
                     .accessibilityLabel("Back")
-                if step.seconds > 0 {
+                if timed {
                     Button { session.paused.toggle() } label: { Image(systemName: session.paused ? "play.fill" : "pause.fill") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(width: 72)
                         .accessibilityLabel(session.paused ? "Resume" : "Pause")
                 }
                 Button { session.advance() } label: {
-                    Label(step.seconds > 0 ? "Skip" : "Done", systemImage: step.seconds > 0 ? "forward.fill" : "checkmark")
+                    Label(timed ? "Skip" : "Done", systemImage: timed ? "forward.fill" : "checkmark")
                 }
-                .buttonStyle(Filled(color: step.seconds > 0 ? Look.raised : color, tall: true))
+                .buttonStyle(Filled(color: timed ? Look.raised : color, tall: true))
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 10)
@@ -274,15 +306,14 @@ struct PlayerView: View {
     private var done: some View {
         VStack(spacing: 18) {
             Spacer()
-            Image(systemName: "checkmark")
-                .font(.system(size: 60, weight: .heavy))
-                .foregroundColor(.white)
-                .frame(width: 130, height: 130)
-                .background(color)
-                .clipShape(Circle())
+            ZStack {
+                Circle().fill(color.opacity(0.25)).frame(width: 190, height: 190)
+                Circle().fill(color).frame(width: 150, height: 150).shadow(color: color.opacity(0.6), radius: 22)
+                Figure(motion: Moves.named("jack"), bar: .white).frame(width: 110, height: 110)
+            }
             Text("Workout complete")
                 .font(.system(size: 34, weight: .heavy, design: .rounded))
-            Text(session.workout.kind.title)
+            Text(session.workout.title)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(Look.dim)
             HStack(spacing: 12) {
@@ -307,19 +338,8 @@ struct PlayerView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(Look.card)
+        .background(Look.card.opacity(0.92))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func chip(_ symbol: String, _ fill: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 46, height: 46)
-                .background(fill)
-                .clipShape(Circle())
-        }
     }
 
     private func clock(_ seconds: Int) -> String {

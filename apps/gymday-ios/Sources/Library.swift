@@ -239,6 +239,35 @@ enum Library {
         .t("Full-Body Reach", "On your back. Fingers and toes as far apart as they go."),
     ]
 
+    // Silly ones, dropped into a workout as a surprise.
+    static let funny: [Move] = [
+        .t("The Sprinkler", "One hand behind your head, the other arm out. Tick, tick, tick across the lawn.", 20),
+        .t("The Lawnmower", "Pull the cord a few times, then push it around the yard.", 20),
+        .t("The Shopping Cart", "Push the cart, grab things off the shelf, toss them in.", 20),
+        .t("Disco Fever", "Point to the sky, point to the floor. Hips are required.", 20),
+        .t("The Running Man", "Slide the feet, pump the arms. It is 1990 again.", 20),
+        .t("Raise the Roof", "Palms up, push that ceiling. Bounce the knees.", 20),
+        .t("Air Guitar Solo", "Knees bent, big windmill arm. Face of pure effort.", 20),
+        .t("The Chicken Dance", "Beak, wings, tail feathers, clap. You know the rest.", 20),
+        .t("The Twist", "Squash a bug with each foot. Get low.", 20),
+        .t("The Robot", "Stiff arms, sharp turns. Beep boop.", 20),
+        .t("The Cabbage Patch", "Fists together, stir the big pot.", 20),
+        .t("Victory Lap", "Jog a little circle with your arms in the air. You earned it.", 20),
+    ]
+
+    // The lists as shown when designing a workout.
+    static let categories: [(String, [Move])] = [
+        ("Arms", arms), ("Upper Body", upper), ("Legs", legs), ("Core", core), ("Full Body", compound),
+        ("Cardio", cardio), ("Yoga", yoga), ("Stretch", stretch), ("Just for Fun", funny),
+    ]
+
+    static func find(_ name: String) -> Move? {
+        for (_, list) in categories {
+            if let move = list.first(where: { $0.name == name }) { return move }
+        }
+        return nil
+    }
+
     static func pool(_ kind: Kind) -> [Move] {
         switch kind {
         case .arms: return arms
@@ -276,12 +305,23 @@ struct Step: Identifiable {
     let block: Int
     // True when the next step follows straight on, with no rest between.
     var flows = false
+    // True for a surprise silly move.
+    var fun = false
+}
+
+// A workout the owner of the phone put together.
+struct CustomWorkout: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    var moves: [String]
+    var rounds: Int
 }
 
 struct Workout: Identifiable {
     let id = UUID()
     let kind: Kind
-    let length: Length
+    let title: String
+    let isCustom: Bool
     let blocks: [Block]
     let steps: [Step]
 
@@ -291,14 +331,16 @@ struct Workout: Identifiable {
     }
 
     var moveCount: Int { steps.filter { !$0.rest }.count }
+    var surprises: Int { steps.filter { $0.fun }.count }
+    // Dumbbells are drawn only on days that use them.
+    var usesWeights: Bool { isCustom || kind.needs == "Dumbbells" }
 }
 
 enum Builder {
-    static func make(_ kind: Kind, _ length: Length) -> Workout {
+    static func make(_ kind: Kind, _ length: Length, funny: Bool = false) -> Workout {
         let n = length.rawValue
         var blocks: [Block] = []
         var restShort = 15
-        let restLong = 40
 
         if kind.isFlow {
             // The whole flow, top to bottom. Length sets how long each one is held.
@@ -319,11 +361,26 @@ enum Builder {
                 pool.removeFirst(size)
             }
         }
+        let steps = layout(blocks, restShort: restShort, surprises: funny && !kind.isFlow ? n + 1 : 0)
+        return Workout(kind: kind, title: kind.title, isCustom: false, blocks: blocks, steps: steps)
+    }
 
+    static func make(_ custom: CustomWorkout, funny: Bool = false) -> Workout {
+        let moves = custom.moves.compactMap { Library.find($0) }
+        let blocks = [
+            Block(title: "Warm-Up", rounds: 1, moves: Library.warmup),
+            Block(title: custom.name, rounds: max(1, custom.rounds), moves: moves),
+        ]
+        let steps = layout(blocks, restShort: 15, surprises: funny ? min(3, max(1, moves.count * custom.rounds / 5)) : 0)
+        return Workout(kind: .total, title: custom.name, isCustom: true, blocks: blocks, steps: steps)
+    }
+
+    private static func layout(_ blocks: [Block], restShort: Int, surprises: Int) -> [Step] {
+        let restLong = 40
         // Lay the blocks out as one list of moves.
         var work: [Step] = []
         for (b, block) in blocks.enumerated() {
-            for round in 1...block.rounds {
+            for round in 1...max(1, block.rounds) {
                 let label = block.rounds > 1 ? "\(block.title)  ·  Round \(round) of \(block.rounds)" : block.title
                 for move in block.moves {
                     if move.seconds > 0 && move.sides {
@@ -336,6 +393,16 @@ enum Builder {
             }
         }
 
+        // Slip the silly moves in at random spots after the warm-up.
+        if surprises > 0 && work.count > 5 {
+            let spots = (4..<work.count).filter { !work[$0 - 1].flows }.shuffled().prefix(surprises).sorted(by: >)
+            var silly = Library.funny.shuffled()
+            for spot in spots {
+                let move = silly.removeFirst()
+                work.insert(Step(title: move.name, amount: "", cue: move.cue, label: "Surprise move!", seconds: move.seconds, rest: false, block: work[spot - 1].block, fun: true), at: spot)
+            }
+        }
+
         // Put the rests in between.
         var steps: [Step] = []
         for (i, step) in work.enumerated() {
@@ -343,10 +410,11 @@ enum Builder {
             guard i < work.count - 1, !step.flows else { continue }
             let next = work[i + 1]
             let pause = next.block != step.block ? restLong : restShort
-            if pause > 0 && !(kind.isFlow) {
-                steps.append(Step(title: "Rest", amount: "", cue: "Next: \(next.title)", label: next.block != step.block ? "Next up: \(blocks[next.block].title)" : step.label, seconds: pause, rest: true, block: step.block))
+            if pause > 0 && restShort > 0 {
+                let cue = next.fun ? "Next: a surprise" : "Next: \(next.title)"
+                steps.append(Step(title: "Rest", amount: "", cue: cue, label: next.block != step.block ? "Next up: \(blocks[next.block].title)" : step.label, seconds: pause, rest: true, block: step.block))
             }
         }
-        return Workout(kind: kind, length: length, blocks: blocks, steps: steps)
+        return steps
     }
 }

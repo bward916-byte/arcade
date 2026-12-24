@@ -3,11 +3,13 @@ import SwiftUI
 @main
 struct GymDayApp: App {
     @StateObject private var log = Log()
+    @StateObject private var shelf = Shelf()
 
     var body: some Scene {
         WindowGroup {
             Root()
                 .environmentObject(log)
+                .environmentObject(shelf)
                 .preferredColorScheme(.dark)
         }
     }
@@ -19,6 +21,9 @@ enum Look {
     static let card = Color(red: 0.12, green: 0.12, blue: 0.15)
     static let raised = Color(red: 0.19, green: 0.19, blue: 0.23)
     static let accent = Color(red: 1.0, green: 0.42, blue: 0.21)
+    static let custom = Color(red: 0.90, green: 0.30, blue: 0.62)
+    static let party = Color(red: 0.98, green: 0.78, blue: 0.16)
+    static let danger = Color(red: 0.80, green: 0.20, blue: 0.22)
     static let dim = Color.white.opacity(0.62)
 }
 
@@ -35,6 +40,15 @@ extension Kind {
         case .stretch: return Color(red: 0.32, green: 0.70, blue: 0.38)
         }
     }
+
+    // A two-tone wash of the day's color.
+    var wash: LinearGradient {
+        LinearGradient(colors: [color, color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+extension Workout {
+    var color: Color { isCustom ? Look.custom : kind.color }
 }
 
 // A solid button. Every action in the app uses one.
@@ -54,8 +68,49 @@ struct Filled: ButtonStyle {
     }
 }
 
+// A solid round button holding one symbol.
+struct RoundIcon: View {
+    let symbol: String
+    var fill = Look.raised
+    var size: CGFloat = 46
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.37, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: size, height: size)
+                .background(fill)
+                .clipShape(Circle())
+        }
+    }
+}
+
+// A small picture of a move for lists.
+struct Thumb: View {
+    let name: String
+    var weights = true
+
+    var body: some View {
+        Figure(motion: Moves.motion(for: name), weights: weights, phase: 1)
+            .padding(3)
+            .frame(width: 40, height: 40)
+            .background(Look.raised)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+// Where a tap on the home screen leads.
+enum Route: Hashable {
+    case kind(Kind)
+    case custom(UUID)
+    case design(UUID?)
+}
+
 struct Root: View {
     @EnvironmentObject var log: Log
+    @EnvironmentObject var shelf: Shelf
     // Set by the build machine to open straight onto one screen for a picture.
     private let demo = UserDefaults.standard.string(forKey: "demo") ?? ""
 
@@ -63,25 +118,45 @@ struct Root: View {
         Group {
             switch demo {
             case "plan":
-                NavigationStack { PlanView(kind: .legs) }
+                NavigationStack { PlanView(kind: .legs, customID: nil) }
             case "player":
-                PlayerView(workout: Builder.make(.cardio, .short), demoStep: 5)
+                PlayerView(workout: Builder.make(.legs, .short), demoStep: -2)
+            case "timed":
+                PlayerView(workout: Builder.make(.cardio, .short), demoStep: -3)
+            case "fun":
+                PlayerView(workout: Builder.make(.arms, .short, funny: true), demoStep: -4)
             case "done":
                 PlayerView(workout: Builder.make(.arms, .medium), demoStep: -1)
+            case "figures":
+                FigureGallery()
+            case "design":
+                NavigationStack { DesignView(editing: Shelf.sample) }
             default:
                 NavigationStack {
                     HomeView()
-                        .navigationDestination(for: Kind.self) { PlanView(kind: $0) }
+                        .navigationDestination(for: Route.self) { route in
+                            switch route {
+                            case .kind(let kind): PlanView(kind: kind, customID: nil)
+                            case .custom(let id): PlanView(kind: .total, customID: id)
+                            case .design(let id): DesignView(editing: shelf.find(id))
+                            }
+                        }
                 }
             }
         }
         .tint(Look.accent)
-        .onAppear { if !demo.isEmpty { log.fillForDemo() } }
+        .onAppear {
+            if !demo.isEmpty {
+                log.fillForDemo()
+                shelf.fillForDemo()
+            }
+        }
     }
 }
 
 struct HomeView: View {
     @EnvironmentObject var log: Log
+    @EnvironmentObject var shelf: Shelf
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
@@ -104,7 +179,7 @@ struct HomeView: View {
 
                 // Today's pick.
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top) {
+                    HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("TODAY")
                                 .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -116,30 +191,65 @@ struct HomeView: View {
                                 .foregroundColor(.white.opacity(0.85))
                         }
                         Spacer()
-                        Image(systemName: pick.symbol)
-                            .font(.system(size: 54, weight: .bold))
-                            .foregroundColor(.white.opacity(0.9))
+                        Figure(motion: Moves.named(pick.signature), weights: true, bar: .black.opacity(0.55))
+                            .frame(width: 112, height: 112)
                     }
-                    NavigationLink(value: pick) {
+                    NavigationLink(value: Route.kind(pick)) {
                         Label("Start today's workout", systemImage: "play.fill")
                     }
                     .buttonStyle(Filled(color: .black.opacity(0.35), tall: true))
                 }
                 .padding(20)
                 .background(
-                    LinearGradient(colors: [pick.color, pick.color.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    ZStack {
+                        pick.wash
+                        Circle().fill(Color.white.opacity(0.10)).frame(width: 240, height: 240).offset(x: 120, y: -70)
+                        Circle().fill(Color.black.opacity(0.10)).frame(width: 200, height: 200).offset(x: -150, y: 90)
+                    }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: pick.color.opacity(0.35), radius: 18, y: 8)
 
                 Text("Pick a workout")
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
 
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(Kind.allCases) { kind in
-                        NavigationLink(value: kind) { tile(kind) }
+                        NavigationLink(value: Route.kind(kind)) { tile(kind) }
                             .buttonStyle(.plain)
                     }
                 }
+
+                Text("My workouts")
+                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+
+                ForEach(shelf.list) { custom in
+                    NavigationLink(value: Route.custom(custom.id)) {
+                        HStack(spacing: 14) {
+                            Figure(motion: Moves.motion(for: custom.moves.first ?? ""), weights: true, bar: .black.opacity(0.55))
+                                .frame(width: 58, height: 58)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(custom.name)
+                                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                                    .foregroundColor(.white)
+                                Text("\(custom.moves.count) moves  ·  \(custom.rounds) \(custom.rounds == 1 ? "round" : "rounds")")
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.85))
+                            }
+                            Spacer()
+                            Image(systemName: "play.fill").foregroundColor(.white)
+                        }
+                        .padding(14)
+                        .background(LinearGradient(colors: [Look.custom, Look.custom.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                NavigationLink(value: Route.design(nil)) {
+                    Label("Design a workout", systemImage: "plus")
+                }
+                .buttonStyle(Filled(color: Look.raised, tall: true))
 
                 if !log.entries.isEmpty {
                     Text("Done lately")
@@ -148,14 +258,14 @@ struct HomeView: View {
                         ForEach(Array(log.entries.prefix(14).enumerated()), id: \.element.id) { i, entry in
                             if i > 0 { Divider().overlay(Color.white.opacity(0.08)) }
                             HStack(spacing: 12) {
-                                Image(systemName: entry.kind.symbol)
+                                Image(systemName: entry.name == nil ? entry.kind.symbol : "star.fill")
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundColor(.white)
                                     .frame(width: 40, height: 40)
-                                    .background(entry.kind.color)
+                                    .background(entry.name == nil ? entry.kind.color : Look.custom)
                                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.kind.title).font(.system(size: 17, weight: .bold))
+                                    Text(entry.title).font(.system(size: 17, weight: .bold))
                                     Text(entry.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                                         .font(.system(size: 14)).foregroundColor(Look.dim)
                                 }
@@ -175,7 +285,13 @@ struct HomeView: View {
             .padding(.top, 8)
             .padding(.bottom, 30)
         }
-        .background(Look.page.ignoresSafeArea())
+        .background(
+            ZStack(alignment: .top) {
+                Look.page
+                LinearGradient(colors: [pick.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 320)
+            }
+            .ignoresSafeArea()
+        )
         .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -189,30 +305,34 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Look.card)
+        .background(Look.card.opacity(0.9))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func tile(_ kind: Kind) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: kind.symbol)
-                .font(.system(size: 30, weight: .bold))
-                .foregroundColor(.white)
-                .frame(height: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(kind.title)
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
-                    .foregroundColor(.white)
-                Text(kind.blurb)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white.opacity(0.85))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Spacer()
+                Figure(motion: Moves.named(kind.signature), weights: true, bar: .black.opacity(0.55))
+                    .frame(width: 78, height: 78)
             }
+            Text(kind.title)
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+            Text(kind.blurb)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .padding(16)
-        .background(kind.color)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(14)
+        .background(
+            ZStack {
+                kind.wash
+                Circle().fill(Color.white.opacity(0.12)).frame(width: 130, height: 130).offset(x: 50, y: -45)
+            }
+        )
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
@@ -220,40 +340,72 @@ struct HomeView: View {
 // The workout laid out before starting: length, the blocks, shuffle and start.
 struct PlanView: View {
     let kind: Kind
+    let customID: UUID?
     @AppStorage("length") private var lengthRaw = Length.medium.rawValue
+    @AppStorage("funny") private var funny = true
     @State private var workout: Workout?
     @State private var playing: Workout?
     @EnvironmentObject var log: Log
+    @EnvironmentObject var shelf: Shelf
+    @Environment(\.dismiss) private var dismiss
 
     private var length: Length { Length(rawValue: lengthRaw) ?? .medium }
+    private var custom: CustomWorkout? { shelf.find(customID) }
+    private var color: Color { customID == nil ? kind.color : Look.custom }
+    private var canSurprise: Bool { customID != nil || !kind.isFlow }
+    private var badge: Motion {
+        if let custom { return Moves.motion(for: custom.moves.first ?? "") }
+        return Moves.named(kind.signature)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
-                    Image(systemName: kind.symbol)
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(width: 64, height: 64)
-                        .background(kind.color)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    Figure(motion: badge, weights: true, bar: .black.opacity(0.55))
+                        .padding(6)
+                        .frame(width: 76, height: 76)
+                        .background(LinearGradient(colors: [color, color.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(kind.title).font(.system(size: 30, weight: .heavy, design: .rounded))
+                        Text(custom?.name ?? kind.title)
+                            .font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .lineLimit(2).minimumScaleFactor(0.7)
                         if let w = workout {
-                            Text("About \(w.minutes) min  ·  You need: \(kind.needs.lowercased())")
+                            Text(customID == nil ? "About \(w.minutes) min  ·  You need: \(kind.needs.lowercased())" : "About \(w.minutes) min  ·  Your own design")
                                 .font(.system(size: 15, weight: .medium)).foregroundColor(Look.dim)
                         }
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Length")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundColor(Look.dim)
-                    HStack(spacing: 8) {
-                        ForEach(Length.allCases) { l in
-                            Button(l.title) { lengthRaw = l.rawValue; build() }
-                                .buttonStyle(Filled(color: l == length ? kind.color : Look.raised))
+                if customID == nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Length")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundColor(Look.dim)
+                        HStack(spacing: 8) {
+                            ForEach(Length.allCases) { l in
+                                Button(l.title) { lengthRaw = l.rawValue; build() }
+                                    .buttonStyle(Filled(color: l == length ? color : Look.raised))
+                            }
+                        }
+                    }
+                }
+
+                if canSurprise {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Surprise moves")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundColor(Look.dim)
+                        HStack(spacing: 8) {
+                            Button { funny = true; build() } label: { Label("On", systemImage: "party.popper.fill") }
+                                .buttonStyle(Filled(color: funny ? color : Look.raised))
+                            Button { funny = false; build() } label: { Text("Off") }
+                                .buttonStyle(Filled(color: funny ? Look.raised : color))
+                        }
+                        if funny, let w = workout, w.surprises > 0 {
+                            Text("\(w.surprises) silly \(w.surprises == 1 ? "move is" : "moves are") hidden in this one. No peeking.")
+                                .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
                         }
                     }
                 }
@@ -267,17 +419,18 @@ struct PlanView: View {
                                 if block.rounds > 1 {
                                     Text("\(block.rounds) rounds")
                                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                                        .foregroundColor(kind.color)
+                                        .foregroundColor(color)
                                 }
                             }
                             .padding(.bottom, 8)
                             ForEach(Array(block.moves.enumerated()), id: \.offset) { _, move in
-                                HStack {
+                                HStack(spacing: 12) {
+                                    Thumb(name: move.name, weights: w.usesWeights)
                                     Text(move.name).font(.system(size: 16, weight: .medium))
                                     Spacer()
                                     Text(move.amount).font(.system(size: 15)).foregroundColor(Look.dim)
                                 }
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 5)
                             }
                         }
                         .padding(16)
@@ -290,28 +443,206 @@ struct PlanView: View {
             .padding(.top, 6)
             .padding(.bottom, 20)
         }
-        .background(Look.page.ignoresSafeArea())
+        .background(
+            ZStack(alignment: .top) {
+                Look.page
+                LinearGradient(colors: [color.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom).frame(height: 300)
+            }
+            .ignoresSafeArea()
+        )
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {
-                if !kind.isFlow {
+                if let id = customID {
+                    NavigationLink(value: Route.design(id)) { Label("Edit", systemImage: "pencil") }
+                        .buttonStyle(Filled(color: Look.raised, tall: true))
+                        .frame(maxWidth: 130)
+                } else if !kind.isFlow {
                     Button { build() } label: { Label("Shuffle", systemImage: "shuffle") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
                         .frame(maxWidth: 150)
                 }
                 Button { playing = workout } label: { Label("Start", systemImage: "play.fill") }
-                    .buttonStyle(Filled(color: kind.color, tall: true))
+                    .buttonStyle(Filled(color: color, tall: true))
             }
             .padding(.horizontal, 18)
             .padding(.top, 10)
             .padding(.bottom, 8)
             .background(Look.page)
         }
-        .onAppear { if workout == nil { build() } }
-        .fullScreenCover(item: $playing) { PlayerView(workout: $0).environmentObject(log) }
+        .onAppear {
+            // A design that was deleted from the editor has nothing left to show.
+            if customID != nil && custom == nil {
+                dismiss()
+            } else if workout == nil || customID != nil {
+                build()
+            }
+        }
+        .fullScreenCover(item: $playing) { item in
+            PlayerView(workout: item).environmentObject(log)
+        }
     }
 
     private func build() {
-        workout = Builder.make(kind, length)
+        if let custom {
+            workout = Builder.make(custom, funny: funny)
+        } else if customID == nil {
+            workout = Builder.make(kind, length, funny: funny)
+        }
+    }
+}
+
+// Putting together a workout of your own: a name, rounds, and moves picked from the lists.
+struct DesignView: View {
+    let editing: CustomWorkout?
+    @EnvironmentObject var shelf: Shelf
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var rounds = 3
+    @State private var picked: [String] = []
+    @State private var category = 0
+    @State private var loaded = false
+
+    private var ready: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && !picked.isEmpty }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(editing == nil ? "Design a workout" : "Edit workout")
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    heading("Name")
+                    TextField("", text: $name)
+                        .font(.system(size: 18, weight: .semibold))
+                        .padding(14)
+                        .background(Look.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+                        .submitLabel(.done)
+                        .accessibilityLabel("Name")
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    heading("Rounds")
+                    HStack(spacing: 14) {
+                        RoundIcon(symbol: "minus", fill: Look.raised) { rounds = max(1, rounds - 1) }
+                            .accessibilityLabel("Fewer rounds")
+                        Text("\(rounds)")
+                            .font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .frame(minWidth: 40)
+                        RoundIcon(symbol: "plus", fill: Look.custom) { rounds = min(6, rounds + 1) }
+                            .accessibilityLabel("More rounds")
+                        Text("Every move, in order, this many times.")
+                            .font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    heading("Your moves (\(picked.count))")
+                    if picked.isEmpty {
+                        Text("Nothing yet. Add moves from the lists below.")
+                            .font(.system(size: 15, weight: .medium)).foregroundColor(Look.dim)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Look.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(Array(picked.enumerated()), id: \.offset) { i, move in
+                                HStack(spacing: 10) {
+                                    Thumb(name: move)
+                                    Text(move).font(.system(size: 16, weight: .semibold))
+                                    Spacer()
+                                    if i > 0 {
+                                        RoundIcon(symbol: "arrow.up", fill: Look.raised, size: 36) { picked.swapAt(i, i - 1) }
+                                            .accessibilityLabel("Move \(move) up")
+                                    }
+                                    RoundIcon(symbol: "xmark", fill: Look.danger, size: 36) { picked.remove(at: i) }
+                                        .accessibilityLabel("Remove \(move)")
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                            }
+                        }
+                        .background(Look.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    heading("Add moves")
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(Library.categories.enumerated()), id: \.offset) { i, item in
+                                Button { category = i } label: {
+                                    Text(item.0)
+                                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 16).padding(.vertical, 12)
+                                        .background(i == category ? Look.custom : Look.raised)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
+                    }
+                    VStack(spacing: 0) {
+                        ForEach(Array(Library.categories[category].1.enumerated()), id: \.offset) { _, move in
+                            HStack(spacing: 10) {
+                                Thumb(name: move.name)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(move.name).font(.system(size: 16, weight: .semibold))
+                                    Text(move.amount).font(.system(size: 13)).foregroundColor(Look.dim)
+                                }
+                                Spacer()
+                                RoundIcon(symbol: "plus", fill: Look.custom, size: 38) { picked.append(move.name) }
+                                    .accessibilityLabel("Add \(move.name)")
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                        }
+                    }
+                    .background(Look.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 6)
+            .padding(.bottom, 20)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 10) {
+                if let editing {
+                    Button { shelf.remove(editing.id); dismiss() } label: { Label("Delete", systemImage: "trash.fill") }
+                        .buttonStyle(Filled(color: Look.danger, tall: true))
+                        .frame(maxWidth: 140)
+                }
+                Button {
+                    shelf.put(CustomWorkout(id: editing?.id ?? UUID(), name: name.trimmingCharacters(in: .whitespaces), moves: picked, rounds: rounds))
+                    dismiss()
+                } label: { Label("Save", systemImage: "checkmark") }
+                    .buttonStyle(Filled(color: ready ? Look.custom : Look.raised, tall: true))
+                    .disabled(!ready)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .background(Look.page)
+        }
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            if let editing {
+                name = editing.name
+                rounds = editing.rounds
+                picked = editing.moves
+            }
+        }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .foregroundColor(Look.dim)
     }
 }

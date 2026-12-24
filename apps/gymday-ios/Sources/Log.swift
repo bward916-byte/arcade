@@ -6,6 +6,9 @@ struct Entry: Codable, Identifiable {
     let date: Date
     let kind: Kind
     let minutes: Int
+    var name: String?
+
+    var title: String { name ?? kind.title }
 }
 
 // The list of finished workouts, kept on the phone.
@@ -20,8 +23,8 @@ final class Log: ObservableObject {
         }
     }
 
-    func add(_ kind: Kind, minutes: Int) {
-        entries.insert(Entry(date: Date(), kind: kind, minutes: minutes), at: 0)
+    func add(_ workout: Workout, minutes: Int) {
+        entries.insert(Entry(date: Date(), kind: workout.kind, minutes: minutes, name: workout.isCustom ? workout.title : nil), at: 0)
         save()
     }
 
@@ -69,4 +72,45 @@ final class Log: ObservableObject {
     }
 
     var totalMinutes: Int { entries.reduce(0) { $0 + $1.minutes } }
+}
+
+// Workouts the owner designed, kept on the phone.
+final class Shelf: ObservableObject {
+    @Published private(set) var list: [CustomWorkout] = []
+    private let key = "custom.workouts"
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let saved = try? JSONDecoder().decode([CustomWorkout].self, from: data) {
+            list = saved
+        }
+    }
+
+    func find(_ id: UUID?) -> CustomWorkout? {
+        guard let id else { return nil }
+        return list.first { $0.id == id }
+    }
+
+    func put(_ workout: CustomWorkout) {
+        if let i = list.firstIndex(where: { $0.id == workout.id }) { list[i] = workout } else { list.append(workout) }
+        save()
+    }
+
+    func remove(_ id: UUID) {
+        list.removeAll { $0.id == id }
+        save()
+    }
+
+    static let sample = CustomWorkout(name: "Saturday Mix", moves: ["Goblet Squat", "Biceps Curl", "Glute Bridge", "The Sprinkler", "Plank"], rounds: 3)
+
+    // A sample for the screenshots. Never saved.
+    func fillForDemo() {
+        list = [Shelf.sample]
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(list) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
 }
