@@ -95,6 +95,7 @@ final class FigBody {
   let rig = FigRig(), scene = SCNScene(), holder = SCNNode(), spin = SCNNode(), model = SCNNode(), chr = SCNNode(), cam = SCNNode()
   var bones: [SCNNode] = [], parts: [SCNNode] = [], skull: SCNNode? = nil, faceM: [SCNMaterial] = [], blinkT = Float.random(in: 2..<5), heldNode: SCNNode? = nil, heldName = "", look = FigLook(), shut = false
   var locks: [(n: SCNNode, q0: FQ, ph: Float, amp: Float)] = [], hairT: Float = Float.random(in: 0..<9)   // the hair: locks that hang from the head and swing
+  var mhEye: [Float]? = nil, mhEyeM: [SCNMaterial] = [], mhEyeC: [UIColor] = [], mhLid = UIColor.gray   // a made body's eyes: where they are, and what a blink changes
   var headDim: [Float] = [8.3, 12.9, 10, 11.2, 1.2], bandaged = 0   // headDim: the skull the hair sits on (rx, ry, rz, cy, cz); bandaged: 0 none, 1 the forearm, 2 the head too
   var headG: SCNNode? = nil, marksN = [0, 0], trunk: [Float] = [16, 13, 11, 0, 5, 0], lights: [(SCNLight, CGFloat)] = [], dimK: Float = 1
 
@@ -174,7 +175,9 @@ final class FigBody {
       skinM = figMat(hex(L.skin), shine: 12, spec: 0.08); let wr = L.wear, sk = L.skin; paint(skinM, now) { figSkinImage(sk, sd, wr) }; skinM.diffuse.wrapS = .repeat; skinM.diffuse.wrapT = .repeat }
     let b = fclamp(L.build, 0, 1.3), fat = flerp(0.86, 1.24, b), limb = flerp(0.88, 1.16, b), bw = flerp(0.94, 1.1, b), belly = flerp(0.95, 1.4, b)
     let mhName = FIG_MH.isEmpty ? (made && extraOn("madeBody") ? "mh_" + (L.female ? "f" : "m") + (L.build > 0.95 ? "_heavy" : (L.build < 0.32 ? "_slim" : "")) : "") : (FIG_MH == "-" ? "" : FIG_MH)   // the made body: by sex and build
-    let mh = mhName.isEmpty ? nil : mhBody(mhName, [figMat(hex(L.skin), shine: 12, spec: 0.08), figMat(hex(L.top), shine: 5, spec: 0.05), figMat(hex(L.bottom), shine: 5, spec: 0.05), figMat(hex(L.shoes), shine: 8, spec: 0.06), figMat(hex("eeeae2"), shine: 40, spec: 0.3), figMat(hex(L.eyeColor), shine: 60, spec: 0.5), figMat(mixCol(hex(L.skin), hex("9a3a36"), 0.42), shine: 22, spec: 0.12), figMat(mixCol(hex(L.hairColor), hex(L.skin), 0.25), shine: 3, spec: 0.02), figMat(mixCol(hex(L.shoes), .black, 0.6), shine: 6, spec: 0.04)], cup: L.female ? Float(figSeed(L.skin + L.top + L.hairColor + "cup") % 1000) / 1000 * 1.7 - 0.75 : 0)
+    let eyeW = figMat(hex("eeeae2"), shine: 40, spec: 0.3), eyeI = figMat(hex(L.eyeColor), shine: 60, spec: 0.5); mhEyeM = []; mhEye = nil
+    let mh = mhName.isEmpty ? nil : mhBody(mhName, [figMat(hex(L.skin), shine: 12, spec: 0.08), figMat(hex(L.top), shine: 5, spec: 0.05), figMat(hex(L.bottom), shine: 5, spec: 0.05), figMat(hex(L.shoes), shine: 8, spec: 0.06), eyeW, eyeI, figMat(mixCol(hex(L.skin), hex("9a3a36"), 0.42), shine: 22, spec: 0.12), figMat(mixCol(hex(L.hairColor), hex(L.skin), 0.25), shine: 3, spec: 0.02), figMat(mixCol(hex(L.shoes), .black, 0.6), shine: 6, spec: 0.04)], cup: L.female ? Float(figSeed(L.skin + L.top + L.hairColor + "cup") % 1000) / 1000 * 1.7 - 0.75 : 0, grime: Int(figSeed(L.skin + L.top + L.bottom + L.hair + "grime") % 100000))
+    if let m = mh { mhEye = m.eye; mhEyeM = [eyeW, eyeI]; mhEyeC = [hex("eeeae2"), hex(L.eyeColor)]; mhLid = mixCol(hex(L.skin), .black, 0.12) }
     if mh == nil && !(FIG_SKIN && torso(L, topM, botM, beltM, skinM, fat, bw, belly, limb)) {
       add("Hips", figEll(botM, 15.2 * fat, 11.5, 10.6 * fat, 0, 1, 0)); if L.belt { add("Hips", figEll(beltM, 15.6 * fat, 2.2, 11 * fat, 0, 8.5, 0)) }
       add("Spine", figEll(topM, 14.6 * fat * flerp(1, 1.12, b), 17, 10 * fat * flerp(1, 1.2, b), 0, 5, 0.5))

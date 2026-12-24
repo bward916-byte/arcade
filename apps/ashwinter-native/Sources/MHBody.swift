@@ -28,13 +28,16 @@ final class MHBody {
 
 extension FigBody {
   // The body as one skinned mesh on this figure's bones; nil if the file is missing
-  func mhBody(_ name: String, _ mats: [SCNMaterial], cup: Float = 0) -> MHBody? { guard let m = MHBody.load(name), mats.count >= m.mats.count else { return nil }
+  func mhBody(_ name: String, _ mats: [SCNMaterial], cup: Float = 0, grime: Int = 0) -> MHBody? { guard let m = MHBody.load(name), mats.count >= m.mats.count else { return nil }
     var P = m.P; if m.morphs.count >= 2 && cup != 0 { let mo = cup > 0 ? m.morphs[0] : m.morphs[1], k = abs(cup); for (j, i) in mo.0.enumerated() { P[i] += mo.1[j] * k } }   // her own bust
     let D = RigData.shared; var bind: [simd_float4x4] = []
     for i in 0..<D.names.count { var mm = simd_float4x4(D.rest[i]); let t = i == 0 ? D.restHips : D.pos[i]; mm.columns.3 = SIMD4<Float>(t.x, t.y, t.z, 1); let p = D.parent[i]; bind.append(p < 0 ? mm : bind[p] * mm) }
     var src = [SCNGeometrySource(vertices: P.map { SCNVector3($0) }), SCNGeometrySource(normals: m.N.map { SCNVector3($0) })]
     if m.shade.count == P.count {   // light and dark kept in the cloth: the folds, the line of a hem
       var col = [Float](repeating: 1, count: P.count * 3); for i in 0..<P.count { let s = min(1, m.shade[i] * 0.92); col[i * 3] = s; col[i * 3 + 1] = s; col[i * 3 + 2] = s }
+      if grime != 0 {   // lived in: a few stains and patches of dirt, each person's their own and never the same on both sides
+        for k in 0..<6 { let c = P[Int(seeded(grime &+ k &* 7919) * Double(P.count - 1))], r = Float(3.5 + seeded(grime &+ k &* 131 &+ 5) * 6), d = Float(0.16 + seeded(grime &+ k &* 17 &+ 9) * 0.22)
+          for i in 0..<P.count { let q = simd_length_squared(P[i] - c) / (r * r); if q < 6 { let e = d * exp(-q); col[i * 3] *= 1 - e * 0.8; col[i * 3 + 1] *= 1 - e * 0.95; col[i * 3 + 2] *= 1 - e * 1.1 } } } }
       src.append(SCNGeometrySource(data: col.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: P.count, usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)) }
     let on = m.mats.indices.filter { !m.mats[$0].isEmpty }, els = on.map { SCNGeometryElement(indices: m.mats[$0], primitiveType: .triangles) }
     let geo = SCNGeometry(sources: src, elements: els); geo.materials = on.map { mats[$0] }
