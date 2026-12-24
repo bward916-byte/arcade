@@ -819,26 +819,48 @@ struct PetsView: View {
 }
 
 struct JobsView: View {
+    var jump: String? = nil            // a board to open at, from a Hiring now button
     @EnvironmentObject var nav: Nav
     @State private var fed: [[String: Any]] = []
     @State private var opened: Set<String> = []
     @State private var fairs: [[String: Any]] = []
+    @State private var showAlerts = false
     var body: some View {
+        ScrollViewReader { proxy in
         Page {
             Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
-            Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+            // Jump buttons: Closing soon first, then one for each board with openings.
+            let soon = closingSoon
+            if !fed.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        if !soon.isEmpty {
+                            Button { withAnimation { proxy.scrollTo("jobs-soon", anchor: .top) } } label: { Text(Spanish.say("Closing soon") + " (\(soon.count))") }.buttonStyle(MainButton())
+                        }
+                        ForEach(JobSource.order, id: \.self) { key in
+                            let n = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }.count
+                            if n > 0, let source = JobSource.all[key] {
+                                Button { withAnimation { proxy.scrollTo("jobs-" + key, anchor: .top) } } label: { Text(Spanish.say(source.tag) + " (\(n))") }.buttonStyle(SoftButton())
+                            }
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                Button { nav.posting = .job } label: { HStack { Image(systemName: "plus"); Text("Post a job opening") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                Button { showAlerts = true } label: { HStack { Image(systemName: "envelope.fill"); Text("Email me new jobs") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton(color: Look.clay))
+            }
             PostsOfKind(kind: "jobs", days: 45)
             // Openings whose apply-by day is within the next week, soonest first.
-            let soon = closingSoon
             if !soon.isEmpty {
-                SectionTitle(words: Spanish.say("Closing soon") + " (\(soon.count))")
+                SectionTitle(words: Spanish.say("Closing soon") + " (\(soon.count))").id("jobs-soon")
                 ForEach(Array(soon.enumerated()), id: \.offset) { _, x in jobCard(x, key: JobSource.key(x["src"] as? String ?? "")) }
             }
             // Openings from every job board the site reads, a section for each. Long sections show six until opened.
             ForEach(JobSource.order, id: \.self) { key in
                 let mine = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }
                 if !mine.isEmpty, let source = JobSource.all[key] {
-                    SectionTitle(words: source.title + " (\(mine.count))")
+                    SectionTitle(words: source.title + " (\(mine.count))").id("jobs-" + key)
                     ForEach(Array(mine.prefix(opened.contains(key) ? 200 : 6).enumerated()), id: \.offset) { _, x in jobCard(x, key: key) }
                     if mine.count > 6 && !opened.contains(key) {
                         Button { opened.insert(key) } label: { Text("Show all \(mine.count)") }.buttonStyle(SoftButton())
@@ -869,7 +891,13 @@ struct JobsView: View {
             board("State of California", "Ironwood State Prison, at 19005 Wiley's Well Road, hires through CalCareers.", "CalCareers", "https://calcareers.ca.gov/")
             board("County of Riverside", "County jobs, including the sheriff and social services, some based in Blythe.", "County careers", "https://rc-hr.com/node/2371")
         }
+        .onChange(of: fed.count) { _ in
+            guard let key = jump, !fed.isEmpty else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { withAnimation { proxy.scrollTo("jobs-" + key, anchor: .top) } }
+        }
+        }
         .navigationTitle("Jobs").navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showAlerts) { AccountView() }
         .task {
             if let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] { fed = rows }
             if let ev = await Dash.json(Site.base.absoluteString + "/api/city-events") as? [[String: Any]] {
@@ -979,5 +1007,56 @@ struct SafetyView: View {
             alerts = await NwsAlert.load()
             loaded = true
         }
+    }
+}
+
+// "Hiring now": a business with openings on a job board the site reads, or named in a neighbor's job post from the last 45 days, as on the website.
+@MainActor
+final class Hiring: ObservableObject {
+    static let shared = Hiring()
+    @Published var jobs: [[String: Any]] = []
+    @Published var posts: [String] = []
+    private var asked = false
+    func load() async {
+        if asked { return }
+        asked = true
+        if let j = await Dash.json(Site.base.absoluteString + "/api/fedjobs") as? [String: Any], let rows = j["jobs"] as? [[String: Any]] { jobs = rows }
+        let since = Date().timeIntervalSince1970 * 1000 - 45 * 86400000
+        if let all = await Dash.json(Site.base.absoluteString + "/api/questions") as? [[String: Any]] {
+            posts = all.compactMap { $0["data"] as? [String: Any] }.filter { ($0["kind"] as? String) == "jobs" && (Dash.num($0["ts"]) ?? 0) > since }.map { ($0["text"] as? String ?? "").lowercased() }
+        }
+    }
+    // The openings for a name, and the board the first one is on.
+    func count(_ name: String) -> (Int, String?) {
+        let n = name.lowercased()
+        let board = jobs.filter { x in
+            (x["org"] as? String ?? "").lowercased() == n || (n == "ironwood state prison" && ((x["title"] as? String ?? "") + " " + (x["dept"] as? String ?? "")).lowercased().contains("ironwood"))
+        }
+        let mine = name.count >= 5 ? posts.filter { $0.contains(n) }.count : 0
+        return (board.count + mine, board.first.map { JobSource.key($0["src"] as? String ?? "") })
+    }
+}
+
+// The green Hiring now button on a business; it opens Jobs at that board.
+struct HiringBadge: View {
+    let name: String
+    @ObservedObject private var hiring = Hiring.shared
+    @EnvironmentObject var nav: Nav
+    @State private var open = false
+    var body: some View {
+        let found = hiring.count(name)
+        let n = found.0, key = found.1
+        Group {
+            if n > 0 {
+                Button { open = true } label: {
+                    HStack(spacing: 4) { Image(systemName: "briefcase.fill").font(.system(size: 10, weight: .bold)); Text(Spanish.say("Hiring now") + " (\(n))") }
+                        .font(.caption.weight(.bold)).foregroundColor(.white)
+                        .padding(.vertical, 4).padding(.horizontal, 9).background(Look.green).clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $open) { NavigationStack { JobsView(jump: key) }.environmentObject(nav) }
+            }
+        }
+        .task { await hiring.load() }
     }
 }

@@ -136,6 +136,7 @@ struct PlaceCard: View {
                                 .padding(.vertical, 3).padding(.horizontal, 8).background(open ? Look.green : Look.grey).clipShape(Capsule())
                         }
                         if !place.town.isEmpty && place.town != "Blythe" { Tag(words: place.town, color: Look.clay) }
+                        HiringBadge(name: place.name)
                     }
                 }
                 Spacer(minLength: 0)
