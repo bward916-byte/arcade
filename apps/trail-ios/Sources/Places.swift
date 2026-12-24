@@ -207,6 +207,21 @@ struct NearMeSheet: View {
     @State private var mine = true          // measured from the phone; otherwise from the middle of the map
     @State private var looked = false
 
+    // Three of these share a row, so each is written out with its picture and word side by side and takes an equal share.
+    private func act(_ title: String, _ icon: String, _ color: Color, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                Text(title).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .font(.footnote.weight(.semibold)).foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9).padding(.horizontal, 4)
+            .background(color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -229,9 +244,9 @@ struct NearMeSheet: View {
                                     }
                                 }
                                 HStack(spacing: 6) {
-                                    Button { map.target = row.spot; dismiss() } label: { Label("Go here", systemImage: "location.north.fill") }.buttonStyle(Filled(color: Theme.sage, small: true))
-                                    Button { Places.drive(to: row.spot, name: row.name) } label: { Label("Drive", systemImage: "car.fill") }.buttonStyle(Filled(color: Theme.rust, small: true))
-                                    Button { map.go(to: row.spot); dismiss() } label: { Label("Show", systemImage: "scope") }.buttonStyle(Filled(color: Theme.night, small: true))
+                                    act("Go here", "location.north.fill", Theme.sage) { map.target = row.spot; dismiss() }
+                                    act("Drive", "car.fill", Theme.rust) { Places.drive(to: row.spot, name: row.name) }
+                                    act("Show", "scope", Theme.night) { map.go(to: row.spot); dismiss() }
                                 }
                             }
                             .padding(.vertical, 4)
