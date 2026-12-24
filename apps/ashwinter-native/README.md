@@ -162,3 +162,6 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - The Relay Station is a played night: `place("relay")` is two floors, risky, everyone in it hostile; the game is won by reaching the door at the far end upstairs (`ScavSpot.door`, `Played.reached`). Leaving by the street door or running out of night just goes home.
 - Noise sounds have a pitch (`Sound.swift`, wave 4); the engine restarts itself after an interruption.
 - `PropLife.swift`: small movements given to a picture as `prop()` places it (hanging lights and signs sway, a curtain or tarp stirs, the candle stand gutters, the fire drum throws sparks, flies over rubbish in the warm campaigns). Skipped in test pictures.
+
+- `Arrive.swift` — the end of the walk home: up to the front door, in, and the house opening seen whole before the view settles on the person.
+- `Gusts.swift` — wind gusts while it snows. `PropLife.swift` — small movement on placed pictures. `Fear.swift` — the three frightened poses.
