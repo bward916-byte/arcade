@@ -147,6 +147,7 @@ extension GameScene {
       var dl = empty ? "picked clean" : (seen ? danger + " · been" : danger + (hint.isEmpty ? "" : " · " + hint.prefix(2).joined(separator: ", "))); if !empty && g.s.flags["refill_" + p.id] != nil { dl = "worth another look"; dc = GOLD }; if need, let nd = g.activeNeed { dl = "NEEDED: " + nd.name.lowercased(); dc = GOLD }
       if !ok { dl = cutOff[p.id] ?? "no way there yet"; dc = hex("c87a6a") }   // cut off: say why
       if g.burnt(p.id) { dl = "burned down"; dc = DIM } else if g.raided(p.id) && ok { dl = "raiders moved in"; dc = RED }   // the town changing on its own (World.swift)
+      if g.burnt(p.id) { mapBurnt(c, bh) } else if g.raided(p.id) && ok { mapFlag(c, bh) }
       if g.s.signal >= SIGNAL_MAX && g.roads.contains(where: { $0.flag == "relay" && ($0.a == p.id || $0.b == p.id) }) && p.id != "relay" { dl = "the road to the relay"; dc = GOLD }   // with the bearing, where the way out begins
       let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, !ok ? DIM : (many ? dc : INK));  nl.zPosition = 0.5; var pw = nl.frame.width, pbot = c.y - 8 - nl.frame.height / 2 - 2
       if !many { let sl = text(dl, c.x, c.y - 19, 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
