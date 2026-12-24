@@ -140,7 +140,12 @@ extension GameScene {
     let tx = x + 28 + (w - 30) / 2
     if sub == "" { text(title, tx, cy, min(14, w / 6.2), on ? hex("dff0d8") : INK) }
     else { text(title, tx, cy + 7, 13, on ? hex("dff0d8") : INK); text(sub, tx, cy - 8, min(10.5, (w - 34) * 1.9 / CGFloat(max(6, sub.count))), on ? GOLD : DIM, font: FONTR) }
-    taps.append((CGRect(x: x - 3, y: y - 3, width: w + 6, height: h + 6), act)) }
+    let key = "\(Int(y))" + kind
+    if on && PLAN_POP == key && !shotMode { PLAN_POP = ""   // the choice just made answers: the button flashes and a ring of its green opens out from it
+      let fl = box(x, y, w, h, fill: hex("ffffff", 0.4), r: 7); fl.zPosition = 3; fl.run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()]))
+      let ring = SKShapeNode(rect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerRadius: 7); ring.position = CGPoint(x: x + w / 2, y: y + h / 2); ring.strokeColor = GREEN; ring.fillColor = .clear; ring.lineWidth = 2; ring.zPosition = 3; ui.addChild(ring)
+      ring.run(.sequence([.group([.scaleX(to: 1.12, y: 1.5, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()])) }
+    taps.append((CGRect(x: x - 3, y: y - 3, width: w + 6, height: h + 6), { PLAN_POP = key; act() })) }
 
   // ----- the morning after
   func drawDawn() { guard let g = game else { return }; pen = ui
