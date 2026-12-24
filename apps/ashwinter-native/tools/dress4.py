@@ -356,3 +356,113 @@ def hosereel(c, rnd, W, H, cx, gy):
         c.stroke()
     ex, ey = pts[-1]; c.save(); c.translate(ex, ey); c.rotate(0.5); c.rectangle(-1.3, 0, 2.6, 6); roundx(c, -1.3, 1.3, (0.70, 0.56, 0.24), hi=1.6); c.rectangle(-0.8, 6, 1.6, 2.4); c.set_source_rgb(0.5, 0.4, 0.16); c.fill(); c.restore()
     wear(c, rnd, W, H, 93, rust=8, dirt=0.0)
+
+
+# ---------------------------------------------------------------- round 12: the ward and the kitchen
+
+@piece("ivstand", 27, 95, 13, 91)
+def ivstand(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 12, 0.35)
+    steel = (0.66, 0.68, 0.70)
+    for a in range(5):                                                                                      # five castor legs, seen from the side so they overlap
+        dx = math.cos(a * TAU / 5 + 0.4) * 10.5; bar(c, cx, gy - 5, cx + dx, gy - 2.2, 1.1, steel); c.arc(cx + dx, gy - 1.3, 1.3, 0, TAU); c.set_source_rgb(0.06, 0.06, 0.06); c.fill()
+    bar(c, cx, gy - 5, cx, gy - 52, 1.8, steel); bar(c, cx, gy - 52, cx, gy - 84, 1.1, steel)              # the pole in two sections, the clamp between
+    c.rectangle(cx - 1.6, gy - 54, 3.2, 3.4); roundx(c, cx - 1.6, cx + 1.6, (0.20, 0.20, 0.21)); c.arc(cx + 2.4, gy - 52.4, 1.1, 0, TAU); c.set_source_rgb(0.12, 0.12, 0.12); c.fill()
+    c.set_source_rgb(*steel); c.set_line_width(0.7); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for s_ in (-1, 1): c.move_to(cx, gy - 84); c.curve_to(cx + s_ * 3, gy - 88, cx + s_ * 7, gy - 88, cx + s_ * 7, gy - 84.4); c.stroke()
+    bx = cx - 7.0                                                                                           # a bag on one hook, nearly empty, its line coiled down to nothing
+    c.set_source_rgba(0.8, 0.8, 0.8, 0.9); c.set_line_width(0.3); c.move_to(bx, gy - 84.4); c.line_to(bx, gy - 81.4); c.stroke()
+    rrect(c, bx - 3.4, gy - 81.6, 6.8, 13, 1.6); lin(c, bx - 3.4, 0, bx + 3.4, 0, [(0, (0.72, 0.82, 0.86, 0.55)), (0.3, (0.94, 0.98, 0.98, 0.5)), (1, (0.40, 0.50, 0.54, 0.65))]); c.fill()
+    c.rectangle(bx - 3, gy - 72, 6, 3); c.set_source_rgba(0.80, 0.74, 0.44, 0.55); c.fill()
+    c.rectangle(bx - 2.2, gy - 79.6, 4.4, 3.4); c.set_source_rgba(1, 1, 1, 0.75); c.fill(); c.set_source_rgba(0.1, 0.2, 0.5, 0.7); c.rectangle(bx - 1.6, gy - 78.8, 3.2, 0.3); c.fill(); c.rectangle(bx - 1.6, gy - 77.8, 2.2, 0.3); c.fill()
+    c.rectangle(bx - 0.6, gy - 68.6, 1.2, 2.6); c.set_source_rgba(0.85, 0.9, 0.9, 0.7); c.fill()
+    c.set_source_rgba(0.84, 0.90, 0.90, 0.85); c.set_line_width(0.3); c.move_to(bx, gy - 66); c.curve_to(bx - 3, gy - 50, bx + 6, gy - 40, bx + 2, gy - 28); c.curve_to(bx - 2, gy - 18, bx + 9, gy - 16, bx + 6, gy - 22); c.stroke()
+    c.rectangle(bx + 0.8, gy - 44, 2, 3); c.set_source_rgb(0.24, 0.40, 0.62); c.fill()
+    wear(c, rnd, W, H, gy, rust=4, dirt=0.25)
+
+
+@piece("wheelchair", 43, 56, 21, 51)
+def wheelchair(c, rnd, W, H, cx, gy):
+    contact(c, 20, gy, 21)
+    steel = (0.60, 0.62, 0.64)
+    wx, wy, R = 16.0, gy - 15.0, 15.0                                                                       # the big wheel: tyre, push rim, spokes
+    c.set_source_rgb(0.06, 0.06, 0.07); c.set_line_width(2.0); c.arc(wx, wy, R - 1, 0, TAU); c.stroke()
+    c.set_source_rgb(*steel); c.set_line_width(0.6); c.arc(wx, wy, R - 3.4, 0, TAU); c.stroke(); c.set_line_width(0.5); c.arc(wx, wy, R - 5.2, 0, TAU); c.stroke()
+    for k in range(18): a = k * TAU / 18; c.set_source_rgba(0.66, 0.67, 0.68, 0.7); c.set_line_width(0.22); c.move_to(wx + math.cos(a + 0.3) * 1.6, wy + math.sin(a + 0.3) * 1.6); c.line_to(wx + math.cos(a) * (R - 3.6), wy + math.sin(a) * (R - 3.6)); c.stroke()
+    c.arc(wx, wy, 1.8, 0, TAU); c.set_source_rgb(0.30, 0.30, 0.31); c.fill()
+    bar(c, 9, gy - 46, 9, gy - 14, 1.5, steel); bar(c, 9, gy - 46, 4.6, gy - 47.6, 1.8, (0.07, 0.07, 0.07), 0.15)   # the back post and its push handle
+    bar(c, 9, gy - 21, 32, gy - 21, 1.5, steel); bar(c, 32, gy - 21, 35.4, gy - 6, 1.4, steel); bar(c, 9, gy - 29.4, 27, gy - 29.4, 1.2, steel); bar(c, 27, gy - 29.4, 27, gy - 21, 1.2, steel)
+    rrect(c, 9.6, gy - 44, 2.6, 21, 1); lin(c, 9.6, 0, 12.2, 0, [(0, (0.14, 0.22, 0.36)), (1, (0.06, 0.10, 0.18))]); c.fill()                # sling back and seat in blue vinyl, the seat split
+    rrect(c, 10, gy - 23.4, 21, 2.6, 1); lin(c, 0, gy - 23.4, 0, gy - 20.8, [(0, (0.20, 0.30, 0.48)), (1, (0.07, 0.11, 0.20))]); c.fill()
+    c.set_source_rgb(0.80, 0.74, 0.50); c.move_to(20, gy - 23.4); c.line_to(24, gy - 23.4); c.line_to(22, gy - 22); c.close_path(); c.fill()
+    rrect(c, 12, gy - 31, 13, 1.8, 0.9); c.set_source_rgb(0.08, 0.08, 0.09); c.fill()                                                         # the arm pad
+    cw = 36.0; c.set_source_rgb(0.06, 0.06, 0.07); c.arc(cw, gy - 3.6, 3.6, 0, TAU); c.fill(); c.arc(cw, gy - 3.6, 1.4, 0, TAU); c.set_source_rgb(*steel); c.fill()   # the front castor, and a footplate hanging down
+    bar(c, 33.6, gy - 13, 38.4, gy - 8.4, 1.1, steel); c.save(); c.translate(38.6, gy - 8); c.rotate(0.5); c.rectangle(-0.6, 0, 6, 1.4); c.set_source_rgb(0.16, 0.16, 0.17); c.fill(); c.restore()
+    c.move_to(12, gy - 30); c.curve_to(14, gy - 34, 22, gy - 33, 25, gy - 30); c.line_to(26, gy - 22); c.curve_to(22, gy - 20, 14, gy - 22, 11.4, gy - 21.4); c.close_path()   # a hospital blanket left in it
+    lin(c, 0, gy - 34, 0, gy - 20, [(0, (0.62, 0.74, 0.74)), (1, (0.26, 0.34, 0.34))]); c.fill()
+    for k in range(3): c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(0.4); c.move_to(14.6 + k * 3.6, gy - 32.4); c.curve_to(15.6 + k * 3.6, gy - 28, 14 + k * 3.6, gy - 25, 15 + k * 3.6, gy - 21.6); c.stroke()
+    wear(c, rnd, W, H, gy, rust=7, dirt=0.3)
+
+
+@piece("examtable", 64, 52, 35, 48)
+def examtable(c, rnd, W, H, cx, gy):
+    contact(c, 33, gy, 32)
+    steel = (0.66, 0.68, 0.70)
+    ell(c, 30, gy - 1.2, 14, 1.6); c.set_source_rgb(0.22, 0.22, 0.23); c.fill(); c.rectangle(16, gy - 3, 28, 1.8); roundy(c, gy - 3, gy - 1.2, steel)   # a heavy round foot and a hydraulic column with its pedal
+    c.rectangle(26, gy - 22, 8, 19); roundx(c, 26, 34, steel); c.rectangle(27.4, gy - 14, 5.2, 11); roundx(c, 27.4, 32.6, mul(steel, 0.7))
+    bar(c, 34, gy - 5, 44, gy - 3.4, 1.2, (0.20, 0.20, 0.21)); rrect(c, 43, gy - 4.6, 6, 2, 0.8); c.set_source_rgb(0.08, 0.08, 0.08); c.fill()
+    c.rectangle(6, gy - 24.6, 52, 2.6); roundy(c, gy - 24.6, gy - 22, steel)
+    c.move_to(4, gy - 24.6); c.line_to(44, gy - 24.6); c.line_to(44, gy - 29.4); c.line_to(4, gy - 29.4); c.close_path(); lin(c, 0, gy - 29.4, 0, gy - 24.6, [(0, (0.20, 0.34, 0.36)), (1, (0.08, 0.14, 0.16))]); c.fill()   # green padded top, the head section raised
+    c.move_to(44, gy - 24.6); c.line_to(60, gy - 35); c.line_to(61, gy - 39.4); c.line_to(44, gy - 29.4); c.close_path(); lin(c, 44, gy - 39, 61, gy - 25, [(0, (0.22, 0.38, 0.40)), (1, (0.08, 0.15, 0.17))]); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.16); c.rectangle(5, gy - 29.4, 38, 0.5); c.fill()
+    c.move_to(8, gy - 29.4); c.line_to(40, gy - 29.4); c.line_to(40, gy - 30.2); c.line_to(8, gy - 30.2); c.close_path(); c.set_source_rgba(0.90, 0.90, 0.86, 0.85); c.fill()   # the paper sheet off its roll, torn and trailing to the floor
+    c.move_to(8, gy - 30.2); c.curve_to(4, gy - 26, 5, gy - 14, 2.4, gy - 4); c.line_to(6, gy - 3); c.curve_to(8, gy - 14, 8, gy - 24, 10, gy - 29.6); c.close_path(); lin(c, 2, 0, 10, 0, [(0, (0.92, 0.92, 0.88)), (1, (0.60, 0.60, 0.56))]); c.fill()
+    c.rectangle(46, gy - 26.4, 10, 4.6); roundy(c, gy - 26.4, gy - 21.8, (0.88, 0.88, 0.84))
+    ell(c, 22, gy - 30.4, 5, 0.6); c.set_source_rgba(0.34, 0.07, 0.06, 0.6); c.fill()
+    rrect(c, 50, gy - 9, 9, 9, 1); lin(c, 50, 0, 59, 0, [(0, mul(steel, 1.2)), (1, mul(steel, 0.4))]); c.fill(); ell(c, 54.5, gy - 9, 4.5, 1); c.set_source_rgb(0.10, 0.10, 0.10); c.fill()   # a pedal bin, knocked askew
+    wear(c, rnd, W, H, gy, rust=5, dirt=0.3)
+
+
+@piece("oven", 64, 118, 32, 114)
+def oven(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 33)
+    iron = (0.20, 0.21, 0.22)
+    c.rectangle(26, 2, 9, gy - 78); roundx(c, 26, 35, (0.26, 0.26, 0.27)); c.rectangle(25, gy - 84, 11, 3); roundx(c, 25, 36, (0.18, 0.18, 0.19))   # the flue up through the ceiling
+    rrect(c, 4, gy - 76, 56, 76, 1.6); lin(c, 4, 0, 60, 0, [(0, mul(iron, 0.9)), (0.2, mul(iron, 1.6)), (0.6, iron), (1, mul(iron, 0.45))]); c.fill()   # a baker's deck oven: two decks, each with a drop door and a window
+    c.rectangle(3, gy - 78, 58, 3); roundy(c, gy - 78, gy - 75, (0.34, 0.35, 0.36))
+    for i, y in enumerate((gy - 70, gy - 42)):
+        open_ = i == 1
+        c.rectangle(8, y, 48, 22); c.set_source_rgb(0.03, 0.03, 0.03); c.fill()
+        if open_:                                                                                           # the lower door down: the dark deck, a tray of burnt loaves left in it
+            for k in range(4): ell(c, 16 + k * 10.6, y + 16.4, 4.4, 2.4); lin(c, 0, y + 14, 0, y + 19, [(0, (0.24, 0.15, 0.08)), (1, (0.06, 0.04, 0.03))]); c.fill()
+            c.rectangle(10, y + 18.6, 44, 1); c.set_source_rgb(0.30, 0.30, 0.31); c.fill()
+            c.move_to(8, y + 22); c.line_to(56, y + 22); c.line_to(59, y + 27); c.line_to(5, y + 27); c.close_path(); lin(c, 0, y + 22, 0, y + 27, [(0, (0.40, 0.41, 0.42)), (1, (0.16, 0.16, 0.17))]); c.fill()
+        else:
+            c.rectangle(8, y, 48, 22); lin(c, 0, y, 0, y + 22, [(0, mul(iron, 1.5)), (1, mul(iron, 0.7))]); c.fill()
+            rrect(c, 14, y + 5, 36, 10, 1); c.set_source_rgb(0.03, 0.03, 0.04); c.fill(); c.set_source_rgba(0.6, 0.7, 0.75, 0.12); c.move_to(16, y + 15); c.line_to(24, y + 5); c.line_to(29, y + 5); c.line_to(21, y + 15); c.close_path(); c.fill()
+            c.rectangle(12, y + 1.6, 40, 1.6); roundy(c, y + 1.6, y + 3.2, (0.70, 0.71, 0.72))
+            c.save(); c.set_operator(cairo.OPERATOR_ATOP); g = cairo.LinearGradient(0, y - 8, 0, y + 2); g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.55); c.set_source(g); c.rectangle(8, y - 8, 48, 10); c.fill(); c.restore()   # soot licked up above the door
+    for k in range(4):                                                                                      # a row of dials and a thermometer along the foot
+        x = 12 + k * 9; g = cairo.RadialGradient(x - 0.6, gy - 9.6, 0.3, x, gy - 9, 2.6); g.add_color_stop_rgb(0, 0.70, 0.70, 0.68); g.add_color_stop_rgb(1, 0.16, 0.16, 0.16); c.arc(x, gy - 9, 2.5, 0, TAU); c.set_source(g); c.fill()
+        c.set_source_rgb(0.9, 0.9, 0.86); c.set_line_width(0.4); c.move_to(x, gy - 9); c.line_to(x + math.cos(k * 1.3 + 2) * 2, gy - 9 + math.sin(k * 1.3 + 2) * 2); c.stroke()
+    c.arc(52, gy - 9, 3.2, 0, TAU); c.set_source_rgb(0.86, 0.85, 0.80); c.fill(); c.set_source_rgb(0.6, 0.12, 0.1); c.set_line_width(0.4); c.move_to(52, gy - 9); c.line_to(49.8, gy - 7.6); c.stroke()
+    for fx in (6, 52): c.rectangle(fx, gy - 3, 6, 3); c.set_source_rgb(0.06, 0.06, 0.06); c.fill()
+    wear(c, rnd, W, H, gy, rust=12, dirt=0.35); scuffs(c, rnd, 5, gy - 74, 54, 60, 14)
+    for _ in range(18): c.set_source_rgba(0.86, 0.84, 0.78, 0.5); c.arc(6 + rnd.random() * 52, gy - 0.2 + rnd.random() * 1.2, 0.3 + rnd.random() * 0.5, 0, TAU); c.fill()   # flour on the floor
+
+
+@piece("churn", 25, 45, 12, 41)
+def churn(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 12)
+    alu = (0.62, 0.64, 0.65)
+    def body(): c.move_to(cx - 8.4, gy); c.line_to(cx - 8.4, gy - 24); c.curve_to(cx - 8.4, gy - 30, cx - 4.6, gy - 30, cx - 4.6, gy - 34); c.line_to(cx + 4.6, gy - 34); c.curve_to(cx + 4.6, gy - 30, cx + 8.4, gy - 30, cx + 8.4, gy - 24); c.line_to(cx + 8.4, gy); c.close_path()
+    body(); roundx(c, cx - 8.4, cx + 8.4, alu, hi=1.45, lo=0.36)
+    for y in (gy - 22, gy - 2.4): c.rectangle(cx - 8.8, y, 17.6, 1.6); roundx(c, cx - 8.8, cx + 8.8, mul(alu, 1.05), hi=1.6); c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(cx - 8.4, y + 1.6, 16.8, 0.5); c.fill()
+    c.rectangle(cx - 6, gy - 38, 12, 4.4); roundx(c, cx - 6, cx + 6, mul(alu, 1.1), hi=1.5); ell(c, cx, gy - 38, 6, 1.1); c.set_source_rgb(0.74, 0.76, 0.77); c.fill()   # the mushroom lid, a handle either side
+    for s_ in (-1, 1): c.set_source_rgb(0.30, 0.31, 0.32); c.set_line_width(0.8); c.arc(cx + s_ * 8.6, gy - 26.6, 2.4, -TAU / 4 if s_ > 0 else TAU / 4, TAU / 4 if s_ > 0 else TAU * 0.75); c.stroke()
+    c.save(); body(); c.clip()
+    g = cairo.RadialGradient(cx - 3, gy - 12, 0.5, cx - 3, gy - 12, 6); g.add_color_stop_rgba(0, 0, 0, 0, 0.4); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.paint()   # a dent
+    c.set_source_rgba(1, 1, 1, 0.16); c.set_line_width(0.5); c.arc(cx - 3, gy - 12, 4.4, 0.5, 2.2); c.stroke()
+    c.set_source_rgba(0.90, 0.90, 0.86, 0.6); c.move_to(cx + 2, gy - 34); c.curve_to(cx + 3, gy - 26, cx + 1.4, gy - 18, cx + 3, gy - 10); c.line_to(cx + 4.4, gy - 10); c.curve_to(cx + 3.4, gy - 18, cx + 5, gy - 26, cx + 4, gy - 34); c.close_path(); c.fill()   # milk ran down it and dried
+    c.restore()
+    wear(c, rnd, W, H, gy, rust=4, dirt=0.35)
