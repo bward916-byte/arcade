@@ -1001,6 +1001,23 @@ func makeDirt(_ i: Double) {
   g.addColorStop(1.0, shade(tw.dirt2, -0.25))
   x.fillStyle = g
   x.fillRect(0.0, 0.0, 1024.0, 260.0)
+  for k in rng(0.0, 18.0) {
+    var px = hash(k * 9.1 + i) * 1024.0
+    var py = 20.0 + hash(k * 5.7 + i) * 220.0
+    var rx = 70.0 + hash(k * 3.1) * 120.0
+    var lt = k % 2.0 == 0.0
+    var pg = x.createRadialGradient(0.0, 0.0, 0.0, 0.0, 0.0, rx)
+    pg.addColorStop(0.0, (lt ? rgba(shade(tw.dirt, 0.42), 0.2) : rgba(shade(tw.dirt2, -0.5), 0.17)))
+    pg.addColorStop(1.0, (lt ? rgba(shade(tw.dirt, 0.42), 0.0) : rgba(shade(tw.dirt2, -0.5), 0.0)))
+    for ox in [0.0, -1024.0, 1024.0] {
+      x.save()
+      x.translate(px + ox, py)
+      x.scale(1.0, 0.3)
+      x.fillStyle = pg
+      x.fillRect(-rx, -rx, rx * 2.0, rx * 2.0)
+      x.restore()
+    }
+  }
   for k in rng(0.0, 2600.0) {
     var px = hash(k * 1.3 + i) * 1024.0
     var py = hash(k * 2.9 + i) * 260.0
@@ -1032,6 +1049,22 @@ func makeDirt(_ i: Double) {
         px += 16.0
       }
     }
+    x.stroke()
+  }
+  for k in rng(0.0, 64.0) {
+    var row = k % 2.0
+    var px = (k * 16.0 + hash(k * 1.9 + i) * 6.0) % 1024.0
+    var py = ((row != 0.0) ? 76.0 : 52.0) + sin(px / 1024.0 * TAU * 2.0 + row * 2.0) * 5.0 + hash(k * 4.3) * 3.0
+    var r = 2.3 + row * 0.7
+    x.strokeStyle = rgba(shade(tw.dirt2, -0.55), 0.34)
+    x.lineWidth = 1.3
+    x.beginPath()
+    x.arc(px, py, r, Double.pi * 0.15, Double.pi * 0.85, true)
+    x.stroke()
+    x.strokeStyle = rgba(shade(tw.dirt, 0.4), 0.22)
+    x.lineWidth = 0.8
+    x.beginPath()
+    x.arc(px, py + 1.1, r, Double.pi * 0.2, Double.pi * 0.8, true)
     x.stroke()
   }
   x.strokeStyle = rgba(shade(tw.dirt2, -0.5), 0.22)

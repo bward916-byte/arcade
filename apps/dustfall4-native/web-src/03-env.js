@@ -168,9 +168,15 @@ let dirtTile=null,dirtFor=-1;
 function makeDirt(i){
   const tw=TOWNS[i],c=mkc(1024,260),x=c.getContext('2d');dirtTile=c;dirtFor=i;
   const g=x.createLinearGradient(0,0,0,260);g.addColorStop(0,shade(tw.dirt,.16));g.addColorStop(.16,tw.dirt);g.addColorStop(.6,mixh(tw.dirt,tw.dirt2,.6));g.addColorStop(1,shade(tw.dirt2,-.25));x.fillStyle=g;x.fillRect(0,0,1024,260);
+  // worn and sun-bleached patches, so the street is not one flat tone
+  for(let k=0;k<18;k++){const px=hash(k*9.1+i)*1024,py=20+hash(k*5.7+i)*220,rx=70+hash(k*3.1)*120,lt=k%2===0,pg=x.createRadialGradient(0,0,0,0,0,rx);pg.addColorStop(0,lt?rgba(shade(tw.dirt,.42),.2):rgba(shade(tw.dirt2,-.5),.17));pg.addColorStop(1,lt?rgba(shade(tw.dirt,.42),0):rgba(shade(tw.dirt2,-.5),0));
+    for(const ox of [0,-1024,1024]){x.save();x.translate(px+ox,py);x.scale(1,.3);x.fillStyle=pg;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore();}}
   for(let k=0;k<2600;k++){const px=hash(k*1.3+i)*1024,py=hash(k*2.9+i)*260,d=py/260;x.fillStyle=hash(k*7.7)>.5?rgba(shade(tw.dirt,.3),.22):rgba(shade(tw.dirt2,-.4),.2);x.fillRect(px,py,1+d*3*hash(k*3.3),1+d*1.5);}
   x.strokeStyle=rgba(shade(tw.dirt2,-.35),.28);x.lineWidth=3;for(const yy of [44,62,96,128]){x.beginPath();for(let px=0;px<=1024;px+=16)x.lineTo(px,yy+Math.sin(px/1024*TAU*3+yy)*3+Math.sin(px/1024*TAU*7)*1.5);x.stroke();}
   x.strokeStyle=rgba(shade(tw.dirt,.3),.2);x.lineWidth=1;for(const yy of [42,60,94,126]){x.beginPath();for(let px=0;px<=1024;px+=16)x.lineTo(px,yy-2+Math.sin(px/1024*TAU*3+yy)*3+Math.sin(px/1024*TAU*7)*1.5);x.stroke();}
+  // hoofprints down the middle of the street, in two wandering lines
+  for(let k=0;k<64;k++){const row=k%2,px=(k*16+hash(k*1.9+i)*6)%1024,py=(row?76:52)+Math.sin(px/1024*TAU*2+row*2)*5+hash(k*4.3)*3,r=2.3+row*.7;
+    x.strokeStyle=rgba(shade(tw.dirt2,-.55),.34);x.lineWidth=1.3;x.beginPath();x.arc(px,py,r,Math.PI*.15,Math.PI*.85,true);x.stroke();x.strokeStyle=rgba(shade(tw.dirt,.4),.22);x.lineWidth=.8;x.beginPath();x.arc(px,py+1.1,r,Math.PI*.2,Math.PI*.8,true);x.stroke();}
   x.strokeStyle=rgba(shade(tw.dirt2,-.5),.22);x.lineWidth=.8;for(let k=0;k<26;k++){let px=hash(k*3.7+i)*1000,py=16+hash(k*6.1+i)*230;x.beginPath();x.moveTo(px,py);for(let q=0;q<4;q++){px+=6+hash(k+q)*10;py+=(hash(k*2+q)-.5)*7;x.lineTo(px,py);}x.stroke();}
   for(let k=0;k<120;k++){const px=hash(k*2.3+i)*1010,py=14+hash(k*4.9+i)*110;x.fillStyle=rgba(shade(tw.dirt2,-.45),.22);x.beginPath();x.arc(px,py,2.2,.3,Math.PI-.3,true);x.arc(px+.2,py+.4,1.4,Math.PI-.3,.3);x.fill();}
   x.strokeStyle=rgba(i===2?'#8a8f7a':'#b8a05a',.55);x.lineWidth=1;for(let k=0;k<60;k++){const px=hash(k*7.9+i)*1010,py=10+hash(k*3.3+i)*240,d=.5+py/260;for(let q=-2;q<=2;q++){x.beginPath();x.moveTo(px+q,py);x.lineTo(px+q*2.4*d,py-(4+hash(k+q)*5)*d);x.stroke();}}
