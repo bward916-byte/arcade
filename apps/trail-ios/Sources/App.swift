@@ -474,6 +474,8 @@ struct ParcelCard: View {
         guard words == ["ARIZONA", "STATE", "OF"] || words == ["STATE", "OF", "ARIZONA"] else { return false }
         return LandGrid.code(lat: spot.latitude, lon: spot.longitude) == "ST"
     }
+    // Layers whose words are already written the way they should read.
+    static let asWritten: Set<String> = ["Wildfire", "Hiking trail", "Stream gauge", "Past fires", "Historic places", "Rock art site", "Rock art site, not checked", "Hot springs", "Propane", "Long-term visitor area"]
     @State private var address = ""     // the nearest street address to the tapped spot, from Apple; needs a signal
     @State private var details: ParcelDetails?     // the parcel's own street address, size and county link; needs a signal
 
@@ -536,7 +538,7 @@ struct ParcelCard: View {
                 } else {
                     Text(info.id.isEmpty ? info.layer : info.id).font(.headline).lineLimit(2)
                     if !info.id.isEmpty { Text(info.layer).font(.footnote).foregroundStyle(.secondary) }
-                    if !info.owner.isEmpty { Text(["Wildfire", "Hiking trail"].contains(info.layer) ? info.owner : info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
+                    if !info.owner.isEmpty { Text(ParcelCard.asWritten.contains(info.layer) ? info.owner : info.owner.capitalized).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if info.layer.isEmpty, stateTrust {
                     Label("State Trust land: Arizona requires a recreation permit", systemImage: "ticket.fill")
@@ -544,6 +546,9 @@ struct ParcelCard: View {
                 }
                 if !address.isEmpty, details?.addresses.isEmpty ?? true, info.layer.isEmpty || info.layer == "This spot" {
                     Label("Near " + address, systemImage: "signpost.right.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(2)
+                }
+                if !info.rock.isEmpty {
+                    Label(info.rock, systemImage: "square.stack.3d.up.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(3)
                 }
                 if !info.elevation.isEmpty {
                     Label(info.elevation + " elevation", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)

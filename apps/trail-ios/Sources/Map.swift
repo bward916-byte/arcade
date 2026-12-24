@@ -10,6 +10,7 @@ struct Overlay: Identifiable {
     let group: String
     let tiles: String
     var opacity = 1.0
+    var maxZoom: Double? = nil      // the deepest zoom the server has tiles for; past it, those are stretched
 }
 
 enum Overlays {
@@ -37,6 +38,7 @@ enum Overlays {
         Overlay(id: "fs_rec", title: "Forest Service recreation sites", group: "Places", tiles: draw(fs + "EDW_RecreationOpportunities_01", "0")),
         Overlay(id: "names", title: "Place names", group: "Places", tiles: draw(usgs + "geonames")),
         Overlay(id: "plss", title: "Township and section grid", group: "Reference", tiles: draw(blmGrid + "Cadastral/BLM_Natl_PLSS_CadNSDI", "1,2")),
+        Overlay(id: "geology", title: "Geology", group: "Terrain", tiles: "https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png", opacity: 0.55, maxZoom: 12),
         Overlay(id: "contours", title: "Contour lines", group: "Terrain", tiles: draw(usgs + "contours")),
         steep,
         Overlay(id: "hillshade", title: "Hillshade", group: "Terrain", tiles: base + "USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}", opacity: 0.5),
@@ -86,11 +88,12 @@ struct ParcelInfo: Equatable {
     let owner: String
     var layer = ""
     var elevation = ""
+    var rock = ""          // what the geologic map shows here, filled in while the Geology layer is on
     var spot: CLLocationCoordinate2D? = nil
     var area = ""          // which county file the parcel came from, e.g. az_la_paz
     var acres = ""         // rough size worked out from the drawn outline
     static func == (a: ParcelInfo, b: ParcelInfo) -> Bool {
-        a.area == b.area && a.acres == b.acres && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
+        a.rock == b.rock && a.area == b.area && a.acres == b.acres && a.id == b.id && a.owner == b.owner && a.layer == b.layer && a.elevation == b.elevation && a.spot?.latitude == b.spot?.latitude && a.spot?.longitude == b.spot?.longitude
     }
 }
 
@@ -180,6 +183,7 @@ enum Offline {
     private static let hike = rgb(0.86, 0.13, 0.42)
     // Listed in drawing order: areas at the bottom, then routes, then places on top.
     static let looks: [(String, OfflineLook)] = [
+        ("burn_scars", OfflineLook(title: "Past fires", shape: "area", color: rgb(0.35, 0.22, 0.15), fill: 0.16)),
         // Claims overlap each other a great deal, so their tint is faint.
         ("claims", OfflineLook(title: "Mining claims (active)", shape: "area", color: rgb(0.78, 0.58, 0.05), fill: 0.07)),
         ("blm_fossils", OfflineLook(title: "Rock likely to hold fossils (check collecting rules)", shape: "area", color: rgb(0.75, 0.50, 0.10), fill: 0.14)),
@@ -209,10 +213,16 @@ enum Offline {
         ("mines", OfflineLook(title: "Mines and prospects", shape: "point", color: rgb(0.35, 0.33, 0.30))),
         ("springs", OfflineLook(title: "Springs", shape: "point", color: rgb(0.10, 0.55, 0.80))),
         ("historic", OfflineLook(title: "Ghost towns and old sites", shape: "point", color: rgb(0.50, 0.25, 0.55))),
+        ("nrhp", OfflineLook(title: "Historic places", shape: "point", color: rgb(0.62, 0.32, 0.12))),
+        ("rock_art_more", OfflineLook(title: "Rock art site, not checked", shape: "point", color: rgb(0.85, 0.45, 0.35))),
+        ("rock_art", OfflineLook(title: "Rock art site", shape: "point", color: rgb(0.72, 0.16, 0.10))),
+        ("hot_springs", OfflineLook(title: "Hot springs", shape: "point", color: rgb(0.95, 0.40, 0.10))),
         ("fs_rec_sites", OfflineLook(title: "Forest Service recreation sites", shape: "point", color: rgb(0.15, 0.50, 0.30))),
         ("blm_rockhound", OfflineLook(title: "BLM rockhounding sites", shape: "point", color: rgb(0.60, 0.25, 0.65))),
         ("osm_fuel", OfflineLook(title: "Fuel stations", shape: "point", color: rgb(0.85, 0.15, 0.15))),
         ("osm_water", OfflineLook(title: "Drinking water and RV dump stations", shape: "point", color: rgb(0.10, 0.50, 0.90))),
+        ("osm_propane", OfflineLook(title: "Propane", shape: "point", color: rgb(0.15, 0.35, 0.75))),
+        ("blm_ltva", OfflineLook(title: "Long-term visitor area", shape: "point", color: rgb(0.45, 0.20, 0.65))),
         ("blm_places", OfflineLook(title: "BLM places: water, toilets, overlooks, boat ramps", shape: "point", color: rgb(0.15, 0.45, 0.60))),
         ("blm_rec_sites", OfflineLook(title: "BLM recreation sites", shape: "point", color: rgb(0.20, 0.40, 0.85))),
         ("blm_trailheads", OfflineLook(title: "BLM trailheads", shape: "point", color: rgb(0.50, 0.30, 0.10))),
@@ -241,12 +251,12 @@ enum Quick {
     static let groups: [QuickGroup] = [
         QuickGroup(id: "roads", title: "Roads", symbol: "car.fill", color: rgb(0.62, 0.30, 0.05), offline: ["blm_roads_public", "blm_roads_limited", "fs_roads", "blm_access", "imagery_tracks"], live: ["blm_routes"]),
         QuickGroup(id: "trails", title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up", color: rgb(0.05, 0.50, 0.20), offline: ["blm_trails_motor", "blm_trails_limited", "fs_trails"] + HikeRegions.files, live: ["fs_routes"]),
-        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places"], live: ["blm_rec"]),
+        QuickGroup(id: "camps", title: "Camping", symbol: "tent.fill", color: rgb(0.10, 0.55, 0.25), offline: ["blm_camping", "blm_ohv_areas", "blm_trailheads", "blm_rec_sites", "fs_rec_sites", "blm_places", "blm_ltva"], live: ["blm_rec"]),
         QuickGroup(id: "closed", title: "No-go", symbol: "nosign", color: rgb(0.75, 0.20, 0.20), offline: ["wilderness", "blm_wilderness_study", "military", "tribal_lands", "blm_monuments", "blm_acec"], live: ["blm_wild", "fs_wild", "tribal"]),
         QuickGroup(id: "mines", title: "Mines", symbol: "hammer.fill", color: rgb(0.35, 0.33, 0.30), offline: ["mines", "claims", "blm_fossils", "blm_rockhound"], live: []),
-        QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic"], live: []),
-        QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs"], live: []),
-        QuickGroup(id: "fuel", title: "Fuel & water", symbol: "fuelpump.fill", color: rgb(0.85, 0.15, 0.15), offline: ["osm_fuel", "osm_water"], live: []),
+        QuickGroup(id: "history", title: "History", symbol: "building.columns.fill", color: rgb(0.50, 0.25, 0.55), offline: ["historic", "nrhp", "rock_art", "rock_art_more"], live: []),
+        QuickGroup(id: "springs", title: "Springs", symbol: "drop.fill", color: rgb(0.10, 0.55, 0.80), offline: ["springs", "hot_springs"], live: []),
+        QuickGroup(id: "fuel", title: "Fuel & water", symbol: "fuelpump.fill", color: rgb(0.85, 0.15, 0.15), offline: ["osm_fuel", "osm_water", "osm_propane"], live: []),
         QuickGroup(id: "nature", title: "Wild", symbol: "leaf.fill", color: rgb(0.55, 0.35, 0.15), offline: ["blm_horse_areas", "blm_wild_rivers"], live: []),
         QuickGroup(id: "fires", title: "Fires", symbol: "flame.fill", color: rgb(0.95, 0.30, 0.05), offline: [], live: []),
     ]
@@ -464,7 +474,7 @@ final class MapModel: ObservableObject {
     var pinnedOverlays: Set<String> = []        // set only by the build machine, for photos
     // The switches on the Layers screen, by layer id, and what the person said they are doing.
     @Published var layersOn: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "layersOn") ?? []) {
-        didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers(); drawFires(); Task { await checkFires() } }
+        didSet { UserDefaults.standard.set(Array(layersOn), forKey: "layersOn"); resolveLayers(); drawFires(); drawGauges(); Task { await checkFires(); await checkGauges() } }
     }
     @Published var activities: Set<Outing> = Set((UserDefaults.standard.stringArray(forKey: "activities") ?? []).compactMap { Outing(rawValue: $0) }) {
         didSet { UserDefaults.standard.set(activities.map { $0.rawValue }, forKey: "activities") }
@@ -473,6 +483,12 @@ final class MapModel: ObservableObject {
     @Published var fires: FireFeed.Copy?
     @Published var firesBusy = false
     var firesTried = Date.distantPast
+    // Stream gauges for the part of the map last asked about.
+    var gauges: [GaugeFeed.Reading] = []
+    var gaugesBox: [Double]?
+    var gaugesAt = Date.distantPast
+    var gaugesTried = Date.distantPast
+    @Published var gaugesBusy = false
     @Published var pendingPin: CLLocationCoordinate2D?
     @Published var campNote = ""
     private var campPins: [CampPin] = []
@@ -517,7 +533,9 @@ final class MapModel: ObservableObject {
         for o in Overlays.all {
             let id = "ov-" + o.id
             if overlaysOn.contains(o.id), style.layer(withIdentifier: id) == nil {
-                let source = MLNRasterTileSource(identifier: id, tileURLTemplates: [o.tiles], options: [.tileSize: 256])
+                var options: [MLNTileSourceOption: Any] = [.tileSize: 256]
+                if let deepest = o.maxZoom { options[.maximumZoomLevel] = deepest }
+                let source = MLNRasterTileSource(identifier: id, tileURLTemplates: [o.tiles], options: options)
                 style.addSource(source)
                 let layer = MLNRasterStyleLayer(identifier: id, source: source)
                 layer.rasterOpacity = NSExpression(forConstantValue: o.opacity)
@@ -597,6 +615,7 @@ final class MapModel: ObservableObject {
         for name in Offline.retired { try? FileManager.default.removeItem(at: docs.appendingPathComponent(name + ".pmtiles")) }
         resolveLayers()
         drawFires()
+        drawGauges()
         Task { await checkFires() }
         // County parcel files are only noted here. They are put on the map when the view comes near them (showNearbyParcels),
         // so a phone holding hundreds of counties is not drawing from all of them at once.
@@ -964,7 +983,7 @@ struct MapBox: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             model.reportPlace()
-            Task { await model.checkFires() }
+            Task { await model.checkFires(); await model.checkGauges() }
             model.showNearbyParcels()
             model.labelOwners()
         }
@@ -1130,9 +1149,15 @@ struct MapBox: UIViewRepresentable {
                     guard let feet = await Elevation.feet(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
                     self.model.picked?.elevation = String(format: "%@ ft", NumberFormatter.localizedString(from: NSNumber(value: Int(feet.rounded())), number: .decimal))
                 }
+                if model.layersOn.contains("geology") {
+                    Task { @MainActor in
+                        guard let rock = await Geology.unit(at: spot), self.model.picked?.spot?.latitude == spot.latitude else { return }
+                        self.model.picked?.rock = rock
+                    }
+                }
             }
             // Places win over routes, routes over parcels, parcels over the big areas underneath.
-            if let hit = model.fire(at: point, box: box) { show(hit); return }
+            if let hit = model.fire(at: point, box: box) ?? model.gauge(in: box) { show(hit); return }
             if let hit = layerHit("point") ?? layerHit("line") { show(hit); return }
             if model.showParcels {
                 // Each county file is asked in turn, so the card knows which county the parcel is in.

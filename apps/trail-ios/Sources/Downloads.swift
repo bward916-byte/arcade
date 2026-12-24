@@ -152,7 +152,7 @@ final class ParcelDownloads: ObservableObject {
                let found = try? JSONDecoder().decode([OfferedFile].self, from: extra) { listed += found }
             grid = listed.first { $0.file == LandGrid.fileName }
             supplies = listed.first { $0.file == Supplies.fileName }
-            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && !Offline.retired.contains($0.area) && Release.allows($0.area) }
+            offered = listed.filter { $0.file.hasSuffix(".pmtiles") && !$0.file.contains("/") && !Offline.retired.contains($0.area) && Release.allows($0.area) && !(Release.isStore && Release.personal.contains($0.area)) }
             note = offered.isEmpty ? "The server has no files." : ""
         } catch {
             offered = []
@@ -224,6 +224,8 @@ enum Release {
     static let clearedCounties: Set<String> = ["az_cochise", "az_navajo"]
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
     static let noNames: Set<String> = ["md", "va"]
+    // Layer files that stay out of copies from the App Store.
+    static let personal: Set<String> = ["rock_art_more"]
 
     static let isStore: Bool = {
         #if DEBUG || targetEnvironment(simulator)

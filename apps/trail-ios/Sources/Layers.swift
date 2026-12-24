@@ -36,6 +36,7 @@ struct LayerItem: Identifiable {
     var files: [String] = []    // downloaded files that draw it
     var live: [String] = []     // internet layers used until a file is on the phone
     var extra = false           // listed for its activities, but not switched on by picking one
+    var personal = false        // left out of copies from the App Store
 }
 
 // Hiking trails come in one file per part of the country, so a phone only holds the parts it has been to.
@@ -66,7 +67,9 @@ enum HikeRegions {
 enum LayerList {
     static let families = ["Roads and trails", "Camps and supplies", "Rocks and mines", "History", "Nature and terrain", "Stay out or special rules"]
 
-    static let all: [LayerItem] = [
+    static let all: [LayerItem] = everything.filter { !$0.personal || !Release.isStore }
+
+    private static let everything: [LayerItem] = [
         LayerItem(id: "roads_open", title: "BLM roads, open", why: "Open to motor vehicles.", family: families[0],
                   uses: [.offroad, .camping, .rocks], files: ["blm_roads_public"], live: ["blm_routes"]),
         LayerItem(id: "roads_limited", title: "BLM roads, limited", why: "Limits apply, such as season or vehicle type. Read the signs.", family: families[0],
@@ -98,6 +101,10 @@ enum LayerList {
                   uses: [.offroad, .camping], files: ["osm_fuel"]),
         LayerItem(id: "water", title: "Drinking water and RV dumps", why: "Fill up and empty tanks.", family: families[1],
                   uses: [.camping], files: ["osm_water"]),
+        LayerItem(id: "propane", title: "Propane", why: "Refills and bottle exchanges. Call ahead, hours vary.", family: families[1],
+                  uses: [.camping], files: ["osm_propane"]),
+        LayerItem(id: "ltva", title: "Long-term visitor areas", why: "Camp for months with a BLM permit. Most other BLM land has a 14-day limit.", family: families[1],
+                  uses: [.camping], files: ["blm_ltva"]),
         LayerItem(id: "fires", title: "Wildfires", why: "Current fires in red, contained ones in grey. New fires can take hours to appear, and closures are not shown.", family: families[1],
                   uses: [.camping, .hiking, .offroad]),
 
@@ -109,11 +116,19 @@ enum LayerList {
                   uses: [.rocks], files: ["claims"]),
         LayerItem(id: "fossils", title: "Rock likely to hold fossils", why: "Bones and teeth on federal land need a permit. Ask before collecting.", family: families[2],
                   uses: [.rocks], files: ["blm_fossils"], extra: true),
+        LayerItem(id: "geology", title: "Geology", why: "Rock type and age. Tap the map to read what is under a spot.", family: families[2],
+                  uses: [.rocks], live: ["geology"], extra: true),
         LayerItem(id: "grid", title: "Township and section grid", why: "Matches the legal descriptions on claims and deeds.", family: families[2],
                   uses: [.rocks, .owners], live: ["plss"], extra: true),
 
         LayerItem(id: "historic", title: "Ghost towns and old sites", why: "Look, take photos, leave everything where it is.", family: families[3],
                   uses: [.history], files: ["historic"]),
+        LayerItem(id: "nrhp", title: "Historic places", why: "On the National Register. Many are private buildings, so look from the road.", family: families[3],
+                  uses: [.history], files: ["nrhp"]),
+        LayerItem(id: "rock_art", title: "Rock art sites", why: "Petroglyphs and pictographs that agencies list for visitors. Never touch, chalk or trace them.", family: families[3],
+                  uses: [.history], files: ["rock_art"]),
+        LayerItem(id: "rock_art_more", title: "More rock art sites", why: "From OpenStreetMap and old place names. Not checked, and only in your own test copies.", family: families[3],
+                  uses: [.history], files: ["rock_art_more"], personal: true),
         LayerItem(id: "oldtopo", title: "Historical topo maps", why: "Old roads, camps and mines that newer maps leave out.", family: families[3],
                   uses: [.history, .rocks], live: ["oldtopo"], extra: true),
         LayerItem(id: "names", title: "Place names", why: "Names of washes, peaks and valleys.", family: families[3],
@@ -123,6 +138,10 @@ enum LayerList {
                   uses: [.hiking, .offroad], files: ["blm_trailheads"], live: ["blm_rec"]),
         LayerItem(id: "springs", title: "Springs", why: "May be dry. Treat the water before drinking.", family: families[4],
                   uses: [.hiking, .camping], files: ["springs"]),
+        LayerItem(id: "hot_springs", title: "Hot springs", why: "From a 1980 federal list. Many are on private land, and some are hot enough to scald.", family: families[4],
+                  uses: [.hiking, .camping], files: ["hot_springs"], extra: true),
+        LayerItem(id: "gauges", title: "Stream gauges", why: "Live river and wash flow. Look before a water crossing.", family: families[4],
+                  uses: [.offroad, .hiking], extra: true),
         LayerItem(id: "washes", title: "Washes and streams", why: "Shows where water runs in a storm.", family: families[4],
                   uses: [.hiking, .offroad], live: ["water"], extra: true),
         LayerItem(id: "contours", title: "Contour lines", why: "Closer lines mean steeper ground.", family: families[4],
@@ -131,6 +150,8 @@ enum LayerList {
                   uses: [.offroad, .hiking], live: ["steep"], extra: true),
         LayerItem(id: "rivers", title: "Wild and scenic rivers", why: "Protected rivers worth a visit.", family: families[4],
                   uses: [.hiking], files: ["blm_wild_rivers"]),
+        LayerItem(id: "burns", title: "Past fires", why: "Burned since 2000. Expect dead trees, washouts and closed roads.", family: families[4],
+                  uses: [.offroad, .hiking, .camping], files: ["burn_scars"], extra: true),
         LayerItem(id: "horses", title: "Wild horse and burro areas", why: "Watch from a distance and do not feed them.", family: families[4],
                   uses: [.hiking, .camping], files: ["blm_horse_areas"], extra: true),
 
@@ -296,7 +317,7 @@ struct LayersSheet: View {
                         .buttonStyle(Filled(color: Theme.sage, wide: true))
                 } footer: {
                     Text((downloads.note.isEmpty ? "" : downloads.note + "\n\n")
-                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails are from the U.S. Geological Survey. Fuel and water points are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
+                         + "A green check means the layer is on this phone and works offline. The wave symbol means it needs a signal. Most layers show once you zoom in to about a county.\n\nWildfires are from the National Interagency Fire Center. Hiking trails and stream gauges are from the U.S. Geological Survey. Geology is from Macrostrat (CC-BY 4.0). Historic places are from the National Park Service, past fires from the National Interagency Fire Center, and hot springs from a NOAA list. Propane and some rock art sites are from OpenStreetMap contributors. Fuel and water points are from OpenStreetMap contributors. Tracks seen from the air are from Microsoft Road Detections. Both are under the Open Database License.")
                 }
             }
             .navigationTitle("Layers")
@@ -370,6 +391,8 @@ struct LayerRow: View {
             } else {
                 note("Out of date. Last checked \(map.firesChecked)", "exclamationmark.triangle.fill", Theme.rust)
             }
+        } else if item.id == "gauges" {
+            if map.gaugesBusy { note("Reading the gauges…", "arrow.triangle.2.circlepath", .secondary) } else { note("Needs a signal", "antenna.radiowaves.left.and.right", .secondary) }
         } else if here {
             note("Works offline", "checkmark.circle.fill", Theme.sage)
         } else if let file, downloads.busy == file.file {
