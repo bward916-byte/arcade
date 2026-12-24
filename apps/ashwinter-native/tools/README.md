@@ -1,0 +1,14 @@
+# Ashwinter native: working tools
+
+Kept here so another workspace can pick the work up. Paths inside the scripts point at the workspace they were written in
+(`/home/claude/arcade`, `/home/claude/tools`, `/home/claude/mh/work`); change them to suit.
+
+- `rep.py FILE` — exact text replacement in a file. Reads JSON `[[old, new], ...]` on stdin; each `old` must match once. Nothing is written if any one is missing.
+- `ck.sh "message"` — checks brackets and stray mid-line comments in the Swift sources (`bal.py`, `cmt.py`), then commits everything.
+- `getshots.sh DIR name...` — pulls the named test pictures from the `ashwinter-native-buildlog` branch into a folder.
+- `stage.sh "layers" "message"` — re-exports the six made bodies with the given `LAYERS`, copies the `mh_*.bin` files into `Art/`, commits.
+- `build.py`, `export.py`, `all.sh`, `rb.py` — the MakeHuman pipeline: base mesh and targets to the rig's bind pose, clothing layers and face parts, the MHB2 file; `rb.py OUT.png a.bin,b.bin` renders bins locally. Needs the MakeHuman source (CC0) beside it.
+- `icons/paint.py` — paints the item pictures (`Art/ic2_<id>@3x.png`) with cairo.
+- `weather/weather.py K name...` — the worn-in pass for prop pictures (reads each from git HEAD, so it does not stack); `weather/sheet.py OUT.png name...` makes a before/after sheet.
+
+Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, neither `[wip]` nor a failed build: upload to TestFlight.
