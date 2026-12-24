@@ -32,5 +32,15 @@ extension GameScene {
       gl.run(.repeatForever(.sequence(steps)))
       gl.run(.repeatForever(.sequence([.scale(to: 1.06, duration: 0.31), .scale(to: 0.97, duration: 0.23), .scale(to: 1.0, duration: 0.4)])))
     }
+    // The fire drum throws sparks: five, each on its own clock, rising off the mouth, drifting, and going out
+    if name == "drum" {
+      for j in 0..<5 { let e = SKSpriteNode(color: hex(j % 2 == 0 ? "ffb040" : "ff7a20"), size: CGSize(width: 1.3, height: 1.3)); e.blendMode = .add; e.alpha = 0; e.zPosition = 0.01
+        let x0: CGFloat = (CGFloat(seeded(sd + j * 11)) - 0.5) * 12 * k, dx: CGFloat = (CGFloat(seeded(sd + j * 7 + 1)) - 0.5) * 22, up: CGFloat = 26 + CGFloat(seeded(sd + j * 5 + 2)) * 30
+        let t: Double = 0.9 + seeded(sd + j * 3 + 4) * 0.9, gap: Double = 0.4 + seeded(sd + j * 17) * 2.2, first: Double = seeded(sd + j * 13) * 3
+        e.position = CGPoint(x: x0, y: (info.ay - 5) * k); s.addChild(e)
+        let rise = SKAction.group([.moveBy(x: dx, y: up, duration: t), .sequence([.wait(forDuration: t * 0.5), .fadeOut(withDuration: t * 0.5)])])
+        let loop = SKAction.sequence([.fadeAlpha(to: 0.95, duration: 0.05), rise, .moveBy(x: -dx, y: -up, duration: 0), .wait(forDuration: gap)])
+        e.run(.sequence([.wait(forDuration: first), .repeatForever(loop)])) }
+    }
   }
 }
