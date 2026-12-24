@@ -25,7 +25,11 @@ def probe(name, url):
         status, text = get(u)
         try: d = json.loads(text)
         except Exception:
-            out.append(f"  http {status}, not json: {text[:160].strip()!r}"); return "\n".join(out)
+            import re
+            out.append(f"  http {status}, not json: {text[:160].strip()!r}")
+            names = re.findall(r"<Name>([^<]+)</Name>", text)
+            if names: out.append("  names: " + ", ".join(names[:80]))
+            return "\n".join(out)
         if "error" in d: out.append(f"  ERROR {json.dumps(d['error'])[:200]}"); return "\n".join(out)
         if "count" in d: out.append(f"  count: {d['count']}")
         if "resultCount" in d: out.append("  apps: " + " | ".join(f"{r.get('trackName')} ({r.get('sellerName')})" for r in d.get("results", [])[:8])[:900])
