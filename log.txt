@@ -1,0 +1,11 @@
+  nrhp_points 10000
+  nrhp_points 20000
+  nrhp_points 30000
+  nrhp_points 40000
+  nrhp_points 50000
+  nrhp_points 60000
+  nrhp_points 70000
+nrhp_points records 74636 | first: {"RESNAME": "Seattle, Chief of the Suquamish, Statue", "ResType": "object", "City": "Seattle", "County": "King", "State": "WASHINGTON", "CertDate": "1984-04-", "STATUS": "Listed", "IS_EXTANT": "Unknown", "NARA_URL": "https://catalog.archives.gov/id/75612684", "NRIS_Refnum": "84003502"}
+  nrhp_areas 10000
+  nrhp_areas 20000
+nrhp_areas records 22905 | first: {"RESNAME": "South San Francisco Hillside Sign", "ResType": "object", "City": "South San Francisco", "County": "San Mateo", "State": "CALIFORNIA", "CertDate": "1996-07-", "STATUS": "Listed", "IS_EXTANT": "Unknown", "NARA_URL": "https://catalog.archives.gov/id/123861564", "NRIS_Refnum": "96000761"}
