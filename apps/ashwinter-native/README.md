@@ -165,3 +165,5 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 
 - `Arrive.swift` — the end of the walk home: up to the front door, in, and the house opening seen whole before the view settles on the person.
 - `Gusts.swift` — wind gusts while it snows. `PropLife.swift` — small movement on placed pictures. `Fear.swift` — the three frightened poses.
+
+- `Story.swift` — the wider story of each campaign, a line on set mornings, and the last line when nobody is left.
