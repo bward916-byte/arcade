@@ -440,7 +440,7 @@ func hazeBand(_ c: Ctx, _ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, 
 }
 func drawLand(_ c: Ctx) {
   var tw = TOWNS[T.i]
-  var hz = mixh(SK.bot, 68702699520.0, SK.night * 0.2)
+  var hz = mixh(mixh(SK.bot, tw.dirt, 0.24 * (1.0 - SK.night)), 68702699520.0, SK.night * 0.2)
   func haze(_ col: Double, _ k: Double) -> Double {
     return mixh(col, hz, k)
   }
@@ -454,14 +454,14 @@ func drawLand(_ c: Ctx) {
   var x0 = __t112_40[0]
   var x1 = __t112_40[1]
   if (tw.land == "mesa") {
-    c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.66), haze(tw.far, 0.8))
+    c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.56), haze(tw.far, 0.72))
     ridgePath(c, par, 0.0021, 20.0, 18.0, 1.0, x0, x1)
     c.fill()
     for m in LAND.farA {
       if ((m.x + m.w < x0 - 140.0) || (m.x > x1 + 140.0)) {
         continue
       }
-      mesa(c, m, tw.far, hz, 0.5)
+      mesa(c, m, tw.far, hz, 0.36)
     }
     hazeBand(c, x0, x1, -70.0, 10.0, 0.5)
   } else if (tw.land == "alpine") {
@@ -600,7 +600,7 @@ func drawLand(_ c: Ctx) {
       if ((m.x + m.w < x0 - 140.0) || (m.x > x1 + 140.0)) {
         continue
       }
-      mesa(c, m, tw.mid, hz, 0.28)
+      mesa(c, m, tw.mid, hz, 0.15)
     }
     hazeBand(c, x0, x1, -36.0, 10.0, 0.32)
   } else if (tw.land == "alpine") {

@@ -44,6 +44,10 @@ final class GameViewController: UIViewController {
     private var curW = 0.0, curH = 0.0, curDpr = 2.0
     private var slow = 0, fast = 0
     private var padTouch: UITouch?
+    private let hapLight = UIImpactFeedbackGenerator(style: .light)
+    private let hapMedium = UIImpactFeedbackGenerator(style: .medium)
+    private let hapHeavy = UIImpactFeedbackGenerator(style: .heavy)
+    private var lastCoins = 0.0, lastAmmo = 6.0, lastShake = 0.0
 
     private let coinBtn = HoldButton(type: .custom)
     private let gunBtn = HoldButton(type: .custom)
@@ -395,6 +399,15 @@ final class GameViewController: UIViewController {
         hostFrame(l.timestamp * 1000)
         stage.layer.contents = C.image()
         refreshButtons()
+        // a tap in the hand for a coin spent, a shot fired, and anything that shakes the street
+        if G.mode == "play" || G.mode == "gallery" || G.mode == "duel" {
+            let ammo = G.gal !== NIL ? G.gal.ammo : P.ammo
+            if G.coins < lastCoins { hapLight.impactOccurred() }
+            if ammo < lastAmmo { hapMedium.impactOccurred() }
+            if G.cam.shake > 5 && lastShake <= 5 { hapHeavy.impactOccurred() }
+            lastAmmo = ammo
+        }
+        lastCoins = G.coins; lastShake = G.cam.shake
         // a picture too slow to draw is drawn with fewer pixels; one drawn with room to spare gets them back
         let ms = (CACurrentMediaTime() - t0) * 1000
         if ms > 21 { slow += 1; fast = 0 } else if ms < 9 { fast += 1; slow = max(0, slow - 1) } else { slow = max(0, slow - 1); fast = 0 }

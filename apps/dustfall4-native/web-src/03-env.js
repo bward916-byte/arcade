@@ -106,12 +106,12 @@ function mesa(c,m,col,hz,k){const sk=m.w*m.sk*.5,h=m.h,hc=(cc,kk)=>mixh(cc,hz,kk
   if(hash(m.x*.7)>.62){const px=m.x-sk-30-hash(m.x)*30,pw=14+hash(m.x*3)*16,ph=h*(.55+hash(m.x*5)*.3);c.fillStyle=lgr(c,-ph,10,hc(col),hc(shade(col,.1),k+.14));c.beginPath();c.moveTo(px-pw,10);c.lineTo(px-pw*.4,-ph*.5);c.lineTo(px-pw*.3,-ph);c.lineTo(px+pw*.3,-ph*.96);c.lineTo(px+pw*.5,-ph*.5);c.lineTo(px+pw,10);c.fill();c.fillStyle=hc(shade(col,-.28));c.beginPath();c.moveTo(px+pw*.05,-ph*.97);c.lineTo(px+pw*.3,-ph*.96);c.lineTo(px+pw*.5,-ph*.5);c.lineTo(px+pw,10);c.lineTo(px+pw*.3,10);c.fill();}}
 function hazeBand(c,x0,x1,y0,y1,a){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,rgba(SK.bot,0));g.addColorStop(1,rgba(mixh(SK.bot,'#ffffff',.15*(1-SK.night)),a));c.fillStyle=g;c.fillRect(x0,y0,x1-x0,y1-y0+30);}
 function drawLand(c){
-  const tw=TOWNS[T.i],hz=mixh(SK.bot,'#000000',SK.night*.2),haze=(col,k)=>mixh(col,hz,k);
+  const tw=TOWNS[T.i],hz=mixh(mixh(SK.bot,tw.dirt,.24*(1-SK.night)),'#000000',SK.night*.2),haze=(col,k)=>mixh(col,hz,k);
   const span=par=>{const hw=V.w/2/V.s;return [V.cx*par-hw-40,V.cx*par+hw+40];};
   // far
   let par=.07;setCam(c,par,-16*V.s);let [x0,x1]=span(par);
-  if(tw.land==='mesa'){c.fillStyle=lgr(c,-60,10,haze(tw.far,.66),haze(tw.far,.8));ridgePath(c,par,.0021,20,18,1,x0,x1);c.fill();
-    for(const m of LAND.far){if(m.x+m.w<x0-140||m.x>x1+140)continue;mesa(c,m,tw.far,hz,.5);}hazeBand(c,x0,x1,-70,10,.5);}
+  if(tw.land==='mesa'){c.fillStyle=lgr(c,-60,10,haze(tw.far,.56),haze(tw.far,.72));ridgePath(c,par,.0021,20,18,1,x0,x1);c.fill();
+    for(const m of LAND.far){if(m.x+m.w<x0-140||m.x>x1+140)continue;mesa(c,m,tw.far,hz,.36);}hazeBand(c,x0,x1,-70,10,.5);}
   else if(tw.land==='alpine'){c.fillStyle=lgr(c,-330,0,haze('#8fa0c4',.5),haze('#8fa0c4',.8));jagPath(c,.0041,150,90,3,x0,x1);c.fill();c.fillStyle=rgba('#f4f8ff',.5*(1-SK.night*.5));c.beginPath();for(let x=x0;x<=x1;x+=12){const y=-90-jag(x,.0041,150,3);if(y<-205){c.moveTo(x-9,y+26+hash(x)*14);c.lineTo(x,y);c.lineTo(x+12,y+30+hash(x+1)*16);}}c.fill();
     for(const m of LAND.far){if(m.x+m.w<x0-80||m.x>x1+80)continue;const ax=m.x+m.w*(.4+.2*m.j),h=m.h,w=m.w;
       c.fillStyle=lgr(c,-h,20,haze(shade(tw.far,.12),.42),haze(tw.far,.7));c.beginPath();c.moveTo(m.x,20);c.lineTo(m.x+w*.2,-h*.45);c.lineTo(ax-w*.1,-h*.78);c.lineTo(ax,-h);c.lineTo(ax+w*.12,-h*.7);c.lineTo(m.x+w*.8,-h*.38);c.lineTo(m.x+w,20);c.fill();
@@ -128,7 +128,7 @@ function drawLand(c){
   // mid
   par=.2;setCam(c,par,-10*V.s);[x0,x1]=span(par);
   if(tw.land==='mesa'){c.fillStyle=lgr(c,-40,10,haze(tw.mid,.34),haze(tw.mid,.5));ridgePath(c,par,.0032,13,10,7,x0,x1);c.fill();
-    for(const m of LAND.mid){if(m.x+m.w<x0-140||m.x>x1+140)continue;mesa(c,m,tw.mid,hz,.28);}hazeBand(c,x0,x1,-36,10,.32);}
+    for(const m of LAND.mid){if(m.x+m.w<x0-140||m.x>x1+140)continue;mesa(c,m,tw.mid,hz,.15);}hazeBand(c,x0,x1,-36,10,.32);}
   else if(tw.land==='alpine'){c.fillStyle=lgr(c,-150,10,haze('#33503f',.3),haze('#33503f',.52));ridgePath(c,par,.0026,40,50,3,x0,x1);c.fill();
     c.fillStyle=haze('#2a4334',.3);c.beginPath();for(let x=Math.floor(x0/13)*13;x<x1;x+=13){const y=-50-ridge(x,.0026,40,3)-40,hh=16+hash(x*.77)*20;c.moveTo(x-7,y+5);c.lineTo(x,y-hh);c.lineTo(x+7,y+5);}c.fill();
     c.fillStyle=rgba('#f4f8ff',.32*(.4+T.wx.snowCover*.6));c.beginPath();for(let x=Math.floor(x0/13)*13;x<x1;x+=13){if(hash(x*.4)<.5)continue;const y=-50-ridge(x,.0026,40,3)-40,hh=16+hash(x*.77)*20;c.moveTo(x-3,y-hh*.55);c.lineTo(x,y-hh);c.lineTo(x+3,y-hh*.55);}c.fill();
