@@ -443,6 +443,11 @@ extension GameScene {
             sh.anchorPoint = CGPoint(x: 0.5, y: 1); sh.position = CGPoint(x: cx, y: cy); sh.zRotation = morning ? 0.75 : -0.75; pen.addChild(sh)
             for d in 0..<4 { let m = SKShapeNode(circleOfRadius: 0.8); m.fillColor = hex("fff4e0", 0.7); m.strokeColor = .clear; m.blendMode = .add; let p0 = CGPoint(x: cx + (morning ? 1 : -1) * CGFloat(8 + d * 9), y: cy - CGFloat(10 + d * 9)); m.position = p0; pen.addChild(m)
               m.run(.repeatForever(.sequence([.moveBy(x: 4, y: 5, duration: 2.5 + Double(d) * 0.4), .moveBy(x: -4, y: -5, duration: 2.5 + Double(d) * 0.4)]))) } } } }
+      if h >= 10 && h <= 15.5 && g.s.weather != "storm" && g.s.weather != "fog" {   // the middle of the day: the windows bright, the light falling steeply in and lying on the boards under them
+        let clear = g.s.weather == "clear", day = hex(g.s.camp == "heat" ? "ffe0a0" : "f0f5ff")
+        func lightAt(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ hh: CGFloat, _ a: CGFloat, _ rot: CGFloat = 0, top: Bool = false) { let s = SKSpriteNode(texture: softTex); s.size = CGSize(width: w, height: hh); s.color = day; s.colorBlendFactor = 1; s.blendMode = .add; s.alpha = a * (clear ? 1 : 0.5); if top { s.anchorPoint = CGPoint(x: 0.5, y: 1) }; s.position = CGPoint(x: x, y: y); s.zRotation = rot; pen.addChild(s) }
+        for f in 1..<3 { for wx in [0.27, 0.9] { let cx = x0 + ww * CGFloat(wx), cy = fy(f) + fh * 0.5 + 12
+            lightAt(cx, cy + 4, 70, 66, 0.22); lightAt(cx, cy, 50, fh * 1.15, 0.2, 0.3, top: true); lightAt(cx + 18, fy(f) + 3, 84, 9, 0.36) } } }
     }
     if g.s.built.contains("stove") && g.s.fire > 0, let sp = SPOTS.first(where: { $0.id == "stove" }) {
       let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: fh * 2.2, height: fh * 2.2); gl.blendMode = .add; gl.position = CGPoint(x: x0 + ww * sp.x, y: fy(sp.floor) + 20); pen.addChild(gl)
