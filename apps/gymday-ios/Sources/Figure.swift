@@ -43,6 +43,37 @@ struct Motion {
         return m
     }
 
+    // Where she is part-way through the move. Joints are not simply slid from one end to the other,
+    // which would shrink the limbs on the way: the elbows and knees are set so every bone keeps its length.
+    func pose(_ t: Double) -> Pose {
+        var p = a.mix(b, t).p
+        let f = CGFloat(t)
+        func dist(_ u: CGPoint, _ v: CGPoint) -> CGFloat {
+            ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y)).squareRoot()
+        }
+        func settle(_ root: Int, _ mid: Int, _ end: Int) {
+            let upper = dist(a.p[root], a.p[mid]) * (1 - f) + dist(b.p[root], b.p[mid]) * f
+            let lower = dist(a.p[mid], a.p[end]) * (1 - f) + dist(b.p[mid], b.p[end]) * f
+            let r = p[root], e = p[end]
+            let d = dist(r, e)
+            // Fully stretched or folded: nothing to solve.
+            guard d > 0.0001, upper > 0.0001, lower > 0.0001, d < upper + lower, d > abs(upper - lower) else { return }
+            let reach = (upper * upper - lower * lower + d * d) / (2 * d)
+            let rise = max(0, upper * upper - reach * reach).squareRoot()
+            let ux = (e.x - r.x) / d, uy = (e.y - r.y) / d
+            let bx = r.x + ux * reach, by = r.y + uy * reach
+            let one = CGPoint(x: bx - uy * rise, y: by + ux * rise)
+            let two = CGPoint(x: bx + uy * rise, y: by - ux * rise)
+            // Bend the same way the joint was already heading.
+            p[mid] = dist(one, p[mid]) < dist(two, p[mid]) ? one : two
+        }
+        settle(1, 3, 4)
+        settle(1, 5, 6)
+        settle(2, 7, 8)
+        settle(2, 9, 10)
+        return Pose(points: p)
+    }
+
     // The box both ends of the move fit in, used to frame her.
     var box: CGRect {
         let all = a.p + b.p
@@ -274,7 +305,7 @@ struct Figure: View {
     private func drawing(_ raw: Double, time: Double = 0) -> some View {
         // Ease in and out a little harder so each end of the move reads.
         let t = raw * raw * (3 - 2 * raw)
-        let pose = motion.a.mix(motion.b, t)
+        let pose = motion.pose(t)
         let showWeights = weights && motion.weights
         let front = motion.front
         let flip = motion.flip
@@ -447,6 +478,11 @@ struct Figure: View {
                 }
             }
 
+            // A pool of light on the floor, so she stands somewhere.
+            let pool = CGRect(x: midX - side * 0.47, y: floorY - side * 0.06, width: side * 0.94, height: side * 0.15)
+            g.fill(Path(ellipseIn: pool), with: .radialGradient(Gradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0)]),
+                                                                 center: CGPoint(x: pool.midX, y: pool.midY), startRadius: 0, endRadius: side * 0.47))
+
             // Shadow, mat and roller sit on the floor under her.
             let xs = pts.map { $0.x }
             let left = (xs.min() ?? 0) - 0.04 * s
@@ -604,6 +640,7 @@ struct Figure: View {
                 g.fill(taper(knot, tip, rad ? 0.07 : 0.044, rad ? 0.06 : 0.018), with: .color(hair))
                 if rad { g.fill(dot(off(knot, back, 0.03), 0.046), with: .color(hair)) }
                 g.fill(dot(off(off(head, back, 0.012), up, 0.008), r + 0.006), with: .color(hair))
+                g.fill(taper(off(off(head, back, 0.02), up, 0.046), off(off(head, face, 0.012), up, 0.05), 0.008, 0.008), with: .color(Color.white.opacity(0.2)))
                 // Skull, jaw and chin, nose, ear.
                 g.fill(dot(off(off(head, face, 0.012), up, -0.004), r - 0.007), with: .color(skin))
                 g.fill(taper(off(off(head, face, 0.016), up, -0.022), off(off(head, face, 0.03), up, -0.046), 0.05, 0.024), with: .color(skin))
