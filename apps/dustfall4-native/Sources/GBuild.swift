@@ -3194,6 +3194,62 @@ func drawCamps(_ c: Ctx) {
   c.moveTo(x - 180.0, -94.0)
   c.lineTo(x - 170.0, -40.0)
   c.stroke()
+  c.save()
+  c.beginPath()
+  c.moveTo(x - 230.0, 0.0)
+  c.lineTo(x - 214.0, -74.0)
+  c.lineTo(x - 176.0, -96.0)
+  c.lineTo(x - 150.0, -150.0)
+  c.lineTo(x - 108.0, -164.0)
+  c.lineTo(x - 84.0, -120.0)
+  c.lineTo(x - 58.0, -132.0)
+  c.lineTo(x - 34.0, -70.0)
+  c.lineTo(x - 4.0, -40.0)
+  c.lineTo(x + 14.0, 0.0)
+  c.clip()
+  for q in rng(0.0, 13.0) {
+    var yy = -12.0 - q * 12.0 - hash(q * 3.1) * 4.0
+    var tk = 1.2 + hash(q * 5.3) * 2.6
+    c.fillStyle = ((q % 3.0 == 0.0) ? rgba(shade(rk, 0.28), 0.3) : rgba(shade(rk2, -0.25), 0.28))
+    c.beginPath()
+    c.moveTo(x - 240.0, yy)
+    c.lineTo(x + 20.0, yy - 7.0)
+    c.lineTo(x + 20.0, yy - 7.0 + tk)
+    c.lineTo(x - 240.0, yy + tk)
+    c.fill()
+  }
+  var rg = c.createLinearGradient(0.0, -170.0, 0.0, 0.0)
+  rg.addColorStop(0.0, rgba(shade(rk, 0.4), 0.3))
+  rg.addColorStop(0.5, rgba(rk, 0.0))
+  rg.addColorStop(1.0, 20620511750.0)
+  c.fillStyle = rg
+  c.fillRect(x - 240.0, -170.0, 260.0, 170.0)
+  c.restore()
+  c.strokeStyle = rgba(shade(rk3, 0.35), 0.8)
+  c.lineWidth = 1.3
+  c.lineJoin = "round"
+  c.beginPath()
+  c.moveTo(x - 214.0, -74.0)
+  c.lineTo(x - 176.0, -96.0)
+  c.lineTo(x - 150.0, -150.0)
+  c.lineTo(x - 108.0, -164.0)
+  c.stroke()
+  for q in rng(0.0, 16.0) {
+    var rx = x - 244.0 + q * 17.0 + hash(q * 2.7) * 9.0
+    var rr = 2.5 + hash(q * 4.1) * 5.5
+    c.fillStyle = 13740539904.0
+    c.beginPath()
+    c.ellipse(rx + 1.0, 0.8, rr * 1.2, rr * 0.4, 0.0, 0.0, TAU)
+    c.fill()
+    c.fillStyle = ((q % 2.0 != 0.0) ? rk : rk3)
+    c.beginPath()
+    c.ellipse(rx, -rr * 0.5, rr, rr * 0.7, 0.0, 0.0, TAU)
+    c.fill()
+    c.fillStyle = 8254390271.0
+    c.beginPath()
+    c.ellipse(rx - rr * 0.25, -rr * 0.78, rr * 0.4, rr * 0.2, 0.0, 0.0, TAU)
+    c.fill()
+  }
   c.fillStyle = rk
   c.beginPath()
   c.moveTo(x + 170.0, 0.0)
