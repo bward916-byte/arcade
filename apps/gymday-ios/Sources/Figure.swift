@@ -31,6 +31,9 @@ struct Motion {
     let b: Pose
     var speed = 1.0
     var weights = false
+
+    // Facing the viewer, as opposed to seen side-on.
+    var front: Bool { abs(a.p[3].x - a.p[5].x) > 0.1 }
 }
 
 enum Moves {
@@ -98,8 +101,9 @@ enum Moves {
     private static let words: [(String, [String])] = [
         ("sprinkler", ["sprinkler"]),
         ("disco", ["disco", "roof", "lawnmower", "guitar", "shopping", "victory"]),
-        ("twist", ["the twist", "chicken", "robot", "cabbage"]),
-        ("run", ["running man"]),
+        ("twist", ["the twist", "chicken", "robot", "cabbage", "swim", "hula", "t-rex"]),
+        ("disco", ["bus driver", "fishing"]),
+        ("run", ["running man", "slow-motion"]),
         ("climb", ["mountain climber", "plank jack", "bear crawl", "renegade", "shoulder tap"]),
         ("plank", ["plank"]),
         ("pushup", ["push-up", "man maker", "burpee", "dip"]),
@@ -176,6 +180,7 @@ struct Figure: View {
     private func drawing(_ t: Double) -> some View {
         let pose = motion.a.mix(motion.b, t)
         let showWeights = weights && motion.weights
+        let front = motion.front
         let tint = self.tint
         let bar = self.bar
         return Canvas { context, size in
@@ -184,39 +189,73 @@ struct Figure: View {
             let ox = (size.width - s) / 2
             let oy = (size.height - s) / 2
             let pts = pose.p.map { CGPoint(x: ox + $0.x * s, y: oy + $0.y * s) }
+            let head = pts[0], neck = pts[1], hip = pts[2]
 
-            func line(_ ids: [Int]) -> Path {
+            func line(_ points: [CGPoint]) -> Path {
                 var path = Path()
-                path.move(to: pts[ids[0]])
-                for i in ids.dropFirst() { path.addLine(to: pts[i]) }
+                path.move(to: points[0])
+                for p in points.dropFirst() { path.addLine(to: p) }
                 return path
             }
             func stroke(_ width: Double) -> StrokeStyle {
                 StrokeStyle(lineWidth: width * s, lineCap: .round, lineJoin: .round)
             }
+            func dot(_ c: CGPoint, _ r: Double) -> Path {
+                Path(ellipseIn: CGRect(x: c.x - r * s, y: c.y - r * s, width: r * 2 * s, height: r * 2 * s))
+            }
+            func weight(_ hand: CGPoint, _ color: Color) {
+                g.stroke(line([CGPoint(x: hand.x - 0.055 * s, y: hand.y), CGPoint(x: hand.x + 0.055 * s, y: hand.y)]), with: .color(color), style: stroke(0.05))
+                g.fill(dot(CGPoint(x: hand.x - 0.055 * s, y: hand.y), 0.036), with: .color(color))
+                g.fill(dot(CGPoint(x: hand.x + 0.055 * s, y: hand.y), 0.036), with: .color(color))
+            }
 
             // Shadow on the floor.
-            let low = pts.map { $0.x }
-            let left = (low.min() ?? 0) - 0.04 * s
-            let right = (low.max() ?? s) + 0.04 * s
+            let xs = pts.map { $0.x }
+            let left = (xs.min() ?? 0) - 0.04 * s
+            let right = (xs.max() ?? s) + 0.04 * s
             g.fill(Path(ellipseIn: CGRect(x: left, y: oy + 0.915 * s, width: right - left, height: 0.05 * s)), with: .color(.black.opacity(0.28)))
 
-            let far = tint.opacity(0.5)
-            g.stroke(line([1, 3, 4]), with: .color(far), style: stroke(0.062))
-            g.stroke(line([2, 7, 8]), with: .color(far), style: stroke(0.074))
-            if showWeights {
-                g.stroke(Path { $0.move(to: CGPoint(x: pts[4].x - 0.05 * s, y: pts[4].y)); $0.addLine(to: CGPoint(x: pts[4].x + 0.05 * s, y: pts[4].y)) },
-                         with: .color(bar.opacity(0.6)), style: stroke(0.06))
+            // Seen from the front the shoulders and hips have width; from the side they sit on the spine.
+            let sw = front ? 0.082 * s : 0
+            let hw = front ? 0.05 * s : 0
+            let farShoulder = CGPoint(x: neck.x - sw, y: neck.y + 0.02 * s)
+            let nearShoulder = CGPoint(x: neck.x + sw, y: neck.y + 0.02 * s)
+            let farHip = CGPoint(x: hip.x - hw, y: hip.y)
+            let nearHip = CGPoint(x: hip.x + hw, y: hip.y)
+            let far = tint.opacity(front ? 0.86 : 0.5)
+
+            // The side away from the viewer goes down first.
+            g.stroke(line([farShoulder, pts[3], pts[4]]), with: .color(far), style: stroke(0.056))
+            g.fill(dot(pts[4], 0.036), with: .color(far))
+            g.stroke(line([farHip, pts[7], pts[8]]), with: .color(far), style: stroke(0.07))
+            if showWeights { weight(pts[4], bar.opacity(front ? 1 : 0.6)) }
+
+            // Body.
+            if front {
+                var torso = Path()
+                torso.move(to: farShoulder)
+                torso.addLine(to: nearShoulder)
+                torso.addLine(to: nearHip)
+                torso.addLine(to: farHip)
+                torso.closeSubpath()
+                g.fill(torso, with: .color(tint))
+                g.stroke(torso, with: .color(tint), style: stroke(0.06))
+            } else {
+                g.stroke(line([neck, hip]), with: .color(tint), style: stroke(0.12))
             }
-            g.stroke(line([1, 2]), with: .color(tint), style: stroke(0.125))
-            let r = 0.068 * s
-            g.fill(Path(ellipseIn: CGRect(x: pts[0].x - r, y: pts[0].y - r, width: r * 2, height: r * 2)), with: .color(tint))
-            g.stroke(line([2, 9, 10]), with: .color(tint), style: stroke(0.078))
-            g.stroke(line([1, 5, 6]), with: .color(tint), style: stroke(0.064))
-            if showWeights {
-                g.stroke(Path { $0.move(to: CGPoint(x: pts[6].x - 0.05 * s, y: pts[6].y)); $0.addLine(to: CGPoint(x: pts[6].x + 0.05 * s, y: pts[6].y)) },
-                         with: .color(bar), style: stroke(0.06))
-            }
+
+            // Head, with a bun on top.
+            let dx = head.x - neck.x, dy = head.y - neck.y
+            let len = max(0.001, (dx * dx + dy * dy).squareRoot())
+            let bun = CGPoint(x: head.x + dx / len * 0.078 * s, y: head.y + dy / len * 0.078 * s)
+            g.fill(dot(bun, 0.034), with: .color(tint))
+            g.fill(dot(head, 0.066), with: .color(tint))
+
+            // The side toward the viewer.
+            g.stroke(line([nearHip, pts[9], pts[10]]), with: .color(tint), style: stroke(0.072))
+            g.stroke(line([nearShoulder, pts[5], pts[6]]), with: .color(tint), style: stroke(0.058))
+            g.fill(dot(pts[6], 0.037), with: .color(tint))
+            if showWeights { weight(pts[6], bar) }
         }
     }
 }

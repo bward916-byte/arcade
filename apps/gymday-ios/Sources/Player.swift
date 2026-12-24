@@ -17,6 +17,8 @@ final class Session: ObservableObject {
     private var ticker: Timer?
     private let speaker = AVSpeechSynthesizer()
     private var quiet = false
+    private var saidHalf = false
+    private var saidLast = false
 
     init(_ workout: Workout) {
         self.workout = workout
@@ -106,9 +108,23 @@ final class Session: ObservableObject {
             if step.rest {
                 say("Rest. \(step.cue)")
             } else {
-                say(step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)")
+                say(cheer() + (step.amount.isEmpty ? step.title : "\(step.title). \(step.amount)"))
             }
         }
+    }
+
+    // A word of encouragement at the halfway mark and on the last move, once each.
+    private func cheer() -> String {
+        let steps = workout.steps
+        if !saidLast, index == (steps.lastIndex { !$0.rest } ?? -1), steps.count > 6 {
+            saidLast = true
+            return (["Last one. ", "Final move. Finish strong. ", "This is the last one. Make it count. "].randomElement() ?? "")
+        }
+        if !saidHalf, index >= steps.count / 2, steps.count > 10 {
+            saidHalf = true
+            return (["Halfway there. ", "That's half. Keep it up. ", "Over the hump. "].randomElement() ?? "")
+        }
+        return ""
     }
 
     private func say(_ text: String) {
@@ -127,6 +143,11 @@ struct PlayerView: View {
     @State private var asking = false
     @State private var saved = false
     private let demoStep: Int?
+    private let praise = [
+        "You crushed it.", "Sweat looks good on you.", "The couch can wait a little longer.",
+        "That's how it's done.", "Strong today, stronger tomorrow.", "Somebody get this woman a trophy.",
+        "Nothing can stop you now. Except maybe stairs tomorrow.",
+    ].randomElement() ?? ""
 
     init(workout: Workout, demoStep: Int? = nil) {
         _session = StateObject(wrappedValue: Session(workout))
@@ -316,6 +337,11 @@ struct PlayerView: View {
             Text(session.workout.title)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(Look.dim)
+            Text(praise)
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .foregroundColor(color)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 30)
             HStack(spacing: 12) {
                 tally("\(session.minutes)", "minutes")
                 tally("\(session.workout.moveCount)", "sets")

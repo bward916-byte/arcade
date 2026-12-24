@@ -72,6 +72,12 @@ final class Log: ObservableObject {
     }
 
     var totalMinutes: Int { entries.reduce(0) { $0 + $1.minutes } }
+
+    // Whether a workout was finished on that day.
+    func did(on day: Date) -> Bool {
+        let cal = Calendar.current
+        return entries.contains { cal.isDate($0.date, inSameDayAs: day) }
+    }
 }
 
 // Workouts the owner designed, kept on the phone.

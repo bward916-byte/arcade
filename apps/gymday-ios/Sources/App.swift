@@ -177,6 +177,8 @@ struct HomeView: View {
                     stat("\(log.totalMinutes)", "minutes", "clock.fill")
                 }
 
+                week
+
                 // Today's pick.
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center) {
@@ -295,6 +297,40 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
+    // This week at a glance: what each day is for, and which days are done.
+    private var week: some View {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let start = cal.date(byAdding: .day, value: -(cal.component(.weekday, from: today) - 1), to: today) ?? today
+        let days = (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
+        return HStack(spacing: 6) {
+            ForEach(days, id: \.self) { day in
+                let kind = Kind.today(day)
+                let done = log.did(on: day)
+                let isToday = cal.isDate(day, inSameDayAs: today)
+                VStack(spacing: 6) {
+                    Text(day.formatted(.dateTime.weekday(.narrow)))
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .foregroundColor(isToday ? .white : Look.dim)
+                    Image(systemName: done ? "checkmark" : kind.symbol)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white.opacity(done || isToday ? 1 : 0.55))
+                        .frame(width: 38, height: 38)
+                        .background(done ? kind.color : Look.raised)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(isToday ? Color.white : Color.clear, lineWidth: 2))
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide))), \(kind.title)\(done ? ", done" : "")")
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 8)
+        .background(Look.card.opacity(0.9))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
     private func stat(_ value: String, _ label: String, _ symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: symbol)
@@ -398,9 +434,9 @@ struct PlanView: View {
                             .font(.system(size: 15, weight: .bold, design: .rounded))
                             .foregroundColor(Look.dim)
                         HStack(spacing: 8) {
-                            Button { funny = true; build() } label: { Label("On", systemImage: "party.popper.fill") }
+                            Button { funny = true; refresh() } label: { Label("On", systemImage: "party.popper.fill") }
                                 .buttonStyle(Filled(color: funny ? color : Look.raised))
-                            Button { funny = false; build() } label: { Text("Off") }
+                            Button { funny = false; refresh() } label: { Text("Off") }
                                 .buttonStyle(Filled(color: funny ? Look.raised : color))
                         }
                         if funny, let w = workout, w.surprises > 0 {
@@ -423,12 +459,18 @@ struct PlanView: View {
                                 }
                             }
                             .padding(.bottom, 8)
-                            ForEach(Array(block.moves.enumerated()), id: \.offset) { _, move in
+                            ForEach(Array(block.moves.enumerated()), id: \.offset) { i, move in
                                 HStack(spacing: 12) {
                                     Thumb(name: move.name, weights: w.usesWeights)
                                     Text(move.name).font(.system(size: 16, weight: .medium))
                                     Spacer()
                                     Text(move.amount).font(.system(size: 15)).foregroundColor(Look.dim)
+                                    if customID == nil && !kind.isFlow && block.title != "Warm-Up" {
+                                        RoundIcon(symbol: "arrow.triangle.2.circlepath", fill: Look.raised, size: 34) {
+                                            workout = Builder.swap(w, block: block.id, move: i, length, funny: funny)
+                                        }
+                                        .accessibilityLabel("Swap \(move.name) for another move")
+                                    }
                                 }
                                 .padding(.vertical, 5)
                             }
@@ -480,6 +522,15 @@ struct PlanView: View {
         }
         .fullScreenCover(item: $playing) { item in
             PlayerView(workout: item).environmentObject(log)
+        }
+    }
+
+    // Same moves, with the surprises put in or taken out.
+    private func refresh() {
+        if customID == nil, let w = workout {
+            workout = Builder.assemble(kind, w.blocks, length, funny: funny)
+        } else {
+            build()
         }
     }
 

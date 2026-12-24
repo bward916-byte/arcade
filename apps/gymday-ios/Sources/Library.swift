@@ -253,6 +253,12 @@ enum Library {
         .t("The Robot", "Stiff arms, sharp turns. Beep boop.", 20),
         .t("The Cabbage Patch", "Fists together, stir the big pot.", 20),
         .t("Victory Lap", "Jog a little circle with your arms in the air. You earned it.", 20),
+        .t("The Swim", "Freestyle, backstroke, then hold your nose and sink.", 20),
+        .t("Hula Hoop", "No hoop needed. Big circles with the hips.", 20),
+        .t("Bus Driver", "Big wheel, honk the horn, wave to the passengers.", 20),
+        .t("Slow-Motion Replay", "Run in slow motion. Finish-line face. Slowest time wins.", 20),
+        .t("T-Rex Stomp", "Tiny arms, big stomps. Roar if you must.", 20),
+        .t("Fishing Reel", "Cast the line, reel in the big one. It is a fighter.", 20),
     ]
 
     // The lists as shown when designing a workout.
@@ -340,29 +346,45 @@ enum Builder {
     static func make(_ kind: Kind, _ length: Length, funny: Bool = false) -> Workout {
         let n = length.rawValue
         var blocks: [Block] = []
-        var restShort = 15
 
         if kind.isFlow {
             // The whole flow, top to bottom. Length sets how long each one is held.
             let hold = kind == .yoga ? [30, 45, 60][n] : [20, 30, 45][n]
             let moves = Library.pool(kind).map { Move(name: $0.name, cue: $0.cue, reps: 0, seconds: hold, sides: $0.sides) }
             blocks = [Block(title: kind == .yoga ? "Flow" : "Stretch", rounds: 1, moves: moves)]
-            restShort = 0
         } else {
             blocks.append(Block(title: "Warm-Up", rounds: 1, moves: Library.warmup))
             var pool = Library.pool(kind).shuffled()
             let count = [2, 3, 4][n]
             let size = kind == .cardio ? 4 : 3
             let rounds = kind == .cardio ? 2 : [2, 3, 3][n]
-            if kind == .cardio { restShort = 20 }
             for i in 0..<count {
                 if pool.count < size { pool += Library.pool(kind).shuffled() }
                 blocks.append(Block(title: "Block \(i + 1)", rounds: rounds, moves: Array(pool.prefix(size))))
                 pool.removeFirst(size)
             }
         }
-        let steps = layout(blocks, restShort: restShort, surprises: funny && !kind.isFlow ? n + 1 : 0)
+        return assemble(kind, blocks, length, funny: funny)
+    }
+
+    // Turns a set of blocks into a workout. Also used to rebuild one after a change.
+    static func assemble(_ kind: Kind, _ blocks: [Block], _ length: Length, funny: Bool) -> Workout {
+        let rest = kind.isFlow ? 0 : (kind == .cardio ? 20 : 15)
+        let steps = layout(blocks, restShort: rest, surprises: funny && !kind.isFlow ? length.rawValue + 1 : 0)
         return Workout(kind: kind, title: kind.title, isCustom: false, blocks: blocks, steps: steps)
+    }
+
+    // The same workout with one move traded for another of its kind that is not already in it.
+    static func swap(_ workout: Workout, block: UUID, move index: Int, _ length: Length, funny: Bool) -> Workout {
+        let used = Set(workout.blocks.flatMap { $0.moves.map { $0.name } })
+        guard let fresh = Library.pool(workout.kind).filter({ !used.contains($0.name) }).randomElement() else { return workout }
+        let blocks = workout.blocks.map { b -> Block in
+            guard b.id == block, index < b.moves.count else { return b }
+            var moves = b.moves
+            moves[index] = fresh
+            return Block(title: b.title, rounds: b.rounds, moves: moves)
+        }
+        return assemble(workout.kind, blocks, length, funny: funny)
     }
 
     static func make(_ custom: CustomWorkout, funny: Bool = false) -> Workout {
