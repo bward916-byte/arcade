@@ -71,6 +71,13 @@ extension GameScene {
     if v.morale <= 8 { notes.append("close to giving up") }
     let fr = g.friends(i).map { g.s.survivors[$0].name }, gr = g.grudges(i).map { g.s.survivors[$0].name }   // who they get on with
     if !fr.isEmpty { notes.append("close to " + fr.joined(separator: ", ")) }; if !gr.isEmpty { notes.append("at odds with " + gr.joined(separator: ", ")) }
+    var bxx = r.minX + 178   // the same in faces along the bottom: ringed green for the ones they are close to, red for the ones they are at odds with
+    let ties: [(Int, Bool)] = g.friends(i).map { ($0, true) } + g.grudges(i).map { ($0, false) }
+    for (k, good) in ties { let col = good ? GREEN : RED
+      box(bxx - 13, r.minY + 11, 26, 26, fill: hex("14161a"), stroke: col, r: 13).lineWidth = 1.6; let f = portrait(k, 22); f.position = CGPoint(x: bxx, y: r.minY + 24); ui.addChild(f)
+      let mk = SKShapeNode(circleOfRadius: 4.2); mk.fillColor = col; mk.strokeColor = hex("14161a"); mk.lineWidth = 1; mk.position = CGPoint(x: bxx + 10, y: r.minY + 14); mk.zPosition = 2; ui.addChild(mk)
+      if good { tilt(bxx + 10, r.minY + 14, 5, 1.3, "14161a", 0).zPosition = 3; tilt(bxx + 10, r.minY + 14, 1.3, 5, "14161a", 0).zPosition = 3 } else { tilt(bxx + 10, r.minY + 14, 5, 1.3, "14161a", 0.785).zPosition = 3; tilt(bxx + 10, r.minY + 14, 5, 1.3, "14161a", -0.785).zPosition = 3 }
+      bxx += 31 }
     if v.sick { notes.append("has a fever · medicine breaks it, a bed helps") }
     if g.s.camp != "heat" { let cd = g.coldOf(v, g.indoorTemp(g.s.hour)); if cd > 0.7 { notes.append("freezing indoors") } else if cd > 0.3 { notes.append("cold indoors") } }
     notes.append("warmth \(Int(g.warmth(v) * 100))%  ·  armour \(Int(g.armor(v) * 100))%" + (g.masked(v) ? "  ·  masked" : ""))
