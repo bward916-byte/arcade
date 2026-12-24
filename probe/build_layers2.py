@@ -54,7 +54,7 @@ for kind in ("nrhp_points", "nrhp_areas"):
         at = g["geometry"]["coordinates"] if g["geometry"]["type"] == "Point" else centre(g["geometry"])
         if g["geometry"]["type"] == "MultiPoint": at = first(g["geometry"]["coordinates"])
         bits = [title(p.get("ResType", ""))] if p.get("ResType") else []
-        place = ", ".join(x for x in (title(p.get("City", "")), p.get("State", "")) if x)
+        place = ", ".join(x for x in (title(p.get("City", "")), title(p.get("State", ""))) if x)
         if place: bits.append(place)
         when = p.get("CertDate")
         year = None
