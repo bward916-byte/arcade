@@ -63,11 +63,11 @@ extension GameScene {
     if let sp = here {   // on the left, the thing itself: the body, the cupboard, the fridge
       if LOOT_PIC.0 != sc.loot { LOOT_PIC = (sc.loot, sp.node.flatMap { view?.texture(from: $0) }) }
       let fb = box(px + 10, py + 56, picW - 14, ch, fill: hex("0c0d10", 0.85), stroke: hex("4a4a52"), r: 10); fb.lineWidth = 1
-      let pcx = px + 10 + (picW - 14) / 2, pw = picW - 14   // seen by torchlight: a beam from above, the floor it stands on, its shadow
-      q(px + 12, py + 58, pw - 4, ch * 0.2, "1c1a17"); q(px + 12, py + 58 + ch * 0.2, pw - 4, 1, "2e2a25")
-      let beam = SKSpriteNode(texture: glowTex); beam.size = CGSize(width: pw * 1.25, height: ch * 1.15); beam.color = hex("ffe6b8"); beam.colorBlendFactor = 1; beam.blendMode = .add; beam.alpha = 0.2; beam.position = CGPoint(x: pcx, y: py + 56 + ch * 0.52); let crop = SKCropNode(); crop.maskNode = SKSpriteNode(color: .white, size: CGSize(width: pw - 4, height: ch - 4)); crop.maskNode?.position = CGPoint(x: pcx, y: py + 56 + ch / 2); crop.addChild(beam); ui.addChild(crop)
+      let pcx = px + 10 + (picW - 14) / 2, pcw = picW - 14   // seen by torchlight: a beam from above, the floor it stands on, its shadow
+      q(px + 12, py + 58, pcw - 4, ch * 0.2, "1c1a17"); q(px + 12, py + 58 + ch * 0.2, pcw - 4, 1, "2e2a25")
+      let beam = SKSpriteNode(texture: glowTex); beam.size = CGSize(width: pcw * 1.25, height: ch * 1.15); beam.color = hex("ffe6b8"); beam.colorBlendFactor = 1; beam.blendMode = .add; beam.alpha = 0.2; beam.position = CGPoint(x: pcx, y: py + 56 + ch * 0.52); let crop = SKCropNode(); crop.maskNode = SKSpriteNode(color: .white, size: CGSize(width: pcw - 4, height: ch - 4)); crop.maskNode?.position = CGPoint(x: pcx, y: py + 56 + ch / 2); crop.addChild(beam); ui.addChild(crop)
       if let t = LOOT_PIC.1, t.size().width > 1 { let sz = t.size(), k = min((picW - 30) / sz.width, (ch - 16) / sz.height, 2.4), im = SKSpriteNode(texture: t); im.size = CGSize(width: sz.width * k, height: sz.height * k); im.position = CGPoint(x: pcx, y: py + 56 + ch / 2)
-        soft(pcx, im.position.y - im.size.height / 2 + 3, min(pw - 10, im.size.width * 0.9), 10, .black, 0.55); ui.addChild(im) }
+        soft(pcx, im.position.y - im.size.height / 2 + 3, min(pcw - 10, im.size.width * 0.9), 10, .black, 0.55); ui.addChild(im) }
       if sp.body { text("a body", px + 10 + (picW - 14) / 2, py + 64, 10, DIM, font: FONTR) }
       text("FOUND HERE", fx0 + 6, py + ph - 22, 15, INK, align: .left, font: FONTB); text(sp.items.isEmpty ? "nothing left" : "\(sp.items.count) " + (sp.items.count == 1 ? "thing" : "things"), fx0 + 6, py + ph - 38, 11, DIM, align: .left, font: FONTR)
       if sp.owned { text("THEIRS · THEY LIVE HERE", px + 10 + (picW - 14) / 2, py + 56 + ch - 16, 9, RED, font: FONTB, width: picW - 20); text("a swap is a trade · taking it is not", px + 10 + (picW - 14) / 2, py + 76, 9, RED, font: FONTR, width: picW - 20) }
