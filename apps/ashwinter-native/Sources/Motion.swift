@@ -1,7 +1,8 @@
 import SpriteKit
 import UIKit
 
-// Small movements that make the screens answer the hand: a button lights where it was pressed, a panel rises into place.
+// Small movements that make the screens answer the hand: a button lights where it was pressed, a panel rises into place,
+// a count jumps when it changes.
 extension GameScene {
   // What was pressed lights for a moment and lets go. Drawn over everything, outside the layer that is cleared when a screen is redrawn.
   func tapFlash(_ r: CGRect) { if shotMode || r.width > W * 0.7 || r.height > H * 0.5 { return }
