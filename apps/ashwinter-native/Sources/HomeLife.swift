@@ -98,7 +98,7 @@ let MORE_EVENTS: [GEvent] = [
   GEvent(id: "shade", text: "A woman with a roll of silver sheeting off a greenhouse roof. Three pieces of scrap and it covers your windows: the sun stays outside.", yes: "Trade", no: "No"),
   GEvent(id: "nurse", text: "A woman in a stained apron, a nurse once. She heard there is fever in the house. She will sit with them a night for two tins of food.", yes: "Let her in", no: "No"),
   GEvent(id: "aurora", text: "The lights in the sky were so bright before dawn you could have read by them. Everyone went up to the window. Nobody said much.", yes: "OK", no: ""),
-  GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you if you share.", yes: "Go with her", no: "Not tonight"),
+  GEvent(id: "leak", text: "A neighbour knows a water main that leaks after dark, two streets over. She will show you.", yes: "Go with her", no: "Not tonight"),
   GEvent(id: "bonesetter", text: "A man with a doctor's bag and no shoes. He will see to the worst hurt of you for two parts, which he says he can trade for shoes.", yes: "Let him", no: "No"),
   GEvent(id: "thief", text: "At first light you catch a boy with his arm in the cupboard and a tin in his fist. He does not run. He just looks at you.", yes: "Let him keep it", no: "Take it back"),
   GEvent(id: "jerrycan", text: "A man with a jerrycan sloshing at his side. Two measures of fuel for three pieces of scrap. It burns hotter than wood, he says.", yes: "Trade", no: "No"),
@@ -136,7 +136,7 @@ extension Game {
     if s.day > 4 { out.append(MORE_EVENTS[2]) }
     if s.day >= 4 && s.flags["dog"] == nil && s.flags["dogGone"] == nil { out.append(MORE_EVENTS[3]) }
     if s.camp == "outbreak" && s.day >= 3 { out.append(MORE_EVENTS[4]) }
-    if s.camp == "ash" && s.weather != "storm" { out.append(MORE_EVENTS[5]) }
+    if s.camp == "ash" && s.weather != "storm" && s.weather != "rain" { out.append(MORE_EVENTS[5]) }
     if s.camp == "impact" && s.day >= 5 && (s.inv["wood"] ?? 0) >= 2 { out.append(MORE_EVENTS[6]) }
     if s.camp == "storm" && food >= 1 && s.signal < SIGNAL_MAX { out.append(MORE_EVENTS[7]) }
     if s.camp == "heat" { out.append(MORE_EVENTS[12]) }
@@ -171,7 +171,7 @@ extension Game {
     case "horde": s.flags["horde"] = 1; return "Keep the noise down · a raid is likelier tonight"
     case "dog": if !yes { s.flags["dogGone"] = 1; mood(-3); return "It went back down the road, slowly, looking back" }; s.flags["dog"] = 1; s.log = (s.log ?? []) + ["Day \(s.day) · a thin dog came in off the step and stayed"]; if food > 0 { for k in ["raw", "canned"] where has(k) { add(k, -1); break } }; mood(10); return "It ate, and then \(s.built.contains("stove") ? "slept by the stove" : "slept in the front room") for eleven hours · it will hear them coming before you do"
     case "ration": if !yes { return "You watched them from the window" }; add("canned", 3); if let i = alive.first, rnd() < 0.3, !masked(s.survivors[i]) { s.survivors[i].sick = true; return "Three ration packs · and " + s.survivors[i].name + " came back with a cough that turned to fever" }; return "Three ration packs, and nobody close enough to cough on you"
-    case "cleansnow": add("water", 3); mood(3); return "Three pots of clean snow melting by the stove"
+    case "cleansnow": add("water", 3); mood(3); return s.built.contains("stove") ? "Three pots of clean snow melting by the stove" : "Three pots of clean snow, melting slowly indoors"
     case "beam": if !yes { if let b = s.boards.indices.filter({ s.boards[$0] > 0 }).randomElement() { s.boards[b] -= 1 }; mood(-4); return "It held, mostly. The next tremor shook a board loose" }; add("wood", -2); mood(3); return "Propped with two lengths of timber · it will hold"
     case "windup": if !yes { return "She went on to the next door" }; for k in ["meal", "canned", "raw"] where has(k) { add(k, -1); break }; s.signal = min(SIGNAL_MAX, s.signal + 1); mood(5); return "Turned the handle and the dial lit · signal \(s.signal) of \(SIGNAL_MAX)"
     case "boots": if !yes { return "He shouldered the sack and went" }; add("water", -2); add("winter"); mood(2); return "Winter boots, hardly worn · in the wardrobe"

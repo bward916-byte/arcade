@@ -16,7 +16,7 @@ let CAMPAIGNS: [Campaign] = [
     epi: ["The rain came in the ninth week, at night, without thunder.", "People stood out in it with every pan and bucket they owned."]),
   Campaign(id: "outbreak", name: "OUTBREAK", sub: "It was in the house before anyone knew", l1: "The sickness is among your own.", l2: "The army has sealed the roads.",
     shots: ["It was a cough on a train. Then a ward. Then a city.", "They closed the roads on the ninth day.", "By then it was already in the house.", "Nobody is coming in. Nobody is let out."],
-    brief: "Eli has the fever. It passes between people under one roof, and medicine is the only thing that stops it. The army shuts some roads every other day.",
+    brief: "Eli has the fever. It passes between people under one roof. Medicine breaks it; rest, a mask and sitting apart on watch all help. The army shuts some roads every other day.",
     epi: ["The cordon came down in the spring. No one gave the order.", "There was a list at the relay. They read every name on it aloud."]),
   Campaign(id: "impact", name: "ASTEROID IMPACT", sub: "Fire, then the shaking, then the dark", l1: "The rules change as the sky does.", l2: "Use the warm days.",
     shots: ["They saw it nine days out. There was nothing to send.", "It came down past the horizon, a little after noon.", "First the light. Then the wind, with the fire in it.", "The ground has not started yet. It will."],
@@ -46,13 +46,13 @@ let GEAR: [Gear] = [
   Gear(id: "vest", name: "Bulletproof vest", slot: "vest", warm: 0, armor: 0.42, quiet: false, mask: false, note: "stops a bullet, a few times", tier: 3, col: "343a42"),
   Gear(id: "plate", name: "Plate carrier", slot: "vest", warm: 0, armor: 0.55, quiet: false, mask: false, note: "very little gets through · a little slower", speed: -0.06, tier: 4, col: "4c5340"),
   Gear(id: "work", name: "Work boots", slot: "boots", warm: 0.05, armor: 0, quiet: false, mask: false, note: "sure-footed · a little faster", speed: 0.05, tier: 1, col: "8a6230"),
-  Gear(id: "boots", name: "Soft-soled boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "you cross a floor and hear nothing", tier: 2, col: "5a5a52"),
+  Gear(id: "boots", name: "Soft-soled boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "your step carries a good deal less", tier: 2, col: "5a5a52"),
   Gear(id: "winter", name: "Lined winter boots", slot: "boots", warm: 0.15, armor: 0, quiet: false, mask: false, note: "warm feet change the whole day", tier: 2, col: "6e6a60"),
   Gear(id: "combat", name: "Combat boots", slot: "boots", warm: 0.05, armor: 0, quiet: true, mask: false, note: "fast and fairly quiet", speed: 0.1, tier: 3, col: "1e1f22"),
   Gear(id: "woolhat", name: "Wool hat", slot: "head", warm: 0.12, armor: 0, quiet: false, mask: false, note: "most heat leaves by the head", tier: 1, col: "7a3a2e"),
-  Gear(id: "hardhat", name: "Hard hat", slot: "head", warm: 0, armor: 0.12, quiet: false, mask: false, note: "one blow in four glances off", tier: 2, col: "d8b23a"),
+  Gear(id: "hardhat", name: "Hard hat", slot: "head", warm: 0, armor: 0.12, quiet: false, mask: false, note: "takes a little off every blow", tier: 2, col: "d8b23a"),
   Gear(id: "ushanka", name: "Fur hat", slot: "head", warm: 0.25, armor: 0, quiet: false, mask: false, note: "ear flaps down, the storm is someone else's", tier: 3, col: "5a4030"),
-  Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "two blows in five never reach you", tier: 3, col: "22262c"),
+  Gear(id: "helmet", name: "Riot helmet", slot: "head", warm: 0, armor: 0.25, quiet: false, mask: false, note: "takes a quarter off every blow", tier: 3, col: "22262c"),
   Gear(id: "gasmask", name: "Gas mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "keeps out ash and fever", tier: 2, col: "2a2c2a"),
   Gear(id: "ragmask", name: "Cloth mask", slot: "face", warm: 0, armor: 0, quiet: false, mask: true, note: "a wet cloth: keeps out some of the ash", tier: 1, col: "c8c0b0")
 ]
@@ -399,7 +399,7 @@ final class Game {
     if food >= 2 { pool.append(EVENTS[2]) }
     if has("meds") || has("bandage") { pool.append(EVENTS[3]) }
     if (s.inv["wood"] ?? 0) >= 4 { pool.append(EVENTS[4]) }
-    if s.camp != "heat" { pool.append(EVENTS[5]) }
+    if s.camp != "heat" && (s.weather == "rain" || (s.weather == "storm" && s.camp != "ash")) { pool.append(EVENTS[5]) }   // only on a morning it has rained
     if s.built.contains("radio") && s.signal < SIGNAL_MAX { pool.append(EVENTS[6]) }
     if d > 2, let b = barterEvent() { pool.append(b) }
     pool += moreEvents()
