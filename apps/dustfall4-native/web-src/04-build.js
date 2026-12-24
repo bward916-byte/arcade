@@ -347,6 +347,25 @@ function drawRoadEast(c){if(isFinal())return;const EX=EASTX(),x=EX-150;if(Math.a
   K.barrel(bxp-18,.8);K.crate(bxp+78,11);
   if(open&&G.mode==='play'){const bob=Math.sin(G.t*4)*4;c.fillStyle='rgba(255,226,160,'+(.6+.3*Math.sin(G.t*4))+')';for(let q=0;q<3;q++){c.beginPath();c.moveTo(x+70+q*16+bob,-34);c.lineTo(x+80+q*16+bob,-26);c.lineTo(x+70+q*16+bob,-18);c.lineTo(x+74+q*16+bob,-26);c.fill();}}}
 // ---------- what a living street has standing in it: a well, a wagon, rails to tie up at, the town sign with its head count, an old-timer, children
+// ---------- the open road: a telegraph line and the odd thing left by the wayside, outside the gates and all the way to a hideout
+function drawWayside(c){if(isFinal())return;setCam(c);const hw=V.w/2/V.s+140,a0=V.cx-hw,a1=V.cx+hw,hide=isHide(),tw=TOWNS[T.i];
+  const open=x=>hide?Math.abs(x-HIDEX)>560&&x>-1250:(x<-1660||x>1840)&&Math.abs(x-CAMPW)>190&&Math.abs(x-CAMPE)>190&&Math.abs(x)<HALF-90;
+  const dk=shade(tw.dirt2,-.45),wood='#5a4030';
+  // the wire first, sagging from pole to pole
+  c.strokeStyle='rgba(30,22,18,.7)';c.lineWidth=.8;for(let px=Math.floor(a0/240)*240;px<a1;px+=240){if(!open(px)||!open(px+240))continue;for(const wy of [-70,-66]){c.beginPath();c.moveTo(px-7,wy);c.quadraticCurveTo(px+120,wy+13,px+233,wy);c.stroke();c.beginPath();c.moveTo(px+7,wy);c.quadraticCurveTo(px+124,wy+15,px+247,wy);c.stroke();}}
+  for(let px=Math.floor(a0/240)*240;px<a1+240;px+=240){if(!open(px))continue;const ln=(hash(px*.31)-.5)*.05;c.save();c.translate(px,0);c.rotate(ln);
+    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(3,.6,9,2,0,0,TAU);c.fill();c.fillStyle=wood;c.fillRect(-1.6,-76,3.2,77);c.fillStyle=shade(wood,.25);c.fillRect(-1.6,-76,1,77);c.fillStyle=wood;c.fillRect(-9,-71,18,2.4);c.fillRect(-9,-67,18,2);
+    c.fillStyle='#9fc2b4';for(const ix of [-8,6]){c.fillRect(ix,-73.4,2,2.6);c.fillRect(ix,-69.2,2,2.4);}c.restore();}
+  // what the road leaves behind, one thing to a stretch
+  for(let gx=Math.floor(a0/170)*170;gx<a1;gx+=170){const h1=hash(gx*.173+T.i*3.1),x=gx+40+hash(gx*.71)*90;if(!open(x)||h1<.22)continue;const kind=Math.floor(hash(gx*.37+1.7)*6),s=.8+hash(gx*.53)*.5;c.save();c.translate(x,0);c.scale(s,s);
+    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(2,.8,13,2.4,0,0,TAU);c.fill();
+    if(kind===0){for(let q=0;q<4;q++){const rx=-10+q*6+hash(gx+q)*3,rr=4+hash(gx*2+q)*5;c.fillStyle=shade(tw.dirt2,-.15+hash(q+gx)*.2);c.beginPath();c.ellipse(rx,-rr*.55,rr,rr*.7,0,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(rx-rr*.25,-rr*.8,rr*.45,rr*.22,0,0,TAU);c.fill();}}
+    else if(kind===1){c.strokeStyle='#4a382a';c.lineCap='round';c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.lineTo(1,-20);c.stroke();c.lineWidth=1.8;c.beginPath();c.moveTo(1,-13);c.lineTo(-9,-25);c.moveTo(1,-18);c.lineTo(10,-30);c.moveTo(-5,-20);c.lineTo(-11,-21);c.moveTo(6,-25);c.lineTo(8,-33);c.stroke();c.lineCap='butt';}
+    else if(kind===2){c.strokeStyle='#5a4030';c.lineWidth=2;c.beginPath();c.ellipse(0,-9,9,9,0,0,TAU);c.stroke();c.lineWidth=1.1;for(let q=0;q<4;q++){const a=q*Math.PI/4+.3;c.beginPath();c.moveTo(-Math.cos(a)*9,-9-Math.sin(a)*9);c.lineTo(Math.cos(a)*9,-9+Math.sin(a)*9);c.stroke();}c.fillStyle='#3a2a1e';c.beginPath();c.arc(0,-9,2,0,TAU);c.fill();c.fillStyle=wood;c.fillRect(8,-4,16,2.2);c.fillRect(10,-7,2,7);}
+    else if(kind===3){c.fillStyle='#e9e2d0';c.beginPath();c.ellipse(0,-4,5,3.6,0,0,TAU);c.fill();c.fillRect(-2.4,-2.6,4.8,3.4);c.fillStyle=dk;c.beginPath();c.arc(-1.8,-4.4,1.1,0,TAU);c.arc(1.8,-4.4,1.1,0,TAU);c.fill();c.strokeStyle='#e9e2d0';c.lineWidth=1.3;c.beginPath();c.moveTo(-4.4,-5.4);c.quadraticCurveTo(-9,-7,-9.5,-11);c.moveTo(4.4,-5.4);c.quadraticCurveTo(9,-7,9.5,-11);c.stroke();}
+    else if(kind===4){c.fillStyle=wood;c.fillRect(-1.2,-24,2.4,24);c.fillStyle='#d9c9a3';c.beginPath();c.moveTo(-13,-23);c.lineTo(9,-23);c.lineTo(13,-19.5);c.lineTo(9,-16);c.lineTo(-13,-16);c.fill();c.fillStyle='#3a2a1e';c.fillRect(-9,-20.6,14,1.1);c.fillRect(-9,-18.4,9,1);}
+    else{c.strokeStyle='#8f7a4a';c.lineWidth=1;for(let q=0;q<9;q++){const a=-Math.PI/2+(q-4)*.24;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(Math.cos(a)*6,-7,Math.cos(a)*13,Math.sin(a)*13-1);c.stroke();}c.fillStyle=wood;c.fillRect(14,-11,1.8,11);c.fillRect(27,-10,1.8,10);c.fillRect(12,-9,19,1.6);c.fillRect(12,-5,19,1.6);}
+    c.restore();}}
 function drawStreetProps(c){if(isHide())return;setCam(c);const hl=T.b.hall.lvl,hw=V.w/2/V.s+120,vis=x=>Math.abs(x-V.cx)<hw,K=bx(c);
   if(vis(-1400)){const x=-1408,pop=T.people.filter(p=>p.job!=='drifter').length;c.fillStyle='#6a4a30';c.fillRect(x-22,-34,3,34);c.fillRect(x+19,-34,3,34);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x-27+1.4,-45+1.6,54,22);c.fillStyle='#efe2be';c.fillRect(x-27,-45,54,22);c.strokeStyle='#5a3a22';c.lineWidth=1;c.strokeRect(x-25,-43,50,18);c.fillStyle='#3a2418';c.textAlign='center';c.textBaseline='middle';c.font='7.4px '+FONT;c.fillText(TOWNS[T.i].name,x,-37.4);c.font='5.4px '+FONT;c.fillStyle='#8a2b22';c.fillText('POP. '+pop,x,-29.4);}
   if(hl<2)return;

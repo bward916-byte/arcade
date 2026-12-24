@@ -108,7 +108,7 @@ function renderView(c,cx,s,w,h,gy,dpr,wcv,wxx){
   wxx.setTransform(1,0,0,1,0,0);wxx.clearRect(0,0,wcv.width,wcv.height);
   drawLand(wxx);drawGround(wxx);drawCastShadows(wxx);setCam(wxx);drawCamps(wxx);
   const keys=BKEYS.slice().sort((a,b)=>(a==='hall')-(b==='hall'));const late=['towerE','wallE'];for(const k of keys)if(!late.includes(k)&&Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);
-  if(isFinal())drawGallery(wxx);drawStreetProps(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
+  if(isFinal())drawGallery(wxx);drawWayside(wxx);drawStreetProps(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
   drawForeground(wxx);drawDark(wxx);
   setScr(c);c.drawImage(wcv,0,0,w,h);drawGlow(c);
   drawParts(c,true);if(T.wx.ufo){setCam(c);drawUfo(c,T.wx.ufo);}drawRacks(c);drawWeather(c);

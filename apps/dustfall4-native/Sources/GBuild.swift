@@ -3468,6 +3468,203 @@ func drawRoadEast(_ c: Ctx) {
     }
   }
 }
+func drawWayside(_ c: Ctx) {
+  if isFinal() {
+    return
+  }
+  setCam(c)
+  var hw = V.w / 2.0 / V.s + 140.0
+  var a0 = V.cx - hw
+  var a1 = V.cx + hw
+  var hide = isHide()
+  var tw = TOWNS[T.i]
+  func open(_ x: Double) -> Bool {
+    return (hide ? (abs(x - HIDEX) > 560.0) && (x > (-1250.0)) : ((x < (-1660.0)) || (x > 1840.0)) && (abs(x - CAMPW) > 190.0) && (abs(x - CAMPE) > 190.0) && (abs(x) < HALF - 90.0))
+  }
+  var dk = shade(tw.dirt2, -0.45)
+  var wood = 68708614192.0
+  c.strokeStyle = 48102250002.0
+  c.lineWidth = 0.8
+  do {
+    var px = floor(a0 / 240.0) * 240.0
+    while (px < a1) {
+      defer {
+        px += 240.0
+      }
+      if (!open(px) || !open(px + 240.0)) {
+        continue
+      }
+      for wy in [-70.0, -66.0] {
+        c.beginPath()
+        c.moveTo(px - 7.0, wy)
+        c.quadraticCurveTo(px + 120.0, wy + 13.0, px + 233.0, wy)
+        c.stroke()
+        c.beginPath()
+        c.moveTo(px + 7.0, wy)
+        c.quadraticCurveTo(px + 124.0, wy + 15.0, px + 247.0, wy)
+        c.stroke()
+      }
+    }
+  }
+  do {
+    var px = floor(a0 / 240.0) * 240.0
+    while (px < a1 + 240.0) {
+      defer {
+        px += 240.0
+      }
+      if !open(px) {
+        continue
+      }
+      var ln = (hash(px * 0.31) - 0.5) * 0.05
+      c.save()
+      c.translate(px, 0.0)
+      c.rotate(ln)
+      c.fillStyle = 13740539904.0
+      c.beginPath()
+      c.ellipse(3.0, 0.6, 9.0, 2.0, 0.0, 0.0, TAU)
+      c.fill()
+      c.fillStyle = wood
+      c.fillRect(-1.6, -76.0, 3.2, 77.0)
+      c.fillStyle = shade(wood, 0.25)
+      c.fillRect(-1.6, -76.0, 1.0, 77.0)
+      c.fillStyle = wood
+      c.fillRect(-9.0, -71.0, 18.0, 2.4)
+      c.fillRect(-9.0, -67.0, 18.0, 2.0)
+      c.fillStyle = 68713169588.0
+      for ix in [-8.0, 6.0] {
+        c.fillRect(ix, -73.4, 2.0, 2.6)
+        c.fillRect(ix, -69.2, 2.0, 2.4)
+      }
+      c.restore()
+    }
+  }
+  do {
+    var gx = floor(a0 / 170.0) * 170.0
+    while (gx < a1) {
+      defer {
+        gx += 170.0
+      }
+      var h1 = hash(gx * 0.173 + T.i * 3.1)
+      var x = gx + 40.0 + hash(gx * 0.71) * 90.0
+      if (!open(x) || (h1 < 0.22)) {
+        continue
+      }
+      var kind = floor(hash(gx * 0.37 + 1.7) * 6.0)
+      var s = 0.8 + hash(gx * 0.53) * 0.5
+      c.save()
+      c.translate(x, 0.0)
+      c.scale(s, s)
+      c.fillStyle = 13740539904.0
+      c.beginPath()
+      c.ellipse(2.0, 0.8, 13.0, 2.4, 0.0, 0.0, TAU)
+      c.fill()
+      if (kind == 0.0) {
+        for q in rng(0.0, 4.0) {
+          var rx = -10.0 + q * 6.0 + hash(gx + q) * 3.0
+          var rr = 4.0 + hash(gx * 2.0 + q) * 5.0
+          c.fillStyle = shade(tw.dirt2, -0.15 + hash(q + gx) * 0.2)
+          c.beginPath()
+          c.ellipse(rx, -rr * 0.55, rr, rr * 0.7, 0.0, 0.0, TAU)
+          c.fill()
+          c.fillStyle = 9630121983.0
+          c.beginPath()
+          c.ellipse(rx - rr * 0.25, -rr * 0.8, rr * 0.45, rr * 0.22, 0.0, 0.0, TAU)
+          c.fill()
+        }
+      } else if (kind == 1.0) {
+        c.strokeStyle = 68707563562.0
+        c.lineCap = "round"
+        c.lineWidth = 3.0
+        c.beginPath()
+        c.moveTo(0.0, 0.0)
+        c.lineTo(1.0, -20.0)
+        c.stroke()
+        c.lineWidth = 1.8
+        c.beginPath()
+        c.moveTo(1.0, -13.0)
+        c.lineTo(-9.0, -25.0)
+        c.moveTo(1.0, -18.0)
+        c.lineTo(10.0, -30.0)
+        c.moveTo(-5.0, -20.0)
+        c.lineTo(-11.0, -21.0)
+        c.moveTo(6.0, -25.0)
+        c.lineTo(8.0, -33.0)
+        c.stroke()
+        c.lineCap = "butt"
+      } else if (kind == 2.0) {
+        c.strokeStyle = 68708614192.0
+        c.lineWidth = 2.0
+        c.beginPath()
+        c.ellipse(0.0, -9.0, 9.0, 9.0, 0.0, 0.0, TAU)
+        c.stroke()
+        c.lineWidth = 1.1
+        for q in rng(0.0, 4.0) {
+          var a = q * Double.pi / 4.0 + 0.3
+          c.beginPath()
+          c.moveTo(-cos(a) * 9.0, -9.0 - sin(a) * 9.0)
+          c.lineTo(cos(a) * 9.0, -9.0 + sin(a) * 9.0)
+          c.stroke()
+        }
+        c.fillStyle = 68706511390.0
+        c.beginPath()
+        c.arc(0.0, -9.0, 2.0, 0.0, TAU)
+        c.fill()
+        c.fillStyle = wood
+        c.fillRect(8.0, -4.0, 16.0, 2.2)
+        c.fillRect(10.0, -7.0, 2.0, 7.0)
+      } else if (kind == 3.0) {
+        c.fillStyle = 68718027472.0
+        c.beginPath()
+        c.ellipse(0.0, -4.0, 5.0, 3.6, 0.0, 0.0, TAU)
+        c.fill()
+        c.fillRect(-2.4, -2.6, 4.8, 3.4)
+        c.fillStyle = dk
+        c.beginPath()
+        c.arc(-1.8, -4.4, 1.1, 0.0, TAU)
+        c.arc(1.8, -4.4, 1.1, 0.0, TAU)
+        c.fill()
+        c.strokeStyle = 68718027472.0
+        c.lineWidth = 1.3
+        c.beginPath()
+        c.moveTo(-4.4, -5.4)
+        c.quadraticCurveTo(-9.0, -7.0, -9.5, -11.0)
+        c.moveTo(4.4, -5.4)
+        c.quadraticCurveTo(9.0, -7.0, 9.5, -11.0)
+        c.stroke()
+      } else if (kind == 4.0) {
+        c.fillStyle = wood
+        c.fillRect(-1.2, -24.0, 2.4, 24.0)
+        c.fillStyle = 68716972451.0
+        c.beginPath()
+        c.moveTo(-13.0, -23.0)
+        c.lineTo(9.0, -23.0)
+        c.lineTo(13.0, -19.5)
+        c.lineTo(9.0, -16.0)
+        c.lineTo(-13.0, -16.0)
+        c.fill()
+        c.fillStyle = 68706511390.0
+        c.fillRect(-9.0, -20.6, 14.0, 1.1)
+        c.fillRect(-9.0, -18.4, 9.0, 1.0)
+      } else {
+        c.strokeStyle = 68712102474.0
+        c.lineWidth = 1.0
+        for q in rng(0.0, 9.0) {
+          var a = -Double.pi / 2.0 + (q - 4.0) * 0.24
+          c.beginPath()
+          c.moveTo(0.0, 0.0)
+          c.quadraticCurveTo(cos(a) * 6.0, -7.0, cos(a) * 13.0, sin(a) * 13.0 - 1.0)
+          c.stroke()
+        }
+        c.fillStyle = wood
+        c.fillRect(14.0, -11.0, 1.8, 11.0)
+        c.fillRect(27.0, -10.0, 1.8, 10.0)
+        c.fillRect(12.0, -9.0, 19.0, 1.6)
+        c.fillRect(12.0, -5.0, 19.0, 1.6)
+      }
+      c.restore()
+    }
+  }
+}
 func drawStreetProps(_ c: Ctx) {
   if isHide() {
     return
