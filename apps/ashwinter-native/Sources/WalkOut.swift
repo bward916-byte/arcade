@@ -101,7 +101,10 @@ extension GameScene {
       q(fx - 150, gy + 96, 150, 10, "2a2c30"); q(fx - 150, gy + 92, 150, 4, "8a2a22"); for px in [fx - 140, fx - 22] { q(px, gy, 6, 92, "1e2024") }
       for px in [fx - 110, fx - 62] { rr(px, gy, 18, 36, "3a3e44", 2, "121316"); q(px + 4, gy + 22, 10, 7, "101214"); q(px + 16, gy + 10, 4, 14, "1a1c20") }
       q(fx - 190, gy, 5, 70, "1e2024"); q(fx - 204, gy + 70, 34, 30, "2a2c30"); for r in 0..<3 { q(fx - 198, gy + 75 + CGFloat(r) * 8, 22, 4, "4a2a26") }
+    case "diner":   // an airliner put down on the road outside, on its belly, slides out
+      aircraft("air_airliner", fx - 330, gy, 0.85, dim: 0.5)
     case "hospital", "general":   // an ambulance left with its doors open, and the cross over the entrance
+      if id == "general" { aircraft("air_heli", fx - 360, gy, 0.8, dim: 0.5) }   // the rescue helicopter that never left the car park
       rr(fx - 150, gy + 6, 104, 40, "c8c4bc", 3, "4a4844"); rr(fx - 58, gy + 6, 30, 28, "c8c4bc", 3, "4a4844"); q(fx - 54, gy + 20, 20, 11, "1a2028")
       q(fx - 150, gy + 22, 104, 6, "a83028"); q(fx - 108, gy + 30, 14, 4, "a83028"); q(fx - 103, gy + 25, 4, 14, "a83028")
       for wx in [fx - 128, fx - 52] { dot(wx, gy + 6, 8, "0a0a0b"); dot(wx, gy + 6, 3, "3a3a3e") }; q(fx - 160, gy + 8, 9, 34, "bcb8b0")
@@ -119,6 +122,7 @@ extension GameScene {
       q(fx - 90, gy, 3, 150, "6a6a70"); dot(fx - 88.5, gy + 150, 3, "8a8a90")
       for k in 0..<9 { q(fx - 200 + CGFloat(k) * 12, gy, 1.5, 40, "3a3a40") }; q(fx - 200, gy + 38, 100, 1.5, "3a3a40"); q(fx - 200, gy + 20, 100, 1, "3a3a40")
     case "military", "bunker":   // sandbags and a striped barrier pole
+      if id == "military" { aircraft("air_transport", fx - 330, gy, 0.8, dim: 0.5) }   // a transport stood on the apron behind the wire, ramp down, the hold empty
       for r in 0..<3 { for k in 0..<(5 - r) { rr(fx - 150 + CGFloat(k) * 22 + CGFloat(r) * 11, gy + CGFloat(r) * 10, 22, 11, "6a6040", 4, "2a2618") } }
       q(fx - 30, gy, 6, 34, "3a3e3a"); for k in 0..<6 { q(fx - 24 + CGFloat(k) * 14, gy + 28, 14, 5, k % 2 == 0 ? "c8c0b0" : "8a2a22") }
     case "kennel":   // a run of chain-link with a hole cut in it
@@ -148,7 +152,7 @@ extension GameScene {
     var b = road.childNode(withName: "beam") as? SKShapeNode
     if b == nil { let p = CGMutablePath(); p.move(to: CGPoint(x: -6, y: H)); p.addLine(to: CGPoint(x: 6, y: H)); p.addLine(to: CGPoint(x: 46, y: H * 0.3 - 6)); p.addLine(to: CGPoint(x: -46, y: H * 0.3 - 6)); p.closeSubpath()
       let s = SKShapeNode(path: p); s.name = "beam"; s.fillColor = hex("dce8ff", 0.16); s.strokeColor = .clear; s.blendMode = .add; s.zPosition = 25; road.addChild(s); b = s
-      let spot = SKShapeNode(ellipseOf: CGSize(width: 96, height: 14)); spot.fillColor = hex("e8f0ff", 0.3); spot.strokeColor = .clear; spot.position = CGPoint(x: 0, y: H * 0.3 - 4); s.addChild(spot); Sound.shared.rotor() }
+      let spot = SKShapeNode(ellipseOf: CGSize(width: 96, height: 14)); spot.fillColor = hex("e8f0ff", 0.3); spot.strokeColor = .clear; spot.position = CGPoint(x: 0, y: H * 0.3 - 4); s.addChild(spot); beamHeli(on: s); Sound.shared.rotor() }
     fx.beamX += fx.beamDir * 70 * CGFloat(dt); if fx.beamX < walkX - W * 0.6 { fx.beamDir = 1 } else if fx.beamX > walkX + W * 0.9 { fx.beamDir = -1 }
     b?.position = CGPoint(x: fx.beamX, y: 0); b?.zRotation = fx.beamDir * 0.06
     let moving = abs(walkX - walkTX) > 2, inBeam = abs(fx.beamX - walkX) < 40

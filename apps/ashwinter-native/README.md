@@ -167,3 +167,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - `Gusts.swift` — wind gusts while it snows. `PropLife.swift` — small movement on placed pictures. `Fear.swift` — the three frightened poses.
 
 - `Story.swift` — the wider story of each campaign, a line on set mornings, and the last line when nobody is left.
+- `Aircraft.swift` — the aircraft pictures and where they stand: the crash on the walk home, the helicopter behind the searchlight, a transport at the Military Post, an airliner outside the diner, a helicopter at the County General.

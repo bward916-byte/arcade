@@ -17,3 +17,5 @@ Commit tags the workflow reads: `[wip]` compile only, `[figs]` test pictures, ne
 - `dress5.py` — more room pieces for `dress.py` (gym, garage, bar room, gun shop, arcade, pet shop, barber).
 - `dress6.py`, `dress7.py` — further room pieces for `dress.py` (clinic, lab, cinema, toy shop, observatory; plant and machinery).
 - `dress8.py`, `dress9.py` — further room pieces (fairground, museum, church, diner, boatyard; the big pieces: docks, scrapyard, site, lighthouse, hospital, bank, post office).
+- `aircraft.py` — paints the aircraft (`air_*@3x.png`): `python3 aircraft.py ../Art`. Sizes must match `Sources/Aircraft.swift`.
+- `dress10.py` — the last of the room pieces.
