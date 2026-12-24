@@ -93,7 +93,7 @@ extension GameScene {
     let foot: CGFloat = 52, top = r.maxY - 8, x0 = r.minX + 14, listW = r.width - 28, n = g.alive.count   // one plain list, the full width: a name, how they are, three choices
     let rowH = min(56, (top - r.minY - foot - 2) / CGFloat(max(1, n))); var y = top
     for i in g.alive { let v = g.s.survivors[i]; y -= rowH; let ch = rowH - 6, ps = min(40, ch - 8), st = g.status(v)
-      box(x0, y, listW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 8)
+      box(x0, y, listW, ch, fill: hex("0c0e12", 0.78), stroke: hex("ffffff", 0.1), r: 8); box(x0 + 3, y + 6, 3, ch - 12, fill: statusColor(st), r: 1.5)   // a bar down the side in the colour of how they are
       let face = portrait(i, ps); face.position = CGPoint(x: x0 + 8 + ps / 2, y: y + ch / 2); ui.addChild(face)
       let tx = x0 + ps + 16; text(v.name, tx, y + ch / 2 + 9, 15, INK, align: .left); text(st, tx, y + ch / 2 - 7, 11, statusColor(st), align: .left, font: FONTR)
       let bx = tx + 100, bw = (x0 + listW - 8 - bx - 12) / 3, bh = min(40, ch - 8), by = y + (ch - bh) / 2
