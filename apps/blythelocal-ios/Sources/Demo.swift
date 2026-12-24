@@ -48,7 +48,7 @@ struct DemoScreens: ViewModifier {
             .fullScreenCover(isPresented: $aboutPost) { MessageCover(title: "Does the light look even prettier this time of year?", name: "Josh", who: true, post: "demo") }
             .fullScreenCover(isPresented: $aboutListing) { MessageCover(title: "Duck eggs, a dozen", listing: "demo") }
             .fullScreenCover(isPresented: $asking) {
-                ScrollView { VStack(spacing: 12) { AskCard(); ForEach(["Places to eat", "Health", "Shops"], id: \.self) { g in if let p = store.places.first(where: { $0.group == g && !$0.phone.isEmpty }) { PlaceCard(place: p) } } }.padding(14) }.background(Look.page.ignoresSafeArea())
+                ScrollView { VStack(spacing: 12) { AskCard(); NewOnSiteCard(); OnThisDayCard(); HundredYearsCard(); ForEach(["Places to eat", "Health", "Shops"], id: \.self) { g in if let p = store.places.first(where: { $0.group == g && !$0.phone.isEmpty }) { PlaceCard(place: p) } } }.padding(14) }.background(Look.page.ignoresSafeArea())
             }
             .fullScreenCover(isPresented: $answering) { if let a = store.asks.first { AskForm(ask: a) {} } }
             .task {

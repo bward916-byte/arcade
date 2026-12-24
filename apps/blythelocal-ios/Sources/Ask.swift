@@ -20,7 +20,7 @@ struct AskCard: View {
                     .buttonStyle(MainButton())
                 }
                 .sheet(isPresented: $writing) { AskForm(ask: a) { ask = nil } }
-            }
+            } else { CardWait() }
         }
         .task(id: store.asks.count) { await pick() }
     }

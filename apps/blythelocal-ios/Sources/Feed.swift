@@ -637,7 +637,7 @@ struct NewOnSiteCard: View {
                         Button { Haptic.tap(); done(t) } label: { Text("Not now").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
                     }
                 }
-            }
+            } else { CardWait() }
         }
         .task {
             let list = await Site.whatsNew()
@@ -682,7 +682,7 @@ struct OnThisDayCard: View {
                     Button { nav.showHistory() } label: { Text("Read more").frame(maxWidth: .infinity) }
                         .buttonStyle(SoftButton())
                 }
-            }
+            } else { CardWait() }
         }
         .task {
             var cal = Calendar(identifier: .gregorian)
@@ -710,7 +710,7 @@ struct HundredYearsCard: View {
                     Button { nav.showHistory() } label: { Text("Read more").frame(maxWidth: .infinity) }
                         .buttonStyle(SoftButton())
                 }
-            }
+            } else { CardWait() }
         }
         .task { story = await Site.hundredYearsAgo() }
     }

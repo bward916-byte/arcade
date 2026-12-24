@@ -111,6 +111,12 @@ struct SoftButton: ButtonStyle {
     }
 }
 
+// Stands in for a feed card that is still finding out whether it has something to show. It takes no room.
+// An empty view never appears, so without this the card's loading would never start.
+struct CardWait: View {
+    var body: some View { Color.clear.frame(height: 0).padding(.bottom, -12).accessibilityHidden(true) }
+}
+
 // A white card.
 struct Card<Content: View>: View {
     let content: Content
