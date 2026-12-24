@@ -439,11 +439,11 @@ final class GameScene: SKScene {
   func weather(to parent: SKNode) { guard extraOn("weather") else { wxNode.removeFromParent(); return }; guard let g = game else { return }
     let wx = g.s.weather, key = g.s.camp + wx + "\(Int(W))"
     wxNode.removeFromParent(); wxNode.zPosition = 0; parent.addChild(wxNode); if key == wxKey { return }   // behind the house and every panel; only the walk out lifts it
-    wxKey = key; wxNode.removeAllChildren()
+    wxKey = key; wxNode.removeAllChildren(); wxNode.removeAction(forKey: "gust"); wxNode.speed = 1; wxNode.position = .zero
     if wx == "rain" { streaks(46, 0.85)
       for k in 0..<14 { let sx = (k % 2 == 0 ? hx - 20 - CGFloat(seeded(k * 7)) * 200 : hx + hw + 20 + CGFloat(seeded(k * 7)) * 200), sp = SKShapeNode(ellipseOf: CGSize(width: 6, height: 1.6)); sp.strokeColor = hex("c8d8e8", 0.7); sp.lineWidth = 0.6; sp.fillColor = .clear; sp.position = CGPoint(x: sx, y: fy(1) + 2 + CGFloat(seeded(k + 3)) * 5); sp.alpha = 0; wxNode.addChild(sp)   // rain splashing on the pavement either side of the house
         sp.run(.sequence([.wait(forDuration: seeded(k) * 0.8), .repeatForever(.sequence([.group([.fadeAlpha(to: 0.8, duration: 0.05), .scale(to: 0.4, duration: 0)]), .group([.scale(to: 1.6, duration: 0.35), .fadeOut(withDuration: 0.35)]), .wait(forDuration: 0.2 + seeded(k + 9) * 0.5)]))])) } }
-    else if wx == "snow" { flakes(54, 8, 24) }
+    else if wx == "snow" { flakes(54, 8, 24); snowGusts() }
     else if wx == "storm" { flakes(110, 3.2, 150) }
     else if wx == "fog" { for i in 0..<4 { let f = SKSpriteNode(texture: softTex); f.size = CGSize(width: W * 0.9, height: H * 0.36); f.alpha = 0.3
         let fx = W * (0.2 + 0.25 * CGFloat(i)), lift = H * 0.08 * CGFloat(i % 2); f.position = CGPoint(x: fx, y: fy(1) + H * 0.06 + lift); wxNode.addChild(f)
