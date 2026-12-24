@@ -606,7 +606,7 @@ struct LinkCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(PressStyle())
-            }
+            } else { Color.clear.frame(height: 0) }   // an empty view would never load the preview
         }
         .task(id: address) {
             let a = address
