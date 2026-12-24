@@ -14,7 +14,7 @@ let ITEM_INFO: [String: String] = ["meal": "a hot meal · +70 food and lifts the
   "raw": "+18 food · eaten raw it can make someone sick", "water": "everyone drinks each night", "bandage": "+25 health · +40 with a medic or the first-aid manual · +15 more with a medic's bag",
   "meds": "breaks a fever · in Ashwinter it also eases a heavy dose", "books": "+24 spirits for one reader · then the pages are kindling",
   "wood": "the stove burns two at a time · about four a night keeps the house warm", "fuel": "feeds the stove when the wood runs out", "scrap": "for the workbench", "parts": "for the workbench", "cloth": "for the workbench: masks, bandages, a warmer coat",
-  "knife": "a blade · quiet, but it hits lighter than a bat", "bat": "hits harder than a knife", "pistol": "loud · needs rounds", "rifle": "loud, long and hard-hitting · needs rounds", "ammo": "rounds for the pistol or the rifle",
+  "knife": "a blade · quiet, but it hits lighter than a bat", "bat": "hits harder than a knife · the blow is heard nearby", "pistol": "loud · needs rounds", "rifle": "loud, long and hard-hitting · needs rounds", "ammo": "rounds for the pistol or the rifle",
   "scope": "the rifle hits more often", "silencer": "a shot is heard in the next room, not the whole building", "lockpick": "opens a locked cupboard quietly, slowly", "crowbar": "breaks open a locked cupboard or a bolted door, loudly",
   "shovel": "digs through rubble far faster", "cutters": "cuts the chain on a gate", "backpack": "+3 in the pack", "rucksack": "+3 in the pack", "medbag": "a bandage does more"]
 func itemInfo(_ id: String) -> String { if let t = ITEM_INFO[id] { return t }; if let gd = gearDef(id) { return gd.slot + " · " + gd.note }; return "" }

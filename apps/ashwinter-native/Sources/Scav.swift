@@ -222,7 +222,7 @@ extension GameScene {
     var best: ScavNPC? = nil; for q in sc.npcs where q.alive && q.hostile && q.floor == sc.pfloor && abs(q.x - sc.px) < 52 { if best == nil || abs(q.x - sc.px) < abs(best!.x - sc.px) { best = q } }
     guard let q = best else { say("Nobody in reach"); return }
     let w = g.armPower(sc.who); var dmg = 1; if w >= 3 { dmg = 2 } else if w >= 2 && !q.chase { dmg = 2 }; if g.s.survivors[sc.who].trait == "strong" { dmg *= 2 }
-    q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.look = false; q.kb = (q.x >= sc.px ? 1 : -1) * (w >= 3 ? 42 : 28); scavBlood(sc, q.x, q.floor, false)
+    q.hp -= dmg; q.stun = 0.3; Sound.shared.thud(); q.chase = true; q.look = false; q.kb = (q.x >= sc.px ? 1 : -1) * (w >= 3 ? 42 : 28); scavBlood(sc, q.x, q.floor, false); if w >= 3 { scavNoise(sc, q.x, q.floor, 240, "step") }   // a bat, or a gun swung as a club, is heard nearby; fists and a knife are not
     if q.hp <= 0 { scavDown(sc, q, false); say(w >= 3 ? "One blow. They are down" : "They are down") } else { say("Hit") }
     hudT = 1 }
   // A shot: aimed at the nearest one in range on this floor. Standing still it nearly always hits; on the move it is a gamble.
