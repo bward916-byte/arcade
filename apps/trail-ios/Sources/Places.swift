@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import MapKit
 import CoreLocation
 
@@ -178,10 +179,13 @@ enum Places {
         return false
     }
 
+    // Hands the spot to Apple Maps for directions by road. If Maps is not on the phone, the web page for it opens instead.
     static func drive(to spot: CLLocationCoordinate2D, name: String) {
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: spot))
-        item.name = name
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+        let ask = String(format: "?daddr=%.6f,%.6f&dirflg=d", spot.latitude, spot.longitude)
+        guard let app = URL(string: "maps://" + ask), let web = URL(string: "https://maps.apple.com/" + ask) else { return }
+        UIApplication.shared.open(app, options: [:]) { ok in
+            if !ok { UIApplication.shared.open(web) }
+        }
     }
 }
 
@@ -224,10 +228,10 @@ struct NearMeSheet: View {
                                         Text(Places.title(row.layer) + "  ·  " + row.distance).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                                     }
                                 }
-                                HStack(spacing: 8) {
-                                    Button { map.target = row.spot; dismiss() } label: { Label("Go here", systemImage: "location.north.fill") }.buttonStyle(Filled(color: Theme.sage))
-                                    Button { Places.drive(to: row.spot, name: row.name) } label: { Label("Drive", systemImage: "car.fill") }.buttonStyle(Filled(color: Theme.rust))
-                                    Button { map.go(to: row.spot); dismiss() } label: { Label("Show", systemImage: "scope") }.buttonStyle(Filled(color: Theme.night))
+                                HStack(spacing: 6) {
+                                    Button { map.target = row.spot; dismiss() } label: { Label("Go here", systemImage: "location.north.fill") }.buttonStyle(Filled(color: Theme.sage, small: true))
+                                    Button { Places.drive(to: row.spot, name: row.name) } label: { Label("Drive", systemImage: "car.fill") }.buttonStyle(Filled(color: Theme.rust, small: true))
+                                    Button { map.go(to: row.spot); dismiss() } label: { Label("Show", systemImage: "scope") }.buttonStyle(Filled(color: Theme.night, small: true))
                                 }
                             }
                             .padding(.vertical, 4)

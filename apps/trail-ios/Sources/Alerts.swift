@@ -80,10 +80,10 @@ enum FireWatch {
                   let at = (f["geometry"] as? [String: Any])?["coordinates"] as? [Double], at.count > 1 else { continue }
             let name = p["name"] as? String ?? "Wildfire"
             let key = name + String(format: "@%.2f,%.2f", at[1], at[0])
-            now.append(key)
-            if told.contains(key) { continue }
             let fire = CLLocation(latitude: at[1], longitude: at[0])
             guard let near = places.map({ (name: $0.name, miles: $0.at.distance(from: fire) / 1609.344) }).min(by: { $0.miles < $1.miles }), near.miles <= miles else { continue }
+            now.append(key)     // only fires in range count as told, so one seen from far away still alerts when it is near
+            if told.contains(key) { continue }
             let far = near.miles < 1 ? "Under a mile" : "\(Int(near.miles.rounded())) miles"
             news.append((key, name, far + " from " + (near.name == "you" ? "you" : "your waypoint " + near.name) + ". " + (p["info"] as? String ?? ""), near.miles))
         }

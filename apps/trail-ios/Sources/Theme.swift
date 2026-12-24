@@ -98,17 +98,20 @@ struct RecordButton: View {
 struct Filled: ButtonStyle {
     var color: Color = Theme.rust
     var wide = false
-    func makeBody(configuration: Configuration) -> some View { Face(label: configuration.label, pressed: configuration.isPressed, color: color, wide: wide) }
+    var small = false     // for three buttons side by side in a narrow row
+    func makeBody(configuration: Configuration) -> some View { Face(label: configuration.label, pressed: configuration.isPressed, color: color, wide: wide, small: small) }
     private struct Face<L: View>: View {
         let label: L
         let pressed: Bool
         let color: Color
         let wide: Bool
+        let small: Bool
         @Environment(\.isEnabled) private var enabled
         var body: some View {
-            label.font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+            label.font((small ? Font.footnote : Font.subheadline).weight(.semibold)).foregroundStyle(.white)
+                .lineLimit(1).fixedSize(horizontal: !wide, vertical: false)
                 .frame(maxWidth: wide ? .infinity : nil)
-                .padding(.horizontal, 14).padding(.vertical, wide ? 11 : 7)
+                .padding(.horizontal, small ? 9 : 14).padding(.vertical, wide ? 11 : 7)
                 .background(enabled ? color : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .opacity(pressed ? 0.7 : 1)
         }
