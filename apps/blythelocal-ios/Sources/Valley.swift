@@ -658,7 +658,45 @@ struct JobSource {
         return Spanish.say("about") + " " + t + " " + Spanish.say("drive") + " (\(d.2) mi)"
     }
     static func key(_ src: String) -> String { all[src] != nil ? src : "usajobs" }
+    // The employer's website, for its logo: by board, or for state and federal jobs by agency, as on the website.
+    static let hosts: [String: String] = ["city": "cityofblythe.ca.gov", "edjoin": "pvusd.us", "pvc": "paloverde.edu", "riverside": "rivco.org", "dol": "dol.gov",
+        "lapaz": "lapaz.gov", "parker": "townofparkeraz.com", "quartzsite": "ci.quartzsite.az.us", "parkerchamber": "parkeraz.org"]
+    static let agencies: [(String, String)] = [("correctional health", "cchcs.ca.gov"), ("cdcr", "cdcr.ca.gov"), ("corrections and rehab", "cdcr.ca.gov"), ("highway patrol", "chp.ca.gov"),
+        ("caltrans", "dot.ca.gov"), ("customs and border", "cbp.gov"), ("indian health", "ihs.gov"), ("western area power", "wapa.gov"), ("bureau of indian affairs", "bia.gov"),
+        ("commissary", "commissaries.com"), ("army", "army.mil"), ("animal and plant", "aphis.usda.gov"), ("land management", "blm.gov"), ("reclamation", "usbr.gov"),
+        ("fish and wildlife service", "fws.gov"), ("park service", "nps.gov"), ("veterans", "va.gov"), ("postal", "usps.com"), ("forest service", "fs.usda.gov")]
+    static let colors: [String: Color] = ["city": Color(red: 0.71, green: 0.33, blue: 0.04), "edjoin": Color(red: 0.11, green: 0.31, blue: 0.85), "pvc": Color(red: 0.06, green: 0.46, blue: 0.43),
+        "dol": Color(red: 0.08, green: 0.50, blue: 0.24), "lapaz": Color(red: 0.49, green: 0.18, blue: 0.07), "parker": Color(red: 0.05, green: 0.45, blue: 0.56), "quartzsite": Color(red: 0.63, green: 0.38, blue: 0.03)]
+    static func logo(_ key: String, org: String, dept: String = "") -> URL? {
+        let text = (org + " " + dept).lowercased()
+        let host = (key == "calcareers" || key == "usajobs") ? (agencies.first { text.contains($0.0) }?.1 ?? (key == "calcareers" ? "ca.gov" : "usajobs.gov")) : (hosts[key] ?? "")
+        return host.isEmpty ? nil : URL(string: "https://www.google.com/s2/favicons?domain=" + host + "&sz=128")
+    }
 }
+
+// The employer's logo on an opening, on a white tile; until it loads, or if there is none, a colored tile with a picture for the board.
+struct JobLogo: View {
+    let key: String, org: String
+    var dept = ""
+    var body: some View {
+        let source = JobSource.all[key] ?? JobSource.all["usajobs"]!
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(JobSource.colors[key] ?? Color(red: 0.12, green: 0.23, blue: 0.54))
+            Image(systemName: source.symbol).font(.system(size: 20, weight: .semibold)).foregroundColor(.white)
+            if let u = JobSource.logo(key, org: org, dept: dept) {
+                AsyncImage(url: u) { phase in
+                    if case .success(let img) = phase {
+                        ZStack { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white); img.resizable().scaledToFit().padding(6) }
+                    }
+                }
+            }
+        }
+        .frame(width: 46, height: 46)
+        .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+        .accessibilityHidden(true)
+    }
+}
+
 
 // An opening near Blythe posted in the last week, as the site lists it. It sits in the feed on the day it was posted.
 struct FedJob: Identifiable, Hashable {
@@ -691,10 +729,15 @@ struct FedJobCard: View {
     var body: some View {
         let source = JobSource.all[job.src] ?? JobSource.all["usajobs"]!
         Card {
-            Tag(words: "New job: " + Spanish.say(source.tag), symbol: source.symbol)
-            Text(job.title).font(.headline).foregroundColor(Look.ink)
-            if !job.org.isEmpty { Text(job.org).foregroundColor(Look.ink) }
-            Text(job.place).font(.footnote).foregroundColor(Look.soft)
+            HStack(alignment: .top, spacing: 12) {
+                JobLogo(key: job.src, org: job.org)
+                VStack(alignment: .leading, spacing: 4) {
+                    Tag(words: "New job: " + Spanish.say(source.tag), symbol: source.symbol)
+                    Text(job.title).font(.headline).foregroundColor(Look.ink)
+                    if !job.org.isEmpty { Text(job.org).foregroundColor(Look.ink) }
+                    Text(job.place).font(.footnote).foregroundColor(Look.soft)
+                }
+            }
             if let u = URL(string: job.url), !job.url.isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
         }
     }
@@ -854,10 +897,15 @@ struct JobsView: View {
         let s: (String) -> String = { x[$0] as? String ?? "" }
         let pay = key == "usajobs" ? "" : [s("pay"), s("per")].filter { !$0.isEmpty }.joined(separator: ", ")
         return Card {
-            Tag(words: Spanish.say(source.tag), symbol: source.symbol)
-            Text(s("title")).font(.headline).foregroundColor(Look.ink)
-            if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
-            Text([s("where"), JobSource.drive(s("where")), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
+            HStack(alignment: .top, spacing: 12) {
+                JobLogo(key: key, org: s("org"), dept: s("dept"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Tag(words: Spanish.say(source.tag), symbol: source.symbol)
+                    Text(s("title")).font(.headline).foregroundColor(Look.ink)
+                    if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
+                    Text([s("where"), JobSource.drive(s("where")), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)
+                }
+            }
             if let u = URL(string: s("url")), !s("url").isEmpty { Link(destination: u) { Text(LocalizedStringKey(source.button)) }.buttonStyle(SoftButton()) }
         }
     }
