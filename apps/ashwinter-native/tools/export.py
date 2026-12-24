@@ -23,7 +23,7 @@ armish = np.maximum(arm['Left'], arm['Right']) > 0.5; legside = {s: leg[s] > 0.5
 def along(a, b): u = Q[b] - Q[a]; L = np.linalg.norm(u); return ((Pb - Q[a]) @ u) / L, L   # distance along a limb from its first joint, and its length
 BIG = 1e3
 # where each piece of clothing is: more than zero inside it, in the rig's own units (about a centimetre)
-CUFF, ANKLE, SHOE = 0.86, 0.94, 0.80
+CUFF, ANKLE, SHOE = 0.88, 0.985, 0.80
 waistY = Q['Spine'] @ upF + 1.0; hemY = Q['Hips'] @ upF - 4.0; neckY = Q['Neck'] @ upF + 1.2
 sTop = np.minimum(np.where(wsum(['Neck', 'Head']) > 0.2, neckY - Y, BIG), np.where(armish, BIG, Y - hemY))   # the collar is a line round the neck only: a heavy shoulder may stand higher than it
 sBot = np.where(armish, -BIG, waistY - Y); sShoe = np.full(nb, -BIG); tLeg = np.zeros(nb); tFore = np.zeros(nb)
