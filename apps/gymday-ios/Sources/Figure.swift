@@ -442,7 +442,11 @@ struct Figure: View {
             } else {
                 // Hair over the top and back of the head; the ponytail hangs with gravity.
                 let knot = off(off(head, back, 0.04), up, 0.02)
-                g.fill(taper(knot, CGPoint(x: knot.x + back.x * 0.035 * s, y: knot.y + (rad ? 0.08 : 0.12) * s), rad ? 0.07 : 0.042, rad ? 0.06 : 0.018), with: .color(hair))
+                // Near the floor it trails along the mat instead of dropping through it.
+                let drop = (rad ? 0.08 : 0.12) * s
+                let hangs = knot.y + drop < floorY - 0.01 * s
+                let tip = hangs ? CGPoint(x: knot.x + back.x * 0.035 * s, y: knot.y + drop) : CGPoint(x: knot.x + up.x * drop * 0.9, y: min(floorY - 0.014 * s, knot.y + 0.03 * s))
+                g.fill(taper(knot, tip, rad ? 0.07 : 0.042, rad ? 0.06 : 0.018), with: .color(hair))
                 if rad { g.fill(dot(off(knot, back, 0.03), 0.045), with: .color(hair)) }
                 g.fill(dot(off(off(head, back, 0.012), up, 0.008), r + 0.006), with: .color(hair))
                 g.fill(dot(off(off(head, face, 0.012), up, -0.006), r - 0.006), with: .color(skin))
