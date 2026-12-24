@@ -50,7 +50,12 @@ extension GameScene {
     s.size = CGSize(width: (x1 - x0) * W, height: (y1 - y0) * H); s.anchorPoint = anchor
     s.position = CGPoint(x: L + (x0 + (x1 - x0) * anchor.x) * W, y: T - (y1 - (y1 - y0) * anchor.y) * H); p.addChild(s); return s }
   func openHole(_ L: CGFloat, _ T: CGFloat, _ W: CGFloat, _ H: CGFloat, _ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat, _ c: String, to p: SKNode) -> SKSpriteNode {
-    let s = SKSpriteNode(color: hex(c), size: CGSize(width: (x1 - x0) * W, height: (y1 - y0) * H)); s.anchorPoint = .zero; s.position = CGPoint(x: L + x0 * W, y: T - y1 * H); p.addChild(s); return s }
+    let s = SKSpriteNode(color: hex(c), size: CGSize(width: (x1 - x0) * W, height: (y1 - y0) * H)); s.anchorPoint = .zero; s.position = CGPoint(x: L + x0 * W, y: T - y1 * H); p.addChild(s)
+    let w = s.size.width, h = s.size.height; if w > 12 && h > 9 {   // an opening has depth: dark under its top edge and down its sides, a little light reaching the bottom
+      for (fy0, fh0, a) in [(CGFloat(0.8), CGFloat(0.2), CGFloat(0.5)), (0.62, 0.18, 0.26), (0.48, 0.14, 0.1)] { let d = SKSpriteNode(color: .black, size: CGSize(width: w, height: h * fh0)); d.anchorPoint = .zero; d.position = CGPoint(x: 0, y: h * fy0); d.alpha = a; s.addChild(d) }
+      for fx0 in [CGFloat(0), 0.93] { let d = SKSpriteNode(color: .black, size: CGSize(width: w * 0.07, height: h)); d.anchorPoint = .zero; d.position = CGPoint(x: w * fx0, y: 0); d.alpha = 0.32; s.addChild(d) }
+      let fl = SKSpriteNode(color: .white, size: CGSize(width: w * 0.86, height: max(1, h * 0.05))); fl.anchorPoint = .zero; fl.position = CGPoint(x: w * 0.07, y: 0); fl.alpha = 0.07; s.addChild(fl) }
+    return s }
   // What is in it, small, on its shelf
   func openItems(_ items: [String], _ cx: CGFloat, _ y: CGFloat, _ span: CGFloat, to p: SKNode) { if items.isEmpty { return }
     let box = SKNode(); box.name = "items"; p.addChild(box); let old = pen; pen = box; let n = min(4, items.count)
