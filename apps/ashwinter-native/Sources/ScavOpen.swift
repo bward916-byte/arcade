@@ -49,3 +49,10 @@ extension GameScene {
       s.run(.group([.scaleX(to: 1, duration: 0.3), .scaleY(to: 1, duration: 0.3), .rotate(toAngle: 0, duration: 0.3, shortestUnitArc: true), .colorize(withColorBlendFactor: 0, duration: 0.3)])) }
     o.run(.sequence([.wait(forDuration: 0.34), .removeFromParent()])) }
 }
+
+extension GameScene {
+  // The two gauges at the top of a place: a rounded trough, the fill with a light along its top, a dark lip under it
+  func scavBar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ f: CGFloat, _ col: UIColor) {
+    box(x - 1, y - 1, w + 2, 11, fill: hex("06070a"), stroke: hex("ffffff", 0.14), r: 5.5)
+    let fw = max(0, min(1, f)) * w; if fw > 5 { box(x, y, fw, 9, fill: col, r: 4.5); q(x + 3, y + 5.6, fw - 6, 1.6, "ffffff", 0.3); q(x + 3, y + 1, fw - 6, 1.6, "000000", 0.22) } }
+}
