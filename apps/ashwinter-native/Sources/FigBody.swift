@@ -127,7 +127,8 @@ final class FigBody {
   func tick(_ dt: Float) { hairT += dt; if !locks.isEmpty { let mv = fclamp(rig.speed / 2, 0, 1), w = 2.1 + mv * 3   // still, the hair barely stirs; walking, it trails and bounces
       for l in locks { let sx = (0.2 * mv + sin(hairT * w + l.ph) * (0.05 + 0.09 * mv)) * l.amp, sz = sin(hairT * 1.6 + l.ph * 1.7) * (0.04 + 0.08 * mv) * l.amp; l.n.simdOrientation = fqX(sx) * fqZ(sz) * l.q0 } }
     blinkT -= dt; if blinkT < -0.11 { blinkT = Float.random(in: 2..<6) }
-    let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count >= 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] } }
+    let want = blinkT < 0 || rig.ko != nil; if want != shut, faceM.count >= 2, let g = skull?.geometry { shut = want; g.materials = [faceM[want ? 1 : 0]] }
+    else if want != shut, mhEyeM.count == 2 { shut = want; for (k, mm) in mhEyeM.enumerated() { mm.diffuse.contents = want ? mhLid : mhEyeC[k] } } }   // a made body blinks by its lids coming down over the eyes
 
   func hold(_ name: String, pose: String = "low") { if name == heldName { return }; heldName = name; heldNode?.removeFromParentNode(); heldNode = nil; rig.held = nil
     if name == "wood" || name == "plank" { guard let chest = bone("Spine2") else { return }; let g = SCNNode(); g.simdPosition = FV(0, -8, 27)   // an armful, carried in front in both arms
