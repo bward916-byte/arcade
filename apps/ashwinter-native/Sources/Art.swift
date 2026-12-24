@@ -78,7 +78,10 @@ extension GameScene {
     let cold = game.map { $0.s.camp != "heat" && ($0.outdoorTemp(22) < 0 || $0.s.weather == "snow") } ?? true
     if cold { let grey = game?.s.camp == "ash"; var sx0: CGFloat = -260; var sk0 = seed; while sx0 < len + 520 { sk0 += 1; let sw = 40 + CGFloat(seeded(sk0)) * 90; var pts: [(CGFloat, CGFloat)] = [(sx0, gy)]; for j in 1...6 { pts.append((sx0 + sw * CGFloat(j) / 7, gy + 2 + sin(CGFloat(j) / 7 * .pi) * (3 + CGFloat(seeded(sk0 + j)) * 4))) }; pts.append((sx0 + sw, gy)); poly(pts, grey ? "a8a49e" : "d4dce6", 0.9); sx0 += sw + 30 + CGFloat(seeded(sk0 + 5)) * 80 }   // snow drifted along the pavement against the fronts
       var kx: CGFloat = -260; while kx < len + 520 { q(kx, gy - 0.6, 1000, 1.2, grey ? "b8b4ae" : "e6ecf2", 0.8); kx += 1000 } }   // and lying along the kerb
-    var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 && extraOn("libart") { tk += 1; _ = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 0.7 + CGFloat(seeded(tk)) * 0.2, dim: 0.35); tx += 860 + CGFloat(seeded(tk + 2)) * 500 }
+    var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 && extraOn("libart") { tk += 1; if let tr = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 0.7 + CGFloat(seeded(tk)) * 0.2, dim: 0.35), !shotMode {   // the tree leans with the wind and comes back, harder in a storm, each at its own pace
+        let wx = game?.s.weather ?? "clear", amp: CGFloat = wx == "storm" ? 0.028 : (wx == "snow" || wx == "rain" ? 0.014 : 0.007), d = 1.7 + seeded(tk + 9) * 1.1
+        let out = SKAction.rotate(toAngle: amp, duration: d), back = SKAction.rotate(toAngle: -amp * 0.45, duration: d * 1.15); out.timingMode = .easeInEaseOut; back.timingMode = .easeInEaseOut
+        tr.run(.repeatForever(.sequence([out, back]))) }; tx += 860 + CGFloat(seeded(tk + 2)) * 500 }
     // what is left along the pavement: cones round a hole, a bin on its side, a post box, sandbags, a bus shelter with its glass out
     var sx: CGFloat = 330; var sk = seed * 7
     while sx < len - 100 { sk += 1
