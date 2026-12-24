@@ -56,12 +56,12 @@ extension GameScene {
   func drawJournal() { guard let g = game else { go(.home); return }; let r = panel("THE DAYS SO FAR", campaign(g.s.camp).name.capitalized + "  ·  day \(g.s.day)"); pen = ui
     let lines = Array((g.s.log ?? []).reversed())
     if lines.isEmpty { text("Nothing written yet. Each morning adds a line.", r.midX, r.midY, 14, DIM, font: FONTR) }
-    var y = r.maxY - 16
+    var y = r.maxY - 16; let few = lines.count <= 8, fs: CGFloat = few ? 14.5 : 12, pad: CGFloat = few ? 16 : 8   // a short journal is set large; a long one closes up
     for (k, l) in lines.enumerated() { let parts = l.components(separatedBy: " · "), head = parts.first ?? "", rest = parts.dropFirst().joined(separator: " · ")   // each night on a band of its own, the night in gold
       let sad = ["died", "was gone", "nobody was left", "walked out"].contains { l.contains($0) }, won = l.contains("reached the Relay"), ill = !sad && ["caught the fever", "badly hurt", "was hurt"].contains { l.contains($0) }   // a loss reads red, the relay green, a sickness amber
-      let t = text(rest.isEmpty ? head : rest, r.minX + 96, y - 4, 12, sad ? RED : (won ? GREEN : (ill ? hex("e0a060") : INK)), align: .left, font: FONTR, width: r.width - 124); t.verticalAlignmentMode = .top; t.zPosition = 0.2; let hgt = t.frame.height + 8
-      let band = box(r.minX + 14, y - hgt + 1, r.width - 28, hgt - 2, fill: hex(k % 2 == 0 ? "0c0e12" : "14171c", 0.74), r: 5); band.zPosition = 0.05
-      if !rest.isEmpty { let hl = text(head, r.minX + 24, y - 4, 12, GOLD, align: .left, font: FONT); hl.verticalAlignmentMode = .top; hl.zPosition = 0.2 }
+      let tone = sad ? RED : (won ? GREEN : (ill ? hex("e0a060") : INK)), t = text(rest.isEmpty ? head : rest, r.minX + 104, y - pad / 2, fs, tone, align: .left, font: FONTR, width: r.width - 132); t.verticalAlignmentMode = .top; t.zPosition = 0.2; let hgt = t.frame.height + pad
+      let band = box(r.minX + 14, y - hgt + 1, r.width - 28, hgt - 2, fill: hex(k % 2 == 0 ? "0c0e12" : "14171c", 0.74), r: 5); band.zPosition = 0.05; if sad || won || ill { box(r.minX + 14, y - hgt + 1, 3, hgt - 2, fill: tone, r: 1.5).zPosition = 0.1 }   // a bar in the colour of the news, as on the dawn report
+      if !rest.isEmpty { let hl = text(head, r.minX + 26, y - pad / 2, fs, GOLD, align: .left, font: FONT); hl.verticalAlignmentMode = .top; hl.zPosition = 0.2 }
       y -= hgt + 2; if y < r.minY + 56 { break } }
     button(r.midX - 60, r.minY + 8, 120, 34, "Back") { self.go(JOURNAL_BACK) }
   }
