@@ -99,6 +99,6 @@ extension GameScene {
     if walkOut >= 0 { walkOutTick(dt); walkBirds(); walkFlare(dt); walkSearch(dt); walkStars(dt); walkTracks(dt); outBreath(dt, world.childNode(withName: "road"), CGPoint(x: walkX, y: H * 0.3), walkTX >= walkX ? 1 : -1, false) }
     layoutWalk(clock); hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawWalkHud() }
     if walkX >= walkLen - 50 { endWalk() } }
-  func walkTap(_ p: CGPoint) { guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)); if walkTX > walkLen - 260 { walkTX = walkLen - 30 }; fx.walkRun = isDoubleTap(p) }
-  func endWalk() { msgT = 0; msg = ""; if walkOut >= 0 { let i = walkOut; walkOut = -1; walkLen = WALK_LEN; startScav(i) } else { if let g = game, g.s.survivors.indices.contains(0) { g.s.survivors[0].floor = 1; g.s.survivors[0].tfloor = 1; g.s.survivors[0].x = 0.025; g.s.survivors[0].tx = 0.3 }; go(.home); doorIn() } }   // home at last: the door opens on the dark house and they come in at the front door, not standing in the middle of a room
+  func walkTap(_ p: CGPoint) { if arriving { return }; guard let road = world.childNode(withName: "road") else { return }; walkTX = min(walkLen - 30, max(40, p.x - road.position.x)); if walkTX > walkLen - 260 { walkTX = walkLen - 30 }; fx.walkRun = isDoubleTap(p) }
+  func endWalk() { msgT = 0; msg = ""; if walkOut >= 0 { let i = walkOut; walkOut = -1; walkLen = WALK_LEN; startScav(i) } else { arriveHome() } }   // home at last: the door opens on the dark house and they come in at the front door, not standing in the middle of a room
 }

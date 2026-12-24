@@ -76,6 +76,7 @@ final class GameScene: SKScene {
     return SKTexture(image: img) }()
   let wxNode = SKNode()
   var wxKey = ""
+  var arriving = false, arriveHold: Double = -9   // the walk home is ending at the door; then how long the house is still held seen whole before the view settles on the person
   var walkX: CGFloat = 60, walkTX: CGFloat = 60, walkCap = 0, stepT = 0.0
   var fx = FXState()
   var walkOut = -1, walkLen: CGFloat = WALK_LEN, walkFoe: CGFloat = -1, walkFoeDone = false   // a night out starts with the walk there; walkOut is who is going
@@ -596,7 +597,7 @@ final class GameScene: SKScene {
   func camStep(_ dt: Double) { if mode != .home { return }
     if sel != camSel { camSel = sel; camOff = .zero }
     var f = CGPoint(x: W / 2, y: H / 2); if let n = figs.childNode(withName: "f\(sel)") { f = CGPoint(x: n.position.x + camOff.x, y: n.position.y + 30 + camOff.y) }
-    let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); camZ += (zoomHome - camZ) * k; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
+    let k = shotMode || camF == .zero ? 1 : CGFloat(min(1, dt * 6)); if arriveHold > -2.5 && !shotMode { arriveHold -= dt; camZ += ((arriveHold > 0 ? 1 : zoomHome) - camZ) * CGFloat(min(1, dt * 1.8)) } else { camZ += (zoomHome - camZ) * k }; camF.x += (f.x - camF.x) * k; camF.y += (f.y - camF.y) * k
     let z = camZ, L0 = hx - 28, R0 = hx + hw + 28, px = (R0 - L0) * z <= W ? W / 2 - (L0 + R0) / 2 * z : min(-L0 * z, max(W - R0 * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))   // kept on the house across, not the street either side
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .person { liveFace?.step(dt) }; if mode == .home { workDust(dt); coachTick(); idleWander(dt) }
