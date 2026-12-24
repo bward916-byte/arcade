@@ -304,7 +304,7 @@ struct Figure: View {
             let g = context
             let side = Double(min(size.width, size.height))
             // Frame her: scale and center on the room the whole move takes up.
-            let k = min(1.45, min(1 / (Double(box.width) + 0.30), 1 / (Double(box.height) + 0.30)))
+            let k = min(1.45, min(1 / (Double(box.width) + 0.26), 1 / (Double(box.height) + 0.24)))
             let s = side * k
             let cx = Double(box.midX), cy = Double(box.midY)
             let midX = Double(size.width) / 2, midY = Double(size.height) / 2
@@ -364,15 +364,15 @@ struct Figure: View {
                 g.fill(path, with: .color(color))
             }
             // A lit edge and a shaded edge along a limb, to round it.
-            func model(_ a: CGPoint, _ b: CGPoint, _ wa: Double, _ wb: Double, far: Bool, shade: Color = .black) {
+            func model(_ a: CGPoint, _ b: CGPoint, _ wa: Double, _ wb: Double, far: Bool, shade: Color = .black, soft: Bool = false) {
                 let u = unit(a, b)
                 var n = CGPoint(x: -u.y, y: u.x)
                 if n.x * light.x + n.y * light.y < 0 { n = neg(n) }
                 // Kept clear of the joints, where they would pile up into a blob.
                 let a1 = along(a, b, 0.16), b1 = along(a, b, 0.86)
                 let w1 = wa + (wb - wa) * 0.16, w2 = wa + (wb - wa) * 0.86
-                g.fill(taper(off(a1, n, w1 * 0.2), off(b1, n, w2 * 0.2), w1 * 0.3, w2 * 0.3), with: .color(Color.white.opacity(far && !front ? 0.05 : 0.14)))
-                g.fill(taper(off(a1, n, -w1 * 0.27), off(b1, n, -w2 * 0.27), w1 * 0.3, w2 * 0.3), with: .color(shade.opacity(0.14)))
+                g.fill(taper(off(a1, n, w1 * 0.2), off(b1, n, w2 * 0.2), w1 * 0.3, w2 * 0.3), with: .color(Color.white.opacity(far && !front ? 0.04 : (soft ? 0.09 : 0.14))))
+                g.fill(taper(off(a1, n, -w1 * 0.27), off(b1, n, -w2 * 0.27), w1 * 0.3, w2 * 0.3), with: .color(shade.opacity(soft ? 0.1 : 0.14)))
             }
             func leggings(_ path: Path, far: Bool) {
                 g.fill(path, with: .color(far ? legFar : legNear))
@@ -391,8 +391,8 @@ struct Figure: View {
                 // The calf swells below the knee and narrows to the ankle.
                 leggings(taper(knee, foot, 0.054, 0.036), far: far)
                 leggings(taper(along(knee, foot, 0.08), along(knee, foot, 0.55), 0.064, 0.044), far: far)
-                model(top, knee, 0.084, 0.058, far: far)
-                model(along(knee, foot, 0.05), foot, 0.062, 0.036, far: far)
+                model(top, knee, 0.084, 0.058, far: far, soft: true)
+                model(along(knee, foot, 0.05), foot, 0.062, 0.036, far: far, soft: true)
                 if rad {
                     // Leg warmers, bunched over the shoe.
                     paint(taper(along(knee, foot, 0.42), along(knee, foot, 0.96), 0.07, 0.066), far ? trimFar : trim)
@@ -611,17 +611,17 @@ struct Figure: View {
                 g.fill(dot(off(off(head, back, 0.004), up, -0.01), 0.012), with: .color(skin))
                 g.fill(dot(off(off(head, back, 0.004), up, -0.01), 0.006), with: .color(skinShade.opacity(0.3)))
                 // Fringe over the brow and a strand in front of the ear.
-                g.fill(taper(off(off(head, face, 0.03), up, 0.03), off(off(head, back, 0.0), up, 0.044), 0.026, 0.03), with: .color(hair))
+                g.fill(taper(off(off(head, face, 0.03), up, 0.042), off(off(head, back, 0.004), up, 0.05), 0.018, 0.026), with: .color(hair))
                 g.fill(taper(off(off(head, back, 0.0), up, 0.02), off(off(head, back, 0.006), up, -0.004), 0.022, 0.012), with: .color(hair))
                 // Brow, eye, mouth.
                 let at = off(off(head, face, 0.032), up, 0.0)
-                stroke(off(off(at, up, 0.013), face, -0.006), off(off(at, up, 0.014), face, 0.008), 0.0045, hair.opacity(0.9))
+                stroke(off(off(at, up, 0.015), face, -0.004), off(off(at, up, 0.016), face, 0.008), 0.004, hair.opacity(0.85))
                 if blink {
                     stroke(off(at, face, -0.005), off(at, face, 0.005), 0.004, eye)
                 } else {
                     g.fill(dot(at, 0.0065), with: .color(eye))
                 }
-                stroke(off(off(head, face, 0.03), up, -0.034), off(off(head, face, 0.044), up, -0.031), 0.005, lips)
+                stroke(off(off(head, face, 0.034), up, -0.035), off(off(head, face, 0.044), up, -0.031), 0.005, lips)
                 if !rad { g.fill(dot(knot, 0.017), with: .color(shirt)) }
             }
             if rad {

@@ -116,7 +116,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
-          for shot in ${ONLY:-home player figures radplayer}; do
+          for shot in ${ONLY:-figures player}; do
             xcrun simctl terminate "$UDID" com.brianward.gymday 2>/dev/null || true
             xcrun simctl launch "$UDID" com.brianward.gymday -demo "$shot"
             sleep 5
