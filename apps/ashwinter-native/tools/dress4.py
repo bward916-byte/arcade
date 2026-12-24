@@ -250,3 +250,109 @@ def barcounter(c, rnd, W, H, cx, gy):
     ell(c, 74, gy - 37.6, 5, 0.7); c.set_source_rgba(0.50, 0.34, 0.10, 0.55); c.fill()
     c.rectangle(84, gy - 40.4, 7, 2.4); c.set_source_rgb(0.80, 0.78, 0.70); c.fill()                        # a bar towel
     wear(c, rnd, W, H, gy, rust=0, dirt=0.35); scuffs(c, rnd, 4, gy - 32, 89, 22, 14, col=(0.66, 0.50, 0.34), a=0.35)
+
+
+# ---------------------------------------------------------------- round 11: the workshop and the building site
+
+@piece("generator", 107, 110, 46.5, 104)
+def generator(c, rnd, W, H, cx, gy):
+    contact(c, 48, gy, 50)
+    green = (0.16, 0.30, 0.20)
+    bar(c, 8, gy - 6, 8, gy - 70, 2.4, (0.20, 0.20, 0.21)); bar(c, 8, gy - 70, 20, gy - 82, 2.4, (0.20, 0.20, 0.21)); bar(c, 20, gy - 82, 30, gy - 82, 3.2, (0.08, 0.08, 0.08), 0.15)   # the pull handle, a rubber grip
+    c.rectangle(6, gy - 8, 82, 5); lin(c, 0, gy - 8, 0, gy - 3, [(0, (0.24, 0.24, 0.25)), (1, (0.08, 0.08, 0.09))]); c.fill()                   # the skid, on rubber feet
+    for fx in (10, 78): rrect(c, fx, gy - 3.4, 8, 3.4, 1); c.set_source_rgb(0.05, 0.05, 0.05); c.fill()
+    rrect(c, 12, gy - 52, 44, 44, 2); lin(c, 12, gy - 52, 56, gy - 8, [(0, mul(green, 1.5)), (0.5, green), (1, mul(green, 0.45))]); c.fill()     # the engine cover, louvred
+    for k in range(8): c.set_source_rgba(0, 0, 0, 0.5); c.rectangle(16, gy - 46 + k * 4, 24, 1.3); c.fill(); c.set_source_rgba(1, 1, 1, 0.14); c.rectangle(16, gy - 44.7 + k * 4, 24, 0.4); c.fill()
+    c.rectangle(44, gy - 48, 9, 14); c.set_source_rgb(0.08, 0.09, 0.09); c.fill()                                                              # the panel: two sockets, a breaker, a lamp that is out
+    for k in range(2): c.arc(48.5, gy - 44.4 + k * 5, 1.7, 0, TAU); c.set_source_rgb(0.74, 0.72, 0.64); c.fill(); c.arc(48.5, gy - 44.4 + k * 5, 0.5, 0, TAU); c.set_source_rgb(0.05, 0.05, 0.05); c.fill()
+    c.arc(48.5, gy - 36, 0.9, 0, TAU); c.set_source_rgb(0.16, 0.26, 0.16); c.fill()
+    c.set_source_rgba(0.86, 0.80, 0.30, 0.9); c.move_to(18, gy - 12); c.line_to(26, gy - 12); c.line_to(22, gy - 18.4); c.close_path(); c.fill(); c.set_source_rgb(0.06, 0.06, 0.06); c.rectangle(21.6, gy - 16.4, 0.8, 2.6); c.fill()
+    rrect(c, 22, gy - 66, 26, 14, 3); lin(c, 0, gy - 66, 0, gy - 52, [(0, (0.72, 0.20, 0.16)), (0.5, (0.52, 0.12, 0.10)), (1, (0.24, 0.05, 0.05))]); c.fill()   # the red tank on top, its cap off beside it
+    c.rectangle(32, gy - 68.4, 5, 2.6); roundx(c, 32, 37, (0.20, 0.20, 0.21)); ell(c, 34.5, gy - 68.4, 2.5, 0.7); c.set_source_rgb(0.03, 0.03, 0.03); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.22); c.rectangle(25, gy - 64.4, 15, 0.7); c.fill()
+    rrect(c, 58, gy - 44, 28, 36, 3); lin(c, 58, gy - 44, 86, gy - 8, [(0, (0.46, 0.48, 0.52)), (0.5, (0.28, 0.30, 0.33)), (1, (0.11, 0.12, 0.13))]); c.fill()   # the alternator end: a cast housing, a fan guard
+    c.arc(72, gy - 24, 10.4, 0, TAU); c.set_source_rgb(0.07, 0.07, 0.08); c.fill()
+    for k in range(5): c.set_source_rgb(0.42, 0.44, 0.47); c.set_line_width(0.6); c.arc(72, gy - 24, 2 + k * 2, 0, TAU); c.stroke()
+    for k in range(6): a = k * TAU / 6; c.move_to(72, gy - 24); c.line_to(72 + math.cos(a) * 10.4, gy - 24 + math.sin(a) * 10.4); c.stroke()
+    c.rectangle(60, gy - 70, 3.6, 26); roundx(c, 60, 63.6, (0.26, 0.24, 0.22)); c.rectangle(58.6, gy - 74, 6.4, 5); roundx(c, 58.6, 65, (0.20, 0.18, 0.17))   # the exhaust stack, sooted
+    c.set_source_rgb(0.05, 0.05, 0.05); c.set_line_width(1.2); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(86, gy - 16); c.curve_to(94, gy - 14, 92, gy - 2, 104, gy - 1.4); c.stroke()   # the lead out across the floor
+    c.rectangle(92, gy - 12, 9, 12); roundx(c, 92, 101, (0.56, 0.14, 0.11)); c.rectangle(95, gy - 14.6, 3, 2.8); c.set_source_rgb(0.16, 0.16, 0.16); c.fill()   # an empty fuel can beside it
+    ell(c, 40, gy + 0.4, 14, 1.0); c.set_source_rgba(0.04, 0.04, 0.05, 0.6); c.fill()                                                         # oil under it
+    wear(c, rnd, W, H, gy, rust=18, dirt=0.4); scuffs(c, rnd, 12, gy - 52, 44, 44, 12)
+
+
+@piece("cementmixer", 80, 82, 38.2, 78)
+def cementmixer(c, rnd, W, H, cx, gy):
+    contact(c, 38, gy, 38)
+    yel = (0.72, 0.52, 0.10)
+    bar(c, 12, gy - 3, 30, gy - 26, 2.0, yel); bar(c, 60, gy - 9, 44, gy - 26, 2.0, yel); bar(c, 10, gy - 3, 26, gy - 3, 2.0, yel)   # an A frame on a foot and two wheels
+    for wx in (58, 66): ell(c, wx, gy - 8, 8, 8); c.set_source_rgb(0.05, 0.05, 0.05); c.fill(); c.arc(wx, gy - 8, 3.4, 0, TAU); c.set_source_rgb(*mul(yel, 0.8)); c.fill()
+    bar(c, 28, gy - 26, 60, gy - 26, 2.4, yel)
+    rrect(c, 52, gy - 44, 20, 18, 2); lin(c, 52, gy - 44, 72, gy - 26, [(0, (0.34, 0.35, 0.37)), (1, (0.11, 0.11, 0.12))]); c.fill()   # the motor box, louvred, its lead trailing
+    for k in range(4): c.set_source_rgba(0, 0, 0, 0.5); c.rectangle(55, gy - 40 + k * 3, 12, 1); c.fill()
+    c.set_source_rgb(0.05, 0.05, 0.05); c.set_line_width(0.9); c.move_to(72, gy - 30); c.curve_to(80, gy - 28, 74, gy - 4, 79, gy - 1); c.stroke()
+    c.save(); c.translate(34, gy - 48); c.rotate(-0.5)                                                     # the drum, tipped: belly, ring gear, a mouth crusted with set cement
+    c.move_to(-17, 14); c.curve_to(-24, 0, -20, -20, -9, -27); c.line_to(9, -27); c.curve_to(20, -20, 24, 0, 17, 14); c.curve_to(8, 20, -8, 20, -17, 14); c.close_path()
+    lin(c, -22, 0, 22, 0, [(0, mul(yel, 0.8)), (0.28, mul(yel, 1.35)), (0.6, yel), (1, mul(yel, 0.4))]); c.fill_preserve(); c.save(); c.clip()
+    for _ in range(24): c.set_source_rgba(0.66, 0.64, 0.58, 0.55); ell(c, (rnd.random() - 0.5) * 36, -20 + rnd.random() * 34, 1 + rnd.random() * 3, 0.8 + rnd.random() * 2); c.fill()   # splashes of cement dried on it
+    lin(c, 0, 4, 0, 20, [(0, (0, 0, 0, 0)), (1, (0, 0, 0, 0.35))]); c.paint(); c.restore()
+    c.rectangle(-21, -3, 42, 3.4); roundx(c, -21, 21, (0.24, 0.24, 0.25), hi=1.8)
+    for k in range(14): c.set_source_rgba(0, 0, 0, 0.5); c.rectangle(-20 + k * 3, -3, 0.9, 3.4); c.fill()
+    ell(c, 0, -27, 9.4, 3); c.set_source_rgb(0.62, 0.60, 0.55); c.fill(); ell(c, 0, -27, 7.2, 2.1); c.set_source_rgb(0.06, 0.06, 0.06); c.fill()
+    c.restore()
+    bar(c, 34, gy - 34, 34, gy - 26, 2.2, (0.30, 0.30, 0.31))
+    bar(c, 22, gy - 54, 6, gy - 62, 1.4, (0.30, 0.30, 0.31)); c.arc(5, gy - 62.4, 2, 0, TAU); c.set_source_rgb(0.08, 0.08, 0.08); c.fill()   # the tipping lever
+    c.move_to(2, gy); c.curve_to(6, gy - 7, 16, gy - 8, 22, gy); c.close_path(); lin(c, 0, gy - 8, 0, gy, [(0, (0.62, 0.60, 0.55)), (1, (0.30, 0.29, 0.26))]); c.fill()   # what was in it, tipped and set hard
+    wear(c, rnd, W, H, gy, rust=14, dirt=0.35)
+
+
+@piece("girder", 85, 53, 41, 5)
+def girder(c, rnd, W, H, cx, gy):
+    for hx in (12, 73):                                                                                     # slung from above on two chains with hooks
+        c.set_source_rgb(0.16, 0.16, 0.17); c.set_line_width(1.8); c.move_to(hx, 0); c.line_to(hx, 34); c.stroke(); c.set_source_rgb(0.56, 0.57, 0.58); c.set_line_width(1.2); c.set_dash([1.8, 1.0]); c.move_to(hx, 0); c.line_to(hx, 34); c.stroke(); c.set_dash([])
+        c.set_source_rgb(0.5, 0.51, 0.52); c.set_line_width(1.3); c.arc(hx, 35.6, 2.4, -0.4, TAU / 2 + 0.6); c.stroke()
+    red = (0.42, 0.13, 0.10)                                                                                 # an I beam in red oxide: flanges lit on top, the web in shade between them
+    c.rectangle(2, 37, 81, 3); lin(c, 0, 37, 0, 40, [(0, mul(red, 1.7)), (1, mul(red, 0.8))]); c.fill()
+    c.rectangle(3, 40, 79, 8); lin(c, 0, 40, 0, 48, [(0, mul(red, 0.45)), (0.5, mul(red, 0.9)), (1, mul(red, 0.7))]); c.fill()
+    c.rectangle(2, 48, 81, 3); lin(c, 0, 48, 0, 51, [(0, mul(red, 1.25)), (1, mul(red, 0.4))]); c.fill()
+    for k in range(9): c.set_source_rgb(*mul(red, 1.5)); c.arc(8 + k * 8.6, 44, 0.8, 0, TAU); c.fill(); c.set_source_rgba(0, 0, 0, 0.4); c.arc(8.3 + k * 8.6, 44.3, 0.8, 0, TAU); c.fill()
+    for sx in (30, 56): c.set_source_rgba(0, 0, 0, 0.3); c.rectangle(sx, 40, 0.8, 8); c.fill()
+    c.set_source_rgba(0.90, 0.88, 0.80, 0.7); c.select_font_face("Liberation Sans Narrow", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(4.6); c.move_to(34, 46.2); c.show_text("B 14"); c.new_path()   # chalked by the erector
+    wear(c, rnd, W, H, 52, rust=22, dirt=0.0)
+
+
+@piece("rebar", 80, 78, 40, 55)
+def rebar(c, rnd, W, H, cx, gy):
+    contact(c, cx, gy, 40)
+    for k in range(7):                                                                                      # a bundle lying on two timbers, wired; ends ragged, some bent
+        y = gy - 5 - (k % 3) * 2.2 - (k // 3) * 1.4; x0 = 3 + rnd.random() * 5; x1 = 72 + rnd.random() * 6
+        bar(c, x0, y, x1, y + (rnd.random() - 0.5) * 1.2, 1.5, (0.36, 0.20, 0.13), 0.25)
+        for r_ in range(int((x1 - x0) / 2.2)): c.set_source_rgba(0.12, 0.06, 0.04, 0.5); c.rectangle(x0 + r_ * 2.2, y - 0.75, 0.5, 1.5); c.fill()   # the ribs rolled into each bar
+    for tx in (16, 60): c.rectangle(tx, gy - 3, 5, 3); c.set_source_rgb(0.26, 0.19, 0.11); c.fill(); c.set_source_rgb(0.5, 0.5, 0.5); c.set_line_width(0.5); ell(c, tx + 2.5, gy - 6.4, 4.6, 4.4); c.stroke()
+    for k, (x, hh) in enumerate(((10, 44), (24, 52), (38, 36), (52, 48), (66, 40))):                        # starter bars standing out of the slab, capped so nobody is spiked
+        lean = (rnd.random() - 0.5) * 3
+        bar(c, x, gy - 8, x + lean, gy - 8 - hh, 1.5, (0.34, 0.19, 0.12), 0.25)
+        for r_ in range(int(hh / 2.2)): c.set_source_rgba(0.12, 0.06, 0.04, 0.5); c.rectangle(x + lean * r_ * 2.2 / hh - 0.75, gy - 8 - r_ * 2.2, 1.5, 0.5); c.fill()
+        if k != 2: rrect(c, x + lean - 2.4, gy - 8 - hh - 3, 4.8, 4.4, 1.4); lin(c, 0, gy - 11 - hh, 0, gy - 6.6 - hh, [(0, (0.92, 0.60, 0.14)), (1, (0.50, 0.28, 0.05))]); c.fill()
+    wear(c, rnd, W, H, gy, rust=10, dirt=0.3)
+
+
+@piece("hosereel", 57, 93, 36, 93)
+def hosereel(c, rnd, W, H, cx, gy):
+    rx, ry, R = 34.0, 22.0, 18.0
+    g = cairo.RadialGradient(rx + 3, ry + 4, 8, rx + 3, ry + 4, 26); g.add_color_stop_rgba(0, 0, 0, 0, 0.4); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.arc(rx + 3, ry + 4, 26, 0, TAU); c.fill()
+    c.arc(rx, ry, R, 0, TAU); lin(c, rx - R, ry - R, rx + R, ry + R, [(0, (0.70, 0.16, 0.13)), (1, (0.28, 0.06, 0.05))]); c.fill()   # the red drum on the wall, the flat hose wound on it
+    for k in range(6):
+        r_ = R - 2.4 - k * 2.2; c.set_source_rgb(*mul((0.78, 0.72, 0.56), 1 - k * 0.07)); c.set_line_width(1.7); c.arc(rx, ry, r_, 0, TAU); c.stroke(); c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(0.3); c.arc(rx, ry, r_ - 0.9, 0, TAU); c.stroke()
+    c.arc(rx, ry, 3.6, 0, TAU); lin(c, rx - 4, ry - 4, rx + 4, ry + 4, [(0, (0.80, 0.80, 0.78)), (1, (0.34, 0.34, 0.33))]); c.fill()
+    c.set_source_rgba(1, 1, 1, 0.3); c.set_line_width(0.6); c.arc(rx, ry, R - 0.8, 3.5, 4.7); c.stroke()
+    c.rectangle(4, 12, 13, 9); c.set_source_rgb(0.72, 0.14, 0.12); c.fill(); c.set_source_rgb(0.95, 0.93, 0.88); c.select_font_face("Liberation Sans Narrow", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(3.6); c.move_to(5.2, 18); c.show_text("FIRE"); c.new_path()
+    pts = [(rx - R + 1.5, ry + 4)]                                                                          # a length pulled off and left hanging to the floor, the brass nozzle on the end
+    for k in range(1, 13): t = k / 12; pts.append((rx - R + 1.5 - math.sin(t * 5) * 4 - t * 3, ry + 4 + t * 62))
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    for col, wd in (((0.30, 0.27, 0.20), 2.6), ((0.76, 0.70, 0.54), 1.9)):
+        c.set_source_rgb(*col); c.set_line_width(wd); c.move_to(*pts[0])
+        for p in pts[1:]: c.line_to(*p)
+        c.stroke()
+    ex, ey = pts[-1]; c.save(); c.translate(ex, ey); c.rotate(0.5); c.rectangle(-1.3, 0, 2.6, 6); roundx(c, -1.3, 1.3, (0.70, 0.56, 0.24), hi=1.6); c.rectangle(-0.8, 6, 1.6, 2.4); c.set_source_rgb(0.5, 0.4, 0.16); c.fill(); c.restore()
+    wear(c, rnd, W, H, 93, rust=8, dirt=0.0)
