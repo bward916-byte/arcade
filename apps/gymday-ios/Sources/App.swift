@@ -90,6 +90,9 @@ struct Filled: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: tall ? 20 : 17, weight: .bold, design: .rounded))
+            // Always one line: the words shrink a little before they would ever wrap.
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, tall ? 18 : 14)

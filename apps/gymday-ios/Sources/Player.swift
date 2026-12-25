@@ -420,21 +420,23 @@ struct PlayerView: View {
             Spacer(minLength: 10)
 
             // Bottom row: back, pause, on to the next.
-            HStack(spacing: 10) {
+            // A rest shows four buttons, so the small ones narrow to leave room for the words on the last.
+            let small: CGFloat = step.rest ? 58 : 72
+            HStack(spacing: step.rest ? 8 : 10) {
                 Button { session.back() } label: { Image(systemName: "backward.fill") }
                     .buttonStyle(Filled(color: Look.raised, tall: true))
-                    .frame(width: 72)
+                    .frame(width: small)
                     .accessibilityLabel("Back")
                 if step.rest {
                     Button { session.left += 15; session.bonus += 15; session.tellWatch() } label: { Text("+15s") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
-                        .frame(width: 84)
+                        .frame(width: 72)
                         .accessibilityLabel("Add 15 seconds of rest")
                 }
                 if timed {
                     Button { session.paused.toggle() } label: { Image(systemName: session.paused ? "play.fill" : "pause.fill") }
                         .buttonStyle(Filled(color: Look.raised, tall: true))
-                        .frame(width: 72)
+                        .frame(width: small)
                         .accessibilityLabel(session.paused ? "Resume" : "Pause")
                 }
                 Button { session.advance() } label: {
