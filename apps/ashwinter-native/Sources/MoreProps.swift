@@ -66,7 +66,7 @@ extension GameScene {
     guard let r = STATE_OPEN[nm], let info = MORE_PROPS[nm], let tex = propTex(nm + "_open") else { return false }
     let ks = FH / 150, L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
     let o = SKNode(); o.name = "opn"; o.zPosition = 0.6; n.addChild(o)
-    let s = SKSpriteNode(texture: tex); s.name = "state"; s.size = CGSize(width: W, height: H); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h); s.alpha = 0; o.addChild(s)
+    let s = SKSpriteNode(texture: tex); s.name = "state"; s.size = CGSize(width: W, height: H); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h); s.alpha = 0; if extraOn("propLight") { s.shader = PROP_SHADE }; o.addChild(s)   // lit by the room the same way the shut picture is
     s.run(.fadeIn(withDuration: 0.28))
     openItems(items, L + (r.0 + r.2) / 2 * W, T - r.3 * H + 1, (r.2 - r.0) * W * 0.8, to: o)
     if let it = o.childNode(withName: "items") { it.alpha = 0; it.run(.sequence([.wait(forDuration: 0.25), .fadeIn(withDuration: 0.3)])) }
