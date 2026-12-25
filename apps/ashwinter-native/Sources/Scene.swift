@@ -42,6 +42,7 @@ final class GameScene: SKScene {
   // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
+  var padDir = 0, padDrawn = 0, padShown = false, padMode = Mode.title, padTouch: UITouch? = nil
   var dustT = 0.0   // when the next puff of dust comes off a heap being dug
   var wanderT = 9.0   // when someone idle next shifts where they stand
   var lightHalf = -1   // the half hour the house's light was last drawn for
@@ -100,6 +101,7 @@ final class GameScene: SKScene {
   }
   func shot(_ what: String, _ camp: String) {
     zoomHome = what == "home_zoom" ? 1.6 : (what == "home" ? ZOOM_MIN : 1)   // test shots show the whole house unless they ask for the close view, or the house as it first opens
+    if what == "help" { helpBack = .title; go(.help); return }
     if what == "pick" { go(.pick); return }
     if what == "walk" || what == "fire" { let at: CGFloat = what == "fire" ? 1480 : 900; game = Game.fresh("storm"); walkX = at; walkTX = at; walkCap = 2; msg = WALK_CAPS[what == "fire" ? 2 : 1].1; msgT = 9; go(.walk); walkX = at; walkTX = at; layoutWalk(0); return }
     if what.hasPrefix("intro") { introCamp = camp; let k = Int(what.dropFirst(5)) ?? 1; introT = Double(k) * 4.2 + 2.0; go(.intro); return }
@@ -576,12 +578,12 @@ final class GameScene: SKScene {
 
   // ----- touch and time
   // A tap counts when the finger lifts without having moved, so that a pinch or a drag is never also a tap.
-  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; touchStart = t.location(in: self); touchMoved = false }
-  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first, let s = touchStart else { return }; let p = t.location(in: self), p0 = t.previousLocation(in: self)
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let d = padHit(t.location(in: self)); if d != 0 { padTouch = t; touchStart = nil; padPress(d, t.location(in: self)); return }; touchStart = t.location(in: self); touchMoved = false }
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pt = padTouch, touches.contains(pt) { let d = padHit(pt.location(in: self)); if d != 0 && d != padDir { padDir = d }; return }; guard let t = touches.first, let s = touchStart else { return }; let p = t.location(in: self), p0 = t.previousLocation(in: self)
     if !touchMoved && hypot(p.x - s.x, p.y - s.y) > 14 { touchMoved = true }
     if touchMoved && mode == .home && camZ > 1.02 { camOff.x = min(W, max(-W, camOff.x - (p.x - p0.x) / camZ)); camOff.y = min(H, max(-H, camOff.y - (p.y - p0.y) / camZ)) } }
-  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { guard let s = touchStart else { return }; touchStart = nil; if !touchMoved { tapAt(s) } }
-  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchStart = nil }
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { if let pt = padTouch, touches.contains(pt) { padTouch = nil; padLift(); return }; guard let s = touchStart else { return }; touchStart = nil; if !touchMoved { tapAt(s) } }
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchStart = nil; padTouch = nil; padLift() }
   // Two taps close together in time and place: hurry.
   func isDoubleTap(_ p: CGPoint) -> Bool { let d = clock - fx.tapT < 0.4 && hypot(p.x - fx.tapP.x, p.y - fx.tapP.y) < 60; fx.tapT = clock; fx.tapP = p; return d }
   func tapAt(_ p: CGPoint) {
@@ -596,7 +598,7 @@ final class GameScene: SKScene {
     for k in taps.indices.reversed() { var at = p
       if mode == .home && k < SPOTS.count { if p.y < 62 || p.y > H - 46 { continue }; at = CGPoint(x: (p.x - world.position.x) / camZ, y: (p.y - world.position.y) / camZ) }   // the things in the house sit under the camera
       if taps[k].0.contains(at) { if mode == .home && k < SPOTS.count { camOff = .zero } else { tapFlash(taps[k].0) }; Sound.shared.tap(); taps[k].1(); return } }
-    if mode == .scav { scavTap(p) }; if mode == .walk { walkTap(p) }; if mode == .home { homeTapWalk(p) } }
+    if mode == .scav { scavTap(p) }; if mode == .home { homeTapWalk(p) } }   // on the street the pad does the walking
   @objc func onPinch(_ g: UIPinchGestureRecognizer) { if g.state == .began { pinch0 = mode == .scav ? zoomScav : zoomHome; touchStart = nil }
     if mode == .home { zoomHome = min(2.4, max(ZOOM_MIN, pinch0 * g.scale)); if g.state == .ended { UserDefaults.standard.set(Double(zoomHome), forKey: "ashwinter_zoom"); go(.home) } }
     else if mode == .scav { zoomScav = min(1.8, max(0.7, pinch0 * g.scale)) } }
@@ -608,7 +610,7 @@ final class GameScene: SKScene {
     let z = camZ, L0 = hx - 28, R0 = hx + hw + 28, px = (R0 - L0) * z <= W ? W / 2 - (L0 + R0) / 2 * z : min(-L0 * z, max(W - R0 * z, W / 2 - camF.x * z)), py = min(62 * (1 - z), max((H - 46) * (1 - z), H * 0.5 + 8 - camF.y * z))   // kept on the house across, not the street either side
     for n in [world, figs, light] { n.setScale(z); n.position = CGPoint(x: px, y: py) } }
   override func update(_ now: TimeInterval) { let dt = last == 0 ? 0 : min(0.1, now - last); last = now; clock += dt; lookOverlay(dt); ambientTick(dt); figTick(dt); if mode == .person { liveFace?.step(dt) }; if mode == .home { workDust(dt); coachTick(); idleWander(dt) }
-    camStep(dt)
+    padStep(); camStep(dt)
     if demoI >= 0 { demoT -= dt; if demoT <= 0 { demoNext(); return } }
     if fpsOn { fpsN += 1; fpsT += dt; if fpsT >= 0.5 { fpsLabel.text = "\(Int((Double(fpsN) / fpsT).rounded())) fps · \(countNodes(self)) nodes"; fpsN = 0; fpsT = 0 } }
     if mode == .intro { if !shotMode { introT += dt }; let c = campaign(introCamp), per = 4.2, n = c.shots.count, i = min(n - 1, Int(introT / per)), u = introT - Double(i) * per
