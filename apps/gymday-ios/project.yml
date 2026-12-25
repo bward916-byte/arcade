@@ -13,7 +13,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Gym Day
+        CFBundleDisplayName: Jami's Gym
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -22,8 +22,8 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
-        NSHealthUpdateUsageDescription: Gym Day saves the workouts you finish to Apple Health when you turn that on in Settings.
-        NSHealthShareUsageDescription: Gym Day does not read anything from Apple Health. It only saves the workouts you finish.
+        NSHealthUpdateUsageDescription: Jami's Gym saves the workouts you finish to Apple Health when you turn that on in Settings.
+        NSHealthShareUsageDescription: Jami's Gym does not read anything from Apple Health. It only saves the workouts you finish.
     dependencies:
       - target: GymDayWatch
       - target: GymDayWidget
@@ -52,15 +52,15 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
-        CFBundleDisplayName: Gym Day
+        CFBundleDisplayName: Jami's Gym
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.brianward.gymday
         WKBackgroundModes:
           - workout-processing
-        NSHealthShareUsageDescription: Gym Day shows your heart rate on the watch while you work out.
-        NSHealthUpdateUsageDescription: Gym Day saves the workouts you finish, with heart rate and calories, to Apple Health.
+        NSHealthShareUsageDescription: Jami's Gym shows your heart rate on the watch while you work out.
+        NSHealthUpdateUsageDescription: Jami's Gym saves the workouts you finish, with heart rate and calories, to Apple Health.
     entitlements:
       path: GymDayWatch.entitlements
       properties:
@@ -84,7 +84,7 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Gym Day
+        CFBundleDisplayName: Jami's Gym
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

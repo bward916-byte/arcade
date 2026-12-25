@@ -258,7 +258,7 @@ struct HomeView: View {
                                 .foregroundColor(Era.cyan)
                                 .neon(Era.cyan)
                         } else {
-                            Text("Gym Day")
+                            Text("Jami's Gym")
                                 .font(.system(size: 38, weight: .heavy, design: .rounded))
                         }
                     }
@@ -1189,7 +1189,7 @@ struct SettingsView: View {
         guard on else { remind = false; Reminders.cancel(); return }
         Reminders.ask { ok in
             remind = ok
-            if ok { Reminders.schedule(minutes: remindAt, rad: eighties) } else { note = "Notifications are turned off for Gym Day. Turn them on in the iPhone's Settings app, then try again." }
+            if ok { Reminders.schedule(minutes: remindAt, rad: eighties) } else { note = "Notifications are turned off for Jami's Gym. Turn them on in the iPhone's Settings app, then try again." }
         }
     }
 
@@ -1199,7 +1199,7 @@ struct SettingsView: View {
         guard Health.available else { note = "Apple Health is not available on this device."; return }
         Health.ask { ok in
             health = ok
-            if !ok { note = "Gym Day could not get permission to save to Apple Health." }
+            if !ok { note = "Jami's Gym could not get permission to save to Apple Health." }
         }
     }
 

@@ -4,7 +4,7 @@ import WidgetKit
 // What today is for. The week runs the same way it does in the app, Sunday first.
 struct Glance: TimelineEntry {
     let date: Date
-    var title = "Gym Day"
+    var title = "Jami's Gym"
     var symbol = "figure.strengthtraining.traditional"
 
     private static let week: [(String, String)] = [
