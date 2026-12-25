@@ -1,0 +1,21 @@
+run 299  build 399  commit 0771313987f4f09ed56241bb3d1a5dc48ecd9d97
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://3135a93051cbcd33e0576eddfd67c363a855fa33"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-25 23:49:42.449  INFO: [ContentDelivery.Uploader.7576C51300] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 8b9c01de-81d3-4a25-82a5-610301100fe8
+Transferred 26457844 bytes in 3.096 seconds (8.5MB/s, 68.367Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/Ashwinter.ipa'.
