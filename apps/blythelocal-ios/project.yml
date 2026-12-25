@@ -25,6 +25,10 @@ targets:
         CFBundleLocalizations:
           - en
           - es
+    entitlements:
+      path: BlytheLocal.entitlements
+      properties:
+        aps-environment: production
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianward.blythelocal

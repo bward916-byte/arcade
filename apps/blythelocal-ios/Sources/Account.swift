@@ -58,6 +58,7 @@ final class Account: ObservableObject {
     }
 
     func signOut() {
+        Notify.shared.forget()
         key = ""
         inbox = []
         mine = []
@@ -257,6 +258,7 @@ struct SignedInView: View {
         .sheet(isPresented: $showProfile) {
             if profileName.isEmpty { NavigationStack { MyListingsView() } } else { PersonView(name: profileName, title: profileName) }
         }
+        PhoneCard(owner: owner)
         Card {
             Text("The name neighbors see").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
             TextField("", text: $alias).warmField().autocorrectionDisabled().accessibilityLabel("The name neighbors see")

@@ -3,6 +3,7 @@ import UIKit
 
 @main
 struct BlytheLocalApp: App {
+    @UIApplicationDelegateAdaptor(PhoneEvents.self) private var phoneEvents
     @StateObject private var store = Store()
     @StateObject private var account = Account()
     @StateObject private var nav = Nav()
@@ -16,7 +17,13 @@ struct BlytheLocalApp: App {
             RootView()
                 .onAppear { nav.openDemoScreen() }
                 .onChange(of: phase) { now in
-                    if now == .active { Task { await account.loadInbox(); await store.load(); await BellMarks.shared.sync() } }
+                    if now == .active { Task { await account.loadInbox(); await store.load(); await BellMarks.shared.sync(); await Notify.shared.check() } }
+                }
+                // A tapped notification opens what it is about.
+                .onReceive(Notify.shared.$opened) { go in
+                    if go.isEmpty { return }
+                    nav.open(go)
+                    DispatchQueue.main.async { Notify.shared.opened = "" }
                 }
                 .tint(Look.green)
                 .environmentObject(store)
@@ -75,6 +82,17 @@ final class Nav: ObservableObject {
         explorePage = page
         resets[6, default: 0] += 1
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { tab = 6 }
+    }
+
+    // Where a notification leads: the messages, a post by its page on the site, or the feed.
+    func open(_ go: String) {
+        posting = nil; more = false
+        if go.hasPrefix("h-") { showHistory(go); return }
+        tab = 0
+        homePath = NavigationPath()
+        if go == "messages" { homePath.append(Route.messages) }
+        else if go.hasPrefix("c-"), go.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) { homePath.append(Route.web("", go)) }
+        else { feedTop += 1 }
     }
 
     // The build machine starts the app on a given screen to take its picture, like: -demo news

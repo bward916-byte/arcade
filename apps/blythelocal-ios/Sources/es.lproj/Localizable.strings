@@ -759,3 +759,13 @@
 "Call %@" = "Llamar %@";
 "Hiring now" = "Contratando";
 "Email me new jobs" = "Envíenme empleos nuevos";
+"Notify this phone about" = "Avisar en este teléfono de";
+"Notifications are off for Blythe Local in your phone's settings." = "Los avisos de Blythe Local están apagados en los ajustes de tu teléfono.";
+"Open Settings" = "Abrir Ajustes";
+"Says who wrote. The words of a private message stay in the app." = "Dice quién escribió. Las palabras de un mensaje privado se quedan en la aplicación.";
+"Official city alerts" = "Alertas oficiales de la ciudad";
+"Only alerts the City of Blythe sends out itself." = "Solo las alertas que envía la propia ciudad de Blythe.";
+"Send a test" = "Enviar una prueba";
+"Know right away when someone writes or replies to you, or when the city sends out an alert." = "Entérate al momento cuando alguien te escribe o te responde, o cuando la ciudad envía una alerta.";
+"Turn on notifications" = "Activar avisos";
+"Sent." = "Enviado.";

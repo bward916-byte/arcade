@@ -74,6 +74,9 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          # Notifications need Push Notifications switched on for the app ID, and the entitlement stamped on the unsigned archive so the export keeps it.
+          KEY_PATH="$KEY_PATH" ruby push-capability.rb
+          codesign --force --sign - --entitlements BlytheLocal.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/BlytheLocal.app"
           echo "$(date -u +%H:%M:%S) Signing with $(xcodebuild -version | head -1)."
           # Each of the two slow commands is stopped after 8 minutes, so a hang ends the step with its log kept instead of losing the whole run.
           perl -e 'alarm shift; exec @ARGV' 480 xcodebuild -exportArchive \
@@ -84,6 +87,10 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log"
           echo "$(date -u +%H:%M:%S) Signed. Uploading."
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          # Nothing is uploaded unless notifications and the privacy file made it into the signed app.
+          rm -rf "$RUNNER_TEMP/look"; unzip -q "$IPA" -d "$RUNNER_TEMP/look"; IN="$RUNNER_TEMP/look/Payload/BlytheLocal.app"
+          codesign -d --entitlements :- "$IN" 2>/dev/null | grep -q "aps-environment" || { echo "::error::The signed app has no notification entitlement"; exit 1; }
+          [ -f "$IN/PrivacyInfo.xcprivacy" ] || { echo "::error::The privacy file is not in the app"; exit 1; }
           perl -e 'alarm shift; exec @ARGV' 480 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --verbose 2>&1 | tee "$RUNNER_TEMP/upload.log"
           echo "$(date -u +%H:%M:%S) Upload finished." 
 
