@@ -17,7 +17,7 @@ var OPEN_NODES: [String: SKNode] = [:]   // what is standing open now, by the th
 
 extension GameScene {
   // How wide the thing is drawn, in points
-  func drawnW(_ sp: Spot) -> CGFloat { if let nm = HOUSE_PIC[sp.id], let p = PROPS[nm], propTex(nm) != nil { return p.w * fh / 150 }; return sp.w }
+  func drawnW(_ sp: Spot) -> CGFloat { if let nm = HOUSE_PIC[sp.id], let p = PROPS[nm], propTex(nm) != nil { return p.w * fitK(nm, storey: fh, want: HOME_K) }; return sp.w }
   // The one place to stand to go through it: just off its side nearer the middle of the room
   func standX(_ sp: Spot) -> Double { let side: CGFloat = sp.x < 0.5 ? 1 : -1, gap: CGFloat = ["boxes": -4, "attic": -3, "sofa": -2, "cupboard": 2, "wardrobe": 2, "shelves": 2][sp.id] ?? 6   // over the edge of a low thing, close up to a tall one
     return Double(min(0.96, max(0.04, sp.x + side * (drawnW(sp) / 2 + gap) / max(1, hw)))) }
@@ -65,7 +65,7 @@ extension GameScene {
   // The thing drawn open (or about to open) over its own picture
   func openNode(_ id: String, _ g: Game, open: Bool) -> SKNode? {
     guard let sp = SPOTS.first(where: { $0.id == id }), let nm = HOUSE_PIC[id], let info = PROPS[nm], let tex = propTex(nm) else { return nil }
-    let k = fh / 150, x = hx + hw * sp.x, y = fy(sp.floor) + 5, L = x - info.ax * k, T = y + info.ay * k, W = info.w * k, H = info.h * k, items = g.s.house[id] ?? []
+    let k = fitK(nm, storey: fh, want: HOME_K), x = hx + hw * sp.x, y = fy(sp.floor) + 5, L = x - info.ax * k, T = y + info.ay * k, W = info.w * k, H = info.h * k, items = g.s.house[id] ?? []
     let n = SKNode(); n.name = "open_" + id; world.addChild(n); let away: CGFloat = sp.x < 0.5 ? -1 : 1   // doors and lids swing away from where they stand
     switch id {
     case "fridge":   // the big door below the freezer, hinged on the far side; no power, so dark inside, and warm

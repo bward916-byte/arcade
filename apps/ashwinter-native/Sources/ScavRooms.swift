@@ -52,7 +52,7 @@ extension GameScene {
 
   // Something from the web game's dressing for this kind of place (DRESS_SETS), standing on the floor, or hung from the ceiling
   func dressItem(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { let set = (DRESS_SETS[id] ?? DRESS_SETS["flats"] ?? []) + (MORE_DRESS[id] ?? []); guard !set.isEmpty else { return false }
-    let nm = "dress_" + set[Int(seeded(k * 7 + 3) * Double(set.count)) % set.count], ks = FH / 150; guard let info = PROPS[nm] ?? MORE_PROPS[nm] else { return false }
+    let nm = "dress_" + set[Int(seeded(k * 7 + 3) * Double(set.count)) % set.count], ks = roomK(nm); guard let info = PROPS[nm] ?? MORE_PROPS[nm] else { return false }
     if info.kind == 2 { return prop(nm, x, b + 136 * ks, ks) != nil && junkAlso(id, x, b, k) }
     return prop(nm, x, b, ks, flip: k % 3 == 0) != nil }
   func junkAlso(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool { if !themed(id, x - 30, b, k) { junk(Int(seeded(k) * 12), x - 30, b, k) }; return true }   // a lamp or a web overhead, and something on the floor under it
@@ -71,7 +71,7 @@ extension GameScene {
   // a notice board where people gathered; anywhere, an extinguisher or a dead exit sign.
   func wallDeco(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) { guard extraOn("walldeco") else { return };
     let kinds = (DECO_SETS[id] ?? ["stain", "peel", "frame", "soot", "poster"]).filter { $0 != "window" && $0 != "breach" }   // the web game's paintings of what is on the walls of this kind of place
-    if !kinds.isEmpty && seeded(k * 5 + 1) < 0.8 { let t = kinds[Int(seeded(k * 3 + 2) * Double(kinds.count)) % kinds.count]; if prop("deco_" + t + "\(k % 3)", x, b, FH / 150) != nil { if seeded(k + 9) < 0.5 { _ = prop("deco_litter\(k % 3)", x + 40, b, FH / 150) }; return } }
+    if !kinds.isEmpty && seeded(k * 5 + 1) < 0.8 { let t = kinds[Int(seeded(k * 3 + 2) * Double(kinds.count)) % kinds.count]; if prop("deco_" + t + "\(k % 3)", x, b, roomK("deco_" + t + "\(k % 3)")) != nil { if seeded(k + 9) < 0.5 { _ = prop("deco_litter\(k % 3)", x + 40, b, HERO_K) }; return } }
     let tools = ["hardware", "garage", "scrapyard", "construction", "depot", "firehouse", "substation", "powerplant", "printworks", "freighter"], shops = ["market", "toyshop", "pawn", "bakery", "barber", "gunshop", "cannery", "arcade", "coldstore"]
     let sick = ["pharmacy", "hospital", "general", "vet", "dentist"], halls = ["school", "library", "church", "postoffice", "museum", "station", "police", "jail", "bank"]
     let r = seeded(k * 7 + 3)
@@ -103,7 +103,7 @@ extension GameScene {
   // sandbags at the military post. Returns false where the place has nothing of its own.
   func themed(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool {
     var shelf = ""; if ["market", "pharmacy", "cannery", "coldstore"].contains(id) { shelf = "prop_storeshelf" } else if ["library", "museum", "printworks", "postoffice"].contains(id) { shelf = "prop_bookcase" } else if ["hardware", "garage", "scrapyard", "construction"].contains(id) { shelf = "prop_garshelf" }
-    if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, FH / 150) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
+    if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, roomK(shelf)) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
     switch id {
     case "hospital", "general", "vet", "dentist":
       cyl(x, b, 3, 18, "8a8e94"); cyl(x + 54, b, 3, 22, "8a8e94"); cyl(x, b + 16, 57, 3, "8a8e94", vertical: false); for wh in [x + 1.5, x + 55.5] { dot(wh, b + 1.6, 1.8, "2a2c30") }; cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); cyl(x + 54, b + 22, 3, 10, "8a8e94")
@@ -199,8 +199,8 @@ extension GameScene {
 
   // things nobody came back for. x is the left edge, b the floor
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
-    let ks = FH / 150, pics: [Int: (String, CGFloat)] = [0: ("prop_bookcase", 25), 1: ("prop_table", 30), 2: ("prop_bedframe", 36), 3: ("prop_crates", 24), 7: ("prop_sofa", 30), 8: ("prop_desk", 28)]   // the web game's paintings where it has one
-    if let pc = pics[kind], prop(pc.0, x + pc.1, b, ks, flip: k % 2 == 1) != nil { return }
+    let pics: [Int: (String, CGFloat)] = [0: ("prop_bookcase", 25), 1: ("prop_table", 30), 2: ("prop_bedframe", 36), 3: ("prop_crates", 24), 7: ("prop_sofa", 30), 8: ("prop_desk", 28)]   // the web game's paintings where it has one
+    if let pc = pics[kind], prop(pc.0, x + pc.1, b, roomK(pc.0), flip: k % 2 == 1) != nil { return }
     if kind != 5 { soft(x + 30, b + 1, 80, 9, .black, 0.55) }
     switch kind {
     case 0:
@@ -245,7 +245,7 @@ extension GameScene {
     return ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk", "prop_fridge", "dress_wardrobe", "dress_footlocker"] }
   func container(_ kind: Int, in n: SKNode, place: String = "") -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
-    let ks = FH / 150, pics = SHOT_PICS ?? (searchPics(place) + (MORE_SEARCH[place] ?? [])), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
+    let pics = SHOT_PICS ?? (searchPics(place) + (MORE_SEARCH[place] ?? [])), nm = pics[kind % pics.count], ks = roomK(nm)   // the web game's painting of it; emptied, a darker copy shows over it
     if prop(nm, 0, 0, ks, to: n) != nil { n.userData = ["pic": nm]; n.addChild(o); let stood = propTex(nm + "_open") != nil; _ = prop(stood ? nm + "_open" : nm, 0, 0, ks, dim: stood ? 0.3 : 0.5, to: o)   // emptied: left standing open if it has an open picture, else a darker copy
       for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
       return propTop(nm, ks) + 4 }
@@ -266,7 +266,7 @@ extension GameScene {
     } }
 
   func hideSpot(_ kind: Int, in n: SKNode, place: String = "") { pen = n
-    let hk = HIDE_SETS[place] ?? ["closet", "curtain", "under"]; if prop("hide_" + hk[kind % hk.count], 0, 0, FH / 150, to: n) != nil { return }   // the web game's hiding places for this kind of place
+    let hk = HIDE_SETS[place] ?? ["closet", "curtain", "under"]; if prop("hide_" + hk[kind % hk.count], 0, 0, roomK("hide_" + hk[kind % hk.count]), to: n) != nil { return }   // the web game's hiding places for this kind of place
     if kind % 2 == 0 { q(-16, 0, 4, 3, "2a2018"); q(12, 0, 4, 3, "2a2018"); rr(-18, 2, 36, 66, "3e3228", 2); q(-21, 67, 42, 4, "2e251d"); q(-15, 6, 30, 58, "0f0c0a"); woodPanel(-15, 6, 13, 58, "4a3c30", 31); woodPanel(9, 5, 9, 60, "4a3c30", 32); dot(-4, 34, 1.4, "c8a860") }
     else { q(-18, 0, 36, 68, "0f0c0a"); q(-21, 66, 42, 3, "2a221c"); cloth(poly([(-19, 67), (-2, 67), (-5, 2), (-20, 0)], "4a3a44", 0.97), "drape", "4a3a44", 33); cloth(poly([(4, 67), (19, 67), (20, 0), (8, 3)], "4a3a44", 0.97), "drape", "4a3a44", 34); q(-21, 66, 42, 2, "6a6a70"); q(-12, 2, 1, 64, "000000", 0.3); q(12, 2, 1, 64, "000000", 0.3) } }
 }

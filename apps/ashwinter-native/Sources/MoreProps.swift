@@ -64,7 +64,7 @@ extension GameScene {
   // Searching one of these: its open picture comes up over the shut one, and what is in it is laid where it would lie. true if this thing has an open picture.
   func stateOpenMake(_ n: SKNode, _ nm: String, _ items: [String]) -> Bool {
     guard let r = STATE_OPEN[nm], let info = MORE_PROPS[nm], let tex = propTex(nm + "_open") else { return false }
-    let ks = FH / 150, L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
+    let ks = roomK(nm), L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
     let o = SKNode(); o.name = "opn"; o.zPosition = 0.6; n.addChild(o)
     let s = SKSpriteNode(texture: tex); s.name = "state"; s.size = CGSize(width: W, height: H); s.anchorPoint = CGPoint(x: info.ax / info.w, y: 1 - info.ay / info.h); s.alpha = 0; if extraOn("propLight") { s.shader = PROP_SHADE }; o.addChild(s)   // lit by the room the same way the shut picture is
     s.run(.fadeIn(withDuration: 0.28))

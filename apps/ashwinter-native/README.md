@@ -173,3 +173,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - `Pad.swift`: the walking pad (a round thumb pad slid left or right) on the street and in searched rooms. Hold to walk, press twice to run; taps on the street no longer walk, taps in rooms still do.
 - `ActBadge.swift`: the mark over a thing after the first tap, showing what the second tap does (house and searched rooms). The walk-to dashed line is gone.
 - Sitting: `sitDown` in `FigRig.swift` sets the feet ahead of the hips. `sit` is a seat (sofa); `cry` and `huddle` sit on the ground with the knees drawn up.
+- `Sizes.swift`: one scale for pieces beside people (`roomK`, `fitK`, `vehicleK`). Rooms draw pictures at the people's scale (HERO_K), clamped to the storey; the house at up to 0.75; vehicles by real height.

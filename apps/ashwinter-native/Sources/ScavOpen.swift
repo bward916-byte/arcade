@@ -28,7 +28,7 @@ extension GameScene {
   func scavOpenMake(_ n: SKNode, _ items: [String]) {
     if let nm0 = n.userData?["pic"] as? String, stateOpenMake(n, nm0, items) { return }   // the ones with a picture of themselves open
     guard let nm = n.userData?["pic"] as? String, let d = SCAV_OPEN[nm], let info = PROPS[nm] ?? LIBPROPS[nm], let tex = propTex(nm) else { return }
-    let ks = FH / 150, L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
+    let ks = roomK(nm), L = -info.ax * ks, T = info.ay * ks, W = info.w * ks, H = info.h * ks
     let o = SKNode(); o.name = "opn"; o.zPosition = 0.6; n.addChild(o)
     for (j, r) in d.parts.enumerated() {
       let hole = openHole(L, T, W, H, r.0, r.1, r.2, r.3, "14100c", to: o); hole.alpha = 0; hole.run(.fadeIn(withDuration: 0.2))

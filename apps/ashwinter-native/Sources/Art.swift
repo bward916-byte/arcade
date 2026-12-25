@@ -93,7 +93,7 @@ extension GameScene {
     let cold = game.map { $0.s.camp != "heat" && ($0.outdoorTemp(22) < 0 || $0.s.weather == "snow") } ?? true
     if cold { let grey = game?.s.camp == "ash"; var sx0: CGFloat = -260; var sk0 = seed; while sx0 < len + 520 { sk0 += 1; let sw = 40 + CGFloat(seeded(sk0)) * 90; var pts: [(CGFloat, CGFloat)] = [(sx0, gy)]; for j in 1...6 { pts.append((sx0 + sw * CGFloat(j) / 7, gy + 2 + sin(CGFloat(j) / 7 * .pi) * (3 + CGFloat(seeded(sk0 + j)) * 4))) }; pts.append((sx0 + sw, gy)); poly(pts, grey ? "a8a49e" : "d4dce6", 0.9); sx0 += sw + 30 + CGFloat(seeded(sk0 + 5)) * 80 }   // snow drifted along the pavement against the fronts
       var kx: CGFloat = -260; while kx < len + 520 { q(kx, gy - 0.6, 1000, 1.2, grey ? "b8b4ae" : "e6ecf2", 0.8); kx += 1000 } }   // and lying along the kerb
-    var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 && extraOn("libart") { tk += 1; if let tr = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 0.7 + CGFloat(seeded(tk)) * 0.2, dim: 0.35), !shotMode {   // the tree leans with the wind and comes back, harder in a storm, each at its own pace
+    var tx: CGFloat = 360 + CGFloat(seeded(seed + 4)) * 200; var tk = seed; while tx < len + 200 && extraOn("libart") { tk += 1; if let tr = prop(cold ? "lib_pine_snow" : "lib_pine", tx, gy, 1.2 + CGFloat(seeded(tk)) * 0.3, dim: 0.35), !shotMode {   // the tree leans with the wind and comes back, harder in a storm, each at its own pace
         let wx = game?.s.weather ?? "clear", amp: CGFloat = wx == "storm" ? 0.028 : (wx == "snow" || wx == "rain" ? 0.014 : 0.007), d = 1.7 + seeded(tk + 9) * 1.1
         let out = SKAction.rotate(toAngle: amp, duration: d), back = SKAction.rotate(toAngle: -amp * 0.45, duration: d * 1.15); out.timingMode = .easeInEaseOut; back.timingMode = .easeInEaseOut
         tr.run(.repeatForever(.sequence([out, back]))) }; tx += 860 + CGFloat(seeded(tk + 2)) * 500 }
@@ -101,7 +101,7 @@ extension GameScene {
     var sx: CGFloat = 330; var sk = seed * 7
     while sx < len - 100 { sk += 1
       let sp = ["street_cones", "street_bins", "street_mailbox", "street_barrier", "street_busstop", "street_hydrant", "street_bench", "street_dumpster", "street_bike", "street_sign"][sk % 10]
-      if prop(sp, sx + 20, gy, 0.82, flip: sk % 2 == 0) != nil { sx += 300 + CGFloat(seeded(sk)) * 260; continue }   // the web game's street furniture
+      if prop(sp, sx + 20, gy, HERO_K, flip: sk % 2 == 0) != nil { sx += 300 + CGFloat(seeded(sk)) * 260; continue }   // the web game's street furniture
       switch sk % 5 {
       case 0: for c in 0..<3 { let cx = sx + CGFloat(c) * 13; poly([(cx - 5, gy), (cx + 5, gy), (cx + 1.2, gy + 16), (cx - 1.2, gy + 16)], "c85a1e"); q(cx - 3.4, gy + 6, 6.8, 2.4, "e8e0d8"); q(cx - 6, gy, 12, 1.6, "2a2622") }
       case 1: rr(sx, gy, 24, 13, "2a3a2e", 3, "0c0c0e"); q(sx + 22, gy + 1, 3, 11, "1a2a1e"); for b in 0..<4 { tilt(sx + 30 + CGFloat(b) * 6, gy + 1.5, 6, 3, ["5a5448", "3a3a3e", "6a5a44"][b % 3], CGFloat(b) * 0.4) }
@@ -116,7 +116,7 @@ extension GameScene {
     let lib = k % 5 == 4 && extraOn("libart") ? LIB_CARS[(k / 5) % LIB_CARS.count] : ""
     let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 132 * CAR_K, height: 10 * CAR_K); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
     let plain = k % 3 == 2 ? "car_burnt" : "car_\(k % 4)"; var which = lib
-    var painted: SKSpriteNode? = lib.isEmpty ? nil : prop(lib, cx + 48, gy, CAR_K, flip: k % 2 == 0)
+    var painted: SKSpriteNode? = lib.isEmpty ? nil : prop(lib, cx + 48, gy, CAR_K < 1 ? CAR_K : vehicleK(lib, CAR_K), flip: k % 2 == 0)
     if painted == nil { which = plain; painted = prop(plain, cx + 48, gy, CAR_K, flip: k % 2 == 1) }
     if let car = painted {   // the web game's painting of a dead car. When it is cold, snow lies on it where snow would: made from that vehicle's own outline, thick on the roof, bonnet and boot, none on the glass. In Ashwinter it is grey with ash.
       if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow", let st = propTex(which + "_snow") { let sn = SKSpriteNode(texture: st); sn.size = car.size; sn.anchorPoint = car.anchorPoint; sn.zPosition = 0.01
