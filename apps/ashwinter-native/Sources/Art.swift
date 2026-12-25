@@ -1,4 +1,5 @@
 import SpriteKit
+let CAR_K: CGFloat = 1.3
 import UIKit
 
 // The title and the five campaign cards, drawn by hand.
@@ -110,12 +111,13 @@ extension GameScene {
         for gl in 0..<4 { tilt(sx + 8 + CGFloat(gl) * 9, gy + 1, 4, 1.2, "a8b8c0", CGFloat(gl), 0.6) } }
       sx += 300 + CGFloat(seeded(sk)) * 260 } }
 
+  // A car against a person: people stand 62 points, so a saloon is about 150 long and its roof comes to the chest.
   func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
     let lib = k % 5 == 4 && extraOn("libart") ? LIB_CARS[(k / 5) % LIB_CARS.count] : ""
-    let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 110, height: 10); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
+    let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 172, height: 13); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
     let plain = k % 3 == 2 ? "car_burnt" : "car_\(k % 4)"; var which = lib
-    var painted: SKSpriteNode? = lib.isEmpty ? nil : prop(lib, cx + 48, gy, 0.82, flip: k % 2 == 0)
-    if painted == nil { which = plain; painted = prop(plain, cx + 48, gy, 0.82, flip: k % 2 == 1) }
+    var painted: SKSpriteNode? = lib.isEmpty ? nil : prop(lib, cx + 48, gy, CAR_K, flip: k % 2 == 0)
+    if painted == nil { which = plain; painted = prop(plain, cx + 48, gy, CAR_K, flip: k % 2 == 1) }
     if let car = painted {   // the web game's painting of a dead car. When it is cold, snow lies on it where snow would: made from that vehicle's own outline, thick on the roof, bonnet and boot, none on the glass. In Ashwinter it is grey with ash.
       if let g = game, g.s.camp != "heat", g.outdoorTemp(22) < 0 || g.s.weather == "snow", let st = propTex(which + "_snow") { let sn = SKSpriteNode(texture: st); sn.size = car.size; sn.anchorPoint = car.anchorPoint; sn.zPosition = 0.01
         if g.s.camp == "ash" { sn.color = hex("6a6660"); sn.colorBlendFactor = 0.55 }; car.addChild(sn) }

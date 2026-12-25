@@ -331,7 +331,7 @@ let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
   W["cry"] = { h, t, k in let b = sin(t * 2.3) * 0.5 + sin(t * 5.1) * 0.2; h.sitDown(k * 1.45, k * 0.3); h.R("Spine", k * (0.46 + b * 0.07)); h.R("Spine1", k * (0.3 + b * 0.08)); h.R("Neck", k * 0.42)
     for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * (0.95 + b * 0.04)); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.22); h.R(Z + "ForeArm", -k * 2.15) } }
   W["huddle"] = { h, t, k in let r = sin(t * 1.1) * 0.05; h.sitDown(k * 1.45, k * 0.3); h.R("Spine", k * (0.4 + r)); h.R("Spine1", k * 0.22); h.R("Neck", k * 0.3)
-    for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 1.05); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.15); h.R(Z + "ForeArm", -k * 0.7) } }
+    for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.95); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.15); h.R(Z + "ForeArm", -k * 1.1) } }
   W["hug"] = { h, t, k in let r = sin(t * 1.4) * 0.05; h.R("Spine", k * (0.14 + r)); h.R("Spine1", k * 0.08); h.R("Neck", k * (0.2 - r * 0.5))
     for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.5); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.4); h.R(Z + "ForeArm", -k * 1.75) } }
   return W }()
