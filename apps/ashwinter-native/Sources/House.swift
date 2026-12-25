@@ -152,11 +152,11 @@ extension GameScene {
     if g.s.survivors.indices.contains(where: { (g.s.flags["lj_\($0)"] ?? 0) == 3 }) { for k in 0..<9 { let fp = SKShapeNode(ellipseOf: CGSize(width: 5, height: 1.8)); fp.fillColor = hex(g.s.camp == "ash" ? "5a5650" : "8a96a8", 0.6); fp.strokeColor = .clear; fp.position = CGPoint(x: x0 - 14 - CGFloat(k) * 13, y: gy + 4 + CGFloat(k % 2) * 2.5); pen.addChild(fp) } } }   // tracks in the snow from the door, where someone went out last night and came back
   // Out the side of the house on the row: a drum someone keeps burning at night, a hydrant, and the light of the fire on the wall
   func yard(_ g: Game) { let gx = hx + hw + 40, gy = fy(1), night = g.s.hour >= 18.5 || g.s.hour < 6.5
-    _ = prop("street_hydrant", gx + 22, gy, 0.6)
-    let lp = gx + 78; q(lp + 4, gy + 2, 3, fh * 1.25, "000000", 0.25); cyl(lp - 2, gy, 5, fh * 1.3, "2a2a30"); cyl(lp - 2, gy + fh * 1.3 - 2, 26, 3, "2a2a30", vertical: false); box3(lp + 16, gy + fh * 1.3 - 8, 12, 6, 3, "3a3a40"); cyl(lp - 4, gy, 9, 7, "2a2a30")   // a dead street lamp on the corner
-    if prop("drum", gx - 6, gy, 0.56) != nil && night { for j in 0..<3 { flame(gx - 11 + CGFloat(j) * 5, gy + 24, 6, 12 + CGFloat(j % 2) * 5, ["ff8a28", "ffc040", "ff9a30"][j], j, to: pen) }
-      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 200, height: 200); gl.blendMode = .add; gl.position = CGPoint(x: gx - 6, y: gy + 28); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
-      puffs(gx - 6, gy + 40, 3, 50, to: pen); soft(gx - 6, gy + 2, 150, 18, hex("ff8a30"), 0.25) } }   // and its light on the pavement
+    _ = prop("street_hydrant", gx + 26, gy, HERO_K)
+    let lp = gx + 78; q(lp + 4, gy + 2, 3, fh * 1.85, "000000", 0.25); cyl(lp - 2, gy, 5, fh * 1.9, "2a2a30"); cyl(lp - 2, gy + fh * 1.9 - 2, 26, 3, "2a2a30", vertical: false); box3(lp + 16, gy + fh * 1.9 - 8, 12, 6, 3, "3a3a40"); cyl(lp - 4, gy, 9, 7, "2a2a30")   // a dead street lamp on the corner
+    if prop("drum", gx - 6, gy, 0.77) != nil && night { for j in 0..<3 { flame(gx - 11 + CGFloat(j) * 5, gy + 33, 7, 13 + CGFloat(j % 2) * 5, ["ff8a28", "ffc040", "ff9a30"][j], j, to: pen) }
+      let gl = SKSpriteNode(texture: glowTex); gl.size = CGSize(width: 200, height: 200); gl.blendMode = .add; gl.position = CGPoint(x: gx - 6, y: gy + 36); pen.addChild(gl); gl.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 0.24), .fadeAlpha(to: 1, duration: 0.36)])))
+      puffs(gx - 6, gy + 50, 3, 50, to: pen); soft(gx - 6, gy + 2, 150, 18, hex("ff8a30"), 0.25) } }   // and its light on the pavement
   // The ones who did not make it are buried by the wall: a mound, a cross made of two boards, their name scratched on it, and in the cold
   // a cap of snow on the crossbar. The newest has a candle stub at its foot for a few days.
   func graves(_ g: Game) { let dead = g.s.survivors.filter { !$0.alive && $0.gone != true }; guard !dead.isEmpty else { return }

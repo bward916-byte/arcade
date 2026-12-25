@@ -104,7 +104,7 @@ extension GameScene {
   func themed(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool {
     var shelf = ""; if ["market", "pharmacy", "cannery", "coldstore"].contains(id) { shelf = "prop_storeshelf" } else if ["library", "museum", "printworks", "postoffice"].contains(id) { shelf = "prop_bookcase" } else if ["hardware", "garage", "scrapyard", "construction"].contains(id) { shelf = "prop_garshelf" }
     if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, roomK(shelf)) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
-    let keep = pen, grown = drawnBigger(x, b, in: keep); pen = grown; defer { pen = keep }   // what is drawn here was measured for the smaller rooms: set against the people now
+    let keep = pen, grown = drawnBigger(x, b, in: keep, by: BED_PLACES[id] ?? 1.15); pen = grown; defer { pen = keep }   // what is drawn here was measured for the smaller rooms: set against the people now
     switch id {
     case "hospital", "general", "vet", "dentist":
       cyl(x, b, 3, 18, "8a8e94"); cyl(x + 54, b, 3, 22, "8a8e94"); cyl(x, b + 16, 57, 3, "8a8e94", vertical: false); for wh in [x + 1.5, x + 55.5] { dot(wh, b + 1.6, 1.8, "2a2c30") }; cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); cyl(x + 54, b + 22, 3, 10, "8a8e94")

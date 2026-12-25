@@ -20,10 +20,10 @@ extension GameScene {
 
   // What came down past the flats on the first night, strung along the road the way it broke up: an engine first, then the tail where the fire is, then the nose.
   func crashSite(_ x: CGFloat, _ gy: CGFloat, to road: SKNode) {
-    // sized against the people on the road (about 62 points tall): the cabin stands a little over head height
+    // sized against the people on the road (66 points tall): the cabin stands a little over head height
     aircraft("air_engine", x - 330, gy + 1, 1.6, dim: 0.42, to: road)
-    aircraft("air_tail", x + 20, gy + 1, 1.8, dim: 0.22, to: road)
-    aircraft("air_nose", x + 350, gy + 1, 1.8, dim: 0.4, to: road)
+    aircraft("air_tail", x + 20, gy + 1, 2.0, dim: 0.22, to: road)
+    aircraft("air_nose", x + 370, gy + 1, 2.0, dim: 0.4, to: road)
     if shotMode { return }
     for (ex, ey) in [(x - 300, gy + 40), (x + 440, gy + 44)] {   // the engine and the nose are only smoking now
       for j in 0..<3 { let s = SKSpriteNode(texture: softTex); s.size = CGSize(width: 16 + CGFloat(j) * 5, height: 16 + CGFloat(j) * 5); s.color = hex("5a5a5e"); s.colorBlendFactor = 1; s.alpha = 0.45; let p0 = CGPoint(x: ex, y: ey); s.position = p0; road.addChild(s)
@@ -33,9 +33,9 @@ extension GameScene {
   // on its belly on the road by the diner, the rescue helicopter that never left the County General. fx: where the place's front begins.
   func yardAircraft(_ id: String, _ fx: CGFloat, _ gy: CGFloat, to road: SKNode) {
     switch id {
-    case "military": aircraft("air_transport", fx - 470, gy, 1.7, dim: 0.45, to: road)
-    case "diner": aircraft("air_airliner", fx - 480, gy, 1.8, dim: 0.45, to: road)
-    case "general": aircraft("air_heli", fx - 430, gy, 1.6, dim: 0.45, to: road)
+    case "military": aircraft("air_transport", fx - 530, gy, 2.1, dim: 0.45, to: road)   // a small twin transport: about 17 m long, 6 m to the fin
+    case "diner": aircraft("air_airliner", fx - 550, gy, 2.2, dim: 0.45, to: road)   // a regional jet: about 19 m long, 6 m to the fin
+    case "general": aircraft("air_heli", fx - 490, gy, 2.2, dim: 0.45, to: road)   // a twin-rotor: about 14.5 m long, 5.3 m high
     default: break } }
 
   // The helicopter behind the searchlight: small and dark at the top of its beam, rotors a blur, one red light.
