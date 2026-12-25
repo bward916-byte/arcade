@@ -186,6 +186,9 @@ jobs:
             for K in home map help scav; do
               shoot -shot $K ash; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png" || true
             done
+            lim 60 xcrun simctl launch --terminate-running-process "$UDID" $BID -auto-roam || true
+            DATA=$(xcrun simctl get_app_container "$UDID" $BID data); for t in $(seq 1 15); do sleep 2; [ -s "$DATA/Documents/roam.txt" ] && break; done
+            cp "$DATA/Documents/roam.txt" "$RUNNER_TEMP/shots/roam.txt" || true
             say "done"
             exit 0
           fi
@@ -258,6 +261,7 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/shotout"; mkdir -p "$OUT"; cd "$OUT"
           echo "run $GITHUB_RUN_NUMBER  build $((GITHUB_RUN_NUMBER + 100))  commit $GITHUB_SHA" > shots.txt
+          cp "$RUNNER_TEMP"/shots/roam.txt "$OUT/roam.txt" 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/*.png; do
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
           done

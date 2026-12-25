@@ -28,3 +28,21 @@ extension GameScene {
     if !g.s.survivors.indices.contains(sel) || !g.s.survivors[sel].alive { sel = g.alive.first ?? 0 }
     let news = g.s.report.filter { $0.tone != 0 }.first?.text; go(.home); doorIn(); if let t = news { say(t, 5) } }
 }
+
+// The build machine runs the parts of this a picture cannot show, and writes down what happened.
+extension GameScene {
+  func autoRoam() -> String { var out = ""; let was = shotMode; shotMode = true; let snd = Sound.shared.on; Sound.shared.on = false
+    let g = Game.fresh("ash"); g.noSave = true; game = g; sel = g.alive.first ?? 0; go(.home)
+    let d0 = g.s.day; g.s.hour = 17.5; g.tick(1); dayTurn(); g.tick(7); dayTurn()
+    out += "past midnight: day \(g.s.day) (started \(d0)), hour \(String(format: "%.1f", g.s.hour)), mode \(mode)\n"
+    g.tick(5); dayTurn(); if mode == .event { event = nil; go(.home) }
+    out += "past six: day \(g.s.day), hour \(String(format: "%.1f", g.s.hour)), ended '\(g.s.ended)', mode \(mode)\n"
+    if let i = g.alive.first, let p = g.places.first(where: { g.reachable($0.id) && $0.id != "relay" }) { let w0 = g.s.inv["wood"] ?? 0, day = g.s.day
+      g.s.survivors[i].job = "scav"; g.s.survivors[i].dest = p.id
+      g.endDay(Played(got: ["wood", "canned"], health: 77, kills: 0, lines: []), live: true, trip: true); g.tick(2); afterTrip()
+      out += "trip to \(p.name): day \(g.s.day) (was \(day)), wood \(g.s.inv["wood"] ?? 0) (was \(w0)), health \(Int(g.s.survivors[i].health)), job \(g.s.survivors[i].job), at x \(g.s.survivors[i].x), mode \(mode)\n" }
+    var raids = 0; let keep = g.s.day; for d in 2...40 { g.s.day = d; if g.raidStrength() > 0 { raids += 1 } }; g.s.day = keep; out += "raid nights in days 2 to 40: \(raids)\n"
+    var turns = 0; for _ in 0..<(24 * 12) { if g.s.ended != "" { break }; let d = g.s.day; g.tick(1); dayTurn(); if mode == .event { event = nil; go(.home) }; if g.s.day != d { turns += 1 } }
+    out += "twelve more days of clock: \(turns) day changes, now day \(g.s.day), alive \(g.alive.count), ended '\(g.s.ended)', mode \(mode)\n"
+    Sound.shared.on = snd; shotMode = was; Game.clear(); return out }
+}
