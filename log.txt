@@ -1,0 +1,47 @@
+run 41  commit faf251fb6dee3f3db2f873b96f790615133302ad
+** ARCHIVE SUCCEEDED **
+watch app files in the upload: 8
+signed rights of GymDay.app:
+Executable=/Users/runner/work/_temp/ipa/Payload/GymDay.app/GymDaywarning: Specifying ':' in the path is deprecated and will not work in a future release<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>application-identifier</key><string>55NAZA6UKE.com.brianward.gymday</string><key>beta-reports-active</key><true/><key>com.apple.developer.healthkit</key><true/><key>com.apple.developer.team-identifier</key><string>55NAZA6UKE</string><key>com.apple.developer.ubiquity-kvstore-identifier</key><string>55NAZA6UKE.com.brianward.gymday</string><key>get-task-allow</key><false/></dict></plist>
+signed rights of GymDayWatch.app:
+Executable=/Users/runner/work/_temp/ipa/Payload/GymDay.app/Watch/GymDayWatch.app/GymDayWatchwarning: Specifying ':' in the path is deprecated and will not work in a future release<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>application-identifier</key><string>55NAZA6UKE.com.brianward.gymday.watchkitapp</string><key>beta-reports-active</key><true/><key>com.apple.developer.healthkit</key><true/><key>com.apple.developer.team-identifier</key><string>55NAZA6UKE</string><key>get-task-allow</key><false/></dict></plist>
+signed rights of GymDayWidget.appex:
+Executable=/Users/runner/work/_temp/ipa/Payload/GymDay.app/PlugIns/GymDayWidget.appex/GymDayWidgetwarning: Specifying ':' in the path is deprecated and will not work in a future release<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>application-identifier</key><string>55NAZA6UKE.com.brianward.gymday.widget</string><key>beta-reports-active</key><true/><key>com.apple.developer.team-identifier</key><string>55NAZA6UKE</string><key>get-task-allow</key><false/></dict></plist>
+rights asked for in the archive:
+0
+    /usr/bin/codesign --force --sign - --entitlements /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkozeynfedhyxnxzbrnxrke/Build/Intermediates.noindex/ArchiveIntermediates/GymDay/Inte
+    /usr/bin/codesign --force --sign - --generate-entitlement-der --strip-disallowed-xattrs /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkozeynfedhyxnxzbrnxrke/Build/Intermediates.no
+    builtin-productPackagingUtility /Users/runner/work/arcade/arcade/apps/gymday-ios/GymDay.entitlements -entitlements -format xml -o /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkoz
+    builtin-productPackagingUtility /Users/runner/work/arcade/arcade/apps/gymday-ios/GymDayWatch.entitlements -entitlements -format xml -o /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daou
+    Entitlements:
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkozeynfedhyxnxzbrnxrke/Build/Intermediates.noindex/ArchiveIntermediates/GymDay/IntermediateBuildFilesPath/GymDay.build/Rel
+ProcessProductPackaging /Users/runner/work/arcade/arcade/apps/gymday-ios/GymDay.entitlements /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkozeynfedhyxnxzbrnxrke/Build/Intermediates.n
+ProcessProductPackaging /Users/runner/work/arcade/arcade/apps/gymday-ios/GymDayWatch.entitlements /Users/runner/Library/Developer/Xcode/DerivedData/GymDay-daoudmkozeynfedhyxnxzbrnxrke/Build/Intermedia
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+  },
+  "links" : {
+    "self" : "https://api.appstoreconnect.apple.com/v1/buildUploads/d0c461eb-6d94-49f3-8e88-f8031305a2fe"
+  }
+}
+=======================================
+2026-12-25 03:51:57.887 DEBUG: [ContentDelivery.Uploader.757EC65380] 
+==================================
+Upload State: PROCESSING
+==================================
+2026-12-25 03:51:57.889 DEBUG: [ContentDelivery.Uploader.757EC65380] Show Progress: Uploaded package is processing.
+2026-12-25 03:51:57.890 DEBUG: [ContentDelivery.Uploader.757EC65380] Removing uploader state for identifier 'com.apple.cds_E73C2BB0-CA0D-4C33-B88E-63DD86C17A36'
+2026-12-25 03:51:57.893 DEBUG: [ContentDelivery.Uploader.757EC65380] Wrote state to '~/Library/Application Support/com.apple.itunes.altool/CDUploads/com.apple.cds_E73C2BB0-CA0D-4C33-B88E-63DD86C17A36.plist'.
+2026-12-25 03:51:57.895 DEBUG: [ContentDelivery.Uploader.757EC65380] Removed the temporary asset directory '~/Library/Caches/com.apple.cds/com.apple.cds_E73C2BB0-CA0D-4C33-B88E-63DD86C17A36'.
+2026-12-25 03:51:57.902 ERROR: [ContentDelivery.Uploader.757EC65380] Failed to create URL for 'CDUploaderStateInfoResumeFilePath'. The file doesn’t exist. (4) The file doesn’t exist.
+2026-12-25 03:51:57.904 DEBUG: [ContentDelivery.Uploader.757EC65380] Removing uploader saved state for identifier 'com.apple.cds_E73C2BB0-CA0D-4C33-B88E-63DD86C17A36'.
+2026-12-25 03:51:57.905 DEBUG: [ContentDelivery.Uploader.757EC65380] Show Progress: Upload succeeded.
+2026-12-25 03:51:57.906  INFO: [ContentDelivery.Uploader.757EC65380] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: d0c461eb-6d94-49f3-8e88-f8031305a2fe
+Transferred 1256796 bytes in 3.164 seconds (397.18KB/s, 3.177Mbps)
+==========================================
+2026-12-25 03:51:57.908 DEBUG: [ContentDelivery.Uploader.757EC65380] Log file path: ~/Library/Logs/ContentDelivery/com.apple.itunes.altool/com.apple.itunes.altool_Upload_2026-12-25_03-50-28_164.txt
+No errors uploading archive at '/Users/runner/work/_temp/export/GymDay.ipa'.
