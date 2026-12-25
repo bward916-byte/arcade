@@ -122,7 +122,7 @@ extension GameScene {
       let lamps: [CGFloat] = [0.08, 0.36, 0.64, 0.92]
       for fx in lamps { q(W * fx, base, 2.5, H * 0.3, "0c0d12"); q(W * fx, base + H * 0.3, 22, 2.5, "0c0d12"); q(W * fx + 16, base + H * 0.3 - 3, 8, 3, "1c1e24") }
       let cars: [CGFloat] = [0.1, 0.33, 0.7]
-      for (k, fx) in cars.enumerated() { walkCar(W * fx, base - 2, k + 1) }
+      for (k, fx) in cars.enumerated() { walkCar(W * fx, base - 2, k + 1, scale: 0.82) }
       q(-30, -30, W + 60, base + 80, "04060c", 0.66)   // no lamp is lit, no headlight either
       sil(W * 0.56, base, 1.25, 0); haze(W * 0.56, base + 50, 150, 190, "5affaa", 0.12, true) }
     pen = n }
@@ -199,7 +199,7 @@ extension GameScene {
     } else if i == 1 {   // the roads closed
       gradient("16201a", "2c3c30", to: n); pen = n; town(base + H * 0.03, 11, "0a100c", 0.8)
       q(-30, -30, W + 60, base + 30, "080c0a"); q(-30, base - 2, W + 60, 2, "1a241e")
-      walkCar(W * 0.04, base - 2, 0); walkCar(W * 0.2, base - 2, 2)   // turned back, lights still on
+      walkCar(W * 0.04, base - 2, 0, scale: 0.82); walkCar(W * 0.2, base - 2, 2, scale: 0.82)   // turned back, lights still on
       q(-30, -30, W * 0.36 + 30, base + 76, "04080a", 0.45); glow(W * 0.2 + 100, base + 16, 120, 0.9); glow(W * 0.04 + 100, base + 16, 90, 0.7)
       let bx = W * 0.42; soft(bx + W * 0.1, base + 1, W * 0.24, 8, .black, 0.6); cyl(bx, base, 6, 34, "c8c8c0"); var sx = bx + 6; var k = 0   // the barrier, round posts, the boom with depth
       while sx < bx + W * 0.2 { box3(sx, base + 26, 18, 7, 4, k % 2 == 0 ? "c03a2a" : "e8e4d8"); sx += 18; k += 1 }
@@ -332,7 +332,7 @@ extension GameScene {
       q(-30, -30, W + 60, base + H * 0.04 + 30, "4a4642")
       for k in 0..<9 { haze(W * (0.02 + 0.125 * CGFloat(k)), base + H * 0.035, W * 0.18, 16, "8a8680", 0.8) }
       let car = SKNode(); car.position = CGPoint(x: W * 0.5, y: base - 4); car.setScale(1.9); n.addChild(car); pen = car
-      walkCar(0, 0, 3); q(21, 39, 48, 3, "9a968e"); q(2, 24, 18, 2.4, "9a968e"); q(72, 24, 22, 2.4, "9a968e"); pen = n
+      walkCar(0, 0, 3, scale: 0.82); q(21, 39, 48, 3, "9a968e"); q(2, 24, 18, 2.4, "9a968e"); q(72, 24, 22, 2.4, "9a968e"); pen = n
       let p = person("4a4038", SKINS[2], "", 4); p.position = CGPoint(x: W * 0.36, y: base - 2); p.setScale(1.9); n.addChild(p)
       limb(p, "armR")?.zRotation = 1.15; limb(p, "foreR")?.zRotation = 0.25
       for k in 0..<6 { let fp = SKShapeNode(ellipseOf: CGSize(width: 9, height: 2.6)); fp.fillColor = hex("2a2624", 0.7); fp.strokeColor = .clear; fp.position = CGPoint(x: W * 0.36 - 22 - CGFloat(k) * 20, y: base - 6 + CGFloat(k % 2) * 4); n.addChild(fp) }   // the footprints behind them, dark where the grey was pressed down

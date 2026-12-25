@@ -112,9 +112,9 @@ extension GameScene {
       sx += 300 + CGFloat(seeded(sk)) * 260 } }
 
   // A car against a person: people stand 62 points, so a saloon is about 150 long and its roof comes to the chest.
-  func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
+  func walkCar(_ cx: CGFloat, _ gy: CGFloat, _ k: Int, scale CAR_K: CGFloat = CAR_K) { let col = ["3a4450", "503a34", "44483a", "4a4a4e"][k % 4]
     let lib = k % 5 == 4 && extraOn("libart") ? LIB_CARS[(k / 5) % LIB_CARS.count] : ""
-    let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 172, height: 13); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
+    let under = SKSpriteNode(texture: softTex); under.color = .black; under.colorBlendFactor = 1; under.alpha = 0.6; under.size = CGSize(width: 132 * CAR_K, height: 10 * CAR_K); under.position = CGPoint(x: cx + 48, y: gy + 2); pen.addChild(under)   // the dark under a car, where the light never gets
     let plain = k % 3 == 2 ? "car_burnt" : "car_\(k % 4)"; var which = lib
     var painted: SKSpriteNode? = lib.isEmpty ? nil : prop(lib, cx + 48, gy, CAR_K, flip: k % 2 == 0)
     if painted == nil { which = plain; painted = prop(plain, cx + 48, gy, CAR_K, flip: k % 2 == 1) }
