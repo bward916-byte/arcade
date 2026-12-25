@@ -96,7 +96,6 @@ let RECIPES: [Recipe] = [
   Recipe(id: "collector", name: "Rain collector", cost: ["scrap": 3], build: true, hours: 2),
   Recipe(id: "bed", name: "Bed", cost: ["wood": 4], build: true, hours: 2),
   Recipe(id: "radio", name: "Radio", cost: ["parts": 2], build: true, hours: 2),
-  Recipe(id: "trap", name: "Door trap", cost: ["scrap": 3, "parts": 1], build: true, hours: 2),
   Recipe(id: "snare", name: "Rat snares", cost: ["scrap": 1, "wood": 1], build: true, hours: 1),
   Recipe(id: "shovel", name: "Shovel", cost: ["wood": 1, "scrap": 1], build: false, hours: 1),
   Recipe(id: "crowbar", name: "Crowbar", cost: ["scrap": 2], build: false, hours: 1),
@@ -139,6 +138,8 @@ struct GameState: Codable {
   var log: [String]? = nil   // a line or two for every night, kept for the journal
 }
 
+// Nobody comes for the house: what is built and boarded is for warmth and for getting by. The raid rules are kept, switched off.
+let NO_RAIDS = true
 func clamp(_ v: Double, _ a: Double, _ b: Double) -> Double { return min(b, max(a, v)) }
 func rnd() -> Double { return Double.random(in: 0..<1) }
 func seeded(_ n: Int) -> Double { var t = UInt32(truncatingIfNeeded: n &* 2654435761 &+ 97); t ^= t >> 15; t = t &* 2246822519; t ^= t >> 13; t = t &* 3266489917; t ^= t >> 16; return Double(t % 100000) / 100000.0 }
@@ -279,7 +280,8 @@ final class Game {
   func line(_ t: String, _ tone: Int = 0) { s.report.append(ReportLine(text: t, tone: tone)) }
   var preStores = (0, 0, 0)   // food, water and wood as the night began, for the morning's tally
   var pendingRaid: (Int, [Int])? = nil   // a raid waiting to be played: how many, and who is on guard
-  func endDay(_ played: Played? = nil, live: Bool = false) {
+  // trip: someone has come back from a place; only what they did there is settled, and the day carries on.
+  func endDay(_ played: Played? = nil, live: Bool = false, trip: Bool = false) {
     s.report = []; let day = s.day; preStores = (food, s.inv["water"] ?? 0, s.inv["wood"] ?? 0)
     var scav: Int? = nil; var guards: [Int] = []
     for i in alive { let j = s.survivors[i].job; if j == "scav" && scav == nil && s.survivors[i].dest != "" { scav = i } else if j == "guard" { guards.append(i) } }
@@ -316,6 +318,7 @@ final class Game {
       s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 30, 0, 100)
       }
     }
+    if trip { if let i = scav { s.survivors[i].job = "sleep"; s.survivors[i].dest = ""; s.survivors[i].floor = 1; s.survivors[i].tfloor = 1; s.survivors[i].x = 0.025; s.survivors[i].tx = 0.24; s.survivors[i].busy = 0; s.survivors[i].doing = ""; s.survivors[i].st = nil }; save(); return }   // back in at the front door
     for i in alive {
       let j = s.survivors[i].job
       if j == "guard" { s.survivors[i].fatigue = clamp(s.survivors[i].fatigue - 12, 0, 100) }
@@ -469,6 +472,7 @@ final class Game {
   func raidChance() -> Double { if s.camp == "storm" && s.day < 5 { return 0 }; if s.day <= 1 { return 0 }   // the first night is left alone: nobody knows the house is lived in yet
     return min(0.8, 0.18 + Double(s.day) * 0.035 + (s.flags["horde"] == 1 ? 0.3 : 0) + (s.flags["noisy"] == s.day ? 0.1 : 0)) * (s.lastRaid == s.day - 1 ? 0.4 : 1) * (s.weather == "storm" ? 0.6 : (s.weather == "snow" || s.weather == "rain" ? 0.85 : 1)) * (1 - min(0.3, Double(s.kills) * 0.03)) }   // word gets round about a house that fights back   // bad weather keeps the gangs in too
   func raidStrength() -> Int {
+    if NO_RAIDS { s.flags["warned"] = nil; s.flags["horde"] = nil; return 0 }
     let day = Double(s.day); if s.camp == "storm" && s.day < 5 { s.flags["warned"] = nil; s.flags["horde"] = nil; return 0 }; if s.day <= 1 { s.flags["warned"] = nil; return 0 }
     if s.flags["noRaid"] == s.day { s.flags["warned"] = nil; return 0 }   // the ones who meant to come are dead in a locked room
     let warned = s.flags["warned"] == 1; s.flags["warned"] = nil

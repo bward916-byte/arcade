@@ -138,7 +138,7 @@ extension GameScene {
   }
   func drawScavHud() { guard let sc = scav, let g = game else { return }; let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - 40, W, 40, fill: UIColor(white: 0, alpha: 0.6)); text(sc.place.name.uppercased(), L, H - 20, 16, INK, align: .left, font: FONTB)
-    text("dawn", L + 190, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 222, H - 25, 110, max(0, sc.time / 150), sc.time < 30 ? RED : hex("6a9ad0"), warn: sc.time < 30)
+    text(clockAt(g.s.hour + 0.75 + Double(150 - sc.time) / 32), L + 190, H - 20, 11, DIM, align: .left, font: FONTR)   // the hour it is by now
     text("health", L + 350, H - 20, 11, DIM, align: .left, font: FONTR); scavBar(L + 390, H - 25, 90, CGFloat(sc.health / 100), hex("d8644e"), warn: sc.health < 30)
     text("pack \(sc.pack.count)/\(sc.cap)", R, H - 20, 14, sc.pack.count >= sc.cap ? GOLD : INK, align: .right)
     box(0, 0, W, 56, fill: UIColor(white: 0, alpha: 0.6))
@@ -323,8 +323,7 @@ extension GameScene {
         if q.alert >= 1 { q.chase = true; q.look = false; q.cool = 0.7; q.aimT = 0; say(q.dog ? "A dog has your scent · it is coming" : (q.armed ? "A guard has seen you · get out of his line" : "Someone has seen you · hit back, hide, or run for the door")); Sound.shared.seen(); if !sc.seen { sc.seen = true }; hudT = 1 } } }
     layoutScav(clock); scavPulse(sc, dt); if let b = world.childNode(withName: "bld"), sc.climb <= 0, !sc.hidden { outBreath(dt, b, CGPoint(x: sc.px, y: scavY(sc.pfloor) + 5 - (sc.searching > 0 ? 12 : 0)), sc.facing, sc.npcs.contains(where: { $0.chase && $0.alive })) }
     hudT += dt; if hudT > 0.4 { hudT = 0; ui.removeAllChildren(); taps.removeAll(); drawScavHud() }
-    if sc.time < 30 { if sc.time + d >= 30 { say("The sky is going grey · first light soon") }; if let dk = world.childNode(withName: "bld")?.childNode(withName: "dark") { dk.alpha = 0.38 * (1 - 0.45 * (30 - max(0, sc.time)) / 30) } }   // dawn coming: a warning, and the dark thinning
-    if sc.health <= 8 { finishScav(true) } else if sc.time <= 0 { say("First light"); finishScav(false) }
+    if sc.health <= 8 { finishScav(true) }   // no clock to beat: they stay as long as they like, and the hours pass at home
     _ = g }
   func finishScav(_ collapsed: Bool) { guard let sc = scav, let g = game else { return }; let nm = g.s.survivors[sc.who].name
     if preview != "" { endPreview(sc, collapsed); return }
@@ -337,7 +336,8 @@ extension GameScene {
     if stolen > 0 && !collapsed { for i in g.alive { g.s.survivors[i].morale = clamp(g.s.survivors[i].morale - (i == sc.who ? 14 : 8), 0, 100) }; sc.lines.append(ReportLine(text: nm + " took " + (stolen == 1 ? "something" : "\(stolen) things") + " from the people living at the " + sc.place.name + " · nobody at home says much about it", tone: 2)) }
     let played = Played(got: got, health: sc.health, kills: sc.kills, lines: sc.lines, infected: sc.infected, reached: sc.reached)
     if sc.reached { titleCard("THREE KNOCKS", "a bolt is drawn on the other side of the door", GOLD) } else { titleCard(collapsed ? "CARRIED HOME" : "HOME", nm + (collapsed ? " crawled back from the " + sc.place.name + " with nothing" : " is back from the " + sc.place.name + "  ·  " + (got.isEmpty ? "empty-handed" : (got.count == 1 ? "one thing in the pack" : "\(got.count) things in the pack"))), collapsed ? hex("c9685c") : hex("e0c890")) }
-    scav = nil; NOTE_WAIT = nil; SCAV_ARM = -1; msgT = 0; g.endDay(played, live: true); afterNight() }
+    let hours = 1.5 + Double(150 - sc.time) / 32   // there and back, and the time spent inside (an hour every half minute or so)
+    sel = sc.who; scav = nil; NOTE_WAIT = nil; SCAV_ARM = -1; msgT = 0; g.endDay(played, live: true, trip: true); if g.s.ended == "" { g.tick(hours) }; afterTrip() }
   // How far up (or down) the flight or the ladder someone is, part way between floors.
   func scavNpcRise(_ sc: Scav, _ q: ScavNPC) -> CGFloat { guard q.climb > 0, !q.dog else { return 0 }
     let up = q.climbUp, li = up ? q.floor : q.floor - 1; guard li >= 0, li < sc.ladders.count else { return 0 }

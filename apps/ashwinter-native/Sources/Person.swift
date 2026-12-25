@@ -85,7 +85,7 @@ extension GameScene {
     if g.s.camp != "heat" { let cd = g.coldOf(v, g.indoorTemp(g.s.hour)); if cd > 0.7 { notes.append("freezing indoors") } else if cd > 0.3 { notes.append("cold indoors") } }
     notes.append("warmth \(Int(g.warmth(v) * 100))%  ·  armour \(Int(g.armor(v) * 100))%" + (g.masked(v) ? "  ·  masked" : ""))
     let outs = g.s.flags["outs_\(i)"] ?? 0; notes.append(outs == 0 ? "has not been out yet" : (outs == 1 ? "one night out so far" : "\(outs) nights out so far"))
-    let job = v.job == "scav" ? (g.place(v.dest).map { "tonight: out to the " + $0.name } ?? "tonight: going out") : (v.job == "guard" ? "tonight: on guard" : "tonight: sleeping")
+    let job = v.busy > 0 && v.doing != "" ? "now: " + v.doing.lowercased() : "at home"
     notes.append(job)
     for n in notes { text(n, bx, by, 11, n.hasPrefix("has a fever") || n.hasPrefix("freezing") || n.hasPrefix("close to") ? RED : DIM, align: .left, font: FONTR); by -= 17 }
     // what they wear, and the wardrobe

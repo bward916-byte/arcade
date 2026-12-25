@@ -348,7 +348,7 @@ final class GameScene: SKScene {
       let dn = dogNode(5); dn.name = "dog"; dn.setScale(0.9); dn.position = CGPoint(x: hx + hw * (mode == .raid ? 0.12 : st.x - 0.06), y: fy(1) + 5); if mode != .raid { dn.yScale = 0.62 } else { dn.xScale = -0.9 }; figs.addChild(dn)
       if mode != .raid { let bowl = SKShapeNode(ellipseOf: CGSize(width: 12, height: 4)); bowl.fillColor = hex("6a3a2a"); bowl.strokeColor = hex("2a1a12"); bowl.lineWidth = 0.6; bowl.position = CGPoint(x: hx + hw * (st.x - 0.12), y: fy(1) + 7); figs.addChild(bowl); let rim = SKShapeNode(ellipseOf: CGSize(width: 9, height: 1.6)); rim.fillColor = hex("1a1410"); rim.strokeColor = .clear; rim.position = CGPoint(x: 0, y: 1.2); bowl.addChild(rim) }   // its bowl, a little way off
       if let tail = dn.childNode(withName: "//tail") { tail.run(.repeatForever(.sequence([.wait(forDuration: 3, withRange: 4), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15), .rotate(byAngle: 0.5, duration: 0.15), .rotate(byAngle: -0.5, duration: 0.15)]))) } }
-    for i in g.s.survivors.indices where g.s.survivors[i].alive && !(mode == .raid && g.s.survivors[i].job == "scav" && g.s.survivors[i].dest != "") { figs.addChild(figure(i)) }   // whoever is out tonight is not in the house when the raid comes
+    for i in g.s.survivors.indices where g.s.survivors[i].alive && !(mode == .raid && g.s.survivors[i].job == "scav" && g.s.survivors[i].dest != "") { figs.addChild(figure(i)) }   // whoever is out now is not in the house when the raid comes
     placeFigures(0)
   }
   func countNodes(_ n: SKNode) -> Int { var c = 1; for k in n.children { c += countNodes(k) }; return c }
@@ -498,7 +498,7 @@ final class GameScene: SKScene {
       box(bx, by, cw, rh - 5, fill: hex(on ? "26302a" : "1e2023"), stroke: on ? GREEN : LINE, r: 6); itemPic(gd.id, bx + 18, by + (rh - 5) / 2); text(gd.name, bx + 36, by + (rh - 5) / 2 + (two ? 5 : 0), two ? 12 : 15, INK, align: .left)
       text(gd.slot + " · " + gd.note, two ? bx + 36 : bx + 174, by + (rh - 5) / 2 - (two ? 7 : 0), two ? 9 : 12, DIM, align: .left, font: FONTR)
       button(bx + cw - (two ? 74 : 104), by + 2, two ? 70 : 100, rh - 9, on ? "Take off" : "Wear", primary: !on, size: two ? 11 : 13) { if on { g.takeOff(self.sel, gd.id) } else { g.wear(self.sel, gd.id) }; self.go(.wardrobe) } }
-    let wv = g.s.survivors[sel]; text("warmth \(Int(g.warmth(wv) * 100))%  ·  armour \(Int(g.armor(wv) * 100))%" + (g.masked(wv) ? "  ·  masked" : "") + "  ·  out tonight \(Int(g.outdoorTemp(23).rounded()))°", r.minX + 88, r.minY + 40, 10.5, DIM, font: FONTR)   // what it all adds up to, under the figure
+    let wv = g.s.survivors[sel]; text("warmth \(Int(g.warmth(wv) * 100))%  ·  armour \(Int(g.armor(wv) * 100))%" + (g.masked(wv) ? "  ·  masked" : "") + "  ·  out now \(Int(g.outdoorTemp(23).rounded()))°", r.minX + 88, r.minY + 40, 10.5, DIM, font: FONTR)   // what it all adds up to, under the figure
     if any { button(r.maxX - 166, r.minY + 8, 150, 34, "Warmest on", icon: "coat", size: 13) {   // one tap: for every slot, the warmest thing to hand
         var bySlot: [String: Gear] = [:]; for gd in GEAR where (g.s.survivors[self.sel].gear ?? []).contains(gd.id) || g.has(gd.id) { if let cur = bySlot[gd.slot] { if gd.warm > cur.warm || (gd.warm == cur.warm && gd.armor > cur.armor) { bySlot[gd.slot] = gd } } else { bySlot[gd.slot] = gd } }
         let put = bySlot.values.filter { !(g.s.survivors[self.sel].gear ?? []).contains($0.id) }; for gd in put { g.wear(self.sel, gd.id) }; self.say(put.isEmpty ? "Already in the warmest there is" : "Put on: " + put.map { $0.name.lowercased() }.joined(separator: ", ")); self.go(.wardrobe) } }
@@ -649,11 +649,11 @@ final class GameScene: SKScene {
     placeFigures(clock); openTick(); armTick(); homeExtras(dt)
     hudT += dt; if hudT > 0.5 { hudT = 0; ui.removeAllChildren(); let keep = taps; taps.removeAll(); taps = Array(keep.prefix(SPOTS.count)); drawHud() }
     let working = g.alive.contains { g.s.survivors[$0].busy > 0 || (g.s.survivors[$0].spot != "" && !g.s.survivors[$0].spot.hasPrefix("!") && (abs(g.s.survivors[$0].x - g.s.survivors[$0].tx) > 0.004 || g.s.survivors[$0].floor != g.s.survivors[$0].tfloor)) }
-    if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; say("No weapon in the house yet · the cellar workbench can make a bat or a knife for whoever goes out tonight", 7) }
+    if g.s.flags["wpnHint"] == nil && g.s.hour >= 8.5 && g.s.hour < 19 && msgT <= 0 && !["rifle", "pistol", "bat", "knife"].contains(where: { g.has($0) }) { g.s.flags["wpnHint"] = 1; say("No weapon in the house yet · the cellar workbench can make a bat or a knife for whoever goes out now", 7) }
     if g.s.flags["raidHint"] == nil && g.s.day == (g.s.camp == "storm" ? 5 : 2) && g.s.hour >= 7 && g.s.hour < 12 && g.s.lastRaid == 0 && msgT <= 0 { g.s.flags["raidHint"] = 1; titleCard("SOMEONE TRIED THE DOORS", "all along the row, in the night · they will be back · board up and post a guard", hex("e07a5a")) }
     if g.s.hour >= 17.5 && g.s.hour < 19 && msgT <= 0 && g.s.flags["dusk\(g.s.day)"] == nil && g.indoorTemp(2, noFire: true) < 6 { g.s.flags["dusk\(g.s.day)"] = 1   // before dark, a word if the night will be cold and there is not enough to burn
       if !g.s.built.contains("stove") { say("Dark soon, and no stove · tonight will hurt", 4.5) } else if (g.s.inv["wood"] ?? 0) < 4 && !g.has("fuel") { say("Not enough wood for the night · break up something emptied", 4.5) } }
-    if g.s.hour >= 20 && (!working || g.s.hour >= 21.5) { nightFalls() }   // night falls once the jobs in hand are finished, or by half past nine at the latest
+    dayTurn()   // the day changes at six in the morning without stopping anything (FreeRoam.swift)
     if g.alive.isEmpty { g.s.ended = "lose"; go(.end) }
   }
 }

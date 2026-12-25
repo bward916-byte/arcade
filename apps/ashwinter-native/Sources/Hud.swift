@@ -55,7 +55,7 @@ extension GameScene {
     if s.weather == "clear" { icon(night ? "moon" : "sun", L + 222, H - 21) } else { icon(s.weather, L + 222, H - 21) }
     text(s.weather, L + 234, H - 21, 13, hex("c8c2b6"), align: .left, font: FONTR); text(g.homeTier > 0 ? SHELTERS[g.homeTier].name + " · " + g.townName : g.townName, L + 282, H - 21, 12, g.homeTier > 0 ? GOLD : DIM, align: .left, font: FONTR)
     if s.hour >= 18.5 { let ng = SKSpriteNode(texture: softTex); ng.size = CGSize(width: 120, height: 54); ng.color = GOLD; ng.colorBlendFactor = 1; ng.blendMode = .add; ng.alpha = 0.18 + 0.12 * CGFloat(sin(clock * 3)); ng.position = CGPoint(x: R - 39, y: H - 22); ui.addChild(ng) }   // at dusk the way into the night glows
-    button(R - 78, H - 37, 78, 30, "    NIGHT", primary: true, size: 13) { self.go(.plan) }; dot(R - 62, H - 22, 5, "e8e0c8"); dot(R - 59.6, H - 20.8, 4.4, "2f4a34")
+    button(R - 84, H - 37, 84, 30, "GO OUT", primary: true, size: 13) { self.goOut() }
     button(R - 78 - 62, H - 37, 54, 30, "", on: fast, size: 13) { self.fast.toggle(); self.go(.home) }
     let fc = fast ? "dff0d8" : "efe8dc", fx = R - 113, fy0 = H - 22; poly([(fx - 9, fy0 - 5), (fx - 9, fy0 + 5), (fx - 2, fy0)], fc); poly([(fx, fy0 - 5), (fx, fy0 + 5), (fx + 7, fy0)], fc, fast ? 1 : 0.35)
     let zx = R - 78 - 62 - 46 - 44, close = zoomHome > ZOOM_MIN + 0.1   // the zoom button: close on one person, or the house as large as it goes across
@@ -135,7 +135,7 @@ extension GameScene {
       c.addPath(rv); c.setStrokeColor(hex("1a2633").cgColor); c.setLineWidth(16); c.strokePath(); c.addPath(rv); c.setStrokeColor(hex("2a3a4c", 0.8).cgColor); c.setLineWidth(10); c.strokePath()
       linGrad(c, CGPoint(x: 0, y: 0), CGPoint(x: 0, y: h * 0.25), UIColor.black.cgColor, 0.35); linGrad(c, CGPoint(x: 0, y: h), CGPoint(x: 0, y: h * 0.75), UIColor.black.cgColor, 0.35) }
     let t = SKTexture(image: img); TEXCACHE[key] = t; return t }
-  func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched  ·  tonight: " + g.s.weather + ", \(Int(g.outdoorTemp(23).rounded()))°"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 56, mh = r.height - 84; pen = ui
+  func drawMap() { guard let g = game else { return }; let r = panel(g.townName.uppercased(), "\(g.s.visited.count) of \(g.places.count) places searched  ·  now: " + g.s.weather + ", \(Int(g.outdoorTemp(23).rounded()))°"), mx = r.minX + 50, mw = r.width - 100, my = r.minY + 56, mh = r.height - 84; pen = ui
     let mapBg = SKSpriteNode(texture: districtTex(r.width - 20, r.height - 50)); mapBg.anchorPoint = .zero; mapBg.position = CGPoint(x: r.minX + 10, y: r.minY + 46); ui.addChild(mapBg); let vg = SKSpriteNode(texture: vignetteTex()); vg.anchorPoint = .zero; vg.position = mapBg.position; vg.size = mapBg.size; vg.color = .black; vg.colorBlendFactor = 1; vg.alpha = 0.7; ui.addChild(vg)
     for f in 1..<3 { let fxp = mapBg.position.x + mapBg.size.width * CGFloat(f) / 3; box(fxp, mapBg.position.y, 1, mapBg.size.height, fill: hex("000000", 0.28)); box(fxp + 1, mapBg.position.y, 1, mapBg.size.height, fill: hex("ffffff", 0.06)) }; let fyp = mapBg.position.y + mapBg.size.height / 2; box(mapBg.position.x, fyp, mapBg.size.width, 1, fill: hex("000000", 0.28)); box(mapBg.position.x, fyp + 1, mapBg.size.width, 1, fill: hex("ffffff", 0.06))   // the creases where it has been folded and folded again   // darker toward its edges, like a lamp held over it   // the district from above: streets, blocks, a river
     let edge = box(r.minX + 10, r.minY + 46, r.width - 20, r.height - 50, fill: .clear, stroke: hex("3a3c40"), r: 6); edge.lineWidth = 1
@@ -171,9 +171,9 @@ extension GameScene {
       let nl = text(p.name, c.x, c.y - 8, many ? 8 : 10.5, !ok ? DIM : (many ? dc : INK));  nl.zPosition = 0.5; var pw = nl.frame.width, pbot = c.y - 8 - nl.frame.height / 2 - 2
       if !many { let sl = text(dl, c.x, c.y - 19, 8.5, dc, font: FONTR); sl.zPosition = 0.5; pw = max(pw, sl.frame.width); pbot = c.y - 19 - sl.frame.height / 2 - 2 }
       let pill = box(c.x - pw / 2 - 4, pbot, pw + 8, c.y - 8 + nl.frame.height / 2 + 2 - pbot, fill: hex("15161a", 0.86), stroke: hex(ok ? "4a4c50" : "2a2c30"), r: 4); pill.zPosition = 0.3
-      if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; self.go(.plan) })) } }
-    button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.plan) }
-    text("Tap a place for " + g.s.survivors[planFor].name + " to search tonight", r.midX, r.minY + 25, 13, DIM, font: FONTR)
+      if ok { taps.append((CGRect(x: c.x - 44, y: c.y - 26, width: 88, height: bh + 30), { for k in g.s.survivors.indices where g.s.survivors[k].job == "scav" { g.s.survivors[k].job = "sleep"; g.s.survivors[k].dest = "" }; g.s.survivors[self.planFor].job = "scav"; g.s.survivors[self.planFor].dest = p.id; g.s.survivors[self.planFor].busy = 0; g.s.survivors[self.planFor].doing = ""; self.startWalkOut(self.planFor) })) } }
+    button(r.minX + 16, r.minY + 8, 100, 34, "Cancel") { self.go(.home) }
+    text("Tap a place for " + g.s.survivors[planFor].name + " to go to now", r.midX, r.minY + 25, 13, DIM, font: FONTR)
     if many { var lx = r.maxX - 16; for (t, c) in [("dangerous", RED), ("risky", GOLD), ("safer", hex("a8c8a0"))] { let l = text(t, lx, r.minY + 25, 10, c, align: .right, font: FONTR); lx -= l.frame.width + 14 } }   // what the colours of the names mean
   }
 }
