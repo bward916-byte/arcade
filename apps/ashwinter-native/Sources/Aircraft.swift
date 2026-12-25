@@ -20,13 +20,23 @@ extension GameScene {
 
   // What came down past the flats on the first night, strung along the road the way it broke up: an engine first, then the tail where the fire is, then the nose.
   func crashSite(_ x: CGFloat, _ gy: CGFloat, to road: SKNode) {
-    aircraft("air_engine", x - 250, gy + 1, 1, dim: 0.42, to: road)
-    aircraft("air_tail", x, gy + 1, 1, dim: 0.22, to: road)
-    aircraft("air_nose", x + 215, gy + 1, 1, flip: true, dim: 0.4, to: road)
+    // sized against the people on the road (about 62 points tall): the cabin stands a little over head height
+    aircraft("air_engine", x - 330, gy + 1, 1.6, dim: 0.42, to: road)
+    aircraft("air_tail", x + 20, gy + 1, 1.8, dim: 0.22, to: road)
+    aircraft("air_nose", x + 350, gy + 1, 1.8, dim: 0.4, to: road)
     if shotMode { return }
-    for (ex, ey) in [(x - 232, gy + 24), (x + 172, gy + 22)] {   // the engine and the nose are only smoking now
+    for (ex, ey) in [(x - 300, gy + 40), (x + 440, gy + 44)] {   // the engine and the nose are only smoking now
       for j in 0..<3 { let s = SKSpriteNode(texture: softTex); s.size = CGSize(width: 16 + CGFloat(j) * 5, height: 16 + CGFloat(j) * 5); s.color = hex("5a5a5e"); s.colorBlendFactor = 1; s.alpha = 0.45; let p0 = CGPoint(x: ex, y: ey); s.position = p0; road.addChild(s)
         s.run(.sequence([.wait(forDuration: Double(j) * 1.1), .repeatForever(.sequence([.group([.move(to: CGPoint(x: p0.x - 46, y: p0.y + 120), duration: 3.6), .fadeOut(withDuration: 3.6), .scale(to: 2.4, duration: 3.6)]), .group([.move(to: p0, duration: 0), .fadeAlpha(to: 0.45, duration: 0), .scale(to: 1, duration: 0)])]))])) } } }
+
+  // What stands outside some places on a night out, behind the parked cars: a transport on the apron at the Military Post, an airliner put down
+  // on its belly on the road by the diner, the rescue helicopter that never left the County General. fx: where the place's front begins.
+  func yardAircraft(_ id: String, _ fx: CGFloat, _ gy: CGFloat, to road: SKNode) {
+    switch id {
+    case "military": aircraft("air_transport", fx - 470, gy, 1.7, dim: 0.45, to: road)
+    case "diner": aircraft("air_airliner", fx - 480, gy, 1.8, dim: 0.45, to: road)
+    case "general": aircraft("air_heli", fx - 430, gy, 1.6, dim: 0.45, to: road)
+    default: break } }
 
   // The helicopter behind the searchlight: small and dark at the top of its beam, rotors a blur, one red light.
   func beamHeli(on beam: SKNode) {

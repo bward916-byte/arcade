@@ -245,7 +245,7 @@ extension GameScene {
     return ["prop_dresser", "prop_crates", "prop_cabinet", "prop_desk", "prop_fridge", "dress_wardrobe", "dress_footlocker"] }
   func container(_ kind: Int, in n: SKNode, place: String = "") -> CGFloat { let o = SKNode(); o.name = "open"; o.isHidden = true; pen = n
     soft(0, 1, 62, 9, .black, 0.65)
-    let ks = FH / 150, pics = searchPics(place) + (MORE_SEARCH[place] ?? []), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
+    let ks = FH / 150, pics = SHOT_PICS ?? (searchPics(place) + (MORE_SEARCH[place] ?? [])), nm = pics[kind % pics.count]   // the web game's painting of it; emptied, a darker copy shows over it
     if prop(nm, 0, 0, ks, to: n) != nil { n.userData = ["pic": nm]; n.addChild(o); let stood = propTex(nm + "_open") != nil; _ = prop(stood ? nm + "_open" : nm, 0, 0, ks, dim: stood ? 0.3 : 0.5, to: o)   // emptied: left standing open if it has an open picture, else a darker copy
       for j in 0..<6 { let sx = CGFloat(seeded(kind * 11 + j) - 0.5) * 70, c = ["d8d0bc", "c8c2b4", "8a6a44", "5a6a7a", "a83a2a", "e8e0c8"][j]; let t = SKSpriteNode(color: hex(c), size: CGSize(width: 3 + CGFloat(seeded(j + kind)) * 5, height: 1.4 + CGFloat(seeded(j * 3)) * 1.6)); t.position = CGPoint(x: sx + (sx > 0 ? 14 : -14), y: 1); t.zRotation = CGFloat(seeded(j * 5 + kind)) * 3; t.alpha = 0.85; o.addChild(t) }
       return propTop(nm, ks) + 4 }

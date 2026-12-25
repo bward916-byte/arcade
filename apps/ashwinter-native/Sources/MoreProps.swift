@@ -45,6 +45,8 @@ let STATE_OPEN: [String: (CGFloat, CGFloat, CGFloat, CGFloat)] = [
   "dress_gunlocker": (0.15, 0.25, 0.63, 0.73), "dress_larder": (0.22, 0.1, 0.78, 0.54), "dress_carboot": (0.6, 0.4, 0.9, 0.5)
 ]
 
+var SHOT_PICS: [String]? = nil   // test pictures only: search spots take their pictures from this list
+
 // Things to search that belong to particular places, on top of what searchPics gives that kind of place
 let MORE_SEARCH: [String: [String]] = {
   var m: [String: [String]] = [:]

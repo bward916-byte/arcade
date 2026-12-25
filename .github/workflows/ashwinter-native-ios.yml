@@ -183,7 +183,7 @@ jobs:
           if [ "$LOOK_ONLY" = "true" ]; then
             # [look]: a short list of pictures of whatever is being worked on now
             shoot -shot fire storm; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk_fire.png" || true
-            for K in yard_military yard_diner yard_general place_market place_farm place_pharmacy place_school opened_market opened_police opened_farm opened_garage opened_pharmacy opened_motel opened_military; do
+            for K in yard_military yard_diner yard_general states_0 states_1 states_2 states_3; do
               shoot -shot $K ash; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png" || true
             done
             say "done"
