@@ -84,7 +84,7 @@ extension GameScene {
     layoutWalk(0); drawWalkHud() }
   func drawWalkHud() { let L = max(safeL, 12) + 4, R = W - max(safeR, 12) - 4
     box(0, H - H * 0.08, W, H * 0.08, fill: .black); box(0, 0, W, H * 0.08, fill: .black)
-    text("hold an arrow to walk · press twice to run", L, H * 0.04, 12, DIM, align: .left, font: FONTR); let skip = walkOut >= 0 ? "Skip to the door" : "Skip the walk"; button(R - 130, 4, 130, max(26, H * 0.08 - 8), skip, size: 12) { self.endWalk() }
+    text("slide the pad to walk · press it twice to run", L, H * 0.04, 12, DIM, align: .left, font: FONTR); let skip = walkOut >= 0 ? "Skip to the door" : "Skip the walk"; button(R - 130, 4, 130, max(26, H * 0.08 - 8), skip, size: 12) { self.endWalk() }
     if msgT > 0 && msg != "" { text(msg, W / 2, H * 0.78, min(20, W / 36), INK, width: W * 0.7) } }
   func layoutWalk(_ t: Double) { guard let road = world.childNode(withName: "road"), let me = road.childNode(withName: "me") else { return }
     walkForegroundMove()

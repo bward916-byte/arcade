@@ -170,4 +170,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - `Aircraft.swift` — the aircraft pictures and where they stand: the crash on the walk home, the helicopter behind the searchlight, a transport at the Military Post, an airliner outside the diner, a helicopter at the County General.
 - `MoreProps.swift` — room objects added after the web game's set, the places they stand in, and the searchable ones that have an open picture (shut, open with what is in them, left open once emptied).
 
-- `Pad.swift`: the walking pad (two held arrow buttons) on the street and in searched rooms. Hold to walk, press twice to run; taps on the street no longer walk, taps in rooms still do.
+- `Pad.swift`: the walking pad (a round thumb pad slid left or right) on the street and in searched rooms. Hold to walk, press twice to run; taps on the street no longer walk, taps in rooms still do.

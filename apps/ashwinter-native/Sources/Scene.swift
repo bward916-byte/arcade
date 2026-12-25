@@ -42,7 +42,7 @@ final class GameScene: SKScene {
   // The camera: at home it sits close on whoever is selected and follows them; a pinch or the zoom button changes how close. A drag looks around.
   var zoomHome: CGFloat = 1.5, zoomScav: CGFloat = 1, camZ: CGFloat = 1, camF = CGPoint.zero, camOff = CGPoint.zero, camSel = -1, pinch0: CGFloat = 1
   var touchStart: CGPoint? = nil, touchMoved = false
-  var padDir = 0, padDrawn = 0, padShown = false, padMode = Mode.title, padTouch: UITouch? = nil
+  var padDir = 0, padKnob: CGFloat = 0, padShown = false, padMode = Mode.title, padTouch: UITouch? = nil
   var dustT = 0.0   // when the next puff of dust comes off a heap being dug
   var wanderT = 9.0   // when someone idle next shifts where they stand
   var lightHalf = -1   // the half hour the house's light was last drawn for
@@ -578,8 +578,8 @@ final class GameScene: SKScene {
 
   // ----- touch and time
   // A tap counts when the finger lifts without having moved, so that a pinch or a drag is never also a tap.
-  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; let d = padHit(t.location(in: self)); if d != 0 { padTouch = t; touchStart = nil; padPress(d, t.location(in: self)); return }; touchStart = t.location(in: self); touchMoved = false }
-  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pt = padTouch, touches.contains(pt) { let d = padHit(pt.location(in: self)); if d != 0 && d != padDir { padDir = d }; return }; guard let t = touches.first, let s = touchStart else { return }; let p = t.location(in: self), p0 = t.previousLocation(in: self)
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { guard let t = touches.first else { return }; if padIn(t.location(in: self)) { padTouch = t; touchStart = nil; padPress(t.location(in: self)); return }; touchStart = t.location(in: self); touchMoved = false }
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pt = padTouch, touches.contains(pt) { padMove(pt.location(in: self)); return }; guard let t = touches.first, let s = touchStart else { return }; let p = t.location(in: self), p0 = t.previousLocation(in: self)
     if !touchMoved && hypot(p.x - s.x, p.y - s.y) > 14 { touchMoved = true }
     if touchMoved && mode == .home && camZ > 1.02 { camOff.x = min(W, max(-W, camOff.x - (p.x - p0.x) / camZ)); camOff.y = min(H, max(-H, camOff.y - (p.y - p0.y) / camZ)) } }
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { if let pt = padTouch, touches.contains(pt) { padTouch = nil; padLift(); return }; guard let s = touchStart else { return }; touchStart = nil; if !touchMoved { tapAt(s) } }
