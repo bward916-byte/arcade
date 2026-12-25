@@ -45,9 +45,107 @@ jobs:
             CURRENT_PROJECT_VERSION="$((GITHUB_RUN_NUMBER + 100))" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
 
+      # The simulator pictures are their own job now ("pictures", at the foot of this file), on the older Mac image.
+
+      - name: Sign and upload to TestFlight
+        id: testflight
+        if: steps.archive.outcome == 'success' && !contains(github.event.head_commit.message, '[wip]')
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
+          done
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
+
+      # The signed app also goes to BrowserStack, so it can be tried on real phones there.
+      - name: Send the app to BrowserStack
+        if: steps.archive.outcome == 'success'
+        continue-on-error: true
+        env:
+          BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          if [ -z "$BS_USER" ] || [ -z "$BS_KEY" ]; then echo "BrowserStack secrets are not set" > "$RUNNER_TEMP/bs.txt"; exit 0; fi
+          {
+            echo "app-live:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-live/upload -F "file=@$IPA"; echo
+            echo "app-automate:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@$IPA" -F "custom_id=ashwinter"; echo
+          } > "$RUNNER_TEMP/bs.txt" 2>&1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Publish the build result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          TESTFLIGHT: ${{ steps.testflight.outcome }}
+        run: |
+          OUT="$RUNNER_TEMP/logout"; mkdir -p "$OUT"; cd "$OUT"
+          {
+            echo "run $GITHUB_RUN_NUMBER  build $((GITHUB_RUN_NUMBER + 100))  commit $GITHUB_SHA"
+            echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
+            echo "---- compile errors"
+            grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 150 || true
+            echo "---- export"
+            grep -iE "error|\*\* EXPORT" "$RUNNER_TEMP/export.log" | head -n 30 || true
+            echo "---- browserstack"
+            cat "$RUNNER_TEMP/bs.txt" 2>/dev/null || true
+            echo "---- upload"
+            tail -n 25 "$RUNNER_TEMP/upload.log" || true
+          } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
+          done
+          cp "$RUNNER_TEMP/shots/bot.txt" "$OUT/bot.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP/shots/auto.txt" "$OUT/auto.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP/shots/applog.txt" "$OUT/applog.txt" 2>/dev/null || true
+          cp "$RUNNER_TEMP/shots/steps.txt" "$OUT/steps.txt" 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/shots/err*.txt "$RUNNER_TEMP"/shots/out*.txt; do if [ -s "$f" ]; then tail -c 6000 "$f" > "$OUT/$(basename "$f")"; fi; done
+          k=0
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Ashwinter* 2>/dev/null | head -3); do k=$((k + 1)); head -c 40000 "$f" > "$OUT/crash$k.ips"; done
+          git init -q
+          git checkout -q -b ashwinter-native-buildlog
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Ashwinter native build $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ashwinter-native-buildlog
+
+  pictures:
+    # Simulator pictures, asked for with [shots], [figs], [look] or [bot] in the commit message. On the Xcode 27 image this
+    # part sat for over half an hour without finishing (24 Dec), so it runs on the older image, beside the build, and
+    # publishes to its own branch: ashwinter-native-shots.
+    if: contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[figs]') || contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[bot]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ashwinter-native
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
       # Slow (most of the run). Only when the commit message asks for it with [shots]; every other build stops at the compile.
       - name: Screenshots and bot in the simulator
-        if: steps.archive.outcome == 'success' && (contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[figs]') || contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[bot]'))
         continue-on-error: true
         timeout-minutes: 26
         env:
@@ -153,80 +251,22 @@ jobs:
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/wardrobe.png"
           xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Ashwinter"' --style compact 2>/dev/null | grep -iE "error|fault|shader|crash" | tail -n 40 > "$RUNNER_TEMP/shots/applog.txt" || true
 
-      - name: Sign and upload to TestFlight
-        id: testflight
-        if: steps.archive.outcome == 'success' && !contains(github.event.head_commit.message, '[wip]')
-        continue-on-error: true
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -o pipefail
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set"; exit 1; fi
-          done
-          mkdir -p ~/.appstoreconnect/private_keys
-          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
-          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -n 30
-
-      # The signed app also goes to BrowserStack, so it can be tried on real phones there.
-      - name: Send the app to BrowserStack
-        if: steps.archive.outcome == 'success'
-        continue-on-error: true
-        env:
-          BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
-          BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
-        run: |
-          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
-          if [ -z "$BS_USER" ] || [ -z "$BS_KEY" ]; then echo "BrowserStack secrets are not set" > "$RUNNER_TEMP/bs.txt"; exit 0; fi
-          {
-            echo "app-live:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-live/upload -F "file=@$IPA"; echo
-            echo "app-automate:"; curl -sS -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@$IPA" -F "custom_id=ashwinter"; echo
-          } > "$RUNNER_TEMP/bs.txt" 2>&1
-
-      - name: Remove the key
-        if: always()
-        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-
-      - name: Publish the build result
+      - name: Publish the pictures
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ steps.archive.outcome }}
-          TESTFLIGHT: ${{ steps.testflight.outcome }}
         run: |
-          OUT="$RUNNER_TEMP/logout"; mkdir -p "$OUT"; cd "$OUT"
-          {
-            echo "run $GITHUB_RUN_NUMBER  build $((GITHUB_RUN_NUMBER + 100))  commit $GITHUB_SHA"
-            echo "compile: $ARCHIVE   testflight: $TESTFLIGHT"
-            echo "---- compile errors"
-            grep -E "error:|\*\* ARCHIVE" "$RUNNER_TEMP/build.log" | sort -u | head -n 150 || true
-            echo "---- export"
-            grep -iE "error|\*\* EXPORT" "$RUNNER_TEMP/export.log" | head -n 30 || true
-            echo "---- browserstack"
-            cat "$RUNNER_TEMP/bs.txt" 2>/dev/null || true
-            echo "---- upload"
-            tail -n 25 "$RUNNER_TEMP/upload.log" || true
-          } 2>/dev/null | sed -e "s/${ASC_KEY_ID:-no-key-id}/***/g" -e "s/${ASC_ISSUER_ID:-no-issuer-id}/***/g" > log.txt
+          OUT="$RUNNER_TEMP/shotout"; mkdir -p "$OUT"; cd "$OUT"
+          echo "run $GITHUB_RUN_NUMBER  build $((GITHUB_RUN_NUMBER + 100))  commit $GITHUB_SHA" > shots.txt
           for f in "$RUNNER_TEMP"/shots/*.png; do
             if [ -f "$f" ]; then sips -Z 1300 "$f" --out "$OUT/$(basename "$f")" >/dev/null 2>&1 || true; fi
           done
-          cp "$RUNNER_TEMP/shots/bot.txt" "$OUT/bot.txt" 2>/dev/null || true
-          cp "$RUNNER_TEMP/shots/auto.txt" "$OUT/auto.txt" 2>/dev/null || true
-          cp "$RUNNER_TEMP/shots/applog.txt" "$OUT/applog.txt" 2>/dev/null || true
-          cp "$RUNNER_TEMP/shots/steps.txt" "$OUT/steps.txt" 2>/dev/null || true
+          for n in bot.txt auto.txt applog.txt steps.txt; do cp "$RUNNER_TEMP/shots/$n" "$OUT/$n" 2>/dev/null || true; done
           for f in "$RUNNER_TEMP"/shots/err*.txt "$RUNNER_TEMP"/shots/out*.txt; do if [ -s "$f" ]; then tail -c 6000 "$f" > "$OUT/$(basename "$f")"; fi; done
           k=0
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/Ashwinter* 2>/dev/null | head -3); do k=$((k + 1)); head -c 40000 "$f" > "$OUT/crash$k.ips"; done
           git init -q
-          git checkout -q -b ashwinter-native-buildlog
+          git checkout -q -b ashwinter-native-shots
           git add -A
-          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Ashwinter native build $GITHUB_RUN_NUMBER"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ashwinter-native-buildlog
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Ashwinter native pictures $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ashwinter-native-shots
