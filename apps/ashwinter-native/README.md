@@ -175,3 +175,4 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - Sitting: `sitDown` in `FigRig.swift` sets the feet ahead of the hips. `sit` is a seat (sofa); `cry` and `huddle` sit on the ground with the knees drawn up.
 - `Sizes.swift`: one scale for pieces beside people (`roomK`, `fitK`, `vehicleK`). Rooms draw pictures at the people's scale (HERO_K), clamped to the storey; the house at up to 0.75; vehicles by real height.
 - `FreeRoam.swift`: no day/night turns. The clock runs on (`dayTurn`, `newDay` at 6 AM, no screens); GO OUT sends the selected person to the map at any hour; `afterTrip` brings them straight home. Raids are switched off (`NO_RAIDS` in Model.swift); the plan, dawn and raid screens are kept but not reached.
+- `-auto-roam` (run by `[look]` builds, written to `roam.txt` on the shots branch): the day change, a trip home and the raid switch, played by the build machine.
