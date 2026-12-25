@@ -1,0 +1,5 @@
+past midnight: day 1 (started 1), hour 1.5, mode home
+past six: day 2, hour 6.5, ended '', mode home
+trip to Corner Market: day 2 (was 2), wood 9 (was 8), health 77, job sleep, at x 0.025, mode home
+raid nights in days 2 to 40: 0
+twelve more days of clock: 4 day changes, now day 6, alive 0, ended 'lose', mode end

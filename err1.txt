@@ -1,0 +1,3 @@
+2026-12-25 23:41:29.532 Ashwinter[15407:47670] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-25 23:41:36.253 Ashwinter[15407:47670] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-25 23:41:44.244 Ashwinter[15407:47670] SKView: no drawables available for rendering. Skipping this frame.

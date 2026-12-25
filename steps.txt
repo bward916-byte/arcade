@@ -1,0 +1,18 @@
+    iPhone 17 Pro (E532DC3C-15C7-4959-93EC-4FB8FC0D4585) (Shutdown) 
+    iPhone 17 Pro Max (FE35E0E6-E9D0-43D9-B622-8DC82794E7D8) (Shutdown) 
+    iPhone Air (16682C28-2453-4BAF-9691-5EC066D0EB9D) (Shutdown) 
+    iPhone 17 (8AE78EEB-4FA1-45F8-B224-9DD122CDDA18) (Shutdown) 
+    iPhone 16e (9BCEBB3C-0C28-41F3-AB47-A863C2F4A483) (Shutdown) 
+    iPhone 17 Pro (74815C59-F2D8-41E2-BEEC-1E9FF785356A) (Shutdown) 
+    iPhone 17 Pro Max (20185151-E8A6-4B57-9FE6-C348195A2EB0) (Shutdown) 
+    iPhone 17e (0CB5E252-4DEF-4257-B57F-E18389ADE198) (Shutdown) 
+23:35:30 boot E532DC3C-15C7-4959-93EC-4FB8FC0D4585
+23:35:34 bootstatus
+23:37:05 install
+23:37:55 installed
+23:41:06 shot 1 -shot fire storm
+23:41:44 shot 2 -shot home ash
+23:41:55 shot 3 -shot map ash
+23:42:06 shot 4 -shot help ash
+23:42:16 shot 5 -shot scav ash
+23:42:39 done
