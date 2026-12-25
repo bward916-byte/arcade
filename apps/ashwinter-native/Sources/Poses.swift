@@ -20,7 +20,7 @@ extension GameScene {
       if var p = map[doing] { let live = figOf(n) != nil
         if doing == "Searching", let g = game, g.s.survivors.indices.contains(i) { p = openPose(String(g.s.survivors[i].spot.dropFirst()), workDone(i), live: live) }   // each thing gone through its own way (see HouseOpen.swift)
         if doing == "Digging", live, game?.has("shovel") != true { p = "dighand" }   // no shovel: down at it with both hands
-        heroSet(n, p); if doing == "Resting" { rig.position.y = -11 } }; return }
+        heroSet(n, p); if doing == "Resting" { rig.position.y = live ? 0 : -11 } }; return }
     func set(_ name: String, _ a: CGFloat) { limb(n, name)?.zRotation = a }
     func kneel() { rig.position.y = -9; set("legR", 1.2); set("shinR", -1.25); set("legL", -0.35); set("shinL", -1.4) }
     switch doing {

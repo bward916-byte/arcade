@@ -73,7 +73,7 @@ final class FigRig {
   var q: [FQ], hips: FV, wq: [FQ], wp: [FV], dirty = true
   var heading: Float = .pi / 2, yaw: Float = 0, spinX: Float = 0, spinY: Float = 1, rootY: Float = 0, height: Float = 1
   var wI: Float = 1, wW: Float = 0, wR: Float = 0, tW: Float = 0, tR: Float = 0, sW: Float = 1, sR: Float = 1
-  var speed: Float = 0, crouchDrop: Float = 0, lifeT = Float.random(in: 0..<9), gestIn = Float.random(in: 4..<16), gest = -1, gestU: Float = 0, gestSide = false, lifeW: Float = 0, cw: Float = 0, phase: Float = 0, crouchW: Float = 0, holdW: Float = 0
+  var speed: Float = 0, crouchDrop: Float = 0, footFwd: Float = 0, lifeT = Float.random(in: 0..<9), gestIn = Float.random(in: 4..<16), gest = -1, gestU: Float = 0, gestSide = false, lifeW: Float = 0, cw: Float = 0, phase: Float = 0, crouchW: Float = 0, holdW: Float = 0
   var work: FigWork? = nil, ko: FigKO? = nil, action: (name: String, def: FigMove, t: Float, dur: Float, zone: String)? = nil, side = false
   var held: (hand: String, pose: String)? = nil
   var lastQ: [FQ], snapQ: [FQ], prevQ: [FQ], blendW: Float = 0, smoothT: Float = 0
@@ -102,6 +102,8 @@ final class FigRig {
   func F(_ n: String, _ a: Float) { rot(n, axis("F"), a) }   // roll about the way they face
   func U(_ n: String, _ a: Float) { rot(n, axis("U"), a) }   // twist about upright
   func calm(_ names: [String], _ k: Float) { for n in names { if let i = D.index[n] { q[i] = simd_slerp(q[i], D.rest[i], k) } }; dirty = true }
+  // Sat down: the hips lowered by a turn of a, the feet set fwd ahead of them. On a seat the thighs lie level; on the ground the knees come up close.
+  func sitDown(_ a: Float, _ fwd: Float) { crouch(a); footFwd += fwd }
   func crouch(_ a: Float) { let d = 0.86 * (1 - cos(a)); rootY -= d; crouchDrop += d }
   func guardArm(_ B: String, _ g: Float) { R(B + "Arm", -g * 0.5); R(B + "ForeArm", -g * 1.85) }
   func reachTo(_ S: String, _ fwd: Float, _ y: Float, _ w: Float) { if w > 0.01 { reach[S] = (fwd * sin(heading + yaw), y, min(1, w)) } }
@@ -166,7 +168,7 @@ final class FigRig {
     if stairOn && stairW > 0.02, let st = m.stair, let gr = m.ground { let g = gaitFor(st, m.x, dir, s, gr); gait = g
       if let c = D.clips["walk"] { let u = (D.strike["walk"] ?? 0) + g.f[0]; tW = (u - floor(u)) * c.dur }; if let c = D.clips["run"] { let u = (D.strike["run"] ?? 0) + g.f[0]; tR = (u - floor(u)) * c.dur } }
     mix()
-    rootY = 0; spinX = 0; crouchDrop = 0; reach.removeAll()
+    rootY = 0; spinX = 0; crouchDrop = 0; footFwd = 0; reach.removeAll()
     carriage(m)
     if abs(turnLeft) > 0.04 && ko == nil { let t = fclamp(turnLeft, -1.3, 1.3); U("Neck", t * 0.42); U("Spine2", t * 0.16); U("Spine1", t * 0.12) }   // turning round: the head goes first and the shoulders follow
 
@@ -204,7 +206,7 @@ final class FigRig {
     else { detail?(self, 1) }
     if let k = ko { koPose(k) }
     spinY = 1 + rootY; dirty = true
-    if crouchDrop > 0.005 { for S in ["Left", "Right"] { let c = at(S + "Foot"); legIK(S, c.x, c.y + crouchDrop) } }
+    if crouchDrop > 0.005 { for S in ["Left", "Right"] { let c = at(S + "Foot"); legIK(S, c.x + footFwd * sin(heading + yaw), c.y + crouchDrop) } }   // footFwd: the feet set down ahead of the hips, for sitting
     let ikOn = m.ground != nil && !m.climbing && ko == nil && !(m.crouch && s > 0.25)
     ikW += ((ikOn ? 1 : 0) - ikW) * min(1, dt * 12)
     if ikW > 0.01 { feet(dt, ikOn ? m.ground : nil, dir, gait) } else { pelv = 0; lean = 0 }
@@ -316,7 +318,7 @@ let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
   W["dig"] = { h, t, k in let p = (sin(t * 3.6) + 1) / 2; h.crouch(k * (0.35 + 0.3 * p)); h.R("Spine", k * (0.3 + 0.3 * p)); h.R("Neck", -k * 0.15); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * (0.75 + 0.35 * p)); h.R(Z + "ForeArm", -k * (0.75 - 0.3 * p)) } }
   W["digHand"] = { h, t, k in let p = (sin(t * 4.4) + 1) / 2, s = sin(t * 4.4) * k; h.crouch(k * (0.75 + 0.2 * p)); h.R("Spine", k * (0.42 + 0.14 * p)); h.R("Spine1", k * 0.25); h.R("Neck", -k * 0.25)   // down at the heap, pulling it apart with both hands
     h.R("LeftArm", -k * 1.0 - s * 0.3); h.R("RightArm", -k * 1.0 + s * 0.3); h.R("LeftForeArm", -k * 0.5 + s * 0.35); h.R("RightForeArm", -k * 0.5 - s * 0.35) }
-  W["sit"] = { h, t, k in h.crouch(k * 1.25); h.R("Spine", k * 0.12); h.R("LeftArm", -k * 0.5); h.R("RightArm", -k * 0.5); h.R("LeftForeArm", -k * 0.9); h.R("RightForeArm", -k * 0.9) }
+  W["sit"] = { h, t, k in h.sitDown(k * 1.05, k * 0.4); h.R("Spine", -k * 0.1); h.R("Neck", k * 0.08); h.R("LeftArm", -k * 0.35); h.R("RightArm", -k * 0.35); h.R("LeftForeArm", -k * 0.6); h.R("RightForeArm", -k * 0.6) }   // on a seat: thighs level, feet on the floor, hands on the knees
   W["warm"] = { h, t, k in let r = sin(t * 5) * 0.05; h.crouch(k * 0.5); h.R("Spine", k * 0.22); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 1.1); h.R(Z + "ForeArm", -k * (0.45 + (Z == "Left" ? r : -r))) } }
   W["sneak"] = { h, t, k in h.crouch(k * 0.55); h.R("Spine", k * 0.3); h.R("Neck", -k * 0.28); h.R("LeftForeArm", -k * 0.7); h.R("RightForeArm", -k * 0.7) }
   W["guard"] = { h, t, k in h.R("Spine", k * 0.08); h.calm(["RightArm", "RightForeArm"], k * 0.8); h.R("RightArm", -k * 0.5); h.R("RightForeArm", -k * 1.7); h.R("LeftArm", -k * 0.55); h.R("LeftForeArm", -k * 1.5) }
@@ -325,10 +327,10 @@ let FIG_WORK: [String: (FigRig, Float, Float) -> Void] = {
   W["kneel"] = { h, t, k in let r = sin(t * 1.3) * 0.04; h.crouch(k * 1.15); h.R("Spine", k * (0.34 + r)); h.R("Neck", k * 0.3); for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.6); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.25); h.R(Z + "ForeArm", -k * 1.6) } }
   W["cold"] = { h, t, k in let r = sin(t * 9) * 0.1;   // a little hunched, hands together in front of the chest, rubbing them quickly
     h.R("Spine", k * 0.1); h.R("Neck", k * 0.08); for Z in ["Left", "Right"] { let s: Float = Z == "Left" ? 1 : -1; h.calm([Z + "Arm", Z + "ForeArm"], k * 0.7); h.R(Z + "Arm", -k * (0.5 + s * r * 0.4)); h.R(Z + "ForeArm", -k * (1.55 - s * r)) } }
-  // Fear, held in the body and never shaken: crouched low with the face in the hands and the shoulders heaving; sat hunched round the knees; stood with the arms wrapped round, rocking
-  W["cry"] = { h, t, k in let b = sin(t * 2.3) * 0.5 + sin(t * 5.1) * 0.2; h.crouch(k * 1.05); h.R("Spine", k * (0.46 + b * 0.07)); h.R("Spine1", k * (0.3 + b * 0.08)); h.R("Neck", k * 0.42)
+  // Fear, held in the body and never shaken: sat on the ground with the knees drawn up close and the face in the hands and the shoulders heaving; sat hunched round the knees; stood with the arms wrapped round, rocking
+  W["cry"] = { h, t, k in let b = sin(t * 2.3) * 0.5 + sin(t * 5.1) * 0.2; h.sitDown(k * 1.45, k * 0.3); h.R("Spine", k * (0.46 + b * 0.07)); h.R("Spine1", k * (0.3 + b * 0.08)); h.R("Neck", k * 0.42)
     for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * (0.95 + b * 0.04)); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.22); h.R(Z + "ForeArm", -k * 2.15) } }
-  W["huddle"] = { h, t, k in let r = sin(t * 1.1) * 0.05; h.crouch(k * 1.3); h.R("Spine", k * (0.4 + r)); h.R("Spine1", k * 0.22); h.R("Neck", k * 0.3)
+  W["huddle"] = { h, t, k in let r = sin(t * 1.1) * 0.05; h.sitDown(k * 1.45, k * 0.3); h.R("Spine", k * (0.4 + r)); h.R("Spine1", k * 0.22); h.R("Neck", k * 0.3)
     for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 1.05); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.15); h.R(Z + "ForeArm", -k * 0.7) } }
   W["hug"] = { h, t, k in let r = sin(t * 1.4) * 0.05; h.R("Spine", k * (0.14 + r)); h.R("Spine1", k * 0.08); h.R("Neck", k * (0.2 - r * 0.5))
     for Z in ["Left", "Right"] { h.calm([Z + "Arm", Z + "ForeArm"], k * 0.8); h.R(Z + "Arm", -k * 0.5); h.F(Z + "Arm", (Z == "Left" ? 1 : -1) * k * 0.4); h.R(Z + "ForeArm", -k * 1.75) } }

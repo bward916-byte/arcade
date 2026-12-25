@@ -129,12 +129,14 @@ var ARM_KEY = "", ARM_NODE: SKNode? = nil
 func glowOver(_ s: SKSpriteNode) -> SKSpriteNode {
   let g = SKSpriteNode(texture: s.texture, size: s.size); g.anchorPoint = s.anchorPoint; g.position = s.position; g.xScale = s.xScale; g.yScale = s.yScale; g.zRotation = s.zRotation
   g.color = hex("fff2c8"); g.colorBlendFactor = 1; g.blendMode = .add; g.alpha = 0; g.name = "armglow"
-  g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.55), .fadeAlpha(to: 0.22, duration: 0.55)]))); return g }
+  g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.55), .fadeAlpha(to: 0.3, duration: 0.55)]))); return g }
 extension GameScene {
-  func armTick() { guard mode == .home || mode == .pause, let g = game, g.s.survivors.indices.contains(sel) else { ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_KEY = ""; return }
+  func armTick() { guard mode == .home || mode == .pause, let g = game, g.s.survivors.indices.contains(sel) else { ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_BADGE?.removeFromParent(); ARM_BADGE = nil; ARM_KEY = ""; return }
     let id = armed[sel] ?? ""
     if id == ARM_KEY, let n = ARM_NODE, n.parent != nil { return }
-    ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_KEY = id; if id.isEmpty { return }
+    ARM_NODE?.removeFromParent(); ARM_NODE = nil; ARM_BADGE?.removeFromParent(); ARM_BADGE = nil; ARM_KEY = id; if id.isEmpty { return }
+    if let sp0 = SPOTS.first(where: { $0.id == id }) { let act = spotAction(sp0), pic = world.childNode(withName: "pp_" + id) as? SKSpriteNode   // the mark over it: what the second tap does
+      if !act.isEmpty { let b = actBadge(act); b.position = CGPoint(x: pic?.frame.midX ?? (hx + hw * sp0.x), y: min(fy(sp0.floor) + fh - 16, (pic?.frame.maxY ?? (fy(sp0.floor) + max(30, sp0.h + 10))) + 22)); world.addChild(b); ARM_BADGE = b } }
     if let s = world.childNode(withName: "pp_" + id) as? SKSpriteNode { let gl = glowOver(s); world.addChild(gl); ARM_NODE = gl; return }
     guard let sp = SPOTS.first(where: { $0.id == id }) else { return }   // nothing drawn as one picture: a soft light over where it stands
     let x = hx + hw * sp.x, w = sp.kind == "search" ? max(30, drawnW(sp)) : max(36, sp.w + 6), h = max(30, min(fh - 12, sp.h + 10))
@@ -148,5 +150,7 @@ extension GameScene {
     if want == SCAV_ARM { return }
     if SCAV_ARM >= 0 && SCAV_ARM < sc.spots.count { sc.spots[SCAV_ARM].node?.children.filter { $0.name == "armglow" }.forEach { $0.removeFromParent() } }
     SCAV_ARM = want; guard want >= 0, let n = sc.spots[want].node else { return }
-    for c in n.children { if let s = c as? SKSpriteNode, let t = s.texture, t !== softTex, t !== glowTex, s.name != "armglow" { n.addChild(glowOver(s)) } } }
+    var top: CGFloat = 40, mid: CGFloat = 0
+    for c in n.children { if let s = c as? SKSpriteNode, let t = s.texture, t !== softTex, t !== glowTex, s.name != "armglow" { top = max(top, s.frame.maxY); mid = s.frame.midX; n.addChild(glowOver(s)) } }
+    let act = scavSpotAction(sc.spots[want]); if !act.isEmpty { let b = actBadge(act); b.position = CGPoint(x: mid, y: min(FH - 18, top + 22)); n.addChild(b) } }
 }

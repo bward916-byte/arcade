@@ -171,3 +171,5 @@ The night plan and the morning report (`Sources/Nightfall.swift`) share one fram
 - `MoreProps.swift` — room objects added after the web game's set, the places they stand in, and the searchable ones that have an open picture (shut, open with what is in them, left open once emptied).
 
 - `Pad.swift`: the walking pad (a round thumb pad slid left or right) on the street and in searched rooms. Hold to walk, press twice to run; taps on the street no longer walk, taps in rooms still do.
+- `ActBadge.swift`: the mark over a thing after the first tap, showing what the second tap does (house and searched rooms). The walk-to dashed line is gone.
+- Sitting: `sitDown` in `FigRig.swift` sets the feet ahead of the hips. `sit` is a seat (sofa); `cry` and `huddle` sit on the ground with the knees drawn up.

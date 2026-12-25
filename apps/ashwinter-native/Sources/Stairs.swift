@@ -71,7 +71,7 @@ extension GameScene {
     if let id = armed[sel], clock - armedT < 8, hypot(p.x - armedAt.x, p.y - armedAt.y) < 46, let sp = SPOTS.first(where: { $0.id == id }) { useSpot(sp); return }   // the camera moved the thing from under the finger: the same place on the glass still means it
     armed[sel] = nil
     let fx0 = Double(min(0.97, max(0.03, (w.x - hx) / hw))); Sound.shared.tap(); camOff = .zero
-    g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""; fx.run[sel] = isDoubleTap(p); showRoute(sel)
+    g.s.survivors[sel].tx = fx0; g.s.survivors[sel].tfloor = f; g.s.survivors[sel].spot = ""; fx.run[sel] = isDoubleTap(p)
     let m = SKShapeNode(ellipseOf: CGSize(width: 22, height: 6)); m.strokeColor = hex("e0b860", 0.9); m.lineWidth = 1.5; m.fillColor = .clear; m.position = CGPoint(x: hx + hw * CGFloat(fx0), y: fy(f) + 6); m.zPosition = 3; figs.addChild(m)
     m.run(.sequence([.group([.scale(to: 1.6, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()])) }
   // A running foot kicks up a little grit behind it.
@@ -89,12 +89,4 @@ extension GameScene {
     q(x0 - 6, y0, 5, 30, "4a3626"); tilt(x0 - 3, y0 + 31, 6, 3, "6a5038", 0.5)   // the post at the foot, snapped
     for k in 0..<5 { tilt(x0 + (x1 - x0) * 0.45 + 2 + CGFloat(k) * 2, y0 + (y1 - y0) * 0.45 - 3 + CGFloat(k % 2) * 3, 1.2, 7, "8a6a48", 0.3 * CGFloat(k) - 0.6) } }   // splinters where it broke
   // The way someone will go, shown for a moment: along the floor, up or down the flight or the ladder, and on to the spot.
-  func showRoute(_ i: Int) { guard let g = game, g.s.survivors.indices.contains(i) else { return }; let v = g.s.survivors[i]
-    var pts: [CGPoint] = [CGPoint(x: hx + hw * CGFloat(v.x), y: fy(v.floor) + 8)]; var f = v.floor, x = v.x
-    while f != v.tfloor { let up = v.tfloor > f, l = g.link(f, up: up); let a = up ? l.bot : l.top, b = up ? l.top : l.bot
-      pts.append(CGPoint(x: hx + hw * CGFloat(a), y: fy(f) + 8)); f += up ? 1 : -1; x = b; pts.append(CGPoint(x: hx + hw * CGFloat(x), y: fy(f) + 8)) }
-    pts.append(CGPoint(x: hx + hw * CGFloat(v.tx), y: fy(v.tfloor) + 8)); guard pts.count > 2 else { return }
-    let p = CGMutablePath(); p.move(to: pts[0]); for q in pts.dropFirst() { p.addLine(to: q) }
-    let dash = SKShapeNode(path: p.copy(dashingWithPhase: 0, lengths: [5, 5])); dash.strokeColor = hex("e0b860", 0.75); dash.lineWidth = 1.6; dash.zPosition = 2; figs.addChild(dash)
-    dash.run(.sequence([.wait(forDuration: 0.8), .fadeOut(withDuration: 0.6), .removeFromParent()])) }
 }

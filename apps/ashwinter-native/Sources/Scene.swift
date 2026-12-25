@@ -112,6 +112,9 @@ final class GameScene: SKScene {
     if what == "built" { for b in ["aerial", "collector", "snare"] where !g.s.built.contains(b) { g.s.built.append(b) }; for n in ["batteries", "valve", "letter", "atlas", "manual", "saw", "filter", "flue", "candles", "insul", "net"] { g.s.flags["need_" + n] = 2 } }   // the built-up house shows the roof aerial and the rest, and everything found for it
     if what == "night" || what == "built" { for b in ["stove", "bed", "radio"] where !g.s.built.contains(b) { g.s.built.append(b) }
       g.s.fire = 8; g.s.boards = [2, 1, 1]; g.add("wood", 6); g.add("water", 3); g.s.house["cupboard"] = []; g.s.house["fridge"] = []; g.s.house["attic"] = []; g.s.hour = what == "night" ? 22 : 13; go(.home); return }
+    if what == "sofa", let sp = SPOTS.first(where: { $0.id == "sofa" }), let i = g.alive.first { g.s.hour = 13; g.s.house["sofa"] = []; let x = standX(sp)   // someone resting on the sofa
+      g.s.survivors[i].floor = sp.floor; g.s.survivors[i].tfloor = sp.floor; g.s.survivors[i].x = x; g.s.survivors[i].tx = x; g.s.survivors[i].spot = "!sofa"; g.s.survivors[i].doing = "Resting"; g.s.survivors[i].busy = 1; workTotal[i] = 1.5
+      sel = i; go(.home); for _ in 0..<8 { placeFigures(0) }; return }
     if what == "searching" { g.s.hour = 13; g.s.flags["stairsOut"] = nil   // people at work through the house, each at its own thing; the last one low and sat on the cellar floor
       while g.s.survivors.count < min(6, PEOPLE.count) { let p = PEOPLE[g.s.survivors.count]; g.s.survivors.append(Survivor(name: p.0, trait: p.1, quirk: p.2, coat: p.3)) }
       for (k, id) in ["fridge", "boxes", "attic", "cupboard", "wardrobe"].enumerated() where k < g.s.survivors.count - 1 { guard let sp = SPOTS.first(where: { $0.id == id }) else { continue }
@@ -391,7 +394,9 @@ final class GameScene: SKScene {
         progRing(n, CGPoint(x: 0, y: 88), CGFloat(p)) } else { progRing(n, .zero, nil); workTotal[i] = nil }
       figOf(n)?.limp = v.health < 50 ? Float((50 - v.health) / 40) : 0; figOf(n)?.bandage = v.health < 30 ? 2 : (v.health < 55 ? 1 : 0)   // hurt: a limp and bandages
       figOf(n)?.droop = Float(max(0, (45 - v.fatigue) / 45) * 0.7 + (v.morale < 30 ? 0.35 : 0) + (v.health < 35 ? 0.25 : 0))   // worn out, low or hurt, and it shows in how they stand
-      figOf(n)?.seat = v.busy > 0 && v.doing == "Resting" && v.spot == "!sofa" && !moving ? 23 : 0   // up on the sofa seat; anyone sat anywhere else sits on the floor
+      figOf(n)?.seat = 0
+      if v.busy > 0 && v.doing == "Resting" && v.spot == "!sofa" && !moving && v.st == nil, let ssp = SPOTS.first(where: { $0.id == "sofa" }) {   // resting on the sofa: sat on its cushion, not stood beside it
+        let side: CGFloat = n.position.x >= hx + hw * ssp.x ? 1 : -1; n.position.x = hx + hw * ssp.x + side * 6; turn(n, side) }
       if v.busy > 0 && !moving && v.st == nil && !(v.doing == "Resting" && v.spot != "!sofa") { workPose(n, v.doing, t, i) } else if limb(n, "foreR")?.childNode(withName: "tool") != nil { workTool(n, "") }
       if v.busy <= 0 && !moving && v.st == nil && heroOf(n) != nil && v.spot == "" {   // standing about: hands out to a lit stove if near it; arms wrapped round in a cold house; otherwise just stood
         let stv = SPOTS.first(where: { $0.id == "stove" }), lit = g.s.built.contains("stove") && g.s.fire > 0, nearStove = stv.map { lit && g.indoorTemp(g.s.hour) < 16 && $0.floor == v.floor && abs(Double($0.x) - v.x) < 0.09 } ?? false
@@ -407,8 +412,8 @@ final class GameScene: SKScene {
     g.s.survivors[sel].tx = tx; g.s.survivors[sel].tfloor = sp.floor
     if armed[sel] == sp.id || there { armed[sel] = nil; g.s.survivors[sel].spot = sp.id }   // the second tap, or already standing at it: use it
     else { armed[sel] = sp.id; armedAt = lastTap; armedT = clock; g.s.survivors[sel].spot = ""   // the first tap only walks them over
-      }   // the first tap only walks them over; the thing itself lights up (armTick) until a second tap uses it
-    showRoute(sel) }
+      }   // the first tap only walks them over; the thing itself lights up with a mark over it (armTick) until a second tap uses it
+  }
   // Leaving a job part done. What it had taken is given back; a thing being made at the bench is not left half made.
   @discardableResult func stopWork(_ i: Int) -> Bool { guard let g = game, g.s.survivors.indices.contains(i) else { return false }; let v = g.s.survivors[i]; if v.busy <= 0 { return true }
     if v.spot.hasPrefix("!make:") || v.doing == "Building" { say(v.name + " is in the middle of making something"); return false }

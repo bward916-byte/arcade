@@ -183,7 +183,7 @@ jobs:
           if [ "$LOOK_ONLY" = "true" ]; then
             # [look]: a short list of pictures of whatever is being worked on now
             shoot -shot fire storm; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/walk_fire.png" || true
-            for K in help scav stairs walkout; do
+            for K in sofa searching walk scav_hospital; do
               shoot -shot $K ash; lim 40 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$K.png" || true
             done
             say "done"
