@@ -15,3 +15,8 @@ func roomK(_ name: String) -> CGFloat { return fitK(name, storey: FH) }
 // A vehicle by its real height: the pictures of them were all drawn to much the same size, whatever they are.
 let VEHICLE_M: [String: CGFloat] = ["lib_minivan": 1.75, "lib_van": 2.0, "lib_oldcar": 1.45, "lib_pickup": 1.8, "lib_camper": 2.6, "lib_bus": 3.0]
 func vehicleK(_ name: String, _ fallback: CGFloat) -> CGFloat { guard let m = VEHICLE_M[name], let i = LIBPROPS[name] else { return fallback }; return max(fallback, m * PT_PER_M / i.ay) }
+
+extension GameScene {
+  // A holder that draws what is put in it 15% bigger about the point (x, b) on the floor, for room pieces drawn in code at the old room scale.
+  func drawnBigger(_ x: CGFloat, _ b: CGFloat, in parent: SKNode) -> SKNode { let s: CGFloat = 1.15, n = SKNode(); n.setScale(s); n.position = CGPoint(x: x * (1 - s), y: b * (1 - s)); parent.addChild(n); return n }
+}

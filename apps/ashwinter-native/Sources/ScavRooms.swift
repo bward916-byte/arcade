@@ -104,6 +104,7 @@ extension GameScene {
   func themed(_ id: String, _ x: CGFloat, _ b: CGFloat, _ k: Int) -> Bool {
     var shelf = ""; if ["market", "pharmacy", "cannery", "coldstore"].contains(id) { shelf = "prop_storeshelf" } else if ["library", "museum", "printworks", "postoffice"].contains(id) { shelf = "prop_bookcase" } else if ["hardware", "garage", "scrapyard", "construction"].contains(id) { shelf = "prop_garshelf" }
     if shelf != "" && k % 2 == 0, prop(shelf, x + 36, b, roomK(shelf)) != nil { return true }   // every other one the web game's painting of the shelving; the rest drawn here
+    let keep = pen, grown = drawnBigger(x, b, in: keep); pen = grown; defer { pen = keep }   // what is drawn here was measured for the smaller rooms: set against the people now
     switch id {
     case "hospital", "general", "vet", "dentist":
       cyl(x, b, 3, 18, "8a8e94"); cyl(x + 54, b, 3, 22, "8a8e94"); cyl(x, b + 16, 57, 3, "8a8e94", vertical: false); for wh in [x + 1.5, x + 55.5] { dot(wh, b + 1.6, 1.8, "2a2c30") }; cloth(rr(x + 2, b + 19, 53, 6, "c8d0d4", 2), "fabric", "c8d0d4", k); rr(x + 4, b + 24, 14, 5, "e8ecee", 2); cyl(x + 54, b + 22, 3, 10, "8a8e94")
@@ -201,6 +202,7 @@ extension GameScene {
   func junk(_ kind: Int, _ x: CGFloat, _ b: CGFloat, _ k: Int) {
     let pics: [Int: (String, CGFloat)] = [0: ("prop_bookcase", 25), 1: ("prop_table", 30), 2: ("prop_bedframe", 36), 3: ("prop_crates", 24), 7: ("prop_sofa", 30), 8: ("prop_desk", 28)]   // the web game's paintings where it has one
     if let pc = pics[kind], prop(pc.0, x + pc.1, b, roomK(pc.0), flip: k % 2 == 1) != nil { return }
+    let keep = pen, grown = drawnBigger(x, b, in: keep); pen = grown; defer { pen = keep }
     if kind != 5 { soft(x + 30, b + 1, 80, 9, .black, 0.55) }
     switch kind {
     case 0:
