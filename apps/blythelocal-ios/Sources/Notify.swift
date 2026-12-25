@@ -93,6 +93,28 @@ final class PhoneEvents: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 }
 
+// At the top of the messages, until notifications are on or the person taps Not now.
+struct PhoneOffer: View {
+    @ObservedObject private var phone = Notify.shared
+    @AppStorage("pushOfferOff") private var off = false
+
+    var body: some View {
+        if !off && !phone.on && !phone.denied {
+            Card {
+                HStack(spacing: 10) {
+                    Chip(symbol: "bell.badge.fill", color: Look.green)
+                    Text("Know right away when someone writes to you").font(.headline).foregroundColor(Look.ink)
+                }
+                HStack(spacing: 10) {
+                    Button("Turn on notifications") { phone.turnOn() }.buttonStyle(MainButton()).disabled(phone.busy)
+                    Button("Not now") { Haptic.tap(); off = true }.buttonStyle(SoftButton())
+                }
+            }
+            .task { await phone.check() }
+        }
+    }
+}
+
 // The choices, on the account screen.
 struct PhoneCard: View {
     let owner: Bool

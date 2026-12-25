@@ -108,6 +108,7 @@ struct MessagesView: View {
         let all = account.chats
         Page {
             Text("Messages").font(.largeTitle.weight(.heavy)).foregroundColor(Look.ink)
+            if account.signedIn && !Demo.on { PhoneOffer() }
             if !account.signedIn {
                 ListNote(symbol: "person.crop.circle", words: "Sign in to read and send messages. They stay on Blythe Local; your email is never shown.")
                 Button { showSignIn = true } label: { HStack { Image(systemName: "person.crop.circle"); Text("Sign in") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())
