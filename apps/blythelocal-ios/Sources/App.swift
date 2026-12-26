@@ -10,6 +10,8 @@ struct BlytheLocalApp: App {
     @Environment(\.scenePhase) private var phase
     @AppStorage("appLang") private var appLang = ""   // "", "en" or "es": the language chosen in the app
 
+    @AppStorage("aiAgreed") private var aiAgreed = false
+
     init() { Look.dressSwitches() }
 
     var body: some Scene {
@@ -24,6 +26,9 @@ struct BlytheLocalApp: App {
                     if go.isEmpty { return }
                     nav.open(go)
                     DispatchQueue.main.async { Notify.shared.opened = "" }
+                }
+                .fullScreenCover(isPresented: Binding(get: { account.signedIn && !aiAgreed && !Demo.on }, set: { _ in })) {
+                    AIAgreeView().environmentObject(account).tint(Look.green)
                 }
                 .tint(Look.green)
                 .environmentObject(store)

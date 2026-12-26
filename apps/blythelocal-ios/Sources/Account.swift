@@ -137,6 +137,40 @@ struct SignInSheet: View {
     }
 }
 
+// What an outside AI company is sent. Shown before anyone can post, with a button that says I agree.
+struct AICheckWords: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("AI checks what you post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
+            Text("Posts, comments, listings, reviews, events, suggestions, profile words and photos are sent to Anthropic, an outside AI company, to be checked, tidied up or translated. That includes photos in private messages, but not the words.").font(.footnote).foregroundColor(Look.soft)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 4)
+    }
+}
+
+// Asked once of someone who signed in before the app asked this.
+struct AIAgreeView: View {
+    @EnvironmentObject var account: Account
+    @AppStorage("aiAgreed") private var agreed = false
+    var body: some View {
+        ScrollView {
+            Card {
+                AICheckWords()
+                Button { Haptic.tap(); agreed = true } label: { Text("I agree").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                Text("You can read everything without an account.").font(.footnote).foregroundColor(Look.soft)
+                HStack(spacing: 10) {
+                    Button("Sign out") { account.signOut() }.buttonStyle(SoftButton())
+                    Link(destination: Site.base.appendingPathComponent("privacy")) { Text("Privacy") }.buttonStyle(SoftButton())
+                }
+            }
+            .padding(16)
+        }
+        .background(Look.page.ignoresSafeArea())
+        .interactiveDismissDisabled()
+    }
+}
+
 struct SignInView: View {
     @EnvironmentObject var account: Account
     @State private var email = UserDefaults.standard.string(forKey: "email") ?? ""
@@ -160,7 +194,8 @@ struct SignInView: View {
                     .accessibilityLabel("Your email")
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(problem.isEmpty ? Color.clear : Color.red, lineWidth: 2))
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundColor(.red) }
-                Button(busy ? "Sending…" : "Email me a code") { send() }
+                AICheckWords()
+                Button(busy ? "Sending…" : "I agree, email me a code") { send() }
                     .buttonStyle(MainButton())
                     .disabled(busy)
                 Text("By signing in you agree to the terms of use. Abusive posts and messages are removed, and the people who send them are blocked.").font(.footnote).foregroundColor(Look.soft).padding(.top, 4)
@@ -214,6 +249,7 @@ struct SignInView: View {
         Task {
             do {
                 let key = try await Site.useCode(sentTo, digits)
+                UserDefaults.standard.set(true, forKey: "aiAgreed")   // the button that sent the code says I agree
                 account.signIn(key: key, email: sentTo)
                 Haptic.done()
             } catch { problem = error.localizedDescription; code = "" }

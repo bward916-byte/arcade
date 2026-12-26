@@ -39,7 +39,6 @@ struct PostListingView: View {
     private let kinds: [[String]] = [
         ["sale", "For sale", "Something you are selling or giving away"],
         ["wanted", "Wanted", "Something you are looking for"],
-        ["yardsale", "Garage sale", "A sale at your place, with days and hours"],
         ["services", "Service", "Work you do for hire"],
         ["needed", "Service wanted", "Work you need done, big or small"]
     ]
