@@ -142,7 +142,7 @@ struct AICheckWords: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("AI checks what you post").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
-            Text("Posts, comments, listings, reviews, events, suggestions, profile words and photos are sent to Anthropic, an outside AI company, to be checked, tidied up or translated. That includes photos in private messages, but not the words.").font(.footnote).foregroundColor(Look.soft)
+            Text("Posts, comments, listings, events, suggestions, profile words and photos are sent to Anthropic, an outside AI company, to be checked, tidied up or translated. That includes photos in private messages, but not the words.").font(.footnote).foregroundColor(Look.soft)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 4)
