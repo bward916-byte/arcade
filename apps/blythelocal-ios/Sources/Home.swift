@@ -111,6 +111,7 @@ struct HomeView: View {
                         .background(Look.clay).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
+                    WeekCard()
                     NewOnSiteCard()
                     OnThisDayCard()
                     HundredYearsCard()

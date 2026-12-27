@@ -178,5 +178,9 @@
 [
 "^Reprinted\\ word\\ for\\ word\\ from\\ the\\ (.+?)\\.$",
 "Reimpreso palabra por palabra del {0}."
+],
+[
+"^And\\ (\\d+)\\ more\\ this\\ week\\.$",
+"Y {0} más esta semana."
 ]
 ]

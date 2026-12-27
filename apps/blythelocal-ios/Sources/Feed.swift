@@ -617,6 +617,49 @@ struct LinkCard: View {
     }
 }
 
+// What is on the calendar in the next seven days, the same card the website shows on its Feed.
+struct WeekCard: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var nav: Nav
+
+    private var rows: (week: Bool, show: [EventItem], more: Int) {
+        let t = Site.today()
+        let end = Site.dayString(Date().addingTimeInterval(6 * 86_400))
+        var seen = Set<String>()
+        var next: [EventItem] = []
+        for e in store.events.sorted(by: { $0.day < $1.day }) where e.day >= t && !e.title.isEmpty {
+            if seen.insert(e.day + e.title.lowercased()).inserted { next.append(e) }
+        }
+        let week = next.filter { $0.day <= end }
+        if week.isEmpty { return (false, Array(next.prefix(3)), 0) }
+        return (true, Array(week.prefix(5)), max(0, week.count - 5))
+    }
+
+    var body: some View {
+        let r = rows
+        let today = Site.today()
+        Group {
+            if r.show.isEmpty {
+                CardWait()
+            } else {
+                Card {
+                    Text(verbatim: Spanish.say(r.week ? "This week in Blythe" : "Coming up in Blythe")).font(.title3.weight(.heavy)).foregroundColor(Look.ink)
+                    ForEach(Array(r.show.enumerated()), id: \.offset) { _, e in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: e.title).font(.subheadline.weight(.bold)).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                            Text(verbatim: (e.day == today ? Spanish.say("Today") : Site.niceDay(e.day)) + (e.when.isEmpty ? "" : " \u{00B7} " + e.when)).font(.footnote).foregroundColor(Look.soft)
+                        }
+                    }
+                    if r.more > 0 {
+                        Text(verbatim: Spanish.say("And \(r.more) more this week.")).font(.footnote).foregroundColor(Look.soft)
+                    }
+                    Button { Haptic.tap(); nav.go(2) } label: { Text("See the calendar").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                }
+            }
+        }
+    }
+}
+
 // What is new on Blythe Local: one card at a time, for things worth a look such as a new History page.
 // Each person sees a card for three days from the first time it shows, or until they open or close it, and then never again.
 // The next one waits until two days after the last one first showed, as on the website.
