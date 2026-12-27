@@ -108,6 +108,14 @@ func readSaveData() -> [String: Any]? {
     return s
 }
 func readSave() -> Bool { return readSaveData() != nil }
+/// What the Continue button says: where the saved game stands.
+func continueLabel() -> String {
+    guard let s = readSaveData(), let list = s["towns"] as? [[String: Any]] else { return "Continue" }
+    let i = max(0, min(TOWNS.count - 1, Int((s["town"] as? Double) ?? Double((s["town"] as? Int) ?? 0))))
+    let day = Int((list[i]["day"] as? Double) ?? Double((list[i]["day"] as? Int) ?? 1))
+    let name = TOWNS[i].name.capitalized
+    return TOWNS[i].kind == "town" ? "Continue: \(name), day \(max(1, day))" : "Continue: \(name)"
+}
 private func num(_ v: Any?) -> Double { return (v as? Double) ?? Double((v as? Int) ?? 0) }
 private func flag(_ v: Any?) -> Bool { return (v as? Bool) ?? (num(v) != 0) }
 func loadSave(_ s: [String: Any]) {

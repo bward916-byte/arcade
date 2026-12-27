@@ -60,6 +60,7 @@ final class GameViewController: UIViewController {
     private let subLabel = UILabel()
     private var cardViews: [UIView] = []
     private var shownScreen = ""
+    private let curtain = UIView()
     private var demo = ""
     private var demoT = 0.0
 
@@ -179,6 +180,9 @@ final class GameViewController: UIViewController {
         subLabel.layer.shadowColor = UIColor.black.cgColor; subLabel.layer.shadowOpacity = 0.9; subLabel.layer.shadowRadius = 4; subLabel.layer.shadowOffset = CGSize(width: 0, height: 2)
         titleBox.addSubview(subLabel)
 
+        curtain.backgroundColor = .black
+        curtain.isUserInteractionEnabled = false
+        view.addSubview(curtain)
         uiChanged = { [weak self] in self?.refreshScreen() }
         let dl = CADisplayLink(target: self, selector: #selector(tick(_:)))
         dl.add(to: .main, forMode: .common)
@@ -204,6 +208,7 @@ final class GameViewController: UIViewController {
             curW = w; curH = h
             curDpr = min(2, Double(view.window?.screen.scale ?? UIScreen.main.scale))
             boot(w, h, curDpr)
+            UIView.animate(withDuration: 0.9, delay: 0.15, options: [.curveEaseOut], animations: { self.curtain.alpha = 0 }, completion: { _ in self.curtain.removeFromSuperview() })
             runDemo()
         } else if w != curW || h != curH {
             curW = w; curH = h
@@ -215,6 +220,7 @@ final class GameViewController: UIViewController {
         pauseBtn.frame.origin = CGPoint(x: b.width - 12 - 40 - sr, y: 10)
         GUNRECT = Ent.mk { $0.x = Double(self.gunBtn.center.x); $0.y = Double(self.gunBtn.center.y); $0.r = 31 }
         shade.frame = b
+        curtain.frame = b
         layoutCard()
         refreshScreen()
     }
@@ -308,12 +314,13 @@ final class GameViewController: UIViewController {
         shade.isHidden = !(s == "pause" || s == "map" || s == "won")
         card.isHidden = shade.isHidden
         if s == "title" {
-            let bw: CGFloat = 190, bh: CGFloat = 48, gap: CGFloat = 16
+            let bh: CGFloat = 48, gap: CGFloat = 16
             let has = readSave()
-            let total = has ? bw * 2 + gap : bw
+            let bw: CGFloat = 190, cwid: CGFloat = min(330, b.width * 0.42)
+            let total = has ? cwid + bw + gap : bw
             var x = (b.width - total) / 2
             let y = min(b.height - bh - 30, b.height * 0.72)
-            if has { put(button("Continue", #selector(contTapped)), titleBox, CGRect(x: x, y: y, width: bw, height: bh)); x += bw + gap }
+            if has { put(button(continueLabel(), #selector(contTapped)), titleBox, CGRect(x: x, y: y, width: cwid, height: bh)); x += cwid + gap }
             put(button("New game", #selector(newTapped)), titleBox, CGRect(x: x, y: y, width: bw, height: bh))
         } else if s == "pause" {
             let cw = min(b.width - 60, 460), ch = min(b.height - 30, 250)

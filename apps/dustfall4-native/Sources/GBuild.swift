@@ -3017,6 +3017,13 @@ func drawCamps(_ c: Ctx) {
         c.lineTo(cx + dx + 6.0 * s, 0.0)
         c.fill()
       }
+      for q in rng(0.0, 6.0) {
+        var u = ((G.t * 0.16 + q / 6.0) % 1.0 + 1.0) % 1.0
+        c.fillStyle = RGBA(200.0, 196.0, 190.0, 0.22 * (1.0 - u))
+        c.beginPath()
+        c.arc(cx + sin(u * 5.0 + q) * 5.0 + u * 14.0, -26.0 - u * 70.0, 3.0 + u * 9.0, 0.0, TAU)
+        c.fill()
+      }
       c.fillStyle = 68708616764.0
       c.fillRect(cx - 9.0, -3.0, 18.0, 3.0)
       for q in rng(0.0, 7.0) {
@@ -3041,9 +3048,9 @@ func drawCamps(_ c: Ctx) {
       c.arc(cx, -10.0, 4.0, 0.0, Double.pi)
       c.fill()
       c.fillRect(cx - 4.6, -11.0, 9.2, 1.4)
-      for __e304_4 in [[cx - 24.0, 68710709802.0], [cx + 22.0, 68706523754.0]] {
-        let bx2 = __e304_4[0]
-        let bc = __e304_4[1]
+      for __e305_4 in [[cx - 24.0, 68710709802.0], [cx + 22.0, 68706523754.0]] {
+        let bx2 = __e305_4[0]
+        let bc = __e305_4[1]
         c.fillStyle = bc
         c.beginPath()
         c.roundRect(bx2 - 9.0, -3.4, 18.0, 3.4, 1.6)
@@ -3333,6 +3340,22 @@ func drawCamps(_ c: Ctx) {
     if (SK.night > 0.3) {
       light(x - 119.0, -188.0, 90.0, 68719457370.0, 0.8)
     }
+    c.fillStyle = 68705723422.0
+    c.fillRect(x - 119.6, -230.0, 1.4, 21.0)
+    c.fillStyle = 68704014354.0
+    c.beginPath()
+    c.moveTo(x - 118.0, -229.0)
+    for q in rng(1.0, 6.0 + 1.0) {
+      c.lineTo(x - 118.0 + q * 3.4, -229.0 + sin(G.t * 4.0 + q * 0.9) * 1.3 * q / 6.0)
+    }
+    for q in rngDown(6.0, 0.0) {
+      c.lineTo(x - 118.0 + q * 3.4, -218.0 + sin(G.t * 4.0 + q * 0.9 + 0.5) * 1.3 * q / 6.0)
+    }
+    c.fill()
+    c.fillStyle = 68718027472.0
+    c.beginPath()
+    c.arc(x - 108.0 + sin(G.t * 4.0 + 2.6) * 0.5, -223.5, 2.0, 0.0, TAU)
+    c.fill()
     for i in rng(0.0, 7.0) {
       var px = x - 36.0 + i * 7.0
       var hh = 44.0 - i * 5.0 % 4.0 * 3.0
@@ -3753,6 +3776,8 @@ func drawWayside(_ c: Ctx) {
     }
   }
 }
+var WLH = 0.0
+var WLB = 0.0
 func drawWayLife(_ c: Ctx) {
   if isFinal() {
     return
@@ -3854,6 +3879,16 @@ func drawWayLife(_ c: Ctx) {
           continue
         }
         var n = 2.0 + floor(hash(px * 0.33) * 4.0)
+        var ck = floor(G.t / 3.7) + 1.0
+        if (((WLB != ck) && (G.mode == "play")) && (abs(px + 120.0 - P.x) < 420.0)) {
+          WLB = ck
+          if (hash(ck * 1.7) > 0.4) {
+            var f0 = 2500.0 + hash(ck) * 900.0
+            tone(f0, 0.07, "sine", 0.022, 1.25, 0.0)
+            tone(f0 * 1.2, 0.06, "sine", 0.02, 0.85, 0.11)
+            tone(f0, 0.07, "sine", 0.02, 1.2, 0.24)
+          }
+        }
         for q in rng(0.0, n) {
           var u = 0.25 + q * 0.09 + hash(px + q) * 0.03
           var bx0 = px - 7.0 + u * 240.0
@@ -3895,6 +3930,12 @@ func drawWayLife(_ c: Ctx) {
           continue
         }
         var howl = sin(G.t * 0.5 + gx) > 0.3
+        var hk = gx * 7.0 + floor((G.t * 0.5 + gx) / TAU) + 1.0
+        if ((howl && (WLH != hk)) && (G.mode == "play")) {
+          WLH = hk
+          tone(430.0, 1.2, "sine", 0.045, 1.85, 0.0)
+          tone(790.0, 1.0, "sine", 0.035, 0.62, 1.15)
+        }
         c.save()
         c.translate(x, -1.0)
         c.fillStyle = 68704409120.0
@@ -3956,6 +3997,338 @@ func drawWisps(_ c: Ctx) {
     c.beginPath()
     c.ellipse(x, y, l, 1.6 + hash(i) * 1.4, 0.0, 0.0, TAU)
     c.fill()
+  }
+}
+func drawTownLife(_ c: Ctx) {
+  if (isHide() || isFinal()) {
+    return
+  }
+  setCam(c)
+  var hw = V.w / 2.0 / V.s + 160.0
+  func vis(_ x: Double) -> Bool {
+    return abs(x - V.cx) < hw
+  }
+  var hl = T.b.hall.lvl
+  var n = SK.night
+  if (hl >= 3.0) {
+    var FL: [Double] = [68715558700.0, 68718551997.0, 68705803658.0]
+    do {
+      var px = -540.0
+      while (px < 540.0) {
+        defer {
+          px += 270.0
+        }
+        if !vis(px + 170.0) {
+          continue
+        }
+        var x0 = px + 47.0
+        var x1 = px + 305.0
+        c.strokeStyle = 54964788760.0
+        c.lineWidth = 0.7
+        c.beginPath()
+        c.moveTo(x0, -61.0)
+        c.quadraticCurveTo((x0 + x1) / 2.0, -45.0, x1, -61.0)
+        c.stroke()
+        for q in rng(1.0, 14.0) {
+          var u = q / 14.0
+          var fx = x0 + (x1 - x0) * u
+          var fy = -61.0 + 32.0 * u * (1.0 - u)
+          var sw = sin(G.t * 3.0 + q + px) * 1.2
+          c.fillStyle = FL[q % 3.0]
+          c.beginPath()
+          c.moveTo(fx - 4.0, fy)
+          c.lineTo(fx + 4.0, fy)
+          c.lineTo(fx + sw, fy + 8.0)
+          c.fill()
+        }
+      }
+    }
+  }
+  if (n < 0.5) {
+    for gx in [-150.0, 160.0, 640.0, -650.0] {
+      if (!vis(gx) || ((abs(gx) > 300.0) && (hl < 3.0))) {
+        continue
+      }
+      for q in rng(0.0, 4.0) {
+        var bx0 = gx + q * 9.0 + hash(gx + q) * 5.0
+        var fl = clamp((95.0 - abs(bx0 - P.x)) / 95.0, 0.0, 1.0)
+        var x = bx0 + ((q % 2.0 != 0.0) ? 1.0 : -1.0) * fl * 46.0
+        var y = 5.0 + q % 2.0 * 2.0 - fl * 70.0
+        if (fl > 0.03) {
+          var wg = sin(G.t * 24.0 + q) * 3.4
+          c.strokeStyle = 68708754544.0
+          c.lineWidth = 1.3
+          c.beginPath()
+          c.moveTo(x - 4.5, y - wg)
+          c.lineTo(x, y)
+          c.lineTo(x + 4.5, y - wg)
+          c.stroke()
+        } else {
+          var pk = ((sin(G.t * 5.0 + q * 2.0 + gx) > 0.5) ? 1.6 : 0.0)
+          var f = ((hash(gx * 3.0 + q) > 0.5) ? 1.0 : -1.0)
+          c.fillStyle = 12364808192.0
+          c.beginPath()
+          c.ellipse(x, y + 0.5, 3.0, 0.8, 0.0, 0.0, TAU)
+          c.fill()
+          c.fillStyle = 68710268040.0
+          c.beginPath()
+          c.ellipse(x, y - 2.0, 2.8, 1.9, 0.0, 0.0, TAU)
+          c.fill()
+          c.fillStyle = 68708359786.0
+          c.beginPath()
+          c.arc(x + f * 2.4, y - 3.6 + pk, 1.3, 0.0, TAU)
+          c.fill()
+          c.fillStyle = 68716896826.0
+          c.fillRect(x + f * 3.4, y - 3.4 + pk, f * 1.2, 0.7)
+        }
+      }
+    }
+  }
+  if ((T.b.store.lvl >= 1.0) && vis(-212.0)) {
+    var x = -212.0
+    var tl = sin(G.t * 1.4) * 2.5
+    c.fillStyle = 13740539904.0
+    c.beginPath()
+    c.ellipse(x, 0.5, 6.0, 1.3, 0.0, 0.0, TAU)
+    c.fill()
+    c.strokeStyle = 68715903034.0
+    c.lineWidth = 1.5
+    c.lineCap = "round"
+    c.beginPath()
+    c.moveTo(x - 3.4, -1.0)
+    c.quadraticCurveTo(x - 9.0, -1.0, x - 8.0 + tl * 0.4, -6.0 - abs(tl) * 0.4)
+    c.stroke()
+    c.lineCap = "butt"
+    c.fillStyle = 68716954943.0
+    c.beginPath()
+    c.ellipse(x, -4.0, 3.6, 4.4, 0.0, 0.0, TAU)
+    c.fill()
+    c.beginPath()
+    c.arc(x + 0.6, -9.6, 2.7, 0.0, TAU)
+    c.fill()
+    c.beginPath()
+    c.moveTo(x - 1.6, -11.0)
+    c.lineTo(x - 1.2, -13.6)
+    c.lineTo(x + 0.2, -11.6)
+    c.fill()
+    c.beginPath()
+    c.moveTo(x + 1.2, -11.6)
+    c.lineTo(x + 2.6, -13.6)
+    c.lineTo(x + 3.0, -11.0)
+    c.fill()
+    c.fillStyle = 68718551997.0
+    c.beginPath()
+    c.ellipse(x + 0.8, -3.6, 1.6, 2.6, 0.0, 0.0, TAU)
+    c.fill()
+    c.fillStyle = ((n > 0.4) ? 68716920714.0 : 68705459732.0)
+    c.fillRect(x - 0.4, -10.2, 0.9, 0.9)
+    c.fillRect(x + 1.5, -10.2, 0.9, 0.9)
+  }
+  if ((T.b.church.lvl >= 1.0) && vis(-1127.0)) {
+    var x = -1127.0
+    c.fillStyle = 12364808192.0
+    c.beginPath()
+    c.ellipse(x, 1.0, 26.0, 3.0, 0.0, 0.0, TAU)
+    c.fill()
+    c.fillStyle = 68711773013.0
+    for dx in [-14.0, 0.0, 13.0] {
+      c.beginPath()
+      c.ellipse(x + dx, -0.4, 6.0, 1.8, 0.0, 0.0, TAU)
+      c.fill()
+    }
+    c.fillStyle = 68716974784.0
+    c.fillRect(x - 15.0, -13.0, 2.0, 13.0)
+    c.fillRect(x - 18.5, -10.0, 9.0, 2.0)
+    c.fillRect(x + 12.0, -11.0, 2.0, 11.0)
+    c.fillRect(x + 9.0, -8.6, 8.0, 1.8)
+    c.fillStyle = 68712830604.0
+    c.beginPath()
+    c.moveTo(x - 4.0, 0.0)
+    c.lineTo(x - 4.0, -8.0)
+    c.quadraticCurveTo(x, -12.5, x + 4.0, -8.0)
+    c.lineTo(x + 4.0, 0.0)
+    c.fill()
+    c.fillStyle = 68709672542.0
+    c.fillRect(x - 2.2, -7.0, 4.4, 0.8)
+    c.fillRect(x - 2.2, -5.2, 3.0, 0.8)
+    c.strokeStyle = 68708615734.0
+    c.lineWidth = 1.0
+    c.beginPath()
+    c.moveTo(x - 24.0, -5.0)
+    c.lineTo(x + 23.0, -5.0)
+    c.stroke()
+    for q in rng(0.0, 5.0) {
+      c.fillRect(x - 24.0 + q * 11.6, -7.0, 1.2, 7.0)
+    }
+    var fl = clamp((90.0 - abs(x - 15.0 - P.x)) / 90.0, 0.0, 1.0)
+    var cx2 = x - 14.0 - fl * 40.0
+    var cy2 = -14.5 - fl * 60.0
+    c.fillStyle = 68704080410.0
+    if (fl > 0.03) {
+      var wg = sin(G.t * 20.0) * 4.0
+      c.strokeStyle = 68704080410.0
+      c.lineWidth = 1.5
+      c.beginPath()
+      c.moveTo(cx2 - 6.0, cy2 - wg)
+      c.lineTo(cx2, cy2)
+      c.lineTo(cx2 + 6.0, cy2 - wg)
+      c.stroke()
+    } else if (n < 0.6) {
+      c.beginPath()
+      c.ellipse(cx2, cy2, 3.0, 2.0, 0.0, 0.0, TAU)
+      c.fill()
+      c.beginPath()
+      c.arc(cx2 + 2.6, cy2 - 1.6, 1.5, 0.0, TAU)
+      c.fill()
+      c.fillRect(cx2 + 3.6, cy2 - 1.8, 2.0, 0.8)
+    }
+  }
+  if ((T.b.station.lvl >= 1.0) && vis(1392.0)) {
+    var x = 1392.0
+    var on = ((T.train !== NIL) ? 1.0 : 0.0)
+    c.fillStyle = 13740539904.0
+    c.beginPath()
+    c.ellipse(x + 2.0, 0.6, 8.0, 1.6, 0.0, 0.0, TAU)
+    c.fill()
+    c.fillStyle = 68705724968.0
+    c.fillRect(x - 1.4, -50.0, 2.8, 50.0)
+    c.fillRect(x - 4.0, -3.0, 8.0, 3.0)
+    c.save()
+    c.translate(x, -46.0)
+    c.rotate(((on != 0.0) ? 0.75 : 0.0))
+    c.fillStyle = 68715558700.0
+    c.fillRect(0.0, -2.4, 17.0, 4.8)
+    c.fillStyle = 68718551997.0
+    c.fillRect(11.0, -2.4, 2.4, 4.8)
+    c.restore()
+    c.fillStyle = 68704541212.0
+    c.fillRect(x - 4.4, -40.0, 4.0, 9.0)
+    c.fillStyle = ((on != 0.0) ? 68719430202.0 : 68706507800.0)
+    c.beginPath()
+    c.arc(x - 2.4, -37.6, 1.5, 0.0, TAU)
+    c.fill()
+    c.fillStyle = ((on != 0.0) ? 68704025116.0 : 68708663162.0)
+    c.beginPath()
+    c.arc(x - 2.4, -33.4, 1.5, 0.0, TAU)
+    c.fill()
+    if (n > 0.2) {
+      light(x - 2.4, ((on != 0.0) ? -37.6 : -33.4), 46.0, ((on != 0.0) ? 68719434304.0 : 68709711754.0), 0.6)
+    }
+  }
+  if ((T.b.ranch.lvl >= 1.0) && vis(-872.0)) {
+    var x = -872.0
+    var a = G.t * 1.7
+    c.fillStyle = 13740539904.0
+    c.beginPath()
+    c.ellipse(x + 3.0, 0.8, 13.0, 2.2, 0.0, 0.0, TAU)
+    c.fill()
+    c.strokeStyle = 68708615734.0
+    c.lineWidth = 1.3
+    c.beginPath()
+    c.moveTo(x - 8.0, 0.0)
+    c.lineTo(x - 1.6, -66.0)
+    c.moveTo(x + 8.0, 0.0)
+    c.lineTo(x + 1.6, -66.0)
+    c.moveTo(x - 6.6, -14.0)
+    c.lineTo(x + 5.2, -30.0)
+    c.moveTo(x + 6.6, -14.0)
+    c.lineTo(x - 5.2, -30.0)
+    c.moveTo(x - 5.0, -30.0)
+    c.lineTo(x + 3.6, -46.0)
+    c.moveTo(x + 5.0, -30.0)
+    c.lineTo(x - 3.6, -46.0)
+    c.moveTo(x - 6.6, -14.0)
+    c.lineTo(x + 6.6, -14.0)
+    c.moveTo(x - 5.0, -30.0)
+    c.lineTo(x + 5.0, -30.0)
+    c.moveTo(x - 3.6, -46.0)
+    c.lineTo(x + 3.6, -46.0)
+    c.stroke()
+    c.fillStyle = 68711770698.0
+    c.beginPath()
+    c.moveTo(x, -67.0)
+    c.lineTo(x - 17.0, -71.0)
+    c.lineTo(x - 17.0, -63.0)
+    c.fill()
+    c.save()
+    c.translate(x + 1.0, -67.0)
+    c.rotate(a)
+    c.fillStyle = 68714869410.0
+    for q in rng(0.0, 10.0) {
+      c.rotate(TAU / 10.0)
+      c.beginPath()
+      c.moveTo(1.5, -0.6)
+      c.lineTo(13.0, -2.6)
+      c.lineTo(13.0, 2.2)
+      c.lineTo(1.5, 0.6)
+      c.fill()
+    }
+    c.fillStyle = 68707565624.0
+    c.beginPath()
+    c.arc(0.0, 0.0, 2.0, 0.0, TAU)
+    c.fill()
+    c.restore()
+    c.fillStyle = 68709667392.0
+    c.fillRect(x + 12.0, -15.0, 16.0, 15.0)
+    c.fillStyle = 68707564076.0
+    c.fillRect(x + 11.0, -16.0, 18.0, 2.0)
+    c.fillRect(x + 11.0, -8.0, 18.0, 1.4)
+  }
+  do {
+    var k = SK.day * (1.0 - clamp(T.wx.storm + T.wx.dust, 0.0, 1.0))
+    if ((k > 0.3) && (hl >= 1.0)) {
+      var span = V.w / V.s + 260.0
+      for i in rng(0.0, 4.0) {
+        var u = ((hash(i * 3.3) + G.t * (0.03 + hash(i) * 0.02)) % 1.0 + 1.0) % 1.0
+        var x = V.cx - span / 2.0 + u * span
+        var y = 3.0 - abs(sin(G.t * 2.2 + i * 2.0)) * (5.0 + i * 2.0)
+        if (abs(x) > 1600.0) {
+          continue
+        }
+        c.save()
+        c.translate(x, y)
+        c.rotate(G.t * (2.4 + i) + i)
+        c.fillStyle = ((i % 2.0 != 0.0) ? 68718026692.0 : 68716183452.0)
+        c.fillRect(-2.2, -1.5, 4.4, 3.0)
+        c.restore()
+      }
+    }
+  }
+}
+func drawFlutter(_ c: Ctx) {
+  if (((SK.night > 0.35) || isFinal()) || (T.wx.storm > 0.3)) {
+    return
+  }
+  setCam(c)
+  var hw = V.w / 2.0 / V.s + 100.0
+  var BC: [Double] = [68718608954.0, 68718463546.0, 68718751974.0, 68711793904.0]
+  do {
+    var gx = floor((V.cx - hw) / 380.0) * 380.0
+    while (gx < V.cx + hw) {
+      defer {
+        gx += 380.0
+      }
+      if (hash(gx * 0.19 + 6.6) < 0.4) {
+        continue
+      }
+      var t = G.t * 0.7 + gx
+      var x = gx + 190.0 + sin(t * 0.9) * 46.0 + sin(t * 2.3) * 9.0
+      var y = -16.0 - abs(sin(t * 1.3)) * 18.0 - sin(t * 3.1) * 3.0
+      var fl = abs(sin(G.t * 15.0 + gx))
+      c.fillStyle = BC[floor(hash(gx * 0.7) * 4.0)]
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x - 3.2 * fl, y - 2.6)
+      c.lineTo(x - 2.6 * fl, y + 1.8)
+      c.fill()
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + 3.2 * fl, y - 2.6)
+      c.lineTo(x + 2.6 * fl, y + 1.8)
+      c.fill()
+      c.fillStyle = 68705459732.0
+      c.fillRect(x - 0.3, y - 1.6, 0.6, 3.2)
+    }
   }
 }
 func drawStreetProps(_ c: Ctx) {

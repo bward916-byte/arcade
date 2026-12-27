@@ -178,7 +178,36 @@ func drawSky(_ c: Ctx) {
     }
   }
 }
+func drawCirrus(_ c: Ctx) {
+  var k = SK.day * (1.0 - clamp(T.wx.storm + T.wx.dust, 0.0, 1.0))
+  if (k < 0.1) {
+    return
+  }
+  setScr(c)
+  c.fillStyle = 68719476735.0
+  for i in rng(0.0, 7.0) {
+    var x = (((hash(i * 2.3) + G.t * 0.0016 * (1.0 + hash(i))) % 1.4 + 1.4) % 1.4 - 0.2) * V.w
+    var y = (0.05 + hash(i * 3.7) * 0.24) * V.gy
+    var rx = (110.0 + hash(i * 5.1) * 170.0) * V.s
+    c.globalAlpha = k * (0.1 + hash(i * 7.3) * 0.1)
+    c.save()
+    c.translate(x, y)
+    c.rotate(-0.1 + hash(i) * 0.08)
+    c.beginPath()
+    c.ellipse(0.0, 0.0, rx, 2.6 * V.s, 0.0, 0.0, TAU)
+    c.fill()
+    c.beginPath()
+    c.ellipse(rx * 0.3, 5.0 * V.s, rx * 0.6, 1.8 * V.s, 0.0, 0.0, TAU)
+    c.fill()
+    c.beginPath()
+    c.ellipse(-rx * 0.4, -4.0 * V.s, rx * 0.45, 1.5 * V.s, 0.0, 0.0, TAU)
+    c.fill()
+    c.restore()
+  }
+  c.globalAlpha = 1.0
+}
 func drawNightSky(_ c: Ctx) {
+  drawCirrus(c)
   var n = SK.night
   var st = clamp(T.wx.storm + ((T.wx.twister !== NIL) ? 1.0 : 0.0) + T.wx.dust, 0.0, 1.0)
   var a = n * (1.0 - st)
@@ -265,10 +294,10 @@ func drawNightSky(_ c: Ctx) {
     c.arc(mx, my, r, 0.0, TAU)
     c.fill()
     c.fillStyle = 34369611213.0
-    for __e76_105 in [[-0.3, -0.2, 0.22], [0.25, 0.2, 0.3], [-0.1, 0.45, 0.16], [0.4, -0.35, 0.13]] {
-      let dx = __e76_105[0]
-      let dy = __e76_105[1]
-      let rr = __e76_105[2]
+    for __e80_105 in [[-0.3, -0.2, 0.22], [0.25, 0.2, 0.3], [-0.1, 0.45, 0.16], [0.4, -0.35, 0.13]] {
+      let dx = __e80_105[0]
+      let dy = __e80_105[1]
+      let rr = __e80_105[2]
       c.beginPath()
       c.arc(mx + dx * r, my + dy * r, rr * r, 0.0, TAU)
       c.fill()
@@ -430,6 +459,21 @@ func mesa(_ c: Ctx, _ m: Ent, _ col: Double, _ hz: Double, _ k: Double) {
   c.lineTo(m.x + m.w + sk * 0.9, 10.0)
   c.lineTo(m.x + m.w * 0.72, 10.0)
   c.fill()
+  for q in rng(0.0, 2.0) {
+    if (hash(m.x * 1.3 + q * 4.1) < 0.45) {
+      continue
+    }
+    var ax = m.x + m.w * (0.2 + 0.38 * q + hash(m.x + q * 9.0) * 0.1)
+    var aw = m.w * 0.045 + 5.0
+    var ah = h * 0.14
+    c.fillStyle = hc(shade(col, -0.4))
+    c.beginPath()
+    c.moveTo(ax - aw, -h * 0.4)
+    c.lineTo(ax - aw, -h * 0.4 - ah * 0.5)
+    c.quadraticCurveTo(ax, -h * 0.4 - ah * 1.35, ax + aw, -h * 0.4 - ah * 0.5)
+    c.lineTo(ax + aw, -h * 0.4)
+    c.fill()
+  }
   c.fillStyle = rgba(mixh(shade(col, 0.16), hz, k + 0.1), 0.75)
   c.beginPath()
   c.moveTo(m.x - sk * 0.9, 10.0)
@@ -509,9 +553,9 @@ func drawLand(_ c: Ctx) {
   }
   var par = 0.07
   setCam(c, par, -16.0 * V.s)
-  let __t117_40 = span(par)
-  var x0 = __t117_40[0]
-  var x1 = __t117_40[1]
+  let __t122_40 = span(par)
+  var x0 = __t122_40[0]
+  var x1 = __t122_40[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.56), haze(tw.far, 0.72))
     ridgePath(c, par, 0.0021, 20.0, 18.0, 1.0, x0, x1)
@@ -648,9 +692,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.2
   setCam(c, par, -10.0 * V.s)
-  let __a134_31 = span(par)
-  x0 = __a134_31[0]
-  x1 = __a134_31[1]
+  let __a139_31 = span(par)
+  x0 = __a139_31[0]
+  x1 = __a139_31[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -40.0, 10.0, haze(tw.mid, 0.34), haze(tw.mid, 0.5))
     ridgePath(c, par, 0.0032, 13.0, 10.0, 7.0, x0, x1)
@@ -775,9 +819,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.45
   setCam(c, par, -6.0 * V.s)
-  let __a148_31 = span(par)
-  x0 = __a148_31[0]
-  x1 = __a148_31[1]
+  let __a153_31 = span(par)
+  x0 = __a153_31[0]
+  x1 = __a153_31[1]
   var ncol = haze(tw.near, 0.14)
   c.fillStyle = ncol
   ridgePath(c, par, 0.0052, 9.0, 12.0, 4.0, x0, x1)
@@ -821,10 +865,10 @@ func drawLand(_ c: Ctx) {
           c.fillStyle = dcol
         }
       } else if (d.v < 0.42) {
-        for __e153_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
-          let px = __e153_23[0]
-          let py = __e153_23[1]
-          let r = __e153_23[2]
+        for __e158_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
+          let px = __e158_23[0]
+          let py = __e158_23[1]
+          let r = __e158_23[2]
           c.beginPath()
           c.ellipse(d.x + px * s, by + py * s, r * s * 0.8, r * s, px * 0.05, 0.0, TAU)
           c.fill()
@@ -1383,10 +1427,10 @@ func drawWeather(_ c: Ctx) {
       var dx = V.w / 2.0 - SK.sunx
       var dy = V.gy * 0.55 - SK.suny
       c.globalCompositeOperation = "lighter"
-      for __e223_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
-        let u = __e223_177[0]
-        let r = __e223_177[1]
-        let al = __e223_177[2]
+      for __e228_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
+        let u = __e228_177[0]
+        let r = __e228_177[1]
+        let al = __e228_177[2]
         var fx = SK.sunx + dx * u
         var fy = SK.suny + dy * u
         var g = c.createRadialGradient(fx, fy, 0.0, fx, fy, r * V.s)
@@ -1401,13 +1445,64 @@ func drawWeather(_ c: Ctx) {
       c.globalCompositeOperation = "source-over"
     }
   }
+  if (((SK.night > 0.15) && (SK.night < 0.8)) && !isFinal()) {
+    c.strokeStyle = 58402803224.0
+    c.lineWidth = 1.2 * V.s
+    c.lineJoin = "round"
+    for i in rng(0.0, 6.0) {
+      var bt = G.t * (0.5 + hash(i) * 0.4) + i * 9.0
+      var x = (0.5 + 0.46 * sin(bt * 0.37 + i) + 0.06 * sin(bt * 2.3)) * V.w
+      var y = (0.18 + 0.14 * sin(bt * 0.53 + i * 2.0) + 0.04 * sin(bt * 3.1)) * V.gy
+      var wg = sin(G.t * 17.0 + i * 2.0) * 3.0 * V.s
+      var s2 = (2.6 + hash(i * 3.0) * 1.4) * V.s
+      c.beginPath()
+      c.moveTo(x - s2 * 2.0, y - wg)
+      c.lineTo(x - s2, y + wg * 0.3)
+      c.lineTo(x, y - s2 * 0.3)
+      c.lineTo(x + s2, y + wg * 0.3)
+      c.lineTo(x + s2 * 2.0, y - wg)
+      c.stroke()
+    }
+  }
+  if (((SK.night > 0.5) && !isFinal()) && (w.storm < 0.3)) {
+    c.globalCompositeOperation = "lighter"
+    for i in rng(0.0, 16.0) {
+      var bl = max(0.0, sin(G.t * (1.1 + hash(i) * 1.3) + i * 4.0))
+      var x = ((hash(i * 4.7) + sin(G.t * 0.21 + i) * 0.03 - V.cx * 0.0006) % 1.0 + 1.0) % 1.0 * V.w
+      var y = V.h - (8.0 + hash(i * 2.9) * 52.0 + sin(G.t * 0.8 + i * 3.0) * 5.0) * V.s
+      var r = 3.4 * V.s
+      if (bl < 0.05) {
+        continue
+      }
+      var g = c.createRadialGradient(x, y, 0.0, x, y, r)
+      g.addColorStop(0.0, RGBA(210.0, 255.0, 120.0, 0.8 * bl * SK.night))
+      g.addColorStop(1.0, 10544720.0)
+      c.fillStyle = g
+      c.fillRect(x - r, y - r, r * 2.0, r * 2.0)
+    }
+    c.globalCompositeOperation = "source-over"
+  }
+  do {
+    var mk2 = SK.day * (1.0 - clamp(w.storm + w.dust, 0.0, 1.0))
+    if ((mk2 > 0.3) && !isFinal()) {
+      c.fillStyle = 68719473352.0
+      for i in rng(0.0, 26.0) {
+        var x = ((hash(i * 6.1) + G.t * 0.006 * (1.0 + hash(i * 2.0))) % 1.0 + 1.0) % 1.0 * V.w
+        var y = (hash(i * 3.9) * 0.9 + sin(G.t * 0.3 + i) * 0.02) * V.h
+        var r = (0.8 + hash(i * 8.3) * 0.9) * V.s
+        c.globalAlpha = mk2 * (0.06 + 0.1 * max(0.0, sin(G.t * 0.9 + i * 2.2)))
+        c.fillRect(x, y, r, r)
+      }
+      c.globalAlpha = 1.0
+    }
+  }
   if isFinal() {
-    c.fillStyle = 58418266111.0
     for i in rng(0.0, 70.0) {
       var sp = 0.05 + hash(i * 1.7) * 0.07
       var y = (hash(i * 3.3) + G.t * sp) % 1.0 * V.h
       var x = ((hash(i * 5.1) + sin(G.t * 0.6 + i) * 0.01 + G.t * 0.008) % 1.0 + 1.0) % 1.0 * V.w
       var r = (1.0 + hash(i * 7.7) * 1.6) * V.s
+      c.fillStyle = ((y > V.gy - 6.0 * V.s) ? 65271270575.0 : 61857595391.0)
       c.globalAlpha = 0.35 + hash(i) * 0.5
       c.beginPath()
       c.arc(x, y, r, 0.0, TAU)
