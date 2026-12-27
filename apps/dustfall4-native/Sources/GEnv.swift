@@ -430,6 +430,26 @@ func mesa(_ c: Ctx, _ m: Ent, _ col: Double, _ hz: Double, _ k: Double) {
     c.lineTo(px + pw * 0.3, 10.0)
     c.fill()
   }
+  if (SK.night > 0.2) {
+    var ma = (SK.night - 0.2) * 0.75
+    c.fillStyle = rgba(68713035496.0, ma * 0.24)
+    c.beginPath()
+    c.moveTo(m.x - sk * 0.9, 10.0)
+    c.lineTo(m.x, -h * 0.42)
+    c.lineTo(m.x + sk * 0.25, -h)
+    c.lineTo(m.x + m.w * 0.64, -h)
+    c.lineTo(m.x + m.w * 0.72, 10.0)
+    c.fill()
+    c.strokeStyle = rgba(68716651263.0, min(1.0, ma * 1.5))
+    c.lineWidth = 1.7
+    c.lineJoin = "round"
+    c.beginPath()
+    c.moveTo(m.x - sk * 0.4, -h * 0.2)
+    c.lineTo(m.x, -h * 0.42)
+    c.lineTo(m.x + sk * 0.25, -h)
+    c.lineTo(m.x + m.w - sk * 0.25, -h)
+    c.stroke()
+  }
 }
 func hazeBand(_ c: Ctx, _ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ a: Double) {
   var g = c.createLinearGradient(0.0, y0, 0.0, y1)
@@ -450,9 +470,9 @@ func drawLand(_ c: Ctx) {
   }
   var par = 0.07
   setCam(c, par, -16.0 * V.s)
-  let __t112_40 = span(par)
-  var x0 = __t112_40[0]
-  var x1 = __t112_40[1]
+  let __t114_40 = span(par)
+  var x0 = __t114_40[0]
+  var x1 = __t114_40[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.56), haze(tw.far, 0.72))
     ridgePath(c, par, 0.0021, 20.0, 18.0, 1.0, x0, x1)
@@ -589,9 +609,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.2
   setCam(c, par, -10.0 * V.s)
-  let __a129_31 = span(par)
-  x0 = __a129_31[0]
-  x1 = __a129_31[1]
+  let __a131_31 = span(par)
+  x0 = __a131_31[0]
+  x1 = __a131_31[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -40.0, 10.0, haze(tw.mid, 0.34), haze(tw.mid, 0.5))
     ridgePath(c, par, 0.0032, 13.0, 10.0, 7.0, x0, x1)
@@ -716,9 +736,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.45
   setCam(c, par, -6.0 * V.s)
-  let __a143_31 = span(par)
-  x0 = __a143_31[0]
-  x1 = __a143_31[1]
+  let __a145_31 = span(par)
+  x0 = __a145_31[0]
+  x1 = __a145_31[1]
   var ncol = haze(tw.near, 0.14)
   c.fillStyle = ncol
   ridgePath(c, par, 0.0052, 9.0, 12.0, 4.0, x0, x1)
@@ -762,10 +782,10 @@ func drawLand(_ c: Ctx) {
           c.fillStyle = dcol
         }
       } else if (d.v < 0.42) {
-        for __e148_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
-          let px = __e148_23[0]
-          let py = __e148_23[1]
-          let r = __e148_23[2]
+        for __e150_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
+          let px = __e150_23[0]
+          let py = __e150_23[1]
+          let r = __e150_23[2]
           c.beginPath()
           c.ellipse(d.x + px * s, by + py * s, r * s * 0.8, r * s, px * 0.05, 0.0, TAU)
           c.fill()

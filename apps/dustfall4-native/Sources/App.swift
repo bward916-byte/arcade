@@ -144,7 +144,7 @@ final class GameViewController: UIViewController {
 
         pauseBtn.frame = CGRect(x: 0, y: 0, width: 40, height: 40)
         pauseBtn.backgroundColor = col(0xf1e3bd)
-        pauseBtn.layer.cornerRadius = 10
+        pauseBtn.layer.cornerRadius = 20
         pauseBtn.layer.borderColor = col(0x2a1408, 0.5).cgColor; pauseBtn.layer.borderWidth = 1.5
         for dx in [13.0, 22.0] {
             let bar = UIView(frame: CGRect(x: dx, y: 11, width: 5, height: 18))
