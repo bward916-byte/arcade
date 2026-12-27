@@ -155,12 +155,13 @@ final class GameViewController: UIViewController {
         pauseBtn.addTarget(self, action: #selector(pauseTapped), for: .touchUpInside)
         view.addSubview(pauseBtn)
 
-        shade.backgroundColor = UIColor(white: 0, alpha: 0.5)
+        shade.backgroundColor = UIColor(red: 0.08, green: 0.04, blue: 0.02, alpha: 0.62)
         shade.isHidden = true
         view.addSubview(shade)
         card.backgroundColor = col(0x2a1a10, 0.94)
         card.layer.cornerRadius = 16
         card.layer.borderColor = col(0xd8a850).cgColor; card.layer.borderWidth = 2
+        card.layer.shadowColor = UIColor.black.cgColor; card.layer.shadowOpacity = 0.7; card.layer.shadowRadius = 22; card.layer.shadowOffset = CGSize(width: 0, height: 10)
         card.isHidden = true
         view.addSubview(card)
 
@@ -172,7 +173,7 @@ final class GameViewController: UIViewController {
         titleLabel.layer.shadowColor = UIColor.black.cgColor; titleLabel.layer.shadowOpacity = 0.9; titleLabel.layer.shadowRadius = 8; titleLabel.layer.shadowOffset = CGSize(width: 0, height: 4)
         titleLabel.adjustsFontSizeToFitWidth = true; titleLabel.minimumScaleFactor = 0.4
         titleBox.addSubview(titleLabel)
-        subLabel.text = "The Iron Road"
+        subLabel.text = "—  The Iron Road  —"
         subLabel.textAlignment = .center
         subLabel.textColor = col(0xf6d9b0)
         subLabel.layer.shadowColor = UIColor.black.cgColor; subLabel.layer.shadowOpacity = 0.9; subLabel.layer.shadowRadius = 4; subLabel.layer.shadowOffset = CGSize(width: 0, height: 2)
@@ -260,6 +261,8 @@ final class GameViewController: UIViewController {
         b.titleLabel?.adjustsFontSizeToFitWidth = true
         b.backgroundColor = col(0xf2b84c)
         b.layer.cornerRadius = 12
+        b.layer.borderColor = col(0x7a4a14).cgColor; b.layer.borderWidth = 1.5
+        b.titleLabel?.layer.shadowColor = col(0xfff0c0).cgColor; b.titleLabel?.layer.shadowOpacity = 0.7; b.titleLabel?.layer.shadowRadius = 0; b.titleLabel?.layer.shadowOffset = CGSize(width: 0, height: 1)
         b.layer.shadowColor = col(0x7a4a14).cgColor; b.layer.shadowOpacity = 1; b.layer.shadowRadius = 0; b.layer.shadowOffset = CGSize(width: 0, height: 4)
         b.tag = tag
         b.addTarget(self, action: sel, for: .touchUpInside)

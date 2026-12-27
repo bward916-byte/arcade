@@ -834,6 +834,8 @@ func renderView(_ c: Ctx, _ cx: Double, _ s: Double, _ w: Double, _ h: Double, _
     drawGallery(wxx)
   }
   drawWayside(wxx)
+  drawWayLife(wxx)
+  drawWisps(wxx)
   drawStreetProps(wxx)
   drawRoadEast(wxx)
   if (T.train !== NIL) {
