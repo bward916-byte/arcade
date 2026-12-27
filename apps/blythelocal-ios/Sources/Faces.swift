@@ -78,7 +78,7 @@ struct Face: View {
     @ViewBuilder private var picture: some View {
         let pic = faces.pic(for: name)
         if pic.hasPrefix("e:"), let preset = Faces.presets.first(where: { "e:" + $0.id == pic }) {
-            Text(preset.emoji).font(.system(size: size * 0.55)).frame(width: size, height: size).background(preset.color)
+            Image("av-" + preset.id).resizable().scaledToFill().frame(width: size, height: size).background(preset.color)
         } else if pic.hasPrefix("p:"), pic == faces.mine, let own = faces.myPhoto {
             Image(uiImage: own).resizable().scaledToFill()
         } else if pic.hasPrefix("p:") {
@@ -124,7 +124,7 @@ struct PictureCard: View {
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(Faces.presets, id: \.id) { preset in
                     Button { Task { await save(preset: preset.id, photo: nil) } } label: {
-                        Text(preset.emoji).font(.system(size: 22))
+                        Image("av-" + preset.id).resizable().scaledToFit()
                             .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
                             .background(preset.color).clipShape(Circle())
                             .overlay(Circle().stroke(Look.ink, lineWidth: faces.mine == "e:" + preset.id ? 3 : 0))
