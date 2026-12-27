@@ -11,7 +11,9 @@ struct ServicesView: View {
 
     private static let groupPhoto: [String: String] = ["Government and paperwork": "dir-gov", "Health": "dir-health", "Getting around": "dir-around", "Food and groceries": "dir-food",
         "Places to eat": "dir-eat", "Places to stay": "era-freeway", "Banks, mail and shipping": "dir-mail", "Auto and tires": "dir-auto", "Shops": "bn-stores", "Haircuts and gyms": "ad-services", "Laundry and storage": "nav-services", "Insurance, real estate and legal": "bn-town", "Home and hardware": "dir-home", "Licensed trades": "dir-trades", "Farm and feed": "bn-crops",
-        "Kids and school": "dir-kids", "Pets and vets": "dir-pets", "Churches": "dir-church", "Dump and recycling": "dir-dump", "Utilities": "dir-util"]
+        "Kids and school": "dir-schools", "Pets and vets": "dir-pets", "Churches": "dir-church", "Dump and recycling": "dir-dump", "Utilities": "dir-util"]
+    // The schools, the college, the library and the recreation center share one card, under the same name as on the website.
+    private static func title(_ group: String) -> String { group == "Kids and school" ? "Schools and kids" : group }
     static let groupLook: [String: (String, Color)] = [
         "Government and paperwork": ("building.columns.fill", Color(red: 0.28, green: 0.33, blue: 0.41)),
         "Health": ("cross.fill", Color(red: 0.75, green: 0.07, blue: 0.24)),
@@ -29,7 +31,7 @@ struct ServicesView: View {
         "Home and hardware": ("house.fill", Color(red: 0.71, green: 0.33, blue: 0.04)),
         "Licensed trades": ("wrench.and.screwdriver.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
         "Farm and feed": ("leaf.fill", Color(red: 0.30, green: 0.49, blue: 0.06)),
-        "Kids and school": ("graduationcap.fill", Color(red: 0.49, green: 0.23, blue: 0.93)),
+        "Kids and school": ("graduationcap.fill", Color(red: 0.06, green: 0.46, blue: 0.43)),
         "Pets and vets": ("pawprint.fill", Color(red: 0.63, green: 0.38, blue: 0.03)),
         "Dump and recycling": ("trash.fill", Color(red: 0.34, green: 0.33, blue: 0.31)),
         "Utilities": ("bolt.fill", Color(red: 0.79, green: 0.54, blue: 0.02))
@@ -73,7 +75,7 @@ struct ServicesView: View {
                             .frame(width: 58, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .accessibilityHidden(true)
-                            Text(group).font(.headline).foregroundColor(Look.ink)
+                            Text(Self.title(group)).font(.headline).foregroundColor(Look.ink)
                             Spacer(minLength: 6)
                             Text("\(rows.count)").font(.subheadline.weight(.bold)).foregroundColor(.white)
                                 .padding(.vertical, 3).padding(.horizontal, 9).background(look.1).clipShape(Capsule())
@@ -85,7 +87,7 @@ struct ServicesView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(PressStyle())
-                    .accessibilityLabel("\(group), \(rows.count) places")
+                    .accessibilityLabel("\(Self.title(group)), \(rows.count) places")
                     if isOpen {
                         ForEach(rows) { place in PlaceCard(place: place, owner: owner).transition(.opacity.combined(with: .move(edge: .top))) }
                     }
