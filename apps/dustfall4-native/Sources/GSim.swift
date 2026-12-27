@@ -1785,7 +1785,7 @@ func weatherTick(_ dt: Double) {
       w.ev = "dust"
       w.evT = 0.0
       say("Dust wall coming", "dust")
-    } else if (r < tw.twisterP * 0.5 + tw.storm + tw.dustwind + tw.snow) {
+    } else if ((r < tw.twisterP * 0.5 + tw.storm + tw.dustwind + tw.snow) && (tw.snow > 0.0)) {
       w.ev = "snow"
       w.evT = 0.0
       w.dur = rnd(40.0, 70.0)

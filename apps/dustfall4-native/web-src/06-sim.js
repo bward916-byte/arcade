@@ -250,7 +250,7 @@ function weatherTick(dt){
     if(r<tw.twister*.5&&!night&&T.day>=2){w.ev='twister';w.evT=0;say('The sky is going green','twister');}
     else if(r<tw.twister*.5+tw.storm){w.ev='storm';w.evT=0;w.dur=rnd(34,52);}
     else if(r<tw.twister*.5+tw.storm+tw.dustwind&&!night){w.ev='dust';w.evT=0;say('Dust wall coming','dust');}
-    else if(r<tw.twister*.5+tw.storm+tw.dustwind+tw.snow){w.ev='snow';w.evT=0;w.dur=rnd(40,70);}
+    else if(r<tw.twister*.5+tw.storm+tw.dustwind+tw.snow&&tw.snow>0){w.ev='snow';w.evT=0;w.dur=rnd(40,70);}
     else if(night&&T.cows.length&&Math.random()<.5&&!w.ufo){const cw=pick(T.cows);w.ufo={x:cw.x-900,y:-330,cow:cw,st:0,t:0,beam:0};SFX.ufo();}
     else if(!night&&T.wild.length===0&&T.tod>.08&&T.tod<.5){const dir=Math.random()<.5?1:-1;for(let i=0;i<3;i++)T.wild.push({x:-dir*(HALF+200+i*70),dir,v:150+i*8,ph:rnd(6),coat:[2,3,4,5,6,0][(Math.random()*6)|0],z:rnd(-2,10),face:dir});say('Mustangs on the run. Gallop alongside to rope one','horse');}}
   let stT=0,rainT=0,dustT=0,snowT=0;
