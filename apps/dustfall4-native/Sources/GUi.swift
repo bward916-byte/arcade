@@ -318,8 +318,8 @@ func frame(_ now: Double) {
   }
   if !((G.mode == "title") && drawCard(X, "title", 1.0)) {
     renderView(X, c.x + c.ox, S * c.zoom, W, H, GY + (rnd01() - 0.5) * c.shake, DPR, WCV, WX)
+    drawGrade(X)
   }
-  drawGrade(X)
   if (G.gal !== NIL) {
     if (!(G.cine !== NIL) && (G.mode == "gallery")) {
       drawGalHud(X)

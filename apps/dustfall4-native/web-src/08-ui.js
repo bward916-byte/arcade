@@ -91,8 +91,8 @@ function frame(now){
     c.x+=(tx-c.x)*Math.min(1,rdt*k);c.x=clamp(c.x,-HALF-120,HALF+120);c.zoom+=(tz-c.zoom)*Math.min(1,rdt*1.8);
   }
   const c=G.cam;c.shake=Math.max(0,c.shake-rdt*14);c.ox=(Math.random()-.5)*c.shake*2;G.barK+=((G.cine||G.duel?1:0)-G.barK)*Math.min(1,rdt*4);if(G.fade>0)G.fade-=rdt*1.1;
-  if(!(G.mode==='title'&&drawCard(X,'title',1)))renderView(X,c.x+c.ox,S*c.zoom,W,H,GY+(Math.random()-.5)*c.shake,DPR,WCV,WX);
-  drawGrade(X);if(G.gal){if(!G.cine&&G.mode==='gallery')drawGalHud(X);}else if(G.mode!=='title'){if(!G.cine&&!G.duel)drawHud(X);drawPip(X);}drawCine(X);
+  if(!(G.mode==='title'&&drawCard(X,'title',1))){renderView(X,c.x+c.ox,S*c.zoom,W,H,GY+(Math.random()-.5)*c.shake,DPR,WCV,WX);drawGrade(X);}
+  if(G.gal){if(!G.cine&&G.mode==='gallery')drawGalHud(X);}else if(G.mode!=='title'){if(!G.cine&&!G.duel)drawHud(X);drawPip(X);}drawCine(X);
   musicTick(rdt);bedsTick();document.body.classList.toggle('cine',!!(G.cine||G.duel));
 }
 function boot(data){
