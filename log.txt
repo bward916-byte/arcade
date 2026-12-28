@@ -1,0 +1,12 @@
+985d30acaf864053845bb1b96bf456f8 | Shapefile | TaxParcels | -1 | <p style='margin-top:0px; margin-bottom:1.5rem; font-family:&quot;Avenir Next W01&quot;, &quot;Avenir Next W00&quot;, &quot;Avenir Next&quot;, Avenir, &quot;Helvetica Neue&quot;, sans-serif; font-size
+86086183e1bc454f8b949aebdf82a7ae | File Geodatabase | PinalCountyOpenDataFileGeodatabase | -1 | <p><b><span style='font-size:11.5pt; font-family:Helvetica, sans-serif; background-image:initial; background-position:initial; background-size:initial; background-repeat:initial; background-attachment
+70feab4e9cd54711be4a99b62886386d | Shapefile | AssessorParcelBooks | -1 | <p style='margin-top:0px; margin-bottom:1.5rem; font-family:&quot;Avenir Next W01&quot;, &quot;Avenir Next W00&quot;, &quot;Avenir Next&quot;, Avenir, &quot;Helvetica Neue&quot;, sans-serif; font-size
+6792af406b3740e79334f8192388f899 | Shapefile | Subdivisions | -1 | <p style='margin-top:0px; margin-bottom:1.5rem; font-family:&quot;Avenir Next W01&quot;, &quot;Avenir Next W00&quot;, &quot;Avenir Next&quot;, Avenir, &quot;Helvetica Neue&quot;, sans-serif; font-size
+83c1aad61aa6424090a4dcfc50353749 | Shapefile | AssessorMarketAreas | -1 | <p style='margin-top:0px; margin-bottom:1.5rem; font-family:&quot;Avenir Next W01&quot;, &quot;Avenir Next W00&quot;, &quot;Avenir Next&quot;, Avenir, &quot;Helvetica Neue&quot;, sans-serif; font-size
+using 985d30acaf864053845bb1b96bf456f8 TaxParcels Shapefile
+bytes 39643686
+['TaxParcels.sbn', 'TaxParcels.shp', 'TaxParcels.shp.xml', 'TaxParcels.dbf', 'TaxParcels.shx', 'TaxParcels.sbx', 'TaxParcels.prj', 'TaxParcels.cpg']
+Traceback (most recent call last):
+  File "/home/runner/work/arcade/arcade/probe/pinal.py", line 33, in <module>
+    import shapefile, pyproj
+ModuleNotFoundError: No module named 'shapefile'
