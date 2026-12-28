@@ -115,7 +115,14 @@ function mesa(c,m,col,hz,k){const sk=m.w*m.sk*.5,h=m.h,hc=(cc,kk)=>mixh(cc,hz,kk
   // moonlight catches the rim and the near face
   if(SK.night>.2){const ma=(SK.night-.2)*.75;c.fillStyle=rgba('#9db6e8',ma*.24);c.beginPath();c.moveTo(m.x-sk*.9,10);c.lineTo(m.x,-h*.42);c.lineTo(m.x+sk*.25,-h);c.lineTo(m.x+m.w*.64,-h);c.lineTo(m.x+m.w*.72,10);c.fill();c.strokeStyle=rgba('#d4e2ff',Math.min(1,ma*1.5));c.lineWidth=1.7;c.lineJoin='round';c.beginPath();c.moveTo(m.x-sk*.4,-h*.2);c.lineTo(m.x,-h*.42);c.lineTo(m.x+sk*.25,-h);c.lineTo(m.x+m.w-sk*.25,-h);c.stroke();}}
 function hazeBand(c,x0,x1,y0,y1,a){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,rgba(SK.bot,0));g.addColorStop(1,rgba(mixh(SK.bot,'#ffffff',.15*(1-SK.night)),a));c.fillStyle=g;c.fillRect(x0,y0,x1-x0,y1-y0+30);}
+// a painted backdrop for the far country, when the app carries one: it rides the world layer, so night falls on it like everything else
+function drawBack(c){const tw=TOWNS[T.i],nm=tw.land==='plains'?'back_plains':tw.land==='alpine'?'back_alpine':'back_mesa',p=pic(nm,Math.round(V.w*V.dpr*1.3));if(p.width<4)return false;
+  setScr(c);const w=p.width/V.dpr,h=p.height/V.dpr,t=clamp((V.cx+HALF+400)/(2*HALF+800),0,1);c.drawImage(p,Math.round(-(w-V.w)*t*V.dpr)/V.dpr,V.gy-h+1.5,w,h);return true;}
+// a picture laid over the whole screen: the title, and the cards that open each part of the story
+function drawCard(c,name,a){let p=pic(name,Math.round(W*DPR));if(p.width<4)return false;if(p.height<H*DPR-2)p=pic(name,Math.ceil(W*DPR*H*DPR/p.height));
+  const w=p.width/DPR,h=p.height/DPR;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;c.drawImage(p,(W-w)/2,(H-h)/2,w,h);c.globalAlpha=1;return true;}
 function drawLand(c){
+  if(drawBack(c))return;
   const tw=TOWNS[T.i],hz=mixh(mixh(SK.bot,tw.dirt,.24*(1-SK.night)),'#000000',SK.night*.2),haze=(col,k)=>mixh(col,hz,k);
   const span=par=>{const hw=V.w/2/V.s;return [V.cx*par-hw-40,V.cx*par+hw+40];};
   // far

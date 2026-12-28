@@ -62,6 +62,7 @@ final class Ent {
   var cam: Ent { get { return __cam ?? NIL } set { __cam = newValue === NIL ? nil : newValue } }
   var cap: Double = 0.0
   var capS: String = ""
+  var card: String = ""
   var cars: [String] = []
   var cattle: Double = 0.0
   var cd: Double = 0.0
@@ -508,6 +509,7 @@ final class Ent {
     if o.__cam != nil { __cam = o.__cam }
     if o.cap != 0 { cap = o.cap }
     if o.capS != "" { capS = o.capS }
+    if o.card != "" { card = o.card }
     if !o.cars.isEmpty { cars = o.cars }
     if o.cattle != 0 { cattle = o.cattle }
     if o.cd != 0 { cd = o.cd }

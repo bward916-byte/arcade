@@ -36,7 +36,7 @@ function galleryTick(dt){const g=G.gal;if(!g)return;g.t+=dt;if(g.hint>0)g.hint-=
   else{g.spawnT-=dt;if(!g.boss&&g.spawnT<=0){g.boss=galSpawn('boss');g.spawnT=rnd(.5,.9);if(Math.random()<.5&&!g.tg.some(t=>t.kind==='inn'))galSpawn('inn');}}
 }
 function finalWon(){const tw=TOWNS[T.i];endGallery();T.won=true;for(const t of G.towns)t.won=true;G.mode='play';SFX.win();T.fwT=22;T.tod=.6;save();
-  G.cine={steps:[{d:1.2,x:0,z:1},{d:5,x:0,z:1,cap:tw.boss+' is finished.',big:1},{d:5.5,x:0,z:1,cap:'The line is open from end to end. They will say you built it.'}],i:0,t:0,done(){showWon(true);}};}
+  G.cine={steps:[{d:1.2,x:0,z:1},{d:5,x:0,z:1,cap:tw.boss+' is finished.',big:1},{d:5.5,x:0,z:1,cap:'The line is open from end to end. They will say you built it.',card:'story_victory'}],i:0,t:0,done(){showWon(true);}};}
 // a figure in a window: a gunman with his kerchief up and a rifle on you, a townsman with his hands in the air, or the Colonel himself
 function drawBust(c,t){const sl=t.slot,cx=sl.x+sl.w/2,by=sl.y+sl.h,k=sm(t.up),aimK=t.state==='aim'&&t.kind!=='inn'?clamp(t.t/t.aim,0,1):0,sc=t.kind==='boss'?1.12:1;
   c.save();c.beginPath();c.rect(sl.x-(sl.win?0:4),sl.y-(sl.win?0:6),sl.w+(sl.win?0:8),sl.h+(sl.win?0:6));c.clip();if(sl.win){c.fillStyle='#120c0a';c.fillRect(sl.x,sl.y,sl.w,sl.h);}

@@ -143,7 +143,7 @@ function planRaid(){
   T.raidLeft=list.sort((a,b)=>a.t-b.t);T.raidT=0;T.raidWarned=false;
 }
 function raidTick(dt){
-  if(isNight(T.tod)&&T.raidLeft.length){T.raidT+=dt;while(T.raidLeft.length&&T.raidLeft[0].t<=T.raidT){const s=T.raidLeft.shift(),x=s.side*(HALF+70+rnd(60));addRaider(s.type,x);
+  if(isNight(T.tod)&&T.raidLeft.length){T.raidT+=dt;while(T.raidLeft.length&&T.raidLeft[0].t<=T.raidT){const s=T.raidLeft.shift(),x=s.side<0?(T.i===0?-HALF-44-rnd(12):-(HALF+70+rnd(60))):(eastOpen()?HALF+70+rnd(60):EASTX()-58-rnd(10));puff(x,-10,'dust',3);addRaider(s.type,x);
       if(!T.raidWarned){T.raidWarned=true;G.pip={x:s.side<0?-HALF+60:HALF-60,t:0,dur:5.2,side:s.side};say('Raiders on the '+(s.side<0?'west':'east')+' road','raid');if(T.b.church.lvl)SFX.bell();else SFX.neigh();}}}
   const dawn=!isNight(T.tod);
   for(let i=T.raiders.length-1;i>=0;i--){const r=T.raiders[i];if(r.hurt>0)r.hurt-=dt;

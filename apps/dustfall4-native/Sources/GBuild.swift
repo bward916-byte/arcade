@@ -3492,6 +3492,217 @@ func drawCastShadows(_ c: Ctx) {
     c.fill()
   }
 }
+func boulder(_ c: Ctx, _ x: Double, _ y: Double, _ r: Double, _ col: Double, _ sd: Double) {
+  c.fillStyle = col
+  c.beginPath()
+  for i in rng(0.0, 8.0) {
+    var a = i / 8.0 * 6.283
+    var rr = r * (0.8 + hash(sd + i * 3.1) * 0.3)
+    var px = x + cos(a) * rr
+    var py = y - r * 0.8 + sin(a) * rr * 0.82
+    if (i == 0.0) {
+      c.moveTo(px, py)
+    } else {
+      c.lineTo(px, py)
+    }
+  }
+  c.closePath()
+  c.fill()
+  c.fillStyle = 11693714632.0
+  c.beginPath()
+  c.ellipse(x - r * 0.22, y - r * 1.2, r * 0.5, r * 0.24, -0.3, 0.0, 6.283)
+  c.fill()
+  c.fillStyle = 15116271616.0
+  c.beginPath()
+  c.ellipse(x + r * 0.15, y - r * 0.3, r * 0.66, r * 0.26, 0.15, 0.0, 6.283)
+  c.fill()
+  c.strokeStyle = 17179869184.0
+  c.lineWidth = 0.7
+  c.beginPath()
+  c.moveTo(x - r * 0.5, y - r * 0.9)
+  c.lineTo(x - r * 0.1, y - r * 0.55)
+  c.lineTo(x + r * 0.3, y - r * 0.7)
+  c.stroke()
+}
+func drawEdges(_ c: Ctx) {
+  var tw = TOWNS[T.i]
+  var hw = V.w / 2.0 / V.s + 60.0
+  setCam(c)
+  if (((T.i == 0.0) && !isHide()) && (-HALF - 62.0 > V.cx - hw - 300.0)) {
+    var x1 = -HALF - 62.0
+    var x0 = x1 - 250.0
+    c.fillStyle = lgr(c, 0.0, 120.0, 68708611364.0, 68703553029.0)
+    c.beginPath()
+    c.moveTo(x0, -1.0)
+    c.lineTo(x0 + 16.0, 38.0)
+    c.lineTo(x0 + 7.0, 84.0)
+    c.lineTo(x0 + 26.0, 150.0)
+    c.lineTo(x0 + 20.0, 300.0)
+    c.lineTo(x1 - 22.0, 300.0)
+    c.lineTo(x1 - 30.0, 150.0)
+    c.lineTo(x1 - 9.0, 92.0)
+    c.lineTo(x1 - 18.0, 40.0)
+    c.lineTo(x1, -1.0)
+    c.closePath()
+    c.fill()
+    c.fillStyle = rgba(tw.dirt2, 0.55)
+    c.beginPath()
+    c.moveTo(x0, -1.0)
+    c.lineTo(x0 + 16.0, 38.0)
+    c.lineTo(x0 + 7.0, 84.0)
+    c.lineTo(x0 + 26.0, 150.0)
+    c.lineTo(x0 + 20.0, 300.0)
+    c.lineTo(x0 + 56.0, 300.0)
+    c.lineTo(x0 + 62.0, 150.0)
+    c.lineTo(x0 + 40.0, 84.0)
+    c.lineTo(x0 + 48.0, 36.0)
+    c.lineTo(x0 + 30.0, -1.0)
+    c.closePath()
+    c.fill()
+    c.fillStyle = 27481079808.0
+    c.beginPath()
+    c.moveTo(x1, -1.0)
+    c.lineTo(x1 - 18.0, 40.0)
+    c.lineTo(x1 - 9.0, 92.0)
+    c.lineTo(x1 - 30.0, 150.0)
+    c.lineTo(x1 - 22.0, 300.0)
+    c.lineTo(x1 - 70.0, 300.0)
+    c.lineTo(x1 - 64.0, 150.0)
+    c.lineTo(x1 - 44.0, 92.0)
+    c.lineTo(x1 - 52.0, 40.0)
+    c.lineTo(x1 - 40.0, -1.0)
+    c.closePath()
+    c.fill()
+    c.fillStyle = 15133038250.0
+    for i in rng(0.0, 4.0) {
+      c.fillRect(x0 + 18.0 + i * 6.0, 30.0 + i * 27.0, 22.0 - i * 3.0, 2.2)
+    }
+    c.strokeStyle = 11005838486.0
+    c.lineWidth = 1.2
+    for i in rng(0.0, 5.0) {
+      var yy = 12.0 + i * 22.0
+      c.beginPath()
+      c.moveTo(x1 - 4.0 - i * 3.0, yy)
+      c.lineTo(x1 - 13.0 - i * 3.4, yy + 9.0)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(x0 + 4.0 + i * 3.0, yy + 5.0)
+      c.lineTo(x0 + 12.0 + i * 3.2, yy + 13.0)
+      c.stroke()
+    }
+    c.fillStyle = tw.dirt2
+    c.fillRect(x1 - 3.0, -1.5, 9.0, 3.0)
+    c.fillRect(x0 - 6.0, -1.5, 9.0, 3.0)
+    func post(_ px: Double, _ h: Double) {
+      c.fillStyle = 68707693090.0
+      c.fillRect(px - 2.2, -h, 4.4, h + 2.0)
+      c.fillStyle = 17179869184.0
+      c.fillRect(px + 0.6, -h, 1.6, h + 2.0)
+      c.fillStyle = 68709665328.0
+      c.fillRect(px - 3.0, -h - 2.0, 6.0, 2.4)
+    }
+    post(x1 + 8.0, 34.0)
+    post(x1 + 40.0, 34.0)
+    post(x0 - 8.0, 30.0)
+    post(x0 - 38.0, 30.0)
+    c.fillStyle = 68709993779.0
+    c.fillRect(x1 - 34.0, -3.4, 78.0, 3.4)
+    c.fillRect(x0 - 42.0, -3.4, 62.0, 3.4)
+    c.fillStyle = 19243466752.0
+    for i in rng(0.0, 9.0) {
+      c.fillRect(x1 - 34.0 + i * 8.6, -3.4, 0.9, 3.4)
+    }
+    for i in rng(0.0, 7.0) {
+      c.fillRect(x0 - 42.0 + i * 8.6, -3.4, 0.9, 3.4)
+    }
+    c.save()
+    c.translate(x1 - 34.0, -2.0)
+    c.rotate(-1.05)
+    c.fillStyle = 68708745002.0
+    c.fillRect(-26.0, -1.6, 26.0, 3.2)
+    c.restore()
+    c.save()
+    c.translate(x1 - 36.0, -1.0)
+    c.rotate(-1.4)
+    c.fillStyle = 68709993779.0
+    c.fillRect(-18.0, -1.4, 18.0, 2.8)
+    c.restore()
+    c.strokeStyle = 68711770696.0
+    c.lineWidth = 1.0
+    c.beginPath()
+    c.moveTo(x1 + 40.0, -33.0)
+    c.lineTo(x1 + 8.0, -33.0)
+    c.quadraticCurveTo(x1 - 20.0, -26.0, x1 - 30.0, 18.0 + sin(G.t * 1.3) * 3.0)
+    c.stroke()
+    c.beginPath()
+    c.moveTo(x0 - 38.0, -29.0)
+    c.lineTo(x0 - 8.0, -29.0)
+    c.quadraticCurveTo(x0 + 12.0, -20.0, x0 + 16.0, 10.0 + sin(G.t * 1.1 + 2.0) * 3.0)
+    c.stroke()
+    var sx = x1 + 92.0
+    c.fillStyle = 68709665328.0
+    c.fillRect(sx - 2.0, -46.0, 4.0, 46.0)
+    c.fillStyle = 17179869184.0
+    c.fillRect(sx - 31.0, -57.4, 66.0, 13.0)
+    c.fillStyle = 68713196068.0
+    c.fillRect(sx - 33.0, -59.0, 66.0, 13.0)
+    c.strokeStyle = 41237671126.0
+    c.lineWidth = 0.8
+    c.strokeRect(sx - 31.0, -57.0, 62.0, 9.0)
+    c.fillStyle = 68718750934.0
+    c.font = "7px " + FONT
+    c.textAlign = "center"
+    c.textBaseline = "middle"
+    c.fillText("BRIDGE OUT", sx, -52.1)
+  }
+  if (!isFinal() && !eastOpen()) {
+    var bx0 = EASTX() - 58.0
+    if (abs(bx0 - V.cx) < hw + 140.0) {
+      c.fillStyle = 15116271616.0
+      c.beginPath()
+      c.ellipse(bx0, 2.0, 64.0, 5.0, 0.0, 0.0, 6.283)
+      c.fill()
+      if isHide() {
+        func log(_ lx: Double, _ a: Double, _ l: Double) {
+          c.save()
+          c.translate(lx, 0.0)
+          c.rotate(a)
+          c.fillStyle = 68708613416.0
+          c.fillRect(-l, -3.0, l, 6.0)
+          c.fillStyle = 17179869184.0
+          c.fillRect(-l, 0.6, l, 2.4)
+          c.fillStyle = 68716905370.0
+          c.beginPath()
+          c.moveTo(-l, -3.0)
+          c.lineTo(-l - 9.0, 0.0)
+          c.lineTo(-l, 3.0)
+          c.fill()
+          c.restore()
+        }
+        for i in rng(0.0, 5.0) {
+          log(bx0 - 36.0 + i * 18.0, 0.95, 58.0)
+          log(bx0 - 36.0 + i * 18.0 + 10.0, 2.2, 58.0)
+        }
+        c.fillStyle = 68707693090.0
+        c.fillRect(bx0 - 48.0, -17.0, 104.0, 5.0)
+        c.fillStyle = 20619198464.0
+        c.fillRect(bx0 - 48.0, -14.0, 104.0, 2.0)
+      } else {
+        var rk = mixh(tw.mid, 68706511394.0, 0.35)
+        var rk2 = mixh(tw.far, 68705459222.0, 0.3)
+        for i in rng(0.0, 7.0) {
+          boulder(c, bx0 - 46.0 + i * 15.0 + hash(i * 7.7) * 6.0, -16.0 - hash(i * 2.3) * 16.0, 13.0 + hash(i * 5.1) * 8.0, ((i % 2.0 != 0.0) ? rk : rk2), i * 13.0 + 3.0)
+        }
+        for i in rng(0.0, 9.0) {
+          boulder(c, bx0 - 58.0 + i * 14.5 + hash(i * 4.1) * 5.0, 1.0, 12.0 + hash(i * 9.3) * 10.0, ((i % 2.0 != 0.0) ? rk2 : rk), i * 17.0 + 40.0)
+        }
+        for i in rng(0.0, 10.0) {
+          boulder(c, bx0 - 70.0 + hash(i * 3.3) * 150.0, 2.0, 3.0 + hash(i * 6.1) * 3.5, rk, i * 5.0 + 90.0)
+        }
+      }
+    }
+  }
+}
 func eastOpen() -> Bool {
   return (T.i < TOWNS.length - 1.0) && (isHide() ? T.won : T.b.hall.lvl >= TOWNS[T.i].hallMax)
 }

@@ -88,7 +88,7 @@ func newGame() {
   G.opened = 1.0
   enterTown(0.0, true)
   G.mode = "play"
-  G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.12; $0.capS = "Crane is gone. The towns he bled are still dying." }, Ent.mk { $0.d = 5.0; $0.x = 1250.0; $0.z = 1.0; $0.capS = "The railroad is coming. It only stops where a town is alive." }, Ent.mk { $0.d = 5.0; $0.x = 2250.0; $0.z = 1.05; $0.capS = "And every gang in the territory wants what it brings." }, Ent.mk { $0.d = 3.4; $0.x = -420.0; $0.z = 1.0; $0.capS = "REDEMPTION"; $0.big = 1.0; $0.ride = -420.0 }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
+  G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.12; $0.capS = "Crane is gone. The towns he bled are still dying."; $0.card = "story_intro" }, Ent.mk { $0.d = 5.0; $0.x = 1250.0; $0.z = 1.0; $0.capS = "The railroad is coming. It only stops where a town is alive."; $0.card = "story_intro" }, Ent.mk { $0.d = 5.0; $0.x = 2250.0; $0.z = 1.05; $0.capS = "And every gang in the territory wants what it brings." }, Ent.mk { $0.d = 3.4; $0.x = -420.0; $0.z = 1.0; $0.capS = "REDEMPTION"; $0.big = 1.0; $0.ride = -420.0 }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
     say("Toss coins to raise the store", "coin")
   } }
   G.cam.x = 0.0
@@ -120,14 +120,14 @@ func travel(_ i: Double, _ from: String) {
     }
     if (tw.kind == "final") {
       if !T.won {
-        G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 3.6; $0.x = 0.001; $0.z = 1.0; $0.capS = tw.name; $0.big = 1.0 }, Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.04; $0.capS = tw.bossN + " and the last of the gangs hold the whole town. Shoot them out of it." }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
+        G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 3.6; $0.x = 0.001; $0.z = 1.0; $0.capS = tw.name; $0.big = 1.0; $0.card = "story_whitewater" }, Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.04; $0.capS = tw.bossN + " and the last of the gangs hold the whole town. Shoot them out of it."; $0.card = "story_whitewater" }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
           startGallery()
         } }
       }
       save()
       return
     }
-    var steps: [Ent] = [Ent.mk { $0.d = 3.6; $0.x = P.x; $0.z = 1.0; $0.capS = tw.name; $0.big = 1.0 }]
+    var steps: [Ent] = [Ent.mk { $0.d = 3.6; $0.x = P.x; $0.z = 1.0; $0.capS = tw.name; $0.big = 1.0; $0.card = (first ? (hide ? "story_hideout" : "story_copperhead") : "") }]
     if (first && hide) {
       steps.append(Ent.mk { $0.d = 4.6; $0.x = HIDEX + 40.0; $0.z = 1.05; $0.capS = tw.gang[0.0].toUpperCase() + tw.gang.slice(1.0) + " are holed up here. " + str(tw.bounty) + " coins on " + tw.bossN + "." })
     } else if first {
@@ -316,7 +316,9 @@ func frame(_ now: Double) {
   if (G.fade > 0.0) {
     G.fade -= rdt * 1.1
   }
-  renderView(X, c.x + c.ox, S * c.zoom, W, H, GY + (rnd01() - 0.5) * c.shake, DPR, WCV, WX)
+  if !((G.mode == "title") && drawCard(X, "title", 1.0)) {
+    renderView(X, c.x + c.ox, S * c.zoom, W, H, GY + (rnd01() - 0.5) * c.shake, DPR, WCV, WX)
+  }
   drawGrade(X)
   if (G.gal !== NIL) {
     if (!(G.cine !== NIL) && (G.mode == "gallery")) {

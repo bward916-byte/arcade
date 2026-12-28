@@ -921,7 +921,8 @@ func raidTick(_ dt: Double) {
     T.raidT += dt
     while ((T.raidLeft.length != 0.0) && (T.raidLeft[0.0].t <= T.raidT)) {
       var s = T.raidLeft.shift()
-      var x = s.side * (HALF + 70.0 + rnd(60.0))
+      var x = ((s.side < 0.0) ? ((T.i == 0.0) ? -HALF - 44.0 - rnd(12.0) : -(HALF + 70.0 + rnd(60.0))) : (eastOpen() ? HALF + 70.0 + rnd(60.0) : EASTX() - 58.0 - rnd(10.0)))
+      puff(x, -10.0, "dust", 3.0)
       _ = addRaider(s.type, x)
       if !T.raidWarned {
         T.raidWarned = true

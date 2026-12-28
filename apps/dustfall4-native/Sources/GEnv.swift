@@ -541,7 +541,40 @@ func hazeBand(_ c: Ctx, _ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, 
   c.fillStyle = g
   c.fillRect(x0, y0, x1 - x0, y1 - y0 + 30.0)
 }
+func drawBack(_ c: Ctx) -> Bool {
+  var tw = TOWNS[T.i]
+  var nm = ((tw.land == "plains") ? "back_plains" : ((tw.land == "alpine") ? "back_alpine" : "back_mesa"))
+  var p = pic(nm, jround(V.w * V.dpr * 1.3))
+  if (p.width < 4.0) {
+    return false
+  }
+  setScr(c)
+  var w = p.width / V.dpr
+  var h = p.height / V.dpr
+  var t = clamp((V.cx + HALF + 400.0) / (2.0 * HALF + 800.0), 0.0, 1.0)
+  c.drawImage(p, jround(-(w - V.w) * t * V.dpr) / V.dpr, V.gy - h + 1.5, w, h)
+  return true
+}
+func drawCard(_ c: Ctx, _ name: String, _ a: Double) -> Bool {
+  var p = pic(name, jround(W * DPR))
+  if (p.width < 4.0) {
+    return false
+  }
+  if (p.height < H * DPR - 2.0) {
+    p = pic(name, ceil(W * DPR * H * DPR / p.height))
+  }
+  var w = p.width / DPR
+  var h = p.height / DPR
+  c.setTransform(DPR, 0.0, 0.0, DPR, 0.0, 0.0)
+  c.globalAlpha = a
+  c.drawImage(p, (W - w) / 2.0, (H - h) / 2.0, w, h)
+  c.globalAlpha = 1.0
+  return true
+}
 func drawLand(_ c: Ctx) {
+  if drawBack(c) {
+    return
+  }
   var tw = TOWNS[T.i]
   var hz = mixh(mixh(SK.bot, tw.dirt, 0.24 * (1.0 - SK.night)), 68702699520.0, SK.night * 0.2)
   func haze(_ col: Double, _ k: Double) -> Double {
@@ -553,9 +586,9 @@ func drawLand(_ c: Ctx) {
   }
   var par = 0.07
   setCam(c, par, -16.0 * V.s)
-  let __t122_40 = span(par)
-  var x0 = __t122_40[0]
-  var x1 = __t122_40[1]
+  let __t129_40 = span(par)
+  var x0 = __t129_40[0]
+  var x1 = __t129_40[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.56), haze(tw.far, 0.72))
     ridgePath(c, par, 0.0021, 20.0, 18.0, 1.0, x0, x1)
@@ -692,9 +725,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.2
   setCam(c, par, -10.0 * V.s)
-  let __a139_31 = span(par)
-  x0 = __a139_31[0]
-  x1 = __a139_31[1]
+  let __a146_31 = span(par)
+  x0 = __a146_31[0]
+  x1 = __a146_31[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -40.0, 10.0, haze(tw.mid, 0.34), haze(tw.mid, 0.5))
     ridgePath(c, par, 0.0032, 13.0, 10.0, 7.0, x0, x1)
@@ -819,9 +852,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.45
   setCam(c, par, -6.0 * V.s)
-  let __a153_31 = span(par)
-  x0 = __a153_31[0]
-  x1 = __a153_31[1]
+  let __a160_31 = span(par)
+  x0 = __a160_31[0]
+  x1 = __a160_31[1]
   var ncol = haze(tw.near, 0.14)
   c.fillStyle = ncol
   ridgePath(c, par, 0.0052, 9.0, 12.0, 4.0, x0, x1)
@@ -865,10 +898,10 @@ func drawLand(_ c: Ctx) {
           c.fillStyle = dcol
         }
       } else if (d.v < 0.42) {
-        for __e158_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
-          let px = __e158_23[0]
-          let py = __e158_23[1]
-          let r = __e158_23[2]
+        for __e165_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
+          let px = __e165_23[0]
+          let py = __e165_23[1]
+          let r = __e165_23[2]
           c.beginPath()
           c.ellipse(d.x + px * s, by + py * s, r * s * 0.8, r * s, px * 0.05, 0.0, TAU)
           c.fill()
@@ -1427,10 +1460,10 @@ func drawWeather(_ c: Ctx) {
       var dx = V.w / 2.0 - SK.sunx
       var dy = V.gy * 0.55 - SK.suny
       c.globalCompositeOperation = "lighter"
-      for __e228_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
-        let u = __e228_177[0]
-        let r = __e228_177[1]
-        let al = __e228_177[2]
+      for __e235_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
+        let u = __e235_177[0]
+        let r = __e235_177[1]
+        let al = __e235_177[2]
         var fx = SK.sunx + dx * u
         var fy = SK.suny + dy * u
         var g = c.createRadialGradient(fx, fy, 0.0, fx, fy, r * V.s)

@@ -348,6 +348,34 @@ function drawCastShadows(c){const k=SK.shx;if(Math.abs(k)<.12||isHide())return;s
     c.beginPath();c.moveTo(x+sp.bx0,5);c.lineTo(x+sp.bx1,5);c.lineTo(x+sp.bx1+len,5+dp);c.lineTo(x+sp.bx0+len,5+dp);c.fill();}}
 
 // ---------- the road east: a signpost and a bar across it until the town is built
+// ---------- the ends of the world are things you can see: a gorge with its bridge out to the west, a rock slide over a closed road
+function boulder(c,x,y,r,col,sd){c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i/8*6.283,rr=r*(.8+hash(sd+i*3.1)*.3),px=x+Math.cos(a)*rr,py=y-r*.8+Math.sin(a)*rr*.82;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();
+  c.fillStyle='rgba(255,236,200,.17)';c.beginPath();c.ellipse(x-r*.22,y-r*1.2,r*.5,r*.24,-.3,0,6.283);c.fill();c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(x+r*.15,y-r*.3,r*.66,r*.26,.15,0,6.283);c.fill();
+  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.7;c.beginPath();c.moveTo(x-r*.5,y-r*.9);c.lineTo(x-r*.1,y-r*.55);c.lineTo(x+r*.3,y-r*.7);c.stroke();}
+function drawEdges(c){const tw=TOWNS[T.i],hw=V.w/2/V.s+60;setCam(c);
+  if(T.i===0&&!isHide()&&-HALF-62>V.cx-hw-300){const x1=-HALF-62,x0=x1-250;
+    c.fillStyle=lgr(c,0,120,'#5a3524','#0d0605');c.beginPath();c.moveTo(x0,-1);c.lineTo(x0+16,38);c.lineTo(x0+7,84);c.lineTo(x0+26,150);c.lineTo(x0+20,300);c.lineTo(x1-22,300);c.lineTo(x1-30,150);c.lineTo(x1-9,92);c.lineTo(x1-18,40);c.lineTo(x1,-1);c.closePath();c.fill();
+    c.fillStyle=rgba(tw.dirt2,.55);c.beginPath();c.moveTo(x0,-1);c.lineTo(x0+16,38);c.lineTo(x0+7,84);c.lineTo(x0+26,150);c.lineTo(x0+20,300);c.lineTo(x0+56,300);c.lineTo(x0+62,150);c.lineTo(x0+40,84);c.lineTo(x0+48,36);c.lineTo(x0+30,-1);c.closePath();c.fill();
+    c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.moveTo(x1,-1);c.lineTo(x1-18,40);c.lineTo(x1-9,92);c.lineTo(x1-30,150);c.lineTo(x1-22,300);c.lineTo(x1-70,300);c.lineTo(x1-64,150);c.lineTo(x1-44,92);c.lineTo(x1-52,40);c.lineTo(x1-40,-1);c.closePath();c.fill();
+    c.fillStyle='rgba(255,214,170,.22)';for(let i=0;i<4;i++)c.fillRect(x0+18+i*6,30+i*27,22-i*3,2.2);
+    c.strokeStyle='rgba(255,196,150,.16)';c.lineWidth=1.2;for(let i=0;i<5;i++){const yy=12+i*22;c.beginPath();c.moveTo(x1-4-i*3,yy);c.lineTo(x1-13-i*3.4,yy+9);c.stroke();c.beginPath();c.moveTo(x0+4+i*3,yy+5);c.lineTo(x0+12+i*3.2,yy+13);c.stroke();}
+    c.fillStyle=tw.dirt2;c.fillRect(x1-3,-1.5,9,3);c.fillRect(x0-6,-1.5,9,3);
+    // what is left of the bridge: posts, a few planks out over the drop, and a rope hanging slack
+    const post=(px,h)=>{c.fillStyle='#4c3222';c.fillRect(px-2.2,-h,4.4,h+2);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(px+.6,-h,1.6,h+2);c.fillStyle='#6a4a30';c.fillRect(px-3,-h-2,6,2.4);};
+    post(x1+8,34);post(x1+40,34);post(x0-8,30);post(x0-38,30);
+    c.fillStyle='#6f4d33';c.fillRect(x1-34,-3.4,78,3.4);c.fillRect(x0-42,-3.4,62,3.4);c.fillStyle='rgba(0,0,0,.28)';for(let i=0;i<9;i++)c.fillRect(x1-34+i*8.6,-3.4,.9,3.4);for(let i=0;i<7;i++)c.fillRect(x0-42+i*8.6,-3.4,.9,3.4);
+    c.save();c.translate(x1-34,-2);c.rotate(-1.05);c.fillStyle='#5c3f2a';c.fillRect(-26,-1.6,26,3.2);c.restore();c.save();c.translate(x1-36,-1);c.rotate(-1.4);c.fillStyle='#6f4d33';c.fillRect(-18,-1.4,18,2.8);c.restore();
+    c.strokeStyle='#8a6a48';c.lineWidth=1;c.beginPath();c.moveTo(x1+40,-33);c.lineTo(x1+8,-33);c.quadraticCurveTo(x1-20,-26,x1-30,18+Math.sin(G.t*1.3)*3);c.stroke();c.beginPath();c.moveTo(x0-38,-29);c.lineTo(x0-8,-29);c.quadraticCurveTo(x0+12,-20,x0+16,10+Math.sin(G.t*1.1+2)*3);c.stroke();
+    const sx=x1+92;c.fillStyle='#6a4a30';c.fillRect(sx-2,-46,4,46);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(sx-31,-57.4,66,13);c.fillStyle='#a02a24';c.fillRect(sx-33,-59,66,13);c.strokeStyle='rgba(244,236,214,.6)';c.lineWidth=.8;c.strokeRect(sx-31,-57,62,9);c.fillStyle='#f4ecd6';c.font='7px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('BRIDGE OUT',sx,-52.1);}
+  if(!isFinal()&&!eastOpen()){const bx0=EASTX()-58;if(Math.abs(bx0-V.cx)<hw+140){
+      c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(bx0,2,64,5,0,0,6.283);c.fill();
+      if(isHide()){const log=(lx,a,l)=>{c.save();c.translate(lx,0);c.rotate(a);c.fillStyle='#5a3d28';c.fillRect(-l,-3,l,6);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-l,.6,l,2.4);c.fillStyle='#d8c39a';c.beginPath();c.moveTo(-l,-3);c.lineTo(-l-9,0);c.lineTo(-l,3);c.fill();c.restore();};
+        for(let i=0;i<5;i++){log(bx0-36+i*18,.95,58);log(bx0-36+i*18+10,2.2,58);}c.fillStyle='#4c3222';c.fillRect(bx0-48,-17,104,5);c.fillStyle='rgba(0,0,0,.3)';c.fillRect(bx0-48,-14,104,2);}
+      else{const rk=mixh(tw.mid,'#3a2a22',.35),rk2=mixh(tw.far,'#2a1c16',.3);
+        for(let i=0;i<7;i++)boulder(c,bx0-46+i*15+hash(i*7.7)*6,-16-hash(i*2.3)*16,13+hash(i*5.1)*8,i%2?rk:rk2,i*13+3);
+        for(let i=0;i<9;i++)boulder(c,bx0-58+i*14.5+hash(i*4.1)*5,1,12+hash(i*9.3)*10,i%2?rk2:rk,i*17+40);
+        for(let i=0;i<10;i++)boulder(c,bx0-70+hash(i*3.3)*150,2,3+hash(i*6.1)*3.5,rk,i*5+90);}}}
+}
 const eastOpen=()=>T.i<TOWNS.length-1&&(isHide()?T.won:T.b.hall.lvl>=TOWNS[T.i].hallMax);
 function drawRoadEast(c){if(isFinal())return;const EX=EASTX(),x=EX-150;if(Math.abs(x-V.cx)>V.w/V.s+200)return;setCam(c);const last=T.i===TOWNS.length-1,open=eastOpen(),K=bx(c);
   c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x-3,1,30,3);c.fillStyle='#6a4a30';c.fillRect(x-2,-58,4,58);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x+.6,-58,1.4,58);

@@ -839,6 +839,7 @@ func renderView(_ c: Ctx, _ cx: Double, _ s: Double, _ w: Double, _ h: Double, _
   drawStreetProps(wxx)
   drawTownLife(wxx)
   drawFlutter(wxx)
+  drawEdges(wxx)
   drawRoadEast(wxx)
   if (T.train !== NIL) {
     drawTrain(wxx, T.train)
@@ -1187,6 +1188,20 @@ func drawCine(_ c: Ctx) {
     c.fillStyle = 68703356677.0
     c.fillRect(0.0, 0.0, W, bar)
     c.fillRect(0.0, H - bar, W, bar + 2.0)
+  }
+  if (ci !== NIL) {
+    var s0 = ci.steps[ci.i]
+    if ((s0 !== NIL) && (s0.card != "")) {
+      var same0 = (ci.i > 0.0) && (ci.steps[ci.i - 1.0].card == s0.card)
+      var same1 = (ci.i < ci.steps.length - 1.0) && (ci.steps[ci.i + 1.0].card == s0.card)
+      _ = drawCard(c, s0.card, (same0 ? 1.0 : clamp(ci.t / 0.7, 0.0, 1.0)) * (same1 ? 1.0 : clamp((s0.d - ci.t) / 0.6, 0.0, 1.0)))
+      setScr(c)
+      if (bar > 1.0) {
+        c.fillStyle = 68703356677.0
+        c.fillRect(0.0, 0.0, W, bar)
+        c.fillRect(0.0, H - bar, W, bar + 2.0)
+      }
+    }
   }
   if (ci !== NIL) {
     var st = ci.steps[ci.i]

@@ -251,6 +251,17 @@ final class Ctx {
     func clearRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) { touch(); cg?.clear(CGRect(x: x, y: y, width: w, height: h)) }
 
     func drawImage(_ img: Cv, _ x: Double, _ y: Double) { drawImage(img, x, y, img.width, img.height) }
+    /// Lays a decoded picture over the whole of this canvas, smoothly scaled.
+    func drawCG(_ im: CGImage, _ w: Double, _ h: Double) {
+        guard let cg = cg else { return }
+        touch()
+        cg.saveGState()
+        cg.interpolationQuality = .high
+        cg.translateBy(x: 0, y: CGFloat(h))
+        cg.scaleBy(x: 1, y: -1)
+        cg.draw(im, in: CGRect(x: 0, y: 0, width: w, height: h))
+        cg.restoreGState()
+    }
     func drawImage(_ img: Cv, _ x: Double, _ y: Double, _ w: Double, _ h: Double) {
         guard let cg = cg, img !== owner, let im = img.image(), w.isFinite, h.isFinite, x.isFinite, y.isFinite else { return }
         touch()

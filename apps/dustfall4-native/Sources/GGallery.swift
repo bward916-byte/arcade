@@ -304,7 +304,7 @@ func finalWon() {
   T.fwT = 22.0
   T.tod = 0.6
   save()
-  G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 1.2; $0.x = 0.001; $0.z = 1.0 }, Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.0; $0.capS = tw.bossN + " is finished."; $0.big = 1.0 }, Ent.mk { $0.d = 5.5; $0.x = 0.001; $0.z = 1.0; $0.capS = "The line is open from end to end. They will say you built it." }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
+  G.cine = Ent.mk { $0.steps = [Ent.mk { $0.d = 1.2; $0.x = 0.001; $0.z = 1.0 }, Ent.mk { $0.d = 5.0; $0.x = 0.001; $0.z = 1.0; $0.capS = tw.bossN + " is finished."; $0.big = 1.0 }, Ent.mk { $0.d = 5.5; $0.x = 0.001; $0.z = 1.0; $0.capS = "The line is open from end to end. They will say you built it."; $0.card = "story_victory" }]; $0.i = 0.0; $0.t = 0.0; $0.done = { 
     _ = showWon(true)
   } }
 }

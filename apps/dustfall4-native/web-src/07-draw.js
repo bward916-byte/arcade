@@ -108,7 +108,7 @@ function renderView(c,cx,s,w,h,gy,dpr,wcv,wxx){
   wxx.setTransform(1,0,0,1,0,0);wxx.clearRect(0,0,wcv.width,wcv.height);
   drawLand(wxx);drawGround(wxx);drawCastShadows(wxx);setCam(wxx);drawCamps(wxx);
   const keys=BKEYS.slice().sort((a,b)=>(a==='hall')-(b==='hall'));const late=['towerE','wallE'];for(const k of keys)if(!late.includes(k)&&Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);
-  if(isFinal())drawGallery(wxx);drawWayside(wxx);drawWayLife(wxx);drawWisps(wxx);drawStreetProps(wxx);drawTownLife(wxx);drawFlutter(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
+  if(isFinal())drawGallery(wxx);drawWayside(wxx);drawWayLife(wxx);drawWisps(wxx);drawStreetProps(wxx);drawTownLife(wxx);drawFlutter(wxx);drawEdges(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
   drawForeground(wxx);drawDark(wxx);
   setScr(c);c.drawImage(wcv,0,0,w,h);drawGlow(c);
   drawParts(c,true);if(T.wx.ufo){setCam(c);drawUfo(c,T.wx.ufo);}drawRacks(c);drawWeather(c);
@@ -158,6 +158,8 @@ function drawPip(c){const p=G.pip;if(!p)return;p.t+=G.rdt;if(p.t>p.dur){G.pip=nu
 let PIPC=null,PIPW=null,PIPL=null,PIPING=false;
 function drawCine(c){
   setScr(c);const ci=G.cine,d=G.duel,bar=clamp(G.barK,0,1)*H*.13;if(bar>1){c.fillStyle='#0a0705';c.fillRect(0,0,W,bar);c.fillRect(0,H-bar,W,bar+2);}
+  if(ci){const s0=ci.steps[ci.i];if(s0&&s0.card){const same0=ci.i>0&&ci.steps[ci.i-1].card===s0.card,same1=ci.i<ci.steps.length-1&&ci.steps[ci.i+1].card===s0.card;
+      drawCard(c,s0.card,(same0?1:clamp(ci.t/.7,0,1))*(same1?1:clamp((s0.d-ci.t)/.6,0,1)));setScr(c);if(bar>1){c.fillStyle='#0a0705';c.fillRect(0,0,W,bar);c.fillRect(0,H-bar,W,bar+2);}}}
   if(ci){const st=ci.steps[ci.i];if(st&&st.cap){const a=clamp(ci.t/.6,0,1)*clamp((st.d-ci.t)/.5,0,1);c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';const u=clamp(W/820,.7,1.2);
       if(st.big){c.font=(40*u)+'px '+FONT;c.fillStyle='rgba(0,0,0,.6)';c.fillText(st.cap,W/2+2,H*.34+3);c.fillStyle='#ffe2a0';c.fillText(st.cap,W/2,H*.34);}
       else{c.font='600 '+(17*u)+'px Georgia,serif';const tw=c.measureText(st.cap).width;if(tw>W*.9){c.font='600 '+(17*u*W*.9/tw)+'px Georgia,serif';}c.fillStyle='#f4e6c0';c.fillText(st.cap,W/2,H-bar/2);}c.globalAlpha=1;}}

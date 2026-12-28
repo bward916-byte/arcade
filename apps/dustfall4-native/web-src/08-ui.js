@@ -21,14 +21,14 @@ function enterTown(i,fresh,from){T=G.towns[i];G.town=i;makeLand(i);const hide=TO
     else{for(const cx of [CAMPW,CAMPE])for(let q=0;q<3;q++)addPerson('drifter',cx+rnd(-100,100));for(let q=0;q<2;q++)addPerson('idle',rnd(-120,120));for(let q=0;q<9;q++)T.ground.push({x:(q%2?1:-1)*rnd(140,1150),t:9,own:true,vx:0,y:0,vy:0,spin:0});T.wx.snowCover=TOWNS[i].land==='alpine'?.35:0;}}
   if(from==='east'){P.x=EASTX()-230;P.face=-1;}else{P.x=hide?-1000:fresh?-760:-420;P.face=1;}G.cam.x=P.x;G.cam.zoom=G.cam.tz=1;}
 function newGame(){G.towns=TOWNS.map((_,i)=>newTown(i));G.coins=16;G.opened=1;enterTown(0,true);G.mode='play';
-  G.cine={steps:[{d:5,x:0,z:1.12,cap:'Crane is gone. The towns he bled are still dying.'},{d:5,x:1250,z:1,cap:'The railroad is coming. It only stops where a town is alive.'},{d:5,x:2250,z:1.05,cap:'And every gang in the territory wants what it brings.'},{d:3.4,x:-420,z:1,cap:'REDEMPTION',big:1,ride:-420}],i:0,t:0,done(){say('Toss coins to raise the store','coin');}};G.cam.x=0;G.barK=1;}
+  G.cine={steps:[{d:5,x:0,z:1.12,cap:'Crane is gone. The towns he bled are still dying.',card:'story_intro'},{d:5,x:1250,z:1,cap:'The railroad is coming. It only stops where a town is alive.',card:'story_intro'},{d:5,x:2250,z:1.05,cap:'And every gang in the territory wants what it brings.'},{d:3.4,x:-420,z:1,cap:'REDEMPTION',big:1,ride:-420}],i:0,t:0,done(){say('Toss coins to raise the store','coin');}};G.cam.x=0;G.barK=1;}
 function travel(i,from){G.fade=1.4;setTimeout(()=>{G.leaving=false;G.barA=0;save();
   // deputies who rode out with you come along as far as the hideout
   const riders=P.posse&&TOWNS[i].kind==='hideout'?T.people.filter(p=>p.job==='deputy'&&p.posse).map(p=>({look:p.look,coat:p.coat})):[];
   const first=!G.towns[i].started,tw=TOWNS[i],hide=tw.kind==='hideout';enterTown(i,true,from);hideAll();G.mode='play';
   riders.forEach((r,q)=>{const p=addPerson('idle',P.x-60-q*40);setJob(p,'deputy');p.look=r.look;p.coat=r.coat;p.posse=true;p.temp=true;});if(riders.length)P.posse=true;
-  if(tw.kind==='final'){if(!T.won)G.cine={steps:[{d:3.6,x:0,z:1,cap:tw.name,big:1},{d:5,x:0,z:1.04,cap:tw.boss+' and the last of the gangs hold the whole town. Shoot them out of it.'}],i:0,t:0,done(){startGallery();}};save();return;}
-  const steps=[{d:3.6,x:P.x,z:1,cap:tw.name,big:1}];if(first&&hide)steps.push({d:4.6,x:HIDEX+40,z:1.05,cap:tw.gang[0].toUpperCase()+tw.gang.slice(1)+' are holed up here. '+tw.bounty+' coins on '+tw.boss+'.'});
+  if(tw.kind==='final'){if(!T.won)G.cine={steps:[{d:3.6,x:0,z:1,cap:tw.name,big:1,card:'story_whitewater'},{d:5,x:0,z:1.04,cap:tw.boss+' and the last of the gangs hold the whole town. Shoot them out of it.',card:'story_whitewater'}],i:0,t:0,done(){startGallery();}};save();return;}
+  const steps=[{d:3.6,x:P.x,z:1,cap:tw.name,big:1,card:first?(hide?'story_hideout':'story_copperhead'):''}];if(first&&hide)steps.push({d:4.6,x:HIDEX+40,z:1.05,cap:tw.gang[0].toUpperCase()+tw.gang.slice(1)+' are holed up here. '+tw.bounty+' coins on '+tw.boss+'.'});
   else if(first)steps.push({d:4.2,x:0,z:1.05,cap:'A small town on the line. Build it up and the road runs on.'});
   if(!(from&&!first))G.cine={steps,i:0,t:0};save();},450);}
 // the town behind the title: built up, lit, with the train coming through
@@ -91,7 +91,7 @@ function frame(now){
     c.x+=(tx-c.x)*Math.min(1,rdt*k);c.x=clamp(c.x,-HALF-120,HALF+120);c.zoom+=(tz-c.zoom)*Math.min(1,rdt*1.8);
   }
   const c=G.cam;c.shake=Math.max(0,c.shake-rdt*14);c.ox=(Math.random()-.5)*c.shake*2;G.barK+=((G.cine||G.duel?1:0)-G.barK)*Math.min(1,rdt*4);if(G.fade>0)G.fade-=rdt*1.1;
-  renderView(X,c.x+c.ox,S*c.zoom,W,H,GY+(Math.random()-.5)*c.shake,DPR,WCV,WX);
+  if(!(G.mode==='title'&&drawCard(X,'title',1)))renderView(X,c.x+c.ox,S*c.zoom,W,H,GY+(Math.random()-.5)*c.shake,DPR,WCV,WX);
   drawGrade(X);if(G.gal){if(!G.cine&&G.mode==='gallery')drawGalHud(X);}else if(G.mode!=='title'){if(!G.cine&&!G.duel)drawHud(X);drawPip(X);}drawCine(X);
   musicTick(rdt);bedsTick();document.body.classList.toggle('cine',!!(G.cine||G.duel));
 }

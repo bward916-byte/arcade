@@ -167,3 +167,30 @@ func hostFrame(_ nowMs: Double) {
     realTick(min(0.05, max(0, (nowMs - lastT) / 1000)))
     frame(nowMs)
 }
+
+// Pictures that ship with the app: the title, the story cards and the far country behind each town.
+// Each is decoded once and kept scaled to the width it is drawn at, so a frame only copies pixels.
+#if canImport(UIKit)
+import UIKit
+private var picSrc: [String: CGImage] = [:]
+private var picCache: [String: Cv] = [:]
+private let picNone = Cv(1, 1)
+func pic(_ name: String, _ wpx: Double) -> Cv {
+    let w = max(2, Int(wpx.rounded()))
+    let key = name + "|" + String(w)
+    if let c = picCache[key] { return c }
+    if picSrc[name] == nil {
+        let url = Bundle.main.url(forResource: name, withExtension: "png") ?? Bundle.main.url(forResource: name, withExtension: "jpg")
+        if let u = url, let img = UIImage(contentsOfFile: u.path)?.cgImage { picSrc[name] = img }
+    }
+    guard let src = picSrc[name] else { picCache[key] = picNone; return picNone }
+    let h = max(1, Int((Double(w) * Double(src.height) / Double(src.width)).rounded()))
+    let cv = Cv(Double(w), Double(h))
+    cv.getContext("2d").drawCG(src, Double(w), Double(h))
+    if picCache.count > 6 { picCache.removeAll() }
+    picCache[key] = cv
+    return cv
+}
+#else
+func pic(_ name: String, _ wpx: Double) -> Cv { return Cv(1, 1) }
+#endif
