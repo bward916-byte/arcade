@@ -65,6 +65,15 @@ enum ParcelLookup {
     }
 
     static func details(area: String, id: String, at spot: CLLocationCoordinate2D) async -> ParcelDetails? {
+        // Riverside County, California: lines and parcel numbers only, with the county's own property page one tap away.
+        // The same link Blythe Local uses; ownership is the county's to give, under its rules.
+        if area == "ca_riverside" {
+            let number = id.filter { $0.isNumber }
+            guard number.count == 9 else { return nil }
+            var made = ParcelDetails()
+            made.link = URL(string: "https://rivcoview.rivcoacr.org/#/Property-Search/" + number)
+            return made
+        }
         guard let src = source(for: area) else { return nil }
         var parts = URLComponents(string: src.url + "/query")
         parts?.queryItems = [URLQueryItem(name: "f", value: "json"), URLQueryItem(name: "geometry", value: "\(spot.longitude),\(spot.latitude)"),

@@ -230,7 +230,8 @@ enum Release {
     // New Jersey (Office of GIS, Dec 16 2026): free to use and redistribute with credit; its files carry no owner names.
     static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va", "nj"]
     // Single counties whose own office has given permission, where the rest of the state has not.
-    static let clearedCounties: Set<String> = ["az_cochise", "az_navajo"]
+    // Riverside (Assessor, Dec 24 2026): boundaries and parcel numbers are open data; its file carries no owner names.
+    static let clearedCounties: Set<String> = ["az_cochise", "az_navajo", "ca_riverside"]
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
     static let noNames: Set<String> = ["md", "va"]
     // Layer files that stay out of copies from the App Store.
