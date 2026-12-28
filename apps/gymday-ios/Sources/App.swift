@@ -166,6 +166,11 @@ struct Root: View {
         Stage.still = !demo.isEmpty
         // Picture names that start with "rad" are taken in the 80s.
         if demo.hasPrefix("rad") { Era.on = true }
+        // "man" and "big" in front of a picture's name choose the partner for it.
+        if !demo.isEmpty {
+            UserDefaults.standard.set(demo.contains("man"), forKey: "partnerMan")
+            UserDefaults.standard.set(demo.contains("big") ? 2 : 1, forKey: "partnerBuild")
+        }
         if !demo.isEmpty {
             UserDefaults.standard.set(true, forKey: "bands")
             UserDefaults.standard.set(true, forKey: "sliders")
@@ -175,7 +180,11 @@ struct Root: View {
         }
     }
 
-    private var shot: String { demo.hasPrefix("rad") ? String(demo.dropFirst(3)) : demo }
+    private var shot: String {
+        var name = demo
+        for word in ["rad", "man", "big"] where name.hasPrefix(word) { name = String(name.dropFirst(word.count)) }
+        return name
+    }
 
     var body: some View {
         Group {
