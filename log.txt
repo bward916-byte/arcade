@@ -1,0 +1,38 @@
+run 80  commit 1f50d9b0ac94d615130e6a1efbef5dfe615822a6
+compile: success   testflight: failure
+parcel store key check: 200
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- browserstack
+app-live:
+{"app_url":"bs://bce992e5da97bc6a00bf16f6b16ed1ae412b167c"}
+app-automate:
+{"error":"[BROWSERSTACK_TESTING_TIME_LIMIT_EXHAUSTED]App Automate testing time has expired. Contact BrowserStack Support at https://www.browserstack.com/contact for extending your Free Trial."}
+---- upload
+      source : 
+         pointer : /data/attributes/cfBundleVersion
+      id : e6ac3987-7886-40df-a757-2c7cc75c2a8e
+      code : ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE
+      title : The provided entity includes an attribute with a value that has already been used
+      meta : 
+         previousBundleVersion : 80
+   previousBundleVersion : 80
+   iris-code : ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE
+2026-12-28 21:58:37.501 ERROR: [altool.756C483C0] Failed to upload package.
+2026-12-28 21:58:37.502 ERROR: [altool.756C483C0] The provided entity includes an attribute with a value that has already been used (-19232) The bundle version must be higher than the previously uploaded version: ‘80’. (ID: e6ac3987-7886-40df-a757-2c7cc75c2a8e)
+   NSUnderlyingError : The provided entity includes an attribute with a value that has already been used (-19241) The bundle version must be higher than the previously uploaded version.
+      status : 409
+      detail : The bundle version must be higher than the previously uploaded version.
+      source : 
+         pointer : /data/attributes/cfBundleVersion
+      id : e6ac3987-7886-40df-a757-2c7cc75c2a8e
+      code : ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE
+      title : The provided entity includes an attribute with a value that has already been used
+      meta : 
+         previousBundleVersion : 80
+   previousBundleVersion : 80
+   iris-code : ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE
+2026-12-28 21:58:37.502 ERROR: [altool.103492DF0] ExitFailure (31)
+Failed to upload archive at '/Users/runner/work/_temp/export/TrailApp.ipa'.
