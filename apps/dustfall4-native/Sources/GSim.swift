@@ -2054,12 +2054,10 @@ func dawn() {
     var b = T.b[k]
     var d = DEF[k]
     if (((b.lvl > 0.0) && (b.dmg <= 0.0)) && (d.pay != 0.0)) {
-      var n = d.pay * b.lvl - ((k == "hall") ? 0.0 : 0.0)
+      var n = d.pay * b.lvl + 1.0
       inc[k] = n
       total += n
-      for i in rng(0.0, n) {
-        after(i * 0.09 + rnd(0.3), {  dropCoin(d.x + rnd(-d.w * 0.35, d.w * 0.35)) })
-      }
+      give(n, d.x, -60.0)
     }
   }
   if ((T.b.bank.lvl > 0.0) && (T.b.bank.dmg <= 0.0)) {
@@ -2074,7 +2072,7 @@ func dawn() {
   if (odd != 0.0) {
     inc["hands"] = odd
     total += odd
-    T.people.jfilter({ pp in return (pp.job == "idle") }).slice(0.0, odd).jforEach({ pp in after(rnd(0.2, 2.5), {  dropCoin(pp.x + rnd(-10.0, 10.0)) }) })
+    give(odd, DEF.hall.x + 60.0)
   }
   var rn = jobCount("rancher")
   var cap = min(14.0, rn * 2.0 * max(1.0, T.b.ranch.lvl))
@@ -2082,9 +2080,7 @@ func dawn() {
     var n = ceil(T.cows.length * 0.5)
     inc["cattle"] = n
     total += n
-    for i in rng(0.0, n) {
-      after(i * 0.09, {  dropCoin(DEF.ranch.x + rnd(-90.0, 90.0)) })
-    }
+    give(n, DEF.ranch.x)
   }
   do {
     var i = 0.0

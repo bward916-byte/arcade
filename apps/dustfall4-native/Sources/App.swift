@@ -206,7 +206,7 @@ final class GameViewController: UIViewController {
         if !booted {
             booted = true
             curW = w; curH = h
-            curDpr = min(2, Double(view.window?.screen.scale ?? UIScreen.main.scale))
+            curDpr = min(3, Double(view.window?.screen.scale ?? UIScreen.main.scale))
             boot(w, h, curDpr)
             UIView.animate(withDuration: 0.9, delay: 0.15, options: [.curveEaseOut], animations: { self.curtain.alpha = 0 }, completion: { _ in self.curtain.removeFromSuperview() })
             runDemo()
@@ -421,7 +421,7 @@ final class GameViewController: UIViewController {
         // a picture too slow to draw is drawn with fewer pixels; one drawn with room to spare gets them back
         let ms = (CACurrentMediaTime() - t0) * 1000
         if ms > 21 { slow += 1; fast = 0 } else if ms < 9 { fast += 1; slow = max(0, slow - 1) } else { slow = max(0, slow - 1); fast = 0 }
-        if slow > 45 && curDpr > 1 { slow = 0; fast = 0; curDpr = max(1, curDpr - 0.25); resize(curW, curH, curDpr) }
+        if slow > 45 && curDpr > 2 { slow = 0; fast = 0; curDpr = max(2, curDpr - 0.25); resize(curW, curH, curDpr) }
     }
     private var lastButtons = false, lastPause = false
     private func refreshButtons() {

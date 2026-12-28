@@ -287,10 +287,10 @@ function lightning(){const w=T.wx,near=Math.random()<.5,x=near?P.x+rnd(-700,700)
 function dawn(){
   if(isHide()){T.day++;save();return;}
   T.day++;const inc={};let total=0;
-  for(const k of BKEYS){const b=T.b[k],d=DEF[k];if(b.lvl>0&&b.dmg<=0&&d.pay){const n=d.pay*b.lvl-(k==='hall'?0:0);inc[k]=n;total+=n;for(let i=0;i<n;i++)after(i*.09+rnd(.3),()=>dropCoin(d.x+rnd(-d.w*.35,d.w*.35)));}}
+  for(const k of BKEYS){const b=T.b[k],d=DEF[k];if(b.lvl>0&&b.dmg<=0&&d.pay){const n=d.pay*b.lvl+1;inc[k]=n;total+=n;give(n,d.x,-60);}}
   if(T.b.bank.lvl>0&&T.b.bank.dmg<=0){const n=Math.min(2+T.b.bank.lvl*2,Math.floor(G.coins/8)*T.b.bank.lvl);if(n>0){inc.interest=n;total+=n;give(n,DEF.bank.x);}}
-  const odd=Math.min(6,jobCount('idle'));if(odd){inc.hands=odd;total+=odd;T.people.filter(pp=>pp.job==='idle').slice(0,odd).forEach(pp=>after(rnd(.2,2.5),()=>dropCoin(pp.x+rnd(-10,10))));}
-  const rn=jobCount('rancher'),cap=Math.min(14,rn*2*Math.max(1,T.b.ranch.lvl));if(T.cows.length){const n=Math.ceil(T.cows.length*.5);inc.cattle=n;total+=n;for(let i=0;i<n;i++)after(i*.09,()=>dropCoin(DEF.ranch.x+rnd(-90,90)));}
+  const odd=Math.min(6,jobCount('idle'));if(odd){inc.hands=odd;total+=odd;give(odd,DEF.hall.x+60);}
+  const rn=jobCount('rancher'),cap=Math.min(14,rn*2*Math.max(1,T.b.ranch.lvl));if(T.cows.length){const n=Math.ceil(T.cows.length*.5);inc.cattle=n;total+=n;give(n,DEF.ranch.x);}
   for(let i=0;i<rn&&T.cows.length<cap;i++)T.cows.push({x:DEF.ranch.x+rnd(-240,180),tx:DEF.ranch.x+rnd(-240,180),z:rnd(-4,6),face:1,ph:rnd(6),v:(Math.random()*4)|0,wait:rnd(5)});
   // new drifters find the camps; a lively saloon draws more
   for(const cx of [CAMPW,CAMPE]){const have=T.people.filter(p=>p.job==='drifter'&&Math.abs(p.x-cx)<400).length,want=2+(T.b.saloon.lvl>0?1:0)+(T.day>4?1:0);for(let i=have;i<Math.min(want,have+2);i++)addPerson('drifter',cx+rnd(-90,90));}
