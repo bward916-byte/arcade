@@ -78,15 +78,26 @@ final class Rig {
 
 // The body itself: points, the bones each point follows, and the triangles of each material. Read from Art/body_f.bin.
 final class BodyMesh {
-    static let shared = BodyMesh()
+    static let shared = BodyMesh("body_f")
+    private static var loaded: [String: BodyMesh] = ["body_f": shared]
+    private static let gate = NSLock()
+    // One of the six bodies, read once and kept.
+    static func named(_ name: String) -> BodyMesh {
+        gate.lock()
+        defer { gate.unlock() }
+        if let have = loaded[name] { return have }
+        let made = BodyMesh(name)
+        loaded[name] = made
+        return made
+    }
     var points: [V3] = [], normals: [V3] = [], bones: [UInt16] = [], weights: [Float] = [], shade: [Float] = []
     var parts: [[Int32]] = []
     // The skull in the head's own space, for hair to sit on: half-widths across, up and front to back, then how far up and forward its middle is.
     var skull: [Float] = [8.7, 10, 11.6, 16.7, 2.3]
     var ok = false
 
-    init() {
-        guard let url = Bundle.main.url(forResource: "body_f", withExtension: "bin"),
+    init(_ name: String) {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "bin"),
               let d = try? Data(contentsOf: url), d.count > 64,
               d.subdata(in: 0..<4) == Data("MHB2".utf8) else { return }
         var o = 4
@@ -272,6 +283,9 @@ struct Look3D: Equatable {
     var top: UIColor, bottom: UIColor, skin: UIColor, hair: UIColor, bar: UIColor
     var eighties: Bool
     var still: Bool
+    // Which body: "body_f", "body_m_slim" and so on.
+    var body = "body_f"
+    var man: Bool { body.hasPrefix("body_m") }
 }
 
 // The scene: her body on its bones, her hair, what she holds, the floor under her, and the camera.
@@ -287,6 +301,9 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
     private var wanted: Look3D?
     private var look: Look3D?
     private var motion: Motion?
+    private var figure: SCNNode?
+    private var skull: [Float] = [8.7, 10, 11.6, 16.7, 2.3]
+    private var worn = ""
     private let hairPaint = SCNMaterial(), trimPaint = SCNMaterial(), barPaint = SCNMaterial(), matPaint = SCNMaterial()
 
     static var ready: Bool { Rig.shared.ok && BodyMesh.shared.ok }
@@ -302,7 +319,7 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
     override init() {
         super.init()
         guard Stage3D.ready else { return }
-        let rig = Rig.shared, mesh = BodyMesh.shared
+        let rig = Rig.shared
 
         for i in 0..<rig.names.count {
             let node = SCNNode()
@@ -312,47 +329,15 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
             bones.append(node)
         }
 
-        // The body, one skin over all the bones.
-        var sources = [SCNGeometrySource(vertices: mesh.points.map { SCNVector3($0.x, $0.y, $0.z) }),
-                       SCNGeometrySource(normals: mesh.normals.map { SCNVector3($0.x, $0.y, $0.z) })]
-        if mesh.shade.count == mesh.points.count {
-            // Light and dark kept in the cloth: the folds, the line of a hem.
-            var tones = [Float](repeating: 1, count: mesh.points.count * 3)
-            for i in 0..<mesh.points.count {
-                let s = min(1, mesh.shade[i] * 0.95)
-                tones[i * 3] = s; tones[i * 3 + 1] = s; tones[i * 3 + 2] = s
-            }
-            sources.append(SCNGeometrySource(data: tones.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: mesh.points.count,
-                                             usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12))
-        }
-        let used = mesh.parts.indices.filter { !mesh.parts[$0].isEmpty }
-        materials = mesh.parts.indices.map { _ in SCNMaterial() }
-        let geometry = SCNGeometry(sources: sources, elements: used.map { SCNGeometryElement(indices: mesh.parts[$0], primitiveType: .triangles) })
-        geometry.materials = used.map { materials[$0] }
-        let weightSource = SCNGeometrySource(data: mesh.weights.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: mesh.points.count,
-                                             usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
-        let boneSource = SCNGeometrySource(data: mesh.bones.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneIndices, vectorCount: mesh.points.count,
-                                           usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
-        let unbind: [NSValue] = (0..<rig.names.count).map { i in
-            var m = simd_float4x4(rig.restTurn[i])
-            m.columns.3 = SIMD4<Float>(rig.restPlace[i].x, rig.restPlace[i].y, rig.restPlace[i].z, 1)
-            return NSValue(scnMatrix4: SCNMatrix4(m.inverse))
-        }
-        let body = SCNNode(geometry: geometry)
-        body.skinner = SCNSkinner(baseGeometry: geometry, bones: bones, boneInverseBindTransforms: unbind, boneWeights: weightSource, boneIndices: boneSource)
-        // She moves a long way from where she stands at rest, and must not be dropped from view when she does.
-        body.boundingBox = (min: SCNVector3(-400, -400, -100), max: SCNVector3(400, 400, 400))
-        scene.rootNode.addChildNode(body)
+        wear("body_f")
 
         // Hair: a cap over the skull, pulled back into a ponytail.
         let headBone = bones[rig.at("Head")]
-        let s = mesh.skull
+        let s = skull
         let cap = SCNSphere(radius: 1)
         cap.segmentCount = 36
         cap.materials = [hairPaint]
         hairCap.geometry = cap
-        hairCap.simdScale = V3(s[0] * 1.05, s[1] * 1.04, s[2] * 1.04)
-        hairCap.simdPosition = V3(0, s[3] + 1.3, s[4] - 2.4)
         headBone.addChildNode(hairCap)
         let rope = SCNCapsule(capRadius: 2.7, height: 24)
         rope.materials = [hairPaint]
@@ -367,10 +352,9 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         let ring = SCNTorus(ringRadius: CGFloat(s[0] * 1.07), pipeRadius: 1.3)
         ring.materials = [trimPaint]
         band.geometry = ring
-        band.simdScale = V3(1, 1, s[2] / s[0])
-        band.simdPosition = V3(0, s[3] + 3.6, s[4] - 0.6)
         band.simdOrientation = Q4(angle: -0.22, axis: V3(1, 0, 0))
         headBone.addChildNode(band)
+        fitHair()
         for name in ["LeftLeg", "RightLeg"] {
             let tube = SCNCylinder(radius: 6.6, height: 19)
             tube.materials = [trimPaint]
@@ -444,6 +428,56 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         let fillNode = SCNNode()
         fillNode.light = fill
         scene.rootNode.addChildNode(fillNode)
+    }
+
+    // Puts one of the bodies on the bones, in place of whichever was there.
+    private func wear(_ name: String) {
+        // The body, one skin over all the bones.
+        let rig = Rig.shared, mesh = BodyMesh.named(name)
+        guard mesh.ok else { return }
+        var sources = [SCNGeometrySource(vertices: mesh.points.map { SCNVector3($0.x, $0.y, $0.z) }),
+                       SCNGeometrySource(normals: mesh.normals.map { SCNVector3($0.x, $0.y, $0.z) })]
+        if mesh.shade.count == mesh.points.count {
+            // Light and dark kept in the cloth: the folds, the line of a hem.
+            var tones = [Float](repeating: 1, count: mesh.points.count * 3)
+            for i in 0..<mesh.points.count {
+                let s = min(1, mesh.shade[i] * 0.95)
+                tones[i * 3] = s; tones[i * 3 + 1] = s; tones[i * 3 + 2] = s
+            }
+            sources.append(SCNGeometrySource(data: tones.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: mesh.points.count,
+                                             usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12))
+        }
+        let used = mesh.parts.indices.filter { !mesh.parts[$0].isEmpty }
+        materials = mesh.parts.indices.map { _ in SCNMaterial() }
+        let geometry = SCNGeometry(sources: sources, elements: used.map { SCNGeometryElement(indices: mesh.parts[$0], primitiveType: .triangles) })
+        geometry.materials = used.map { materials[$0] }
+        let weightSource = SCNGeometrySource(data: mesh.weights.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: mesh.points.count,
+                                             usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
+        let boneSource = SCNGeometrySource(data: mesh.bones.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneIndices, vectorCount: mesh.points.count,
+                                           usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
+        let unbind: [NSValue] = (0..<rig.names.count).map { i in
+            var m = simd_float4x4(rig.restTurn[i])
+            m.columns.3 = SIMD4<Float>(rig.restPlace[i].x, rig.restPlace[i].y, rig.restPlace[i].z, 1)
+            return NSValue(scnMatrix4: SCNMatrix4(m.inverse))
+        }
+        let body = SCNNode(geometry: geometry)
+        figure?.removeFromParentNode()
+        figure = body
+        skull = mesh.skull
+        worn = name
+        body.skinner = SCNSkinner(baseGeometry: geometry, bones: bones, boneInverseBindTransforms: unbind, boneWeights: weightSource, boneIndices: boneSource)
+        // She moves a long way from where she stands at rest, and must not be dropped from view when she does.
+        body.boundingBox = (min: SCNVector3(-400, -400, -100), max: SCNVector3(400, 400, 400))
+        scene.rootNode.addChildNode(body)
+    }
+
+    // Sits the hair and headband on the skull of the body being worn.
+    private func fitHair() {
+        let s = skull
+        hairCap.simdScale = V3(s[0] * 1.05, s[1] * 1.04, s[2] * 1.04)
+        hairCap.simdPosition = V3(0, s[3] + 1.3, s[4] - 2.4)
+        band.simdScale = V3(1, 1, s[2] / s[0])
+        band.simdPosition = V3(0, s[3] + 3.6, s[4] - 0.6)
     }
 
     // A round patch that fades out, for the shadow under her.
@@ -520,6 +554,10 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         guard let l = next else { return }
         if l != look {
             let moved = look.map { $0.a != l.a || $0.b != l.b || $0.flip != l.flip } ?? true
+            if l.body != worn {
+                wear(l.body)
+                fitHair()
+            }
             look = l
             dress(l)
             if moved {
@@ -538,7 +576,7 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
             bones[i].simdOrientation = stance.turn[i]
             bones[i].simdPosition = stance.place[i]
         }
-        let rig = Rig.shared, s = BodyMesh.shared.skull
+        let rig = Rig.shared, s = skull
         // The ponytail hangs from the back of her head, mostly straight down.
         let h = rig.at("Head")
         let root = stance.place[h] + stance.turn[h].act(V3(0, s[3] + 4.5, s[4] - s[2] * 1.0))
@@ -552,6 +590,9 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
             let drop = max(-1, min(0, -room / 24))
             hang = unit(unit(simd_length(along) > 0.1 ? along : V3(0, 1, 0)) * (1 - drop * drop).squareRoot() + V3(0, 0, drop))
         }
+        // A man wears his hair short.
+        tail.isHidden = l.man
+        tie.isHidden = l.man
         tie.simdPosition = root
         tail.simdPosition = root + hang * 12
         tail.simdOrientation = arc(V3(0, 1, 0), hang)
@@ -602,14 +643,25 @@ struct Figure3D: UIViewRepresentable {
         let legs: Color = rad ? Era.cyan : Color(red: 0.13, green: 0.14, blue: 0.2)
         context.coordinator.show(Look3D(a: motion.a.p, b: motion.b.p, flip: motion.flip, speed: motion.speed, weights: weights && motion.weights,
                                         top: UIColor(shirt), bottom: UIColor(legs), skin: UIColor(Avatar.skinColor), hair: UIColor(Avatar.hairColor),
-                                        bar: UIColor(bar), eighties: rad, still: Stage.still))
+                                        bar: UIColor(bar), eighties: rad, still: Stage.still, body: Partner.file))
         view.setNeedsDisplay()
     }
+}
+
+// The workout partner: who does the moves with her. Picked in Settings.
+enum Partner {
+    static let builds = ["Slim", "Medium", "Full"]
+    static var man: Bool { UserDefaults.standard.bool(forKey: "partnerMan") }
+    static var build: Int { UserDefaults.standard.object(forKey: "partnerBuild") == nil ? 1 : UserDefaults.standard.integer(forKey: "partnerBuild") }
+    static var file: String { "body_" + (man ? "m" : "f") + ["_slim", "", "_heavy"][min(2, max(0, build))] }
 }
 
 // Whichever figure she has chosen: the realistic one, or the drawn one.
 struct Mover: View {
     @AppStorage("realistic") private var realistic = true
+    // Read so the figure is redrawn when the partner is changed.
+    @AppStorage("partnerMan") private var partnerMan = false
+    @AppStorage("partnerBuild") private var partnerBuild = 1
     let motion: Motion
     var weights = false
     var bar: Color = Color(white: 0.78)
@@ -619,6 +671,7 @@ struct Mover: View {
     var body: some View {
         if realistic && Stage3D.ready {
             Figure3D(motion: motion, weights: weights && prop == .none, bar: bar, top: top)
+                .id("\(partnerMan)-\(partnerBuild)")
         } else {
             Figure(motion: motion, weights: weights, bar: bar, top: top, prop: prop)
         }

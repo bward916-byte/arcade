@@ -1155,6 +1155,8 @@ struct ProgressSection: View {
 struct SettingsView: View {
     @AppStorage("simple") private var simple = false
     @AppStorage("realistic") private var realistic = true
+    @AppStorage("partnerMan") private var partnerMan = false
+    @AppStorage("partnerBuild") private var partnerBuild = 1
     @AppStorage("voice") private var voice = true
     @AppStorage("funny") private var funny = true
     @AppStorage("cooldown") private var cooldown = false
@@ -1217,10 +1219,10 @@ struct SettingsView: View {
                     if remind { Reminders.schedule(minutes: remindAt, rad: on == 0) }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Her look").font(.system(size: 18, weight: .heavy, design: .rounded))
+                    Text("Partner's look").font(.system(size: 18, weight: .heavy, design: .rounded))
                     HStack(spacing: 14) {
-                        Figure(motion: Moves.named("curl"), weights: true, bar: Color(white: 0.78))
-                            .frame(width: 96, height: 120)
+                        Mover(motion: Moves.named("curl"), weights: true, bar: Color(white: 0.78))
+                            .frame(width: 104, height: 130)
                             .id(skin * 10 + hair)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Skin").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(Look.dim)
@@ -1252,8 +1254,14 @@ struct SettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .plate(18)
                 Group {
-                    row("Her figure", "Realistic is a 3D person. Drawn is the flat cartoon, with loops, sliders and rollers shown.",
+                    row("Figure", "Realistic is a 3D person. Drawn is the flat cartoon, with loops, sliders and rollers shown.",
                         ["Realistic", "Drawn"], realistic ? 0 : 1) { realistic = $0 == 0 }
+                    if realistic {
+                        row("Workout partner", "Who does the moves with you.",
+                            ["Woman", "Man"], partnerMan ? 1 : 0) { partnerMan = $0 == 1 }
+                        row("Partner's build", "Skin and hair are picked above, under Partner's look.",
+                            Partner.builds, partnerBuild) { partnerBuild = $0 }
+                    }
                     row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
                         ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
                 }
