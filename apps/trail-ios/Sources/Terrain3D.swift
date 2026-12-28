@@ -222,7 +222,7 @@ enum TerrainBuilder {
         // A light haze on the far edge only, so the ground in front stays clear and the horizon has no hard line.
         scene.fogColor = UIColor(red: 0.62, green: 0.78, blue: 0.93, alpha: 1)
         scene.fogStartDistance = CGFloat(size) * 0.55
-        scene.fogEndDistance = CGFloat(size) * 1.3
+        scene.fogEndDistance = CGFloat(size) * 1.05
         scene.fogDensityExponent = 1.5
         made.land.addChildNode(SCNNode(geometry: ground))
         scene.rootNode.addChildNode(made.land)
@@ -280,7 +280,7 @@ enum TerrainBuilder {
             scene.rootNode.addChildNode(postNode); scene.rootNode.addChildNode(ballNode)
             made.posts.append((postNode, base.y, rise / 2)); made.posts.append((ballNode, base.y, rise))
             if !name.isEmpty {
-                let plate = tag(name, height: size / 48)
+                let plate = tag(name, height: size / 72)
                 plate.position = SCNVector3(base.x, 0, base.z)
                 scene.rootNode.addChildNode(plate)
                 made.posts.append((plate, base.y, rise + r + size / 70))

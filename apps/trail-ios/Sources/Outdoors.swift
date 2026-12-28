@@ -130,6 +130,8 @@ struct SupplyLine: View {
                         if let water = Supplies.nearest(1, to: here) { chip(water, symbol: "drop.fill", color: .blue) }
                         Spacer(minLength: 0)
                     }
+                    // Room at the right for the map's own logo and credits button, which sit on this line.
+                    .padding(.trailing, 84)
                 }
             }
         }
