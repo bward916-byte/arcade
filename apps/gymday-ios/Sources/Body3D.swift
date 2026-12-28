@@ -209,7 +209,16 @@ enum Poser {
             let fore = arc(upper.act(rig.way(name + "ForeArm", name + "Hand")), way(base + 1, armSign)) * upper
             turn[rig.at(name + "Arm")] = upper
             turn[rig.at(name + "ForeArm")] = fore
-            turn[rig.at(name + "Hand")] = fore
+            // Propped on her hands with her body leaning over them, the palms lie flat, fingers toward her head.
+            let foreWay = fore.act(rig.way(name + "ForeArm", name + "Hand"))
+            var fingers = up
+            fingers.z = 0
+            let propped = ease(0.55, 0.85, -foreWay.z) * ease(0.75, 0.45, up.z)
+            if propped > 0, simd_length(fingers) > 0.2 {
+                turn[rig.at(name + "Hand")] = simd_slerp(fore, arc(foreWay, unit(fingers)) * fore, propped * 0.85)
+            } else {
+                turn[rig.at(name + "Hand")] = fore
+            }
 
             let thigh = arc(trunk.act(rig.way(name + "UpLeg", name + "Leg")), way(base + 4, front ? 1 : out)) * trunk
             let shin = arc(thigh.act(rig.way(name + "Leg", name + "Foot")), way(base + 5, front ? -1 : out)) * thigh
@@ -251,7 +260,8 @@ enum Poser {
         }
         let shift = V3(0, 0, -low) + e1 * ((p[2].x - 0.5) * 270)
         for i in place.indices { place[i] += shift }
-        return Stance(turn: world, place: place, onFloor: p[2].y > 0.74 && p[0].y > 0.5)
+        let down = (a[2].y > 0.74 && a[0].y > 0.5) || (b[2].y > 0.74 && b[0].y > 0.5)
+        return Stance(turn: world, place: place, onFloor: down)
     }
 }
 
@@ -392,7 +402,7 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         }
 
         // The floor: a mat when she is down on it, and a soft shadow.
-        let pad = SCNBox(width: 74, height: 196, length: 1.4, chamferRadius: 0.6)
+        let pad = SCNBox(width: 78, height: 200, length: 1.0, chamferRadius: 0.5)
         pad.materials = [matPaint]
         mat.geometry = pad
         scene.rootNode.addChildNode(mat)
@@ -481,7 +491,7 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
     // Frames the whole move: the camera sits square on from the front, and a little round toward her front from the side.
     private func frame(_ m: Motion) {
         let (e1, e2, e3) = Poser.axes(front: m.front)
-        let swing: Float = m.front ? 0 : 0.3, rise: Float = 0.1
+        let swing: Float = m.front ? 0 : 0.3, rise: Float = 0.2
         let right = e1 * cos(swing) + e3 * sin(swing)
         let level = e3 * cos(swing) - e1 * sin(swing)
         let back = unit(level * cos(rise) + e2 * sin(rise))
@@ -533,7 +543,15 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         let h = rig.at("Head")
         let root = stance.place[h] + stance.turn[h].act(V3(0, s[3] + 4.5, s[4] - s[2] * 1.0))
         let sway = l.still ? 0 : Float(sin(time * 2.3)) * 0.06
-        let hang = unit(V3(sway, 0, -1) + stance.turn[h].act(V3(0, 0, -1)) * 0.45)
+        var hang = unit(V3(sway, 0, -1) + stance.turn[h].act(V3(0, 0, -1)) * 0.45)
+        // Lying down, it trails along the floor instead of dropping through it.
+        let room = root.z - 3.5
+        if hang.z * 24 < -room {
+            var along = stance.turn[h].act(V3(0, 1, -0.4))
+            along.z = 0
+            let drop = max(-1, min(0, -room / 24))
+            hang = unit(unit(simd_length(along) > 0.1 ? along : V3(0, 1, 0)) * (1 - drop * drop).squareRoot() + V3(0, 0, drop))
+        }
         tie.simdPosition = root
         tail.simdPosition = root + hang * 12
         tail.simdOrientation = arc(V3(0, 1, 0), hang)
@@ -600,7 +618,7 @@ struct Mover: View {
 
     var body: some View {
         if realistic && Stage3D.ready {
-            Figure3D(motion: motion, weights: weights, bar: bar, top: top)
+            Figure3D(motion: motion, weights: weights && prop == .none, bar: bar, top: top)
         } else {
             Figure(motion: motion, weights: weights, bar: bar, top: top, prop: prop)
         }
