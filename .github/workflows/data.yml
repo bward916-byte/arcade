@@ -10,6 +10,7 @@ on:
       - 'probe/fields.py'
       - 'probe/trails.py'
       - 'probe/layers2.py'
+      - 'probe/pinal.py'
       - '.github/workflows/data.yml'
 
 permissions:
@@ -21,10 +22,10 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - name: Second set of layers
+      - name: Pinal County parcel download
         run: |
           mkdir "$RUNNER_TEMP/out"
-          python3 -u probe/layers2.py "$RUNNER_TEMP/out" nrhp 2>&1 | tee "$RUNNER_TEMP/out/log.txt"
+          python3 -u probe/pinal.py "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/log.txt"
       - name: Publish
         if: always()
         env:
