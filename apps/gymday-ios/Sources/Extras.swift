@@ -68,7 +68,7 @@ enum Reminders {
         for weekday in 1...7 {
             let kind = week[weekday - 1]
             let content = UNMutableNotificationContent()
-            content.title = rad ? "Jami's Gym, dude" : "Jami's Gym"
+            content.title = rad ? "Jami Fit, dude" : "Jami Fit"
             content.body = rad
                 ? "It's \(kind.title). Grab the leg warmers, it's time to get pumped."
                 : "Today is \(kind.title). Ready when you are."
