@@ -224,7 +224,12 @@ enum Poser {
             if simd_length(toes) < 0.2 { toes = e3 }
             toes = unit(toes)
             let grounded = Q4(simd_float3x3(columns: (simd_cross(toes, e2), toes, e2)))
-            let foot = simd_slerp(shin, grounded, level)
+            // Kneeling, with the knee bent sharply, the foot points back along the shin so its top lies on the floor.
+            let thighWay = thigh.act(rig.way(name + "UpLeg", name + "Leg"))
+            let bend = acos(min(1, max(-1, simd_dot(thighWay, shinWay))))
+            let pointed = arc(shin.act(rig.way(name + "Foot", name + "ToeBase")), shinWay) * shin
+            let carried = simd_slerp(shin, pointed, ease(0.7, 1.4, bend) * 0.85)
+            let foot = simd_slerp(carried, grounded, level)
             turn[rig.at(name + "Foot")] = foot
             turn[rig.at(name + "ToeBase")] = foot
             turn[rig.at(name + "Toe_End")] = foot
@@ -336,8 +341,8 @@ final class Stage3D: NSObject, SCNSceneRendererDelegate {
         cap.segmentCount = 36
         cap.materials = [hairPaint]
         hairCap.geometry = cap
-        hairCap.simdScale = V3(s[0] * 1.08, s[1] * 1.06, s[2] * 1.07)
-        hairCap.simdPosition = V3(0, s[3] + 1.5, s[4] - 2.2)
+        hairCap.simdScale = V3(s[0] * 1.05, s[1] * 1.04, s[2] * 1.04)
+        hairCap.simdPosition = V3(0, s[3] + 1.3, s[4] - 2.4)
         headBone.addChildNode(hairCap)
         let rope = SCNCapsule(capRadius: 2.7, height: 24)
         rope.materials = [hairPaint]
