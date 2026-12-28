@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ask the servers
         run: mkdir -p "$RUNNER_TEMP/img" && python3 probe/probe.py probe/urls.txt "$RUNNER_TEMP/img" > "$RUNNER_TEMP/log.txt" 2>&1 || true
+          python3 probe/route.py >> "$RUNNER_TEMP/log.txt" 2>&1 || true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
