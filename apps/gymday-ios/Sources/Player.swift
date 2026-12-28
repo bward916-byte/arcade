@@ -335,7 +335,7 @@ struct PlayerView: View {
                         .shadow(color: color.opacity(step.rest ? 0 : 0.7), radius: 8)
                         .animation(.linear(duration: 1), value: session.left)
                 }
-                Figure(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: shown))
+                Mover(motion: Moves.motion(for: shown), weights: session.workout.usesWeights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: shown))
                     .padding(ring * 0.01)
                     // A slow drift in and out while she works.
                     .scaleEffect(breathe ? 1.07 : 1.0)

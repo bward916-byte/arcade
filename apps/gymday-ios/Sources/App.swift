@@ -845,7 +845,7 @@ struct MoveSheet: View {
             VStack(spacing: 14) {
                 ZStack {
                     Circle().fill(RadialGradient(colors: [color.opacity(0.35), Color.white.opacity(0.04)], center: .center, startRadius: 4, endRadius: 100))
-                    Figure(motion: Moves.motion(for: target.name), weights: weights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: target.name))
+                    Mover(motion: Moves.motion(for: target.name), weights: weights, bar: Color(white: 0.78), top: color, prop: Moves.prop(for: target.name))
                         .padding(6)
                 }
                 .frame(width: 230, height: 230)
@@ -1154,6 +1154,7 @@ struct ProgressSection: View {
 // The few switches the app has, all in one place.
 struct SettingsView: View {
     @AppStorage("simple") private var simple = false
+    @AppStorage("realistic") private var realistic = true
     @AppStorage("voice") private var voice = true
     @AppStorage("funny") private var funny = true
     @AppStorage("cooldown") private var cooldown = false
@@ -1250,8 +1251,12 @@ struct SettingsView: View {
                 .background(Look.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .plate(18)
-                row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
-                    ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
+                Group {
+                    row("Her figure", "Realistic is a 3D person. Drawn is the flat cartoon, with loops, sliders and rollers shown.",
+                        ["Realistic", "Drawn"], realistic ? 0 : 1) { realistic = $0 == 0 }
+                    row("Simple mode", "Just pick a workout and go. Hides levels, swapping, weights, badges and stats.",
+                        ["On", "Off"], simple ? 0 : 1) { simple = $0 == 0 }
+                }
                 row("Voice coach", "Calls out each move and counts you in.",
                     ["On", "Off"], voice ? 0 : 1) { voice = $0 == 0 }
                 row("Surprise moves", "A few silly ones hidden in each workout.",
