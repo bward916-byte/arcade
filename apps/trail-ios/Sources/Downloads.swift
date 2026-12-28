@@ -227,7 +227,8 @@ final class ParcelDownloads: ObservableObject {
 enum Release {
     // States whose parcel data has written permission.
     // Maryland and Virginia allow boundaries only; their files were checked and carry no owner names.
-    static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va"]
+    // New Jersey (Office of GIS, Dec 16 2026): free to use and redistribute with credit; its files carry no owner names.
+    static let cleared: Set<String> = ["ny", "mt", "mn", "wi", "md", "va", "nj"]
     // Single counties whose own office has given permission, where the rest of the state has not.
     static let clearedCounties: Set<String> = ["az_cochise", "az_navajo"]
     // Cleared for boundaries and parcel numbers only: owner names stay hidden.
