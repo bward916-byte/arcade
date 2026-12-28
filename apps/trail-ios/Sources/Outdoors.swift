@@ -111,7 +111,7 @@ struct SupplyLine: View {
         return Button { map.target = found.spot } label: {
             HStack(spacing: 5) {
                 Image(systemName: symbol).font(.caption.weight(.bold)).foregroundStyle(color)
-                Text(String(format: "%.1f mi %@", found.miles, compass)).font(.footnote.weight(.bold)).monospacedDigit()
+                Text(String(format: "%.1f mi %@", found.miles, compass)).font(.footnote.weight(.bold)).monospacedDigit().lineLimit(1).fixedSize()
                 Text(found.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .padding(.horizontal, 11).padding(.vertical, 7)
@@ -131,7 +131,7 @@ struct SupplyLine: View {
                         Spacer(minLength: 0)
                     }
                     // Room at the right for the map's own logo and credits button, which sit on this line.
-                    .padding(.trailing, 84)
+                    .padding(.trailing, 70)
                 }
             }
         }
