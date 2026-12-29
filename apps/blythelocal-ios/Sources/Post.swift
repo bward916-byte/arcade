@@ -42,6 +42,7 @@ struct PostListingView: View {
         ["services", "Service", "Work you do for hire"],
         ["needed", "Service wanted", "Work you need done, big or small"],
         ["rent", "Home for rent", "Your own house, apartment, room or trailer space"],
+        ["rentgear", "Equipment for rent", "A loader, tractor, trailer, generator or tools"],
         ["space", "Shop space", "An empty shop, office, lot or building"],
         ["handneed", "Need a hand", "A ride, a few diapers, help moving a couch"],
         ["handoffer", "Can lend a hand", "Yard work, odd jobs, a ride you can give"]
@@ -176,7 +177,7 @@ struct PostListingView: View {
                 .padding(.top, 6)
             }
             if kind != "yardsale" {
-                Text(kind == "rent" ? "Rent, like $900 a month" : kind == "homes" ? "Asking price" : kind == "services" ? "Price or rate (optional)" : "Price (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 6)
+                Text(kind == "rent" ? "Rent, like $900 a month" : kind == "rentgear" ? "Rate, like $60 a day" : kind == "homes" ? "Asking price" : kind == "services" ? "Price or rate (optional)" : "Price (optional)").font(.subheadline.weight(.semibold)).foregroundColor(Look.ink).padding(.top, 6)
                 TextField("", text: $price).warmField().accessibilityLabel("Price, optional")
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(wrong == "price" ? Color.red : Color.clear, lineWidth: 2))
                 Text(kind == "homes" ? "Like: $189,000" : "Like: $80, Free, or $40 an hour").font(.footnote).foregroundColor(Look.soft)

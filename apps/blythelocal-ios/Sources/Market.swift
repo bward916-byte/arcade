@@ -11,7 +11,7 @@ struct MarketView: View {
 
     private let tabs = [["sale", "For sale"], ["services", "Services"], ["needed", "Service wanted"]]
     private let tabPhoto = ["sale": "nav/nav-sale", "services": "nav/dir-trades", "needed": "nav/wanted"]
-    private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now.", "rent": "No rentals or shop space listed yet.", "hand": "Nobody has asked for a hand or offered one yet."]
+    private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now.", "rent": "No homes, equipment or shop space for rent yet.", "hand": "Nobody has asked for a hand or offered one yet."]
     private let postWords = ["sale": "Sell something or ask for it", "services": "List your service", "needed": "Ask for a service", "rent": "List a place for rent", "hand": "Ask for a hand or offer one"]
 
     var body: some View {
@@ -46,7 +46,7 @@ struct MarketView: View {
             }
             .buttonStyle(MainButton())
             if tab != "sale" {
-                Text(tab == "rent" ? "Free to list. Posted by owners and neighbors; Blythe Local has not checked these places. See a place in person before you pay a deposit." : tab == "hand" ? "Neighbors helping neighbors: a ride, diapers until payday, yard work, a teen looking for odd jobs." : "Free to list. Listings are not checked for licenses or insurance.").font(.footnote).foregroundColor(Look.soft)
+                Text(tab == "rent" ? "Homes, equipment and shop space. Free to list. Posted by owners and neighbors; Blythe Local has not checked them. See a place in person before you pay a deposit." : tab == "hand" ? "Neighbors helping neighbors: a ride, diapers until payday, yard work, a teen looking for odd jobs." : "Free to list. Listings are not checked for licenses or insurance.").font(.footnote).foregroundColor(Look.soft)
             }
             if tab == "sale" {
                 let grown = all.filter { $0.local && !$0.sold }
@@ -95,10 +95,10 @@ struct MarketView: View {
 
 enum ListingLook {
     static func name(_ kind: String) -> String {
-        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "homes": "Home by owner", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job", "rent": "Home for rent", "space": "Shop space", "handneed": "Need a hand", "handoffer": "Can lend a hand"][kind] ?? "For sale"
+        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "homes": "Home by owner", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job", "rent": "Home for rent", "rentgear": "Equipment for rent", "space": "Shop space", "handneed": "Need a hand", "handoffer": "Can lend a hand"][kind] ?? "For sale"
     }
     static func symbol(_ kind: String) -> String {
-        ["sale": "tag.fill", "wanted": "magnifyingglass", "yardsale": "signpost.right.fill", "homes": "house.fill", "rent": "house.fill", "space": "building.2.fill", "handneed": "hand.raised.fill", "handoffer": "hands.sparkles.fill", "services": "wrench.and.screwdriver.fill", "needed": "hand.raised.fill", "oddjob": "hammer.fill"][kind] ?? "tag.fill"
+        ["sale": "tag.fill", "wanted": "magnifyingglass", "yardsale": "signpost.right.fill", "homes": "house.fill", "rent": "house.fill", "rentgear": "wrench.and.screwdriver.fill", "space": "building.2.fill", "handneed": "hand.raised.fill", "handoffer": "hands.sparkles.fill", "services": "wrench.and.screwdriver.fill", "needed": "hand.raised.fill", "oddjob": "hammer.fill"][kind] ?? "tag.fill"
     }
     static func color(_ kind: String) -> Color {
         switch kind {
@@ -107,7 +107,7 @@ enum ListingLook {
         case "homes", "rent": return Color(red: 0.01, green: 0.41, blue: 0.63)
         case "space": return Color(red: 0.71, green: 0.33, blue: 0.04)
         case "handneed": return Color(red: 0.75, green: 0.07, blue: 0.24)
-        case "handoffer": return Color(red: 0.30, green: 0.49, blue: 0.06)
+        case "handoffer", "rentgear": return Color(red: 0.30, green: 0.49, blue: 0.06)
         case "services": return Color(red: 0.06, green: 0.46, blue: 0.43)
         case "needed": return Color(red: 0.01, green: 0.41, blue: 0.63)
         case "oddjob": return Color(red: 0.30, green: 0.49, blue: 0.06)
@@ -188,7 +188,7 @@ struct ListingView: View {
                     Button { showEdit = true } label: { HStack { Image(systemName: "pencil"); Text("Edit it") }.frame(maxWidth: .infinity) }
                         .buttonStyle(MainButton())
                     HStack(spacing: 10) {
-                        Button(item.sold ? "Mark as not sold" : (["services", "needed", "wanted", "oddjob", "rent", "space", "handneed", "handoffer"].contains(item.kind) ? "Close it" : "Mark as sold")) { change(own, item.sold ? "unsold" : "sold") }
+                        Button(item.sold ? "Mark as not sold" : (["services", "needed", "wanted", "oddjob", "rent", "rentgear", "space", "handneed", "handoffer"].contains(item.kind) ? "Close it" : "Mark as sold")) { change(own, item.sold ? "unsold" : "sold") }
                             .buttonStyle(MainButton(color: .white, words: Look.ink))
                         Button(sureRemove ? "Tap again to remove" : "Remove") { if sureRemove { change(own, "delete") } else { sureRemove = true } }
                             .buttonStyle(MainButton(color: Color(red: 0.73, green: 0.11, blue: 0.11), words: .white))

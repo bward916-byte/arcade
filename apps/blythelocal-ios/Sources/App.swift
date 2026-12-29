@@ -384,7 +384,7 @@ final class Store: ObservableObject {
 
     // For sale and wanted are shown together.
     // For rent holds homes and shop space; Lend a hand holds both asking and offering.
-    func listings(of kind: String) -> [Listing] { listings.filter { kind == "sale" ? ["sale", "wanted"].contains($0.kind) : kind == "rent" ? ["rent", "space"].contains($0.kind) : kind == "hand" ? ["handneed", "handoffer"].contains($0.kind) : $0.kind == kind } }
+    func listings(of kind: String) -> [Listing] { listings.filter { kind == "sale" ? ["sale", "wanted"].contains($0.kind) : kind == "rent" ? ["rent", "rentgear", "space"].contains($0.kind) : kind == "hand" ? ["handneed", "handoffer"].contains($0.kind) : $0.kind == kind } }
     func reviews(of listing: String) -> [Review] { reviews.filter { $0.listing == listing }.sorted { $0.ts > $1.ts } }
 
     // Twelve months ahead, soonest first.
