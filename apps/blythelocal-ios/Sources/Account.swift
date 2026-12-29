@@ -385,7 +385,6 @@ struct AlertSwitch: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundColor(Look.ink)
                 Text(words).font(.footnote).foregroundColor(Look.soft)
-                Text(on ? "On" : "Off").font(.caption.weight(.bold)).foregroundColor(on ? Look.green : Look.soft)
             }
         }
         .tint(Look.green)
