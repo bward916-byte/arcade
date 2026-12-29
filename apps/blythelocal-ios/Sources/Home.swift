@@ -112,6 +112,7 @@ struct HomeView: View {
                     }
                     TodayCard(alerts: alerts, wind: wind, newCount: newCount, firstLook: lastLook == 0)
                     WeekCard()
+                    FiftyYearsCard()
                     NewOnSiteCard()
                     OnThisDayCard()
                     HundredYearsCard()

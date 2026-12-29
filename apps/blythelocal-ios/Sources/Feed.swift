@@ -736,6 +736,28 @@ struct OnThisDayCard: View {
     }
 }
 
+// The year page for 50 years back, the same card the website's Feed shows. It moves on by itself each January.
+struct FiftyYearsCard: View {
+    @EnvironmentObject var nav: Nav
+
+    var body: some View {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .current
+        let back = cal.component(.year, from: Date()) - 50
+        return Group {
+            if back >= 1951 {
+                Card {
+                    Tag(words: "Blythe 50 years ago", symbol: "calendar", color: Color(red: 0.36, green: 0.27, blue: 0.16))
+                    Text("What things cost, what was playing and what the town was talking about in \(String(back)).")
+                        .font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    Button { Haptic.tap(); nav.showHistory("h-y\(String(back))") } label: { Text("Open \(String(back))").frame(maxWidth: .infinity) }
+                        .buttonStyle(SoftButton())
+                }
+            }
+        }
+    }
+}
+
 // The newspaper story from 100 years ago this week, from the same list the website's History page uses.
 struct HundredYearsCard: View {
     @EnvironmentObject var nav: Nav
