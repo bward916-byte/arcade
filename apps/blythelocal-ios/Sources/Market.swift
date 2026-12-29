@@ -11,8 +11,8 @@ struct MarketView: View {
 
     private let tabs = [["sale", "For sale"], ["services", "Services"], ["needed", "Service wanted"]]
     private let tabPhoto = ["sale": "nav/nav-sale", "services": "nav/dir-trades", "needed": "nav/wanted"]
-    private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now.", "rent": "No homes, equipment or shop space for rent yet.", "hand": "Nobody has asked for a hand or offered one yet."]
-    private let postWords = ["sale": "Sell something or ask for it", "services": "List your service", "needed": "Ask for a service", "rent": "List a place for rent", "hand": "Ask for a hand or offer one"]
+    private let empty = ["sale": "Nothing for sale or wanted right now.", "services": "No services listed yet.", "needed": "Nobody is asking for a service right now.", "rent": "Nothing listed here yet.", "hand": "Nobody has asked for a hand or offered one yet."]
+    private let postWords = ["sale": "Sell something or ask for it", "services": "List your service", "needed": "Ask for a service", "rent": "List a home, equipment or commercial property", "hand": "Ask for a hand or offer one"]
 
     var body: some View {
         let words = find.lowercased().split(separator: " ").map(String.init)
@@ -37,7 +37,7 @@ struct MarketView: View {
             .buttonStyle(PressStyle())
             // Places for rent by their owners, and neighbors asking for a hand or offering one.
             HStack(spacing: 8) {
-                Button { Haptic.tap(); tab = "rent" } label: { PicTile(words: "For rent", photo: "nav/dir-home", chosen: tab == "rent") }
+                Button { Haptic.tap(); tab = "rent" } label: { PicTile(words: "Rent and lease", photo: "nav/dir-home", chosen: tab == "rent") }
                 Button { Haptic.tap(); tab = "hand" } label: { PicTile(words: "Lend a hand", photo: "nav/nav-services", chosen: tab == "hand") }
             }
             .buttonStyle(PressStyle())
@@ -46,7 +46,7 @@ struct MarketView: View {
             }
             .buttonStyle(MainButton())
             if tab != "sale" {
-                Text(tab == "rent" ? "Homes, equipment and shop space. Free to list. Posted by owners and neighbors; Blythe Local has not checked them. See a place in person before you pay a deposit." : tab == "hand" ? "Neighbors helping neighbors: a ride, diapers until payday, yard work, a teen looking for odd jobs." : "Free to list. Listings are not checked for licenses or insurance.").font(.footnote).foregroundColor(Look.soft)
+                Text(tab == "rent" ? "Homes and equipment for rent, and commercial property for lease or sale. Free to list. Posted by owners and neighbors; Blythe Local has not checked them. See a place in person before you pay a deposit." : tab == "hand" ? "Neighbors helping neighbors: a ride, diapers until payday, yard work, a teen looking for odd jobs." : "Free to list. Listings are not checked for licenses or insurance.").font(.footnote).foregroundColor(Look.soft)
             }
             if tab == "sale" {
                 let grown = all.filter { $0.local && !$0.sold }
@@ -95,7 +95,7 @@ struct MarketView: View {
 
 enum ListingLook {
     static func name(_ kind: String) -> String {
-        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "homes": "Home by owner", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job", "rent": "Home for rent", "rentgear": "Equipment for rent", "space": "Shop space", "handneed": "Need a hand", "handoffer": "Can lend a hand"][kind] ?? "For sale"
+        ["sale": "For sale", "wanted": "Wanted", "yardsale": "Garage sale", "homes": "Home by owner", "services": "Service", "needed": "Service wanted", "oddjob": "Odd job", "rent": "Home for rent", "rentgear": "Equipment for rent", "space": "Commercial property", "handneed": "Need a hand", "handoffer": "Can lend a hand"][kind] ?? "For sale"
     }
     static func symbol(_ kind: String) -> String {
         ["sale": "tag.fill", "wanted": "magnifyingglass", "yardsale": "signpost.right.fill", "homes": "house.fill", "rent": "house.fill", "rentgear": "wrench.and.screwdriver.fill", "space": "building.2.fill", "handneed": "hand.raised.fill", "handoffer": "hands.sparkles.fill", "services": "wrench.and.screwdriver.fill", "needed": "hand.raised.fill", "oddjob": "hammer.fill"][kind] ?? "tag.fill"
