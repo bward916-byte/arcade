@@ -676,7 +676,7 @@ struct NewOnSiteCard: View {
                     Text(verbatim: t.title).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: t.words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
-                        Button { Haptic.tap(); done(t); nav.showHistory(t.page) } label: { Text(verbatim: t.button).frame(maxWidth: .infinity) }.buttonStyle(MainButton())
+                        Button { Haptic.tap(); done(t); if ["rent", "hand"].contains(t.page) { nav.go(3) } else { nav.showHistory(t.page) } } label: { Text(verbatim: t.button).frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                         Button { Haptic.tap(); done(t) } label: { Text("Not now").frame(maxWidth: .infinity) }.buttonStyle(SoftButton())
                     }
                 }

@@ -115,7 +115,7 @@ struct Listing: Identifiable, Hashable {
 
     // Which page of the app it belongs on.
     // Odd jobs were folded into Service wanted, so older ones show there.
-    var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed"].contains(cat) ? cat : "sale" }
+    var kind: String { cat == "oddjob" ? "needed" : ["wanted", "yardsale", "services", "needed", "rent", "space", "handneed", "handoffer"].contains(cat) ? cat : "sale" }
     // Produce, eggs, plants and home-made goods: the "Grown and made in the valley" shelf.
     var local: Bool { ["produce", "eggs", "plants"].contains(cat) }
 }
