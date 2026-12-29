@@ -679,14 +679,14 @@ struct PlanView: View {
 
                 if canSurprise && !simple {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(era("Surprise moves", "Bonus party moves"))
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundColor(Look.dim)
-                        HStack(spacing: 8) {
-                            Button { funny = true; refresh() } label: { Label("On", systemImage: "party.popper.fill") }
-                                .buttonStyle(Filled(color: funny ? color : Look.raised))
-                            Button { funny = false; refresh() } label: { Text("Off") }
-                                .buttonStyle(Filled(color: funny ? Look.raised : color))
+                        HStack(spacing: 10) {
+                            Label(era("Surprise moves", "Bonus party moves"), systemImage: "party.popper.fill")
+                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .foregroundColor(funny ? color : Look.dim)
+                            Spacer(minLength: 0)
+                            Toggle(era("Surprise moves", "Bonus party moves"), isOn: Binding(get: { funny }, set: { funny = $0; refresh() }))
+                                .labelsHidden()
+                                .tint(color)
                         }
                         if funny, let w = workout, w.surprises > 0 {
                             Text("\(w.surprises) silly \(w.surprises == 1 ? "move is" : "moves are") hidden in this one. No peeking.")
@@ -1360,14 +1360,29 @@ struct SettingsView: View {
     }
 
     private func row(_ title: String, _ detail: String, _ options: [String], _ selected: Int, pick: @escaping (Int) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 18, weight: .heavy, design: .rounded))
-            Text(detail).font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
-            HStack(spacing: 8) {
-                ForEach(Array(options.enumerated()), id: \.offset) { i, name in
-                    Button(name) { pick(i) }
-                        .buttonStyle(Filled(color: i == selected ? Look.accent : Look.raised))
-                        .accessibilityLabel("\(title): \(name)")
+        // A plain yes-or-no setting is a switch, with no words beside it. Anything else is a row of choices.
+        let yesNo = options.count == 2 && (options[1] == "Off" || options[1] == "No")
+        return VStack(alignment: .leading, spacing: 8) {
+            if yesNo {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(title).font(.system(size: 18, weight: .heavy, design: .rounded))
+                        Text(detail).font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                    }
+                    Spacer(minLength: 0)
+                    Toggle(title, isOn: Binding(get: { selected == 0 }, set: { pick($0 ? 0 : 1) }))
+                        .labelsHidden()
+                        .tint(Look.accent)
+                }
+            } else {
+                Text(title).font(.system(size: 18, weight: .heavy, design: .rounded))
+                Text(detail).font(.system(size: 14, weight: .medium)).foregroundColor(Look.dim)
+                HStack(spacing: 8) {
+                    ForEach(Array(options.enumerated()), id: \.offset) { i, name in
+                        Button(name) { pick(i) }
+                            .buttonStyle(Filled(color: i == selected ? Look.accent : Look.raised))
+                            .accessibilityLabel("\(title): \(name)")
+                    }
                 }
             }
         }
