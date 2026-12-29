@@ -43,9 +43,7 @@ struct PostListingView: View {
         ["needed", "Service wanted", "Work you need done, big or small"],
         ["rent", "Home for rent", "Your own house, apartment, room or trailer space"],
         ["rentgear", "Equipment for rent", "A loader, tractor, trailer, generator or tools"],
-        ["space", "Commercial property", "A shop, office, lot or building, for lease or sale"],
-        ["handneed", "Need a hand", "A ride, a few diapers, help moving a couch"],
-        ["handoffer", "Can lend a hand", "Yard work, odd jobs, a ride you can give"]
+        ["space", "Commercial property", "A shop, office, lot or building, for lease or sale"]
     ]
     private let towns = ["Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
 

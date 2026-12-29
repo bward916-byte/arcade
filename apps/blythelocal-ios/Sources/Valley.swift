@@ -658,6 +658,21 @@ struct JobSource {
         return Spanish.say("about") + " " + t + " " + Spanish.say("drive") + " (\(d.2) mi)"
     }
     static func key(_ src: String) -> String { all[src] != nil ? src : "usajobs" }
+    // The town an opening is in, read from its place line or from the board it came from, as on the website.
+    static let towns: [(String, [String])] = [("Yuma Proving Ground", ["proving ground", "ypg"]), ("Blythe", ["blythe"]), ("Lake Havasu City", ["havasu"]), ("Winterhaven", ["winterhaven"]),
+        ("Quartzsite", ["quartzsite"]), ("Ehrenberg", ["ehrenberg"]), ("Parker", ["parker"]), ("Poston", ["poston"]), ("Bouse", ["bouse"]), ("Salome", ["salome"]), ("Wenden", ["wenden"]),
+        ("Ripley", ["ripley"]), ("Cibola", ["cibola"]), ("Desert Center", ["desert center"]), ("Needles", ["needles"]), ("Indio", ["indio"]), ("Coachella", ["coachella"]),
+        ("El Centro", ["el centro"]), ("Brawley", ["brawley"]), ("Yuma", ["yuma"])]
+    static let homeTown: [String: String] = ["city": "Blythe", "edjoin": "Blythe", "pvc": "Blythe", "riverside": "Blythe", "calcareers": "Blythe", "parker": "Parker", "parkerchamber": "Parker", "quartzsite": "Quartzsite", "lapaz": "La Paz County"]
+    static func town(_ x: [String: Any]) -> String {
+        let place = x["where"] as? String ?? ""
+        let w = place.lowercased()
+        if let hit = towns.first(where: { t in t.1.contains(where: { w.contains($0) }) }) { return hit.0 }
+        if let home = homeTown[key(x["src"] as? String ?? "")] { return home }
+        let first = (place.components(separatedBy: ",").first ?? "").trimmingCharacters(in: .whitespaces)
+        if !first.isEmpty && first.count <= 28 && first.rangeOfCharacter(from: .decimalDigits) == nil { return first }
+        return "Other places"
+    }
     // The employer's website, for its logo: by board, or for state and federal jobs by agency, as on the website.
     static let hosts: [String: String] = ["city": "cityofblythe.ca.gov", "edjoin": "pvusd.us", "pvc": "paloverde.edu", "riverside": "rivco.org", "dol": "dol.gov",
         "lapaz": "lapaz.gov", "parker": "townofparkeraz.com", "quartzsite": "ci.quartzsite.az.us", "parkerchamber": "parkeraz.org"]
@@ -825,12 +840,36 @@ struct JobsView: View {
     @State private var opened: Set<String> = []
     @State private var fairs: [[String: Any]] = []
     @State private var showAlerts = false
+    @State private var town = ""       // the town picked in the Where menu; empty shows every town
+    // Openings in the picked town.
+    private var shown: [[String: Any]] { town.isEmpty ? fed : fed.filter { JobSource.town($0) == town } }
+    // Towns with openings: Blythe first, then the busiest.
+    private var townCounts: [String: Int] { Dictionary(fed.map { (JobSource.town($0), 1) }, uniquingKeysWith: +) }
+    private var townNames: [String] {
+        let c = townCounts
+        return c.keys.sorted { a, b in
+            if (a == "Blythe") != (b == "Blythe") { return a == "Blythe" }
+            if (a == "Other places") != (b == "Other places") { return b == "Other places" }
+            return (c[a] ?? 0) != (c[b] ?? 0) ? (c[a] ?? 0) > (c[b] ?? 0) : a < b
+        }
+    }
     var body: some View {
         ScrollViewReader { proxy in
         Page {
             Banner(title: "Jobs in the valley", line: "Openings posted here, and the official job boards", symbol: "briefcase.fill", color: Color(red: 0.01, green: 0.41, blue: 0.63), photo: "jobs")
             // Jump buttons: Closing soon first, then one for each board with openings.
             let soon = closingSoon
+            if townNames.count > 1 {
+                HStack(spacing: 8) {
+                    Text("Where").font(.headline).foregroundColor(Look.ink)
+                    Picker("Where", selection: $town) {
+                        Text(verbatim: Spanish.say("All towns") + " (\(fed.count))").tag("")
+                        ForEach(townNames, id: \.self) { name in Text(verbatim: name + " (\(townCounts[name] ?? 0))").tag(name) }
+                    }
+                    .pickerStyle(.menu)
+                    Spacer()
+                }
+            }
             if !fed.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -838,7 +877,7 @@ struct JobsView: View {
                             Button { withAnimation { proxy.scrollTo("jobs-soon", anchor: .top) } } label: { Text(Spanish.say("Closing soon") + " (\(soon.count))") }.buttonStyle(MainButton())
                         }
                         ForEach(JobSource.order, id: \.self) { key in
-                            let n = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }.count
+                            let n = shown.filter { JobSource.key($0["src"] as? String ?? "") == key }.count
                             if n > 0, let source = JobSource.all[key] {
                                 Button { withAnimation { proxy.scrollTo("jobs-" + key, anchor: .top) } } label: { Text(Spanish.say(source.tag) + " (\(n))") }.buttonStyle(SoftButton())
                             }
@@ -858,7 +897,7 @@ struct JobsView: View {
             }
             // Openings from every job board the site reads, a section for each. Long sections show six until opened.
             ForEach(JobSource.order, id: \.self) { key in
-                let mine = fed.filter { JobSource.key($0["src"] as? String ?? "") == key }
+                let mine = shown.filter { JobSource.key($0["src"] as? String ?? "") == key }
                 if !mine.isEmpty, let source = JobSource.all[key] {
                     SectionTitle(words: source.title + " (\(mine.count))").id("jobs-" + key)
                     ForEach(Array(mine.prefix(opened.contains(key) ? 200 : 6).enumerated()), id: \.offset) { _, x in jobCard(x, key: key) }
@@ -913,7 +952,7 @@ struct JobsView: View {
     private var closingSoon: [[String: Any]] {
         let now = Date().timeIntervalSince1970
         let f = ISO8601DateFormatter()
-        return fed.compactMap { x -> ([String: Any], Double)? in
+        return shown.compactMap { x -> ([String: Any], Double)? in
             let c = x["closes"] as? String ?? ""
             guard c.count >= 10 else { return nil }
             let at = (c.count == 10 ? f.date(from: c + "T23:59:00-08:00") : f.date(from: String(c.prefix(19)) + "Z"))?.timeIntervalSince1970 ?? 0
@@ -928,7 +967,11 @@ struct JobsView: View {
             HStack(alignment: .top, spacing: 12) {
                 JobLogo(key: key, org: s("org"), dept: s("dept"))
                 VStack(alignment: .leading, spacing: 4) {
-                    Tag(words: Spanish.say(source.tag), symbol: source.symbol)
+                    HStack(alignment: .top, spacing: 6) {
+                        Tag(words: Spanish.say(source.tag), symbol: source.symbol)
+                        Spacer(minLength: 4)
+                        Tag(words: JobSource.town(x), symbol: "mappin")
+                    }
                     Text(s("title")).font(.headline).foregroundColor(Look.ink)
                     if ["calcareers", "dol", "usajobs"].contains(key), !s("org").isEmpty { Text(s("org")).foregroundColor(Look.ink) }
                     Text([s("where"), JobSource.drive(s("where")), pay].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.footnote).foregroundColor(Look.soft)

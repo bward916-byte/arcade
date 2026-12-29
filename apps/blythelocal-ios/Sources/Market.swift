@@ -33,12 +33,8 @@ struct MarketView: View {
             HStack(spacing: 8) {
                 NavigationLink(value: Route.pets) { PicTile(words: "Lost pets", photo: "nav/dir-pets") }
                 NavigationLink(value: Route.jobs) { PicTile(words: "Jobs", photo: "nav/jobs") }
-            }
-            .buttonStyle(PressStyle())
-            // Places for rent by their owners, and neighbors asking for a hand or offering one.
-            HStack(spacing: 8) {
+                // Places and equipment for rent, and commercial property, by their owners.
                 Button { Haptic.tap(); tab = "rent" } label: { PicTile(words: "Rent and lease", photo: "nav/dir-home", chosen: tab == "rent") }
-                Button { Haptic.tap(); tab = "hand" } label: { PicTile(words: "Lend a hand", photo: "nav/nav-services", chosen: tab == "hand") }
             }
             .buttonStyle(PressStyle())
             Button { showPost = true } label: {
