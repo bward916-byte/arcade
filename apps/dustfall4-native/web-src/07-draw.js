@@ -65,7 +65,7 @@ const PUFF={};function puffSpr(col){if(PUFF[col])return PUFF[col];const cv=mkc(6
 const softPuff=(c,col,x,y,r,a)=>{c.globalAlpha=a;c.drawImage(puffSpr(col),x-r,y-r,r*2,r*2);c.globalAlpha=1;};
 function drawParts(c,glow){setCam(c);
   for(const p of T.parts){const k=p.t/p.max;
-    if(!glow){if(p.kind==='smoke')softPuff(c,'#6a6a72',p.x,p.y,p.s*(1.5+k*4),.5*(1-k));
+    if(!glow){if(p.kind==='smoke')softPuff(c,'#9a98a0',p.x,p.y,p.s*(1.5+k*4),.34*(1-k));
       else if(p.kind==='loco')softPuff(c,k<.3?'#3a3a40':'#5a5a62',p.x,p.y,p.s*(1.5+k*4.2),.62*(1-k));
       else if(p.kind==='gsmoke')softPuff(c,'#e4e4ea',p.x,p.y,p.s*(1.4+k*3.6),.55*(1-k));
       else if(p.kind==='steam'||p.kind==='wsteam')softPuff(c,'#f4f6fa',p.x,p.y,p.s*(1.5+k*3.2),.6*(1-k));
@@ -106,9 +106,9 @@ function renderView(c,cx,s,w,h,gy,dpr,wcv,wxx){
   V.cx=cx;V.s=s;V.w=w;V.h=h;V.gy=gy;V.dpr=dpr;LIGHTS.length=0;skyNow();
   drawSky(c);drawNightSky(c);
   wxx.setTransform(1,0,0,1,0,0);wxx.clearRect(0,0,wcv.width,wcv.height);
-  drawLand(wxx);drawGround(wxx);drawCastShadows(wxx);setCam(wxx);drawCamps(wxx);
+  drawLand(wxx);drawGround(wxx);drawSeam(wxx);drawCastShadows(wxx);setCam(wxx);drawCamps(wxx);
   const keys=BKEYS.slice().sort((a,b)=>(a==='hall')-(b==='hall'));const late=['towerE','wallE'];for(const k of keys)if(!late.includes(k)&&Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);
-  if(isFinal())drawGallery(wxx);drawWayside(wxx);drawWayLife(wxx);drawWisps(wxx);drawStreetProps(wxx);drawTownLife(wxx);drawFlutter(wxx);drawEdges(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
+  if(isFinal())drawGallery(wxx);drawWayside(wxx);drawWayLife(wxx);drawWisps(wxx);drawStreetProps(wxx);drawTownLife(wxx);drawFlutter(wxx);drawDrifts(wxx);drawEdges(wxx);drawMore(wxx);drawRoadEast(wxx);if(T.train)drawTrain(wxx,T.train);setCam(wxx);for(const k of late)if(Math.abs(DEF[k].x-cx)<w/2/s+260)drawBuilding(wxx,k);drawLamps(wxx);drawRacksBase(wxx);drawEntities(wxx);drawParts(wxx,false);if(T.wx.twister)drawTwister(wxx,T.wx.twister);
   drawForeground(wxx);drawDark(wxx);
   setScr(c);c.drawImage(wcv,0,0,w,h);drawGlow(c);
   drawParts(c,true);if(T.wx.ufo){setCam(c);drawUfo(c,T.wx.ufo);}drawRacks(c);drawWeather(c);
@@ -141,8 +141,8 @@ function drawHud(c){
   // what was just said
   const ts=G.toast;if(ts){ts.t+=G.rdt;const a=clamp(ts.t/.25,0,1)*clamp((4.2-ts.t)/.5,0,1);if(ts.t>4.2)G.toast=null;else{c.globalAlpha=a;c.font='700 '+(13*u)+'px system-ui,sans-serif';const tw=c.measureText(ts.s).width+46*u,ty=my+mh+12*u+(1-a)*-8;pill(c,(W-tw)/2,ty,tw,28*u,'rgba(24,16,10,.86)');icon(c,ts.ico||'coin',(W-tw)/2+17*u,ty+14*u,7*u,ts.ico==='raid'||ts.ico==='fire'?'#ff7a5a':'#ffd27a');c.fillStyle='#f8ecc8';c.textAlign='left';c.fillText(ts.s,(W-tw)/2+31*u,ty+14.5*u);c.globalAlpha=1;}}
   // morning count
-  const sm2=G.summary;if(sm2){sm2.t+=G.rdt;const a=clamp(sm2.t/.4,0,1)*clamp((7.5-sm2.t)/.6,0,1);if(sm2.t>7.5)G.summary=null;else{const items=Object.entries(sm2.inc).filter(e=>e[1]>0),cw2=Math.max(150*u,items.length*52*u+30*u),cx2=W-cw2-pad-(window.SAFE_R||0),cy=pad+hh+26*u-(1-a)*20;c.globalAlpha=a;c.fillStyle='rgba(24,16,10,.88)';c.beginPath();c.roundRect(cx2,cy,cw2,58*u,10*u);c.fill();c.fillStyle='#ffd27a';c.font=(13*u)+'px '+FONT;c.textAlign='left';c.fillText('Morning, day '+sm2.day,cx2+12*u,cy+15*u);
-      c.font='700 '+(12*u)+'px system-ui,sans-serif';if(!items.length){c.fillStyle='rgba(248,236,200,.7)';c.fillText('Nothing earned yet',cx2+12*u,cy+40*u);}items.forEach(([kk,v],i)=>{const ix=cx2+18*u+i*52*u,shown=Math.min(v,Math.floor((sm2.t-.5-i*.25)*14));if(shown<0)return;icon(c,kk==='cattle'?'cattle':kk==='bounty'?'deputy':kk==='hands'?'idle':kk==='interest'?'coin':kk==='train'?'rail':kk==='wild'?'horse':'build',ix,cy+40*u,6.5*u,'#f1e3bd');c.fillStyle='#8ae08a';c.fillText('+'+shown,ix+10*u,cy+41*u);});c.globalAlpha=1;}}
+  const sm2=G.summary;if(sm2){sm2.t+=G.rdt;const a=clamp(sm2.t/.4,0,1)*clamp((7.5-sm2.t)/.6,0,1);if(sm2.t>7.5)G.summary=null;else{const items=Object.entries(sm2.inc).filter(e=>e[1]>0),cw2=Math.max(150*u,items.length*52*u+30*u),cx2=W-cw2-pad-(window.SAFE_R||0),cy=pad+hh+26*u-(1-a)*20;c.globalAlpha=a;c.fillStyle='rgba(24,16,10,.88)';c.beginPath();c.roundRect(cx2,cy,cw2,64*u,10*u);c.fill();c.fillStyle='#ffd27a';c.font=(13*u)+'px '+FONT;c.textAlign='left';c.fillText('Morning, day '+sm2.day,cx2+12*u,cy+15*u);c.textAlign='right';c.fillStyle='#8fe07a';c.fillText('+'+sm2.total+' coins',cx2+cw2-12*u,cy+15*u);c.textAlign='left';
+      c.font='700 '+(12*u)+'px system-ui,sans-serif';if(!items.length){c.fillStyle='rgba(248,236,200,.7)';c.fillText('Nothing earned yet',cx2+12*u,cy+40*u);}items.forEach(([kk,v],i)=>{const ix=cx2+18*u+i*52*u,shown=Math.min(v,Math.floor((sm2.t-.5-i*.25)*14));if(shown<0)return;icon(c,kk==='cattle'?'cattle':kk==='bounty'?'deputy':kk==='hands'?'idle':kk==='interest'?'coin':kk==='train'?'rail':kk==='wild'?'horse':'build',ix,cy+40*u,6.5*u,'#f1e3bd');c.fillStyle='#8ae08a';c.fillText('+'+shown,ix+10*u,cy+41*u);c.fillStyle='rgba(248,236,200,.62)';c.font='600 '+(7.5*u)+'px system-ui,sans-serif';c.fillText(kk==='hands'?'hands':kk==='interest'?'interest':kk,ix-7*u,cy+55*u);c.font='700 '+(12*u)+'px system-ui,sans-serif';});c.globalAlpha=1;}}
   // rounds in the gun, drawn around its button
   if(GUNRECT&&G.mode==='play'){const gs=gunStat(),gx=GUNRECT.x,gy=GUNRECT.y,gr=GUNRECT.r+7;for(let i=0;i<gs.cap;i++){const a=-Math.PI*.95+i*(Math.PI*.9/(gs.cap-1));c.fillStyle=i<P.ammo?'#f2c84a':'rgba(248,236,200,.22)';c.beginPath();c.arc(gx+Math.cos(a)*gr,gy+Math.sin(a)*gr,2.6,0,TAU);c.fill();}
     if(P.reload>0){c.strokeStyle='#ffd27a';c.lineWidth=3.5;c.beginPath();c.arc(gx,gy,GUNRECT.r+1,-Math.PI/2,-Math.PI/2+TAU*(1-P.reload/gs.reload));c.stroke();}}
@@ -159,9 +159,9 @@ let PIPC=null,PIPW=null,PIPL=null,PIPING=false;
 function drawCine(c){
   setScr(c);const ci=G.cine,d=G.duel,bar=clamp(G.barK,0,1)*H*.13;if(bar>1){c.fillStyle='#0a0705';c.fillRect(0,0,W,bar);c.fillRect(0,H-bar,W,bar+2);}
   if(ci){const s0=ci.steps[ci.i];if(s0&&s0.card){const same0=ci.i>0&&ci.steps[ci.i-1].card===s0.card,same1=ci.i<ci.steps.length-1&&ci.steps[ci.i+1].card===s0.card;
-      drawCard(c,s0.card,(same0?1:clamp(ci.t/.7,0,1))*(same1?1:clamp((s0.d-ci.t)/.6,0,1)));setScr(c);if(bar>1){c.fillStyle='#0a0705';c.fillRect(0,0,W,bar);c.fillRect(0,H-bar,W,bar+2);}}}
+      drawCard(c,s0.card,(same0?1:clamp(ci.t/.7,0,1))*(same1?1:clamp((s0.d-ci.t)/.6,0,1)));setScr(c);if(bar>1){c.fillStyle='#0a0705';c.fillRect(0,0,W,bar*.28);c.fillRect(0,H-bar,W,bar+2);}}}
   if(ci){const st=ci.steps[ci.i];if(st&&st.cap){const a=clamp(ci.t/.6,0,1)*clamp((st.d-ci.t)/.5,0,1);c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';const u=clamp(W/820,.7,1.2);
-      if(st.big){c.font=(40*u)+'px '+FONT;c.fillStyle='rgba(0,0,0,.6)';c.fillText(st.cap,W/2+2,H*.34+3);c.fillStyle='#ffe2a0';c.fillText(st.cap,W/2,H*.34);}
+      if(st.big){if(st.card){const pg=c.createLinearGradient(0,H*.34-48*u,0,H*.34+48*u);pg.addColorStop(0,'rgba(8,5,8,0)');pg.addColorStop(.5,'rgba(8,5,8,.66)');pg.addColorStop(1,'rgba(8,5,8,0)');c.fillStyle=pg;c.fillRect(0,H*.34-48*u,W,96*u);}c.font=(40*u)+'px '+FONT;c.fillStyle='rgba(0,0,0,.6)';c.fillText(st.cap,W/2+2,H*.34+3);c.fillStyle='#ffe2a0';c.fillText(st.cap,W/2,H*.34);}
       else{c.font='600 '+(17*u)+'px Georgia,serif';const tw=c.measureText(st.cap).width;if(tw>W*.9){c.font='600 '+(17*u*W*.9/tw)+'px Georgia,serif';}c.fillStyle='#f4e6c0';c.fillText(st.cap,W/2,H-bar/2);}c.globalAlpha=1;}}
   if(d){const u=clamp(W/820,.75,1.2),bw=Math.min(W*.62,440),bx0=(W-bw)/2,by=H*.2;c.textAlign='center';c.textBaseline='middle';c.font=(22*u)+'px '+FONT;c.fillStyle='rgba(0,0,0,.6)';c.fillText(TOWNS[T.i].boss,W/2+2,by-34*u+2);c.fillStyle='#ffe2a0';c.fillText(TOWNS[T.i].boss,W/2,by-34*u);
     if(d.ph==='draw'||d.ph==='hit'){pill(c,bx0-6,by-6,bw+12,34*u+12,'rgba(24,16,10,.85)');c.fillStyle='#3a2a1e';c.beginPath();c.roundRect(bx0,by,bw,34*u,8);c.fill();const zw=bw*d.zone;c.fillStyle='#d8452e';c.beginPath();c.roundRect(W/2-zw/2,by,zw,34*u,6);c.fill();c.fillStyle='#fff3e0';c.fillRect(W/2-1,by,2,34*u);

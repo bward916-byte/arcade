@@ -552,7 +552,113 @@ func drawBack(_ c: Ctx) -> Bool {
   var w = p.width / V.dpr
   var h = p.height / V.dpr
   var t = clamp((V.cx + HALF + 400.0) / (2.0 * HALF + 800.0), 0.0, 1.0)
-  c.drawImage(p, jround(-(w - V.w) * t * V.dpr) / V.dpr, V.gy - h + 1.5, w, h)
+  var hid = isHide()
+  var bx = jround(-(w - V.w) * t * V.dpr) / V.dpr
+  if hid {
+    c.save()
+    c.translate(V.w, 0.0)
+    c.scale(-1.0, 1.0)
+    c.drawImage(p, bx, V.gy - h + 1.5, w, h)
+    c.restore()
+  } else {
+    c.drawImage(p, bx, V.gy - h + 1.5, w, h)
+  }
+  c.globalCompositeOperation = "source-atop"
+  var dk = or(SK.dusk, 0.0)
+  if hid {
+    c.fillStyle = 20624056902.0
+    c.fillRect(0.0, V.gy - h, V.w, h + 2.0)
+  }
+  if (SK.night < 0.9) {
+    var hzA = 0.3 * (1.0 - SK.night) * (1.0 - SK.night) * (1.0 - or(SK.dusk, 0.0) * 0.6)
+    c.fillStyle = RGBA(222.0, 212.0, 224.0, hzA)
+    c.fillRect(0.0, V.gy - h, V.w, h + 2.0)
+    var hg = c.createLinearGradient(0.0, V.gy - h * 0.45, 0.0, V.gy)
+    hg.addColorStop(0.0, 15523542.0)
+    hg.addColorStop(1.0, RGBA(236.0, 222.0, 214.0, hzA * 0.75))
+    c.fillStyle = hg
+    c.fillRect(0.0, V.gy - h * 0.45, V.w, h * 0.45 + 2.0)
+  }
+  if (dk > 0.03) {
+    c.fillStyle = RGBA(255.0, 128.0, 64.0, 0.15 * dk * (1.0 - SK.night))
+    c.fillRect(0.0, V.gy - h, V.w, h + 2.0)
+  }
+  if (SK.night > 0.2) {
+    c.fillStyle = RGBA(60.0, 92.0, 190.0, 0.17 * SK.night)
+    c.fillRect(0.0, V.gy - h, V.w, h + 2.0)
+  }
+  if (SK.night < 0.6) {
+    for i in rng(0.0, 3.0) {
+      var sx = (G.t * (5.0 + i * 2.0) + i * V.w * 0.45) % (V.w * 1.6) - V.w * 0.3
+      var rx = V.w * (0.18 + i * 0.03)
+      var sg = c.createRadialGradient(0.0, 0.0, 0.0, 0.0, 0.0, rx)
+      sg.addColorStop(0.0, RGBA(20.0, 10.0, 30.0, 0.2 * (1.0 - SK.night)))
+      sg.addColorStop(1.0, 1313310.0)
+      c.save()
+      c.translate(sx, V.gy - h * (0.28 + i * 0.14))
+      c.scale(1.0, h * 0.26 / rx)
+      c.fillStyle = sg
+      c.beginPath()
+      c.arc(0.0, 0.0, rx, 0.0, 6.283)
+      c.fill()
+      c.restore()
+    }
+  }
+  c.globalCompositeOperation = "source-over"
+  if (SK.night < 0.5) {
+    for i in rng(0.0, 4.0) {
+      c.fillStyle = RGBA(255.0, 236.0, 214.0, 0.055 * (1.0 - SK.night * 2.0))
+      c.fillRect(0.0, V.gy - 7.0 - i * 6.0, V.w, 8.0 + i * 6.0)
+    }
+    var sp = G.t % 120.0 / 120.0
+    if (sp < 0.6) {
+      var cxx = V.w * (1.05 - sp * 1.9)
+      var cy = V.gy - h * 0.1
+      c.fillStyle = 48104220702.0
+      c.fillRect(cxx, cy - 2.2, 5.0, 2.2)
+      c.fillRect(cxx - 3.4, cy - 1.4, 3.0, 1.2)
+      for i in rng(0.0, 5.0) {
+        c.fillStyle = RGBA(226.0, 200.0, 166.0, 0.2 - i * 0.035)
+        c.beginPath()
+        c.arc(cxx + 7.0 + i * 5.0, cy - 1.5 - i * 0.7, 1.6 + i * 0.9, 0.0, 6.283)
+        c.fill()
+      }
+    }
+  } else {
+    c.globalCompositeOperation = "lighter"
+    for i in rng(0.0, 3.0) {
+      var fx = V.w * (0.2 + i * 0.31)
+      var fy = V.gy - h * (0.2 + i * 7.0 % 3.0 * 0.06)
+      var fk = 0.6 + 0.4 * sin(G.t * (7.0 + i) + i * 2.0)
+      c.fillStyle = RGBA(255.0, 170.0, 80.0, 0.75 * fk)
+      c.beginPath()
+      c.arc(fx, fy, 1.1, 0.0, 6.283)
+      c.fill()
+      c.fillStyle = RGBA(255.0, 140.0, 60.0, 0.12 * fk)
+      c.beginPath()
+      c.arc(fx, fy, 6.0, 0.0, 6.283)
+      c.fill()
+    }
+    c.globalCompositeOperation = "source-over"
+  }
+  var gp = G.t % 52.0 / 52.0
+  if ((gp < 0.5) && (SK.night < 0.5)) {
+    var gx = -60.0 + gp * 2.0 * (V.w + 120.0)
+    var gy = V.gy - h * 0.86 + sin(G.t * 0.4) * 6.0
+    c.strokeStyle = 48102907432.0
+    c.lineWidth = 1.0
+    for i in rng(0.0, 7.0) {
+      var k = i - 3.0
+      var bx = gx - abs(k) * 9.0
+      var by = gy + k * 5.0
+      var fl = 2.0 + sin(G.t * 7.0 + i) * 1.4
+      c.beginPath()
+      c.moveTo(bx - 3.5, by - fl)
+      c.lineTo(bx, by)
+      c.lineTo(bx + 3.5, by - fl)
+      c.stroke()
+    }
+  }
   return true
 }
 func drawCard(_ c: Ctx, _ name: String, _ a: Double) -> Bool {
@@ -567,9 +673,86 @@ func drawCard(_ c: Ctx, _ name: String, _ a: Double) -> Bool {
   var h = p.height / DPR
   c.setTransform(DPR, 0.0, 0.0, DPR, 0.0, 0.0)
   c.globalAlpha = a
-  c.drawImage(p, (W - w) / 2.0, (H - h) / 2.0, w, h)
+  var dy = max(0.0, (h - H) / 2.0) * 0.85 * sin(G.t * 0.11)
+  var dx = max(0.0, (w - W) / 2.0) * 0.85 * sin(G.t * 0.09)
+  c.drawImage(p, (W - w) / 2.0 + dx, (H - h) / 2.0 + dy, w, h)
+  c.globalCompositeOperation = "lighter"
+  c.fillStyle = RGBA(255.0, 170.0, 90.0, 0.035 + 0.03 * sin(G.t * 0.7))
+  c.fillRect(0.0, 0.0, W, H)
+  for i in rng(0.0, 10.0) {
+    var sx = (hash(i * 9.1) * W + G.t * (3.0 + hash(i * 2.1) * 4.0)) % W
+    var sy = (hash(i * 6.3) * H + sin(G.t * 0.4 + i) * 12.0 + H) % H
+    c.fillStyle = RGBA(255.0, 244.0, 224.0, 0.16 + 0.1 * sin(G.t * 1.3 + i))
+    c.beginPath()
+    c.arc(sx, sy, 0.9, 0.0, 6.283)
+    c.fill()
+  }
+  c.globalCompositeOperation = "source-over"
+  var vg = c.createRadialGradient(W / 2.0, H / 2.0, min(W, H) * 0.5, W / 2.0, H / 2.0, hypot(W, H) * 0.6)
+  vg.addColorStop(0.0, 525318.0)
+  vg.addColorStop(1.0, 34360263686.0)
+  c.fillStyle = vg
+  c.fillRect(0.0, 0.0, W, H)
   c.globalAlpha = 1.0
   return true
+}
+func drawTitleFx(_ c: Ctx) {
+  c.setTransform(DPR, 0.0, 0.0, DPR, 0.0, 0.0)
+  c.globalCompositeOperation = "lighter"
+  for i in rng(0.0, 16.0) {
+    var sp = 7.0 + hash(i * 3.7) * 9.0
+    var ph = (G.t * sp + hash(i * 1.9) * H) % (H * 0.7)
+    var x = hash(i * 5.3) * W + sin(G.t * 0.6 + i) * 14.0
+    var y = H - ph
+    var a = 0.5 * (1.0 - ph / (H * 0.7))
+    c.fillStyle = RGBA(255.0, 186.0, 104.0, a)
+    c.beginPath()
+    c.arc(x, y, 1.1 + hash(i) * 1.1, 0.0, 6.283)
+    c.fill()
+  }
+  for i in rng(0.0, 9.0) {
+    var a = 0.25 + 0.25 * sin(G.t * (1.2 + hash(i * 2.2)) + i * 1.7)
+    c.fillStyle = RGBA(255.0, 246.0, 226.0, a)
+    c.beginPath()
+    c.arc(hash(i * 7.1) * W, hash(i * 4.3) * H * 0.22, 1.0, 0.0, 6.283)
+    c.fill()
+  }
+  var pu = 0.5 + 0.5 * sin(G.t * 0.9)
+  for i in rng(0.0, 3.0) {
+    var sg = c.createRadialGradient(W * 0.906, H * 0.47, 0.0, W * 0.906, H * 0.47, H * (0.12 + i * 0.09))
+    sg.addColorStop(0.0, RGBA(255.0, 196.0, 110.0, 0.07 + 0.05 * pu))
+    sg.addColorStop(1.0, 16761966.0)
+    c.fillStyle = sg
+    c.beginPath()
+    c.arc(W * 0.906, H * 0.47, H * (0.12 + i * 0.09), 0.0, 6.283)
+    c.fill()
+  }
+  c.globalCompositeOperation = "source-over"
+  for i in rng(0.0, 5.0) {
+    var ph = (G.t * 0.11 + i * 0.2) % 1.0
+    var px = W * 0.955 + ph * W * 0.05 + sin(G.t * 0.7 + i) * 4.0
+    var py = H * 0.66 - ph * H * 0.22
+    var pr = H * (0.03 + ph * 0.07)
+    var pg = c.createRadialGradient(px, py, 0.0, px, py, pr)
+    pg.addColorStop(0.0, RGBA(236.0, 226.0, 214.0, 0.2 * (1.0 - ph)))
+    pg.addColorStop(1.0, 15524566.0)
+    c.fillStyle = pg
+    c.beginPath()
+    c.arc(px, py, pr, 0.0, 6.283)
+    c.fill()
+  }
+  var ss = G.t % 17.0 / 17.0
+  if (ss < 0.07) {
+    var k = ss / 0.07
+    var x0 = W * (0.2 + hash(floor(G.t / 17.0) * 3.1) * 0.5)
+    var y0 = H * 0.06
+    c.strokeStyle = RGBA(255.0, 250.0, 236.0, 0.8 * (1.0 - k))
+    c.lineWidth = 1.3
+    c.beginPath()
+    c.moveTo(x0 + k * W * 0.16, y0 + k * H * 0.1)
+    c.lineTo(x0 + k * W * 0.16 - W * 0.04, y0 + k * H * 0.1 - H * 0.025)
+    c.stroke()
+  }
 }
 func drawLand(_ c: Ctx) {
   if drawBack(c) {
@@ -586,9 +769,9 @@ func drawLand(_ c: Ctx) {
   }
   var par = 0.07
   setCam(c, par, -16.0 * V.s)
-  let __t129_40 = span(par)
-  var x0 = __t129_40[0]
-  var x1 = __t129_40[1]
+  let __t145_40 = span(par)
+  var x0 = __t145_40[0]
+  var x1 = __t145_40[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -60.0, 10.0, haze(tw.far, 0.56), haze(tw.far, 0.72))
     ridgePath(c, par, 0.0021, 20.0, 18.0, 1.0, x0, x1)
@@ -725,9 +908,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.2
   setCam(c, par, -10.0 * V.s)
-  let __a146_31 = span(par)
-  x0 = __a146_31[0]
-  x1 = __a146_31[1]
+  let __a162_31 = span(par)
+  x0 = __a162_31[0]
+  x1 = __a162_31[1]
   if (tw.land == "mesa") {
     c.fillStyle = lgr(c, -40.0, 10.0, haze(tw.mid, 0.34), haze(tw.mid, 0.5))
     ridgePath(c, par, 0.0032, 13.0, 10.0, 7.0, x0, x1)
@@ -852,9 +1035,9 @@ func drawLand(_ c: Ctx) {
   }
   par = 0.45
   setCam(c, par, -6.0 * V.s)
-  let __a160_31 = span(par)
-  x0 = __a160_31[0]
-  x1 = __a160_31[1]
+  let __a176_31 = span(par)
+  x0 = __a176_31[0]
+  x1 = __a176_31[1]
   var ncol = haze(tw.near, 0.14)
   c.fillStyle = ncol
   ridgePath(c, par, 0.0052, 9.0, 12.0, 4.0, x0, x1)
@@ -898,10 +1081,10 @@ func drawLand(_ c: Ctx) {
           c.fillStyle = dcol
         }
       } else if (d.v < 0.42) {
-        for __e165_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
-          let px = __e165_23[0]
-          let py = __e165_23[1]
-          let r = __e165_23[2]
+        for __e181_23 in [[0.0, -5.0, 5.0], [-6.0, -10.0, 4.4], [5.0, -12.0, 4.6], [-1.0, -17.0, 4.0], [9.0, -5.0, 3.6]] {
+          let px = __e181_23[0]
+          let py = __e181_23[1]
+          let r = __e181_23[2]
           c.beginPath()
           c.ellipse(d.x + px * s, by + py * s, r * s * 0.8, r * s, px * 0.05, 0.0, TAU)
           c.fill()
@@ -1460,10 +1643,10 @@ func drawWeather(_ c: Ctx) {
       var dx = V.w / 2.0 - SK.sunx
       var dy = V.gy * 0.55 - SK.suny
       c.globalCompositeOperation = "lighter"
-      for __e235_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
-        let u = __e235_177[0]
-        let r = __e235_177[1]
-        let al = __e235_177[2]
+      for __e251_177 in [[0.45, 26.0, 0.05], [0.8, 12.0, 0.07], [1.25, 40.0, 0.035], [1.6, 18.0, 0.05]] {
+        let u = __e251_177[0]
+        let r = __e251_177[1]
+        let al = __e251_177[2]
         var fx = SK.sunx + dx * u
         var fy = SK.suny + dy * u
         var g = c.createRadialGradient(fx, fy, 0.0, fx, fy, r * V.s)

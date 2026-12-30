@@ -735,6 +735,10 @@ func finishBuild(_ k: String) {
   SFX.done()
   puff(d.x, -40.0, "dust", 16.0)
   G.cam.shake = max(G.cam.shake, 2.0)
+  if (!k.startsWith("wall") && !k.startsWith("tower")) {
+    give(1.0 + b.lvl, d.x, -70.0)
+    say("The town chips in " + str(1.0 + b.lvl) + " coins", "coin")
+  }
   for p in T.people {
     if (((abs(p.x - d.x) < 260.0) && (p.job != "drifter")) && (p.job != "deputy")) {
       p.cheer = 1.6
@@ -2104,6 +2108,28 @@ func dawn() {
   if ((T.b.station.lvl > 0.0) && (T.rails >= 1.0)) {
     T.trainDue = 0.03
     T.trainDueNight = false
+  }
+  tone(620.0, 0.1, "sawtooth", 0.028, 1.25, 0.0)
+  tone(780.0, 0.1, "sawtooth", 0.028, 1.1, 0.14)
+  tone(780.0, 0.1, "sawtooth", 0.028, 1.1, 0.28)
+  tone(930.0, 0.5, "sawtooth", 0.03, 0.72, 0.42)
+  if (T.day % 5.0 == 0.0) {
+    give(5.0, DEF.hall.x, -80.0)
+    for p in T.people {
+      p.cheer = 2.2
+    }
+    after(9.0, {  say("Founders Day: the town gives you 5 coins", "coin") })
+  } else if ((T.i == 0.0) && (T.day == 2.0)) {
+    after(9.0, {  say("Hold the coin button by a building to build it up", "up") })
+  } else if ((T.i == 0.0) && (T.day == 3.0)) {
+    after(9.0, {  say("Toss a coin to a drifter to give the town a new hand", "idle") })
+  } else if ((T.i == 0.0) && (T.day == 4.0)) {
+    after(9.0, {  say("Build the Town Hall all the way up to open the road east", "build") })
+  }
+  if (total > 0.0) {
+    tone(880.0, 0.12, "triangle", 0.11, 0.0, 0.25)
+    tone(1175.0, 0.12, "triangle", 0.11, 0.0, 0.36)
+    tone(1568.0, 0.22, "triangle", 0.11, 0.0, 0.47)
   }
   endPosse()
   T.income = inc

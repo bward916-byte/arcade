@@ -552,7 +552,7 @@ func drawParts(_ c: Ctx, _ glow: Bool) {
     var k = p.t / p.max
     if !glow {
       if (p.kind == "smoke") {
-        softPuff(c, 68709673586.0, p.x, p.y, p.s * (1.5 + k * 4.0), 0.5 * (1.0 - k))
+        softPuff(c, 68712831136.0, p.x, p.y, p.s * (1.5 + k * 4.0), 0.34 * (1.0 - k))
       } else if (p.kind == "loco") {
         softPuff(c, ((k < 0.3) ? 68706515520.0 : 68708620898.0), p.x, p.y, p.s * (1.5 + k * 4.2), 0.62 * (1.0 - k))
       } else if (p.kind == "gsmoke") {
@@ -820,6 +820,7 @@ func renderView(_ c: Ctx, _ cx: Double, _ s: Double, _ w: Double, _ h: Double, _
   wxx.clearRect(0.0, 0.0, wcv.width, wcv.height)
   drawLand(wxx)
   drawGround(wxx)
+  drawSeam(wxx)
   drawCastShadows(wxx)
   setCam(wxx)
   drawCamps(wxx)
@@ -839,7 +840,9 @@ func renderView(_ c: Ctx, _ cx: Double, _ s: Double, _ w: Double, _ h: Double, _
   drawStreetProps(wxx)
   drawTownLife(wxx)
   drawFlutter(wxx)
+  drawDrifts(wxx)
   drawEdges(wxx)
+  drawMore(wxx)
   drawRoadEast(wxx)
   if (T.train !== NIL) {
     drawTrain(wxx, T.train)
@@ -1041,12 +1044,16 @@ func drawHud(_ c: Ctx) {
       c.globalAlpha = a
       c.fillStyle = 60466663434.0
       c.beginPath()
-      c.roundRect(cx2, cy, cw2, 58.0 * u, 10.0 * u)
+      c.roundRect(cx2, cy, cw2, 64.0 * u, 10.0 * u)
       c.fill()
       c.fillStyle = 68719465082.0
       c.font = str(13.0 * u) + "px " + FONT
       c.textAlign = "left"
       c.fillText("Morning, day " + str(sm2.day), cx2 + 12.0 * u, cy + 15.0 * u)
+      c.textAlign = "right"
+      c.fillStyle = 68712128634.0
+      c.fillText("+" + str(sm2.total) + " coins", cx2 + cw2 - 12.0 * u, cy + 15.0 * u)
+      c.textAlign = "left"
       c.font = "700 " + str(12.0 * u) + "px system-ui,sans-serif"
       if !(items.length != 0.0) {
         c.fillStyle = 48116591816.0
@@ -1062,6 +1069,10 @@ func drawHud(_ c: Ctx) {
         icon(c, ((kk == "cattle") ? "cattle" : ((kk == "bounty") ? "deputy" : ((kk == "hands") ? "idle" : ((kk == "interest") ? "coin" : ((kk == "train") ? "rail" : ((kk == "wild") ? "horse" : "build")))))), ix, cy + 40.0 * u, 6.5 * u, 68718551997.0)
         c.fillStyle = 68711800970.0
         c.fillText("+" + str(shown), ix + 10.0 * u, cy + 41.0 * u)
+        c.fillStyle = 42613664968.0
+        c.font = "600 " + str(7.5 * u) + "px system-ui,sans-serif"
+        c.fillText(((kk == "hands") ? "hands" : ((kk == "interest") ? "interest" : kk)), ix - 7.0 * u, cy + 55.0 * u)
+        c.font = "700 " + str(12.0 * u) + "px system-ui,sans-serif"
       })
       c.globalAlpha = 1.0
     }
@@ -1198,7 +1209,7 @@ func drawCine(_ c: Ctx) {
       setScr(c)
       if (bar > 1.0) {
         c.fillStyle = 68703356677.0
-        c.fillRect(0.0, 0.0, W, bar)
+        c.fillRect(0.0, 0.0, W, bar * 0.28)
         c.fillRect(0.0, H - bar, W, bar + 2.0)
       }
     }
@@ -1212,6 +1223,14 @@ func drawCine(_ c: Ctx) {
       c.textBaseline = "middle"
       var u = clamp(W / 820.0, 0.7, 1.2)
       if (st.big != 0.0) {
+        if (st.card != "") {
+          var pg = c.createLinearGradient(0.0, H * 0.34 - 48.0 * u, 0.0, H * 0.34 + 48.0 * u)
+          pg.addColorStop(0.0, 525576.0)
+          pg.addColorStop(0.5, 45349340424.0)
+          pg.addColorStop(1.0, 525576.0)
+          c.fillStyle = pg
+          c.fillRect(0.0, H * 0.34 - 48.0 * u, W, 96.0 * u)
+        }
         c.font = str(40.0 * u) + "px " + FONT
         c.fillStyle = 41221619712.0
         c.fillText(st.capS, W / 2.0 + 2.0, H * 0.34 + 3.0)

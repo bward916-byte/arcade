@@ -111,7 +111,7 @@ function peopleTick(dt){
     p.x=clamp(p.x,-HALF-80,HALF+80);
   }
 }
-function finishBuild(k){const b=T.b[k],d=DEF[k];b.lvl++;b.build=false;b.prog=0;T.queue.shift();if(k.startsWith('wall'))b.hp=wallMax(k);SFX.done();puff(d.x,-40,'dust',16);G.cam.shake=Math.max(G.cam.shake,2);
+function finishBuild(k){const b=T.b[k],d=DEF[k];b.lvl++;b.build=false;b.prog=0;T.queue.shift();if(k.startsWith('wall'))b.hp=wallMax(k);SFX.done();puff(d.x,-40,'dust',16);G.cam.shake=Math.max(G.cam.shake,2);if(!k.startsWith('wall')&&!k.startsWith('tower')){give(1+b.lvl,d.x,-70);say('The town chips in '+(1+b.lvl)+' coins','coin');}
   for(const p of T.people)if(Math.abs(p.x-d.x)<260&&p.job!=='drifter'&&p.job!=='deputy'){p.cheer=1.6;if(p.job==='idle')continue;}
   T.fwCol=pick(['#ffd84a','#ff7a5a','#8ad8ff']);puff(d.x,-sprite(k,b.lvl).h-20,'fw',26);
   if(k==='hall')say(['','','New lots are open','More of the town is open','The town stands whole'][b.lvl],'build');
@@ -295,6 +295,12 @@ function dawn(){
   // new drifters find the camps; a lively saloon draws more
   for(const cx of [CAMPW,CAMPE]){const have=T.people.filter(p=>p.job==='drifter'&&Math.abs(p.x-cx)<400).length,want=2+(T.b.saloon.lvl>0?1:0)+(T.day>4?1:0);for(let i=have;i<Math.min(want,have+2);i++)addPerson('drifter',cx+rnd(-90,90));}
   if(T.b.station.lvl>0&&T.rails>=1){T.trainDue=.03;T.trainDueNight=false;}
+  tone(620,.1,'sawtooth',.028,1.25,0);tone(780,.1,'sawtooth',.028,1.1,.14);tone(780,.1,'sawtooth',.028,1.1,.28);tone(930,.5,'sawtooth',.03,.72,.42);
+  if(T.day%5===0){give(5,DEF.hall.x,-80);for(const p of T.people)p.cheer=2.2;after(9,()=>say('Founders Day: the town gives you 5 coins','coin'));}
+  else if(T.i===0&&T.day===2)after(9,()=>say('Hold the coin button by a building to build it up','up'));
+  else if(T.i===0&&T.day===3)after(9,()=>say('Toss a coin to a drifter to give the town a new hand','idle'));
+  else if(T.i===0&&T.day===4)after(9,()=>say('Build the Town Hall all the way up to open the road east','build'));
+  if(total>0){tone(880,.12,'triangle',.11,0,.25);tone(1175,.12,'triangle',.11,0,.36);tone(1568,.22,'triangle',.11,0,.47);}
   endPosse();T.income=inc;G.summary={t:0,inc,total,day:T.day};T.wx.twDone=false;save();
 }
 function dusk(){if(isHide())return;planRaid();if(T.raidLeft.length){say('Night is coming','moon');}if(T.b.station.lvl>=3&&T.rails>=1&&!T.train&&T.raidLeft.length){T.trainDue=.012;T.trainDueNight=true;}endPosse();}

@@ -319,7 +319,7 @@ final class GameViewController: UIViewController {
             let bw: CGFloat = 190, cwid: CGFloat = min(330, b.width * 0.42)
             let total = has ? cwid + bw + gap : bw
             var x = (b.width - total) / 2
-            let y = min(b.height - bh - 30, b.height * 0.72)
+            let y = min(b.height - bh - 30, b.height * 0.47)
             if has { put(button(continueLabel(), #selector(contTapped)), titleBox, CGRect(x: x, y: y, width: cwid, height: bh)); x += cwid + gap }
             put(button("New game", #selector(newTapped)), titleBox, CGRect(x: x, y: y, width: bw, height: bh))
         } else if s == "pause" {
