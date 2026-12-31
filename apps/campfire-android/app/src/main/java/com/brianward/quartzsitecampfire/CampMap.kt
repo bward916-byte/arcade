@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -493,7 +494,12 @@ fun ReplayMap(track: SavedTrack, satellite: Boolean, at: () -> DoubleArray, onSp
 fun SpotMap(lat: Double, lon: Double, radius: Double) {
     val context = LocalContext.current
     val view = rememberMapView()
-    AndroidView({ view }, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp)))
+    // The clear sheet on top lets a finger that lands on the map still scroll the page.
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp))) {
+        AndroidView({ view }, Modifier.fillMaxSize())
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+    }
+    Small("Map: OpenFreeMap, OpenMapTiles. Data from OpenStreetMap.")
     LaunchedEffect(view, lat, lon, radius) {
         view.getMapAsync { m ->
             m.uiSettings.isTiltGesturesEnabled = false; m.uiSettings.isRotateGesturesEnabled = false; m.uiSettings.isScrollGesturesEnabled = false
