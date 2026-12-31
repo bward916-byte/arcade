@@ -14,6 +14,10 @@ android {
         targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0"
+        // The website the app talks to. A test build names the test copy of the site instead and installs beside the real app.
+        val host = (project.findProperty("host") as String?) ?: "blythelocal.com"
+        buildConfigField("String", "HOST", "\"" + host + "\"")
+        if (host != "blythelocal.com") applicationIdSuffix = ".staging"
     }
     buildTypes {
         release { isMinifyEnabled = false }
@@ -23,7 +27,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {

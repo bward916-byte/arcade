@@ -58,8 +58,8 @@ fun JSONArray?.objects(): List<JSONObject> { val out = ArrayList<JSONObject>(); 
 
 // Everything the app asks the website for.
 object Site {
-    const val BASE = "https://blythelocal.com"
-    const val HOST = "blythelocal.com"
+    val HOST: String = BuildConfig.HOST
+    val BASE: String = "https://" + HOST
     var cacheDir: File? = null
     // True when the last load had to fall back on the copy saved on the phone.
     var usedSavedCopy = false

@@ -39,6 +39,15 @@ jobs:
           set -o pipefail
           gradle --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "^e: |error:|FAILED|BUILD|What went wrong|^> " | head -n 80
 
+      # The same app pointed at the test copy of the site. It installs beside the real one.
+      - name: Compile the test-site build
+        run: |
+          set -o pipefail
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/live.apk"
+          gradle --no-daemon assembleDebug -Phost=staging.blythelocal.com 2>&1 | grep -E "^e: |error:|FAILED|BUILD|What went wrong|^> " | head -n 40
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/staging.apk"
+          cp "$RUNNER_TEMP/live.apk" app/build/outputs/apk/debug/app-debug.apk
+
       - name: Keep the installable file
         uses: actions/upload-artifact@v4
         with:
@@ -85,6 +94,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
           cp "$GITHUB_WORKSPACE"/apps/blythelocal-android/shots/* . 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/apps/blythelocal-android/app/build/outputs/apk/debug/app-debug.apk BlytheLocal.apk 2>/dev/null || true
+          cp "$RUNNER_TEMP/staging.apk" BlytheLocal-staging.apk 2>/dev/null || true
           cp "$RUNNER_TEMP/build.log" . 2>/dev/null || true
           git init -q
           git checkout -q -b blythelocal-android-buildlog
