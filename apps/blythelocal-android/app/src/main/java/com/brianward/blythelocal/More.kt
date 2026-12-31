@@ -182,7 +182,7 @@ fun ChatScreen(page: Screen.ChatPage, nav: Nav) {
                 busy = true; note = ""
                 scope.launch {
                     try {
-                        val id = Site.send(Account.key, words.trim(), Account.name.ifEmpty { "A neighbor" }, thread = thread, listing = if (thread.isEmpty()) page.listing else "", to = if (thread.isEmpty()) page.to else "")
+                        val id = Site.send(Account.key, words.trim(), Account.name.ifEmpty { "A neighbor" }, thread = thread, listing = if (thread.isEmpty()) page.listing else "", post = if (thread.isEmpty()) page.post else "", to = if (thread.isEmpty()) page.to else "")
                         words = ""
                         if (id.isNotEmpty()) thread = id
                         Site.openChat(Account.key, thread)?.let { chat = it }
@@ -347,6 +347,47 @@ fun MyListingsScreen(nav: Nav) {
                                 else scope.launch { try { Site.manage(l, "delete"); sure = ""; load(); Store.load(force = true) } catch (e: Exception) { note = e.message ?: "" } }
                             }
                         }
+                    }
+                }
+            }
+            Box(Modifier.height(12.dp))
+        }
+    }
+}
+
+// A neighbor's profile: what they wrote about themselves, a Message button, and their posts.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PersonScreen(name: String, nav: Nav) {
+    var p by remember(name) { mutableStateOf<Person?>(null) }
+    var note by remember(name) { mutableStateOf("") }
+    LaunchedEffect(name) { try { p = Site.person(name) } catch (e: Exception) { note = tr("This profile could not be opened.") } }
+    Column(Modifier.fillMaxSize()) {
+        TopLine(name, nav)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val who = p
+            if (who == null) { Text(note.ifEmpty { tr("Loading…") }, color = Look.soft); return@Column }
+            val me = Account.signedIn && Account.name.equals(who.name, ignoreCase = true)
+            PaperCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(who.name, color = Look.ink, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                    val sub = listOf(who.town, if (who.since.isEmpty()) "" else tr("Here since") + " " + who.since).filter { it.isNotEmpty() }.joinToString(" · ")
+                    if (sub.isNotEmpty()) Text(sub, color = Look.soft, fontSize = 14.sp)
+                    if (who.bio.isNotEmpty()) Text(who.bio, color = Look.ink, fontSize = 16.sp)
+                    if (who.work.isNotEmpty()) Text(tr("Work") + ": " + who.work, color = Look.ink, fontSize = 16.sp)
+                    if (who.likes.isNotEmpty()) Text(tr("Likes") + ": " + who.likes, color = Look.ink, fontSize = 16.sp)
+                    if (who.bio.isEmpty() && who.work.isEmpty() && who.likes.isEmpty()) Text(tr("Nothing written here yet."), color = Look.soft)
+                    if (!me && who.canMessage) MainButton("Message") { nav.open(if (Account.signedIn) Screen.ChatPage("", who.name, to = who.name) else Screen.AccountPage) }
+                }
+            }
+            Text(tr("Posts"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            if (who.posts.isEmpty()) Text(tr("No posts yet."), color = Look.soft)
+            for (q in who.posts) {
+                val inFeed = Store.news.any { it.id == "q" + q.id }
+                PaperCard(onClick = if (inFeed) ({ nav.open(Screen.StoryPage("q" + q.id)) }) else null) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(q.text, color = Look.ink, fontSize = 16.sp)
+                        if (q.ts > 0) Text(Site.stamp(q.ts), color = Look.soft, fontSize = 12.sp)
                     }
                 }
             }

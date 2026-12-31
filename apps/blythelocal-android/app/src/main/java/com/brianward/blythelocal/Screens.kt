@@ -146,6 +146,8 @@ fun StoryScreen(id: String, nav: Nav) {
                     scope.launch { try { up = Site.thanks(thread(), Account.key) } catch (e: Exception) { note = e.message ?: "" } }
                 }
                 if (story.link.startsWith("https://")) SoftButton("Read at the source") { openLink(context, story.link) }
+                if (story.neighbor.isNotEmpty() && story.canMessage && !story.mine) MainButton("Message") { nav.open(if (Account.signedIn) Screen.ChatPage("", story.neighbor, post = story.id.drop(1)) else Screen.AccountPage) }
+                if (story.person) SoftButton("View profile") { nav.open(Screen.PersonPage(story.neighbor)) }
                 SoftButton("Share") { share(context, story.title + "\n" + story.shareUrl) }
             }
             Text(tr(if (story.replies.isEmpty() && sent.isEmpty()) "No comments yet" else "Comments"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -254,7 +256,8 @@ fun ListingScreen(id: String, nav: Nav) {
             if (l.hours.isNotEmpty()) Text(l.hours, color = Look.ink, fontSize = 16.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (l.phone.isNotEmpty()) MainButton("Call " + l.phone) { openLink(context, "tel:" + l.phone.filter { it.isDigit() || it == '+' }) }
-                if (!l.sold) MainButton("Message") { nav.open(if (Account.signedIn) Screen.ChatPage("", l.title, listing = l.id) else Screen.AccountPage) }
+                if (l.id in Store.mine) Tag("Your listing", Look.soft)
+                else if (!l.sold) MainButton("Message") { nav.open(if (Account.signedIn) Screen.ChatPage("", l.title, listing = l.id) else Screen.AccountPage) }
                 SoftButton("Share") { share(context, l.title + "\n" + Site.link(l.id)) }
             }
             Box(Modifier.height(12.dp))

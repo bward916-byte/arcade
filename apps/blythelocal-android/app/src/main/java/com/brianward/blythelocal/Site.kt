@@ -30,7 +30,9 @@ data class Talk(val qid: String, val up: Int, val replies: List<Reply>)
 data class Story(
     val id: String, val title: String, val body: String, val image: String, val link: String, val ts: Double,
     val neighbor: String = "", val town: String = "", val replies: List<Reply> = emptyList(), val kind: String = "",
-    val up: Int = 0, val talk: String = "", val waiting: Boolean = false
+    val up: Int = 0, val talk: String = "", val waiting: Boolean = false,
+    // Posted by someone signed in, so a private message can reach them. Mine: this account wrote it. Person: the name opens a profile.
+    val canMessage: Boolean = false, val mine: Boolean = false, val person: Boolean = false
 ) {
     // The address that opens this on the website.
     val shareUrl: String get() = Site.BASE + "/p/" + (if (neighbor.isEmpty()) id else id.drop(1))
@@ -49,6 +51,10 @@ data class Listing(
 
 data class ChatLine(val mine: Boolean, val text: String, val ts: Double, val photo: String = "", val photoState: String = "")
 data class Conversation(val id: String, val topic: String, val with: String, val unread: Int, val closed: Boolean, val ts: Double, val messages: List<ChatLine>, val typing: Boolean = false)
+// What a neighbor chose to show about themselves, and their latest posts.
+data class PersonPost(val id: String, val text: String, val ts: Double)
+data class Person(val name: String, val town: String, val since: String, val work: String, val likes: String, val bio: String, val canMessage: Boolean, val posts: List<PersonPost>)
+
 data class OwnListing(val id: String, val title: String, val sold: Boolean, val token: String)
 
 fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key, "")
@@ -190,7 +196,8 @@ object Site {
             val title = if (firstLine.length > 90) firstLine.take(90) + "…" else firstLine
             val photo = d.optJSONArray("photos").strings().firstOrNull()?.let { photo(it) } ?: ""
             out.add(Story("q$id", title, if (whole == title) "" else whole, photo, "", d.num("ts"),
-                neighbor = d.str("name").ifEmpty { "A neighbor" }, town = d.str("town"), replies = replies, kind = d.str("kind"), up = d.num("up").toInt(), waiting = d.optBoolean("waiting", false)))
+                neighbor = d.str("name").ifEmpty { "A neighbor" }, town = d.str("town"), replies = replies, kind = d.str("kind"), up = d.num("up").toInt(), waiting = d.optBoolean("waiting", false),
+                canMessage = d.optBoolean("msg", false), mine = d.optBoolean("mine", false), person = d.optBoolean("who", false)))
         }
         return Pair(out, talk)
     }
@@ -258,6 +265,13 @@ object Site {
         if (event.isNotEmpty()) body.put("event", event)
         if (thread.isNotEmpty()) body.put("thread", thread)
         return post("/api/pm/send", body).str("thread")
+    }
+
+    // A neighbor's profile, by the name they post under.
+    suspend fun person(name: String): Person {
+        val p = JSONObject(get("/api/person?name=" + java.net.URLEncoder.encode(name, "UTF-8")))
+        return Person(p.str("name").ifEmpty { name }, p.str("town"), p.str("since"), p.str("work"), p.str("likes"), p.str("bio"), p.optBoolean("msg", false),
+            p.optJSONArray("posts").objects().map { PersonPost(it.str("id"), it.str("text"), it.num("ts")) })
     }
 
     // action is read, block or report.
@@ -351,6 +365,8 @@ object Account {
 object Store {
     var news by mutableStateOf(listOf<Story>())
     var listings by mutableStateOf(listOf<Listing>())
+    // The ids of this account's own listings, so the app does not offer to message yourself.
+    var mine by mutableStateOf(setOf<String>())
     var loading by mutableStateOf(false)
     var failed by mutableStateOf(false)
     var savedCopy by mutableStateOf(false)
@@ -382,6 +398,7 @@ object Store {
             anyWorked = true
         } catch (e: Exception) { }
         try { listings = Site.listings(); anyWorked = true } catch (e: Exception) { }
+        mine = if (Account.signedIn) try { Site.myListings(Account.key).map { it.id }.toSet() } catch (e: Exception) { mine } else emptySet()
         failed = !anyWorked
         savedCopy = Site.usedSavedCopy
         if (anyWorked) loadedAt = System.currentTimeMillis()
