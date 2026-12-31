@@ -41,6 +41,13 @@ open trackmap 26-trackmap 4
 open topo 27-topo 16
 open replay 28-replay 12
 open account 29-account 4
+open gather 34-gather 8
+open host 35-host 5
+open questions 36-questions 8
+open helpers 37-helpers 8
+open postservice 38-post-service 4
+open photos 39-photos 9
+open addphoto 40-add-photo 4
 # A short drive: the position moves while the app records, once with the screen off.
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 open record 30-record-start 5

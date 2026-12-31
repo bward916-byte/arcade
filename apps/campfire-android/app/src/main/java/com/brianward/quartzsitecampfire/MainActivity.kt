@@ -48,6 +48,14 @@ sealed interface Sheet {
     data class Mark(val camera: Boolean) : Sheet
     data class Spot(val mark: TrackMark) : Sheet
     data class Replay(val track: SavedTrack) : Sheet
+    data class Gather(val id: String, val confirm: Boolean = false) : Sheet
+    data class Host(val kind: String) : Sheet
+    data class Questions(val waiting: Boolean) : Sheet
+    data object Helpers : Sheet
+    data object PostService : Sheet
+    data class EditAd(val ad: MyAd) : Sheet
+    data object AddPhoto : Sheet
+    data class Photo(val pic: AlbumPic) : Sheet
 }
 
 // Where the person is in the app, kept while the screen turns or the phone switches away and back.
@@ -55,14 +63,18 @@ object App {
     var tab by mutableStateOf("guide")
     var guide by mutableStateOf<Guide?>(null)
     var failed by mutableStateOf(false)
-    var sheet by mutableStateOf<Sheet?>(null)
+    private val sheets = mutableStateListOf<Sheet>()      // the screens open over the tabs, newest last
+    var sheet: Sheet?                                     // opening one puts it on top; null closes the top one
+        get() = sheets.lastOrNull()
+        set(v) { if (v != null) sheets.add(v) else if (sheets.isNotEmpty()) sheets.removeAt(sheets.lastIndex) }
+    fun closeAll() = sheets.clear()
     val path = mutableStateListOf<String>()        // the guide pages open, newest last
     var search by mutableStateOf("")
-    var eventsPart by mutableStateOf("shows")
+    var eventsPart by mutableStateOf("gather")
     var askLand by mutableIntStateOf(0)            // another tab's "Am I on BLM land?" was pressed
     var demo by mutableStateOf("")                                  // the build's own screenshots open a screen straight away
 
-    fun land() { sheet = null; tab = "map"; askLand++ }
+    fun land() { closeAll(); tab = "map"; askLand++ }
     fun calendar() { eventsPart = "calendar"; tab = "shows" }
     fun page(id: String) { if (id == "events") tab = "shows" else { tab = "guide"; path.remove(id); path.add(id) } }
 }
@@ -88,12 +100,13 @@ class MainActivity : ComponentActivity() {
 
     private fun demo(intent: Intent?) {
         if (intent?.getStringExtra("open") == "track") App.tab = "track"       // the recording notification was tapped
+        if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { u -> if (u.scheme == "https") linkedGather(u)?.let { App.sheet = it } }
         if (intent?.action == Intent.ACTION_VIEW) intent.data?.takeIf { it.scheme == "content" }?.let { uri -> App.tab = "track"; lifecycleScope.launch { Tracking.take(this@MainActivity, uri) } }
         val ask = intent?.getStringExtra("demo") ?: return
         App.demo = ask
-        App.sheet = null; App.path.clear(); App.search = ""
+        App.closeAll(); App.path.clear(); App.search = ""
         when (ask) {
-            "shows", "alerts", "map", "track", "guide" -> App.tab = ask
+            "alerts", "map", "track", "guide" -> App.tab = ask
             "replay" -> App.tab = "track"
             "record" -> { App.tab = "track"; if (!Recorder.recording) Recorder.start(this) }
             "record.stop" -> { App.tab = "track"; Recorder.stop(this)?.let { Shelf.save(it); Tracking.open(it) } }
@@ -103,7 +116,13 @@ class MainActivity : ComponentActivity() {
             "find" -> { App.tab = "map"; App.sheet = Sheet.Find }
             "address" -> { App.tab = "map"; MapKit.satellite = false; MapKit.found = FoundPlace("575 W Main St", "Quartzsite", 33.66799, -114.21582) }
             "far" -> { App.tab = "map"; MapKit.focus = Pin("", 34.6, -114.2, "far", "", "", "", "") }
+            "shows", "gather" -> { App.tab = "shows"; App.eventsPart = ask }
             "calendar" -> App.calendar()
+            "host" -> App.sheet = Sheet.Host("ask")
+            "questions" -> App.sheet = Sheet.Questions(false)
+            "helpers" -> App.sheet = Sheet.Helpers
+            "postservice" -> App.sheet = Sheet.PostService
+            "addphoto" -> App.sheet = Sheet.AddPhoto
             "land" -> App.land()
             "layers" -> { App.tab = "map"; App.sheet = Sheet.Layers }
             "about" -> App.sheet = Sheet.About
@@ -143,14 +162,15 @@ fun Root() {
                 }
             }
         }) { room ->
-            Box(Modifier.fillMaxSize().padding(room).statusBarsPadding()) {
-                when (App.tab) {
+            Column(Modifier.fillMaxSize().padding(room).statusBarsPadding()) {
+                AskingStrip()
+                Box(Modifier.weight(1f)) { when (App.tab) {
                     "shows" -> EventsScreen()
                     "alerts" -> AlertsScreen()
                     "map" -> MapScreen()
                     "track" -> TrackerScreen()
                     else -> GuideScreen()
-                }
+                } }
             }
         }
         val close = { App.sheet = null }
@@ -165,7 +185,15 @@ fun Root() {
             is Sheet.Cams -> CamsScreen(s.cams, close)
             is Sheet.OldMine -> MineScreen(s.mine, close)
             Sheet.Account -> AccountScreen(close)
-            Sheet.MyAds -> {}
+            Sheet.MyAds -> MyAdsScreen(close)
+            is Sheet.Gather -> GatherScreen(s.id, s.confirm, close)
+            is Sheet.Host -> HostScreen(s.kind, close)
+            is Sheet.Questions -> QuestionsScreen(s.waiting, close)
+            Sheet.Helpers -> HelpersScreen(close)
+            Sheet.PostService -> PostServiceScreen(close)
+            is Sheet.EditAd -> EditAdScreen(s.ad, close)
+            Sheet.AddPhoto -> AddPhotoScreen(close)
+            is Sheet.Photo -> PhotoScreen(s.pic, close)
             Sheet.Find -> FindScreen(close)
             Sheet.Tracks -> TracksScreen(close)
             Sheet.TrackMap -> TrackMapScreen(close)

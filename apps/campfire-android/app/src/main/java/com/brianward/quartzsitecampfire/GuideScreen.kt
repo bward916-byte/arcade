@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MyLocation
@@ -105,6 +106,13 @@ private fun LazyListScope.front(guide: Guide) {
         }
     }
     item(key = "today") { TodayCard(guide.shows + guide.calendar) }
+    item(key = "helpers") {
+        Row(Modifier.fillMaxWidth().card().clickable(role = Role.Button) { App.sheet = Sheet.Helpers }.padding(11.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            GuideIcon("heart", Look.accent, 44.dp)
+            Column(Modifier.weight(1f)) { Text("Camp Helpers", fontSize = 17.sp, fontWeight = FontWeight.Bold); Small("Campers and locals who can help") }
+            Icon(Icons.Filled.ChevronRight, null, tint = Look.quiet)
+        }
+    }
     for (group in guide.pages) item(key = group.name) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading(group.name)

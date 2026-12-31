@@ -26,6 +26,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Gathering links open here once the store version's signature is listed on the site. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="qcampfire.com" android:pathPrefix="/g/" />
+            </intent-filter>
             <!-- A GPX file opened from Mail or Files goes to the tracker. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

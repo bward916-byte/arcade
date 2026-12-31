@@ -98,7 +98,7 @@ fun TrackerScreen() {
     var askedPlace by remember { mutableStateOf(false) }
     val locate = rememberLocator { at -> me = at; if (at == null) Tracking.note = noLocation }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(App.demo) {
         Shelf.load(); Account.sync(); MapKit.loadLand(); MapKit.loadRoutes()
         if (App.demo.startsWith("track") || App.demo == "replay") demoTrack()
         else if (!Recorder.recording && Shelf.shown == null && context.mayLocate() && !askedPlace) { askedPlace = true; locate() }

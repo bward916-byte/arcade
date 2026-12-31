@@ -55,7 +55,8 @@ import java.util.Locale
 @Composable
 fun EventsScreen() {
     Column(Modifier.fillMaxSize()) {
-        Segments(listOf("shows" to "Shows", "calendar" to "Calendar"), App.eventsPart, Modifier.padding(16.dp, 8.dp)) { App.eventsPart = it }
+        Segments(listOf("gather" to "Gatherings", "shows" to "Shows", "calendar" to "Calendar"), App.eventsPart, Modifier.padding(16.dp, 8.dp)) { App.eventsPart = it }
+        if (App.eventsPart == "gather") { GatherList(); return@Column }
         val context = LocalContext.current
         val guide = App.guide
         Pull({ refreshGuide(context) }) {
@@ -357,6 +358,11 @@ fun AboutScreen(close: () -> Unit) {
     @Composable fun Part(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().card().padding(14.dp), Arrangement.spacedBy(10.dp)) { Heading(title); content() }
     OverScreen("About", close) {
         Body("Quartzsite Campfire is a free guide, map, off-road tracker and question board for campers around Quartzsite, Arizona. It is run by one person.")
+        Part("Rules for posting") {
+            Body("Be kind. No harassment, hate, sexual content, scams or illegal items.")
+            Body("Every post is checked by an automated service.")
+            Body("See something that should not be here? Tap Report on it. It is hidden on your phone at once, reviewed, and removed within 24 hours if it breaks the rules. People who post it can be blocked.")
+        }
         Part("Your privacy") {
             Body("Your email is never shown, sold or shared. Your location is used on this phone only. Asking whose land you are on far from town, or tapping a spot this app has no boundary for, sends that spot to the BLM's public map. No advertising and no tracking.")
             WideButton("Privacy policy", strong = false) { context.openWeb(Site.BASE + "/privacy") }

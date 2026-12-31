@@ -101,12 +101,8 @@ fun GuidePageScreen(id: String) {
                 if (id == "music") item(key = "cal") { WideButton("Dates and bands on the calendar", Icons.Filled.CalendarMonth) { App.calendar() } }
                 if (id == "emergency") item(key = "gps") { GpsCard(guide.pins) }
                 if (id == "weather" && guide.weather != null) item(key = "weather") { WeatherCard(guide.weather) }
-                if (id == "photos") item(key = "photos") {
-                    Column(Modifier.fillMaxWidth().card().padding(14.dp), Arrangement.spacedBy(10.dp)) {
-                        Body("Campers' photos from around Quartzsite are on the website for now.")
-                        WideButton("See the photos", Icons.Filled.PhotoLibrary) { context.openWeb(Site.BASE + "/#guide") }
-                    }
-                }
+                if (id == "photos") item(key = "photos") { AlbumSection() }
+                if (id == "faq") item(key = "ask") { WideButton("Ask a question or help answer one", Icons.Filled.QuestionAnswer) { App.sheet = Sheet.Questions(false) } }
                 if (id == "camping") {
                     item(key = "areamap") { AreaMapCard(guide) }
                     item(key = "areas") { Heading("Camping areas", Modifier.padding(top = 6.dp)) }

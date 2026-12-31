@@ -358,7 +358,8 @@ fun CampMap(shows: MapShows, pins: List<Pin>, me: Location?, onPin: (Pin) -> Uni
         if (live) return@LaunchedEffect
         s.data("track", track?.line); s.data("tail", null); s.data("spot", track?.spots)
         val fit = track?.fit ?: return@LaunchedEffect
-        view.post { runCatching { map?.animateCamera(CameraUpdateFactory.newLatLngBounds(fit, (46 * view.resources.displayMetrics.density).toInt())) } }
+        fun px(dp: Int) = (dp * view.resources.displayMetrics.density).toInt()
+        view.post { runCatching { map?.animateCamera(CameraUpdateFactory.newLatLngBounds(fit, px(46), px(46), px(46), px(120))) } }
     }
     // The line being recorded. Long tracks stay light: finished stretches are drawn once, and only the newest part is redrawn.
     if (track?.live == true) {
@@ -485,4 +486,62 @@ fun ReplayMap(track: SavedTrack, satellite: Boolean, at: () -> DoubleArray, onSp
             if (view.width > 0 && (c.x < view.width * 0.08f || c.x > view.width * 0.92f || c.y < view.height * 0.1f || c.y > view.height * 0.9f)) m.easeCamera(CameraUpdateFactory.newLatLng(LatLng(p[0], p[1])), 500)
         }
     }
+}
+
+// A small map of one place: a pin for the exact spot, or a circle with the spot somewhere inside it. radius is in metres.
+@Composable
+fun SpotMap(lat: Double, lon: Double, radius: Double) {
+    val context = LocalContext.current
+    val view = rememberMapView()
+    AndroidView({ view }, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp)))
+    LaunchedEffect(view, lat, lon, radius) {
+        view.getMapAsync { m ->
+            m.uiSettings.isTiltGesturesEnabled = false; m.uiSettings.isRotateGesturesEnabled = false; m.uiSettings.isScrollGesturesEnabled = false
+            m.cameraPosition = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(if (radius > 0) 12.3 else 13.8).build()
+            m.setStyle(BaseMap.style(context, "street")) { s ->
+                val ring = JSONArray()
+                for (i in 0..64) { val a = i / 64.0 * 2 * Math.PI; ring.put(JSONArray().put(lon + radius * Math.cos(a) / (111_320 * Math.cos(Math.toRadians(lat)))).put(lat + radius * Math.sin(a) / 110_574)) }
+                s.addSource(GeoJsonSource("ring", if (radius > 0) MapKit.feature("Polygon", JSONArray().put(ring), JSONObject()).toString() else EMPTY))
+                s.addLayer(FillLayer("ring-fill", "ring").withProperties(fillColor(0xFF0A6F69.toInt()), fillOpacity(0.2f)))
+                s.addLayer(LineLayer("ring", "ring").withProperties(lineColor(0xFF0A6F69.toInt()), lineWidth(2f), lineDasharray(arrayOf(3f, 2f))))
+                s.addImage("here", MapKit.pinPicture(context, "flag", 0xFFC2431A.toInt(), 38f))
+                s.addSource(GeoJsonSource("here", if (radius > 0) EMPTY else MapKit.feature("Point", JSONArray().put(lon).put(lat), JSONObject()).toString()))
+                s.addLayer(SymbolLayer("here", "here").withProperties(iconImage("here"), iconAllowOverlap(true)))
+            }
+        }
+    }
+}
+
+// A satellite map that slides under a pin fixed at its middle. Wherever the map stops, that is the spot. jump moves it by hand.
+@Composable
+fun PinMap(start: LatLng, jump: Int, circle: Boolean, modifier: Modifier, moved: (LatLng) -> Unit) {
+    val context = LocalContext.current
+    val view = rememberMapView()
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var metres by remember { mutableDoubleStateOf(10.0) }       // metres to one screen point
+    val tell by rememberUpdatedState(moved)
+    androidx.compose.foundation.layout.Box(modifier) {
+        AndroidView({ view }, Modifier.fillMaxSize())
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            if (circle) {
+                val r = (1200 / metres).toFloat()
+                drawCircle(Color(0x330A6F69), r); drawCircle(Color.White, r, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(18f, 12f))))
+            }
+            val tip = center; val head = center.copy(y = center.y - 30.dp.toPx())
+            drawLine(Color.White, tip, head, 6.dp.toPx()); drawLine(Color(0xFFC62828), tip, head, 3.dp.toPx())
+            drawCircle(Color.White, 12.dp.toPx(), head); drawCircle(Color(0xFFC62828), 10.dp.toPx(), head)
+        }
+    }
+    LaunchedEffect(view) {
+        view.getMapAsync { m ->
+            m.uiSettings.isTiltGesturesEnabled = false; m.uiSettings.isRotateGesturesEnabled = false
+            m.cameraPosition = CameraPosition.Builder().target(start).zoom(13.0).build()
+            fun look() { m.cameraPosition.target?.let { metres = m.projection.getMetersPerPixelAtLatitude(it.latitude) } }
+            m.addOnCameraMoveListener { look() }
+            m.addOnCameraIdleListener { look(); m.cameraPosition.target?.let { tell(it) } }
+            m.setStyle(BaseMap.style(context, "sat")) { look() }
+            map = m
+        }
+    }
+    LaunchedEffect(jump) { if (jump > 0) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(start, 15.0)) }
 }

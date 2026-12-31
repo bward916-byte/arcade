@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Each build on GitHub gets the next number, the same way the iPhone app does.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.3"
+        versionName = "0.4"
         vectorDrawables.useSupportLibrary = false
     }
     // Test builds are a separate app ("Campfire test") with their own throwaway signature, so a new one installs over the last.

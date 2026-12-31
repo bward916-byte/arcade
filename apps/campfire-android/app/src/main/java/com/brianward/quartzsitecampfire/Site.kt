@@ -20,7 +20,7 @@ data class CalendarItem(val title: String, val whenText: String, val place: Stri
 data class ShowDates(val start: String, val end: String, val whenText: String, val sure: Boolean)
 data class ShowFeed(val dates: Map<String, ShowDates> = emptyMap(), val extra: List<CalendarItem> = emptyList())
 
-class SiteError(message: String) : Exception(message)
+class SiteError(message: String, val code: Int = 0) : Exception(message)
 
 // Everything the app asks the website for.
 object Site {
@@ -45,6 +45,7 @@ object Site {
         con.readTimeout = wait
         con.setRequestProperty("User-Agent", "QuartzsiteCampfire-Android/" + BuildConfig.VERSION_NAME)
         try {
+            if (address.startsWith("/api/account") && Account.signedIn) con.setRequestProperty("X-Track-Key", Account.key)
             if (body != null) {
                 con.requestMethod = "POST"
                 con.doOutput = true
@@ -54,12 +55,28 @@ object Site {
             }
             if (con.responseCode >= 400) {
                 val said = con.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
-                throw SiteError(runCatching { JSONObject(said).str("error") }.getOrDefault("").ifEmpty { "The site did not answer. Try again in a moment." })
+                throw SiteError(runCatching { JSONObject(said).str("error") }.getOrDefault("").ifEmpty { "That did not go through. Check your signal and try again." }, con.responseCode)
             }
             con.inputStream.bufferedReader().use { it.readText() }
         } finally {
             con.disconnect()
         }
+    }
+
+    suspend fun post(address: String, vararg fields: Pair<String, Any?>): JSONObject = JSONObject(fetch(address, JSONObject(fields.toMap()).toString()).ifBlank { "{}" })
+
+    // Sends a picture or a short video. The site checks it before it shows, and hands back its id.
+    suspend fun upload(data: ByteArray, video: Boolean = false): String = withContext(Dispatchers.IO) {
+        val con = URL(BASE + if (video) "/api/videos" else "/api/photos").openConnection() as HttpURLConnection
+        con.requestMethod = "POST"; con.doOutput = true; con.connectTimeout = 20000; con.readTimeout = 120000
+        con.setRequestProperty("Content-Type", if (video) "video/mp4" else "image/jpeg")
+        try {
+            con.outputStream.use { it.write(data) }
+            val said = (if (con.responseCode < 400) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val o = runCatching { JSONObject(said) }.getOrDefault(JSONObject())
+            if (con.responseCode >= 400 || o.str("id").isEmpty()) throw SiteError(o.str("error").ifEmpty { if (video) "The video did not upload. Try again." else "The photo did not upload. Try again." }, con.responseCode)
+            o.str("id")
+        } finally { con.disconnect() }
     }
 
     // A file from the site, kept on the phone for places with no signal. A copy younger than maxAge is used without asking.
