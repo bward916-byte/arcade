@@ -96,7 +96,8 @@ fun rememberMapView(): MapView {
 }
 
 private fun shown(on: Boolean): PropertyValue<String> = visibility(if (on) Property.VISIBLE else Property.NONE)
-private fun Style.data(id: String, json: String?) { (getSource(id) as? GeoJsonSource)?.setGeoJson(json ?: EMPTY) }
+// A base map that has been swapped out must not be touched again, so each change checks that its map is still the one showing.
+private fun Style.data(id: String, json: String?) { if (isFullyLoaded) (getSource(id) as? GeoJsonSource)?.setGeoJson(json ?: EMPTY) }
 private fun same(key: String, value: String): Expression = Expression.eq(Expression.get(key), Expression.literal(value))
 private fun differs(key: String, value: String): Expression = Expression.neq(Expression.get(key), Expression.literal(value))
 
@@ -215,7 +216,7 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
         s?.data("mine", MapKit.collection(list))
     }
     LaunchedEffect(s, pins) {
-        if (s == null) return@LaunchedEffect
+        if (s == null || !s.isFullyLoaded) return@LaunchedEffect
         val list = JSONArray()
         val made = HashSet<String>()
         for (p in pins) {
@@ -227,7 +228,7 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
         s.data("pin", MapKit.collection(list))
     }
     LaunchedEffect(s, MapKit.land, MapKit.routes, MapKit.extras) {
-        if (s == null) return@LaunchedEffect
+        if (s == null || !s.isFullyLoaded) return@LaunchedEffect
         fun turn(id: String, on: Boolean) { s.getLayer(id)?.setProperties(shown(on)) }
         for (l in landLayers) { turn("land-${l.id}", l.id in MapKit.land); turn("edge-${l.id}", l.id in MapKit.land) }
         for (k in routeColors.keys) turn("route-$k", k.substringBefore('-') in MapKit.routes)
@@ -243,7 +244,7 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
     }
     LaunchedEffect(map, s, me) {
         val m = map ?: return@LaunchedEffect
-        if (me == null || s == null) return@LaunchedEffect
+        if (me == null || s == null || !s.isFullyLoaded) return@LaunchedEffect
         showMe(m, s, context)
         m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.latitude, me.longitude), maxOf(m.cameraPosition.zoom, 12.5)))
     }
