@@ -38,6 +38,7 @@ jobs:
       - name: Refresh what is packed inside the app
         run: |
           mkdir -p /tmp/out
+          curl -fsS --max-time 20 https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk/maven-metadata.xml | grep -oE "<(latest|release|version)>[^<]*" | tail -12 > /tmp/out/maplibre.txt || true
           A=app/src/main/assets
           if curl -fsS --max-time 30 https://qcampfire.com/api/guide -o /tmp/guide.json && grep -q '"pages"' /tmp/guide.json; then cp /tmp/guide.json $A/guide.json; echo "guide: fresh"; else echo "guide: packed copy"; fi
           if curl -fsS --max-time 30 https://qcampfire.com/bounds.json -o /tmp/bounds.json && grep -q '"layers"' /tmp/bounds.json; then cp /tmp/bounds.json $A/bounds.json; echo "bounds: fresh"; fi
@@ -60,7 +61,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -feature GLESDynamicVersion -noaudio -no-boot-anim -camera-back none
           script: bash apps/campfire-android/tools/look.sh
       - name: Hand over the results
         if: always()

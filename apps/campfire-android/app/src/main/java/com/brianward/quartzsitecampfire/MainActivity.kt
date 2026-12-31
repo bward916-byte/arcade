@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,7 @@ object App {
     var search by mutableStateOf("")
     var eventsPart by mutableStateOf("shows")
     var askLand by mutableIntStateOf(0)            // another tab's "Am I on BLM land?" was pressed
-    var demo = ""                                  // the build's own screenshots open a screen straight away
+    var demo by mutableStateOf("")                                  // the build's own screenshots open a screen straight away
 
     fun land() { sheet = null; tab = "map"; askLand++ }
     fun calendar() { eventsPart = "calendar"; tab = "shows" }
@@ -62,7 +63,7 @@ class MainActivity : ComponentActivity() {
         demo(intent)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Look.primary, secondary = Look.accent, background = Look.page, surface = Look.card, onSurface = Look.ink, onBackground = Look.ink)) {
-                CompositionLocalProvider(LocalContentColor provides Look.ink) { Root() }
+                CompositionLocalProvider(LocalContentColor provides Look.ink, LocalTextStyle provides TextStyle(letterSpacing = 0.sp)) { Root() }
             }
         }
     }
@@ -82,6 +83,8 @@ class MainActivity : ComponentActivity() {
             "suggest" -> App.sheet = Sheet.Suggest
             "late" -> App.sheet = Sheet.Late
             "search" -> { App.tab = "guide"; App.search = "calamari" }
+            "map.sat" -> { MapKit.satellite = true; App.tab = "map" }
+            "map.routes" -> { MapKit.satellite = false; MapKit.keepRoutes(setOf("blm", "off", "hike")); MapKit.keepExtras(setOf("mines")); App.tab = "map" }
             else -> if (ask.startsWith("map")) App.tab = "map" else App.page(ask.substringBefore('.'))
         }
     }

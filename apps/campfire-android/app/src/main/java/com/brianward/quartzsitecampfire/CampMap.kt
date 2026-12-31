@@ -135,8 +135,9 @@ private fun dress(style: Style, context: Context) {
     style.addLayer(SymbolLayer("mine-count", "mine").withFilter(Expression.has("point_count")).withProperties(textField("{point_count}"), textFont(bold), textSize(12f), textColor(WHITE), textAllowOverlap(true), shown(false)))
     style.addLayer(SymbolLayer("mine-one", "mine").withFilter(Expression.not(Expression.has("point_count"))).withProperties(iconImage("mine"), iconAllowOverlap(true), shown(false)))
     style.addLayer(SymbolLayer("district-name", "district-name").withProperties(textField("{name}"), textFont(bold), textSize(12f), textColor(mineColor), textHaloColor(WHITE), textHaloWidth(1.5f), shown(false)))
-    style.addLayer(SymbolLayer("pin", "pin").withProperties(iconImage("{icon}"), iconAllowOverlap(true), iconIgnorePlacement(true), textField("{name}"), textFont(plain), textSize(12f), textOffset(arrayOf(0f, 1.6f)),
-        textAnchor(Property.TEXT_ANCHOR_TOP), textOptional(true), textMaxWidth(9f), textColor(0xFF1B1A22.toInt()), textHaloColor(WHITE), textHaloWidth(1.6f)))
+    style.addLayer(SymbolLayer("pin", "pin").withProperties(iconImage("{icon}"), iconAllowOverlap(true), iconIgnorePlacement(true)))
+    // The names are a layer of their own: they wait for lettering from the web, and the pins must show without it.
+    style.addLayer(SymbolLayer("pin-name", "pin").withProperties(textField("{name}"), textFont(plain), textSize(12f), textOffset(arrayOf(0f, 1.6f)), textAnchor(Property.TEXT_ANCHOR_TOP), textMaxWidth(9f), textColor(0xFF1B1A22.toInt()), textHaloColor(WHITE), textHaloWidth(1.6f)))
 }
 
 @SuppressLint("MissingPermission")

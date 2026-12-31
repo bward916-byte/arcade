@@ -27,6 +27,8 @@ open map 13-map 18
 open land 14-land 12
 open map.tap 15-map-tap 8
 open layers 16-layers 4
+open map.sat 21-satellite 15
+open map.routes 22-routes 15
 open compare 17-compare 4
 open suggest 18-suggest 4
 open about 19-about 4

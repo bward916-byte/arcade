@@ -82,7 +82,7 @@ fun GuidePageScreen(id: String) {
     var picked by remember { mutableStateOf<PageFilter?>(null) }
     val shown = remember(all, picked) { picked?.let { f -> all.filter { f.fits(it.words) } } ?: all }
     val mapped = shown.filter { it.at != null }
-    var mapOpen by remember { mutableStateOf(App.demo.endsWith(".map")) }
+    var mapOpen by remember(App.demo) { mutableStateOf(App.demo.endsWith(".map")) }
     var lit by remember { mutableStateOf("") }
     val list = rememberSaveableList("page-$id")
     val scope = rememberCoroutineScope()
