@@ -9,7 +9,7 @@ on:
       - '.github/workflows/blythelocal-android.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: blythelocal-android
@@ -75,3 +75,19 @@ jobs:
         with:
           name: blythelocal-android-shots
           path: apps/blythelocal-android/shots
+
+      # The pictures and the installable file also go to a scratch branch, where they can be fetched without downloading an artifact.
+      - name: Publish the screenshots and the installable file
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          cp "$GITHUB_WORKSPACE"/apps/blythelocal-android/shots/* . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/apps/blythelocal-android/app/build/outputs/apk/debug/app-debug.apk BlytheLocal.apk 2>/dev/null || true
+          cp "$RUNNER_TEMP/build.log" . 2>/dev/null || true
+          git init -q
+          git checkout -q -b blythelocal-android-buildlog
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "Android app build $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/blythelocal-android-buildlog
