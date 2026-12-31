@@ -60,3 +60,33 @@ class LogicTest {
         assertTrue("sunset at $at", at.hour == 17 && at.minute in 38..52)
     }
 }
+
+class TrackTest {
+    private fun ride(speed: Double) = (0 until 60).map { i -> doubleArrayOf(33.66 + i * 0.0002, -114.22, 300.0 + i, 1_798_000_000.0 + i * 22.24 / speed) }
+
+    @Test fun keepsTheIphoneFormat() {
+        val t = SavedTrack("a1b2c3d4-0000-4000-8000-000000000001", 819_000_000.5, 1312.0, 100.0, ride(5.0), listOf(TrackMark("m-1", 33.66, -114.22, "Gate", 1_798_000_001.0, "X.jpg")), 12.0, 60.0, "Dome Rock", 819_000_100.0, listOf(30))
+        val o = org.json.JSONObject(t.json().toString())
+        assertEquals("A1B2C3D4-0000-4000-8000-000000000001", o.getString("id"))
+        val back = SavedTrack.read(o)
+        assertEquals(t.pts.size, back.pts.size)
+        assertEquals("Gate", back.marks[0].name)
+        assertEquals(listOf(30), back.breaks)
+        assertEquals("Dome Rock", back.name)
+    }
+
+    @Test fun measuresSpeedAndDistance() {
+        assertEquals(111_195.0, gap(33.0, -114.0, 34.0, -114.0), 50.0)
+        assertTrue(SavedTrack("x", 0.0, 0.0, 0.0, ride(3.0)).speedBands.all { it == 0 })       // about 7 mph
+        assertTrue(SavedTrack("x", 0.0, 0.0, 0.0, ride(12.0)).speedBands.drop(3).all { it == 2 })      // about 27 mph
+        val run = ReplayTrack(SavedTrack("x", 0.0, 0.0, 0.0, ride(12.0)))
+        assertEquals(run.miles / 2, run.spot(0.5).miles, 0.001)
+        assertTrue(run.timed && run.hilly)
+    }
+
+    @Test fun writesGpxWithAPause() {
+        val text = Gpx.write(listOf(SavedTrack("x", 0.0, 0.0, 0.0, ride(5.0), title = "A & B", breaks = listOf(30))))
+        assertEquals(2, Regex("<trkseg>").findAll(text).count())
+        assertTrue(text.contains("A &amp; B"))
+    }
+}

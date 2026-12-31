@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Each build on GitHub gets the next number, the same way the iPhone app does.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.2"
+        versionName = "0.3"
         vectorDrawables.useSupportLibrary = false
     }
     // Test builds are a separate app ("Campfire test") with their own throwaway signature, so a new one installs over the last.
@@ -61,6 +61,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.maplibre.gl:android-sdk-opengl:13.9.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

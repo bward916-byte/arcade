@@ -34,6 +34,24 @@ open compare 17-compare 4
 open suggest 18-suggest 4
 open about 19-about 4
 open track 20-track 4
+open address 23-address 16
+open find 24-find 5
+open far 25-far 16
+open trackmap 26-trackmap 4
+open topo 27-topo 16
+open replay 28-replay 12
+open account 29-account 4
+# A short drive: the position moves while the app records, once with the screen off.
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+open record 30-record-start 5
+for i in $(seq 1 14); do adb emu geo fix -114.2168 $(python3 -c "print(33.7097+$i*0.0006)") > /dev/null; sleep 2; done
+snap 31-recording
+adb shell input keyevent KEYCODE_SLEEP
+for i in $(seq 15 34); do adb emu geo fix $(python3 -c "print(-114.2168-($i-14)*0.0006)") 33.7181 > /dev/null; sleep 2; done
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 4
+snap 32-after-screen-off
+open record.stop 33-saved-track 9
+adb shell dumpsys activity services $P | grep -E "ServiceRecord|isForeground" > $O/service.txt
 adb logcat -d -b crash > $O/crash.txt
 adb logcat -d | grep -iE "campfire|maplibre|Mbgl|AndroidRuntime" | tail -300 > $O/log.txt
 exit 0

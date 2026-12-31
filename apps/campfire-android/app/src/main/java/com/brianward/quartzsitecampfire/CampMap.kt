@@ -40,12 +40,16 @@ import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.layers.PropertyValue
+import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
+import org.maplibre.geojson.Point
 
 private const val WHITE = android.graphics.Color.WHITE
-private const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}"
+const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}"
 private val bold = arrayOf("Noto Sans Bold")
 private val plain = arrayOf("Noto Sans Regular")
 
@@ -60,8 +64,17 @@ object BaseMap {
         {"id":"roadnames","type":"symbol","source":"openmaptiles","source-layer":"transportation_name","minzoom":12,"layout":{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":12},"paint":{"text-color":"#ffffff","text-halo-color":"#222222","text-halo-width":1.4}},
         {"id":"towns","type":"symbol","source":"openmaptiles","source-layer":"place","filter":["in","class","city","town","village","hamlet"],"layout":{"text-field":["get","name"],"text-font":["Noto Sans Bold"],"text-size":14},"paint":{"text-color":"#ffffff","text-halo-color":"#222222","text-halo-width":1.6}}]}"""
 
-    fun style(context: Context, satellite: Boolean): Style.Builder {
-        if (satellite) return Style.Builder().fromJson(SATELLITE)
+    // The topo map draws the squares saved on the phone over the ones from the web, so it works with no signal once saved.
+    private fun topo(): String {
+        val saved = if (OfflineMap.saved) ""","kept":{"type":"raster","tiles":["file://${OfflineMap.folder.path}/{z}-{x}-{y}.png"],"tileSize":256,"minzoom":8,"maxzoom":14}""" else ""
+        val layer = if (OfflineMap.saved) """,{"id":"kept","type":"raster","source":"kept"}""" else ""
+        return """{"version":8,"glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf","sources":{"topo":{"type":"raster","tiles":["${OfflineMap.ONLINE}"],"tileSize":256,"maxzoom":16,"attribution":"USGS The National Map"}$saved},
+            "layers":[{"id":"sand","type":"background","paint":{"background-color":"#efe9dc"}},{"id":"topo","type":"raster","source":"topo"}$layer]}"""
+    }
+
+    fun style(context: Context, base: String): Style.Builder {
+        if (base == "topo") return Style.Builder().fromJson(topo())
+        if (base == "sat") return Style.Builder().fromJson(SATELLITE)
         val packed = runCatching { context.assets.open("liberty.json").bufferedReader().use { it.readText() } }.getOrNull()
         return if (packed != null) Style.Builder().fromJson(packed) else Style.Builder().fromUri(LIBERTY)
     }
@@ -97,14 +110,14 @@ fun rememberMapView(): MapView {
 
 private fun shown(on: Boolean): PropertyValue<String> = visibility(if (on) Property.VISIBLE else Property.NONE)
 // A base map that has been swapped out must not be touched again, so each change checks that its map is still the one showing.
-private fun Style.data(id: String, json: String?) { if (isFullyLoaded) (getSource(id) as? GeoJsonSource)?.setGeoJson(json ?: EMPTY) }
+fun Style.data(id: String, json: String?) { if (isFullyLoaded) (getSource(id) as? GeoJsonSource)?.setGeoJson(json ?: EMPTY) }
 private fun same(key: String, value: String): Expression = Expression.eq(Expression.get(key), Expression.literal(value))
 private fun differs(key: String, value: String): Expression = Expression.neq(Expression.get(key), Expression.literal(value))
 
 private val routeColors = mapOf("blm-road" to 0xFFE8590C.toInt(), "blm-trail" to 0xFFC2185B.toInt(), "blm-limited" to 0xFF7048E8.toInt(), "off" to 0xFF1E40AF.toInt(), "hike" to 0xFF15803D.toInt())
 
 // Adds the app's own layers to a base map: land underneath the place names, routes over it, pins on top.
-private fun dress(style: Style, context: Context) {
+private fun dress(style: Style, context: Context, base: String) {
     val below = style.layers.firstOrNull { it is SymbolLayer }?.id
     fun add(layer: Layer) { if (below != null) style.addLayerBelow(layer, below) else style.addLayer(layer) }
     for (id in listOf("wild", "fire", "land", "district", "route")) style.addSource(GeoJsonSource(id, EMPTY, GeoJsonOptions().withTolerance(0.2f)))
@@ -128,6 +141,12 @@ private fun dress(style: Style, context: Context) {
         if (k == "off") line.setProperties(lineDasharray(arrayOf(1.2f, 2f)))
         add(line)
     }
+    // Property lines, and the lot that was tapped.
+    style.addSource(GeoJsonSource("parcel", EMPTY)); style.addSource(GeoJsonSource("parcel-pick", EMPTY))
+    add(LineLayer("parcel", "parcel").withProperties(lineColor(if (base == "sat") WHITE else 0xFF1A1A1A.toInt()), lineWidth(1.1f)))
+    add(FillLayer("parcel-pick-fill", "parcel-pick").withProperties(fillColor(0xFF1971C2.toInt()), fillOpacity(0.2f)))
+    add(LineLayer("parcel-pick", "parcel-pick").withProperties(lineColor(0xFF1971C2.toInt()), lineWidth(3.5f)))
+    addTrack(style, context)
     style.addSource(GeoJsonSource("mine", EMPTY, GeoJsonOptions().withCluster(true).withClusterMaxZoom(12).withClusterRadius(46)))
     style.addSource(GeoJsonSource("district-name", EMPTY))
     style.addSource(GeoJsonSource("pin", EMPTY))
@@ -139,6 +158,62 @@ private fun dress(style: Style, context: Context) {
     style.addLayer(SymbolLayer("pin", "pin").withProperties(iconImage("{icon}"), iconAllowOverlap(true), iconIgnorePlacement(true)))
     // The names are a layer of their own: they wait for lettering from the web, and the pins must show without it.
     style.addLayer(SymbolLayer("pin-name", "pin").withProperties(textField("{name}"), textFont(plain), textSize(12f), textOffset(arrayOf(0f, 1.6f)), textAnchor(Property.TEXT_ANCHOR_TOP), textMaxWidth(9f), textColor(0xFF1B1A22.toInt()), textHaloColor(WHITE), textHaloWidth(1.6f)))
+}
+
+// ---- the tracks ----
+
+val speedColors = listOf("#2B6BB0", "#2E9E4F", "#E0A100", "#C72929")
+val speedNames = listOf("Under 10 mph", "10 to 20 mph", "20 to 35 mph", "Over 35 mph")
+
+// What the map draws of a track: the line, its marked spots and its two ends. fit is the box to show it in.
+class TrackLook(val key: String, val line: String, val spots: String, val fit: LatLngBounds?, val live: Boolean)
+
+private fun coords(pts: List<DoubleArray>): JSONArray = JSONArray().also { a -> for (p in pts) a.put(JSONArray().put(p[1]).put(p[0])) }
+private fun stretch(list: JSONArray, pts: List<DoubleArray>, color: String) { if (pts.size > 1) list.put(MapKit.feature("LineString", coords(pts), JSONObject().put("c", color))) }
+
+// A saved track is drawn in stretches, one for each speed, and never across a pause.
+fun lineOf(t: SavedTrack): String {
+    val list = JSONArray(); val bands = t.speedBands; val cuts = t.breaks.toSet()
+    var from = 0
+    for (i in 1..t.pts.size) {
+        val end = i == t.pts.size
+        val turned = !end && i > from + 1 && bands.isNotEmpty() && bands[i] != bands[i - 1]
+        if (end || i in cuts) { stretch(list, t.pts.subList(from, i), if (bands.isEmpty()) "#111111" else speedColors[bands[i - 1]]); from = i }
+        else if (turned) { stretch(list, t.pts.subList(from, i), speedColors[bands[i - 1]]); from = i - 1 }
+    }
+    return MapKit.collection(list)
+}
+fun spotsOf(marks: List<TrackMark>, start: DoubleArray?, end: DoubleArray?): String {
+    val list = JSONArray()
+    fun add(lat: Double, lon: Double, icon: String, name: String, id: String) { list.put(MapKit.feature("Point", JSONArray().put(lon).put(lat), JSONObject().put("icon", icon).put("name", name).put("id", id))) }
+    if (start != null) add(start[0], start[1], "track-start", "", "")
+    if (end != null) add(end[0], end[1], "track-end", "", "")
+    for (m in marks) add(m.lat, m.lon, if (m.photo != null) "track-photo" else "track-mark", m.name, m.id)
+    return MapKit.collection(list)
+}
+fun boxOf(tracks: List<SavedTrack>): LatLngBounds? {
+    val pts = tracks.flatMap { it.pts }
+    if (pts.size < 2) return null
+    return runCatching { LatLngBounds.from(pts.maxOf { it[0] } + 0.0004, pts.maxOf { it[1] } + 0.0004, pts.minOf { it[0] } - 0.0004, pts.minOf { it[1] } - 0.0004) }.getOrNull()
+}
+fun lookOf(t: SavedTrack) = TrackLook(t.id + t.edited + t.title, lineOf(t), spotsOf(t.marks, t.pts.firstOrNull(), t.pts.lastOrNull()), boxOf(listOf(t)), false)
+fun lookOf(all: List<SavedTrack>): TrackLook {
+    val list = JSONArray()
+    for (t in all) { val cuts = listOf(0) + t.breaks + t.pts.size; for (i in 1 until cuts.size) if (cuts[i] in cuts[i - 1]..t.pts.size) stretch(list, t.pts.subList(cuts[i - 1], cuts[i]), "#111111") }
+    return TrackLook("all" + all.size, MapKit.collection(list), EMPTY, boxOf(all), false)
+}
+
+private fun addTrack(style: Style, context: Context) {
+    for (id in listOf("track", "tail", "spot")) style.addSource(GeoJsonSource(id, EMPTY, GeoJsonOptions().withTolerance(0.1f)))
+    val round = arrayOf(lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND))
+    for (id in listOf("track", "tail")) style.addLayer(LineLayer("$id-halo", id).withProperties(lineColor(WHITE), lineWidth(8f), *round))
+    style.addLayer(LineLayer("track-line", "track").withProperties(lineColor(Expression.toColor(Expression.get("c"))), lineWidth(5f), *round))
+    // While recording, the line is black dots, so it never looks like a road.
+    for (id in listOf("track", "tail")) style.addLayer(LineLayer("$id-dots", id).withProperties(lineColor(0xFF111111.toInt()), lineWidth(5f), lineDasharray(arrayOf(0f, 1.8f)), *round))
+    for ((name, icon, color) in listOf(Triple("track-start", "flag", 0xFF2E9E4F.toInt()), Triple("track-end", "flag", 0xFFDB2626.toInt()), Triple("track-mark", "find", 0xFF7B3FB5.toInt()), Triple("track-photo", "photo", 0xFF7B3FB5.toInt())))
+        style.addImage(name, MapKit.pinPicture(context, icon, color, 30f))
+    style.addLayer(SymbolLayer("spot", "spot").withProperties(iconImage("{icon}"), iconAllowOverlap(true), iconIgnorePlacement(true)))
+    style.addLayer(SymbolLayer("spot-name", "spot").withProperties(textField("{name}"), textFont(bold), textSize(12f), textOffset(arrayOf(0f, 1.5f)), textAnchor(Property.TEXT_ANCHOR_TOP), textColor(0xFF1B1A22.toInt()), textHaloColor(WHITE), textHaloWidth(1.6f)))
 }
 
 @SuppressLint("MissingPermission")
@@ -153,39 +228,53 @@ private fun showMe(map: MapLibreMap, style: Style, context: Context) {
     }
 }
 
-// The Map tab's map.
+// What a map shows. The Map tab's choices are the person's own; the tracker has a set of its own.
+class MapShows(val name: String, val base: String, val land: Set<String>, val routes: Set<String>, val extras: Set<String>, val national: Boolean, val parcels: Boolean)
+
+// The app's map, used by the Map tab and the tracker.
 @Composable
-fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine) -> Unit, onArea: (String, String) -> Unit, onGround: (LatLng) -> Unit, onHold: (LatLng) -> Unit) {
+fun CampMap(shows: MapShows, pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit = {}, onMine: (Mine) -> Unit = {}, onArea: (String, String) -> Unit = { _, _ -> }, onGround: (LatLng) -> Unit = {}, onHold: (LatLng) -> Unit = {},
+            track: TrackLook? = null, onSpot: (String) -> Unit = {}, follow: Boolean = false) {
     val context = LocalContext.current
     val view = rememberMapView()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    var touched by remember { mutableLongStateOf(0L) }
     val nowPins by rememberUpdatedState(pins)
+    val now by rememberUpdatedState(shows)
     val pinned by rememberUpdatedState(onPin)
     val mined by rememberUpdatedState(onMine)
     val area by rememberUpdatedState(onArea)
     val ground by rememberUpdatedState(onGround)
     val hold by rememberUpdatedState(onHold)
+    val spotted by rememberUpdatedState(onSpot)
 
     AndroidView({ view }, Modifier.fillMaxSize())
     LaunchedEffect(view) {
         view.getMapAsync { m ->
-            m.cameraPosition = MapKit.camera ?: CameraPosition.Builder().target(LatLng(Town.LAT, Town.LON)).zoom(10.3).build()
+            m.cameraPosition = MapKit.cameras[shows.name] ?: CameraPosition.Builder().target(LatLng(Town.LAT, Town.LON)).zoom(10.3).build()
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isRotateGesturesEnabled = false
-            m.addOnCameraIdleListener { MapKit.camera = m.cameraPosition }
+            fun moved() {
+                MapKit.cameras[now.name] = m.cameraPosition
+                if (now.parcels) m.projection.visibleRegion.latLngBounds.let { Parcels.moved(it.latitudeSouth, it.latitudeNorth, it.longitudeWest, it.longitudeEast) }
+            }
+            m.addOnCameraIdleListener { moved() }
+            m.addOnCameraMoveStartedListener { why -> if (why == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) touched = System.currentTimeMillis() }
             m.addOnMapClickListener { at ->
                 val p = m.projection.toScreenLocation(at)
                 val r = 22 * view.resources.displayMetrics.density
                 val box = RectF(p.x - r, p.y - r, p.x + r, p.y + r)
                 val name = m.queryRenderedFeatures(box, "pin").firstOrNull()?.getStringProperty("name")
                 val pin = nowPins.firstOrNull { it.name == name }
+                val spot = m.queryRenderedFeatures(box, "spot").mapNotNull { it.getStringProperty("id") }.firstOrNull { it.isNotEmpty() }
                 val id = m.queryRenderedFeatures(box, "mine-one").firstOrNull()?.getStringProperty("id")
                 val mine = MapKit.mines.firstOrNull { it.id == id }
                 val fire = m.queryRenderedFeatures(p, "fire-fill").firstOrNull()
                 val wild = m.queryRenderedFeatures(p, "wild-fill").firstOrNull()
                 when {
                     pin != null -> pinned(pin)
+                    spot != null -> spotted(spot)
                     mine != null -> mined(mine)
                     m.queryRenderedFeatures(box, "mine-many").isNotEmpty() -> m.animateCamera(CameraUpdateFactory.newLatLngZoom(at, m.cameraPosition.zoom + 2))
                     fire != null -> area("fire", if (fire.hasNonNullValueForProperty("poly_IncidentName")) fire.getStringProperty("poly_IncidentName") else "")
@@ -198,10 +287,10 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
             map = m
         }
     }
-    LaunchedEffect(map, MapKit.satellite) {
+    LaunchedEffect(map, shows.base, OfflineMap.saved && shows.base == "topo") {
         val m = map ?: return@LaunchedEffect
         style = null
-        m.setStyle(BaseMap.style(context, MapKit.satellite)) { s -> dress(s, context); showMe(m, s, context); style = s }
+        m.setStyle(BaseMap.style(context, shows.base)) { s -> dress(s, context, shows.base); showMe(m, s, context); style = s }
     }
     // Everything below runs again when its own piece changes, or when the base map is swapped.
     val s = style
@@ -210,6 +299,8 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
     LaunchedEffect(s, MapKit.wild) { s?.data("wild", MapKit.wild) }
     LaunchedEffect(s, MapKit.fires) { s?.data("fire", MapKit.fires) }
     LaunchedEffect(s, MapKit.districts) { s?.data("district", MapKit.districts); s?.data("district-name", MapKit.districtNames) }
+    LaunchedEffect(s, Parcels.json, shows.parcels) { s?.data("parcel", if (shows.parcels) Parcels.json else null) }
+    LaunchedEffect(s, Parcels.picked, shows.parcels) { s?.data("parcel-pick", Parcels.picked?.takeIf { shows.parcels }?.let { LandMap(it.shapes, emptyList()).geoJson() }) }
     LaunchedEffect(s, MapKit.mines) {
         val list = JSONArray()
         for (x in MapKit.mines) list.put(MapKit.feature("Point", JSONArray().put(x.lon).put(x.lat), JSONObject().put("id", x.id)))
@@ -227,19 +318,28 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
         }
         s.data("pin", MapKit.collection(list))
     }
-    LaunchedEffect(s, MapKit.land, MapKit.routes, MapKit.extras) {
+    LaunchedEffect(s, shows.land, shows.routes, shows.extras) {
         if (s == null || !s.isFullyLoaded) return@LaunchedEffect
         fun turn(id: String, on: Boolean) { s.getLayer(id)?.setProperties(shown(on)) }
-        for (l in landLayers) { turn("land-${l.id}", l.id in MapKit.land); turn("edge-${l.id}", l.id in MapKit.land) }
-        for (k in routeColors.keys) turn("route-$k", k.substringBefore('-') in MapKit.routes)
-        for (k in listOf("wild", "fire")) { turn("$k-fill", k in MapKit.extras); turn("$k-line", k in MapKit.extras) }
-        for (k in listOf("mine-many", "mine-count", "mine-one")) turn(k, "mines" in MapKit.extras)
-        for (k in listOf("district-fill", "district-line", "district-name")) turn(k, "districts" in MapKit.extras)
+        for (l in landLayers) { turn("land-${l.id}", l.id in shows.land); turn("edge-${l.id}", l.id in shows.land) }
+        for (k in routeColors.keys) turn("route-$k", k.substringBefore('-') in shows.routes)
+        for (k in listOf("wild", "fire")) { turn("$k-fill", k in shows.extras); turn("$k-line", k in shows.extras) }
+        for (k in listOf("mine-many", "mine-count", "mine-one")) turn(k, "mines" in shows.extras)
+        for (k in listOf("district-fill", "district-line", "district-name")) turn(k, "districts" in shows.extras)
+    }
+    // The national land colours, with the ground of the layers now showing left out. A new set of squares is asked for when those change.
+    LaunchedEffect(s, shows.national, shows.land, MapKit.landMap != null) {
+        if (s == null || !s.isFullyLoaded) return@LaunchedEffect
+        runCatching { s.removeLayer("national"); s.removeSource("national") }
+        if (!shows.national || MapKit.landMap == null) return@LaunchedEffect
+        s.addSource(RasterSource("national", TileSet("2.2.0", NationalLand.tiles(shows.land)).also { it.setMinZoom(0f); it.setMaxZoom(14f); it.attribution = "Bureau of Land Management" }, 256))
+        s.addLayerBelow(RasterLayer("national", "national").withProperties(rasterOpacity(0.45f)), "wild-fill")
     }
     LaunchedEffect(map, MapKit.focus) {
         val m = map ?: return@LaunchedEffect
         val p = MapKit.focus ?: return@LaunchedEffect
-        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), 13.5))
+        if (shows.name != "map") return@LaunchedEffect
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), if (p.kind == "address") 16.0 else 13.5))
         MapKit.focus = null
     }
     LaunchedEffect(map, s, me) {
@@ -248,6 +348,48 @@ fun CampMap(pins: List<Pin>, me: Location?, onPin: (Pin) -> Unit, onMine: (Mine)
         showMe(m, s, context)
         m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.latitude, me.longitude), maxOf(m.cameraPosition.zoom, 12.5)))
     }
+
+    // A saved track, or every one of them, drawn and brought into view.
+    LaunchedEffect(map, s, track?.key) {
+        if (s == null || !s.isFullyLoaded) return@LaunchedEffect
+        val live = track?.live == true
+        for (id in listOf("track-dots", "tail-dots")) s.getLayer(id)?.setProperties(shown(live))
+        s.getLayer("track-line")?.setProperties(shown(!live))
+        if (live) return@LaunchedEffect
+        s.data("track", track?.line); s.data("tail", null); s.data("spot", track?.spots)
+        val fit = track?.fit ?: return@LaunchedEffect
+        view.post { runCatching { map?.animateCamera(CameraUpdateFactory.newLatLngBounds(fit, (46 * view.resources.displayMetrics.density).toInt())) } }
+    }
+    // The line being recorded. Long tracks stay light: finished stretches are drawn once, and only the newest part is redrawn.
+    if (track?.live == true) {
+        var drawn by remember(s) { mutableIntStateOf(-1) }
+        LaunchedEffect(s, Recorder.steps, Recorder.marks.size) {
+            if (s == null || !s.isFullyLoaded) return@LaunchedEffect
+            val pts = Recorder.points; val cuts = Recorder.breaks.toList()
+            fun lines(from: Int, to: Int): String {
+                val list = JSONArray(); val edges = listOf(from) + cuts.filter { it in from + 1 until to } + to
+                for (i in 1 until edges.size) stretch(list, pts.subList(edges[i - 1], edges[i]).toList(), "#111111")
+                return MapKit.collection(list)
+            }
+            val settled = pts.size / 200 * 200
+            if (settled != drawn) { drawn = settled; s.data("track", if (settled > 1) lines(0, settled) else null) }
+            s.data("tail", lines(maxOf(0, settled - 1), pts.size))
+            s.data("spot", spotsOf(Recorder.marks.toList(), pts.firstOrNull(), null))
+        }
+    }
+    // While recording, the map keeps you in the middle. Moving it by hand is respected for 12 seconds, then it follows again.
+    LaunchedEffect(map, s, follow, touched) {
+        val m = map ?: return@LaunchedEffect
+        if (s == null || !follow) return@LaunchedEffect
+        val left = 12_000 - (System.currentTimeMillis() - touched)
+        if (left > 0) kotlinx.coroutines.delay(left)
+        if (!s.isFullyLoaded || !context.mayLocate()) return@LaunchedEffect
+        runCatching {
+            if (!m.locationComponent.isLocationComponentActivated) showMe(m, s, context)
+            m.locationComponent.setCameraMode(CameraMode.TRACKING, 700L, maxOf(m.cameraPosition.zoom, 14.0), null, null, null)
+        }
+    }
+    LaunchedEffect(map, follow) { if (!follow) map?.let { m -> runCatching { if (m.locationComponent.isLocationComponentActivated) m.locationComponent.cameraMode = CameraMode.NONE } } }
 }
 
 // The numbered places of a guide page on a map. It opens on the ones in and near town.
@@ -273,7 +415,7 @@ fun PageMap(items: List<PlaceItem>, tint: Color, pick: (PlaceItem) -> Unit) {
                 now.firstOrNull { it.id == id }?.let { picked(it) }
                 true
             }
-            m.setStyle(BaseMap.style(context, false)) { s ->
+            m.setStyle(BaseMap.style(context, "street")) { s ->
                 s.addSource(GeoJsonSource("spots", EMPTY))
                 s.addLayer(CircleLayer("spots", "spots").withProperties(circleColor(tint.toArgb()), circleRadius(14f), circleStrokeColor(WHITE), circleStrokeWidth(2f)))
                 s.addLayer(SymbolLayer("numbers", "spots").withProperties(textField("{n}"), textFont(bold), textSize(13f), textColor(WHITE), textAllowOverlap(true), textIgnorePlacement(true)))
@@ -294,5 +436,53 @@ fun PageMap(items: List<PlaceItem>, tint: Color, pick: (PlaceItem) -> Unit) {
         val pad = (38 * view.resources.displayMetrics.density).toInt()
         if (use.size == 1) m.moveCamera(CameraUpdateFactory.newLatLngZoom(use[0], 13.5))
         else if (use.size > 1) runCatching { m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(use).build(), pad)) }
+    }
+}
+
+// The replay's map: the whole track, and a rig that drives along it. The place comes straight from the replay, frame by frame.
+@Composable
+fun ReplayMap(track: SavedTrack, satellite: Boolean, at: () -> DoubleArray, onSpot: (String) -> Unit) {
+    val context = LocalContext.current
+    val view = rememberMapView()
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val spotted by rememberUpdatedState(onSpot)
+    val look = remember(track.id) { lookOf(track) }
+    AndroidView({ view }, Modifier.fillMaxSize())
+    LaunchedEffect(view) {
+        view.getMapAsync { m ->
+            m.uiSettings.isTiltGesturesEnabled = false; m.uiSettings.isRotateGesturesEnabled = false
+            look.fit?.let { m.cameraPosition = CameraPosition.Builder().target(it.center).zoom(11.0).build() }
+            m.addOnMapClickListener { p ->
+                val c = m.projection.toScreenLocation(p); val r = 22 * view.resources.displayMetrics.density
+                m.queryRenderedFeatures(RectF(c.x - r, c.y - r, c.x + r, c.y + r), "spot").mapNotNull { it.getStringProperty("id") }.firstOrNull { it.isNotEmpty() }?.let { spotted(it) }
+                true
+            }
+            map = m
+        }
+    }
+    LaunchedEffect(map, satellite) {
+        val m = map ?: return@LaunchedEffect
+        style = null
+        m.setStyle(BaseMap.style(context, if (satellite) "sat" else "street")) { s ->
+            addTrack(s, context)
+            for (id in listOf("track-dots", "tail-dots")) s.getLayer(id)?.setProperties(shown(false))
+            s.addImage("rider", MapKit.pinPicture(context, "sxs", 0xFFE08A1E.toInt(), 42f))
+            s.addSource(GeoJsonSource("rider", EMPTY))
+            s.addLayer(SymbolLayer("rider", "rider").withProperties(iconImage("rider"), iconAllowOverlap(true), iconIgnorePlacement(true)))
+            s.data("track", look.line); s.data("spot", look.spots)
+            style = s
+        }
+    }
+    LaunchedEffect(style) {
+        val s = style ?: return@LaunchedEffect; val m = map ?: return@LaunchedEffect
+        look.fit?.let { fit -> runCatching { m.moveCamera(CameraUpdateFactory.newLatLngBounds(fit, (44 * view.resources.displayMetrics.density).toInt())) } }
+        val rider = s.getSource("rider") as? GeoJsonSource ?: return@LaunchedEffect
+        snapshotFlow { at() }.collect { p ->
+            if (!s.isFullyLoaded) return@collect
+            rider.setGeoJson(Point.fromLngLat(p[1], p[0]))
+            val c = m.projection.toScreenLocation(LatLng(p[0], p[1]))
+            if (view.width > 0 && (c.x < view.width * 0.08f || c.x > view.width * 0.92f || c.y < view.height * 0.1f || c.y > view.height * 0.9f)) m.easeCamera(CameraUpdateFactory.newLatLng(LatLng(p[0], p[1])), 500)
+        }
     }
 }

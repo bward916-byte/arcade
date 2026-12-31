@@ -25,6 +25,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 // What can open over the tabs.
 sealed interface Sheet {
@@ -36,6 +38,16 @@ sealed interface Sheet {
     data object PlaceList : Sheet
     data class Cams(val cams: List<Cam>) : Sheet
     data class OldMine(val mine: Mine) : Sheet
+    data object Account : Sheet
+    data object MyAds : Sheet
+    data object Find : Sheet
+    data object Tracks : Sheet
+    data object TrackMap : Sheet
+    data object TrackInfo : Sheet
+    data object Rename : Sheet
+    data class Mark(val camera: Boolean) : Sheet
+    data class Spot(val mark: TrackMark) : Sheet
+    data class Replay(val track: SavedTrack) : Sheet
 }
 
 // Where the person is in the app, kept while the screen turns or the phone switches away and back.
@@ -59,7 +71,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT), SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        Memory.prepare(this)
+        Account.prepare()
+        OfflineMap.prepare(this)
         MapKit.prepare(this)
+        Parcels.prepare(this)
+        Shelf.prepare(this)
         demo(intent)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Look.primary, secondary = Look.accent, background = Look.page, surface = Look.card, onSurface = Look.ink, onBackground = Look.ink)) {
@@ -70,11 +87,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); demo(intent) }
 
     private fun demo(intent: Intent?) {
+        if (intent?.getStringExtra("open") == "track") App.tab = "track"       // the recording notification was tapped
+        if (intent?.action == Intent.ACTION_VIEW) intent.data?.takeIf { it.scheme == "content" }?.let { uri -> App.tab = "track"; lifecycleScope.launch { Tracking.take(this@MainActivity, uri) } }
         val ask = intent?.getStringExtra("demo") ?: return
         App.demo = ask
         App.sheet = null; App.path.clear(); App.search = ""
         when (ask) {
             "shows", "alerts", "map", "track", "guide" -> App.tab = ask
+            "replay" -> App.tab = "track"
+            "record" -> { App.tab = "track"; if (!Recorder.recording) Recorder.start(this) }
+            "record.stop" -> { App.tab = "track"; Recorder.stop(this)?.let { Shelf.save(it); Tracking.open(it) } }
+            "topo" -> { App.tab = "track"; Tracking.base = "topo" }
+            "trackmap" -> { App.tab = "track"; App.sheet = Sheet.TrackMap }
+            "account" -> App.sheet = Sheet.Account
+            "find" -> { App.tab = "map"; App.sheet = Sheet.Find }
+            "address" -> { App.tab = "map"; MapKit.satellite = false; MapKit.found = FoundPlace("575 W Main St", "Quartzsite", 33.66799, -114.21582) }
+            "far" -> { App.tab = "map"; MapKit.focus = Pin("", 34.6, -114.2, "far", "", "", "", "") }
             "calendar" -> App.calendar()
             "land" -> App.land()
             "layers" -> { App.tab = "map"; App.sheet = Sheet.Layers }
@@ -106,7 +134,7 @@ fun Root() {
     }
     Box(Modifier.fillMaxSize().background(Look.page)) {
         Scaffold(containerColor = Look.page, contentWindowInsets = WindowInsets(0), bottomBar = {
-            NavigationBar(containerColor = Look.card) {
+            if (!Tracking.hideBars) NavigationBar(containerColor = Look.card) {
                 for ((id, name, icon) in listOf(Triple("guide", "Guide", Icons.AutoMirrored.Filled.MenuBook), Triple("shows", "Events", Icons.Filled.LocalFireDepartment), Triple("alerts", "Alerts", Icons.Filled.Notifications),
                     Triple("map", "Map", Icons.Filled.Map), Triple("track", "Tracker", Icons.Filled.Route))) {
                     NavigationBarItem(App.tab == id, { if (App.tab == id && id == "guide") App.path.clear(); App.tab = id }, { Icon(icon, null) },
@@ -120,7 +148,7 @@ fun Root() {
                     "shows" -> EventsScreen()
                     "alerts" -> AlertsScreen()
                     "map" -> MapScreen()
-                    "track" -> TrackerSoon()
+                    "track" -> TrackerScreen()
                     else -> GuideScreen()
                 }
             }
@@ -136,6 +164,16 @@ fun Root() {
             Sheet.PlaceList -> PlaceListScreen(close)
             is Sheet.Cams -> CamsScreen(s.cams, close)
             is Sheet.OldMine -> MineScreen(s.mine, close)
+            Sheet.Account -> AccountScreen(close)
+            Sheet.MyAds -> {}
+            Sheet.Find -> FindScreen(close)
+            Sheet.Tracks -> TracksScreen(close)
+            Sheet.TrackMap -> TrackMapScreen(close)
+            Sheet.TrackInfo -> TrackInfoScreen(close)
+            Sheet.Rename -> RenameScreen(close)
+            is Sheet.Mark -> MarkScreen(s.camera, close)
+            is Sheet.Spot -> SpotScreen(s.mark, close)
+            is Sheet.Replay -> ReplayScreen(s.track, close)
         }
     }
 }
@@ -144,14 +182,3 @@ suspend fun refreshGuide(context: android.content.Context) {
     runCatching { Site.freshGuide(context) }.onSuccess { App.guide = it; App.failed = false }.onFailure { App.failed = App.guide == null }
 }
 
-// The tracker is the next part to be built.
-@Composable
-fun TrackerSoon() {
-    Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        DesertBanner("Off-road tracker", "Record your ride and find your way back")
-        Column(Modifier.fillMaxWidth().card().padding(14.dp), Arrangement.spacedBy(6.dp)) {
-            Heading("Coming in the next test version")
-            Body("Recording with the screen off, saved tracks and maps that work with no signal are being built now.")
-        }
-    }
-}

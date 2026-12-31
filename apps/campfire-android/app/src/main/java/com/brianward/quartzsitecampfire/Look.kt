@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,7 +122,7 @@ fun Segments(options: List<Pair<String, String>>, value: String, modifier: Modif
 
 // A box to type in never carries its own name or instructions inside it: its name sits above it.
 @Composable
-fun TypeBox(label: String, value: String, change: (String) -> Unit, modifier: Modifier = Modifier, lines: Int = 1, wrong: Boolean = false, action: ImeAction = ImeAction.Default, done: () -> Unit = {}) {
+fun TypeBox(label: String, value: String, change: (String) -> Unit, modifier: Modifier = Modifier, lines: Int = 1, wrong: Boolean = false, action: ImeAction = ImeAction.Default, keys: KeyboardType = KeyboardType.Text, done: () -> Unit = {}) {
     Column(modifier) {
         Small(label, weight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
@@ -130,7 +131,7 @@ fun TypeBox(label: String, value: String, change: (String) -> Unit, modifier: Mo
             verticalAlignment = if (lines > 1) Alignment.Top else Alignment.CenterVertically) {
             BasicTextField(value, change, Modifier.weight(1f).padding(vertical = 12.dp).semantics { contentDescription = label }, singleLine = lines == 1, minLines = lines,
                 textStyle = TextStyle(fontSize = 16.sp, color = Look.ink), cursorBrush = SolidColor(Look.primary),
-                keyboardOptions = KeyboardOptions(imeAction = action), keyboardActions = KeyboardActions(onAny = { done() }))
+                keyboardOptions = KeyboardOptions(keyboardType = keys, imeAction = action), keyboardActions = KeyboardActions(onAny = { done() }))
             if (lines == 1 && value.isNotEmpty()) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { change("") }, Alignment.Center) {
                     Icon(Icons.Filled.Close, "Clear", Modifier.size(20.dp), tint = Look.quiet)

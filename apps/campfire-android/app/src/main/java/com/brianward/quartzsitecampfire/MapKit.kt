@@ -14,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.module.http.HttpRequestUtil
 
 // One kind of place on the map: its switch, its colour and what it holds.
 class PinGroup(val id: String, val name: String, val kinds: List<String>, val icon: String, val color: Int, val about: String)
@@ -81,7 +82,9 @@ object MapKit {
     var hintSeen by mutableStateOf(false)
         private set
     var satellite by mutableStateOf(false)
-    val count get() = land.size + places.size + routes.size + extras.size
+    var national by mutableStateOf(true)
+        private set
+    val count get() = land.size + places.size + routes.size + extras.size + (if (national) 1 else 0) + (if (Parcels.on) 1 else 0)
 
     var landMap by mutableStateOf<LandMap?>(null)
     var landJson by mutableStateOf<String?>(null)
@@ -94,11 +97,14 @@ object MapKit {
     var fires by mutableStateOf<String?>(null)
     var note by mutableStateOf("")              // a layer that did not load
     var focus by mutableStateOf<Pin?>(null)     // a place picked from the list
-    var camera: CameraPosition? = null
+    var found by mutableStateOf<FoundPlace?>(null)      // an address or place picked on the Find screen
+    val cameras = HashMap<String, CameraPosition>()     // where each map was left
 
     fun prepare(context: Context) {
         app = context.applicationContext
         MapLibre.getInstance(app)
+        HttpRequestUtil.setOkHttpClient(NationalLand.client())
+        national = memory.getBoolean("national", true)
         fun load(key: String, first: Set<String>) = memory.getStringSet(key, null)?.toSet() ?: first
         land = load("land", setOf("blm", "free", "ltva", "trust", "crit"))
         places = load("places", setOf("camp", "water"))
@@ -112,6 +118,7 @@ object MapKit {
     fun keepPlaces(v: Set<String>) { places = v; save("places", v) }
     fun keepRoutes(v: Set<String>) { routes = v; save("routes", v) }
     fun keepExtras(v: Set<String>) { extras = v; save("extras", v) }
+    fun keepNational(on: Boolean) { national = on; memory.edit().putBoolean("national", on).apply() }
     fun sawHint() { hintSeen = true; memory.edit().putBoolean("hint", true).apply() }
 
     // The packed boundaries first, so the map has BLM land at once; then a fresher copy if there is a signal.

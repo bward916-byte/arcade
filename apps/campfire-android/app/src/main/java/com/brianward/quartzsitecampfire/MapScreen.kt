@@ -94,6 +94,19 @@ fun MapScreen() {
         Looking.answer = LandAnswer(null, "Checking whose land this is…")
         asking = scope.launch { Looking.answer = LandAnswer(null, LandOwner.at(lat, lon)?.words ?: known ?: "Not public land as far as this map knows. It is likely private or state land.") }
     }
+    // An address or place picked on the Find screen. An address opens its parcel once the property lines there have arrived.
+    LaunchedEffect(MapKit.found) {
+        val hit = MapKit.found ?: return@LaunchedEffect
+        asking?.cancel()
+        Looking.answer = null; Parcels.picked = null; Looking.pin = hit.pin
+        MapKit.focus = hit.pin ?: Pin(hit.title, hit.lat, hit.lon, "address", "", "", "", "")
+        if (hit.pin == null) {
+            for (i in 0 until 15) { kotlinx.coroutines.delay(400); Parcels.at(hit.lat, hit.lon)?.let { Parcels.picked = it; MapKit.found = null; return@LaunchedEffect } }
+            Looking.tapped = true
+            Looking.answer = LandAnswer(null, hit.title + ", " + hit.detail + ".")
+        }
+        MapKit.found = null
+    }
     LaunchedEffect(App.askLand) { if (App.askLand > 0) { App.askLand = 0; MapKit.loadLand(); ask() } }
     LaunchedEffect(App.demo) { if (App.demo == "map.tap") { MapKit.loadLand(); spot(33.70, -114.28, false) } }
 
@@ -118,11 +131,12 @@ fun MapScreen() {
             }
             Box(Modifier.size(44.dp).clickable(role = Role.Button) { Looking.answer = null }, Alignment.Center) { Icon(Icons.Filled.Cancel, "Close", tint = Look.quiet) }
         } else if (!MapKit.hintSeen) Small("Yellow is BLM land. Tap the layers button on the right for trails, town limits, the reservation and more.", Modifier.padding(16.dp, 2.dp).padding(bottom = 4.dp))
+        if (Parcels.on && Parcels.failed) Small("The property lines did not load. Check your signal.", Modifier.padding(16.dp, 4.dp), color = Look.accent, weight = FontWeight.SemiBold)
         if (MapKit.note.isNotEmpty()) Small(MapKit.note, Modifier.padding(16.dp, 4.dp), color = Look.accent, weight = FontWeight.SemiBold)
         else if (MapKit.routes.isNotEmpty()) Small("A line on the map does not mean a route is open, legal for your vehicle or passable.", Modifier.padding(horizontal = 16.dp).padding(bottom = 5.dp))
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            CampMap(pins, me, onPin = { Looking.answer = null; Looking.pin = it }, onMine = { App.sheet = Sheet.OldMine(it) },
+            CampMap(MapShows("map", if (MapKit.satellite) "sat" else "street", MapKit.land, MapKit.routes, MapKit.extras, MapKit.national, Parcels.on), pins, me, onPin = { Looking.answer = null; Parcels.picked = null; Looking.pin = it }, onMine = { App.sheet = Sheet.OldMine(it) },
                 onArea = { kind, name ->
                     asking?.cancel()
                     finding = false
@@ -131,9 +145,12 @@ fun MapScreen() {
                     Looking.answer = LandAnswer(null, if (kind == "fire") (if (name.isEmpty()) "A wildfire" else "$name fire") + ", burning now. The outline can lag the fire. Follow evacuation orders and road closures, not this map."
                         else name.ifEmpty { "A BLM wilderness area" } + ". BLM wilderness: no vehicles, bikes or drones inside. Walking in and backpack camping are allowed.")
                 },
-                onGround = { spot(it.latitude, it.longitude, false) }, onHold = { spot(it.latitude, it.longitude, true) })
+                onGround = { spot(it.latitude, it.longitude, false); Parcels.picked = Parcels.at(it.latitude, it.longitude) }, onHold = { spot(it.latitude, it.longitude, true) })
             val pin = Looking.pin
-            if (pin == null) Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 34.dp), Arrangement.spacedBy(10.dp)) {
+            val lot = Parcels.picked
+            if (lot != null) Column(Modifier.align(Alignment.BottomCenter).padding(12.dp).shadow(6.dp, RoundedCornerShape(16.dp)).fillMaxWidth().card().padding(14.dp), Arrangement.spacedBy(8.dp)) { ParcelCard(lot) { Parcels.picked = null } }
+            else if (pin == null) Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 34.dp), Arrangement.spacedBy(10.dp)) {
+                MapButton(Icons.Filled.Search, "Find an address or place") { App.sheet = Sheet.Find }
                 Box {
                     MapButton(Icons.Filled.Layers, "Map layers, ${MapKit.count} on") { MapKit.sawHint(); App.sheet = Sheet.Layers }
                     Text("${MapKit.count}", Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).clip(CircleShape).background(Look.accent).padding(horizontal = 6.dp, vertical = 1.dp), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -219,6 +236,12 @@ fun LayersScreen(close: () -> Unit) = OverScreen("Map layers", close) {
     Small("A quick pick sets the switches below. Change any of them afterwards.")
     LayerPart("Who manages the land", "Shaded areas. Tap any spot on the map to ask whose land it is.") {
         for (l in landLayers) LayerRow(l.name, l.about, l.id in MapKit.land, { MapKit.keepLand(MapKit.land.flip(l.id)) }) { Patch(l.color, l.dashed) }
+    }
+    LayerPart("Property", "From the county assessor. Not a survey or a legal boundary.") {
+        LayerRow("Property lines and addresses", "Parcel outlines in La Paz County. They appear by themselves when you zoom in close; tap inside one for its street address, parcel number and the county's own map.", Parcels.on, { Parcels.turn(!Parcels.on) }) { Patch(0xFF1A1A1A.toInt(), false) }
+    }
+    LayerPart("Across the whole country", "This comes live from BLM, so it needs a signal.") {
+        LayerRow("Public land everywhere", "BLM's national map of who manages the land. Yellow is BLM, as it is here. It carries the colors on past this area when you zoom out.", MapKit.national, { MapKit.keepNational(!MapKit.national) }) { Patch(0xFFB58900.toInt(), false) }
     }
     LayerPart("Trails and routes", "A line on the map does not mean a route is open, legal for your vehicle or passable.") {
         for (r in routeLayers) {

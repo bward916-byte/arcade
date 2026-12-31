@@ -49,6 +49,7 @@ object Site {
                 con.requestMethod = "POST"
                 con.doOutput = true
                 con.setRequestProperty("Content-Type", "application/json")
+                if (address.startsWith("/") && Account.signedIn) con.setRequestProperty("X-Track-Key", Account.key)      // signed in: the site knows the email is yours
                 con.outputStream.use { it.write(body.toByteArray()) }
             }
             if (con.responseCode >= 400) {

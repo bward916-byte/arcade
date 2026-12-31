@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MyLocation
@@ -68,6 +69,7 @@ private fun GuideFront() {
             item(key = "search") {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TypeBox("Search the guide", App.search, { App.search = it }, Modifier.weight(1f), action = ImeAction.Search) { keyboard?.hide() }
+                    RoundButton(Icons.Filled.AccountCircle, if (Account.signedIn) "Your account, signed in" else "Your account, sign in") { App.sheet = Sheet.Account }
                     RoundButton(Icons.Filled.Info, "About this app") { App.sheet = Sheet.About }
                 }
             }

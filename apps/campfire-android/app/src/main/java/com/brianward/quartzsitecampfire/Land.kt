@@ -32,6 +32,7 @@ class LandShape(val id: String, val name: String, val rings: List<Ring>, val par
         for (i in r.indices step 2) { b[0] = minOf(b[0], r[i]); b[1] = minOf(b[1], r[i + 1]); b[2] = maxOf(b[2], r[i]); b[3] = maxOf(b[3], r[i + 1]) }
         b
     }
+    fun touches(south: Double, north: Double, west: Double, east: Double) = box[2] >= west && box[0] <= east && box[3] >= south && box[1] <= north
     fun has(lat: Double, lon: Double) = lon >= box[0] && lat >= box[1] && lon <= box[2] && lat <= box[3] && inside(lat, lon, rings[0]) && rings.drop(1).none { inside(lat, lon, it) }
 
     companion object {
