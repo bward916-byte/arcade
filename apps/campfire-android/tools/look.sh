@@ -1,15 +1,16 @@
 #!/bin/bash
 # Opens the app's screens one by one on the virtual phone and saves a picture of each.
+adb() { timeout 40 "$(which adb)" "$@"; }
 P=com.brianward.quartzsitecampfire.test
 O=/tmp/out
-adb install -r $O/campfire-test.apk
+timeout 120 "$(which adb)" install -r $O/campfire-test.apk
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell settings put secure location_mode 3
 adb emu geo fix -114.2168 33.7097
 adb logcat -c
 snap() { adb exec-out screencap -p > /tmp/screen.png; python3 -c "from PIL import Image; i=Image.open('/tmp/screen.png').convert('RGB'); i.resize((480, i.height*480//i.width)).save('$O/$1.jpg', quality=86)"; }
-open() { adb shell am start -W -n $P/com.brianward.quartzsitecampfire.MainActivity -e demo "$1" > /dev/null; sleep "$3"; snap "$2"; }
+open() { adb shell am start -n $P/com.brianward.quartzsitecampfire.MainActivity -e demo "$1" > /dev/null; sleep "$3"; snap "$2"; }
 pip install --quiet pillow 2>/dev/null || pip install --quiet --break-system-packages pillow
 open guide 01-guide 14
 adb shell input swipe 540 1800 540 500 300; sleep 2; snap 02-guide-lower
