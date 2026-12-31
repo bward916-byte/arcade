@@ -179,7 +179,7 @@ fun PlaceListScreen(close: () -> Unit) {
     OverScreen("${pins.size} places shown", close, scroll = false) {
         LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(pins) { pin ->
-                Row(Modifier.fillMaxWidth().card(12.dp).clickable(role = Role.Button) { Looking.answer = null; Looking.pin = pin; MapKit.focus = pin; close() }.padding(12.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().card(12.dp).clickable(role = Role.Button) { Looking.answer = null; Parcels.picked = null; Looking.pin = pin; MapKit.focus = pin; close() }.padding(12.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     GuideIcon(iconOf(pin), Color(groupOf(pin).color), 30.dp)
                     Body(pin.name, Modifier.weight(1f), weight = FontWeight.SemiBold)
                 }

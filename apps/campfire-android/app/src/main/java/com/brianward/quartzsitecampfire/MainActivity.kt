@@ -115,10 +115,13 @@ class MainActivity : ComponentActivity() {
             "account" -> App.sheet = Sheet.Account
             "find" -> { App.tab = "map"; App.sheet = Sheet.Find }
             "address" -> { App.tab = "map"; MapKit.satellite = false; MapKit.found = FoundPlace("575 W Main St", "Quartzsite", 33.66799, -114.21582) }
-            "far" -> { App.tab = "map"; MapKit.focus = Pin("", 34.6, -114.2, "far", "", "", "", "") }
+            "far" -> { App.tab = "map"; Parcels.picked = null; MapKit.focus = Pin("", 34.6, -114.2, "far", "", "", "", "") }
             "shows", "gather" -> { App.tab = "shows"; App.eventsPart = ask }
             "calendar" -> App.calendar()
             "host" -> App.sheet = Sheet.Host("ask")
+            "host.map" -> App.sheet = Sheet.Host("ask")
+            "guest" -> App.sheet = Sheet.Gather("demo-guest")
+            "hosting" -> App.sheet = Sheet.Gather("demo-host")
             "questions" -> App.sheet = Sheet.Questions(false)
             "helpers" -> App.sheet = Sheet.Helpers
             "postservice" -> App.sheet = Sheet.PostService

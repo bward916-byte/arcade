@@ -339,7 +339,7 @@ fun CampMap(shows: MapShows, pins: List<Pin>, me: Location?, onPin: (Pin) -> Uni
         val m = map ?: return@LaunchedEffect
         val p = MapKit.focus ?: return@LaunchedEffect
         if (shows.name != "map") return@LaunchedEffect
-        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), if (p.kind == "address") 16.0 else 13.5))
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), if (p.kind == "address") 16.0 else if (p.kind == "far") 9.5 else 13.5))
         MapKit.focus = null
     }
     LaunchedEffect(map, s, me) {

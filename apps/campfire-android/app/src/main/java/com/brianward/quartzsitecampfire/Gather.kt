@@ -67,7 +67,12 @@ object GatherKeys {
 }
 
 object GatherApi {
-    suspend fun view(id: String): JSONObject = Site.post("/api/gather/$id/view", "k" to GatherKeys.get("h", id), "r" to GatherKeys.get("r", id), "i" to GatherKeys.get("i", id))
+    // A made-up gathering for the screen pictures. It never reaches the site.
+    private fun sample(id: String) = JSONObject("""{"title":"Saturday bonfire and potluck","when":"Sat 5 PM till late","area":"Dome Rock area, north side","mode":"ask","name":"Sample host","text":"Bring a chair and a dish to share.","going":4,"max":"10","waiting":1,"clat":"33.6480","clon":"-114.3200","cr":"1200","pub":true,"seen":"10"}""").apply {
+        if (id == "demo-host") { put("host", true); put("lat", "33.6502"); put("lon", "-114.3170"); put("spot", "White van, orange flag"); put("dir", "Second wash past the kiosk."); put("inviteLeft", 2); put("inviteMax", 3)
+            put("asks", JSONArray().put(JSONObject("""{"rid":"a","state":"wait","name":"Sample guest","note":"Two of us and a dog","lat":"33.66","lon":"-114.30"}"""))) }
+    }
+    suspend fun view(id: String): JSONObject = if (id.startsWith("demo-")) sample(id) else Site.post("/api/gather/$id/view", "k" to GatherKeys.get("h", id), "r" to GatherKeys.get("r", id), "i" to GatherKeys.get("i", id))
     suspend fun host(id: String, action: String, vararg more: Pair<String, Any?>): JSONObject = Site.post("/api/gather/$id/host", *more, "key" to GatherKeys.get("h", id), "action" to action)
     fun words(e: Throwable) = (e as? SiteError)?.message ?: "That did not go through. Check your signal and try again."
 }
@@ -380,7 +385,7 @@ fun HostScreen(start: String, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    var step by remember { mutableIntStateOf(0) }
+    var step by remember { mutableIntStateOf(if (App.demo == "host.map") 3 else 0) }
     var bad by remember { mutableStateOf("") }            // the box that needs fixing
     var note by remember { mutableStateOf("") }
     var leaving by remember { mutableStateOf(false) }

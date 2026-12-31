@@ -48,6 +48,11 @@ open helpers 37-helpers 8
 open postservice 38-post-service 4
 open photos 39-photos 9
 open addphoto 40-add-photo 4
+open host.map 41-host-map 14
+open guest 42-guest 12
+open hosting 43-hosting 8
+adb shell input swipe 540 1900 540 300 300; sleep 2; snap 44-hosting-lower
+adb shell input swipe 540 1900 540 300 300; sleep 2; snap 45-hosting-end
 # A short drive: the position moves while the app records, once with the screen off.
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 open record 30-record-start 5
@@ -57,8 +62,8 @@ adb shell input keyevent KEYCODE_SLEEP
 for i in $(seq 15 34); do adb emu geo fix $(python3 -c "print(-114.2168-($i-14)*0.0006)") 33.7181 > /dev/null; sleep 2; done
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 4
 snap 32-after-screen-off
-open record.stop 33-saved-track 9
 adb shell dumpsys activity services $P | grep -E "ServiceRecord|isForeground" > $O/service.txt
+open record.stop 33-saved-track 9
 adb logcat -d -b crash > $O/crash.txt
 adb logcat -d | grep -iE "campfire|maplibre|Mbgl|AndroidRuntime" | tail -300 > $O/log.txt
 exit 0
