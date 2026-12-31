@@ -38,7 +38,7 @@ private class Paper(val d: DrawScope) {
         d.drawRoundRect(c, p(x, y), Size((bw * k).toFloat(), (bh * k).toFloat()), CornerRadius((round * k).toFloat()), alpha = a.toFloat())
     fun oval(x: Double, y: Double, bw: Double, bh: Double, c: Color, a: Double = 1.0) = d.drawOval(c, p(x, y), Size((bw * k).toFloat(), (bh * k).toFloat()), a.coerceIn(0.0, 1.0).toFloat())
     fun glow(x: Double, y: Double, r: Double, c: Color, a: Double) = d.drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a.coerceIn(0.0, 1.0).toFloat()), c.copy(alpha = 0f)), p(x, y), (r * k).toFloat()), (r * k).toFloat(), p(x, y))
-    fun sky(vararg c: Color) = d.drawRect(Brush.verticalGradient(c.toList()))
+    fun sky(c: List<Color>) = d.drawRect(Brush.verticalGradient(c))
     fun shape(c: Color, vararg pts: Pair<Double, Double>, a: Double = 1.0) = d.drawPath(path { pts.forEachIndexed { i, q -> if (i == 0) to(q.first, q.second) else line(q.first, q.second) }; done() }, c, a.toFloat())
     fun fill(c: Color, make: Pen.() -> Unit) = d.drawPath(path(make), c)
     fun stroke(c: Color, wide: Double, dash: PathEffect? = null, make: Pen.() -> Unit) = d.drawPath(path(make), c, style = Stroke((wide * k).toFloat(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash))
@@ -80,7 +80,7 @@ fun DesertBanner(title: String, subtitle: String = "", scene: String = "campfire
 }
 
 private fun Paper.campfire(t: Double) {
-    sky(rgb(0.16, 0.20, 0.42), rgb(0.52, 0.30, 0.52), rgb(0.93, 0.52, 0.33), rgb(0.98, 0.78, 0.48))
+    sky(listOf(rgb(0.16, 0.20, 0.42), rgb(0.52, 0.30, 0.52), rgb(0.93, 0.52, 0.33), rgb(0.98, 0.78, 0.48)))
     stars(listOf(0.08 to 0.12, 0.22 to 0.30, 0.36 to 0.10, 0.52 to 0.22, 0.66 to 0.08, 0.80 to 0.26, 0.93 to 0.12, 0.45 to 0.36), t)
     val sx = w * 0.74; val sy = h * 0.60
     glow(sx, sy, 46.0, rgb(1.0, 0.93, 0.70), 0.85)
@@ -109,7 +109,7 @@ private fun Paper.campfire(t: Double) {
 
 // Shows: the big tent at night, with pennants on top, a string of lights that twinkle and gems that glint.
 private fun Paper.bigTop(t: Double) {
-    sky(rgb(0.07, 0.08, 0.24), rgb(0.20, 0.14, 0.40), rgb(0.45, 0.22, 0.46))
+    sky(listOf(rgb(0.07, 0.08, 0.24), rgb(0.20, 0.14, 0.40), rgb(0.45, 0.22, 0.46)))
     stars(listOf(0.06 to 0.16, 0.16 to 0.34, 0.30 to 0.12, 0.44 to 0.26, 0.60 to 0.10, 0.74 to 0.30, 0.90 to 0.14, 0.52 to 0.40, 0.95 to 0.36), t, 2.4)
     land(listOf(0.14 to 0.66, 0.30 to 0.72, 0.50 to 0.64, 0.70 to 0.72, 0.86 to 0.66, 1.0 to 0.70), rgb(0.18, 0.12, 0.28), rgb(0.11, 0.08, 0.16), 0.84)
     val left = w * 0.52; val right = w * 0.95; val eave = h * 0.62; val floor = h * 0.86
@@ -140,7 +140,7 @@ private fun Paper.bigTop(t: Double) {
 
 // Alerts: weather coming in. Clouds drift, rain slants down, lightning flickers and a flag snaps in the wind.
 private fun Paper.storm(t: Double) {
-    sky(rgb(0.16, 0.18, 0.26), rgb(0.32, 0.33, 0.42), rgb(0.74, 0.58, 0.44))
+    sky(listOf(rgb(0.16, 0.18, 0.26), rgb(0.32, 0.33, 0.42), rgb(0.74, 0.58, 0.44)))
     if (t % 5 < 0.18 && t > 1) {
         box(0.0, 0.0, w, h, Color.White, a = 0.25)
         stroke(rgb(1.0, 0.96, 0.75), 2.5) { to(w * 0.70, h * 0.26); line(w * 0.66, h * 0.44); line(w * 0.71, h * 0.44); line(w * 0.65, h * 0.66) }
@@ -169,7 +169,7 @@ fun LateArt() {
 }
 
 private fun Paper.arriving(t: Double, moon: Pair<Int, Boolean>) {
-    sky(rgb(0.06, 0.10, 0.23), rgb(0.20, 0.22, 0.42), rgb(0.42, 0.29, 0.45))
+    sky(listOf(rgb(0.06, 0.10, 0.23), rgb(0.20, 0.22, 0.42), rgb(0.42, 0.29, 0.45)))
     for (i in 0 until 34) { val r = if (i % 5 == 0) 3.0 else 1.8; oval((i * 173 % 900) / 900.0 * w, 6 + (i * 61 % 92) / 190.0 * h, r, r, Color.White, 0.35 + 0.6 * (0.5 + 0.5 * sin(t * 1.2 + i * 1.9))) }
     val cx = w * 0.72; val cy = h * 0.23; val r = 14.0
     oval(cx - r, cy - r, r * 2, r * 2, rgb(0.23, 0.26, 0.44))
