@@ -54,6 +54,11 @@ sealed class Screen {
     data class ListingPage(val id: String) : Screen()
     object AccountPage : Screen()
     object PostPage : Screen()
+    object MessagesPage : Screen()
+    data class ChatPage(val thread: String, val title: String, val listing: String = "", val to: String = "") : Screen()
+    object ListingFormPage : Screen()
+    object EventFormPage : Screen()
+    object MyListingsPage : Screen()
 }
 
 // Which tab is showing and what is opened on top of it.
@@ -76,12 +81,17 @@ fun AppRoot(demo: String) {
                 "explore" -> tab = 3
                 "history" -> tab = 4
                 "account" -> open(Screen.AccountPage)
+                "listing" -> open(Screen.ListingFormPage)
+                "event" -> open(Screen.EventFormPage)
+                "post" -> open(Screen.PostPage)
             }
         }
     }
     val feedList = rememberLazyListState()
     val marketList = rememberLazyListState()
     LaunchedEffect(Unit) { Store.load() }
+    // The envelope's count is checked now and then while the app is open.
+    LaunchedEffect(Account.key) { while (true) { Store.checkMail(); kotlinx.coroutines.delay(60000) } }
     // The first story opened by itself, for the build machine's picture of a story page.
     LaunchedEffect(demo, Store.news.size) {
         if (demo == "story" && nav.stack.isEmpty()) Store.news.firstOrNull { it.body.isNotEmpty() }?.let { nav.open(Screen.StoryPage(it.id)) }
@@ -96,6 +106,11 @@ fun AppRoot(demo: String) {
                 top is Screen.ListingPage -> ListingScreen(top.id, nav)
                 top is Screen.AccountPage -> AccountScreen(nav)
                 top is Screen.PostPage -> PostScreen(nav)
+                top is Screen.MessagesPage -> MessagesScreen(nav)
+                top is Screen.ChatPage -> ChatScreen(top, nav)
+                top is Screen.ListingFormPage -> ListingFormScreen(nav)
+                top is Screen.EventFormPage -> EventFormScreen(nav)
+                top is Screen.MyListingsPage -> MyListingsScreen(nav)
                 nav.tab == 0 -> FeedScreen(nav, feedList)
                 nav.tab == 1 -> MarketScreen(nav, marketList)
                 nav.tab == 2 -> WebTab("services")
@@ -132,7 +147,7 @@ private fun TabItem(nav: Nav, to: Int, title: String, icon: ImageVector, modifie
     Surface(onClick = { nav.go(to) }, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(50), color = if (on) Look.green.copy(alpha = 0.12f) else Color.Transparent) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(vertical = 5.dp)) {
             Icon(icon, contentDescription = null, tint = if (on) Look.green else Look.soft, modifier = Modifier.size(20.dp))
-            Text(title, fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) Look.green else Look.soft, maxLines = 1, overflow = TextOverflow.Clip)
+            Text(tr(title), fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) Look.green else Look.soft, maxLines = 1, overflow = TextOverflow.Clip)
         }
     }
 }
@@ -144,7 +159,7 @@ fun TopLine(title: String, nav: Nav) {
         Surface(onClick = { nav.back() }, shape = CircleShape, color = Look.grey, modifier = Modifier.size(44.dp)) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Look.ink) }
         }
-        Text(title, color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
+        Text(tr(title), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
     }
 }
 

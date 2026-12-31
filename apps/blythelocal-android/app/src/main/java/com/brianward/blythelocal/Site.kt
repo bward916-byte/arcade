@@ -47,6 +47,10 @@ data class Listing(
     val kind: String get() = if (cat == "oddjob") "needed" else if (cat in listOf("wanted", "yardsale", "services", "needed", "rent", "rentgear", "space", "handneed", "handoffer")) cat else "sale"
 }
 
+data class ChatLine(val mine: Boolean, val text: String, val ts: Double, val photo: String = "", val photoState: String = "")
+data class Conversation(val id: String, val topic: String, val with: String, val unread: Int, val closed: Boolean, val ts: Double, val messages: List<ChatLine>, val typing: Boolean = false)
+data class OwnListing(val id: String, val title: String, val sold: Boolean, val token: String)
+
 fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key, "")
 fun JSONObject.num(key: String): Double = if (isNull(key)) 0.0 else optDouble(key, 0.0).let { if (it.isNaN()) 0.0 else it }
 fun JSONArray?.strings(): List<String> { val out = ArrayList<String>(); if (this != null) for (i in 0 until length()) { val s = optString(i, ""); if (s.isNotEmpty() && !isNull(i)) out.add(s) }; return out }
@@ -231,6 +235,75 @@ object Site {
         return post("/api/me/alias", body).str("alias")
     }
 
+    // ----- Private messages -----
+    private fun conversations(rows: List<JSONObject>): List<Conversation> = rows.mapNotNull { t ->
+        val id = t.str("id"); if (id.isEmpty()) return@mapNotNull null
+        val lines = t.optJSONArray("msgs").objects().map { m -> ChatLine(m.optBoolean("mine", false), m.str("text"), m.num("ts"), m.str("photo"), m.str("photoState")) }
+        Conversation(id, t.str("topic"), t.str("with"), t.num("unread").toInt(), t.optBoolean("closed", false), t.num("ts"), lines, t.optBoolean("typing", false))
+    }
+
+    suspend fun inbox(key: String): List<Conversation> = conversations(postRows("/api/pm/list", JSONObject().put("key", key).put("v2", true)))
+
+    // The chat on screen, asked for every few seconds. It marks what is there as read.
+    suspend fun openChat(key: String, thread: String): Conversation? =
+        conversations(postRows("/api/pm/open", JSONObject().put("key", key).put("threads", JSONArray().put(thread)).put("typing", false).put("all", true))).firstOrNull()
+
+    // Sends a message. A first message names what it is about (a listing, a post, an event or a person); later ones name the conversation.
+    suspend fun send(key: String, text: String, name: String, thread: String = "", listing: String = "", post: String = "", event: String = "", to: String = "", photo: String = ""): String {
+        val body = JSONObject().put("key", key).put("text", text).put("name", name)
+        if (photo.isNotEmpty()) body.put("photo", photo)
+        if (to.isNotEmpty()) body.put("to", to)
+        if (listing.isNotEmpty()) body.put("listing", listing)
+        if (post.isNotEmpty()) body.put("post", post)
+        if (event.isNotEmpty()) body.put("event", event)
+        if (thread.isNotEmpty()) body.put("thread", thread)
+        return post("/api/pm/send", body).str("thread")
+    }
+
+    // action is read, block or report.
+    suspend fun mark(key: String, thread: String, action: String) { post("/api/pm/mark", JSONObject().put("key", key).put("thread", thread).put("action", action)) }
+
+    // ----- Photos, listings and events -----
+    suspend fun uploadPhoto(jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+        val c = URL(BASE + "/api/photos").openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 60000
+        try {
+            c.requestMethod = "POST"; c.doOutput = true
+            c.setRequestProperty("Content-Type", "image/jpeg")
+            c.outputStream.use { it.write(jpeg) }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            val answer = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
+            val id = answer.str("id")
+            if (code !in 200..299 || id.isEmpty()) throw SiteError(answer.str("error").ifEmpty { "A photo could not be sent. Try again, or post without it." })
+            id
+        } finally { c.disconnect() }
+    }
+
+    // Posts a listing for someone who is signed in.
+    suspend fun postListing(key: String, fields: JSONObject) {
+        val answer = post("/api/ads", fields.put("key", key))
+        if (!answer.optBoolean("published", false)) throw SiteError("Your sign-in ran out. Sign in again and post once more.")
+    }
+
+    suspend fun myListings(key: String): List<OwnListing> = postRows("/api/ads/mine", JSONObject().put("key", key)).mapNotNull { d ->
+        val id = d.str("id"); if (id.isEmpty()) null else OwnListing(id, d.str("title"), d.optBoolean("sold", false), d.str("token"))
+    }
+
+    // action is sold, unsold or delete.
+    suspend fun manage(item: OwnListing, action: String) { post("/api/ads/" + item.id + "/manage", JSONObject().put("token", item.token).put("action", action)) }
+
+    suspend fun addEvent(fields: JSONObject) { post("/api/meetups", fields) }
+
+    suspend fun postFeed(text: String, town: String, name: String, key: String, photos: List<String>) {
+        post("/api/questions", JSONObject().put("text", text).put("town", town).put("name", name).put("kind", "news").put("photos", JSONArray(photos)).put("mkey", key))
+    }
+
+    suspend fun deleteAccount(key: String) { post("/api/me/delete", JSONObject().put("key", key).put("confirm", "delete")) }
+
+    fun today(): String { val f = SimpleDateFormat("yyyy-MM-dd", Locale.US); f.timeZone = zone(); return f.format(Date()) }
+    fun dayPlus(days: Int): String { val f = SimpleDateFormat("yyyy-MM-dd", Locale.US); f.timeZone = zone(); return f.format(Date(System.currentTimeMillis() + days * 86400000L)) }
+
     suspend fun sendCode(email: String) { post("/api/reviews/signin", JSONObject().put("email", email)) }
 
     suspend fun useCode(email: String, code: String): String =
@@ -266,6 +339,8 @@ object Account {
 
     fun choose(language: String) { lang = language; prefs?.edit()?.putString("appLang", language)?.apply() }
 
+    fun forgetEmail() { email = ""; prefs?.edit()?.remove("email")?.apply() }
+
     fun signOut() {
         key = ""; name = ""
         prefs?.edit()?.remove("memberKey")?.remove("name")?.apply()
@@ -280,6 +355,13 @@ object Store {
     var failed by mutableStateOf(false)
     var savedCopy by mutableStateOf(false)
     private var loadedAt = 0L
+    var unread by mutableStateOf(0)
+
+    // How many messages are waiting, for the dot on the envelope.
+    suspend fun checkMail() {
+        if (!Account.signedIn) { unread = 0; return }
+        try { unread = Site.inbox(Account.key).sumOf { it.unread } } catch (e: Exception) { }
+    }
 
     // Loads everything. It does nothing if the last load was under a minute ago.
     suspend fun load(force: Boolean = false) {

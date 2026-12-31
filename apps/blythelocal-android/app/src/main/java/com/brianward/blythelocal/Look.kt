@@ -39,7 +39,7 @@ fun MainButton(words: String, modifier: Modifier = Modifier, enabled: Boolean = 
     Button(onClick = onClick, enabled = enabled, modifier = modifier, shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(containerColor = Look.green, contentColor = Color.White, disabledContainerColor = Look.line, disabledContentColor = Look.soft),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
-        Text(words, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(tr(words), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
 }
 
@@ -49,7 +49,7 @@ fun SoftButton(words: String, modifier: Modifier = Modifier, chosen: Boolean = f
     Button(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(containerColor = if (chosen) Look.green else Look.grey, contentColor = if (chosen) Color.White else Look.ink),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(words, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(tr(words), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
 }
 
@@ -67,7 +67,7 @@ fun PaperCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 @Composable
 fun LabeledField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, lines: Int = 1, keyboard: KeyboardOptions = KeyboardOptions.Default) {
     Column(modifier.fillMaxWidth()) {
-        Text(label, color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(tr(label), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = lines == 1, minLines = lines,
             keyboardOptions = keyboard, shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Look.green, unfocusedBorderColor = Look.line, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
@@ -78,6 +78,6 @@ fun LabeledField(label: String, value: String, onChange: (String) -> Unit, modif
 @Composable
 fun Tag(words: String, color: Color = Look.green) {
     Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.12f)) {
-        Text(words, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+        Text(tr(words), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
     }
 }

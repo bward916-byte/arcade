@@ -6,7 +6,7 @@ mkdir -p shots
 # The emulator's own home screen can put up a "not responding" box on a slow machine. It is given time to settle, and any box is closed before each picture.
 sleep 30
 adb shell settings put global hide_error_dialogs 1
-for screen in feed story market directory explore history account; do
+for screen in feed story market history account post listing event; do
   adb shell am force-stop com.brianward.blythelocal
   adb shell am start -n com.brianward.blythelocal/.MainActivity --es demo $screen
   sleep 12

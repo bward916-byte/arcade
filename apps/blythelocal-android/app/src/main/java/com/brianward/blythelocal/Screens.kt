@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,26 +71,32 @@ fun FeedScreen(nav: Nav, list: LazyListState) {
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Blythe Local", color = Look.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, modifier = Modifier.weight(1f))
+                Text(tr("Blythe Local"), color = Look.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, modifier = Modifier.weight(1f))
                 Surface(onClick = refresh, shape = CircleShape, color = Look.grey, modifier = Modifier.size(44.dp)) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Refresh, contentDescription = "Load again", tint = Look.ink) }
+                }
+                if (Account.signedIn) Surface(onClick = { nav.open(Screen.MessagesPage) }, shape = CircleShape, color = if (Store.unread > 0) Look.green else Look.grey, modifier = Modifier.padding(start = 8.dp).size(44.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (Store.unread > 0) Text(Store.unread.toString(), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+                        else Icon(Icons.Filled.Email, contentDescription = "Messages", tint = Look.ink)
+                    }
                 }
                 Surface(onClick = { nav.open(Screen.AccountPage) }, shape = CircleShape, color = Look.green, modifier = Modifier.padding(start = 8.dp).size(44.dp)) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Person, contentDescription = "Your account", tint = androidx.compose.ui.graphics.Color.White) }
                 }
             }
         }
-        if (Store.savedCopy) item { Text("No signal. Showing the last copy saved on this phone.", color = Look.soft, fontSize = 14.sp) }
+        if (Store.savedCopy) item { Text(tr("No signal. Showing the last copy saved on this phone."), color = Look.soft, fontSize = 14.sp) }
         if (Store.failed) item {
             PaperCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Could not reach Blythe Local", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("Check your signal and try again.", color = Look.soft)
+                    Text(tr("Could not reach Blythe Local"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(tr("Check your signal and try again."), color = Look.soft)
                     MainButton("Try again", onClick = refresh)
                 }
             }
         }
-        if (Store.news.isEmpty() && Store.loading) item { Text("Loading…", color = Look.soft) }
+        if (Store.news.isEmpty() && Store.loading) item { Text(tr("Loading…"), color = Look.soft) }
         items(Store.news, key = { it.id }) { story -> StoryCard(story) { nav.open(Screen.StoryPage(story.id)) } }
     }
 }
@@ -122,7 +130,7 @@ fun StoryScreen(id: String, nav: Nav) {
     var sent by remember(id) { mutableStateOf(listOf<Reply>()) }
     Column(Modifier.fillMaxSize()) {
         TopLine(if (story == null || story.neighbor.isEmpty()) "News" else story.neighbor, nav)
-        if (story == null) { Text("That post is no longer in the feed.", color = Look.soft, modifier = Modifier.padding(16.dp)); return@Column }
+        if (story == null) { Text(tr("That post is no longer in the feed."), color = Look.soft, modifier = Modifier.padding(16.dp)); return@Column }
         // The thread that Helpful and comments go to. A news article gets one the first time someone uses it.
         suspend fun thread(): String = if (story.neighbor.isNotEmpty()) story.id.drop(1) else story.talk.ifEmpty { Site.articleThread(story.id) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -138,7 +146,7 @@ fun StoryScreen(id: String, nav: Nav) {
                 if (story.link.startsWith("https://")) SoftButton("Read at the source") { openLink(context, story.link) }
                 SoftButton("Share") { share(context, story.title + "\n" + story.shareUrl) }
             }
-            Text(if (story.replies.isEmpty() && sent.isEmpty()) "No comments yet" else "Comments", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(tr(if (story.replies.isEmpty() && sent.isEmpty()) "No comments yet" else "Comments"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             for (r in story.replies + sent) {
                 PaperCard(Modifier.padding(start = (minOf(r.depth, 3) * 16).dp)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -191,20 +199,20 @@ fun MarketScreen(nav: Nav, list: LazyListState) {
     var tab by rememberSaveable { mutableStateOf("sale") }
     val rows = Store.listings.filter { inTab(it, tab) }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Market", color = Look.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp) }
+        item { Text(tr("Market"), color = Look.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp) }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((id, name) in marketTabs) SoftButton(name, chosen = tab == id) { tab = id }
             }
         }
         if (tab != "sale") item {
-            Text(if (tab == "rent") "Posted by owners and neighbors; Blythe Local has not checked them. See a place in person before you pay a deposit." else "Free to list. Listings are not checked for licenses or insurance.", color = Look.soft, fontSize = 13.sp)
+            Text(tr(if (tab == "rent") "Posted by owners and neighbors; Blythe Local has not checked them. See a place in person before you pay a deposit." else "Free to list. Listings are not checked for licenses or insurance."), color = Look.soft, fontSize = 13.sp)
         }
         if (rows.isEmpty()) item {
             PaperCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (Store.loading) "Loading…" else "Nothing listed here yet", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (!Store.loading) Text("Posting is free and takes a minute.", color = Look.soft)
+                    Text(tr(if (Store.loading) "Loading…" else "Nothing listed here yet"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    if (!Store.loading) Text(tr("Posting is free and takes a minute."), color = Look.soft)
                 }
             }
         }
@@ -231,7 +239,7 @@ fun ListingScreen(id: String, nav: Nav) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         TopLine(if (l == null) "Market" else kindNames[l.kind] ?: "For sale", nav)
-        if (l == null) { Text("That listing is no longer available.", color = Look.soft, modifier = Modifier.padding(16.dp)); return@Column }
+        if (l == null) { Text(tr("That listing is no longer available."), color = Look.soft, modifier = Modifier.padding(16.dp)); return@Column }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (p in l.photos) AsyncImage(model = Site.photo(p), contentDescription = null, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)))
             if (l.sold) Tag("Sold", Look.soft)
@@ -244,7 +252,7 @@ fun ListingScreen(id: String, nav: Nav) {
             if (l.hours.isNotEmpty()) Text(l.hours, color = Look.ink, fontSize = 16.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (l.phone.isNotEmpty()) MainButton("Call " + l.phone) { openLink(context, "tel:" + l.phone.filter { it.isDigit() || it == '+' }) }
-                SoftButton("Message the seller on the website") { openLink(context, Site.link(l.id)) }
+                if (!l.sold) MainButton("Message") { nav.open(if (Account.signedIn) Screen.ChatPage("", l.title, listing = l.id) else Screen.AccountPage) }
                 SoftButton("Share") { share(context, l.title + "\n" + Site.link(l.id)) }
             }
             Box(Modifier.height(12.dp))
@@ -267,6 +275,7 @@ fun AccountScreen(nav: Nav) {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var good by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf(false) }
     fun doing(work: suspend () -> Unit) {
         busy = true; note = ""; good = ""
         scope.launch { try { work() } catch (e: Exception) { note = e.message ?: "That did not work. Please try again." }; busy = false }
@@ -278,14 +287,14 @@ fun AccountScreen(nav: Nav) {
                 PaperCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (sentTo.isEmpty()) {
-                            Text("No password. We email you a six-digit code. Your email is never shown to anyone.", color = Look.soft, fontSize = 15.sp)
+                            Text(tr("No password. We email you a six-digit code. Your email is never shown to anyone."), color = Look.soft, fontSize = 15.sp)
                             LabeledField("Your email", email, { email = it.trim() }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Email))
-                            Text("AI checks what you post", color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                            Text(aiWords, color = Look.soft, fontSize = 13.sp)
+                            Text(tr("AI checks what you post"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(tr(aiWords), color = Look.soft, fontSize = 13.sp)
                             MainButton(if (busy) "Sending…" else "I agree, email me a code", Modifier.fillMaxWidth(), enabled = !busy && email.contains("@")) {
                                 doing { Site.sendCode(email); sentTo = email }
                             }
-                            Text("You can read everything without an account.", color = Look.soft, fontSize = 13.sp)
+                            Text(tr("You can read everything without an account."), color = Look.soft, fontSize = 13.sp)
                         } else {
                             Text("We sent a code to $sentTo. It can take a minute.", color = Look.soft, fontSize = 15.sp)
                             LabeledField("The six-digit code", code, { code = it.filter { c -> c.isDigit() }.take(6) }, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -306,22 +315,43 @@ fun AccountScreen(nav: Nav) {
             } else {
                 PaperCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Signed in as " + Account.email, color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(tr("Signed in as ") + Account.email, color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         LabeledField("The name others see", name, { name = it.take(40) })
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             MainButton(if (busy) "Saving…" else "Save name", enabled = !busy && name.trim().length >= 2) {
                                 doing { Account.rename(Site.alias(Account.key, name.trim())); name = Account.name; good = "Saved." }
                             }
-                            SoftButton("Sign out") { Account.signOut(); name = ""; scope.launch { Store.load(force = true) } }
+                            SoftButton("Sign out") { Account.signOut(); name = ""; Store.unread = 0; scope.launch { Store.load(force = true) } }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SoftButton("Messages") { nav.open(Screen.MessagesPage) }
+                            SoftButton("My listings") { nav.open(Screen.MyListingsPage) }
+                        }
+                    }
+                }
+                PaperCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(tr("Delete my account"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        if (!deleting) {
+                            Text(tr("This removes your account, your posts, listings, comments and messages. It cannot be undone."), color = Look.soft, fontSize = 14.sp)
+                            SoftButton("Delete my account") { deleting = true }
+                        } else {
+                            Text(tr("Are you sure? Everything you posted is removed for good."), color = Look.red, fontSize = 14.sp)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                MainButton(if (busy) "Deleting…" else "Yes, delete everything", enabled = !busy) {
+                                    doing { Site.deleteAccount(Account.key); Account.signOut(); Account.forgetEmail(); name = ""; email = ""; deleting = false; Store.unread = 0; good = "Your account was deleted."; Store.load(force = true) }
+                                }
+                                SoftButton("Keep my account") { deleting = false }
+                            }
                         }
                     }
                 }
             }
             if (note.isNotEmpty()) Text(note, color = Look.red, fontSize = 14.sp)
-            if (good.isNotEmpty()) Text(good, color = Look.soft, fontSize = 14.sp)
+            if (good.isNotEmpty()) Text(tr(good), color = Look.soft, fontSize = 14.sp)
             PaperCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Language for Directory, Explore and History", color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(tr("Language for Directory, Explore and History"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SoftButton("English", chosen = Account.lang != "es") { Account.choose("en") }
                         SoftButton("Español", chosen = Account.lang == "es") { Account.choose("es") }
@@ -349,32 +379,37 @@ fun PostScreen(nav: Nav) {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var done by remember { mutableStateOf(false) }
+    val photos = remember { mutableStateListOf<ByteArray>() }
     Column(Modifier.fillMaxSize()) {
         TopLine("Post something", nav)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done) {
                 PaperCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Thanks. It is being checked.", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("It shows to everyone once it has been checked, usually within the hour.", color = Look.soft)
+                        Text(tr("Thanks. It is being checked."), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(tr("It shows to everyone once it has been checked, usually within the hour."), color = Look.soft)
                         MainButton("Back to the feed") { nav.go(0) }
                     }
                 }
             } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftButton("Sell or list something") { nav.back(); nav.open(Screen.ListingFormPage) }
+                    SoftButton("Add an event") { nav.back(); nav.open(Screen.EventFormPage) }
+                }
                 LabeledField("What is happening?", words, { words = it.take(1500) }, lines = 5)
-                Text("Where", color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                PhotoRow(photos, 3)
+                Text(tr("Where"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in towns) SoftButton(t, chosen = town == t) { town = t }
                 }
                 MainButton(if (busy) "Posting…" else "Post", Modifier.fillMaxWidth(), enabled = !busy && words.trim().length >= 5) {
                     busy = true; note = ""
                     scope.launch {
-                        try { Site.postNews(words.trim(), town, Account.name.ifEmpty { "A neighbor" }, Account.key); done = true }
+                        try { Site.postFeed(words.trim(), town, Account.name.ifEmpty { "A neighbor" }, Account.key, uploadAll(photos)); done = true }
                         catch (e: Exception) { note = e.message ?: "That did not work. Please try again." }
                         busy = false
                     }
                 }
-                Text("To sell something, add an event or send a photo, use Market, Directory or Explore for now.", color = Look.soft, fontSize = 13.sp)
                 if (note.isNotEmpty()) Text(note, color = Look.red, fontSize = 14.sp)
             }
             Box(Modifier.height(12.dp))
