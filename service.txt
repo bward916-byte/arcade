@@ -1,0 +1,2 @@
+  * ServiceRecord{85add33 u0 com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.TrackService c:com.brianward.quartzsitecampfire.test}
+    isForeground=true foregroundId=1 types=0x00000008 foregroundNoti=Notification(channel=track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff0a6f69 groupKey=silent vis=PRIVATE)

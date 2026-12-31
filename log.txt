@@ -1,0 +1,300 @@
+12-31 21:57:22.904  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:22.906  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6561/2995). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:22.964  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6562/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:22.987  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6561/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:23.008  2983  4513 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:23.152  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6559/2995). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:23.254  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:23.303  2983  4518 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:23.306  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6562/2995). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:23.330  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:23.376  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:57:23.385  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6562/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:23.390  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6562/2992). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:23.427  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6559/2992). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:57:39.670   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:57:39.671   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:57:40.922  2983  2989 I tecampfire.test: Background concurrent mark compact GC freed 9367KB AllocSpace bytes, 97(5620KB) LOS objects, 50% free, 18MB/36MB, paused 306us,5.983ms total 474.187ms
+12-31 21:57:55.521   564  1832 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:57:55.524   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:00.429   564  1832 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:00.434   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:05.031   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:05.031   564   579 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:09.803   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:09.806   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:09.900  2983  4697 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 21:58:09.905  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 21:58:10.264  2983  2989 I tecampfire.test: Background concurrent mark compact GC freed 18MB AllocSpace bytes, 37(3704KB) LOS objects, 50% free, 14MB/29MB, paused 167us,3.678ms total 225.293ms
+12-31 21:58:10.491  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/5/5/12.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:10.491  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/9/93/205.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:10.580  2983  4511 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 21:58:10.581  2983  4509 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 21:58:11.187  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:11.190  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/10/187/411.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:14.189   564  1927 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:14.190   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:14.263  2983  4720 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 21:58:14.273  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 21:58:15.360  2983  2989 W tecampfire.test: Suspending all threads took: 46.270ms
+12-31 21:58:15.534  2983  2989 I tecampfire.test: NativeAlloc concurrent mark compact GC freed 3815KB AllocSpace bytes, 33(1300KB) LOS objects, 49% free, 15MB/30MB, paused 46.784ms,1.668ms total 409.113ms
+12-31 21:58:17.743  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:17.744  2983  4518 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:17.745  2983  4513 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:17.748  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6563.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:17.750  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6562.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:17.750  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6563.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:17.756  2983  4512 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:17.757  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6562.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:18.673  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:18.674  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/14/6563/2993?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:18.904  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:19.043  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/14/6563/2994?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:31.444   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:31.451   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:32.135  2983  2989 I tecampfire.test: Background concurrent mark compact GC freed 9451KB AllocSpace bytes, 46(3496KB) LOS objects, 50% free, 17MB/34MB, paused 223us,4.933ms total 260.633ms
+12-31 21:58:37.018   564  1927 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:37.023   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:38.570  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:38.694  2983  4769 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.011  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/9/93/203.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.303  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/5/5/12.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.409  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.409  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/7/50/23?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.460  2983  4513 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.461  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/813/373?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.469  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.469  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/813/374?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.582  2983  4518 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.591  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/814/373?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.591  2983  4512 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.591  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/814/374?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:39.751  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:39.751  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/813/375?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.445  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.583  2983  4509 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.595  2983  4513 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.595  2983  4518 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.599  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/814/375?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.599  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/815/374?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.620  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/812/374?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.621  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/815/373?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.870  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.877  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.968  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/815/375?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.969  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/812/375?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:40.970  2983  4512 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:40.970  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/11/812/373?cut=blm-crit-trust). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:53.769   564  1832 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:53.780   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:53.899  2983  4792 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 21:58:53.985  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 21:58:54.359  2983  2989 I tecampfire.test: Background concurrent mark compact GC freed 10MB AllocSpace bytes, 64(3372KB) LOS objects, 48% free, 25MB/49MB, paused 298us,3.805ms total 400.537ms
+12-31 21:58:58.140   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:58:58.141   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:58:58.686  2983  4512 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:58.687  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/7/51/23). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:58.692  2983  4510 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:58.697  2983  4511 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:58.697  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/822/374). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:58.698  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/822/375). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:58.876  2983  4518 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:58.877  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/821/374). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:58:58.883  2983  4513 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 21:58:58.904  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/821/375). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 21:59:14.957   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:14.958   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:59:15.001  2983  4840 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 21:59:23.560   911   926 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~km95vURgP0gKYjgkwJVu2g==/com.brianward.quartzsitecampfire.test-eEdF8KFGjkRdrr4IVcp-fQ==/base.apk' with 1 weak references
+12-31 21:59:27.392  2983  2989 I tecampfire.test: NativeAlloc concurrent mark compact GC freed 28MB AllocSpace bytes, 42(1576KB) LOS objects, 49% free, 17MB/34MB, paused 322us,1.864ms total 528.041ms
+12-31 21:59:27.900   564  1589 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:27.904   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:59:32.270   564  1589 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:32.271   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:59:41.361   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:59:41.361   564  1927 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:41.699  2983  2988 I tecampfire.test: Compiler allocated 9944KB to compile void P1.W2.o(java.lang.String, m2.a, O.p, int)
+12-31 21:59:46.992   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:46.995   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 21:59:56.088   564  1151 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:59:56.088   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:05.366   564  1953 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:05.366   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:10.089   564  1513 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:10.108   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:11.592  2983  2989 I tecampfire.test: NativeAlloc concurrent mark compact GC freed 9292KB AllocSpace bytes, 34(680KB) LOS objects, 49% free, 18MB/36MB, paused 339us,2.372ms total 191.706ms
+12-31 22:00:19.823   564  1152 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:19.825   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:24.194   564   948 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:24.196   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:24.210  2983  5016 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 22:00:24.228  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 22:00:24.654  2983  5019 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:24.712  2983  5018 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:24.712  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6563/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:24.712  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6563/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:24.976  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:24.976  2983  5029 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:24.981  2983  5030 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:24.987  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.023  2983  5021 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.047  2983  5019 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.051  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1496/3281.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.051  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1497/3281.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.051  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6564/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.051  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/9/93/205.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.051  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6564/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.054  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6565/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.074  2983  5031 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.076  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1496/3282.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.096  2983  5018 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.097  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:25.099  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/6565/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:25.104  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1497/3282.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.139  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1496/3280.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.140  2983  5032 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.141  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1497/3280.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.141  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/11/820/374). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.141  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13121/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.141  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13121/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.142  2983  5028 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.151  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13122/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.151  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13122/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.151  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13120/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.151  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13120/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.153  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13120/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.154  2983  5031 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.154  2983  5028 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.154  2983  5019 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.154  2983  5028 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.154  2983  5018 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.157  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13121/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.158  2983  5020 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.158  2983  5018 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.158  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13122/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.158  2983  5021 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.161  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13123/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.161  2983  5032 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.172  2983  5030 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.173  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13123/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.173  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/13123/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.200  2983  5028 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.208  2983  5019 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.211  2983  5018 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.328  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6560.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.328  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6560.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.340  2983  5018 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.340  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6561.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.340  2983  5019 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.340  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.340  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6561.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.354  2983  5030 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:00:28.464  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.465  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/12/1640/748). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.483  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.487  2983  5031 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.498  2983  5021 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.498  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26243/11974). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.499  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26242/11975). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.499  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26243/11975). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.499  2983  5018 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.502  2983  5019 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.505  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6561.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.505  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6560.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.512  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.513  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2994/6561.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.542  2983  5029 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.552  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26243/11976). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.586  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.606  2983  5031 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.614  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/11/374/820.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.615  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.615  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26244/11974). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.615  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26244/11975). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.616  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.616  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/2993/6560.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.633  2983  5030 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.635  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26242/11974). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.652  2983  5040 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.658  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.659  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26242/11976). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.659  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26244/11976). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.712  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.720  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.724  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26241/11975). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.733  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:28.734  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26241/11976). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:28.769  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/26241/11974). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:39.342   564  1152 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:39.342   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:39.435  2983  5051 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 22:00:39.440  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 22:00:39.890  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:39.891  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/747/1640.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:39.905  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:39.917  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/747/1641.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:51.717   564  1513 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:00:51.720   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:00:51.755  2983  5073 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 22:00:51.764  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 22:00:52.243  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:52.250  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1494/3282.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:00:52.321  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:00:52.322  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/13/1494/3281.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:05.682   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
+12-31 22:01:05.683   564  1152 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:01:05.683   564  1513 I ActivityManager: Background started FGS: Allowed [callingPackage: com.brianward.quartzsitecampfire.test; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.TrackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-31 22:01:05.713  2983  5112 I Mbgl-EGLConfigChooser: In emulator: false
+12-31 22:01:05.717  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 22:01:07.200  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/10/410/187). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.200  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/14/6560/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.200  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/14/6560/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.200  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/14/6561/2993). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.200  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/14/6561/2994). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.209  2983  5020 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:01:07.209  2983  5028 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:01:07.209  2983  5032 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:01:07.213  2983  5040 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:01:07.213  2983  5039 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-31 22:01:07.533  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.545  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/820/374). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.550  2983  5028 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.550  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13121/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.589  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.590  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13120/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.590  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.591  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13122/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.591  2983  5040 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.592  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13121/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.770  2983  5030 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.770  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13122/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.779  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.780  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13121/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.781  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.781  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13122/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.783  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.784  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13120/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:07.805  2983  5031 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:07.806  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13120/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:31.545  2983  5031 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:31.551  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:31.552  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/11/819/374). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:31.553  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13119/5988). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:31.553  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:31.553  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13119/5987). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:01:31.553  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:01:31.553  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13119/5986). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:02:21.526  2983  2983 V Mbgl-ConnectivityReceiver: connected - true
+12-31 22:02:21.564   564   584 V WindowManager:         {WCT{RemoteToken{aea3b3a Task{ea686d0 #8 type=standard A=10209:com.brianward.quartzsitecampfire.test}}} m=TO_FRONT f=NONE p=WCT{RemoteToken{8446058 DefaultTaskDisplayArea@4203954}} leash=Surface(name=Task=8)/@0x5ae8f5c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-31 22:02:21.638   564   684 I ImeTracker: com.brianward.quartzsitecampfire.test:bcea8bfa: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-31 22:02:21.664   564   684 I ImeTracker: com.brianward.quartzsitecampfire.test:bcea8bfa: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-31 22:02:21.704  1318  1318 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.brianward.quartzsitecampfire.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 22:02:21.818   564  1707 W PackageConfigPersister: App-specific configuration not found for packageName: com.brianward.quartzsitecampfire.test and userId: 0
+12-31 22:02:23.665  2983  5032 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:02:23.665  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13121/5985). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:02:23.675  2983  5020 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:02:23.677  2983  5039 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-31 22:02:23.679  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13119/5985). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:02:23.718  2983  3028 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/15/13120/5985). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-31 22:02:26.405   564   947 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 22:02:26.405   911   967 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.brianward.quartzsitecampfire.test/com.brianward.quartzsitecampfire.MainActivity}
