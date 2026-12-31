@@ -1,0 +1,19 @@
+run 15  commit ad45103cd6ffb01fbc3c0d9d149e6be6b04afdcf
+compile: success   testflight: success
+---- compile errors
+** ARCHIVE SUCCEEDED **
+---- simulator build
+** BUILD SUCCEEDED **
+---- app log
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+Running altool at path '/Applications/Xcode_27.1.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-31 03:07:08.620  INFO: [ContentDelivery.Uploader.75C3089300] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: e053714d-f5c2-425d-9732-2fab76361d37
+Transferred 18571391 bytes in 3.583 seconds (5.2MB/s, 41.465Mbps)
+==========================================
+No errors uploading archive at '/Users/runner/work/_temp/export/DustfallIV.ipa'.
