@@ -94,6 +94,7 @@ fun MapScreen() {
         Looking.answer = LandAnswer(null, "Checking whose land this is…")
         asking = scope.launch { Looking.answer = LandAnswer(null, LandOwner.at(lat, lon)?.words ?: known ?: "Not public land as far as this map knows. It is likely private or state land.") }
     }
+    LaunchedEffect(Looking.pin) { MapKit.open = Looking.pin }
     // An address or place picked on the Find screen. An address opens its parcel once the property lines there have arrived.
     LaunchedEffect(MapKit.found) {
         val hit = MapKit.found ?: return@LaunchedEffect

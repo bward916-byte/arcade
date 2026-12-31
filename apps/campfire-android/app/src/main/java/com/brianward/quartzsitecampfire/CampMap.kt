@@ -143,7 +143,7 @@ private fun dress(style: Style, context: Context, base: String) {
         add(line)
     }
     // Property lines, and the lot that was tapped.
-    style.addSource(GeoJsonSource("parcel", EMPTY)); style.addSource(GeoJsonSource("parcel-pick", EMPTY))
+    style.addSource(GeoJsonSource("parcel", EMPTY)); style.addSource(GeoJsonSource("parcel-pick", EMPTY)); style.addSource(GeoJsonSource("open", EMPTY))
     add(LineLayer("parcel", "parcel").withProperties(lineColor(if (base == "sat") WHITE else 0xFF1A1A1A.toInt()), lineWidth(1.1f)))
     add(FillLayer("parcel-pick-fill", "parcel-pick").withProperties(fillColor(0xFF1971C2.toInt()), fillOpacity(0.2f)))
     add(LineLayer("parcel-pick", "parcel-pick").withProperties(lineColor(0xFF1971C2.toInt()), lineWidth(3.5f)))
@@ -158,6 +158,8 @@ private fun dress(style: Style, context: Context, base: String) {
     style.addLayer(SymbolLayer("district-name", "district-name").withProperties(textField("{name}"), textFont(bold), textSize(12f), textColor(mineColor), textHaloColor(WHITE), textHaloWidth(1.5f), shown(false)))
     style.addLayer(SymbolLayer("pin", "pin").withProperties(iconImage("{icon}"), iconAllowOverlap(true), iconIgnorePlacement(true)))
     // The names are a layer of their own: they wait for lettering from the web, and the pins must show without it.
+    style.addImage("open", MapKit.pinPicture(context, "flag", 0xFFC2431A.toInt(), 40f))
+    style.addLayer(SymbolLayer("open", "open").withProperties(iconImage("open"), iconAllowOverlap(true), iconIgnorePlacement(true)))
     style.addLayer(SymbolLayer("pin-name", "pin").withProperties(textField("{name}"), textFont(plain), textSize(12f), textOffset(arrayOf(0f, 1.6f)), textAnchor(Property.TEXT_ANCHOR_TOP), textMaxWidth(9f), textColor(0xFF1B1A22.toInt()), textHaloColor(WHITE), textHaloWidth(1.6f)))
 }
 
@@ -301,6 +303,7 @@ fun CampMap(shows: MapShows, pins: List<Pin>, me: Location?, onPin: (Pin) -> Uni
     LaunchedEffect(s, MapKit.fires) { s?.data("fire", MapKit.fires) }
     LaunchedEffect(s, MapKit.districts) { s?.data("district", MapKit.districts); s?.data("district-name", MapKit.districtNames) }
     LaunchedEffect(s, Parcels.json, shows.parcels) { s?.data("parcel", if (shows.parcels) Parcels.json else null) }
+    LaunchedEffect(s, MapKit.open) { s?.data("open", MapKit.open?.takeIf { shows.name == "map" }?.let { MapKit.feature("Point", JSONArray().put(it.lon).put(it.lat), JSONObject()).toString() }) }
     LaunchedEffect(s, Parcels.picked, shows.parcels) { s?.data("parcel-pick", Parcels.picked?.takeIf { shows.parcels }?.let { LandMap(it.shapes, emptyList()).geoJson() }) }
     LaunchedEffect(s, MapKit.mines) {
         val list = JSONArray()

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -131,7 +132,7 @@ fun TypeBox(label: String, value: String, change: (String) -> Unit, modifier: Mo
             verticalAlignment = if (lines > 1) Alignment.Top else Alignment.CenterVertically) {
             BasicTextField(value, change, Modifier.weight(1f).padding(vertical = 12.dp).semantics { contentDescription = label }, singleLine = lines == 1, minLines = lines,
                 textStyle = TextStyle(fontSize = 16.sp, color = Look.ink), cursorBrush = SolidColor(Look.primary),
-                keyboardOptions = KeyboardOptions(keyboardType = keys, imeAction = action), keyboardActions = KeyboardActions(onAny = { done() }))
+                keyboardOptions = KeyboardOptions(capitalization = if (keys == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, keyboardType = keys, imeAction = action), keyboardActions = KeyboardActions(onAny = { done() }))
             if (lines == 1 && value.isNotEmpty()) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { change("") }, Alignment.Center) {
                     Icon(Icons.Filled.Close, "Clear", Modifier.size(20.dp), tint = Look.quiet)

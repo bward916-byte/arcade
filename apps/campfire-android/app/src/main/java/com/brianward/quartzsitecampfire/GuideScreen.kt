@@ -84,7 +84,9 @@ private fun GuideFront() {
     }
 }
 
-@Composable fun rememberSaveableList(key: String) = androidx.compose.runtime.saveable.rememberSaveable(key, saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() }
+// Each list keeps its place for as long as the app is open, so coming back from a page lands where you left.
+private val listPlaces = HashMap<String, androidx.compose.foundation.lazy.LazyListState>()
+@Composable fun rememberSaveableList(key: String) = remember(key) { listPlaces.getOrPut(key) { androidx.compose.foundation.lazy.LazyListState() } }
 
 @Composable
 fun Waiting(failed: Boolean, words: String) {

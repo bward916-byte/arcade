@@ -96,6 +96,7 @@ object MapKit {
     var wild by mutableStateOf<String?>(null)
     var fires by mutableStateOf<String?>(null)
     var note by mutableStateOf("")              // a layer that did not load
+    var open by mutableStateOf<Pin?>(null)      // the place whose card is showing; it gets a flag even when its layer is off
     var focus by mutableStateOf<Pin?>(null)     // a place picked from the list
     var found by mutableStateOf<FoundPlace?>(null)      // an address or place picked on the Find screen
     val cameras = HashMap<String, CameraPosition>()     // where each map was left

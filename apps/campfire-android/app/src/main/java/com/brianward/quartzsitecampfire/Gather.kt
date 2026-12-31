@@ -457,7 +457,7 @@ fun HostScreen(start: String, close: () -> Unit) {
         }
         Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) { for (i in pages.indices) Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i <= step) Look.primary else Color(0x33000000))) }
         @Composable fun Entry(label: String, key: String, value: String, hint: String, lines: Int = 1, change: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TypeBox(label, value, change, wrong = bad == key, lines = lines)
+            TypeBox(label, value, { change(it); if (bad == key) { bad = ""; note = "" } }, wrong = bad == key, lines = lines)
             if (bad == key) Small(note, color = alarm, weight = FontWeight.SemiBold) else Small(hint)
         }
         if (page == "map") Column(Modifier.weight(1f).padding(16.dp, 10.dp), Arrangement.spacedBy(8.dp)) {
@@ -526,10 +526,16 @@ fun HostScreen(start: String, close: () -> Unit) {
     if (picking) {
         val today = LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
         val state = rememberDatePickerState(day.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(), selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= today })
-        DatePickerDialog({ picking = false }, { WideButton("Use this day", modifier = Modifier.padding(8.dp)) { state.selectedDateMillis?.let { day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }; picking = false } }) { DatePicker(state) }
+        DatePickerDialog({ picking = false }, colors = pickerColors(), confirmButton = { WideButton("Use this day", modifier = Modifier.padding(8.dp)) { state.selectedDateMillis?.let { day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }; picking = false } }) { DatePicker(state, colors = pickerColors()) }
     }
     if (leaving) Sure("Stop and throw away this gathering?", "Throw it away", "Keep going", { leaving = false }) { close() }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun pickerColors() = DatePickerDefaults.colors(containerColor = Look.card, titleContentColor = Look.quiet, headlineContentColor = Look.ink, weekdayContentColor = Look.quiet, dayContentColor = Look.ink,
+    selectedDayContainerColor = Look.primary, selectedDayContentColor = Color.White, todayContentColor = Look.primary, todayDateBorderColor = Look.primary,
+    selectedYearContainerColor = Look.primary, selectedYearContentColor = Color.White, currentYearContentColor = Look.primary, navigationContentColor = Look.ink)
 
 // ---- the terms ----
 
