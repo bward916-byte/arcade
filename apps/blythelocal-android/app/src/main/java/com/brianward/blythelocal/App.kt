@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -71,6 +73,7 @@ class Nav {
     fun go(to: Int) { stack.clear(); tab = to }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppRoot(demo: String) {
     val nav = remember {
@@ -118,7 +121,8 @@ fun AppRoot(demo: String) {
                 else -> WebTab("history")
             }
         }
-        TabBar(nav)
+        // With the keyboard up the bar would sit on top of the form, so it steps aside.
+        if (!WindowInsets.isImeVisible) TabBar(nav)
     }
 }
 

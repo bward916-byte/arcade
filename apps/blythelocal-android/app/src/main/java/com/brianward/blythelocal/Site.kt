@@ -30,7 +30,7 @@ data class Talk(val qid: String, val up: Int, val replies: List<Reply>)
 data class Story(
     val id: String, val title: String, val body: String, val image: String, val link: String, val ts: Double,
     val neighbor: String = "", val town: String = "", val replies: List<Reply> = emptyList(), val kind: String = "",
-    val up: Int = 0, val talk: String = ""
+    val up: Int = 0, val talk: String = "", val waiting: Boolean = false
 ) {
     // The address that opens this on the website.
     val shareUrl: String get() = Site.BASE + "/p/" + (if (neighbor.isEmpty()) id else id.drop(1))
@@ -190,7 +190,7 @@ object Site {
             val title = if (firstLine.length > 90) firstLine.take(90) + "…" else firstLine
             val photo = d.optJSONArray("photos").strings().firstOrNull()?.let { photo(it) } ?: ""
             out.add(Story("q$id", title, if (whole == title) "" else whole, photo, "", d.num("ts"),
-                neighbor = d.str("name").ifEmpty { "A neighbor" }, town = d.str("town"), replies = replies, kind = d.str("kind"), up = d.num("up").toInt()))
+                neighbor = d.str("name").ifEmpty { "A neighbor" }, town = d.str("town"), replies = replies, kind = d.str("kind"), up = d.num("up").toInt(), waiting = d.optBoolean("waiting", false)))
         }
         return Pair(out, talk)
     }

@@ -97,6 +97,7 @@ fun FeedScreen(nav: Nav, list: LazyListState) {
             }
         }
         if (Store.news.isEmpty() && Store.loading) item { Text(tr("Loading…"), color = Look.soft) }
+        if (Store.news.isEmpty() && !Store.loading && !Store.failed) item { Text(tr("Nothing posted yet."), color = Look.soft) }
         items(Store.news, key = { it.id }) { story -> StoryCard(story) { nav.open(Screen.StoryPage(story.id)) } }
     }
 }
@@ -107,6 +108,7 @@ private fun StoryCard(story: Story, onClick: () -> Unit) {
         if (story.image.isNotEmpty()) AsyncImage(model = story.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(180.dp))
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (story.neighbor.isNotEmpty()) Tag(postKinds[story.kind] ?: "From a neighbor") else if (story.title.startsWith("California:")) Tag("California")
+            if (story.waiting) Tag("Being checked", Look.soft)
             Text(story.title, color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             if (story.body.isNotEmpty() && story.neighbor.isEmpty()) Text(story.body, color = Look.soft, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val who = if (story.neighbor.isEmpty()) "" else story.neighbor + (if (story.town.isEmpty()) "" else " · " + story.town) + " · "
@@ -405,7 +407,7 @@ fun PostScreen(nav: Nav) {
                 MainButton(if (busy) "Posting…" else "Post", Modifier.fillMaxWidth(), enabled = !busy && words.trim().length >= 5) {
                     busy = true; note = ""
                     scope.launch {
-                        try { Site.postFeed(words.trim(), town, Account.name.ifEmpty { "A neighbor" }, Account.key, uploadAll(photos)); done = true }
+                        try { Site.postFeed(words.trim(), town, Account.name.ifEmpty { "A neighbor" }, Account.key, uploadAll(photos)); done = true; Store.load(force = true) }
                         catch (e: Exception) { note = e.message ?: "That did not work. Please try again." }
                         busy = false
                     }
