@@ -9,130 +9,124 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-// One ad, as the site sends it.
-data class Listing(val id: String, val title: String, val price: String, val cat: String, val area: String, val text: String, val photos: List<String>, val sold: Boolean, val ts: Long)
+data class AlertPost(val id: String, val text: String, val photo: String, val link: String, val ts: Long)
+data class Cam(val url: String, val label: String) {
+    // The same picture address with a time on the end, so a refresh fetches a new picture.
+    fun fresh(at: Long) = url + (if (url.contains("?")) "&" else "?") + "t=" + at / 120_000
+}
 
-data class AlertPost(val id: String, val text: String, val link: String, val ts: Long)
+// One thing on the calendar.
+data class CalendarItem(val title: String, val whenText: String, val place: String, val start: String, val end: String, val fromAlerts: Boolean)
+data class ShowDates(val start: String, val end: String, val whenText: String, val sure: Boolean)
+data class ShowFeed(val dates: Map<String, ShowDates> = emptyMap(), val extra: List<CalendarItem> = emptyList())
 
-data class GuideCard(val title: String, val text: String, val map: String)
-data class GuideList(val id: String, val section: String, val label: String, val cards: List<GuideCard>)
-data class Show(val name: String, val whenText: String, val place: String, val confirmed: Boolean, val details: String)
-data class Pin(val name: String, val lat: Double, val lon: Double, val kind: String, val text: String)
-data class Guide(val lists: List<GuideList>, val shows: List<Show>, val pins: List<Pin>)
+class SiteError(message: String) : Exception(message)
 
 // Everything the app asks the website for.
 object Site {
     const val BASE = "https://qcampfire.com"
+    fun photo(id: String) = "$BASE/_blob/$id"
 
-    val cats = listOf("rv" to "RV parts and solar", "camp" to "Camping gear", "rocks" to "Rocks and gems", "wheels" to "Vehicles and off-road",
-        "tools" to "Tools", "home" to "Household", "free" to "Free", "wanted" to "Wanted", "services" to "Services")
-
-    fun catName(id: String): String = cats.firstOrNull { it.first == id }?.second ?: "Other"
-    fun photo(id: String): String = "$BASE/_blob/$id"
-    fun link(id: String): String = "$BASE/l/$id"
-
-    fun ago(ts: Long): String {
-        val minutes = ((System.currentTimeMillis() - ts) / 60000).coerceAtLeast(0)
+    fun ago(ts: Long, now: Long = System.currentTimeMillis()): String {
+        val minutes = ((now - ts) / 60000).coerceAtLeast(0)
+        fun some(n: Long, word: String) = if (n == 1L) "1 $word ago" else "$n ${word}s ago"
         return when {
             minutes < 1 -> "just now"
-            minutes < 60 -> "$minutes min ago"
-            minutes < 1440 -> "${minutes / 60} hr ago"
-            else -> "${minutes / 1440} days ago"
+            minutes < 60 -> some(minutes, "minute")
+            minutes < 1440 -> some(minutes / 60, "hour")
+            minutes < 10080 -> some(minutes / 1440, "day")
+            else -> some(minutes / 10080, "week")
         }
     }
 
-    private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
-        val con = URL(BASE + path).openConnection() as HttpURLConnection
+    suspend fun fetch(address: String, body: String? = null, wait: Int = 20000): String = withContext(Dispatchers.IO) {
+        val con = URL(if (address.startsWith("http")) address else BASE + address).openConnection() as HttpURLConnection
         con.connectTimeout = 15000
-        con.readTimeout = 20000
+        con.readTimeout = wait
+        con.setRequestProperty("User-Agent", "QuartzsiteCampfire-Android/" + BuildConfig.VERSION_NAME)
         try {
-            if (con.responseCode >= 400) throw Exception("The site answered " + con.responseCode)
+            if (body != null) {
+                con.requestMethod = "POST"
+                con.doOutput = true
+                con.setRequestProperty("Content-Type", "application/json")
+                con.outputStream.use { it.write(body.toByteArray()) }
+            }
+            if (con.responseCode >= 400) {
+                val said = con.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                throw SiteError(runCatching { JSONObject(said).str("error") }.getOrDefault("").ifEmpty { "The site did not answer. Try again in a moment." })
+            }
             con.inputStream.bufferedReader().use { it.readText() }
         } finally {
             con.disconnect()
         }
     }
 
-    private fun strings(a: JSONArray?): List<String> {
-        val out = ArrayList<String>()
-        if (a != null) for (i in 0 until a.length()) out.add(a.optString(i))
-        return out
+    // A file from the site, kept on the phone for places with no signal. A copy younger than maxAge is used without asking.
+    suspend fun kept(context: Context, name: String, maxAge: Long = 0): String? {
+        val file = File(context.filesDir, name)
+        val saved = withContext(Dispatchers.IO) { if (file.exists()) runCatching { file.readText() }.getOrNull() else null }
+        if (saved != null && maxAge > 0 && System.currentTimeMillis() - file.lastModified() < maxAge) return saved
+        val fresh = runCatching { fetch("/$name") }.getOrNull()?.takeIf { it.length > 2 } ?: return saved
+        withContext(Dispatchers.IO) { runCatching { file.writeText(fresh) } }
+        return fresh
     }
 
-    suspend fun listings(): List<Listing> {
-        val rows = JSONArray(get("/api/docs/listings"))
-        val out = ArrayList<Listing>()
-        for (i in 0 until rows.length()) {
-            val row = rows.getJSONObject(i)
-            val d = row.optJSONObject("data") ?: continue
-            val title = d.optString("title")
-            if (title.isEmpty()) continue
-            out.add(Listing(row.optString("id"), title, d.optString("price"), d.optString("cat"), d.optString("area"), d.optString("text"),
-                strings(d.optJSONArray("photos")), d.optBoolean("sold"), d.optLong("ts")))
-        }
-        return out.sortedByDescending { it.ts }
+    suspend fun packed(context: Context, name: String): String? = withContext(Dispatchers.IO) {
+        runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
     }
+
+    // The guide already on the phone: the last one downloaded, or the copy that ships inside the app.
+    suspend fun savedGuide(context: Context): Guide? = withContext(Dispatchers.Default) {
+        val old = runCatching { GuideReader.read(File(context.filesDir, "guide.json").readText()) }.getOrNull()
+        if (old != null && old.pages.isNotEmpty()) old else packed(context, "guide.json")?.let { json -> runCatching { GuideReader.read(json) }.getOrNull() }
+    }
+
+    // The newest guide from the site, kept for next time.
+    suspend fun freshGuide(context: Context): Guide = withContext(Dispatchers.Default) {
+        val json = fetch("/api/guide")
+        val guide = GuideReader.read(json)
+        if (guide.pages.isEmpty()) throw SiteError("The guide did not load.")
+        withContext(Dispatchers.IO) { File(context.filesDir, "guide.json").writeText(json) }
+        guide
+    }
+
+    private suspend fun alertRows(): List<Pair<String, JSONObject>> =
+        JSONArray(fetch("/api/docs/posts")).objects().mapNotNull { row -> row.optJSONObject("data")?.let { row.str("id") to it } }
+            .filter { (_, d) -> d.str("board") == "alerts" && d.str("parent").isEmpty() }
 
     // Weather alerts and local news.
-    suspend fun alerts(): List<AlertPost> {
-        val rows = JSONArray(get("/api/docs/posts"))
-        val out = ArrayList<AlertPost>()
-        for (i in 0 until rows.length()) {
-            val row = rows.getJSONObject(i)
-            val d = row.optJSONObject("data") ?: continue
-            if (d.optString("board") != "alerts" || d.optString("parent").isNotEmpty()) continue
-            val text = d.optString("text")
-            if (text.isEmpty()) continue
-            out.add(AlertPost(row.optString("id"), text, d.optString("url"), d.optLong("ts")))
-        }
-        return out.sortedByDescending { it.ts }
-    }
+    suspend fun alerts(): List<AlertPost> = alertRows()
+        .map { (id, d) -> AlertPost(id, d.str("text"), d.str("photo"), d.str("url"), d.optLong("ts")) }
+        .filter { it.text.isNotEmpty() || it.photo.isNotEmpty() }.sortedByDescending { it.ts }
 
-    private fun parseGuide(json: String): Guide {
-        val o = JSONObject(json)
-        val lists = ArrayList<GuideList>()
-        val la = o.optJSONArray("lists") ?: JSONArray()
-        for (i in 0 until la.length()) {
-            val l = la.getJSONObject(i)
-            val cards = ArrayList<GuideCard>()
-            val ca = l.optJSONArray("cards") ?: JSONArray()
-            for (j in 0 until ca.length()) {
-                val c = ca.getJSONObject(j)
-                cards.add(GuideCard(c.optString("title"), c.optString("text"), c.optString("map")))
-            }
-            lists.add(GuideList(l.optString("id"), l.optString("section"), l.optString("label"), cards))
+    // Alerts that name a day.
+    suspend fun datedAlerts(): List<CalendarItem> = runCatching {
+        alertRows().mapNotNull { (_, d) ->
+            val day = d.str("day")
+            val title = d.str("dayTitle").ifEmpty { d.str("text").lineSequence().firstOrNull() ?: "" }
+            if (day.length != 10 || title.isEmpty()) null else CalendarItem(title, "", "", day, d.str("dayEnd").takeIf { it.length == 10 && it >= day } ?: day, true)
         }
-        val shows = ArrayList<Show>()
-        val sa = o.optJSONArray("shows") ?: JSONArray()
-        for (i in 0 until sa.length()) {
-            val s = sa.getJSONObject(i)
-            shows.add(Show(s.optString("n"), s.optString("w"), s.optString("p"), s.optString("s") == "ok", s.optString("d")))
-        }
-        val pins = ArrayList<Pin>()
-        val pa = o.optJSONArray("pins") ?: JSONArray()
-        for (i in 0 until pa.length()) {
-            val p = pa.getJSONObject(i)
-            pins.add(Pin(p.optString("name"), p.optDouble("lat"), p.optDouble("lon"), p.optString("kind"), p.optString("text")))
-        }
-        return Guide(lists, shows, pins)
-    }
+    }.getOrDefault(emptyList())
 
-    // The guide that is on the phone already: the last one downloaded, or the copy that ships inside the app.
-    suspend fun savedGuide(context: Context): Guide? = withContext(Dispatchers.IO) {
-        val cache = File(context.cacheDir, "guide.json")
-        try {
-            if (cache.exists()) return@withContext parseGuide(cache.readText())
-        } catch (e: Exception) { }
-        try {
-            parseGuide(context.assets.open("guide.json").bufferedReader().use { it.readText() })
-        } catch (e: Exception) { null }
-    }
+    // Dates the service found: fresh dates for the shows in the guide, and other dated events it turned up.
+    suspend fun showFeed(): ShowFeed = runCatching {
+        val o = JSONObject(fetch("/api/feed/shows"))
+        fun end(r: JSONObject, st: String) = r.str("en").takeIf { it.length == 10 && it >= st } ?: st
+        ShowFeed(
+            o.objects("items").filter { it.str("n").isNotEmpty() && it.str("st").length == 10 }.associate { it.str("n") to ShowDates(it.str("st"), end(it, it.str("st")), it.str("w"), it.optBoolean("ok")) },
+            o.objects("extra").filter { it.str("n").isNotEmpty() && it.str("st").length == 10 }.map { CalendarItem(it.str("n"), it.str("w"), it.str("p"), it.str("st"), end(it, it.str("st")), false) })
+    }.getOrDefault(ShowFeed())
 
-    // The newest guide from the site, kept on the phone for next time.
-    suspend fun freshGuide(context: Context): Guide {
-        val json = get("/api/guide")
-        val guide = parseGuide(json)
-        withContext(Dispatchers.IO) { File(context.cacheDir, "guide.json").writeText(json) }
-        return guide
+    // Live traffic cameras near town, from the site's ADOT feed. Empty when there are none.
+    suspend fun cams(): List<Cam> = runCatching {
+        JSONObject(fetch("/api/feed/cams")).objects("cams").filter { it.str("url").startsWith("http") }.map {
+            val road = it.str("road"); val loc = it.str("loc")
+            Cam(it.str("url"), ((if (road.isNotEmpty() && !loc.startsWith(road)) "$road · " else "") + loc).ifEmpty { "Traffic camera" })
+        }
+    }.getOrDefault(emptyList())
+
+    // Sends a correction or a missing listing to the owner. No account needed.
+    suspend fun suggest(kind: String, listing: String, details: String) {
+        fetch("/api/suggest", JSONObject().put("kind", kind).put("listing", listing).put("details", details).toString())
     }
 }
