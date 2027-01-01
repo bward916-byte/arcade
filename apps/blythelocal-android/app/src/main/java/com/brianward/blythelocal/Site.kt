@@ -55,6 +55,9 @@ data class Conversation(val id: String, val topic: String, val with: String, val
 data class PersonPost(val id: String, val text: String, val ts: Double)
 data class Person(val name: String, val town: String, val since: String, val work: String, val likes: String, val bio: String, val canMessage: Boolean, val posts: List<PersonPost>)
 
+// Which emails a person asked for, and the words their job alerts watch for.
+data class Alerts(val roads: Boolean, val replies: Boolean, val news: Boolean, val jobs: Boolean, val jobWords: String)
+
 data class OwnListing(val id: String, val title: String, val sold: Boolean, val token: String)
 
 fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key, "")
@@ -311,6 +314,14 @@ object Site {
 
     suspend fun postFeed(text: String, town: String, name: String, key: String, photos: List<String>) {
         post("/api/questions", JSONObject().put("text", text).put("town", town).put("name", name).put("kind", "news").put("photos", JSONArray(photos)).put("mkey", key))
+    }
+
+    // A person's email choices. Sending "set" changes them; the answer is always how they stand now.
+    suspend fun alerts(key: String, set: JSONObject? = null): Alerts {
+        val body = JSONObject().put("key", key)
+        if (set != null) body.put("set", set)
+        val a = post("/api/me/alerts", body)
+        return Alerts(a.optBoolean("roads", false), a.optBoolean("replies", true), a.optBoolean("news", false), a.optBoolean("jobs", false), a.str("jobWords"))
     }
 
     suspend fun deleteAccount(key: String) { post("/api/me/delete", JSONObject().put("key", key).put("confirm", "delete")) }

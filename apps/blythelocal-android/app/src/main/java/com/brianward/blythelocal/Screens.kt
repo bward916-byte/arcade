@@ -334,6 +334,7 @@ fun AccountScreen(nav: Nav) {
                         }
                     }
                 }
+                AlertsCard()
                 PaperCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(tr("Delete my account"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)

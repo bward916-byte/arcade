@@ -28,9 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -392,6 +396,64 @@ fun PersonScreen(name: String, nav: Nav) {
                 }
             }
             Box(Modifier.height(12.dp))
+        }
+    }
+}
+
+// One email choice: what it is, a line about it, and its switch. Tapping anywhere on the row flips it.
+@Composable
+private fun AlertSwitch(title: String, words: String, on: Boolean, ready: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(value = on, enabled = ready, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tr(title), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(tr(words), color = Look.soft, fontSize = 13.sp)
+        }
+        Switch(checked = on, onCheckedChange = null, enabled = ready,
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Look.green, uncheckedThumbColor = Look.soft, uncheckedTrackColor = Look.grey, uncheckedBorderColor = Look.line))
+    }
+}
+
+// The emails a person can ask for, the same four as the website. Each switch saves as soon as it is flipped.
+@Composable
+fun AlertsCard() {
+    val scope = rememberCoroutineScope()
+    var choices by remember { mutableStateOf<Alerts?>(null) }
+    var words by rememberSaveable { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var good by remember { mutableStateOf("") }
+    LaunchedEffect(Account.key) {
+        try { val a = Site.alerts(Account.key); choices = a; words = a.jobWords; note = "" }
+        catch (e: Exception) { note = e.message ?: "That did not work. Please try again." }
+    }
+    fun save(kind: String, on: Boolean) {
+        val before = choices ?: return
+        choices = when (kind) { "roads" -> before.copy(roads = on); "replies" -> before.copy(replies = on); "news" -> before.copy(news = on); else -> before.copy(jobs = on) }
+        note = ""; good = ""
+        scope.launch {
+            try { choices = Site.alerts(Account.key, JSONObject().put(kind, on)) }
+            catch (e: Exception) { choices = before; note = e.message ?: "That did not work. Please try again." }
+        }
+    }
+    PaperCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(tr("Email me about"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            val c = choices
+            AlertSwitch("Road closures and safety alerts", "Crashes, closures, weather warnings. Four emails a day at most.", c?.roads == true, c != null) { save("roads", it) }
+            AlertSwitch("Messages and replies to my posts", "A short note by email. The message or reply itself stays on the site.", c?.replies == true, c != null) { save("replies", it) }
+            AlertSwitch("Daily news digest", "One email each morning with the new local stories.", c?.news == true, c != null) { save("news", it) }
+            AlertSwitch("New job openings", "One email in the morning with the openings that came in. Leave the words empty for every one.", c?.jobs == true, c != null) { save("jobs", it) }
+            LabeledField("Only jobs with these words (separate with commas)", words, { words = it.take(160) })
+            SoftButton("Save") {
+                if (choices != null) {
+                    note = ""; good = ""
+                    scope.launch {
+                        try { val a = Site.alerts(Account.key, JSONObject().put("jobWords", words)); choices = a; words = a.jobWords; good = "Saved." }
+                        catch (e: Exception) { note = e.message ?: "That did not work. Please try again." }
+                    }
+                }
+            }
+            if (note.isNotEmpty()) Text(tr(note), color = Look.red, fontSize = 14.sp)
+            if (good.isNotEmpty()) Text(tr(good), color = Look.soft, fontSize = 14.sp)
         }
     }
 }
