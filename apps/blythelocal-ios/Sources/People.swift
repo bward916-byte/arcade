@@ -380,6 +380,7 @@ struct ProfileForm: View {
     @State private var busy = false
     @State private var problem = ""
     @State private var note = ""
+    @Environment(\.dismiss) private var dismiss
     private let towns = ["", "Blythe", "Ehrenberg", "Ripley", "Palo Verde", "Mesa Verde", "Cibola"]
 
     var body: some View {
@@ -388,7 +389,7 @@ struct ProfileForm: View {
                 Text("Anyone can read this when they tap your name. Fill in as much or as little as you like. Leave out your address, phone number and email.").font(.subheadline).foregroundColor(Look.soft)
                 if name.isEmpty { Text("Save a name on the account screen first, so neighbors know who you are.").font(.subheadline.weight(.semibold)).foregroundColor(.red) }
                 if !mine.flag.isEmpty { Text("Your last change was not shown. It did not pass the check.").font(.footnote).foregroundColor(.red) }
-                else if mine.waiting { Text("Your new words are being checked. Neighbors see them once they pass.").font(.footnote).foregroundColor(Look.clay) }
+                else if mine.waiting { Text("Your changes are being checked. Neighbors will see them soon.").font(.footnote).foregroundColor(Look.clay) }
                 Card {
                     label("A few words about me")
                     TextEditor(text: $mine.bio).frame(minHeight: 120).padding(6).scrollContentBackground(.hidden).background(Color.white)
@@ -441,8 +442,11 @@ struct ProfileForm: View {
         Task {
             do {
                 mine = try await Site.profile(account.key, save: mine)
-                note = mine.waiting ? "Saved. Neighbors see your new words once they have been checked." : "Saved."
+                note = mine.waiting ? "Saved. Neighbors will see your changes after a quick check." : "Saved."
                 Haptic.done()
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                try? await Task.sleep(nanoseconds: 900_000_000)   // long enough to read "Saved", then the screen closes by itself
+                dismiss()
             } catch { problem = error.localizedDescription }
             busy = false
         }
