@@ -761,7 +761,8 @@ struct FiftyYearsCard: View {
 // The newspaper story from 100 years ago this week, from the same list the website's History page uses.
 struct HundredYearsCard: View {
     @EnvironmentObject var nav: Nav
-    @State private var story: (day: String, paper: String, head: String, first: String)?
+    @State private var story: (day: String, paper: String, head: String, paras: [String])?
+    @State private var open = false   // Read more opens the whole story right here, as the website's box does
 
     var body: some View {
         Group {
@@ -770,10 +771,18 @@ struct HundredYearsCard: View {
                     Tag(words: "100 years ago this week", symbol: "newspaper.fill", color: Color(red: 0.36, green: 0.27, blue: 0.16))
                     Text(Site.niceDay(s.day)).font(.footnote).foregroundColor(Look.soft)
                     Text(s.head).font(.headline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(s.first).font(.subheadline).foregroundColor(Look.ink).lineLimit(6)
+                    if open {
+                        ForEach(Array(s.paras.enumerated()), id: \.offset) { _, words in
+                            Text(verbatim: words).font(.subheadline).foregroundColor(Look.ink).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Text(verbatim: s.paras.first ?? "").font(.subheadline).foregroundColor(Look.ink).lineLimit(6)
+                    }
                     Text("Reprinted word for word from the " + s.paper + ".").font(.caption).foregroundColor(Look.soft)
-                    Button { nav.showHistory() } label: { Text("Read more").frame(maxWidth: .infinity) }
-                        .buttonStyle(SoftButton())
+                    if !open && (s.paras.count > 1 || (s.paras.first ?? "").count > 240) {
+                        Button { Haptic.tap(); open = true } label: { Text("Read more").frame(maxWidth: .infinity) }
+                            .buttonStyle(SoftButton())
+                    }
                 }
             } else { CardWait() }
         }

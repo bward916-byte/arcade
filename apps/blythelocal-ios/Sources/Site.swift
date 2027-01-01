@@ -553,7 +553,7 @@ enum Site {
     }
 
     // The newest 1926-27 newspaper story printed on or before today's date 100 years ago.
-    static func hundredYearsAgo() async -> (day: String, paper: String, head: String, first: String)? {
+    static func hundredYearsAgo() async -> (day: String, paper: String, head: String, paras: [String])? {
         guard let url = URL(string: base.absoluteString + "/papers1927.js"), let (data, _) = try? await URLSession.shared.data(from: url),
               let js = String(data: data, encoding: .utf8), let at = js.range(of: "window.blythe100"),
               let open = js.range(of: "[", range: at.upperBound..<js.endIndex), let close = js.range(of: "];", options: .backwards),
@@ -565,7 +565,7 @@ enum Site {
         guard let hit = rows.filter({ text($0, "day") <= back }).max(by: { text($0, "day") < text($1, "day") }) else { return nil }
         // The first story of that issue, as on the website.
         let first = rows.first { text($0, "day") == text(hit, "day") } ?? hit
-        return (text(first, "day"), text(first, "paper"), text(first, "head"), ((first["paras"] as? [String]) ?? []).first ?? "")
+        return (text(first, "day"), text(first, "paper"), text(first, "head"), (first["paras"] as? [String]) ?? [])
     }
 
     // The title, site and picture of a web address, for the card under a post that has a link in it.
