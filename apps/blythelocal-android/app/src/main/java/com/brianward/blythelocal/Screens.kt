@@ -338,7 +338,7 @@ fun AccountScreen(nav: Nav) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(tr("Delete my account"), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         if (!deleting) {
-                            Text(tr("This removes your account, your posts, listings, comments and messages. It cannot be undone."), color = Look.soft, fontSize = 14.sp)
+                            Text(tr("This hides your listings, photos, reviews, posts, events, messages, profile and name right away, and erases them for good after 14 days. Change your mind? Sign in again within 14 days and everything comes back."), color = Look.soft, fontSize = 14.sp)
                             SoftButton("Delete my account") { deleting = true }
                         } else {
                             Text(tr("Are you sure? Everything you posted is removed for good."), color = Look.red, fontSize = 14.sp)

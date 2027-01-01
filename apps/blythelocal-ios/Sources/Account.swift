@@ -325,7 +325,7 @@ struct SignedInView: View {
         .task { await load() }
         Card {
             Text("Delete my account").font(.headline).foregroundColor(Look.ink)
-            Text("This removes your listings, photos, reviews, posts, events, messages, profile and name. It cannot be undone.").font(.footnote).foregroundColor(Look.soft)
+            Text("This hides your listings, photos, reviews, posts, events, messages, profile and name right away, and erases them for good after 14 days. Change your mind? Sign in again within 14 days and everything comes back.").font(.footnote).foregroundColor(Look.soft)
             Button(busy ? "Deleting…" : sureDelete ? "Tap again to delete everything" : "Delete my account") { remove() }
                 .buttonStyle(MainButton(color: Color(red: 0.73, green: 0.11, blue: 0.11), words: .white))
                 .disabled(busy)
