@@ -65,7 +65,7 @@ struct PostListingView: View {
                         Text("Sign in first. Then your listing posts right away, with no second code. Your email is never shown.").font(.subheadline).foregroundColor(Look.soft)
                         SignInView()
                     } else if done {
-                        ListNote(symbol: "checkmark.circle.fill", words: "Posted. It is showing on Blythe Local now. To change it or mark it sold, open your account and tap My listings.")
+                        ListNote(symbol: "checkmark.circle.fill", words: "Posted. Others will see it once it has been checked, usually in under a minute. To change it or mark it sold, open your account and tap My listings.")
                         Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(MainButton())
                     } else {
                         StepDots(step: step, of: 5)
@@ -430,6 +430,8 @@ struct MyListingsView: View {
                         Text(item.title).font(.headline).foregroundColor(Look.ink)
                         Spacer(minLength: 6)
                         if item.sold { Tag(words: "Sold", color: Look.soft) }
+                        if item.held { Tag(words: "Not shown to others", color: Color(red: 0.73, green: 0.11, blue: 0.11)) }
+                        else if item.waiting { Tag(words: "Being checked", color: Look.soft) }
                     }
                     if store.listings.contains(where: { $0.id == item.id }) {
                         Button { editing = item } label: { HStack { Image(systemName: "pencil"); Text("Edit") }.frame(maxWidth: .infinity) }.buttonStyle(MainButton())

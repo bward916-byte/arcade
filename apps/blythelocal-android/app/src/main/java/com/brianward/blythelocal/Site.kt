@@ -58,7 +58,8 @@ data class Person(val name: String, val town: String, val since: String, val wor
 // Which emails a person asked for, and the words their job alerts watch for.
 data class Alerts(val roads: Boolean, val replies: Boolean, val news: Boolean, val jobs: Boolean, val jobWords: String)
 
-data class OwnListing(val id: String, val title: String, val sold: Boolean, val token: String)
+// held: the check did not pass it, so others do not see it, and why says the reason. waiting: the check has not run yet.
+data class OwnListing(val id: String, val title: String, val sold: Boolean, val token: String, val held: Boolean = false, val waiting: Boolean = false, val why: String = "")
 
 fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key, "")
 fun JSONObject.num(key: String): Double = if (isNull(key)) 0.0 else optDouble(key, 0.0).let { if (it.isNaN()) 0.0 else it }
@@ -303,8 +304,16 @@ object Site {
         if (!answer.optBoolean("published", false)) throw SiteError("Your sign-in ran out. Sign in again and post once more.")
     }
 
-    suspend fun myListings(key: String): List<OwnListing> = postRows("/api/ads/mine", JSONObject().put("key", key)).mapNotNull { d ->
-        val id = d.str("id"); if (id.isEmpty()) null else OwnListing(id, d.str("title"), d.optBoolean("sold", false), d.str("token"))
+    suspend fun myListings(key: String): List<OwnListing> {
+        val rows = postRows("/api/ads/mine", JSONObject().put("key", key)).mapNotNull { d ->
+            val id = d.str("id"); if (id.isEmpty()) null else OwnListing(id, d.str("title"), d.optBoolean("sold", false), d.str("token"), d.optBoolean("flag", false), d.optBoolean("waiting", false))
+        }
+        if (rows.none { it.held }) return rows
+        // Why a listing was held comes with the account's alerts.
+        val why: Map<String, String> = try {
+            post("/api/me/bell", JSONObject().put("key", key).put("held", true)).optJSONArray("mine").objects().filter { it.str("kind") == "held" }.associate { it.str("lid") to it.str("why") }
+        } catch (e: Exception) { emptyMap() }
+        return rows.map { if (it.held) it.copy(why = why[it.id] ?: "") else it }
     }
 
     // action is sold, unsold or delete.

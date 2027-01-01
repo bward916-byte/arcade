@@ -186,6 +186,8 @@ struct OwnListing: Identifiable, Hashable {
     let title: String
     var sold: Bool
     let token: String
+    var held = false      // the check did not pass it, so others do not see it
+    var waiting = false   // the check has not run yet
 }
 
 // A neighbor's review of a service listed on Blythe Local.
@@ -605,7 +607,7 @@ enum Site {
         var out: [OwnListing] = []
         for d in try await postRows("/api/ads/mine", ["key": key]) {
             guard let id = d["id"] as? String else { continue }
-            out.append(OwnListing(id: id, title: text(d, "title"), sold: (d["sold"] as? Bool) ?? false, token: text(d, "token")))
+            out.append(OwnListing(id: id, title: text(d, "title"), sold: (d["sold"] as? Bool) ?? false, token: text(d, "token"), held: (d["flag"] as? Bool) ?? false, waiting: (d["waiting"] as? Bool) ?? false))
         }
         return out
     }

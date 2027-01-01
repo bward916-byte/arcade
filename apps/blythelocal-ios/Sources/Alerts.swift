@@ -58,7 +58,7 @@ final class BellMarks: ObservableObject {
         }
         if key.isEmpty { mine = [] }
         if key.isEmpty || Demo.on { return }
-        guard let got = try? await Site.post("/api/me/bell", ["key": key, "read": read, "seen": seen]) else { return }
+        guard let got = try? await Site.post("/api/me/bell", ["key": key, "read": read, "seen": seen, "held": true]) else { return }
         mine = (got["mine"] as? [[String: Any]] ?? []).map { BellRow(note: $0) }
         keep(read: got["read"] as? [String] ?? [], seen: got["seen"] as? [String] ?? [])
     }
@@ -124,7 +124,14 @@ struct BellRow: Identifiable {
     init(note d: [String: Any]) {
         func text(_ k: String) -> String { d[k] as? String ?? "" }
         id = text("id"); ts = (d["ts"] as? NSNumber)?.doubleValue ?? 0; page = text("page")
-        if text("kind") == "like" {
+        if text("kind") == "held" {
+            // One of your own listings or posts was held by the check. It is not in the feed, so the line itself says which one and why.
+            let listing = text("what") == "listing"
+            page = ""
+            symbol = "shield.fill"; color = Color(red: 0.73, green: 0.11, blue: 0.11)
+            title = Spanish.on ? (listing ? "Tu anuncio no se muestra a los demás" : "Tu publicación no se muestra a los demás") : (listing ? "Your listing is not shown to others" : "Your post is not shown to others")
+            line = [text("on"), text("why")].filter { !$0.isEmpty }.joined(separator: " · ")
+        } else if text("kind") == "like" {
             let n = (d["count"] as? NSNumber)?.intValue ?? 1
             symbol = "hand.thumbsup.fill"; color = Color(red: 0.09, green: 0.39, blue: 0.77); line = text("on")
             title = Spanish.on ? (n == 1 ? "A alguien le gustó tu publicación" : "A \(n) personas les gustó tu publicación") : (n == 1 ? "Someone liked your post" : "\(n) people liked your post")

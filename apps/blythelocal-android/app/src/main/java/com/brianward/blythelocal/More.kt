@@ -222,7 +222,7 @@ fun ListingFormScreen(nav: Nav) {
             if (done) {
                 PaperCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(tr("Your listing is posted"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(tr("Photos show to others once they have been checked. Change or remove it under My listings."), color = Look.soft)
+                    Text(tr("Others will see it once it has been checked, usually in under a minute. Change or remove it under My listings."), color = Look.soft)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         MainButton("See Market") { nav.go(1) }
                         SoftButton("My listings") { nav.stack.clear(); nav.open(Screen.MyListingsPage) }
@@ -342,6 +342,11 @@ fun MyListingsScreen(nav: Nav) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(l.title, color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f, fill = false))
                             if (l.sold) Tag("Sold", Look.soft)
+                            if (!l.held && l.waiting) Tag("Being checked", Look.soft)
+                        }
+                        if (l.held) {
+                            Tag("Not shown to others", Look.red)
+                            if (l.why.isNotEmpty()) Text(l.why, color = Look.red, fontSize = 14.sp)
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton("See it") { nav.open(Screen.ListingPage(l.id)) }
