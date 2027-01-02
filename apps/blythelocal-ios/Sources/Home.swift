@@ -201,7 +201,8 @@ struct HomeView: View {
     // News, neighbors' posts and listings, newest first, with any Weather Service heads-up on top.
     private func feed() -> [FeedItem] {
         var out: [FeedItem] = store.news.map { FeedItem.story($0) }
-        out += store.listings.filter { !$0.sold && ["sale", "wanted", "yardsale"].contains($0.kind) }.map { FeedItem.listing($0) }
+        // Everything but services, the same as the website: rentals and hand-lending show in the feed too, each under its own label.
+        out += store.listings.filter { !$0.sold && !["services", "needed"].contains($0.kind) }.map { FeedItem.listing($0) }
         out += dogs.map { FeedItem.dog($0) }
         out += fedJobs.map { FeedItem.fedJob($0) }
         out += alerts.map { FeedItem.heads(HeadsKey.nws($0.id), $0.event, $0.line, $0.sent) }
