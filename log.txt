@@ -1,0 +1,30 @@
+run 150  commit 6c2a0728d4c06c5a918875e63af96097e328a7b3
+** ARCHIVE SUCCEEDED **
+---- export
+** EXPORT SUCCEEDED **
+---- upload
+  },
+  "links" : {
+    "self" : "https://api.appstoreconnect.apple.com/v1/buildUploads/80b18cb9-d7e2-4235-92b2-7e98037bc7c1"
+  }
+}
+=======================================
+2027-01-02 05:30:49.648 DEBUG: [ContentDelivery.Uploader.792AC69300] 
+==================================
+Upload State: PROCESSING
+==================================
+2027-01-02 05:30:49.649 DEBUG: [ContentDelivery.Uploader.792AC69300] Show Progress: Uploaded package is processing.
+2027-01-02 05:30:49.652 DEBUG: [ContentDelivery.Uploader.792AC69300] Removing uploader state for identifier 'com.apple.cds_B6E50156-48EE-40E9-8E41-2301B01EC384'
+2027-01-02 05:30:49.655 DEBUG: [ContentDelivery.Uploader.792AC69300] Wrote state to '~/Library/Application Support/com.apple.itunes.altool/CDUploads/com.apple.cds_B6E50156-48EE-40E9-8E41-2301B01EC384.plist'.
+2027-01-02 05:30:49.662 DEBUG: [ContentDelivery.Uploader.792AC69300] Removed the temporary asset directory '~/Library/Caches/com.apple.cds/com.apple.cds_B6E50156-48EE-40E9-8E41-2301B01EC384'.
+2027-01-02 05:30:49.665 ERROR: [ContentDelivery.Uploader.792AC69300] Failed to create URL for 'CDUploaderStateInfoResumeFilePath'. The file doesn’t exist. (4) The file doesn’t exist.
+2027-01-02 05:30:49.665 DEBUG: [ContentDelivery.Uploader.792AC69300] Removing uploader saved state for identifier 'com.apple.cds_B6E50156-48EE-40E9-8E41-2301B01EC384'.
+2027-01-02 05:30:49.666 DEBUG: [ContentDelivery.Uploader.792AC69300] Show Progress: Upload succeeded.
+2027-01-02 05:30:49.667  INFO: [ContentDelivery.Uploader.792AC69300] 
+==========================================
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 80b18cb9-d7e2-4235-92b2-7e98037bc7c1
+Transferred 5728754 bytes in 4.317 seconds (1.3MB/s, 10.617Mbps)
+==========================================
+2027-01-02 05:30:49.667 DEBUG: [ContentDelivery.Uploader.792AC69300] Log file path: ~/Library/Logs/ContentDelivery/com.apple.itunes.altool/com.apple.itunes.altool_Upload_2027-01-02_05-28-58_683.txt
+No errors uploading archive at '/Users/runner/work/_temp/export/BlytheLocal.ipa'.
