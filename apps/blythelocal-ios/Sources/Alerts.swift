@@ -174,7 +174,7 @@ struct AlertsPanel: View {
                 Text("Alerts").font(.title2.weight(.heavy)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 if items.contains(where: { !marks.isRead($0) }) {
-                    Button { Haptic.tap(); marks.keep(read: items.map { $0.id }); send() } label: { pill("Mark all as read", on: false) }
+                    Button { Haptic.tap(); marks.keep(read: items.map { $0.id }); send(); close() } label: { pill("Mark all as read", on: false) }
                 }
                 Button { close() } label: {
                     Image(systemName: "xmark").font(.subheadline.weight(.bold)).foregroundColor(Look.ink)
